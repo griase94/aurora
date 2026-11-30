@@ -67,14 +67,13 @@
 		related: ["Components/Fields/FieldGroup", "Components/Feedback/FormGateLine", "Patterns/Form"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/field-messages/error-summary.test.ts",
-			"src/lib/components/forms/auslagen-dock.test.ts",
 		],
 		knownIssues: [
 			{
 				date: "2026-10-27",
 				kind: "note",
 				what: "Only AuslagenForm and the Form pattern carry a summary today; the admin sheets still list their gaps in the gate line, planned with the admin forms.",
-				where: "src/lib/components/forms/AuslagenForm.svelte",
+				where: "the reference app's expense claim form",
 			},
 		],
 		history: [

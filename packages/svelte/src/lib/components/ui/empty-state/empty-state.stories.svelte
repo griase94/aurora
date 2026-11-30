@@ -47,7 +47,6 @@
 		related: ["Components/Feedback/Callout", "Components/Feedback/ProblemFlag", "Components/Feedback/Checklist"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/empty-state/empty-state.test.ts",
-			"tests/unit/c9-empty-state-ctas.test.ts",
 		],
 		knownIssues: [],
 		history: [

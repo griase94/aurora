@@ -39,7 +39,6 @@
 		tokens: ["--card", "--hairline", "--ink-700", "--ink-500", "--ring"],
 		related: ["StatCard", "ListHead", "PageShell"],
 		guards: [
-			"tests/unit/stat-card-strip-grammar.test.ts",
 			"packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts",
 		],
 		history: [

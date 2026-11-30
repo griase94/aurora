@@ -35,7 +35,7 @@
 		canon: [{ size: "single", classes: "h-11 rounded-control border border-field-edge px-3 text-body", guard: "erstattung-kit.test.ts" }],
 		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ink-700", "--ink-900", "--ink-500", "--ink-300", "--sev-success", "--sev-success-text", "--ring"],
 		related: ["Components/Status & identity/IdChip", "Components/Fields/Input", "Components/Feedback/Sonner"],
-		guards: ["tests/unit/erstattung-kit.test.ts"],
+		guards: ["packages/svelte/src/lib/components/ui/copy-field/CopyAnnouncer.test.ts"],
 		knownIssues: [
 			{
 				kind: "note",

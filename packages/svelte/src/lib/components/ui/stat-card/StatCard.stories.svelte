@@ -33,7 +33,6 @@
 		related: ["StatCardStrip", "StatusPill"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/stat-card/stat-card.test.ts",
-			"tests/unit/stat-card-strip-grammar.test.ts",
 		],
 		history: [
 			{

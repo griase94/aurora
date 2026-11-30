@@ -74,11 +74,7 @@
 		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ring", "--sev-critical-accent", "--sev-critical-text", "--placeholder", "--ink-500"],
 		related: ["Components/Fields/AmountField", "Components/Fields/FieldGroup", "Components/Fields/Input", "Components/JahrField"],
 		guards: [
-			"tests/unit/DateField.test.ts",
-			"tests/unit/date-input.test.ts",
 			"tests/unit/DateCalendar.test.ts",
-			"tests/unit/c9-date-input-lang.test.ts",
-			"tests/e2e/datumsfeld-248.spec.ts",
 			"packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts",
 			"packages/svelte/src/lib/components/ui/date-field/smart-date.test.ts",
 			"tests/unit/date-phrases.test.ts",

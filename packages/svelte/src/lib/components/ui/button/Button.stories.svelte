@@ -97,8 +97,6 @@
 			"packages/svelte/src/lib/components/ui/button/button.test.ts",
 			"tests/unit/control-height-canon.test.ts",
 			"tests/unit/kit-adoption-guard.test.ts",
-			"tests/e2e/charakter-buttons-pills.spec.ts",
-			"tests/e2e/kit-controls-cta.spec.ts",
 			"apps/docs/tests/kit/forced-colors.spec.ts",
 		],
 		knownIssues: [],

@@ -28,7 +28,7 @@
 		],
 		tokens: ["--ring"],
 		related: ["Components/Feedback/Callout", "Components/Feedback/Checklist", "Components/Feedback/EmptyState", "Components/Status & identity/StatusPill"],
-		guards: ["tests/unit/erstattung-kit.test.ts", "tests/unit/control-height-canon.test.ts"],
+		guards: ["tests/unit/control-height-canon.test.ts"],
 		knownIssues: [
 			{
 				kind: "note",

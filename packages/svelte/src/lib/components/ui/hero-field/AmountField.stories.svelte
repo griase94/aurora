@@ -41,7 +41,6 @@
 		related: ["Components/Fields/DateField", "Components/Fields/FieldGroup", "Components/Fields/Input"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts",
-			"tests/e2e/fix-249-betrag-nachkommastellen.spec.ts",
 		],
 		knownIssues: [
 			{

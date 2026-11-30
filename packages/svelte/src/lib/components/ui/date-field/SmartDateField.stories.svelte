@@ -51,7 +51,6 @@
 			"packages/svelte/src/lib/components/ui/date-field/date-mask.test.ts",
 			"tests/unit/date-phrases.test.ts",
 			"tests/unit/date-calendar.test.ts",
-			"tests/unit/date-input.test.ts",
 		],
 		history: [
 			{

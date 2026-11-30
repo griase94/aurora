@@ -35,7 +35,6 @@
 		related: ["Components/ListStatusPill", "Components/AuslageStatusChip", "Components/LockChip", "Components/Status & identity/IdChip", "Components/Status & identity/CountBadge", "Components/Status & identity/Badge", "Components/Feedback/Callout"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/status-kit.test.ts",
-			"tests/unit/status-palette-guard.test.ts",
 			"tests/unit/aurora-theme-contrast.test.ts",
 		],
 		history: [

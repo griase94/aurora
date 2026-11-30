@@ -35,7 +35,7 @@
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
 		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],
-		guards: ["packages/svelte/src/lib/components/ui/guardrails.test.ts", "src/lib/components/admin/dsgvo/PseudonymiseConfirm.test.ts", "tests/e2e/dsgvo-flow-g3.spec.ts"],
+		guards: ["packages/svelte/src/lib/components/ui/guardrails.test.ts"],
 		knownIssues: [],
 		history: [
 			{

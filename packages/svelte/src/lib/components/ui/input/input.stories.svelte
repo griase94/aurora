@@ -30,7 +30,6 @@
 		guards: [
 			"tests/unit/control-height-canon.test.ts",
 			"packages/svelte/src/lib/components/ui/field-class/field-class.test.ts",
-			"tests/unit/c9-date-input-lang.test.ts",
 		],
 		knownIssues: [
 			{

@@ -161,7 +161,6 @@
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
-			"tests/unit/list-head-adoption.test.ts",
 			"tests/unit/responsive-visibility.test.ts",
 		],
 		history: [
