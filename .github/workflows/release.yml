@@ -110,7 +110,9 @@ jobs:
   # publish, bind npm trusted publishing to this workflow and the `npm`
   # environment and delete the token. It takes the tarballs from the GitHub
   # release (checked against its SHA256SUMS), so a version can be published
-  # later by hand with `npm_tag`.
+  # later by hand with `npm_tag`. The build packs the agent index with the
+  # same variable (AURORA_NPM_PUBLISH), so it names npm only while this job
+  # runs; a version published later by `npm_tag` keeps its release-asset text.
   npm:
     name: npm publish
     needs: [build, publish]

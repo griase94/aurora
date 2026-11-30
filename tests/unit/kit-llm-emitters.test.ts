@@ -202,6 +202,7 @@ describe("install facts are derived", () => {
     const p = packageFacts();
     const published = installSection({
       ...p,
+      channel: "npm",
       published: true,
       version: "1.2.0",
       tokensVersion: "0.9.0",
@@ -212,7 +213,7 @@ describe("install facts are derived", () => {
     );
     const unpublished = installSection(p).join("\n");
     expect(unpublished).toContain(
-      `under the same alias (\`"${p.alias}": "npm:${p.name}@^x"\`)`,
+      "installs from its GitHub release under the same alias",
     );
     expect(unpublished).not.toContain("the same names resolve from");
     // The brand selector follows the default theme, never a literal.

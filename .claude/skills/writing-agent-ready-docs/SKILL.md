@@ -34,7 +34,10 @@ the site root, where llmstxt.org says an agent looks.
   every consuming app install the packages under (a pnpm alias), so imports never name the
   registry scope. The published name, version, registry and install command come from
   `packages/*/package.json` through `apps/docs/scripts/kit-package.ts`, which prints them only
-  in the install section. Never type the published name or scope anywhere: a scope rename
+  in the install section. `package.channel` says where an app gets them: `workspace` (a
+  `private` build, `install: null`), `release-assets` (a release build: the `package.json`
+  entries of `docs/CONSUMING.md` by release URL) or `npm` (only when the release build sets
+  `AURORA_NPM_PUBLISH=true`, the npm job's own switch). Never type the published name or scope anywhere: a scope rename
   must stay a one-line change.
 - **API-dense, not narrative.** Facts, one runnable example, rules with reasons. No repository
   tour, no history, no maintainer notes: research on context files found that overviews do
