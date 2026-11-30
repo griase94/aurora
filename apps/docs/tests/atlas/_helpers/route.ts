@@ -1,5 +1,5 @@
 /** Route helpers shared by the Atlas specs. */
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 /**
  * Count the page's requests in flight. Atlas loads its pages lazily
@@ -8,11 +8,14 @@ import type { Page } from "@playwright/test";
  * same-document navigation.
  */
 export function trackRequests(page: Page): () => number {
-  let open = 0;
-  page.on("request", () => open++);
-  page.on("requestfinished", () => open--);
-  page.on("requestfailed", () => open--);
-  return () => open;
+  // Only the requests seen starting count: one that began before the
+  // tracking (the page's own load) and ends after it would otherwise take
+  // the count below zero, and `go` would wait for a zero that never comes.
+  const open = new Set<Request>();
+  page.on("request", (r) => open.add(r));
+  page.on("requestfinished", (r) => open.delete(r));
+  page.on("requestfailed", (r) => open.delete(r));
+  return () => open.size;
 }
 
 /**
