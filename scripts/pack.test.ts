@@ -11,9 +11,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   appendTarEntry,
+  cleanupOnce,
   clearPacks,
   contentProblems,
   exportedFiles,
@@ -250,5 +251,23 @@ describe("clearPacks", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("cleanupOnce", () => {
+  it("runs every step once, past a step that throws, however often it is called", () => {
+    const ran: string[] = [];
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cleanup = cleanupOnce([
+      () => ran.push("licence"),
+      () => {
+        throw new Error("busy");
+      },
+      () => ran.push("dist"),
+    ]);
+    cleanup();
+    cleanup();
+    error.mockRestore();
+    expect(ran).toEqual(["licence", "dist"]);
   });
 });

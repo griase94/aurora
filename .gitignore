@@ -42,6 +42,8 @@ apps/docs/src/lib/kit/generated/
 /packages/*/*.tgz
 /packages/svelte/llms.txt
 /packages/svelte/kit.json
+# The root LICENSE the pack copies into each package for the tarball.
+/packages/*/LICENSE
 # The consumer fixtures: their builds and SvelteKit's sync output.
 /examples/*/dist/
 /examples/*/build/

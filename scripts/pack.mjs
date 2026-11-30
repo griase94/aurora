@@ -265,16 +265,71 @@ export function clearPacks(dir) {
   return removed;
 }
 
+/**
+ * One cleanup for the end of a run, the process's exit and a signal: it runs
+ * each step at most once, and every step even when an earlier one throws.
+ * @param {(() => void)[]} steps
+ * @returns {() => void}
+ */
+export function cleanupOnce(steps) {
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    for (const step of steps) {
+      try {
+        step();
+      } catch (e) {
+        console.error(`aurora:pack: cleanup: ${String(e)}`);
+      }
+    }
+  };
+}
+
 function main() {
   const i = process.argv.indexOf("--out");
   const keepDir = i > 0 ? resolve(String(process.argv[i + 1])) : null;
   const out = keepDir ?? mkdtempSync(join(tmpdir(), "aurora-pack-"));
   mkdirSync(out, { recursive: true });
   for (const f of clearPacks(out)) console.log(`aurora:pack: removed old ${f}`);
+  const packages = listPackages();
   // The kit's public agent index (kit.json, llms.txt), as kit:pack packs it
   const agentScratch = mkdtempSync(join(tmpdir(), "aurora-agent-index-"));
-  const agentFiles = kitPolicy.writeAgentIndex(agentScratch);
-  const packages = listPackages();
+  /** @type {string[]} */
+  let agentFiles = [];
+  /** @type {Set<string>} the licence copies this run placed */
+  const placed = new Set();
+  // Everything the run writes into the repository or a temporary directory:
+  // the licence copies, each package's dist/, the agent index and the
+  // scratch directories. The same steps run at the end of the run, on exit
+  // and on a signal, so a stopped run leaves nothing behind either: a stop
+  // of the whole process group (Ctrl-C, a cancelled CI job) ends the running
+  // step, whose error reaches the `finally` below, and the signal's handler
+  // exits with 1 after the same cleanup.
+  const cleanup = cleanupOnce([
+    () => {
+      for (const f of placed) rmSync(f, { force: true });
+      placed.clear();
+    },
+    () => {
+      if (!keepDir) rmSync(out, { recursive: true, force: true });
+    },
+    () => {
+      for (const pkg of packages)
+        rmSync(join(REPO, pkg.dir, "dist"), { recursive: true, force: true });
+    },
+    () => {
+      for (const f of agentFiles) rmSync(f, { force: true });
+    },
+    () => rmSync(agentScratch, { recursive: true, force: true }),
+  ]);
+  process.on("exit", cleanup);
+  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
+    process.on(signal, () => {
+      cleanup();
+      process.exit(1);
+    });
+  agentFiles = kitPolicy.writeAgentIndex(agentScratch);
   if (!packages.length) {
     console.error("aurora:pack: no packages under packages/");
     process.exit(1);
@@ -285,22 +340,6 @@ function main() {
     LICENSE: readFileSync(LICENSE),
     [NOTICES_NAME]: rootNotices,
   };
-  /** @type {Set<string>} the licence copies this run placed */
-  const placed = new Set();
-  const removePlaced = () => {
-    for (const f of placed) rmSync(f, { force: true });
-    placed.clear();
-  };
-  // A stopped run leaves no copy behind either: a stop of the whole process
-  // group (Ctrl-C, a cancelled CI job) ends the running step, and the
-  // `finally` below removes it; a signal to this process alone is handled
-  // once the running step returns.
-  process.on("exit", removePlaced);
-  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
-    process.on(signal, () => {
-      removePlaced();
-      process.exit(1);
-    });
   let failed = 0;
   try {
     for (const pkg of packages) {
@@ -361,12 +400,7 @@ function main() {
       }
     }
   } finally {
-    removePlaced();
-    if (!keepDir) rmSync(out, { recursive: true, force: true });
-    for (const pkg of packages)
-      rmSync(join(REPO, pkg.dir, "dist"), { recursive: true, force: true });
-    for (const f of agentFiles) rmSync(f, { force: true });
-    rmSync(agentScratch, { recursive: true, force: true });
+    cleanup();
   }
   if (failed) {
     console.error(`aurora:pack: ${failed} problem(s)`);
