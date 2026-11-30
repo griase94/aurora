@@ -26,7 +26,6 @@ const STORIES = [
   // letter per line.
   "components-actions-button--states",
   "components-actions-button--press-and-done",
-  "components-actions-button--old-names",
   "components-actions-chevronslide--matrix",
   "foundations-overlay-motion--dialog-curves",
   "foundations-overlay-motion--sheet",

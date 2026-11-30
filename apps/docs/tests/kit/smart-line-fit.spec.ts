@@ -284,9 +284,9 @@ test("postcode: the open list hides the chip row under the Ort", async ({
   });
   await page.locator("input[id$='-postcode']").first().click();
   await page.keyboard.type("24594", { delay: 30 });
-  await expect(
-    page.getByRole("button", { name: /Orte zeigen$/ }),
-  ).toBeVisible();
+  // The playground speaks English (its story pins the locale): the chips
+  // stand in the group that asks which town.
+  await expect(page.getByRole("group", { name: "Which town?" })).toBeVisible();
   await page.locator("input[id$='-city']").first().click();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("listbox")).toBeVisible();

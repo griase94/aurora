@@ -55,9 +55,14 @@ test("Tab past a facet popover's last control closes it and walks on in the row"
   // row (app#803).
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
-    const inside = await dialog
-      .evaluate((el) => el.contains(document.activeElement))
-      .catch(() => false);
+    // Read without waiting: once the popover is gone (no fade under reduced
+    // motion), a locator call would wait for it until the test times out.
+    const inside = await page.evaluate(
+      () =>
+        document
+          .querySelector('[data-testid="list-query-popover-mitglied"]')
+          ?.contains(document.activeElement) ?? false,
+    );
     if (!inside) break;
   }
   await expect(dialog).toHaveCount(0);
