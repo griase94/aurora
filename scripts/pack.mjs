@@ -77,6 +77,15 @@ export function contentProblems(files, manifest) {
   for (const f of inside)
     if (NOT_SHIPPED.test(f))
       problems.push(`ships ${f}, which is not for consumers`);
+  // A font's licence travels with it (THIRD_PARTY_NOTICES.md).
+  const fontDirs = new Set(
+    [...inside]
+      .filter((f) => /\.(woff2?|ttf|otf)$/.test(f))
+      .map((f) => f.slice(0, f.lastIndexOf("/") + 1)),
+  );
+  for (const dir of fontDirs)
+    if (!inside.has(`${dir}LICENSE.txt`))
+      problems.push(`ships fonts in ${dir} without LICENSE.txt beside them`);
   const targets = exportedFiles(manifest["exports"] ?? {});
   if (!targets.length) problems.push("has no exports map");
   for (const target of targets) {

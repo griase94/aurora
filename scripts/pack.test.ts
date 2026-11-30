@@ -40,6 +40,24 @@ describe("contentProblems", () => {
     ]);
   });
 
+  it("refuses fonts without their licence beside them", () => {
+    const base = [
+      "package/package.json",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/styles/fonts/inter-latin.woff2",
+    ];
+    expect(contentProblems(base, manifest)).toEqual([
+      "ships fonts in dist/styles/fonts/ without LICENSE.txt beside them",
+    ]);
+    expect(
+      contentProblems(
+        [...base, "package/dist/styles/fonts/LICENSE.txt"],
+        manifest,
+      ),
+    ).toEqual([]);
+  });
+
   it("catches exports that still point at the sources", () => {
     const repoManifest = { exports: { ".": { default: "./src/index.ts" } } };
     const problems = contentProblems(
