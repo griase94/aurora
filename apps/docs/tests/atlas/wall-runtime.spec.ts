@@ -292,22 +292,45 @@ test("after a jump the first batch is led by the tiles in view, and the viewport
       });
     });
   });
+  // Mounting has settled when the count of mounted tiles holds for three
+  // reads in a row (750 ms): a batch still on its way before the jump would
+  // otherwise land after it and be counted as the jump's first.
+  const mountsSettle = async () => {
+    let last = -1;
+    let still = 0;
+    await expect
+      .poll(
+        async () => {
+          const n = await page.evaluate(
+            () => document.querySelectorAll('[data-mounted="1"]').length,
+          );
+          still = n > 0 && n === last ? still + 1 : 0;
+          last = n;
+          return still;
+        },
+        { timeout: 20_000, intervals: [250] },
+      )
+      .toBeGreaterThanOrEqual(3);
+  };
   await page.goto("/#/all");
   await page.waitForSelector("[data-tile]");
-  await page.waitForTimeout(1500);
+  await mountsSettle();
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.evaluate(() => {
     (window as unknown as { __watch: boolean }).__watch = true;
     scrollTo(0, 0.55 * document.documentElement.scrollHeight);
   });
   expect(h).toBeGreaterThan(3000);
-  await page.waitForTimeout(2500);
-  const order = await page.evaluate(
-    () => (window as unknown as { __order: boolean[][] }).__order,
-  );
-  expect(order.flat().length).toBeGreaterThan(3);
+  const order = () =>
+    page.evaluate(
+      () => (window as unknown as { __order: boolean[][] }).__order,
+    );
+  await expect
+    .poll(async () => (await order()).flat().length, { timeout: 20_000 })
+    .toBeGreaterThan(3);
+  await mountsSettle();
   // The first batch holds tiles that are in view.
-  expect(order[0]).toContain(true);
+  expect((await order())[0]).toContain(true);
   // And the viewport ends up full.
   await expect
     .poll(() =>
