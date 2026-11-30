@@ -80,7 +80,7 @@ describe("clearPacks", () => {
   it("removes earlier tarballs and SHA256SUMS and keeps other files", () => {
     const dir = mkdtempSync(join(tmpdir(), "aurora-pack-out-"));
     // Built from parts, so the scope check does not read it as a real name.
-    const old = ["old", "aurora", "canary", "0.0.0.tgz"].join("-");
+    const old = ["old", "aurora", "tokens", "0.0.0.tgz"].join("-");
     try {
       for (const f of [old, "SHA256SUMS", "notes.md"])
         writeFileSync(join(dir, f), "");

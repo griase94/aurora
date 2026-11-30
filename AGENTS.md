@@ -25,7 +25,6 @@ git-ignored.
 
 - `packages/<name>/`: released packages, all `@<scope>/aurora-<name>`, one lockstep version. In the
   repo `exports` point at `src/`; `publishConfig.exports` (applied by `pnpm pack`) at `dist/`.
-  `packages/canary` is a throwaway pipeline proof and goes when the kit arrives.
 - `apps/*` (Atlas and the Handbook) and `examples/*` (consumer apps that install the packed
   tarballs) arrive with the kit import; the workspace already lists them.
 - `scripts/`: repo tooling with tests beside each script; `scripts/consumer/aurora-pin.mjs` is copied

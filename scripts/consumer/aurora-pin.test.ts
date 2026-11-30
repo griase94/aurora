@@ -106,15 +106,15 @@ describe("pin to release assets", () => {
         version: "0.0.1",
         owner: "someone",
         scope: "acme",
-        add: ["canary"],
-        packages: ["canary"],
+        add: ["tokens"],
+        packages: ["tokens"],
       },
     );
     expect(fresh.dependencies).toEqual({
-      "@aurora/canary": url("someone", "acme", "canary", "0.0.1"),
+      "@aurora/tokens": url("someone", "acme", "tokens", "0.0.1"),
     });
     expect(fresh.pnpm.overrides).toEqual({
-      [scoped("acme", "canary")]: url("someone", "acme", "canary", "0.0.1"),
+      [scoped("acme", "tokens")]: url("someone", "acme", "tokens", "0.0.1"),
     });
   });
 
@@ -183,13 +183,13 @@ describe("pin to release assets", () => {
       {
         version: "0.0.1",
         scope: "s",
-        add: ["canary"],
-        packages: ["canary"],
+        add: ["tokens"],
+        packages: ["tokens"],
         base: "file:/tmp/packed",
       },
     );
-    expect(local.dependencies["@aurora/canary"]).toBe(
-      `file:/tmp/packed/${["s", "aurora", "canary", "0.0.1.tgz"].join("-")}`,
+    expect(local.dependencies["@aurora/tokens"]).toBe(
+      `file:/tmp/packed/${["s", "aurora", "tokens", "0.0.1.tgz"].join("-")}`,
     );
   });
 });

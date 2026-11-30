@@ -274,7 +274,7 @@ describe("releaseNotes", () => {
   const notes = releaseNotes({
     version: "0.0.2",
     repository: "someone/aurora",
-    packages: [scoped("example", "canary")],
+    packages: [scoped("example", "tokens")],
     prs: [
       pr(7, ["aurora:patch"], body, "Trim the name"),
       pr(8, ["aurora:skip"], "", "Docs only"),
@@ -298,7 +298,7 @@ describe("releaseNotes", () => {
     expect(notes).toContain(`(${at}/scripts/consumer/aurora-pin.mjs)`);
     expect(notes).toContain(`(${at}/docs/CONSUMING.md)`);
     expect(notes).toContain(
-      "node scripts/aurora-pin.mjs 0.0.2 --owner someone --add canary\n",
+      "node scripts/aurora-pin.mjs 0.0.2 --owner someone --add tokens\n",
     );
     expect(notes).toContain("node scripts/aurora-pin.mjs 0.0.2\n");
     expect(notes).toContain(
@@ -341,9 +341,9 @@ describe("releaseNotes", () => {
   });
 
   it("shows the asset URLs under the neutral key and as the override", () => {
-    const url = `https://github.com/someone/aurora/releases/download/v0.0.2/${["example", "aurora", "canary", "0.0.2.tgz"].join("-")}`;
-    expect(notes).toContain(`"@aurora/canary": "${url}"`);
-    expect(notes).toContain(`"${scoped("example", "canary")}": "${url}"`);
+    const url = `https://github.com/someone/aurora/releases/download/v0.0.2/${["example", "aurora", "tokens", "0.0.2.tgz"].join("-")}`;
+    expect(notes).toContain(`"@aurora/tokens": "${url}"`);
+    expect(notes).toContain(`"${scoped("example", "tokens")}": "${url}"`);
   });
 
   it("says when a pull request has no changelog", () => {
@@ -377,20 +377,20 @@ describe("releasedManifest", () => {
   it("sets the version, drops private and names the repository", () => {
     expect(
       releasedManifest(
-        { name: scoped("example", "canary"), version: "0.0.0", private: true },
+        { name: scoped("example", "tokens"), version: "0.0.0", private: true },
         {
           version: "0.0.3",
           repository: "someone/aurora",
-          directory: "packages/canary",
+          directory: "packages/tokens",
         },
       ),
     ).toEqual({
-      name: scoped("example", "canary"),
+      name: scoped("example", "tokens"),
       version: "0.0.3",
       repository: {
         type: "git",
         url: "git+https://github.com/someone/aurora.git",
-        directory: "packages/canary",
+        directory: "packages/tokens",
       },
     });
   });

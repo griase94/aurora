@@ -5,9 +5,9 @@ them, built for line-of-business applications. It ships as versioned packages th
 live showcase (Aurora Atlas) and a Handbook that explain every component to people and to coding
 agents alike. Brands are data: an app brings its logo and colours, Aurora brings the rest.
 
-**Status: pre-release.** The kit packages are on their way into this repository. Releases `0.0.x` are
-pipeline proofs that exercise CI and the release workflow; they contain no kit code. APIs may change
-in any `0.x` minor release.
+**Status: pre-release.** `0.1.0` is the first release with the kit packages. The earlier `0.0.x`
+releases were pipeline proofs that exercised CI and the release workflow; they contain no kit code.
+APIs may change in any `0.x` minor release.
 
 Aurora Atlas (every component, live, in Light and Dark) and the Handbook (when to use what, and
 how) move here with the kit; their public link follows once they are built from this repository.
