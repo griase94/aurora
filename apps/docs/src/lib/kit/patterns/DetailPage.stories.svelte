@@ -37,7 +37,7 @@
 		keymap: [],
 		canon: [
 			{ size: "Card", classes: "CARD_SURFACE + CARD_PAD (24px inset)", guard: "tests/unit/karten-kanon.test.ts" },
-			{ size: "Title", classes: "text-display, the page's one h1", guard: "tests/e2e/phase-8-axe-a11y.spec.ts" },
+			{ size: "Title", classes: "text-display, the page's one h1", guard: "apps/docs/tests/kit/axe-stories.spec.ts" },
 		],
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500"],
 		related: ["PageHeader", "DetailHero", "FactsTable", "StatusPill", "Button"],

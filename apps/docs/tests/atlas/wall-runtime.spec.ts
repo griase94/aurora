@@ -267,10 +267,10 @@ test("after a jump the first mounts hold the tiles in view, and the viewport fil
   page,
 }) => {
   // Structural, not a timing: the queue is ordered by distance to the
-  // viewport and a batch takes the nearest tiles, so the reader's screen is in
-  // the first batch (a FIFO left a viewport of empty tiles). A tile whose
-  // code is still loading joins a later batch, which is why the order is
-  // judged per batch and not per tile.
+  // viewport and a batch takes the nearest tiles, so the reader's screen is
+  // among the first mounts (a FIFO left a viewport of empty tiles). A tile
+  // whose code is still loading joins a later batch, which is why the order
+  // is judged over the first frame's worth of mounts and not tile by tile.
   await page.addInitScript(() => {
     const w = window as unknown as { __order: boolean[][]; __watch: boolean };
     w.__order = [];

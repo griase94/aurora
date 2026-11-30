@@ -85,8 +85,8 @@
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500"],
 		related: ["ListHead", "EntityRow", "FilterChips", "PageShell", "Pagination"],
 		guards: [
-			"tests/unit/aurora-pageshell-allowlist.test.ts",
-			"tests/unit/list-head-adoption.test.ts",
+			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
+			"packages/svelte/src/lib/components/ui/list-toolbar/tiers.test.ts",
 		],
 		history: [
 			{

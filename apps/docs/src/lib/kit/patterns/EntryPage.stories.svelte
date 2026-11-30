@@ -42,7 +42,7 @@
 		],
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500", "--money-expense-fill", "--primary-foreground"],
 		related: ["AmountField", "DateField", "FieldGroup", "Input", "FormGateLine", "Button", "FormFooter"],
-		guards: ["src/lib/components/admin/transactions/EntryFormShell.test.ts", "tests/e2e/phase-4-ausgaben.spec.ts"],
+		guards: ["packages/svelte/src/lib/components/ui/gate-line/FormGateLine.test.ts", "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts"],
 		history: [
 			{
 				date: "2026-11-08",
