@@ -12,11 +12,17 @@
  *  2. `pnpm pack` writes the tarball; pnpm swaps in `publishConfig.exports`,
  *     so the tarball's `exports` name `dist/` while the repo's name `src/`;
  *  3. the tarball is checked: every exported file present, every export
- *     inside `dist/`, no test or story inside, publint (strict) and attw
- *     (ESM only).
+ *     inside `dist/`, no test or story inside, the repository's LICENSE at
+ *     the package root byte for byte, publint (strict) and attw (ESM only).
+ *
+ * pnpm copies the root LICENSE into a tarball only when no packed file looks
+ * like a licence, and a font's LICENSE.txt does. So the pack copies the root
+ * LICENSE into each package directory that has none before packing and
+ * removes it again afterwards, also when a step fails or the run is stopped.
  */
 import { execFileSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -36,6 +42,9 @@ import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
 const KIT_PACK = "./aurora-pack.mjs";
 /** @type {{ attwCounts: (problem: Record<string, any>, stylesheets?: ReadonlySet<string>) => boolean, stylesheetSubpaths: (exports: Record<string, unknown>) => Set<string>, writeAgentIndex: (scratch: string) => string[] }} */
 const kitPolicy = await import(KIT_PACK);
+
+/** The licence every tarball carries at its root. */
+const LICENSE = join(REPO, "LICENSE");
 
 /** Files a consumer never needs: they stay in the repo. */
 const NOT_SHIPPED = /\.(test|spec|stories)\.|\.mdx$/;
@@ -74,6 +83,7 @@ export function exportedFiles(/** @type {unknown} */ exports) {
 export function contentProblems(files, manifest) {
   const inside = new Set(files.map((f) => f.replace(/^package\//, "")));
   const problems = [];
+  if (!inside.has("LICENSE")) problems.push("ships no LICENSE at its root");
   for (const f of inside)
     if (NOT_SHIPPED.test(f))
       problems.push(`ships ${f}, which is not for consumers`);
@@ -104,6 +114,33 @@ export function contentProblems(files, manifest) {
       );
   }
   return problems;
+}
+
+/**
+ * Whether a tarball's LICENSE is the repository's, byte for byte.
+ * @param {Buffer | null} packed the tarball's `package/LICENSE`, or null
+ * @param {Buffer} root the repository's LICENSE
+ * @returns {string | null} the problem, or null
+ */
+export function licenceProblem(packed, root) {
+  if (!packed) return "ships no LICENSE at its root";
+  return packed.equals(root)
+    ? null
+    : "ships a LICENSE that differs from the repository's";
+}
+
+/**
+ * Copies the repository's LICENSE into a package directory that has none.
+ * @param {string} dir the package directory
+ * @param {string} [source] the licence file
+ * @returns {string | null} the file it wrote (for `removeLicence`), or null
+ *   when the package has its own
+ */
+export function placeLicence(dir, source = LICENSE) {
+  const target = join(dir, "LICENSE");
+  if (existsSync(target)) return null;
+  copyFileSync(source, target);
+  return target;
 }
 
 /** attw's report for one tarball, as problem lines (ESM-only profile). */
@@ -173,6 +210,23 @@ function main() {
     console.error("aurora:pack: no packages under packages/");
     process.exit(1);
   }
+  const rootLicence = readFileSync(LICENSE);
+  /** @type {Set<string>} the licence copies this run placed */
+  const placed = new Set();
+  const removePlaced = () => {
+    for (const f of placed) rmSync(f, { force: true });
+    placed.clear();
+  };
+  // A stopped run leaves no copy behind either: a stop of the whole process
+  // group (Ctrl-C, a cancelled CI job) ends the running step, and the
+  // `finally` below removes it; a signal to this process alone is handled
+  // once the running step returns.
+  process.on("exit", removePlaced);
+  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
+    process.on(signal, () => {
+      removePlaced();
+      process.exit(1);
+    });
   let failed = 0;
   try {
     for (const pkg of packages) {
@@ -180,6 +234,8 @@ function main() {
       const name = String(pkg.manifest["name"]);
       rmSync(join(cwd, "dist"), { recursive: true, force: true });
       if (pkg.manifest["scripts"]?.["build"]) run("pnpm", ["-s", "build"], cwd);
+      const copy = placeLicence(cwd);
+      if (copy) placed.add(copy);
       run("pnpm", ["pack", "--pack-destination", out], cwd);
       const tgz = join(out, tarballName(name, String(pkg.manifest["version"])));
       const files = run("tar", ["-tzf", tgz], out).split("\n").filter(Boolean);
@@ -187,6 +243,13 @@ function main() {
         run("tar", ["-xzOf", tgz, "package/package.json"], out),
       );
       const problems = contentProblems(files, manifest);
+      if (files.includes("package/LICENSE")) {
+        const licence = licenceProblem(
+          execFileSync("tar", ["-xzOf", tgz, "package/LICENSE"], { cwd: out }),
+          rootLicence,
+        );
+        if (licence) problems.push(licence);
+      }
       for (const p of problems) console.error(`${name}: ${p}`);
       failed += problems.length;
       try {
@@ -208,10 +271,15 @@ function main() {
       for (const p of report) console.error(`${name}: attw: ${p}`);
       failed += report.length;
       console.log(
-        `${name}: ${files.length} files packed${problems.length + report.length ? "" : ", contents, publint and attw clean"}`,
+        `${name}: ${files.length} files packed${problems.length + report.length ? "" : ", contents, licence, publint and attw clean"}`,
       );
+      if (copy) {
+        rmSync(copy, { force: true });
+        placed.delete(copy);
+      }
     }
   } finally {
+    removePlaced();
     if (!keepDir) rmSync(out, { recursive: true, force: true });
     for (const pkg of packages)
       rmSync(join(REPO, pkg.dir, "dist"), { recursive: true, force: true });
