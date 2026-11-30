@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -9,14 +10,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  appendTarEntry,
   clearPacks,
   contentProblems,
   exportedFiles,
-  licenceProblem,
+  rootFileProblem,
   placeLicence,
 } from "./pack.mjs";
+
+const rootFiles = ["package/LICENSE", "package/THIRD_PARTY_NOTICES.md"];
 
 const manifest = {
   exports: {
@@ -30,6 +35,7 @@ describe("contentProblems", () => {
     const files = [
       "package/package.json",
       "package/LICENSE",
+      "package/THIRD_PARTY_NOTICES.md",
       "package/dist/index.js",
       "package/dist/index.d.ts",
     ];
@@ -40,6 +46,7 @@ describe("contentProblems", () => {
     const files = [
       "package/package.json",
       "package/LICENSE",
+      "package/THIRD_PARTY_NOTICES.md",
       "package/dist/index.js",
     ];
     expect(contentProblems(files, manifest)).toEqual([
@@ -51,6 +58,7 @@ describe("contentProblems", () => {
     const files = [
       "package/package.json",
       "package/LICENSE",
+      "package/THIRD_PARTY_NOTICES.md",
       "package/dist/index.js",
       "package/dist/index.d.ts",
       "package/dist/index.test.js",
@@ -64,6 +72,7 @@ describe("contentProblems", () => {
     const base = [
       "package/package.json",
       "package/LICENSE",
+      "package/THIRD_PARTY_NOTICES.md",
       "package/dist/index.js",
       "package/dist/index.d.ts",
       "package/dist/styles/fonts/inter-latin.woff2",
@@ -82,7 +91,12 @@ describe("contentProblems", () => {
   it("catches exports that still point at the sources", () => {
     const repoManifest = { exports: { ".": { default: "./src/index.ts" } } };
     const problems = contentProblems(
-      ["package/package.json", "package/LICENSE", "package/src/index.ts"],
+      [
+        "package/package.json",
+        "package/LICENSE",
+        "package/THIRD_PARTY_NOTICES.md",
+        "package/src/index.ts",
+      ],
       repoManifest,
     );
     expect(problems).toEqual([
@@ -92,48 +106,101 @@ describe("contentProblems", () => {
 
   it("matches wildcard exports against the files", () => {
     const wild = { exports: { "./*": "./dist/*.js" } };
-    expect(
-      contentProblems(["package/LICENSE", "package/dist/a.js"], wild),
-    ).toEqual([]);
-    expect(
-      contentProblems(["package/LICENSE", "package/dist/a.css"], wild),
-    ).toEqual(["exports ./dist/*.js, which matches no file"]);
+    expect(contentProblems([...rootFiles, "package/dist/a.js"], wild)).toEqual(
+      [],
+    );
+    expect(contentProblems([...rootFiles, "package/dist/a.css"], wild)).toEqual(
+      ["exports ./dist/*.js, which matches no file"],
+    );
   });
 
   it("requires an exports map", () => {
-    expect(
-      contentProblems(["package/package.json", "package/LICENSE"], {}),
-    ).toEqual(["has no exports map"]);
+    expect(contentProblems(["package/package.json", ...rootFiles], {})).toEqual(
+      ["has no exports map"],
+    );
   });
 
-  it("requires a LICENSE at the package root, not only a font's licence", () => {
-    expect(
-      contentProblems(
-        [
-          "package/package.json",
-          "package/dist/index.js",
-          "package/dist/index.d.ts",
-          "package/dist/styles/fonts/inter-latin.woff2",
-          "package/dist/styles/fonts/LICENSE.txt",
-        ],
-        manifest,
-      ),
-    ).toEqual(["ships no LICENSE at its root"]);
+  it("requires the LICENSE and the notices at the package root, not only a font's licence", () => {
+    const shipped = [
+      "package/package.json",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/styles/fonts/inter-latin.woff2",
+      "package/dist/styles/fonts/LICENSE.txt",
+    ];
+    expect(contentProblems(shipped, manifest)).toEqual([
+      "ships no LICENSE at its root",
+      "ships no THIRD_PARTY_NOTICES.md at its root",
+    ]);
+    expect(contentProblems([...shipped, "package/LICENSE"], manifest)).toEqual([
+      "ships no THIRD_PARTY_NOTICES.md at its root",
+    ]);
+    expect(contentProblems([...shipped, ...rootFiles], manifest)).toEqual([]);
   });
 });
 
-describe("licenceProblem", () => {
+describe("rootFileProblem", () => {
   const root = Buffer.from("GNU AFFERO GENERAL PUBLIC LICENSE\n");
 
-  it("accepts the repository's LICENSE byte for byte", () => {
-    expect(licenceProblem(Buffer.from(root), root)).toBeNull();
+  it("accepts the repository's file byte for byte", () => {
+    expect(rootFileProblem("LICENSE", Buffer.from(root), root)).toBeNull();
   });
 
-  it("refuses a missing or different LICENSE", () => {
-    expect(licenceProblem(null, root)).toBe("ships no LICENSE at its root");
-    expect(licenceProblem(Buffer.from("MIT License\n"), root)).toBe(
-      "ships a LICENSE that differs from the repository's",
+  it("refuses a missing or different file", () => {
+    expect(rootFileProblem("LICENSE", null, root)).toBe(
+      "ships no LICENSE at its root",
     );
+    expect(
+      rootFileProblem("THIRD_PARTY_NOTICES.md", Buffer.from("old\n"), root),
+    ).toBe("ships a THIRD_PARTY_NOTICES.md that differs from the repository's");
+  });
+});
+
+describe("appendTarEntry", () => {
+  it("adds a file to a packed tarball and keeps the entries it had", () => {
+    const dir = mkdtempSync(join(tmpdir(), "aurora-pack-append-"));
+    try {
+      mkdirSync(join(dir, "package", "dist"), { recursive: true });
+      writeFileSync(join(dir, "package", "package.json"), '{"name":"x"}\n');
+      writeFileSync(
+        join(dir, "package", "dist", "a.js"),
+        "export const a = 1;\n",
+      );
+      const tgz = join(dir, "x.tgz");
+      execFileSync("tar", ["-czf", tgz, "-C", dir, "package"]);
+      const notices = Buffer.from("# Notices\n\nü and more\n".repeat(40));
+      writeFileSync(
+        tgz,
+        appendTarEntry(
+          readFileSync(tgz),
+          "package/THIRD_PARTY_NOTICES.md",
+          notices,
+        ),
+      );
+      const listed = execFileSync("tar", ["-tzf", tgz], { encoding: "utf8" })
+        .split("\n")
+        .filter(Boolean);
+      expect(listed).toContain("package/package.json");
+      expect(listed).toContain("package/dist/a.js");
+      expect(listed.at(-1)).toBe("package/THIRD_PARTY_NOTICES.md");
+      const read = (f: string) => execFileSync("tar", ["-xzOf", tgz, f]);
+      expect(read("package/THIRD_PARTY_NOTICES.md").equals(notices)).toBe(true);
+      expect(read("package/dist/a.js").toString()).toBe(
+        "export const a = 1;\n",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses something that is not a tar archive", () => {
+    expect(() =>
+      appendTarEntry(
+        gzipSync(Buffer.alloc(1024)),
+        "package/x",
+        Buffer.from("x"),
+      ),
+    ).toThrow(/empty tar archive/);
   });
 });
 

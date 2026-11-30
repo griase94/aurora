@@ -11,9 +11,14 @@
  *  1. `pnpm build` (when the package has a build script) writes `dist/`;
  *  2. `pnpm pack` writes the tarball; pnpm swaps in `publishConfig.exports`,
  *     so the tarball's `exports` name `dist/` while the repo's name `src/`;
- *  3. the tarball is checked: every exported file present, every export
- *     inside `dist/`, no test or story inside, the repository's LICENSE at
- *     the package root byte for byte, publint (strict) and attw (ESM only).
+ *  3. the repository's THIRD_PARTY_NOTICES.md is added to the tarball's root
+ *     (a package's `files` field keeps root files other than its manifest,
+ *     LICENSE and README out, so it is appended to the packed tarball as one more entry,
+ *     in the header style pnpm writes; pnpm's own entries stay as packed);
+ *  4. the tarball is checked: every exported file present, every export
+ *     inside `dist/`, no test or story inside, the repository's LICENSE and
+ *     THIRD_PARTY_NOTICES.md at the package root byte for byte, publint
+ *     (strict) and attw (ESM only).
  *
  * pnpm copies the root LICENSE into a tarball only when no packed file looks
  * like a licence, and a font's LICENSE.txt does. So the pack copies the root
@@ -29,8 +34,10 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
@@ -45,6 +52,13 @@ const kitPolicy = await import(KIT_PACK);
 
 /** The licence every tarball carries at its root. */
 const LICENSE = join(REPO, "LICENSE");
+
+/** The notices every tarball carries at its root (MIT and OFL ask for them). */
+const NOTICES_NAME = "THIRD_PARTY_NOTICES.md";
+const NOTICES = join(REPO, NOTICES_NAME);
+
+/** The repository files every tarball carries at its root, byte for byte. */
+export const ROOT_FILES = /** @type {const} */ (["LICENSE", NOTICES_NAME]);
 
 /** Files a consumer never needs: they stay in the repo. */
 const NOT_SHIPPED = /\.(test|spec|stories)\.|\.mdx$/;
@@ -83,7 +97,8 @@ export function exportedFiles(/** @type {unknown} */ exports) {
 export function contentProblems(files, manifest) {
   const inside = new Set(files.map((f) => f.replace(/^package\//, "")));
   const problems = [];
-  if (!inside.has("LICENSE")) problems.push("ships no LICENSE at its root");
+  for (const f of ROOT_FILES)
+    if (!inside.has(f)) problems.push(`ships no ${f} at its root`);
   for (const f of inside)
     if (NOT_SHIPPED.test(f))
       problems.push(`ships ${f}, which is not for consumers`);
@@ -117,16 +132,70 @@ export function contentProblems(files, manifest) {
 }
 
 /**
- * Whether a tarball's LICENSE is the repository's, byte for byte.
- * @param {Buffer | null} packed the tarball's `package/LICENSE`, or null
- * @param {Buffer} root the repository's LICENSE
+ * Whether a root file of a tarball is the repository's, byte for byte.
+ * @param {string} file e.g. `LICENSE`
+ * @param {Buffer | null} packed the tarball's `package/<file>`, or null
+ * @param {Buffer} root the repository's file
  * @returns {string | null} the problem, or null
  */
-export function licenceProblem(packed, root) {
-  if (!packed) return "ships no LICENSE at its root";
+export function rootFileProblem(file, packed, root) {
+  if (!packed) return `ships no ${file} at its root`;
   return packed.equals(root)
     ? null
-    : "ships a LICENSE that differs from the repository's";
+    : `ships a ${file} that differs from the repository's`;
+}
+
+/**
+ * Appends one regular file to a gzipped tar archive. The archive's own
+ * entries keep their bytes; the new header copies the first entry's mode,
+ * owner and time fields, so it looks like the entries pnpm wrote.
+ * @param {Buffer} tgz the gzipped archive
+ * @param {string} name the path inside the archive (at most 100 bytes)
+ * @param {Buffer} data the file's content
+ * @returns {Buffer} the new gzipped archive
+ */
+export function appendTarEntry(tgz, name, data) {
+  const tar = gunzipSync(tgz);
+  if (Buffer.byteLength(name) > 100) throw new Error(`${name}: name too long`);
+  const block = 512;
+  const isZero = (/** @type {number} */ at) =>
+    tar.subarray(at, at + block).every((b) => b === 0);
+  // The end of the last entry: walk the headers until the zero blocks.
+  let end = 0;
+  while (end + block <= tar.length && !isZero(end)) {
+    const size = parseInt(
+      tar
+        .subarray(end + 124, end + 136)
+        .toString("latin1")
+        .replace(/[\0 ]+$/, ""),
+      8,
+    );
+    if (!Number.isFinite(size)) throw new Error("not a tar archive");
+    end += block + Math.ceil(size / block) * block;
+  }
+  if (end === 0) throw new Error("an empty tar archive has no header to copy");
+  const header = Buffer.alloc(block);
+  tar.copy(header, 0, 0, block);
+  header.fill(0, 0, 100);
+  header.write(name, 0, "utf8");
+  header.write(`${data.length.toString(8).padStart(11, "0")} `, 124, "latin1");
+  header.write("0", 156, "latin1");
+  header.fill(0, 157, 257); // no link name
+  header.fill(0, 345, 500); // no prefix
+  header.fill(0x20, 148, 156);
+  let sum = 0;
+  for (const b of header) sum += b;
+  header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, "latin1");
+  const body = Buffer.alloc(Math.ceil(data.length / block) * block);
+  data.copy(body);
+  return gzipSync(
+    Buffer.concat([
+      tar.subarray(0, end),
+      header,
+      body,
+      Buffer.alloc(2 * block),
+    ]),
+  );
 }
 
 /**
@@ -210,7 +279,12 @@ function main() {
     console.error("aurora:pack: no packages under packages/");
     process.exit(1);
   }
-  const rootLicence = readFileSync(LICENSE);
+  const rootNotices = readFileSync(NOTICES);
+  /** @type {Record<string, Buffer>} */
+  const rootFiles = {
+    LICENSE: readFileSync(LICENSE),
+    [NOTICES_NAME]: rootNotices,
+  };
   /** @type {Set<string>} the licence copies this run placed */
   const placed = new Set();
   const removePlaced = () => {
@@ -238,17 +312,25 @@ function main() {
       if (copy) placed.add(copy);
       run("pnpm", ["pack", "--pack-destination", out], cwd);
       const tgz = join(out, tarballName(name, String(pkg.manifest["version"])));
+      const notices = `package/${NOTICES_NAME}`;
+      if (!run("tar", ["-tzf", tgz], out).split("\n").includes(notices))
+        writeFileSync(
+          tgz,
+          appendTarEntry(readFileSync(tgz), notices, rootNotices),
+        );
       const files = run("tar", ["-tzf", tgz], out).split("\n").filter(Boolean);
       const manifest = JSON.parse(
         run("tar", ["-xzOf", tgz, "package/package.json"], out),
       );
       const problems = contentProblems(files, manifest);
-      if (files.includes("package/LICENSE")) {
-        const licence = licenceProblem(
-          execFileSync("tar", ["-xzOf", tgz, "package/LICENSE"], { cwd: out }),
-          rootLicence,
+      for (const f of ROOT_FILES) {
+        if (!files.includes(`package/${f}`)) continue;
+        const problem = rootFileProblem(
+          f,
+          execFileSync("tar", ["-xzOf", tgz, `package/${f}`], { cwd: out }),
+          /** @type {Buffer} */ (rootFiles[f]),
         );
-        if (licence) problems.push(licence);
+        if (problem) problems.push(problem);
       }
       for (const p of problems) console.error(`${name}: ${p}`);
       failed += problems.length;
@@ -271,7 +353,7 @@ function main() {
       for (const p of report) console.error(`${name}: attw: ${p}`);
       failed += report.length;
       console.log(
-        `${name}: ${files.length} files packed${problems.length + report.length ? "" : ", contents, licence, publint and attw clean"}`,
+        `${name}: ${files.length} files packed${problems.length + report.length ? "" : ", contents, licence, notices, publint and attw clean"}`,
       );
       if (copy) {
         rmSync(copy, { force: true });
