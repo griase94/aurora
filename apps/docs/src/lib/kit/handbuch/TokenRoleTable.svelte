@@ -20,7 +20,9 @@
 	});
 </script>
 
-<div class="overflow-x-auto">
+<!-- A scroll the table needs on a phone must take focus (axe scrollable-region-focusable). -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label={caption}>
 	<table class="text-body w-full border-collapse text-left">
 		<caption class="sr-only">{caption}</caption>
 		<thead>
