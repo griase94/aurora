@@ -44,14 +44,9 @@ Forced states come from the Stage's preview CSS.
 button, and you reliably lose the focus ring. It has happened twice, and both
 times it looked exactly like that.
 
-**Comments and test names in English; the product UI in German.**
-`scripts/check-comment-language.sh` checks added lines only, and only comments
-and `it(`/`test(`/`describe(` names. `.mdx` is out of its scope entirely, for
-the same reason as `.md`: it is Markdown prose, and prose is reviewed by eye,
-not mechanically. The exclusion is by path, so it takes the comments inside an
-MDX file (`{/* … */}`, `<!-- … -->`) with it. Nothing checks those. Write them
-in English anyway, because this Handbuch speaks English. `--explain` prints the
-exact rule.
+**Comments and test names in English; the product UI in German.** No script
+in this repository checks it: review keeps it, the comments inside an MDX file
+(`{/* … */}`, `<!-- … -->`) included, because this Handbuch speaks English.
 
 **Indentation: `.svelte` with tabs, `.ts` and `.mjs` with two spaces.** This is
 not a matter of taste but a gap: the repo has no Prettier configuration, and
@@ -113,7 +108,7 @@ into the gitignored `apps/docs/src/lib/kit/generated/kit-safelist.css`
 (`apps/docs/scripts/kit-safelist.ts`), and `preview.css` imports it. A path exclusion
 cannot veto an inline source, and the app never sees the file.
 
-This is guarded by `tests/unit/kit-app-css-leak.test.ts`, through fence posts:
+The consuming app's CSS leak test guards this through fence posts:
 one arbitrary rotate utility per fence (7, 11, 13, 17, 19, 23, 29 and 31 degrees), each
 written in exactly one file behind exactly one `@source not` line: the sentinel
 story `apps/docs/src/lib/kit/handbuch/_sentinel.stories.svelte`, a component story, a
@@ -122,8 +117,8 @@ first case asserts every post still stands. Its second asserts that no other
 tracked file writes one down: Tailwind scans every tracked text file it is not
 told to skip, so a quotation in prose puts the class into the app's CSS with the
 fence working perfectly. That is why this page describes them in words. Its
-third reads the built app CSS and fails if any post is in it; it runs in ci.yml's
-`build` job right after `pnpm build`, the one place a fresh build exists.
+third reads the built app CSS and fails if any post is in it; it runs in the
+app's build job right after its build, the one place a fresh build exists.
 
 ## What to expect when you get it wrong
 
@@ -185,18 +180,6 @@ third reads the built app CSS and fails if any post is in it; it runs in ci.yml'
         <code>apps/docs/tests/kit/links.spec.ts</code>
       </td>
     </tr>
-    <tr>
-      <td>Story CSS in the app bundle</td>
-      <td>
-        <code>tests/unit/kit-app-css-leak.test.ts</code>
-      </td>
-    </tr>
-    <tr>
-      <td>A German comment or test name outside Markdown</td>
-      <td>
-        <code>scripts/check-comment-language.sh</code>
-      </td>
-    </tr>
   </tbody>
 </table>
 
@@ -255,12 +238,8 @@ other rule still counts, and nothing outside the Don't is excused.
 ## Before you open the PR
 
 ```bash
-pnpm typecheck
+pnpm check
 pnpm lint
 pnpm kit:build
 bash apps/docs/tests/kit/run-kit-tests.sh
-bash scripts/check-comment-language.sh
 ```
-
-The last command compares against `origin/main` and sees only what your branch
-adds — the German backlog from before the switch to English stays untouched.

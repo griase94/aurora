@@ -68,7 +68,7 @@
 			{
 				date: "2026-10-28",
 				what: "The app's entry pages are EntryFormShell, a portalled full-screen task with a focus trap; this page draws its anatomy from kit parts instead of mounting the product shell.",
-				where: "src/lib/components/admin/transactions/EntryFormShell.svelte",
+				where: "the reference app's entry form shell",
 				kind: "note",
 			},
 		],
