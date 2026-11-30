@@ -16,7 +16,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 import { compile } from "svelte/compiler";
 import type { ViteDevServer } from "vite";
 import { ensureKitGen } from "./helpers/ensure-kit-gen";
@@ -173,19 +174,35 @@ describe.skipIf(!RUN)(
      * would fail in the app.
      */
     it("every snippet type-checks against the component's real API", () => {
-      const dir = join(REPO, "storybook-static/.snippet-check");
+      // Inside the docs app, which declares what the snippets import (the
+      // icons, the toaster) and svelte-check.
+      const docs = join(REPO, "apps/docs");
+      // `$app/*` is typed by @sveltejs/kit, which the kit package declares:
+      // its type file is read from there, so the docs app need not declare
+      // SvelteKit for a check.
+      const kitTypes = join(
+        dirname(
+          createRequire(join(REPO, "packages/svelte/package.json")).resolve(
+            "@sveltejs/kit/package.json",
+          ),
+        ),
+        "types/index.d.ts",
+      );
+      const dir = join(docs, "storybook-static/.snippet-check");
       rmSync(dir, { recursive: true, force: true });
       mkdirSync(dir, { recursive: true });
       // The kit's own compiler options and ambient types ($app/* through
-      // @sveltejs/kit, vite/client); no file of the application. Only the
+      // @sveltejs/kit's type file, vite/client); no file of the application. Only the
       // snippet files themselves are reported on below.
       writeFileSync(
         join(dir, "tsconfig.json"),
         JSON.stringify({
-          extends: "../../packages/svelte/tsconfig.json",
+          extends: "../../../../packages/svelte/tsconfig.json",
+          compilerOptions: { types: ["vite/client"] },
           include: [
             "./*.svelte",
-            "../../apps/docs/src/lib/kit/showcase/env.d.ts",
+            "../../src/lib/kit/showcase/env.d.ts",
+            kitTypes,
           ],
           exclude: [],
         }),
@@ -214,8 +231,9 @@ describe.skipIf(!RUN)(
       let out: string;
       try {
         out = execFileSync(
-          "npx",
+          "pnpm",
           [
+            "exec",
             "svelte-check",
             "--tsconfig",
             join(dir, "tsconfig.json"),
@@ -224,7 +242,7 @@ describe.skipIf(!RUN)(
             "--threshold",
             "error",
           ],
-          { cwd: REPO, encoding: "utf8" },
+          { cwd: docs, encoding: "utf8" },
         );
       } catch (err) {
         out = String((err as { stdout?: string }).stdout ?? err);
