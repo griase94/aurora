@@ -1,0 +1,269 @@
+# The whole kit over main, every night: every kit shard, the Atlas build and
+# sweep, the kit's visual baselines in the pinned container (advisory), the
+# licences of what the packages install, and a secret scan of the whole
+# history. Pull requests run only what their diff reaches (ci.yml), so this is
+# where two changes that break each other show up.
+#
+# A red scheduled run files one `kit-nightly-red` issue (or comments on the
+# open one); the next green scheduled run closes it. A run started by hand
+# files nothing. Public-repo safety as in ci.yml: read-only token for every
+# job but the verdict, which may only write issues; actions pinned by commit
+# SHA; no secrets.
+name: Kit nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per commit; a second start on the same commit waits instead of
+# cancelling the first.
+concurrency:
+  group: kit-nightly-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  kit:
+    name: kit (${{ matrix.shard }}/10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        # A run on main saves the browser cache that pull requests restore.
+        uses: ./.github/actions/playwright-chromium
+      - name: Build the Handbook
+        run: pnpm kit:build
+      - name: Check the Handbook build (delivery rules, budgets, chunks)
+        if: strategy.job-index == 0
+        run: pnpm kit:handbook:check
+      - name: Kit specs
+        env:
+          SHARD: ${{ matrix.shard }}/10
+        run: bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
+      - name: Keep the traces and screenshots of a red shard
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: kit-shard-${{ matrix.shard }}
+          path: |
+            test-results/kit/
+            test-results/kit-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+  atlas:
+    name: atlas (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build Atlas
+        run: pnpm kit:showcase:build
+      - name: Specimen snippets and truth (the slow unit files)
+        if: matrix.shard == 1
+        run: pnpm test:atlas:unit
+      - name: Single file and budgets
+        if: matrix.shard == 2
+        run: |
+          pnpm kit:showcase:single
+          pnpm kit:showcase:budgets
+      - name: The public build carries no maintainer content
+        if: matrix.shard == 2
+        run: |
+          pnpm kit:showcase:public
+          ATLAS_PUBLIC=1 ATLAS_STATIC_DIR="$PWD/apps/docs/storybook-static/showcase-public" pnpm test:atlas -g "public build"
+      - name: Sweep this shard's routes
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          list="ci-shards/atlas-shard-$SHARD-of-2.txt"
+          pnpm exec tsx tests/_helpers/shard.ts "$SHARD/2" "$list" --label atlas -- --config apps/docs/playwright.atlas.config.ts
+          pnpm test:atlas --test-list "$list"
+      - name: Keep the traces and screenshots of a red sweep
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: atlas-report-${{ matrix.shard }}
+          path: |
+            test-results/atlas/
+            ci-shards/atlas-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Advisory until the baselines have held for a while: the verdict reports
+  # the outcome and files nothing for it. Baselines are rewritten with
+  # baselines.yml.
+  visual:
+    name: kit visual (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      outcome: ${{ steps.visual.outcome }}
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Handbook
+        run: pnpm kit:build
+      - name: Compare the stories tagged visual with their baselines
+        id: visual
+        continue-on-error: true
+        run: bash apps/docs/tests/kit/run-visual.sh
+      - name: Keep the report of a red comparison
+        if: steps.visual.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: kit-visual-report
+          path: test-results/kit/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The licences of everything the released packages install. A licence
+  # outside the list fails the night: check that it is compatible with
+  # AGPL-3.0-only, then add it here and to THIRD_PARTY_NOTICES.md if Aurora
+  # ships the material itself.
+  licenses:
+    name: licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Licences of the production dependencies
+        env:
+          ALLOWED: '["MIT","ISC","Apache-2.0","BSD-2-Clause","BSD-3-Clause","0BSD","MPL-2.0"]'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/licenses.json"
+          pnpm --filter "./packages/*" licenses list --prod --json > "$out"
+          {
+            echo "### Licences of the production dependencies"
+            jq -r 'to_entries[] | "- **\(.key)**: \(.value | map(.name) | unique | join(", "))"' "$out"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          other="$(jq -r --argjson ok "$ALLOWED" 'keys - $ok | join(", ")' "$out")"
+          if [ -n "$other" ]; then
+            echo "::error title=licences::not on the list: $other"
+            exit 1
+          fi
+
+  # Every commit of the repository, not only the tree: a secret that a commit
+  # added and a later one removed is still published. Go verifies the module
+  # against the checksum database, so the version tag pins the bytes.
+  gitleaks:
+    name: gitleaks (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the whole history
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --verbose .
+
+  verdict:
+    name: nightly verdict
+    needs: [kit, atlas, visual, licenses, gitleaks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Say what the night found, and file it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
+          VISUAL: ${{ needs.visual.outputs.outcome }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<<"$NEEDS" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- visual comparison (advisory): ${VISUAL:-not run}" | tee -a "$GITHUB_STEP_SUMMARY"
+          bad="$(jq -r '[to_entries[] | select(.key != "visual") | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
+          cancelled="$(jq -r '[to_entries[] | select(.value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
+          # Only a scheduled run on main is a verdict on main; a cancelled
+          # run is no verdict either way.
+          if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
+            echo "A ${EVENT} on ${REF}: files nothing."
+            [ -z "$bad" ] || exit 1
+            exit 0
+          fi
+          if [ -n "$cancelled" ] && [ -z "$bad" ]; then
+            echo "Cancelled ($cancelled): files nothing."
+            exit 0
+          fi
+          LABEL=kit-nightly-red
+          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$bad" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "The kit nightly is green again on \`${SHA:0:9}\`: ${RUN_URL}"
+            fi
+            exit 0
+          fi
+          gh label create "$LABEL" --color B60205 \
+            --description "The kit nightly (kit-nightly.yml) is red" --force
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}"
+          else
+            gh issue create --title "The kit nightly is red" --label "$LABEL" \
+              --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
+
+          Open the red jobs, fix on a branch from main, and the next green nightly closes this issue."
+          fi
+          exit 1

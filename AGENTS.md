@@ -61,9 +61,17 @@ A pull request that changes a convention updates its skill in the same pull requ
   commits or PR text. Fabricated sample data only. English only.
 - **Derived, not hard-coded:** owner from `git remote` or `github.repository_owner`, scope from
   `package.json`.
-- **Workflows:** `pull_request` only, read-only token, actions pinned by commit SHA, untrusted PR
-  text only through `env:`. After editing a workflow run actionlint as CI does:
-  `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed `actionlint`).
+- **Workflows:** pull request checks on `pull_request` only, read-only token, actions pinned by
+  commit SHA, untrusted PR text only through `env:`. A job that needs to write (an issue, a commit)
+  gets that one permission and installs no dependencies. After editing a workflow run actionlint as
+  CI does: `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed
+  `actionlint`).
+- **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
+  (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
+  shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
+  `atlas` and `site` on a pull request; adding it re-runs CI. `kit-nightly.yml` runs the whole kit on
+  `main` every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  baselines.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.
 
