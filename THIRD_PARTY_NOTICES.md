@@ -27,6 +27,55 @@ nightly checks those licences against a list.
   Greek, Greek Extended, Vietnamese), keeping the layout features the CSS uses, by
   [`scripts/subset-inter.py`](scripts/subset-inter.py). The font names are unchanged.
 
+### shadcn-svelte (stylesheet variants and component scaffold)
+
+- **Ships in:** `@<scope>/aurora-svelte`:
+  - `dist/styles/data-variants.css`, the data-state variants (`data-open:`, `data-closed:` and
+    the rest), inlined from the `tailwind.css` stylesheet of the `shadcn-svelte` package 1.2.7 and
+    imported by `dist/styles/index.css`. In this repository:
+    [`packages/svelte/src/lib/styles/data-variants.css`](packages/svelte/src/lib/styles/data-variants.css).
+  - `dist/components/ui/badge/` and `dist/components/ui/label/`, which started from the components
+    the shadcn-svelte scaffold generates (their stories record this), and the `cn()` helper and the
+    `WithElementRef` and `WithoutChild…` types in `dist/utils.js`, which started from the
+    scaffold's `utils.ts`. In this repository:
+    [`packages/svelte/src/lib/components/ui/badge/`](packages/svelte/src/lib/components/ui/badge/),
+    [`packages/svelte/src/lib/components/ui/label/`](packages/svelte/src/lib/components/ui/label/)
+    and [`packages/svelte/src/lib/utils.ts`](packages/svelte/src/lib/utils.ts).
+- **Source:** shadcn-svelte by Hunter Johnston, CokaKoala and shadcn
+  (<https://github.com/huntabyte/shadcn-svelte>), release 1.2.7.
+- **Licence:** MIT.
+- **Notice:** the copyright lines and permission notice below, taken from the project's
+  `LICENSE.md` at release 1.2.7.
+- **Changes:** the stylesheet keeps the variants only (its accordion keyframes, the `no-scrollbar`
+  utility and tw-animate-css are left out); each component's story records what changed after the
+  scaffold; `cn()` merges with a tailwind-merge taught Aurora's own utilities.
+
+```text
+MIT License
+
+Copyright (c) 2023 Hunter Johnston <https://github.com/huntabyte>
+Copyright (c) 2023 CokaKoala <https://github.com/adriangonz97>
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### IBAN country registry (data derived from the SWIFT IBAN Registry)
 
 - **Ships in:** `@<scope>/aurora-svelte` (`dist/components/ui/iban-field/iban-registry.js`). In this
