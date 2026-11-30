@@ -16,7 +16,12 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_MOCKS, appMock, writeKitCss } from "../sandbox/app-css";
+import {
+  APP_MOCKS,
+  appMock,
+  kitFontsCss,
+  writeKitCss,
+} from "../sandbox/app-css";
 import {
   AURORA_DEDUPE,
   auroraSideEffectRules,
@@ -103,12 +108,13 @@ function singleFileCss(appCss: string): string {
     throw new Error("fonts.css: expected the latin and latin-ext Inter faces");
   const subset = join(REPO, "node_modules/.cache/atlas/fonts-latin.css");
   writeFileSync(subset, latin.join("\n\n") + "\n");
+  // The sandbox imports the package's fonts stylesheet by its absolute path.
   const css = readFileSync(appCss, "utf8").replace(
-    `@import "@aurora/svelte/fonts.css";`,
+    `@import "${kitFontsCss(REPO)}";`,
     `@import "${subset}";`,
   );
   if (!css.includes(subset))
-    throw new Error('app.css no longer imports "@aurora/svelte/fonts.css"');
+    throw new Error("app.css no longer imports the kit's fonts.css");
   const out = join(REPO, "node_modules/.cache/atlas/app-single.css");
   writeFileSync(out, css);
   return out;
