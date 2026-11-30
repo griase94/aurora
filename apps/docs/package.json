@@ -34,6 +34,7 @@
     "@aurora/svelte": "workspace:@griase94/aurora-svelte@*",
     "@aurora/tokens": "workspace:@griase94/aurora-tokens@*",
     "@axe-core/playwright": "^4.11.3",
+    "@fontsource-variable/inter": "^5.2.8",
     "@lucide/svelte": "^1.16.0",
     "@playwright/test": "^1.60.0",
     "@storybook/addon-a11y": "10.6.3",

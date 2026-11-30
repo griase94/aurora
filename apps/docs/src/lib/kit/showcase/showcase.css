@@ -19,13 +19,14 @@
    `optional`: a late swap moved every heading and the layout under it
    (CLS 0.011 on Home); a cold visit that misses the first
    100 ms reads the text cut (the fallback below), every later one the
-   display cut. The single file inlines it, so it is always there. */
+   display cut. The single file inlines it, so it is always there. The file
+   comes from the docs app's own @fontsource-variable/inter. */
 @font-face {
   font-family: "Aurora Display";
   font-style: normal;
   font-display: optional;
   font-weight: 100 900;
-  src: url("../../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")
+  src: url("../../../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")
     format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
