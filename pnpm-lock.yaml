@@ -38,6 +38,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.4.0(jiti@2.7.0))
+      '@internationalized/date':
+        specifier: ^3.12.1
+        version: 3.12.1
       '@playwright/test':
         specifier: ^1.60.0
         version: 1.60.0
@@ -80,6 +83,9 @@ importers:
       svelte:
         specifier: ^5.55.2
         version: 5.55.8(@typescript-eslint/types@8.72.2)
+      tailwind-merge:
+        specifier: ^3.6.0
+        version: 3.6.0
       tailwindcss:
         specifier: ^4.3.0
         version: 4.3.0

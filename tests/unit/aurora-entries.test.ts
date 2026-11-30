@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { manifests } from "../../scripts/aurora-package.mjs";
 import { fileTempRoot } from "../_helpers/temp-root";
 import {
+  AURORA_DEDUPE,
   ENTRY_PATHS,
   FAMILY_ROOT,
   NAMED_ENTRIES,
@@ -42,6 +43,21 @@ import { standing } from "../../scripts/lint/kit-entry.mjs";
 
 const REPO = resolve(__dirname, "..", "..");
 const TMP = fileTempRoot("aurora-entries");
+
+describe("resolve.dedupe", () => {
+  it("names only packages the workspace root or the docs app declares, where Vite looks them up", () => {
+    // Vite resolves a deduped package from its root (the repository for
+    // Vitest, inside apps/docs for the Atlas) upwards, never from the
+    // importing package: one only @aurora/svelte declares is not found.
+    const declared = new Set(
+      ["package.json", "apps/docs/package.json"].flatMap((file) => {
+        const pkg = JSON.parse(readFileSync(join(REPO, file), "utf8"));
+        return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+      }),
+    );
+    expect(AURORA_DEDUPE.filter((name) => !declared.has(name))).toEqual([]);
+  });
+});
 
 describe("the specifier table", () => {
   it("lists every key before a shorter key it starts with, so a resolver never takes the wrong one first", () => {

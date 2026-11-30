@@ -248,6 +248,18 @@ ${MANAGER_FONT_FACES}
         ...(KIT_PUBLIC ? [publicDatasets()] : []),
         datasetChunkGuard(),
       ],
+      resolve: {
+        ...config.resolve,
+        // The package's stories and MDX (packages/svelte) import the
+        // Storybook addons, which this app declares and the package does
+        // not: dedupe looks them up from this root, so they resolve to the
+        // one copy the Handbook's addons use.
+        dedupe: [
+          ...(config.resolve?.dedupe ?? []),
+          "@storybook/addon-docs",
+          "@storybook/addon-svelte-csf",
+        ],
+      },
       build: {
         ...build,
         rolldownOptions: {

@@ -369,7 +369,10 @@ export function auroraSideEffectRules(repo = REPO) {
  * a package's own node_modules: a second
  * copy of Svelte, bits-ui or the toast store would split their contexts and
  * stores. Today pnpm links one copy anyway; after the split, or with a
- * linked Aurora checkout, this is what keeps it one.
+ * linked Aurora checkout, this is what keeps it one. Vite's SSR runner
+ * looks a deduped package it externalizes up from the Vite root only, never
+ * from the importer, so each one is declared by the workspace root or the
+ * docs app, not only by @aurora/svelte (tests/unit/aurora-entries.test.ts).
  */
 export const AURORA_DEDUPE = [
   "svelte",
