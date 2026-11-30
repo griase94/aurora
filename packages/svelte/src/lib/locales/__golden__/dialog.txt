@@ -1,0 +1,5 @@
+Kategorie umbenennen… Kategorie umbenennen… Beleg ersetzen… Mitglied pseudonymisieren… Kategorie umbenennen… Bearbeiten Abbrechen Umbenennen Nein OK Kategorie umbenennen Der neue Name gilt ab sofort in allen Buchungen. Abbrechen Umbenennen Kategorie umbenennen Der neue Name gilt ab sofort in allen Buchungen. Name Abbrechen Umbenennen
+--
+aria-label=Name
+aria-label=Schließen
+aria-label=Schließen

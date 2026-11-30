@@ -1,0 +1,328 @@
+/**
+ * The Button's contract: canonical sizes and variants, the deprecated
+ * names that still resolve to them, the size and variant markers, the gated
+ * state and the disabled surface.
+ *
+ * The `data-variant` and `data-button-size` markers are written AFTER the
+ * rest-props spread, so nothing a caller passes can replace them. `data-slot`
+ * stays the caller's to rename (Dialog.Close's child props carry
+ * `data-slot="dialog-close"`, routes hook e2e onto `data-slot="new-cta"`), so
+ * every kit selector keys on `[data-button-size]`: keyed on
+ * `[data-slot=button]`, the docked Abbrechen, the footer's full width and the
+ * gated surface silently missed the Abbrechen of six app dialogs.
+ */
+import { render, cleanup, fireEvent } from "@testing-library/svelte";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { createRawSnippet } from "svelte";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DOCKED_CANCEL } from "../dialog/dialog-footer.svelte";
+import Button, {
+  BUTTON_FIT_CONTAINER,
+  buttonVariants,
+  BUTTON_SIZE_ALIASES,
+  BUTTON_SIZES,
+  BUTTON_VARIANT_ALIASES,
+  BUTTON_VARIANTS,
+} from "./button.svelte";
+
+afterEach(() => cleanup());
+
+const label = createRawSnippet(() => ({ render: () => "<span>Speichern</span>" }));
+
+function root(container: HTMLElement): HTMLElement {
+  const el = container.querySelector<HTMLElement>("button, a");
+  if (!el) throw new Error("Button rendered no root element");
+  return el;
+}
+
+describe("Button data-button-size", () => {
+  it("marks a cta button", () => {
+    const { container } = render(Button, { props: { size: "cta" } });
+    expect(root(container).getAttribute("data-button-size")).toBe("cta");
+  });
+
+  it("a Button without a size is md, the 44/40 row geometry", () => {
+    const { container } = render(Button, { props: {} });
+    expect(root(container).getAttribute("data-button-size")).toBe("md");
+    expect(root(container).getAttribute("data-variant")).toBe("primary");
+  });
+
+  it("marks the <a> branch too, with the canonical name of an alias", () => {
+    const { container } = render(Button, {
+      props: { href: "/app", size: "row" },
+    });
+    const el = root(container);
+    expect(el.tagName).toBe("A");
+    expect(el.getAttribute("data-button-size")).toBe("md");
+  });
+
+  it("cannot be overwritten by a caller, while data-slot still can", () => {
+    const { container } = render(Button, {
+      props: {
+        size: "cta",
+        "data-slot": "dialog-close",
+        "data-button-size": "x",
+      } as Record<string, unknown>,
+    });
+    const el = root(container);
+    expect(el.getAttribute("data-slot")).toBe("dialog-close");
+    expect(el.getAttribute("data-button-size")).toBe("cta");
+  });
+
+  it("no kit stylesheet or class keys on data-slot=button, which a caller may rename", () => {
+    const css = readFileSync(join(__dirname, "button.css"), "utf8");
+    expect(css).not.toMatch(/\[data-slot="button"\]/);
+    for (const c of [BUTTON_FIT_CONTAINER, DOCKED_CANCEL]) expect(c).not.toContain("data-slot=button");
+  });
+});
+
+describe("Button deprecated names (kept until the next major version)", () => {
+  it.each(Object.entries(BUTTON_VARIANT_ALIASES))(
+    "variant %s renders exactly %s",
+    (alias, target) => {
+      expect(buttonVariants({ variant: alias as never })).toBe(
+        buttonVariants({ variant: target }),
+      );
+    },
+  );
+  it.each(Object.entries(BUTTON_SIZE_ALIASES))("size %s renders exactly %s", (alias, target) => {
+    expect(buttonVariants({ size: alias as never })).toBe(buttonVariants({ size: target }));
+  });
+  it("an alias marks the element with its canonical names", () => {
+    const { container } = render(Button, {
+      props: { variant: "danger", size: "icon-toolbar" } as Record<string, unknown>,
+    });
+    expect(root(container).getAttribute("data-variant")).toBe("critical");
+    expect(root(container).getAttribute("data-button-size")).toBe("icon");
+  });
+});
+
+describe("Button variant × size classes", () => {
+  it("every canonical pair renders the same class list (snapshot)", () => {
+    const table: Record<string, string> = {};
+    for (const variant of BUTTON_VARIANTS)
+      for (const size of BUTTON_SIZES) table[`${variant}/${size}`] = buttonVariants({ variant, size });
+    expect(table).toMatchSnapshot();
+  });
+  it("no variant or size dims with opacity or an alpha step", () => {
+    for (const variant of BUTTON_VARIANTS)
+      for (const size of BUTTON_SIZES) {
+        const cls = buttonVariants({ variant, size });
+        expect(cls, `${variant}/${size}`).not.toMatch(/(^|\s)[\w:[\]-]*opacity-\d/);
+        expect(cls, `${variant}/${size}`).not.toMatch(/(^|\s)(bg|text|border)-[a-z-]+\/\d+/);
+      }
+  });
+  it("every size keeps every variant's label colour (tailwind-merge drops none)", () => {
+    for (const variant of BUTTON_VARIANTS) {
+      const md = buttonVariants({ variant, size: "md" }).split(/\s+/);
+      for (const size of BUTTON_SIZES) {
+        const cls = buttonVariants({ variant, size }).split(/\s+/);
+        for (const c of md.filter((x) => /^text-(?!sm$|base$|balance$|pretty$)/.test(x)))
+          expect(cls, `${variant}/${size} lost ${c}`).toContain(c);
+      }
+    }
+  });
+
+  it("one press grammar: press-scale in the base, no per-variant active scale", () => {
+    for (const variant of BUTTON_VARIANTS) {
+      const cls = buttonVariants({ variant });
+      expect(cls).toContain("press-scale");
+      expect(cls).not.toMatch(/active:scale|active:translate/);
+    }
+  });
+});
+
+describe("Button core variants", () => {
+  // Core ships no product identity; the booking acts are the app's
+  // BookingButton on the generic `fill` variant.
+  it("names no booking-* variant", () => {
+    expect(BUTTON_VARIANTS.filter((v) => v.startsWith("booking"))).toEqual([]);
+    expect(BUTTON_VARIANTS).toContain("fill");
+    expect(buttonVariants({ variant: "fill" })).toContain("bg-[color:var(--button-fill,var(--primary-strong))]");
+  });
+
+  // A core caller that writes `variant="fill"` and sets no
+  // --button-fill must not get a white label on a transparent ground.
+  it("falls back to the primary's AA pink when the caller lends no fill", () => {
+    const fillGround = buttonVariants({ variant: "fill" })
+      .split(" ")
+      .filter((c) => c.startsWith("bg-") && c.includes("--button-fill"));
+    expect(fillGround).toEqual(["bg-[color:var(--button-fill,var(--primary-strong))]"]);
+  });
+});
+
+describe("Button disabled surface", () => {
+  // A faded fill fails its own label (a 50 % green measured 2.07:1); every
+  // filled variant locks to the neutral --c-off surface instead.
+  it.each(["primary", "secondary", "critical", "critical-subtle", "warn-subtle", "success", "fill"] as const)(
+    "%s locks to --c-off with ink-500",
+    (variant) => {
+      const classes = buttonVariants({ variant }).split(/\s+/);
+      for (const cls of [
+        "disabled:not-aria-busy:bg-(--c-off)",
+        "disabled:not-aria-busy:text-ink-500",
+      ]) {
+        expect(classes, `${variant} ${cls}`).toContain(cls);
+      }
+    },
+  );
+});
+
+describe("Button warn-subtle hover", () => {
+  // Any step on the warn tint takes the Light label under 4.5:1 (a 6 % ink
+  // step measured 3.99:1): the ground stays, the edge speaks.
+  it("never changes its ground on hover; the edge becomes the warn mark", () => {
+    const classes = buttonVariants({ variant: "warn-subtle" }).split(/\s+/);
+    expect(classes.filter((c) => c.startsWith("hover:bg-"))).toEqual([]);
+    expect(classes).toContain("hover:border-severity-warn-accent");
+    expect(classes).toContain("hover:ring-severity-warn-accent");
+  });
+});
+
+describe("Button gated", () => {
+  it("stays focusable and announced, and refuses the default action", async () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, {
+      props: { gated: true, type: "submit", onclick, children: label },
+    });
+    const el = root(container) as HTMLButtonElement;
+    expect(el.disabled).toBe(false);
+    expect(el.getAttribute("aria-disabled")).toBe("true");
+    expect(el.hasAttribute("data-gate")).toBe(true);
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    el.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    // The caller's handler still runs, so it can point at the reason.
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it("an ungated button submits as usual", async () => {
+    const { container } = render(Button, { props: { type: "submit", children: label } });
+    const el = root(container);
+    expect(el.hasAttribute("aria-disabled")).toBe(false);
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    await fireEvent(el, ev);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+});
+
+describe("Button busy", () => {
+  it("is aria-busy and aria-disabled, never natively disabled, so focus stays on it", () => {
+    const { container } = render(Button, { props: { loading: true, type: "submit", children: label } });
+    const el = root(container) as HTMLButtonElement;
+    expect(el.disabled).toBe(false);
+    expect(el.getAttribute("aria-busy")).toBe("true");
+    expect(el.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("refuses a second press: no submit, no handler", () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, { props: { loading: true, type: "submit", onclick, children: label } });
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    root(container).dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it("a focused button that starts loading keeps the focus", async () => {
+    const { container, rerender } = render(Button, { props: { loading: false, children: label } });
+    const el = root(container);
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    await rerender({ loading: true, children: label });
+    expect(document.activeElement).toBe(el);
+  });
+
+  it("renders no spacer and only a boxless spinner at rest, so `loading` costs no geometry", () => {
+    const { container } = render(Button, { props: { loading: false, children: label } });
+    expect(container.querySelector('[data-slot="button-spacer"]')).toBeNull();
+    // The label wrapper is display: contents at rest; the CSS hides the spinner.
+    expect(container.querySelector('[data-slot="button-label"]')!.className).toContain("contents");
+    expect(container.querySelector('[data-slot="button-spinner"] svg')).toBeNull();
+  });
+
+  it("explicit `disabled` still disables natively", () => {
+    const { container } = render(Button, { props: { disabled: true, children: label } });
+    expect((root(container) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("busy wins over disabled: running, focusable, refusing", () => {
+    const { container } = render(Button, { props: { disabled: true, loading: true, children: label } });
+    const el = root(container) as HTMLButtonElement;
+    expect(el.disabled).toBe(false);
+    expect(el.getAttribute("aria-busy")).toBe("true");
+    expect(el.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("keeps the label in the tree beside the spinner (busy copy is read and seen)", () => {
+    const busyLabel = createRawSnippet(() => ({ render: () => "<span>Wird gespeichert …</span>" }));
+    const { container } = render(Button, { props: { loading: true, children: busyLabel } });
+    const lab = container.querySelector('[data-slot="button-label"]')!;
+    expect(lab.textContent).toContain("Wird gespeichert");
+    expect(lab.getAttribute("aria-hidden")).toBeNull();
+    expect(container.querySelector('[data-slot="button-spinner"] svg')).not.toBeNull();
+    expect(container.querySelector('[data-slot="button-spinner-centre"]')).toBeNull();
+  });
+});
+
+describe("Button done hold", () => {
+  it("doneMs={Infinity} holds the done state until the caller resets it", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(Button, {
+        props: { done: true, doneMs: Number.POSITIVE_INFINITY, children: label },
+      });
+      vi.advanceTimersByTime(10_000);
+      expect(root(container).hasAttribute("data-done")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("Button as a link", () => {
+  it("a gated link has no href (no modifier-click escape), stays focusable and announced", () => {
+    const { container } = render(Button, { props: { href: "/app", gated: true, children: label } });
+    const a = root(container) as HTMLAnchorElement;
+    expect(a.tagName).toBe("A");
+    expect(a.hasAttribute("href")).toBe(false);
+    expect(a.getAttribute("tabindex")).toBe("0");
+    expect(a.getAttribute("role")).toBe("link");
+    expect(a.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("Enter on a gated link runs the caller's handler (a link without href fires no click itself)", async () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, { props: { href: "/app", gated: true, onclick, children: label } });
+    const a = root(container);
+    const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    a.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+
+  it("Enter on a live link is left to the browser", () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, { props: { href: "/app", onclick, children: label } });
+    const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    root(container).dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(onclick).not.toHaveBeenCalled();
+  });
+});
+
+describe("Button wrapping (WCAG 1.4.4)", () => {
+  it("md and cta are minimum heights that wrap between words; sm and icons stay on one line", () => {
+    for (const size of ["md", "cta"] as const) {
+      const cls = buttonVariants({ size });
+      expect(cls).toContain("min-h-11");
+      expect(cls).toContain("h-auto");
+      expect(cls).toContain("whitespace-normal");
+      expect(cls).not.toContain("whitespace-nowrap");
+    }
+    for (const size of ["sm", "icon", "icon-sm"] as const) {
+      expect(buttonVariants({ size })).toContain("whitespace-nowrap");
+    }
+  });
+});

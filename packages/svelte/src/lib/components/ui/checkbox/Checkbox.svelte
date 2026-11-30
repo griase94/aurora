@@ -1,0 +1,186 @@
+<script lang="ts">
+	/**
+	 * Checkbox — the Aurora selection checkbox. A transparent native <input>
+	 * carries the semantics/keyboard/focus + form participation; a styled surrogate
+	 * box renders the tick in the design tokens (the surrogate pattern the deleted
+	 * ConfirmCheck introduced, generalised for plain selection — primary tone,
+	 * optional label).
+	 *
+	 * Used for row/bulk selection (member list, matrix) where the raw <input>
+	 * rendered the UA checkbox and drifted from the Kit visual. `checked` is
+	 * bindable for uncontrolled use; controlled callers pass `checked` one-way +
+	 * `onchange` (forwarded to the input, together with `data-testid`).
+	 */
+	import type { Snippet } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
+	import Check from '@lucide/svelte/icons/check';
+	import Minus from '@lucide/svelte/icons/minus';
+
+	let {
+		checked = $bindable(false),
+		indeterminate = false,
+		onCheckedChange,
+		disabled = false,
+		size = 'md',
+		label,
+		labelClass = '',
+		contentClass = '',
+		class: className = '',
+		children,
+		...rest
+	}: {
+		/** Whether the box is checked; bindable. */
+		checked?: boolean;
+		/**
+		 * Mixed: some of what the box stands for is selected, not all
+		 * („Alle offenen“ with 8 of 375 picked). Shown only while unchecked:
+		 * the native `indeterminate` (announced „gemischt“) and a dash in the
+		 * filled box. A toggle clears it, as the native one does.
+		 */
+		indeterminate?: boolean;
+		/** The kit's one value API: fires with the new state after a toggle. */
+		onCheckedChange?: (checked: boolean) => void;
+		disabled?: boolean;
+		/** `md` (default) is the regular box; `sm` is the smaller box for dense lists. */
+		size?: 'sm' | 'md';
+		/** Accessible name applied to the wrapping label when there's no visible children label. */
+		label?: string;
+		/** Extra classes on the wrapping <label> (e.g. visible-label typography). */
+		labelClass?: string;
+		/**
+		 * Classes on the element that holds `children` : the label's body.
+		 *
+		 * It exists because the body is one level below the `<label>`, and that
+		 * level had no name. A caller whose children are a ROW rather
+		 * than a word put the row classes on `labelClass`, which is the wrapper
+		 * AROUND the box and the body, so the body never became a flex row: the
+		 * Mitglieder card broke into three bands on a phone, 154px instead of 98,
+		 * with the checkbox floating against the middle of a stack. The class
+		 * chain said it plainly — `items-center` and a `gap` appeared twice,
+		 * once from here and once from the caller, and neither reached the body.
+		 *
+		 * Naming the level is the fix rather than a flex wrapper at the callsite,
+		 * so the next consumer with a composite label does not inherit the same
+		 * afternoon.
+		 */
+		contentClass?: string;
+		/** Extra classes on the surrogate box. */
+		class?: string;
+		children?: Snippet;
+	} & Omit<HTMLInputAttributes, 'checked' | 'disabled' | 'size' | 'class' | 'type'> = $props();
+
+	const boxSize = $derived(size === 'sm' ? 'size-4' : 'size-5');
+	const iconSize = $derived(size === 'sm' ? 'size-3' : 'size-3.5');
+
+	/**
+	 * The UNCHECKED box is drawn with `--control-border`, not `--input`.
+	 * `--input` is the border of a FIELD, and a field can afford a quiet one:
+	 * it is a filled rectangle with a placeholder in it, so the border is not
+	 * what makes it visible. An unchecked checkbox is nothing BUT its border,
+	 * which puts it squarely under WCAG 1.4.11's 3:1 for the boundary that
+	 * IDENTIFIES a control — and `--input` measures 1.22:1 light / 1.54:1
+	 * night against the card. `--control-border` measures 3.27:1 / 4.40:1,
+	 * computed by the same `overSurface` + `wcag` pair that pins it in
+	 * aurora-theme-contrast.test.ts. (This block said 1.14 / 4.06 / 4.29 until
+	 * the contrast pass; no run produces those — 4.06 would need an alpha near 0.57.)
+	 */
+
+	let inputEl = $state<HTMLInputElement | null>(null);
+	const mixed = $derived(indeterminate && !checked);
+	$effect(() => {
+		if (inputEl) inputEl.indeterminate = mixed;
+	});
+	/** Checked and mixed share the filled box; only the glyph differs. */
+	const filled = $derived(checked || mixed);
+
+	const invalid = $derived(rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
+
+	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
+		onCheckedChange?.(e.currentTarget.checked);
+	}
+</script>
+
+<!--
+	The box is 20px (md) on a 44px hit area under a coarse pointer
+	(`hit-area`), its edge `--control-border` (>= 3:1), and checked is the pink
+	fill with a white tick (`--primary` is #d6116f, >= 4.5:1 under white).
+	Focus is the same `focus-ring` outline every field wears, drawn on the box
+	while the hidden input has keyboard focus. Disabled keeps the label legible
+	(`ink-500`, no opacity) and quiets the box to the hairline on the well.
+-->
+<!-- The native input sits ON the drawn box (absolute, transparent), not
+     `sr-only` beside it: an `sr-only` input's 1x1 box carried `margin: -1px`
+     and lay just outside its label, so a click aimed at the input (a test
+     runner, an assistive pointer) could land on whatever was underneath. On
+     the box, the input is what a pointer hits; the label still toggles it. -->
+<!-- `align-middle`: an inline-flex label sits on its first item's baseline,
+     and the box has one only while it holds a tick, so a label in a line box
+     (a row's lead slot) dropped 2px on checking. Middle is
+     the same for every state. -->
+<label
+	class="inline-flex items-center gap-2 align-middle {disabled
+		? 'cursor-not-allowed text-ink-500'
+		: 'cursor-pointer'} {labelClass}"
+	aria-label={children ? undefined : label}
+	data-slot="checkbox"
+>
+	<span class="relative grid {boxSize} shrink-0 place-items-center">
+		<input
+			type="checkbox"
+			bind:this={inputEl}
+			bind:checked
+			{disabled}
+			class="peer absolute inset-0 z-10 m-0 size-full appearance-none opacity-0 {disabled
+				? 'cursor-not-allowed'
+				: 'cursor-pointer'}"
+			{...rest}
+			onchange={(e) => {
+				rest.onchange?.(e);
+				handleChange(e);
+			}}
+		/>
+		<!-- Forced colours (a checked and an unchecked box both painted Canvas with a Canvas tick, so they looked the same): the box opts out
+		     of the forcing and paints the system pairs itself, Highlight with a
+		     HighlightText tick when checked, a CanvasText edge on Canvas when not,
+		     GrayText when disabled. Its focus outline is drawn while the input
+		     has focus, so it names a system colour too. Invalid (aria-invalid on
+		     the input): the field family's critical edge on the
+		     unchecked box; a checked box has answered the question. Forced
+		     colours take the red away, so invalid keeps a shape there: a dashed
+		     edge (an input keeps its in-field icon). -->
+		<span
+			class="hit-area grid size-full place-items-center rounded-inner border-2 transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
+				? filled
+					? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
+					: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
+				: filled
+					? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
+					: invalid
+						? 'border-severity-critical-accent bg-card forced-colors:border-dashed forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+						: 'border-(--control-border) bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'} {className}"
+			aria-hidden="true"
+			data-slot="checkbox-box"
+			data-state={checked ? 'checked' : mixed ? 'indeterminate' : 'unchecked'}
+			data-invalid={invalid && !filled ? 'true' : undefined}
+		>
+			{#if mixed}
+				<Minus
+					class="{iconSize} text-primary-foreground {disabled
+						? 'forced-colors:text-[Canvas]'
+						: 'forced-colors:text-[HighlightText]'}"
+					strokeWidth={3}
+				/>
+			{:else if checked}
+				<Check
+					class="{iconSize} text-primary-foreground {disabled
+						? 'forced-colors:text-[Canvas]'
+						: 'forced-colors:text-[HighlightText]'}"
+					strokeWidth={3}
+				/>
+			{/if}
+		</span>
+	</span>
+	{#if children}
+		<span class={contentClass}>{@render children()}</span>
+	{/if}
+</label>

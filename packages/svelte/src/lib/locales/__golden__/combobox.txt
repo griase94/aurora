@@ -1,0 +1,5 @@
+Kategorie Saatgut & Jungpflanzen Kategorie wählen… Art wählen… Gar Pacht GartengrundstückGartenfestFortbildung Gartenpflege
+--
+title=Saatgut & Jungpflanzen
+aria-label=Kategorie
+aria-label=Art

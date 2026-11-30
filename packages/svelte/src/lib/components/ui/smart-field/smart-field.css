@@ -1,0 +1,826 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Smart field — the inside of the shell.
+
+   The EDGE is FIELD_SHELL_CLASS (field-class/index.ts), so the control edge and the
+   field tokens apply unchanged. This file draws what lives inside the edge:
+   the value slot, the overlay (ghost, key hint, inline status, refused-glyph
+   pop), the status marks, the edge fill and the hero size.
+
+   Roles are declared on the shell with fallbacks into the core, never on
+   :root (a themed island resolves its own):
+     --smart-accent        caret, refusal tint, glyph pop     var(--primary-text)
+     --smart-ghost         completion ghost (>= 4.5:1)        var(--ink-500)
+     --smart-ghost-struct  structural placeholder             var(--ink-500) (AA: its letters carry data)
+     --smart-ring          field charge ring                  var(--primary-text)
+     --smart-ring-track    its track                          ink-300 at 38 %
+     --smart-ok-fill / --smart-ok-ink   the check             sev-success tint / text
+     --smart-pop-dur       the refused glyph's pop            420ms (an authored gesture)
+     --smart-shake-dur     its escalation wiggle              560ms (an authored gesture)
+   The edge, its tones and the disabled look are FIELD_SHELL_CLASS's; how a
+   shown problem looks is `PROBLEM_LOOK`'s (problem-look.ts).
+   Every transition reads the motion ladder (--dur-*, --ease-*); only the two
+   authored gestures above keep a length of their own.
+   The tint and the pop are brand pink in the Aurora theme (a momentary gesture at the
+   place of typing). A product that reads it as status maps --smart-accent to
+   an ink accent; no component change.
+
+   Density: [data-density="compact"] tightens padding and gap, never
+   the 44 px height. Reduced motion keeps every piece of information and drops
+   only movement.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  .smart-shell {
+    /* Spacing in the value's own em, so the lead-to-value gap keeps one ratio
+     at every size (default 16/15 px, pair, hero 21 px: half an em each), and
+     capped at its 100 % length: under 200 % text the letters grow, the
+     insets and gaps hold, and an eight-digit value still shows whole in a
+     phone-wide field (WCAG 1.4.4 asks for text, not spacing, to scale). */
+    --smart-pad-x: min(0.75rem, 12px);
+    --smart-gap: min(0.5em, 8px);
+    --smart-accent: var(--primary-text);
+    --smart-ghost: var(--ink-500);
+    --smart-ghost-struct: var(--ink-500);
+    --smart-ring: var(--primary-text);
+    --smart-ring-track: color-mix(in oklch, var(--ink-300) 38%, transparent);
+    --smart-ok-fill: var(--sev-success-tint);
+    --smart-ok-ink: var(--sev-success-text);
+    --smart-ease: var(--ease-out);
+    --smart-pop-dur: 420ms;
+    --smart-shake-dur: 560ms;
+  }
+  .smart-shell[data-size="hero"] {
+    --smart-gap: min(0.5em, 10.5px);
+  }
+  :where([data-density="compact"]) .smart-shell {
+    --smart-pad-x: min(0.625rem, 10px);
+    --smart-gap: min(0.375em, 6px);
+  }
+  :where([data-density="compact"]) .smart-shell[data-size="hero"] {
+    --smart-gap: min(0.375em, 7.875px);
+  }
+
+  /* pair: the field grammar at the hero shell's 56px (HERO_WRAP min-h-14), for a
+   field beside a hero in one row; hero: the same height with a larger value
+   (a field that IS the form's one value). A Betrag's hero is MoneyField's own,
+   on the AmountField anatomy. */
+}
+
+/* The two sizes override the shell's own base utilities on the same element
+   (FIELD_SHELL_CLASS: h-11, min-h-11, text-base, md:pointer-fine:text-lead),
+   so they sit in `utilities` with a selector heavier than one class
+   (packages/svelte/src/lib/styles/layers.ts). */
+@layer utilities {
+  .smart-shell[data-size="pair"],
+  .smart-shell[data-size="hero"] {
+    height: 3.5rem;
+    min-height: 3.5rem;
+  }
+  .smart-shell[data-size="hero"] {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+}
+
+@layer aurora.components {
+  /* ── the value slot ─────────────────────────────────────────────────── */
+  .smart-slot {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+    align-items: center;
+    min-width: 0;
+  }
+  /* Figures on one ruler (amounts, dates). The slashed zero belongs to the ID
+   role (text-id: an IBAN, an AUS number), which a field opts into itself;
+   an amount or a date prints a plain 0, as Money and AmountField do. */
+  .smart-shell[data-numeric] .smart-slot {
+    font-variant-numeric: tabular-nums;
+  }
+  .smart-input {
+    flex: 1;
+    align-self: stretch;
+    /* width 100 % with min-width 0: the input never asks for its intrinsic
+     ~20ch, so a shell in an auto grid track reflows at 320 px and 200 % text
+     (WCAG 1.4.4, 1.4.10) instead of widening the page. */
+    width: 100%;
+    min-width: 0;
+    /* Over the shell's 1px border on both sides: the input itself is the 44px
+     target FIELD_CLASS's input is, not 42px inside the edge. */
+    margin: -1px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    font: inherit;
+    font-variant-numeric: inherit;
+    font-feature-settings: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+    color: inherit;
+    caret-color: var(--smart-accent);
+  }
+  .smart-input::placeholder {
+    /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
+    color: var(--placeholder);
+  }
+}
+/* Forced colours: a hint is GrayText, named here rather than left to the
+   engine. (The dark red the saw under „Bezeichnung" is
+   GrayText itself: High Contrast White paints it #600000, High Contrast
+   Black #3ff23f.) */
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-input::placeholder {
+      color: GrayText;
+    }
+  }
+}
+/* An example longer than a narrow field ends in „…" instead of a letter cut
+   at the status mark („z. B. Münche" at 320). On the input, only while
+   the placeholder shows: a typed value keeps its own overflow handling. */
+@layer aurora.components {
+  .smart-input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+  .smart-input:disabled {
+    cursor: not-allowed;
+  }
+}
+/* Forced colours: the shell draws the one focus outline (FIELD_SHELL_CLASS
+   `has-[input:focus-visible]`); the global forced-colours outline on
+   `:focus-visible` (app.css) would add a second box inside it. That rule is
+   `!important` in aurora.base, which beats any later layer, and forced
+   colours turn a transparent outline colour back into a system colour; so
+   the input drops its outline in the same layer, by specificity. */
+@layer aurora.base {
+  @media (forced-colors: active) {
+    .smart-input:focus-visible {
+      outline: none !important;
+    }
+  }
+}
+@layer aurora.components {
+  .smart-shell[data-tone="warn"] .smart-input {
+    caret-color: var(--sev-warn-text);
+  }
+  .smart-shell[data-tone="critical"] .smart-input {
+    caret-color: var(--sev-critical-text);
+  }
+  /* Autofill: neutralise the browser's yellow, keep the field's own fill. */
+  .smart-input:autofill {
+    box-shadow: inset 0 0 0 1000px var(--card);
+    -webkit-text-fill-color: var(--foreground);
+  }
+
+  /* ── the overlay: repeats the text invisibly so marks sit right after it ─ */
+  .smart-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    white-space: pre;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .smart-sizer {
+    visibility: hidden;
+  }
+  /* The popped glyph escapes the overlay's clip: when the value ends at the
+   slot's edge (hero, right-aligned) the pop sits past it and must not be cut
+   mid-glyph. Only a value that does not fit keeps the clip. */
+  .smart-shell[data-fits] .smart-popline {
+    overflow: visible;
+  }
+  /* Never misplaced: when the text does not fit (scrolled, overflow) or a
+   composition is running, the overlay is hidden, not drifting. */
+  .smart-shell:not([data-fits]) .smart-overlay:not(.smart-popline),
+  .smart-shell[data-composing] .smart-overlay {
+    visibility: hidden;
+  }
+  .smart-ghost {
+    color: var(--smart-ghost);
+    font-weight: 400;
+  }
+  .smart-ghost[data-kind="struct"] {
+    color: var(--smart-ghost-struct);
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+  /* The refused glyph pops where the ghost's next slot sits: the ghost (and
+   its key) step back for the pop and come back after, so the two never
+   overprint into one garbled glyph. Reduced motion: the same, without fade. */
+  .smart-shell[data-popping] .smart-ghost,
+  .smart-shell[data-popping] .smart-keyhint {
+    opacity: 0;
+  }
+  .smart-ghost[data-kind="completion"],
+  .smart-keyhint {
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+}
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    .smart-ghost,
+    .smart-keyhint {
+      transition: none;
+    }
+  }
+}
+/* A structural ghost longer than the field (a DE IBAN's „DENN NNNN …" at
+   390 px) runs out under a short fade instead of disappearing. */
+/* A value scrolled from its start (focused, longer than the field) fades in
+   at its leading edge instead of showing half a glyph there. */
+@layer aurora.components {
+  .smart-shell[data-scrolled] .smart-input {
+    mask-image: linear-gradient(to right, transparent, #000 1.25rem);
+  }
+  .smart-shell[data-ghost-clip] .smart-overlay:not(.smart-popline) {
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  }
+  .smart-keyhint {
+    display: inline-grid;
+    place-items: center;
+    margin-left: 0.375rem;
+    height: 1rem;
+    padding-inline: 0.25rem;
+    border-radius: var(--radius-inner);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink-500);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklch, var(--ink-500) 45%, transparent);
+  }
+  @media (pointer: coarse) {
+    .smart-keyhint {
+      display: none;
+    }
+  }
+
+  /* ── affixes ────────────────────────────────────────────────────────── */
+  .smart-lead,
+  .smart-trail {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    user-select: none;
+  }
+  .smart-lead {
+    color: var(--ink-700);
+    --refuse-tint: var(--smart-accent);
+  }
+  .smart-trail {
+    color: var(--ink-700);
+  }
+  /* A lettered prefix („M-") belongs to the value it prefixes: a quarter em,
+   about the value's own group space, so „M- 2026 0718" never reads as two
+   words with a double space between them. Text-sized, not capped like the
+   shell's gap, so under 200 % text it still reads „M- 2026", not „M-2026".
+   An icon lead keeps the gap. */
+  .smart-lead[data-text] + .smart-slot {
+    margin-inline-start: calc(0.25em - var(--smart-gap, 0.5rem));
+  }
+  /* Disabled: the affixes dim with the value (FIELD_SHELL_CLASS paints it
+   ink-500), so a prefix never reads stronger than what it prefixes. */
+  .smart-shell[data-disabled] :is(.smart-lead, .smart-trail) {
+    color: var(--ink-500);
+  }
+}
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-shell[data-disabled] :is(.smart-lead, .smart-trail) {
+      color: GrayText;
+    }
+  }
+}
+
+/* ── the refused glyph pops at the caret (IN-foundation-refusal B/C) ──── */
+@layer aurora.components {
+  .smart-popanchor {
+    position: relative;
+    width: 0;
+    align-self: stretch;
+  }
+  .smart-pop {
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--smart-accent);
+    font-weight: 700;
+    opacity: 0;
+    animation: smart-pop var(--smart-pop-dur) var(--smart-ease) forwards;
+  }
+  .smart-pop[data-over] {
+    top: 0;
+  }
+  .smart-pop[data-shake] {
+    animation: smart-pop-shake var(--smart-shake-dur) var(--smart-ease) forwards;
+  }
+}
+@keyframes smart-pop {
+  0% {
+    opacity: 0;
+    translate: 0 -40%;
+    scale: 0.7;
+  }
+  22% {
+    opacity: 1;
+    translate: 0 -62%;
+    scale: 1.08;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(-50% - 11px);
+    scale: 1;
+  }
+}
+/* The pop plays where the inline status sits: the status steps back for it. */
+@layer aurora.components {
+  .smart-shell[data-popping] .smart-overlay .smart-status {
+    opacity: 0.25;
+  }
+  .smart-overlay .smart-status {
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+}
+/* The escalation: the same glyph refused again within 2 s wiggles 2 px. */
+@keyframes smart-pop-shake {
+  0% {
+    opacity: 0;
+    translate: 0 -50%;
+  }
+  12% {
+    opacity: 1;
+    translate: -2px -50%;
+  }
+  30% {
+    translate: 2px -50%;
+  }
+  48% {
+    translate: -1px -50%;
+  }
+  64% {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(-50% - 6px);
+  }
+}
+/* Reduced motion: the refused glyph stands still, visible, above the caret,
+   and the shell removes it after 420 ms. No animation at all, so the global
+   reduced-motion reset (animation-duration: 0.01ms) cannot crush it to an
+   invisible end frame: less motion, never no refusal. */
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    .smart-pop,
+    .smart-pop[data-shake] {
+      animation: none;
+      opacity: 1;
+      translate: 0 calc(-50% - 6px);
+    }
+  }
+}
+
+/* ── status: ring (field charge), check, quiet ?, spinner ──────────── */
+@layer aurora.components {
+  .smart-status {
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    /* Held at 8 px under 200 % text, as the shell's gap. */
+    margin-left: min(0.5rem, 8px);
+  }
+  .smart-shell[data-size="hero"] .smart-status {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .smart-status > * {
+    grid-area: 1 / 1;
+  }
+  /* The trail keeps the edge; an empty status takes no room,
+   so a field at rest wears exactly the trail's anatomy. */
+  .smart-shell[data-status-at] .smart-status[data-s="none"] {
+    width: 0;
+    /* The shell's own gap before it goes too. */
+    margin-left: calc(-1 * var(--smart-gap, 0.5rem));
+    /* Its unshown glyphs are centred on no width: clipped, they cannot push
+     the shell's scroll width past its edge (the focused, empty IBAN at 390
+     scrolled 4 px while the ABC key was hidden on a fine pointer). */
+    overflow: hidden;
+  }
+  /* A shown status sits right against the trail. Only a shown one: an empty
+   status keeps its negative margin, else the shell's gap stays and the text
+   box ends 8 px short of the mask's (equal specificity, so the
+   :not() is what decides). */
+  .smart-shell[data-status-at="inside"]
+    .smart-status:not([data-s="none"]):has(+ .smart-trail) {
+    margin-left: 0;
+  }
+  /* The status rides on the trail's top corner, small, on a
+   card-coloured ring so it reads over the glyph. */
+  .smart-trail:has(> .smart-status),
+  .smart-lead:has(> .smart-status) {
+    position: relative;
+  }
+  /* On the calendar glyph's top-right corner, inside the field: 5 px from the
+   trail's edge, so it never rides on the border (at -0.4rem
+   it sat half outside the shell and the red edge ran through it). */
+  .smart-trail > .smart-status,
+  .smart-lead > .smart-status {
+    position: absolute;
+    top: calc(50% - 1.05rem);
+    right: 0.3125rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--field-bg, var(--card));
+    pointer-events: none;
+  }
+  /* A shown badge is a plate, not an outline: the glyph's own strokes under
+   an outlined alert circle read as one tangle at 390 (the „!" printed over the calendar's rings). The plate takes the field's
+   surface, so it cuts a clean disc out of the glyph. */
+  .smart-trail > .smart-status:not([data-s="none"]),
+  .smart-lead > .smart-status:not([data-s="none"]) {
+    background: var(--field-bg, var(--card));
+  }
+  /* In a 56 px pair shell there is room above the 18 px glyph: the plate
+   sits clear of it, 4 px inside the top edge, so it no longer hides the
+   calendar's top-right corner at phone widths. The
+   44 px field keeps the corner seat, where the shell has no such room. */
+  .smart-shell:is([data-size="pair"], [data-size="hero"])
+    > .smart-trail
+    > .smart-status {
+    top: calc(50% - 1.5rem);
+  }
+  .smart-trail > .smart-status[data-s="none"],
+  .smart-lead > .smart-status[data-s="none"] {
+    box-shadow: none;
+  }
+  /* A badge on the lead (a figure whose calendar leads, no trail): on the
+   glyph's top-right corner, where the trail's sits on its glyph. */
+  .smart-lead > .smart-status,
+  .smart-shell[data-size="hero"] .smart-lead > .smart-status {
+    right: -0.125rem;
+    top: calc(50% - 0.9rem);
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+/* Forced colours: the badge on a Canvas plate with a CanvasText edge, so a
+   refused date never reads as valid because of a 12 px circle in a corner. */
+@layer aurora-states {
+  @media (forced-colors: active) {
+    :is(.smart-trail, .smart-lead) > .smart-status:not([data-s="none"]) {
+      forced-color-adjust: none;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: 0 0 0 1px CanvasText;
+    }
+    :is(.smart-trail, .smart-lead)
+      > .smart-status:not([data-s="none"])
+      :is(svg, path, circle) {
+      color: CanvasText;
+      stroke: CanvasText;
+    }
+    /* forced-color-adjust is inherited, so the check's own bloom fill would
+     survive on the plate and swallow its tick. */
+    :is(.smart-trail, .smart-lead) > .smart-status .smart-check {
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}
+@layer aurora.components {
+  .smart-ring {
+    width: 100%;
+    height: 100%;
+    rotate: -90deg;
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+  .smart-ring circle {
+    fill: none;
+    stroke-width: 2.25;
+  }
+  .smart-ring-track {
+    stroke: var(--smart-ring-track);
+  }
+  .smart-ring-arc {
+    stroke: var(--smart-ring);
+    stroke-linecap: round;
+    transition: stroke-dashoffset var(--dur-fast) var(--smart-ease);
+  }
+}
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-ring-arc {
+      stroke: Highlight;
+    }
+    /* Highlight against GrayText is about 1.4:1, so a half ring read as a
+     closed circle: the arc alone shows the amount. */
+    .smart-ring-track {
+      stroke: transparent;
+    }
+    .smart-spin {
+      border-color: GrayText;
+      border-top-color: Highlight;
+    }
+  }
+}
+@layer aurora.components {
+  .smart-status[data-s="ring"] .smart-ring {
+    opacity: 1;
+  }
+  .smart-check {
+    display: inline-grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--smart-ok-fill);
+    color: var(--smart-ok-ink);
+    opacity: 0;
+    scale: 0.25;
+    filter: blur(4px);
+  }
+  .smart-check svg {
+    width: 66%;
+    height: 66%;
+    stroke-width: 3;
+  }
+  .smart-status[data-s="check"] .smart-check {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+  .smart-q {
+    display: inline-grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    font-size: var(--text-micro);
+    font-weight: 700;
+    color: var(--ink-500);
+    box-shadow: inset 0 0 0 1.5px
+      color-mix(in oklch, var(--ink-500) 55%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+  .smart-status[data-s="q"] .smart-q {
+    opacity: 1;
+  }
+  /* A critical shell (the server's word, the group's error, a problem shown in
+   red per `PROBLEM_LOOK`): the alert icon INSIDE the field at its trailing
+   edge, as FIELD_CLASS draws it for every `aria-invalid` control: the
+   same CircleAlert, the same 14px, the critical mark red of the edge beside
+   it. The line under the field then carries no icon of its own. */
+  .smart-alert {
+    display: inline-grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--sev-critical-accent);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+  .smart-alert svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-alert {
+      color: CanvasText;
+    }
+  }
+}
+@layer aurora.components {
+  .smart-status[data-s="alert"] .smart-alert {
+    opacity: 1;
+  }
+  /* The 14 px alert sits at the slot's trailing edge, so its centre lands where
+   FIELD_CLASS paints its own (0.75rem + 7px in): two fields stacked in one
+   form keep their alerts on one vertical. */
+  .smart-status[data-s="alert"] {
+    justify-items: end;
+  }
+  /* A server (or group) error: the ring, the edge and the „?" speak its colour
+   until the next edit clears it. */
+  .smart-shell[data-tone="critical"] {
+    --smart-ring: var(--sev-critical-text);
+  }
+  .smart-shell[data-tone="critical"] .smart-q {
+    color: var(--sev-critical-text);
+    box-shadow: inset 0 0 0 1.5px
+      color-mix(in oklch, var(--sev-critical-text) 55%, transparent);
+  }
+  .smart-spin {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    border: 2px solid var(--smart-ring-track);
+    border-top-color: var(--smart-ring);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--smart-ease);
+  }
+  .smart-status[data-s="spin"] .smart-spin {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* ring -> check is one continuous moment: the ring fades as the check blooms */
+    .smart-check {
+      transition:
+        opacity var(--dur-base) var(--smart-ease),
+        scale var(--dur-base) var(--smart-ease),
+        filter var(--dur-base) var(--smart-ease);
+    }
+    .smart-status[data-s="spin"] .smart-spin {
+      animation: smart-spin 800ms linear infinite;
+    }
+  }
+  /* A check that arrives without a bloom (prefill, autofill, hysteresis). */
+  .smart-status[data-quiet] .smart-check {
+    transition: none;
+  }
+}
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    .smart-check {
+      scale: 1;
+      filter: none;
+      transition: opacity var(--dur-fast) linear;
+    }
+    .smart-ring-arc {
+      transition: none;
+    }
+    .smart-spin {
+      border-style: dotted;
+    }
+  }
+}
+@keyframes smart-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* ── field charge D: the bottom edge fills ──────────────────────────── */
+@layer aurora.components {
+  .smart-edge {
+    position: absolute;
+    left: 0.625rem;
+    right: 0.625rem;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--smart-ring);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+    pointer-events: none;
+  }
+  .smart-edge[data-done] {
+    background: var(--sev-success);
+  }
+}
+/* Forced colours paint backgrounds as Canvas: the bar would erase the
+   bottom border for its filled length. It keeps a system colour instead. */
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-edge,
+    .smart-edge[data-done] {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}
+@layer aurora.components {
+  @media (prefers-reduced-motion: no-preference) {
+    .smart-edge {
+      transition:
+        transform var(--dur-fast) var(--smart-ease),
+        background-color var(--dur-fast) var(--smart-ease);
+    }
+  }
+
+  /* ── an accepted correction rolls into place ──────────────────────────
+   While [data-rolling] the input's glyphs are transparent (the caret keeps
+   its colour) and the overlay draws the new text: unchanged characters
+   still, the changed ones rolling up into place. */
+  .smart-shell[data-rolling] .smart-input {
+    color: transparent;
+  }
+  .smart-rollline {
+    color: var(--foreground);
+  }
+  .smart-roll {
+    display: inline-block;
+    color: var(--smart-accent);
+    animation: smart-roll var(--dur-base) var(--smart-ease) both;
+  }
+}
+@keyframes smart-roll {
+  from {
+    translate: 0 0.6em;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    .smart-roll {
+      animation: smart-roll-fade var(--dur-fast) linear both;
+    }
+  }
+}
+@keyframes smart-roll-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── marks: an underline under suspect characters (IBAN checksum) ──── */
+@layer aurora.components {
+  .smart-markline {
+    color: transparent;
+  }
+  .smart-mark[data-tone] {
+    text-decoration-line: underline;
+    text-decoration-style: solid;
+    text-decoration-color: var(--sev-warn-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+    text-decoration-skip-ink: none;
+  }
+  /* „Where to look" speaks the field's problem look: in a field shown red
+   (aria-invalid) the underline is red too, so one error
+   reads in one hue. */
+  .smart-shell[data-tone="critical"] .smart-mark[data-tone] {
+    text-decoration-color: var(--sev-critical-accent);
+  }
+}
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-mark[data-tone] {
+      text-decoration-color: Highlight;
+    }
+  }
+}
+
+/* ── specimen stills (SmartStill, specimen pages only) ───────────
+   A frozen still holds the refused glyph at the top of its pop (22 % of the
+   gesture) instead of letting it fade, so a page can show the moment. */
+@layer aurora.components {
+  [data-smart-still="frozen"] .smart-pop {
+    animation-delay: calc(var(--smart-pop-dur) * -0.22);
+    animation-play-state: paused;
+  }
+  [data-smart-still="frozen"] .smart-pop[data-shake] {
+    animation-delay: calc(var(--smart-shake-dur) * -0.3);
+  }
+}
+
+/* ── forced colours: every in-field and line control keeps a button shape ──
+   A chip, the × and the in-field keys draw their boundary with a 6 % ink fill,
+   which forced colours strip: they read as words, not buttons (WCAG 1.4.11). A transparent border at rest takes the system edge there. The
+   ghost is a suggestion, never typed text: GrayText. */
+@layer aurora-states {
+  @media (forced-colors: active) {
+    .smart-chip,
+    .smart-chip-x,
+    .smart-linkbtn,
+    [data-slot="iban-keyboard"],
+    [data-slot="money-plus"],
+    [data-slot="date-field-letters"],
+    .pc-dismiss {
+      border: 1px solid ButtonBorder;
+      color: ButtonText;
+    }
+    .smart-ghost,
+    .smart-ghost[data-kind="struct"] {
+      color: GrayText;
+    }
+  }
+}

@@ -1,0 +1,205 @@
+/**
+ * Field family on its Handbuch pages: nothing clips, every forced Focus cell
+ * shows its ring, and a matrix specimen stays inside its panel.
+ *
+ * Three defects a class-string test cannot see once shipped:
+ *  - the hero shell's `@container` gave it no intrinsic width, so in a
+ *    shrink-to-fit matrix cell an AmountField was a 41px box around its sign
+ *    and a hero DateField read „12.1(";
+ *  - the forced Focus cells of AmountField drew no ring (the hero keys its
+ *    ring to the text input's real :focus-visible);
+ *  - the Tabs and SegmentedControl matrices ran past their panel at 390.
+ * Each is measured here on the built pages, at a phone and a desktop width.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+// The Handbook files the field family under Components/Fields; an
+// application's own fields are measured by that application's tests.
+// tests/unit/kit-spec-story-ids.test.ts fails a name that no stories file holds.
+const FIELD_STORIES = [
+  "components-fields-input",
+  "components-fields-textarea",
+  "components-fields-select",
+  "components-fields-combobox",
+  "components-fields-datefield",
+  "components-fields-amountfield",
+  "components-fields-fieldgroup",
+];
+
+const WIDTHS = [390, 1440];
+
+async function open(page: Page, id: string, width: number, extra = "") {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${storyUrl(id)}${extra}`, {
+    waitUntil: "load",
+  });
+  await page.locator("#storybook-root").waitFor();
+  // Fonts decide every width measured below.
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const width of WIDTHS) {
+  for (const base of FIELD_STORIES) {
+    for (const story of ["states", "all-variants"]) {
+      test(`${base}--${story} at ${width}: no field clips its value`, async ({
+        page,
+      }) => {
+        await open(page, `${base}--${story}`, width);
+        const clipped = await page.evaluate(() => {
+          const sel =
+            'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), select, [data-slot="combobox-trigger"]';
+          return [...document.querySelectorAll<HTMLElement>(sel)]
+            .filter((el) => el.getClientRects().length > 0)
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map(
+              (el) =>
+                `${el.id || el.tagName}: ${el.scrollWidth} > ${el.clientWidth}`,
+            );
+        });
+        expect(clipped).toEqual([]);
+        // A hero shell is never narrower than its floor (the collapse case).
+        const narrowHeroes = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("[data-hero-shell]")]
+            .map((el) => el.getBoundingClientRect().width)
+            .filter((w) => w < 150),
+        );
+        expect(narrowHeroes).toEqual([]);
+      });
+    }
+
+    test(`${base}--states at ${width}: every forced Focus cell paints a ring`, async ({
+      page,
+    }) => {
+      await open(page, `${base}--states`, width);
+      const bare = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll("figure")].filter((f) => {
+          const cap = f.querySelector("figcaption")?.textContent?.trim();
+          return cap === "Focus" || cap === "Focus + invalid";
+        });
+        return cells
+          .filter(
+            (f) =>
+              ![...f.querySelectorAll<HTMLElement>("*")].some((el) => {
+                const cs = getComputedStyle(el);
+                return (
+                  cs.outlineStyle !== "none" &&
+                  Number.parseFloat(cs.outlineWidth) >= 2
+                );
+              }),
+          )
+          .map(
+            (f) => f.querySelector("figcaption")?.textContent?.trim() ?? "?",
+          );
+      });
+      expect(bare).toEqual([]);
+    });
+  }
+}
+
+for (const id of [
+  "components-choice-tabs--all-variants",
+  "components-choice-segmentedcontrol--all-variants",
+]) {
+  test(`${id} at 390: every specimen stays inside its panel`, async ({
+    page,
+  }) => {
+    await open(page, id, 390);
+    const outside = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const panel of document.querySelectorAll<HTMLElement>(
+        "[data-kit-theme]",
+      )) {
+        const edge = panel.getBoundingClientRect().right;
+        const specimens = panel.querySelectorAll<HTMLElement>(
+          '[role="tablist"], [data-slot="tabs-track"], [role="radiogroup"]',
+        );
+        for (const s of specimens) {
+          const r = s.getBoundingClientRect().right;
+          if (r > edge + 0.5)
+            out.push(
+              `${s.getAttribute("aria-label") ?? s.tagName}: ${Math.round(r)} > ${Math.round(edge)}`,
+            );
+        }
+      }
+      return out;
+    });
+    expect(outside).toEqual([]);
+  });
+}
+
+// The empty IBAN hero:
+// its structural ghost („DE·· ···· …") is exactly as wide as the IBAN it
+// stands for and steps down with the rest-fit, so it fits wherever the
+// typed value does: whole at every phone width, no fade needed.
+for (const width of [320, 360, 390]) {
+  test(`components-fields-ibanfield--hero at ${width}: an empty hero's ghost fits whole`, async ({
+    page,
+  }) => {
+    await open(page, "components-fields-ibanfield--hero", width);
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          [
+            ...document.querySelectorAll<HTMLElement>(
+              ".smart-shell[data-size=hero]",
+            ),
+          ]
+            .filter((shell) => shell.querySelector("input")?.value === "")
+            .map((shell) => {
+              const ghost = shell.querySelector('[data-slot="smart-ghost"]');
+              const overlay = shell.querySelector(".smart-overlay");
+              if (!ghost || !overlay) return "no ghost";
+              const past =
+                ghost.getBoundingClientRect().right -
+                overlay.getBoundingClientRect().right;
+              return past <= 0.5 && !shell.hasAttribute("data-ghost-clip")
+                ? "ok"
+                : `past the edge by ${Math.round(past)}px`;
+            }),
+        ),
+      )
+      .toEqual(["ok"]);
+  });
+}
+
+// The 320 entry sheet's inner row is exactly 17.5rem: the Betrag and its date
+// stack there, as HeroPair says, so a seven-digit Betrag shows every digit at
+// rest (paired at 320, „1.234.567,89" read „1.234.567,8").
+test("HeroPair at a 17.5rem row (the 320 sheet) stacks and a 1.234.567,89 fits", async ({
+  page,
+}) => {
+  // The bare frame (`kit-bare=1`): the Overview Stage puts its specimen in
+  // iframes otherwise.
+  await open(
+    page,
+    "components-fields-amountfield--overview",
+    320,
+    "&kit-bare=1",
+  );
+  const pair = page.locator('[data-slot="hero-pair"]').first();
+  await pair.evaluate((el) => {
+    (el as HTMLElement).style.width = "280px";
+  });
+  const columns = await pair.evaluate(
+    (el) =>
+      getComputedStyle(
+        el.firstElementChild as HTMLElement,
+      ).gridTemplateColumns.split(" ").length,
+  );
+  expect(columns).toBe(1);
+  const amount = page.locator("#amount-stage");
+  await amount.fill("1234567,89");
+  await amount.blur();
+  await page.waitForTimeout(300);
+  const clip = await amount.evaluate((el) => {
+    const shell = el.closest<HTMLElement>(".smart-shell")!;
+    const overlay = shell.querySelector<HTMLElement>(".smart-overlay")!;
+    return {
+      input: (el as HTMLElement).scrollWidth - (el as HTMLElement).clientWidth,
+      overlay: overlay.scrollWidth - overlay.clientWidth,
+    };
+  });
+  expect(clip.input).toBeLessThanOrEqual(1);
+  expect(clip.overlay).toBeLessThanOrEqual(1);
+});

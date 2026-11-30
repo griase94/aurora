@@ -1,0 +1,20 @@
+Mitglieder 20 Mitglieder 3 offene Beiträge Buchungsjahr 2026 Neues Mitglied Alle20Offen3Bezahlt17 Filter Erinnern3CSV Kaltenbrunner, Bernd Ordentliches Mitgliedseit 2022 Überfällig 69,00 € Reindl, Tobias Ordentliches Mitgliedseit 2024 Offen 69,00 € Steinberger, Marie Ordentliches Mitgliedseit 2024 Offen 69,00 € Mitglieder 20 Mitglieder 3 offene Beiträge Buchungsjahr 2026 Alle20Offen3Bezahlt17 Kaltenbrunner, Bernd Ordentliches Mitgliedseit 2022 Überfällig 69,00 € Reindl, Tobias Ordentliches Mitgliedseit 2024 Offen 69,00 € Steinberger, Marie Ordentliches Mitgliedseit 2024 Offen 69,00 €
+--
+aria-label=Mitglieder durchsuchen
+aria-label=Filter öffnen
+aria-label=Mitglieder sortieren: Name A–Z
+aria-label=Weitere Aktionen – Mitglieder (Erinnern: 3)
+aria-label=Mitglieder durchsuchen
+placeholder=Name oder E-Mail
+aria-label=Beitragsstatus
+aria-label=Mitglieder sortieren
+aria-label=Weitere Aktionen – Mitglieder (Erinnern: 3)
+aria-label=Mitgliederliste
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Reindl, Tobias öffnen
+aria-label=Steinberger, Marie öffnen
+aria-label=Beitragsstatus
+aria-label=Mitgliederliste
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Reindl, Tobias öffnen
+aria-label=Steinberger, Marie öffnen

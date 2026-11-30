@@ -1,0 +1,124 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./multiselect-chip.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+> **Deprecated.** FilterChips absorbs MultiselectChip. A row of active
+> filters is `<FilterChips mode="removable" items onRemove onReset />`, which
+> keeps focus in the row after a removal and brings „Alle zurücksetzen“. See
+> [FilterChips](?path=/docs/components-choice-filterchips--docs). This wrapper renders
+> the same chip and stays until the next major version, so the FilterBar, the list head and two
+> routes compile untouched until they adopt FilterChips.
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A capsule in three parts: the label in `--ink-500`, the value in `--ink-900`,
+and an × on the right.
+
+The interesting line is invisible. The × gets its 44 px hit area from an
+`::after` overlay (`after:-inset-3`), **not** from the button box — a
+`min-h-11 min-w-11` button inside a `py-1` pill inflated every chip to 44 px tall
+with a 44 px blank tail, and that is exactly what made an active filter row look
+broken beside the toolbar (`FilterChipRemovable.svelte:52-55`).
+
+The overlay gives the thumb its area without taking the pill its shape.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a filter that is **set**, below or beside the toolbar.
+- When taking it away should be one gesture rather than a detour through the
+  filter menu.
+
+**No**
+
+- To set a filter. The chip only shows what already applies.
+- Without a label, when more than one chip can stand in the row.
+- For an identifier. You do not remove one of those.
+
+**Instead**
+
+- Setting a filter → `ui/FilterChips` (`mode="multiple"` for on/off chips).
+- A row of active filters in new code → `<FilterChips mode="removable" />`.
+- Identifier → `ui/id-chip`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What changes is the length of the value, and the chip does not wrap — it
+grows wider, and the row wraps around it.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The capsule itself has no state; the × has hover and focus.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+The 44 px overlay is not pinned by any test: `multiselect-chip.test.ts` covers
+the name and the removal gestures, not the geometry.
+
+## 07 Accessibility
+
+**Sets** a complete accessible name on the ×: the picker family's
+`remove(label, value)`, “Remove *label*: *value*” in English. That is why the
+label should not be optional — “Remove 2026” does not say removed from what.
+
+**Sets** a second keyboard gesture: Backspace and Delete remove the chip while
+the × has focus (A3-01). It is the gesture people know from tag inputs, and it
+costs nothing.
+
+The × itself is an `<svg>` without a title and `aria-hidden` — the name sits on
+the button.
+
+**Expects** that the row itself is named when it carries several chips. A
+single chip does not know it belongs to a filter list.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Label and value apart, not one sentence: „Sphäre“ · „Zweckbetrieb“.
+- The label is the **category**, in the singular.
+- The value stands as it was chosen in the filter — not shortened, not
+  reworded.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are `label`, `value`, `onRemove`, `class` and `data-testid`.
+`data-testid` is named on purpose — "for the one chip a page needs to name —
+the search term's, so far" (`FilterChipRemovable.svelte:32`, added).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

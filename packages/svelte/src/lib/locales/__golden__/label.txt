@@ -1,0 +1,6 @@
+Verwendungszweck Verwendungszweck Notiz für die Kasseoptional
+--
+placeholder=z. B. Beitrag 2026
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+placeholder=z. B. Beitrag 2026

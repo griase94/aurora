@@ -1,0 +1,73 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./OverlayMotion.stories.svelte";
+
+<Meta of={Stories} />
+
+# Overlay motion
+
+How every surface over the page arrives and leaves. There is one way in for the
+modal surfaces and one for the anchored ones, so a person learns the motion once.
+
+| Surface                                          | In                                                   | Out                                 |
+| ------------------------------------------------ | ---------------------------------------------------- | ----------------------------------- |
+| Dialog, ConfirmDialog, Sheet, BottomSheet        | the spring, `--ease-spring` over `--dur-overlay` (380 ms, about 1 % past rest) | `--ease-exit` over `--dur-fast` (150 ms) |
+| Dialog below `sm` (docked)                       | the same spring, up from the bottom edge             | the same, back down                 |
+| Popover, DropdownMenu                            | fade and scale from .97 out of the trigger, `--ease-out-expo` over `--dur-fast` (150 ms) | `--ease-exit` over `--dur-instant` (90 ms) |
+
+Leaving is always faster than arriving. The overshoot variant is gone:
+`motion="overshoot"` still compiles and is ignored, with a warning in dev; the
+prop is on its way out.
+
+```svelte
+<Dialog.Content>…</Dialog.Content>                 <!-- docks on phones, zooms from sm -->
+<Sheet.Content side="right">…</Sheet.Content>
+<BottomSheet isOpen={…} title="Neu anlegen">…</BottomSheet>
+```
+
+A custom modal surface composes the class: `overlayMotion({ travel })` with
+`travel` one of `bottom`, `top`, `left`, `right`, `zoom`, `dock`. A custom
+anchored surface takes `OVERLAY_ANCHORED` and sets its transform origin
+(`origin-(--bits-popover-content-transform-origin)`).
+
+<Canvas of={Stories.DialogCurves} />
+<Canvas of={Stories.Sheet} />
+<Canvas of={Stories.BottomSheetCurves} />
+<Canvas of={Stories.Anchored} />
+
+## Interruptible by construction
+
+Everything runs as CSS **transitions** from a `@starting-style`, never as
+keyframes. The surface rests at its natural place; the off-screen or shrunk
+position exists only as the first frame and as the closed state. So a close
+during the open, a re-open during the close, or a grab on the BottomSheet's
+grabber takes the surface from wherever it is. A grab mid-open reads the live
+translate, and dismissal is decided by the finger's own travel (96 px or a
+downward flick), so tapping the grabber of a sheet that is still arriving never
+closes it. The BottomSheet carries 24 px of its own ground below its edge, so the
+spring's 1 % past rest never uncovers the screen.
+
+## Reduced motion
+
+Under `prefers-reduced-motion: reduce`, or `data-motion-reduce` on any ancestor,
+every surface fades only (no travel, no zoom, no scale), at the same durations.
+The right-hand frame of each story above shows it.
+
+## Shape
+
+The corner of every modal surface reads two knobs in `overlay-motion.css`:
+`--overlay-radius` (a centred dialog, a side sheet's inner edge) and
+`--overlay-radius-docked` (the top corners of a surface docked to the bottom
+edge). Both are the surface radius (14 px) today.
+
+## Tokens
+
+`--ease-spring`, `--dur-overlay`, `--ease-exit`, `--dur-fast`, `--dur-instant`,
+`--ease-out-expo`, `--overlay-zoom-from`, `--overlay-anchored-from`,
+`--overlay-radius`, `--overlay-radius-docked`. The old `--ease-overlay-*` and
+`--dur-overlay-*` names alias the ladder for now. A unit test keeps the
+spring equal to `springCss(SPRING_SHEET)`; `apps/docs/tests/kit/reduced-motion.spec.ts`
+proves no overlay zooms or slides under reduce.
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Overlay motion" />

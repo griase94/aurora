@@ -29,6 +29,14 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
 
+// The kit's attw policy for an ESM-only Svelte library (attwCounts in
+// scripts/aurora-pack.mjs, which documents each kind it does not count):
+// the release passes exactly what the kit's own pack check passes.
+// Written by the import from the kit's repository.
+const KIT_PACK = "./aurora-pack.mjs";
+/** @type {{ attwCounts: (problem: Record<string, any>, stylesheets?: ReadonlySet<string>) => boolean, stylesheetSubpaths: (exports: Record<string, unknown>) => Set<string>, writeAgentIndex: (scratch: string) => string[] }} */
+const kitPolicy = await import(KIT_PACK);
+
 /** Files a consumer never needs: they stay in the repo. */
 const NOT_SHIPPED = /\.(test|spec|stories)\.|\.mdx$/;
 
@@ -91,6 +99,10 @@ export function contentProblems(files, manifest) {
 
 /** attw's report for one tarball, as problem lines (ESM-only profile). */
 function attw(/** @type {string} */ tgz) {
+  const sheets = kitPolicy.stylesheetSubpaths(
+    JSON.parse(run("tar", ["-xzOf", tgz, "package/package.json"], REPO))
+      .exports ?? {},
+  );
   // Through a file: attw exits 1 on any finding and cuts a long report short
   // when it writes to a pipe. The report decides, not the exit code.
   const file = `${tgz}.attw.json`;
@@ -119,7 +131,7 @@ function attw(/** @type {string} */ tgz) {
     return [`attw printed no report: ${text.slice(0, 400)}`];
   }
   return (json.analysis?.problems ?? [])
-    .filter((p) => !["node10", "node16-cjs"].includes(p["resolutionKind"]))
+    .filter((p) => kitPolicy.attwCounts(p, sheets))
     .map((p) => `${p["kind"]} (${p["resolutionKind"]}): ${p["entrypoint"]}`);
 }
 
@@ -144,6 +156,9 @@ function main() {
   const out = keepDir ?? mkdtempSync(join(tmpdir(), "aurora-pack-"));
   mkdirSync(out, { recursive: true });
   for (const f of clearPacks(out)) console.log(`aurora:pack: removed old ${f}`);
+  // The kit's public agent index (kit.json, llms.txt), as kit:pack packs it
+  const agentScratch = mkdtempSync(join(tmpdir(), "aurora-agent-index-"));
+  const agentFiles = kitPolicy.writeAgentIndex(agentScratch);
   const packages = listPackages();
   if (!packages.length) {
     console.error("aurora:pack: no packages under packages/");
@@ -191,6 +206,8 @@ function main() {
     if (!keepDir) rmSync(out, { recursive: true, force: true });
     for (const pkg of packages)
       rmSync(join(REPO, pkg.dir, "dist"), { recursive: true, force: true });
+    for (const f of agentFiles) rmSync(f, { force: true });
+    rmSync(agentScratch, { recursive: true, force: true });
   }
   if (failed) {
     console.error(`aurora:pack: ${failed} problem(s)`);

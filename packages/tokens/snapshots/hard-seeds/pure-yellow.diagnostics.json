@@ -1,0 +1,58 @@
+[
+  {
+    "code": "accent-derived",
+    "level": "advisory",
+    "role": "--au-selection",
+    "mode": "both",
+    "message": "No accent was given; a neighbouring hue (160°, #daffe9) was derived from the primary."
+  },
+  {
+    "code": "on-colour",
+    "level": "adjusted",
+    "role": "--au-primary-on",
+    "mode": "light",
+    "message": "The primary is light, so its label is dark ink: white would have needed the fill darkened from lightness 0.97 to 0.57.",
+    "to": "#181915"
+  },
+  {
+    "code": "light-fill-deepened",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "light",
+    "message": "In Light the fill was deepened from lightness 0.97 to 0.64: at 1:1 it would not stand off the card and the page ground.",
+    "from": "#ffff00",
+    "to": "#b58200"
+  },
+  {
+    "code": "on-colour",
+    "level": "adjusted",
+    "role": "--au-primary-on",
+    "mode": "dark",
+    "message": "The primary is light, so its label is dark ink: white would have needed the fill darkened from lightness 0.97 to 0.57.",
+    "to": "#181915"
+  },
+  {
+    "code": "tint-moved",
+    "level": "adjusted",
+    "role": "--au-primary-tint-source",
+    "mode": "light",
+    "message": "The brand tint's source was lightened from lightness 0.64 to 0.76: --au-primary-on-tint measured 4.39:1 on --au-primary-tint, under 4.5:1, and the ink tier stays where it is.",
+    "from": "#b58200",
+    "to": "#d5ac00"
+  },
+  {
+    "code": "edge-strengthened",
+    "level": "adjusted",
+    "role": "--au-field-edge",
+    "mode": "dark",
+    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.95:1 on --au-shell-ground, under 3:1.",
+    "to": "rgb(255 255 255 / 0.38)"
+  },
+  {
+    "code": "identity-low-contrast",
+    "level": "advisory",
+    "role": "--au-identity",
+    "mode": "light",
+    "message": "The identity colour measures 1.07:1 on the card in Light: use it for marks beside a label, never as the only cue."
+  }
+]

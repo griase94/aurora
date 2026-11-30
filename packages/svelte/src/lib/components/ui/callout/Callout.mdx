@@ -1,0 +1,188 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Callout.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One container: an optional glyph and a body. The body takes, in this
+order: title, subtitle, free `children`; the actions take their own row under
+the text, indented by the glyph's width. Each part is optional on its own. The
+icon tile centres on the whole text block, at one line as at four; a bare glyph
+sits on the first line, so a title alone centres on it too.
+
+The tone arrives as a core `Tone` through `toneStyle()` (`packages/svelte/src/lib/styles/tone.ts`),
+which sets the `--tone-*` properties the container paints with. Each tone brings
+its own glyph (`toneIcon`: the dashed ring for open, info, check, triangle,
+octagon, sparkles; none for neutral). Open and neutral share a grey family, so
+the ring is what tells an open notice from a neutral one. A caller passes `icon`
+only to name a subject instead (a lock, a cloud), or `showIcon={false}` for none
+at all.
+
+How the one container is drawn is one constant, `CALLOUT_CONTAINER`: `tile` is the tone's
+tint without any edge, the glyph on a 32px tile one step deeper; `tint` is the
+tint with a bare glyph, warn, critical and open adding their 1px tone edge;
+`edge` is the card's ground with the tone edge.
+
+How a secondary act in `actions` is drawn is a second constant,
+`CALLOUT_ACTION`: `tinted` (recommended,
+shipped) wears the tone's tile, the same deeper step the glyph sits on, with no
+edge and the on-tint ink a third of the way to `ink-900` at 600 (6.2:1 or more
+in both themes); `ghost` has no ground until hovered; `link` is a text link with
+a trailing arrow; `outline` is the kit's secondary Button unchanged. A primary,
+critical or success act, and a disabled or gated one, keeps its own face.
+
+`CALLOUT_SHELL` and `CALLOUT_TILE` are deprecated, frozen copies of the frame
+the callout drew earlier, kept only for the two surfaces that still import
+them (`ResultBalance` and the reference app's impact card). The callout itself no longer reads them;
+Those importers move onto `toneStyle()`, and the next major version removes both maps.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a notice that belongs to the surface it stands on: „Buchungsjahr 2025 ist
+  festgeschrieben“, „Julia prüft gerade drei Auslagen“.
+- When the notice has a way forward: put it in `actions`, right beside it.
+- When the sentence has a link or a `<strong>` in the middle: use `children`
+  instead of title + subtitle.
+- `slim`, when the notice is ABOUT the control right under it: the sign-in
+  reason above the e-mail field.
+
+**No**
+
+- Brand pink for a warning. `warn` and `critical` never borrow the brand.
+- As a question before an action. A callout cannot confirm anything.
+- For „nothing here yet“. That is an `EmptyState`.
+- `compact` for `warn` or `critical`: those have to stay loud. The component
+  does not enforce this; the caller has to.
+
+**Instead**
+
+- A question → `ui/ConfirmDialog`.
+- An empty list → `ui/empty-state`.
+- A named gap with a place to jump to → `ui/ProblemFlag`.
+- Festschreibung → `ui/LockBanner`, the neutral preset of this callout.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+The core tones: `neutral` the statement of fact, `open` something on its way,
+`info` the calm notice (the real blue), `success` the confirmation, `warn` what
+needs attention, `critical` the blocker, `brand` the invitation. `crit` and `ok`
+are the deprecated names of `critical` and `success`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### The container
+
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+
+### The action
+
+<Canvas of={Stories.ActionStyles} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A callout is a surface, not a control: it has no hover, no focus and no
+pressed state. What it has instead are content shapes, and the choice between
+them is about content, not looks.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Three shapes, one radius (`rounded-surface`, 14) and one type role
+(`text-body`) at every density:
+
+- **default**: glyph and body, `px-4 py-3.5`.
+- **`compact`**: one line. Title and subtitle run as one sentence, the
+  actions sit at the row's end. For a quiet status the person should notice but
+  not stop at.
+- **`slim`**: one paragraph with the title as its bold lead-in, a 16 px glyph.
+  `titleBreak` puts the lead-in on its own line and works only here.
+
+`stage` is deprecated: with one radius everywhere, a callout inside the public
+stage card needs no flag. The booleans still resolve silently (`slim` wins
+over `compact`); that is a known gap (07).
+
+<Canvas of={Stories.Densities} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** a role, and a derived one: `warn` and `critical` become `alert`,
+everything else `status` (`ALERT_TONES` in `_shared/tone.ts`). `alert`
+interrupts a screen reader, `status` waits for a pause, and deriving that
+choice from the TONE means it cannot be forgotten. A caller that must override
+it passes `role` explicitly; the sign-in device note passes `role="note"`.
+
+**Expects** the glyph to stay decorative. It is `aria-hidden` in every shape.
+The tone alone is never the only information: every callout carries a text
+that works without it, and every tone that carries meaning carries its glyph.
+
+Contrast: the words are `--ink-900` / `--ink-700` on every tint, and each
+tone's glyph is its on-tint ink (its text ink on the card in the `edge`
+container); every tone and part is measured in both themes in
+`aurora-token-roles.test.ts`.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is a **statement**, not a label: „Buchungsjahr 2025 ist
+  festgeschrieben.“, not „Festschreibung“.
+- The subtitle says what follows from it, for the reader, not for the system.
+- No apology, no exclamation marks. The tone carries the urgency; the language
+  stays calm.
+- An action in `actions` starts with a verb: „Erinnerung schicken“, „IBAN
+  eintragen“.
+- A festgeschriebenes year is a normal, correct end state, so `neutral` and a
+  sentence without regret.
+- In `slim`, the title is a lead-in that ends in a full stop and the subtitle
+  finishes the thought: „Du bist abgemeldet.“ „Bis bald!“
+
+More in Foundations/Voice and tone.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`CalloutProps` extends `HTMLAttributes<HTMLDivElement>` without `title` and
+`role`, because both mean something else here than in HTML: `title` is the
+lead line, not the tooltip, and `role` is limited to three values.
+
+`tone` is a core `Tone` (`crit` and `ok` deprecated). `icon`, `children` and
+`actions` are snippets; `showIcon` (default `true`) can drop the tone's glyph.
+`compact`, `slim` and `titleBreak` are booleans; `stage` is deprecated and
+ignored. `container` overrides `CALLOUT_CONTAINER` and `actionStyle` overrides
+`CALLOUT_ACTION` for one instance.
+
+Module exports: `Callout`, `CALLOUT_ACTION`, `CALLOUT_CONTAINER`,
+`CALLOUT_SHELL`, `CALLOUT_TILE`, `calloutTone`, `CalloutAction`,
+`CalloutContainer`, `CalloutProps`, `CalloutTone`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

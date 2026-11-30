@@ -1,0 +1,143 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Checklist.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A three-column grid per row: the mark, the body, an optional fix link (the
+`ck-item` row in `Checklist.svelte`). On a phone (below `sm`) the fix link
+drops under the body, so the label and its reason keep the row's width. A satisfied row is a bare check in the
+success ink with its label in `ink-500`; a missing one is the critical tone's
+own glyph (the octagon, `toneIcon`) on its tint with the label in the critical
+text ink. Rows are
+separated by hairlines, not framed: the list already sits in a card, and a card
+inside a card is ruled out.
+
+The mark carries the message: a satisfied row's check sits bare in the success
+ink, a missing row's octagon on the critical tint. A missing row also colours
+its label in the critical text ink and raises it to semibold, so it stands out
+while you skim, not only once you read. Rows keep a 2 px side inset, so the
+mark lines up with the card's content edge.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Before issuing something that needs mandatory details. The first user is the
+  Zuwendungsbestätigung (the donation receipt).
+- When every gap has a place where it is closed: then the row carries a
+  `fixHref`.
+
+**No**
+
+- As a to-do list to tick off. This list is **read-only**; it takes no input.
+- For a single missing thing. One row is not a list.
+- With missing rows set in grey.
+
+**Instead**
+
+- A single gap with a jump target → `ui/ProblemFlag`.
+- Missing required fields in a form → `ui/FormFooter`, whose „Fehlt noch“ line
+  jumps to the first gap on click.
+- Selectable boxes → `ui/checkbox`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None on the component. The real axis is the two **row kinds**, and the
+difference between them is the whole point of the list.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Complete or with gaps: that is the state the reader is looking for, and it comes
+from the rows, not from a prop.
+
+The rule that is not up for negotiation here: **a missing row is never neutral
+grey.** Red means blocker. Grey reads as "not your turn yet", and
+that is the opposite of "you cannot go on from here".
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+No test pins this geometry: `Checklist.test.ts` covers the row kinds and the
+fix link, not the grid, so the guard column says so.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** no role. The list is text with icons, and the icons are
+`aria-hidden` (lines 47 and 49): the message lives in the label, not in the
+glyph. That matters: without the text, "satisfied or not" would be readable
+from the disc's colour alone.
+
+**Expects** the `label` to name the gap already. „Anschrift der Spenderin
+fehlt“ works when read aloud; „Anschrift“ with a red circle next to it does not.
+The component itself adds no text for the verdict, so a label that names only
+the requirement leaves the verdict to colour and icon. The one caller in the app
+does exactly that (see Known gaps).
+
+The fix link is a real `<a>` with its own focus ring (2 px `--ring`, 2 px
+offset, lines 131-135) and an appended „›“ that is purely visual.
+
+**The server stays the source of truth.** This list is the honest preview of a
+gate that exists independently: the issue is refused on the server when details
+are missing. The list saves the failed attempt; it does not replace it
+(the header comment of `Checklist.svelte`).
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label **names the gap**, not the field: „Anschrift der Spenderin fehlt“.
+- The sub-line says what follows from it: „Ohne Anschrift ist die Bestätigung
+  nicht gültig.“, not „Pflichtfeld“.
+- On a satisfied row the sub-line holds the **value**, not the word
+  „vorhanden“. The reader checks along whether the value is right.
+- The fix label is a verb: „Eintragen“, „Bescheid hinterlegen“. A row that
+  names none falls back to the checklist pack's `fix` message.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`items: ChecklistRow[]`, nothing else apart from `class` and `data-testid`
+(default `"checklist"`). A row is `{ ok, label, sub?, fixHref?, fixLabel? }`
+(`ChecklistRow`). Rows are keyed by `label`, so two rows must not
+share one.
+
+The fix link appears only when the row is **both** not satisfied and given a
+`fixHref` (line 56).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+One caller: the reference app's donation receipt card renders the list, and the
+Zuwendungsbestätigung page builds its rows.
+
+</KitMaintainer>

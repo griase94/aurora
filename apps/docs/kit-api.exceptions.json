@@ -1,0 +1,937 @@
+{
+  "$comment": "Shrink-only. Per public component, how many violations of each charter rule (CHARTER.md) it still has, and the inline waivers it carries. Fix a violation, then lower its count here (delete it at 0); never raise one. `population` is the set of components that existed when this was recorded: a component outside it gets no exception. The growth guard compares this file with the pull request's base.",
+  "population": [
+    "ConfirmDialog.svelte",
+    "FilterChips.svelte",
+    "FormFooter.svelte",
+    "ProblemFlag.svelte",
+    "badge/badge.svelte",
+    "bottom-sheet/BottomSheet.svelte",
+    "bottom-sheet/SheetTile.svelte",
+    "button/button.svelte",
+    "callout/Callout.svelte",
+    "checkbox/Checkbox.svelte",
+    "checklist/Checklist.svelte",
+    "chevron-slide/ChevronSlide.svelte",
+    "close-button/CloseButton.svelte",
+    "combobox/combobox.svelte",
+    "connection-status/ConnectionStatus.svelte",
+    "copy-field/CopyAnnouncer.svelte",
+    "copy-field/CopyField.svelte",
+    "count-badge/CountBadge.svelte",
+    "date-field/DateField.svelte",
+    "date-field/DatePicker.svelte",
+    "dialog/dialog-close.svelte",
+    "dialog/dialog-content.svelte",
+    "dialog/dialog-description.svelte",
+    "dialog/dialog-footer.svelte",
+    "dialog/dialog-header.svelte",
+    "dialog/dialog-overlay.svelte",
+    "dialog/dialog-portal.svelte",
+    "dialog/dialog-title.svelte",
+    "dialog/dialog.svelte",
+    "doc-sheet/DocSheet.svelte",
+    "drill-link/DrillLink.svelte",
+    "dropdown-menu/dropdown-menu-content.svelte",
+    "dropdown-menu/dropdown-menu-item.svelte",
+    "dropdown-menu/dropdown-menu-label.svelte",
+    "dropdown-menu/dropdown-menu-portal.svelte",
+    "dropdown-menu/dropdown-menu-radio-group.svelte",
+    "dropdown-menu/dropdown-menu-radio-item.svelte",
+    "dropdown-menu/dropdown-menu-separator.svelte",
+    "dropdown-menu/dropdown-menu-trigger.svelte",
+    "dropdown-menu/dropdown-menu.svelte",
+    "email-field/EmailField.svelte",
+    "empty-state/empty-state.svelte",
+    "entity-row/EntityList.svelte",
+    "entity-row/EntityRow.svelte",
+    "entity-row/RowActionsMenu.svelte",
+    "facts-table/FactsRow.svelte",
+    "facts-table/FactsTable.svelte",
+    "field-group/FieldGroup.svelte",
+    "field-group/FieldLine.svelte",
+    "field-messages/ErrorSummary.svelte",
+    "field-messages/ErrorSummaryEcho.svelte",
+    "field-messages/FieldMessagesProvider.svelte",
+    "gate-line/FormGateLine.svelte",
+    "gate-line/GateLine.svelte",
+    "gate-line/GateReason.svelte",
+    "hero-field/AmountField.svelte",
+    "hero-field/DateField.svelte",
+    "hero-field/HeroPair.svelte",
+    "hero-field/SignCaption.svelte",
+    "iban-field/IbanField.svelte",
+    "iban-field/IbanText.svelte",
+    "icon-swap/IconSwap.svelte",
+    "id-chip/IdChip.svelte",
+    "inline-confirm/InlineConfirm.svelte",
+    "input/input.svelte",
+    "label/label.svelte",
+    "list-query/ActiveFilters.svelte",
+    "list-query/FacetBody.svelte",
+    "list-query/FacetMenu.svelte",
+    "list-query/FacetPopover.svelte",
+    "list-query/FacetRail.svelte",
+    "list-query/FacetTrigger.svelte",
+    "list-query/FilterSheet.svelte",
+    "list-query/Highlight.svelte",
+    "list-query/ListContinuation.svelte",
+    "list-query/MatchNote.svelte",
+    "list-query/NoResults.svelte",
+    "list-query/QueryRow.svelte",
+    "list-query/ResultLine.svelte",
+    "list-query/SearchField.svelte",
+    "list-query/SelectAllMatching.svelte",
+    "list-query/ViewTabs.svelte",
+    "list-toolbar/ListHead.svelte",
+    "list-toolbar/ListStateLine.svelte",
+    "list-toolbar/SearchMode.svelte",
+    "list-toolbar/SortButton.svelte",
+    "list-toolbar/ToolbarActions.svelte",
+    "list-toolbar/ToolbarOverflow.svelte",
+    "money-field/MoneyField.svelte",
+    "money/money.svelte",
+    "multiselect-chip/multiselect-chip.svelte",
+    "option-grid/OptionGrid.svelte",
+    "pagination/pagination.svelte",
+    "popover/popover-content.svelte",
+    "popover/popover-portal.svelte",
+    "popover/popover-trigger.svelte",
+    "popover/popover.svelte",
+    "postcode-city/PostcodeCity.svelte",
+    "quiet-action/QuietAction.svelte",
+    "result-balance/ResultBalance.svelte",
+    "segmented-control/segmented-control.svelte",
+    "select/select.svelte",
+    "selection-bar/SelectionBar.svelte",
+    "selection-bar/SelectionBarMessagesProvider.svelte",
+    "sheet/sheet-close.svelte",
+    "sheet/sheet-content.svelte",
+    "sheet/sheet-description.svelte",
+    "sheet/sheet-footer.svelte",
+    "sheet/sheet-header.svelte",
+    "sheet/sheet-overlay.svelte",
+    "sheet/sheet-portal.svelte",
+    "sheet/sheet-title.svelte",
+    "sheet/sheet-trigger.svelte",
+    "sheet/sheet.svelte",
+    "skeleton/Skeleton.svelte",
+    "smart-field/SmartField.svelte",
+    "smart-field/SmartSuggestion.svelte",
+    "sonner/ToastSpecimen.svelte",
+    "sonner/sonner.svelte",
+    "stat-card/StatCard.svelte",
+    "stat-card/StatCardStrip.svelte",
+    "status-pill/StatusPill.svelte",
+    "sticky-action-bar/StickyActionBar.svelte",
+    "tabs/Tabs.svelte",
+    "textarea/textarea.svelte",
+    "timeline/Timeline.svelte",
+    "timeline/TimelineItem.svelte",
+    "toggle-pill/TogglePill.svelte"
+  ],
+  "exceptions": {
+    "ConfirmDialog.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 1,
+      "C-OPEN-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-SNIPPET-1": 1,
+      "C-TONE-2": 2
+    },
+    "FilterChips.svelte": {
+      "C-ARIA-1": 1,
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DOC-1": 10,
+      "C-FORM-1": 1,
+      "C-RESP-1": 19,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 8,
+      "C-VALUE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "FormFooter.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    },
+    "ProblemFlag.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-TONE-1": 1
+    },
+    "bottom-sheet/BottomSheet.svelte": {
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 1,
+      "C-OPEN-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "bottom-sheet/SheetTile.svelte": {
+      "C-ARIA-1": 1,
+      "C-DOC-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "button/button.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-DEPRECATED-1": 2,
+      "C-DOC-1": 5,
+      "C-RESP-1": 3,
+      "C-RTL-1": 2
+    },
+    "callout/Callout.svelte": {
+      "C-DEPRECATED-1": 3,
+      "C-ROOT-1": 1,
+      "C-SNIPPET-1": 1,
+      "C-TONE-1": 1
+    },
+    "checkbox/Checkbox.svelte": {
+      "C-PART-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-4": 1,
+      "C-SLOT-1": 1
+    },
+    "checklist/Checklist.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "chevron-slide/ChevronSlide.svelte": {
+      "C-OPEN-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "close-button/CloseButton.svelte": {
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-SLOT-1": 1
+    },
+    "combobox/combobox.svelte": {
+      "C-ARIA-1": 1,
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 2,
+      "C-FORM-1": 1,
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 3,
+      "C-SLOT-1": 1
+    },
+    "connection-status/ConnectionStatus.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "copy-field/CopyField.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    },
+    "count-badge/CountBadge.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "date-field/DateField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 1,
+      "C-DOC-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-4": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-VALUE-1": 1
+    },
+    "date-field/DatePicker.svelte": {
+      "C-DOC-1": 7,
+      "C-OPEN-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1
+    },
+    "dialog/dialog-close.svelte": {
+      "C-DEP-1": 1
+    },
+    "dialog/dialog-content.svelte": {
+      "C-DEP-1": 1,
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 2,
+      "C-RESP-1": 21
+    },
+    "dialog/dialog-description.svelte": {
+      "C-DEP-1": 1
+    },
+    "dialog/dialog-footer.svelte": {
+      "C-RESP-1": 7
+    },
+    "dialog/dialog-overlay.svelte": {
+      "C-DEP-1": 1
+    },
+    "dialog/dialog-portal.svelte": {
+      "C-DEP-1": 1
+    },
+    "dialog/dialog-title.svelte": {
+      "C-DEP-1": 1
+    },
+    "dialog/dialog.svelte": {
+      "C-DEP-1": 1
+    },
+    "doc-sheet/DocSheet.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "drill-link/DrillLink.svelte": {
+      "C-DOC-1": 2,
+      "C-OPEN-1": 2,
+      "C-ROOT-1": 1
+    },
+    "dropdown-menu/dropdown-menu-content.svelte": {
+      "C-DEP-1": 1,
+      "C-DOC-1": 1
+    },
+    "dropdown-menu/dropdown-menu-item.svelte": {
+      "C-DEP-1": 1
+    },
+    "dropdown-menu/dropdown-menu-label.svelte": {
+      "C-RTL-1": 1
+    },
+    "dropdown-menu/dropdown-menu-portal.svelte": {
+      "C-DEP-1": 1
+    },
+    "dropdown-menu/dropdown-menu-radio-group.svelte": {
+      "C-DEP-1": 1,
+      "C-VALUE-2": 1
+    },
+    "dropdown-menu/dropdown-menu-radio-item.svelte": {
+      "C-DEP-1": 1,
+      "C-RTL-1": 4
+    },
+    "dropdown-menu/dropdown-menu-separator.svelte": {
+      "C-DEP-1": 1
+    },
+    "dropdown-menu/dropdown-menu-trigger.svelte": {
+      "C-DEP-1": 1
+    },
+    "dropdown-menu/dropdown-menu.svelte": {
+      "C-DEP-1": 1
+    },
+    "email-field/EmailField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 4,
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-2": 1
+    },
+    "empty-state/empty-state.svelte": {
+      "C-DEPRECATED-1": 3,
+      "C-DOC-1": 2,
+      "C-SIZE-1": 1,
+      "C-SNIPPET-1": 1
+    },
+    "entity-row/EntityList.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "entity-row/EntityRow.svelte": {
+      "C-ARIA-1": 1,
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 2,
+      "C-PART-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1
+    },
+    "entity-row/RowActionsMenu.svelte": {
+      "C-DOC-1": 1,
+      "C-OPEN-1": 1,
+      "C-PART-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "facts-table/FactsRow.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 3,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "facts-table/FactsTable.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4,
+      "C-TESTID-1": 1
+    },
+    "field-group/FieldGroup.svelte": {
+      "C-ARIA-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "field-group/FieldLine.svelte": {
+      "C-DOC-1": 3,
+      "C-MOTION-1": 2,
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1
+    },
+    "field-messages/ErrorSummary.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1,
+      "C-SLOT-1": 1
+    },
+    "field-messages/ErrorSummaryEcho.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "field-messages/FieldMessagesProvider.svelte": {
+      "C-DOC-1": 1
+    },
+    "gate-line/FormGateLine.svelte": {
+      "C-DEP-1": 1,
+      "C-DOC-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "gate-line/GateLine.svelte": {
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-FORM-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1,
+      "C-SNIPPET-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "gate-line/GateReason.svelte": {
+      "C-RESP-1": 4,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "hero-field/AmountField.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-DOC-1": 1,
+      "C-FORM-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-VALUE-1": 1
+    },
+    "hero-field/DateField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 1,
+      "C-DEPRECATED-1": 2,
+      "C-DOC-1": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-VALUE-1": 1
+    },
+    "hero-field/HeroPair.svelte": {
+      "C-RESP-1": 4,
+      "C-ROOT-1": 1,
+      "C-ROOT-4": 1
+    },
+    "hero-field/SignCaption.svelte": {
+      "C-DOC-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1
+    },
+    "iban-field/IbanField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 1,
+      "C-DOC-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-2": 1
+    },
+    "iban-field/IbanText.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "icon-swap/IconSwap.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "id-chip/IdChip.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SNIPPET-1": 1,
+      "C-TESTID-1": 1
+    },
+    "inline-confirm/InlineConfirm.svelte": {
+      "C-CALLBACK-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "label/label.svelte": {
+      "C-DEP-1": 1
+    },
+    "list-query/ActiveFilters.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1
+    },
+    "list-query/FacetBody.svelte": {
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-ROOT-3": 1,
+      "C-VALUE-1": 1
+    },
+    "list-query/FacetMenu.svelte": {
+      "C-COLL-2": 1,
+      "C-DOC-1": 6,
+      "C-OPEN-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 3,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1
+    },
+    "list-query/FacetPopover.svelte": {
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DOC-1": 6,
+      "C-OPEN-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-TONE-1": 1,
+      "C-VALUE-1": 1
+    },
+    "list-query/FacetRail.svelte": {
+      "C-COLL-2": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-VALUE-1": 1
+    },
+    "list-query/FacetTrigger.svelte": {
+      "C-RESP-1": 2,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 3,
+      "C-SLOT-1": 1,
+      "C-TONE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "list-query/FilterSheet.svelte": {
+      "C-CALLBACK-2": 1,
+      "C-COLL-2": 1,
+      "C-DOC-1": 1,
+      "C-OPEN-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "list-query/Highlight.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "list-query/ListContinuation.svelte": {
+      "C-OPEN-1": 1,
+      "C-RESP-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    },
+    "list-query/MatchNote.svelte": {
+      "C-DOC-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1
+    },
+    "list-query/NoResults.svelte": {
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1
+    },
+    "list-query/QueryRow.svelte": {
+      "C-COLL-2": 1,
+      "C-OPEN-1": 1,
+      "C-RESP-1": 38,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 6,
+      "C-TESTID-1": 2,
+      "C-TONE-1": 1
+    },
+    "list-query/ResultLine.svelte": {
+      "C-MOTION-1": 1,
+      "C-RESP-1": 11,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1
+    },
+    "list-query/SearchField.svelte": {
+      "C-CALLBACK-2": 1,
+      "C-FORM-1": 1,
+      "C-MOTION-1": 1,
+      "C-RESP-1": 5,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 2,
+      "C-VALUE-2": 1
+    },
+    "list-query/SelectAllMatching.svelte": {
+      "C-DOC-1": 3,
+      "C-OPEN-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1
+    },
+    "list-query/ViewTabs.svelte": {
+      "C-RESP-1": 14,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4,
+      "C-VALUE-1": 1
+    },
+    "list-toolbar/ListHead.svelte": {
+      "C-DEPRECATED-1": 8,
+      "C-RESP-1": 83,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-SNIPPET-1": 1
+    },
+    "list-toolbar/ListStateLine.svelte": {
+      "C-DOC-1": 1,
+      "C-RESP-1": 16,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4,
+      "C-SLOT-1": 1
+    },
+    "list-toolbar/SearchMode.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-2": 1,
+      "C-DOC-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "list-toolbar/SortButton.svelte": {
+      "C-ARIA-1": 1,
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DEPRECATED-1": 3,
+      "C-DOC-1": 3,
+      "C-FORM-1": 1,
+      "C-RESP-1": 2,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "list-toolbar/ToolbarActions.svelte": {
+      "C-DOC-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-SNIPPET-1": 1
+    },
+    "list-toolbar/ToolbarOverflow.svelte": {
+      "C-DOC-1": 3,
+      "C-RESP-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4,
+      "C-SLOT-1": 1,
+      "C-SNIPPET-1": 1
+    },
+    "money-field/MoneyField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 4,
+      "C-DOC-1": 2,
+      "C-MOTION-1": 2,
+      "C-RESP-1": 8,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 25,
+      "C-SIZE-1": 1,
+      "C-TESTID-1": 1
+    },
+    "multiselect-chip/multiselect-chip.svelte": {
+      "C-DEPRECATED-1": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "option-grid/OptionGrid.svelte": {
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-PART-1": 1,
+      "C-RESP-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "pagination/pagination.svelte": {
+      "C-RESP-1": 7,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1
+    },
+    "popover/popover-content.svelte": {
+      "C-DEP-1": 1,
+      "C-DOC-1": 1
+    },
+    "popover/popover-portal.svelte": {
+      "C-DEP-1": 1
+    },
+    "popover/popover-trigger.svelte": {
+      "C-DEP-1": 1
+    },
+    "popover/popover.svelte": {
+      "C-DEP-1": 1
+    },
+    "postcode-city/PostcodeCity.svelte": {
+      "C-CALLBACK-1": 3,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "quiet-action/QuietAction.svelte": {
+      "C-OPEN-1": 2,
+      "C-ROOT-1": 1,
+      "C-TONE-1": 1
+    },
+    "result-balance/ResultBalance.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1
+    },
+    "segmented-control/segmented-control.svelte": {
+      "C-ARIA-1": 1,
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DEPRECATED-1": 4,
+      "C-DOC-1": 2,
+      "C-FORM-1": 1,
+      "C-SIZE-1": 1,
+      "C-STATE-2": 1,
+      "C-VALUE-1": 1
+    },
+    "select/select.svelte": {
+      "C-RTL-1": 3,
+      "C-SLOT-1": 1
+    },
+    "selection-bar/SelectionBar.svelte": {
+      "C-CALLBACK-1": 2,
+      "C-RESP-1": 11,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 4
+    },
+    "selection-bar/SelectionBarMessagesProvider.svelte": {
+      "C-DOC-1": 1
+    },
+    "sheet/sheet-close.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet-content.svelte": {
+      "C-DEP-1": 1,
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 2,
+      "C-RESP-1": 6,
+      "C-RTL-1": 4
+    },
+    "sheet/sheet-description.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet-footer.svelte": {
+      "C-RESP-1": 5,
+      "C-RTL-1": 2
+    },
+    "sheet/sheet-header.svelte": {
+      "C-RESP-1": 1
+    },
+    "sheet/sheet-overlay.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet-portal.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet-title.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet-trigger.svelte": {
+      "C-DEP-1": 1
+    },
+    "sheet/sheet.svelte": {
+      "C-DEP-1": 1
+    },
+    "skeleton/Skeleton.svelte": {
+      "C-MOTION-1": 1,
+      "C-ROOT-1": 1,
+      "C-SNIPPET-1": 1
+    },
+    "smart-field/SmartField.svelte": {
+      "C-ARIA-1": 1,
+      "C-CALLBACK-1": 6,
+      "C-DOC-1": 4,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SIZE-1": 1,
+      "C-SLOT-1": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-2": 1
+    },
+    "smart-field/SmartSuggestion.svelte": {
+      "C-CALLBACK-1": 4,
+      "C-COLL-1": 1,
+      "C-DOC-1": 6,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    },
+    "sonner/ToastSpecimen.svelte": {
+      "C-DOC-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    },
+    "sonner/sonner.svelte": {
+      "C-DEP-1": 1,
+      "C-MOTION-1": 1,
+      "C-RESP-1": 1,
+      "C-ROOT-1": 1,
+      "C-ROOT-2": 1,
+      "C-SLOT-1": 1
+    },
+    "stat-card/StatCard.svelte": {
+      "C-PART-1": 1,
+      "C-RESP-1": 21,
+      "C-ROOT-1": 1
+    },
+    "stat-card/StatCardStrip.svelte": {
+      "C-RESP-1": 26,
+      "C-ROOT-1": 1,
+      "C-RTL-1": 1
+    },
+    "status-pill/StatusPill.svelte": {
+      "C-DEPRECATED-1": 1,
+      "C-DOC-1": 1,
+      "C-SNIPPET-1": 2
+    },
+    "sticky-action-bar/StickyActionBar.svelte": {
+      "C-RESP-1": 17,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 2,
+      "C-TESTID-1": 1
+    },
+    "tabs/Tabs.svelte": {
+      "C-ARIA-1": 1,
+      "C-COLL-1": 1,
+      "C-COLL-2": 1,
+      "C-DEPRECATED-1": 2,
+      "C-DOC-1": 3,
+      "C-RESP-1": 4,
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-RTL-1": 1,
+      "C-SLOT-1": 1,
+      "C-STATE-2": 1,
+      "C-TESTID-1": 1,
+      "C-VALUE-1": 1,
+      "C-VALUE-2": 1
+    },
+    "timeline/Timeline.svelte": {
+      "C-ROOT-1": 1,
+      "C-ROOT-3": 1,
+      "C-TESTID-1": 1
+    },
+    "timeline/TimelineItem.svelte": {
+      "C-ROOT-1": 1,
+      "C-TONE-1": 1
+    },
+    "toggle-pill/TogglePill.svelte": {
+      "C-DEPRECATED-1": 2,
+      "C-ROOT-3": 1,
+      "C-SLOT-1": 1
+    }
+  },
+  "waivers": {}
+}

@@ -1,0 +1,101 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FormFooter.stories.svelte";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+While fields are missing it names them („Fehlt noch: …“), keeps the submit `gated` and moves focus to the first gap on a press; a conflict or failure the server reports sits above it in the tone's tint.
+
+| You want to …                         | Use                        |
+| ------------------------------------- | -------------------------- |
+| submit a form and say what is missing | `<FormFooter missing={…}>` |
+| pin the submit while the form scrolls | `sticky`                   |
+| name gaps with jump links             | FormGateLine               |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Merge client and server gaps into `missing`; mark each gap field `data-missing="true"`.
+- Never disable the submit for a gap; it is gated.
+- Use the error slot for what no field owns: network, conflict, a lock race.
+
+```svelte
+<FormFooter missing={gaps} submitting={saving} submitLabel="Ausgabe speichern" />
+```
+
+## 02 Anatomy
+
+The footer and its live „Fehlt noch“ line, announced politely and linked to the gated submit.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A form whose submit must explain itself while something is missing.
+
+**No**
+
+- A dialog's actions: that is Dialog.Footer.
+
+**Instead**
+
+- Gaps as jump links → FormGateLine.
+- A page commit above the tab bar → StickyActionBar.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+While `missing` is not empty the submit is gated: it stays focusable, its description is the „Fehlt noch“ line, and a press focuses the first `data-missing` field instead of submitting. `submitting` shows the spinner and keeps the button's width. `sticky` pins it to the bottom of a scrolling form, on the keyboard while it is open, raised only while the form continues under it.
+
+## 05 States
+
+Gaps open, complete, a warn conflict and a critical failure.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+The gap line is `aria-live="polite"` and the gated submit's description; an error is `role="alert"`.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- „Fehlt noch:“ then the field labels as the form shows them.
+- Errors say what happened and what to do: „Prüf deine Verbindung.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`missing`, `nonFieldError` (`severity`, `message`), `submitLabel` (default: the `form` family's `submit`, "Save" in English), `submitting`, `sticky`. `STICKY_FOOTER` is the class for a footer of your own, always together with `use:stickyFooter` (same module): the class pins it, the action lifts it onto the iOS keyboard, raises its edge only while the form continues under it (and lies flat while it rests in the flow), keeps a field reached with Tab out from under it (WCAG 2.4.11), and sits it on the phone's tab bar where the shell pads its scroller by more than the bar (`--sticky-overhang`). Inside a fixed shell of your own, mark the scroll region `data-scroll-region`. `sticky-footer-adoption.test.ts` fails a footer that takes the class alone.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

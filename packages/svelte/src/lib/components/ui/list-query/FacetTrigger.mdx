@@ -1,0 +1,81 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FacetTrigger.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — one facet of a list, as a pill that opens its popover; once set, the
+pill shows the value („Status: Offen, Geprüft“) and gets its own ×. The trigger IS
+the active chip: there is no second band of chips under the row.
+
+**No** — for the one facet a list is read by (that is the quick row of FilterChips),
+or for more than four facets in the row (the rest live in „+ Filter“).
+
+**Instead** — FilterChips for the quick row; FacetMenu for the facets that do not fit.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| at rest | ink pill with a chevron, „Status. Filter setzen“ | `FacetTrigger.svelte` |
+| active, tone `b` (default) | dawn wash with a Rose Ink label, the active-nav look | `FacetTrigger.svelte` (`TONE`) |
+| active, tone `a` | the selected pill's pink fill | `FacetTrigger.svelte` |
+| active, tone `c` | lilac fill, ink-900 label | `FacetTrigger.svelte` |
+| a long value | truncates at about 28ch; the full statement is the `title` and the accessible name | `FacetTrigger.svelte` |
+| forced colours | every capsule gets a system edge; the active one a 2px `Highlight` edge | `FacetTrigger.svelte` |
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongValues} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Open} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Menu} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+34px on a phone, 30px from md, with a 44px hit area; the × is 24px with its own hit area. `FacetTrigger.test.ts` pins the names and the tone.
+
+## 07 Accessibility
+
+**Sets** — the trigger's accessible name states the facet and its value („Status: Offen. Filter ändern“), `aria-haspopup="dialog"`; the × is its own button („Status-Filter entfernen“). The popover is a non-modal dialog: focus moves onto it (the next Tab reaches its first control), Esc returns it to the trigger, and a Tab past its last control (Shift+Tab before its first) closes it through the trigger, so focus walks on in the row.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The label is the facet's noun as the list says it („Mitgliedsart“, „Eingereicht“). Values read as the row reads them: „ab 50,00 €“, „1. Halbjahr 2026“, „Offen, Geprüft“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

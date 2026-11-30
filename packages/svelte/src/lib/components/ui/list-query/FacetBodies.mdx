@@ -1,0 +1,78 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FacetBodies.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the body of every facet, in each of its three hosts: the popover (FacetPopover), a FilterSheet section and the FacetRail. One body, three hosts: nothing is drawn twice.
+
+**Kinds** — `enum` (≤ 7 options as chips; more as a searchable checkbox list with counts), `entity` (an inline combobox: recent picks first, then names that match every word; an option's `detail` stands under its name, so namesakes are told apart), `date-range` (presets, an optional month grid, Von/Bis), `money-range` (Von/Bis in euros, integer cents underneath), `flag` (one statement to switch on).
+
+**Instead** — a Select for a value that is not a filter.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| `enum`, ≤ 7 options | FilterChips (multiple, or single with „Alle“) | `EnumFacet.svelte` |
+| `enum`, > 7 options | a search field, the picks pinned on top, a checkbox list with counts | `EnumFacet.svelte` |
+| `date-range` | presets as toggles; relative presets only when today is in the scope year; Von/Bis side by side from a 22rem container (the popover and the phone sheet; the 320px rail stacks them) | `DateRangeFacet.svelte`, `date-presets.ts` |
+| `money-range` | applies on Enter or blur; refuses what is not an amount and a Bis below its Von, with an example | `MoneyRangeFacet.svelte` |
+| `flag` | one checkbox row with its count; off means „egal“ | `FlagFacet.svelte` |
+| any kind holds a value | one footer link named after the facet („Kategorie zurücksetzen“, „Eingereicht zurücksetzen“), on its own line at the content edge; the bodies draw no reset of their own, and pressing it hands focus to the body's first control | `FacetBody.svelte` |
+
+<Canvas of={Stories.Enum} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Entity} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.DateRange} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Money} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Flag} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+Rows are 44px on a phone and 40px from md; the popover is 24rem; Von/Bis sit side by side from a 22rem container. `FacetBodies.test.ts` pins what each body applies and refuses.
+
+## 07 Accessibility
+
+**Sets** — every control is a real one (checkbox, radio-like chip, combobox, text field with `aria-invalid` and its error). Counts are text, not colour. An entity body is an APG combobox inside the dialog.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Errors say what is wrong and what would work: „Das ist kein Betrag. Zum Beispiel 12,50.“, „Bis ist kleiner als Von. Nimm einen größeren Betrag.“ An empty entity search says „Tipp einen Namen, dann suche ich.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

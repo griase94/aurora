@@ -1,0 +1,535 @@
+/* Atlas — the showcase's one stylesheet.
+   Atlas styles itself the way any app of the kit does: the package's CSS
+   entry (@aurora/svelte/css), its self-hosted fonts and Tailwind, with the
+   scan made explicit (apps/docs/src/lib/kit/sandbox/app-css.ts writes it).
+   No application's stylesheet is read. */
+@import "atlas:app-css";
+/* The family partials (motion, type-money, surfaces, rows, fields,
+   feedback) come in through the package's CSS entry, once, in its order. */
+/* The brand layer: one widened file per brand stylesheet in the consuming app's theme folder
+   (plugins/brand-css.ts); empty while aurora.css is the only brand. */
+@import "atlas:brands";
+/* Decided but not yet in the kit: proposed tokens and the density preview,
+   each labelled on the page that shows it. */
+@import "./proposals.css";
+
+/* The display cut: Inter's optical-size axis at its display end, for the
+   H1s and the chapter numerals only. Tighter apertures and spacing than the
+   text cut at 48 px and up; the chrome's one typographic signature.
+   `optional`: a late swap moved every heading and the layout under it
+   (CLS 0.011 on Home); a cold visit that misses the first
+   100 ms reads the text cut (the fallback below), every later one the
+   display cut. The single file inlines it, so it is always there. */
+@font-face {
+  font-family: "Aurora Display";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("../../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+/* Day beside Night in one document. The kit's own variant is `.dark *`; a
+   Day twin inside a Night page carries data-kit-theme="day" and must not
+   pick up `dark:` utilities from the page above it. */
+@custom-variant dark (&:is(.dark *):not([data-kit-theme="day"] *));
+
+/* ── Showcase-only chrome tokens (--sc-*) ─────────────────────────────────
+   Each one is an alias of a kit token or proposed for promotion into the kit.
+Every token is written in BOTH theme blocks; the unit test
+   kit-showcase-strings.test.ts fails on one that is not. */
+:root,
+[data-kit-theme="day"] {
+  --sc-chrome-bg: var(--background);
+  --sc-chrome-edge: var(--border);
+  --sc-chrome-sunk: #f7f4fa;
+  /* The neutral stage ground of a tile (WS-14 B): a shade under the card, so
+     a white card still reads and the component carries the colour. */
+  --sc-stage-neutral: #f3f1f5;
+  /* The device edge of a viewport frame: near-black in both themes, so a
+     phone is the same object on a light and a dark stage. */
+  --sc-device-bezel: #1d1626;
+  --sc-device-edge: var(--border);
+  --sc-measure: #1d5fd6;
+  --sc-measure-tint: rgb(29 95 214 / 0.1);
+  --sc-on-measure: #fff;
+  --sc-pass: var(--positive-text);
+  --sc-warn: var(--sev-warn-text);
+  --sc-fail: var(--sev-critical-text);
+  --sc-focus: var(--ink-900);
+  --sc-font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sc-dur-quick: 120ms;
+  --sc-dur-base: 220ms;
+  --sc-dur-slow: 420ms;
+  --sc-ease-work: cubic-bezier(0.4, 0, 0.2, 1);
+  --sc-ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-z-topbar: 40;
+  --sc-z-drawer: 60;
+  --sc-z-inspector: 70;
+  --sc-z-palette: 80;
+  --sc-space-chapter: clamp(3.5rem, 7vw, 7rem);
+  --sc-measure-prose: 60ch;
+  --sc-grid-line: rgb(36 24 48 / 0.07);
+  --sc-field-a: rgb(132 96 255 / 0.13);
+  --sc-field-b: rgb(72 140 255 / 0.1);
+  --sc-field-c: rgb(255 176 110 / 0.09);
+  /* The dusk knob is a white object on both halves: its focus ring is the
+     Light --ring, over a 6 px white halo, so it reads on either ground. */
+  --sc-knob-ring: #c71e6e;
+}
+.dark,
+[data-kit-theme="night"] {
+  --sc-chrome-bg: var(--background);
+  --sc-chrome-edge: var(--border);
+  --sc-chrome-sunk: #1c1628;
+  /* Night: a step below the page ground so the tile card, the ground and the specimen's own card read as three levels. */
+  --sc-stage-neutral: oklch(0.135 0.02 295);
+  /* A step above the night ground and a light hairline: the phone's edge reads on the dark stage. */
+  --sc-device-bezel: #2a2235;
+  --sc-device-edge: rgb(255 255 255 / 0.22);
+  --sc-measure: #8ab4ff;
+  --sc-measure-tint: rgb(138 180 255 / 0.14);
+  --sc-on-measure: #140f1d;
+  --sc-pass: var(--positive-text);
+  --sc-warn: var(--sev-warn-text);
+  --sc-fail: var(--sev-critical-text);
+  --sc-focus: var(--ink-900);
+  --sc-font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sc-dur-quick: 120ms;
+  --sc-dur-base: 220ms;
+  --sc-dur-slow: 420ms;
+  --sc-ease-work: cubic-bezier(0.4, 0, 0.2, 1);
+  --sc-ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-z-topbar: 40;
+  --sc-z-drawer: 60;
+  --sc-z-inspector: 70;
+  --sc-z-palette: 80;
+  --sc-space-chapter: clamp(3.5rem, 7vw, 7rem);
+  --sc-measure-prose: 60ch;
+  --sc-grid-line: rgb(255 255 255 / 0.07);
+  --sc-field-a: rgb(120 84 255 / 0.2);
+  --sc-field-b: rgb(40 110 255 / 0.16);
+  --sc-field-c: rgb(255 150 90 / 0.08);
+  --sc-knob-ring: #c71e6e;
+}
+
+html {
+  /* The chrome's sticky top bar (TopBar.svelte, h-14). Its own name: the
+     app's --tabbar-h is a different bar that happens to share the number. */
+  --chrome-bar-h: 3.5rem;
+  background: var(--background);
+  scrollbar-gutter: stable;
+  /* Focus and in-page jumps never land under the 56 px sticky top bar
+     (WCAG 2.2 2.4.11), nor flush against the bottom edge. */
+  scroll-padding-top: calc(
+    var(--chrome-bar-h) + env(safe-area-inset-top, 0px) + 1rem
+  );
+  scroll-padding-bottom: 1.5rem;
+}
+html[data-frame] {
+  scroll-padding-top: 1rem;
+}
+body {
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+
+/* The chrome spends no pink: kit controls used as chrome (SegmentedControl,
+   Input, the palette's Dialog) take the ink focus ring, not --ring. */
+[data-chrome] {
+  --au-focus-ring: var(--sc-focus);
+  --ring: var(--sc-focus);
+}
+[data-chrome] :focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 2px;
+}
+/* Page bodies, wall tiles and CTAs are chrome too, outside any
+   [data-chrome] region: their keyboard ring is the same ink. A specimen keeps
+   the kit's own --ring. Colour only, so a control that draws its focus as a
+   ring shadow (outline: none) gains no second outline; and on every element,
+   not just :focus-visible, so a `transition-colors` CTA does not fade its
+   ring in from pink. */
+/* Not inside a frame: a frame is only the stage, and its overlays portal to
+   <body>, outside every [data-specimen], where this rule would paint the
+   kit's pink ring ink (chrome-axe.spec.ts checks both directions). */
+/* Two chrome elements draw their own outline colour and opt out by
+   attribute (an unlayered rule beats every utility): the dusk knob's ring
+   (--sc-knob-ring, readable on its white halo in both themes) and the
+   inspector's measuring outline (--sc-measure). */
+:root:not([data-frame])
+  :not(:where([data-specimen], [data-kit-theme], [data-stage-canvas]) *):not(
+    [data-own-outline]
+  ) {
+  outline-color: var(--sc-focus);
+}
+/* A chrome segmented control on touch: each option's target reaches the
+   track's edge (the kit's 5 px inset left 34 px of a 44 px track). */
+@media (pointer: coarse) {
+  [data-chrome] [data-slot="segmented-control"] > [role="radio"] {
+    position: relative;
+  }
+  [data-chrome] [data-slot="segmented-control"] > [role="radio"]::after {
+    content: "";
+    position: absolute;
+    inset: -5px -2px;
+  }
+}
+/* The phone's docked props (WS-13 B) and their floating button: focus and
+   in-page jumps never land under them (WCAG 2.4.11). */
+html:has([data-dock-float]:not([hidden])) {
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+/* On a phone with the docked props the stage card always keeps room under
+   its last row for the floating button, so a strip value can be scrolled
+   clear of it (at 320 it sat on the fifth Money cell). Always, not
+   while the button shows: a margin that came and went moved the page. */
+@media (width < 48rem) {
+  [data-phone-controls="B"] [data-stage-card] {
+    margin-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+html:has([data-stage-panel][data-docked]) {
+  scroll-padding-bottom: calc(
+    52svh + 1.5rem + env(safe-area-inset-bottom, 0px)
+  );
+}
+[data-chrome] input[type="range"]:focus-visible {
+  outline-offset: 4px;
+  border-radius: var(--radius-inner);
+}
+
+.sc-mono {
+  font-family: var(--sc-font-mono);
+  font-feature-settings: normal;
+}
+.sc-num {
+  font-variant-numeric: tabular-nums;
+}
+.sc-prose {
+  max-width: var(--sc-measure-prose);
+  text-wrap: pretty;
+}
+.sc-balance {
+  text-wrap: balance;
+}
+.sc-display {
+  font-family:
+    "Aurora Display", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "opsz" 32;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* The aurora field: the chrome's one owned move. A faint dawn of violet and
+   blue light behind the hero and each chapter opener, never pink (the pink
+   belongs to the one action), never behind body text columns. It sits on the
+   page ground and fades out on every side. */
+.sc-field {
+  position: relative;
+  isolation: isolate;
+}
+.sc-field::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* Inside main's width: main clips overflow-x, so a field that reached
+     past it was cut mid-glow into a hard vertical edge at 1728 and up. */
+  inset: -6rem 0 -4rem 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 60% at 18% 30%, var(--sc-field-a), transparent 70%),
+    radial-gradient(38% 55% at 62% 18%, var(--sc-field-b), transparent 72%),
+    radial-gradient(30% 45% at 88% 55%, var(--sc-field-c), transparent 70%);
+  /* Fades out on every side, so the light never ends in the hard edge of
+     the clipped main column at wide viewports. */
+  mask-image:
+    linear-gradient(to bottom, #000 45%, transparent 100%),
+    linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  mask-composite: intersect;
+}
+@media (forced-colors: active) {
+  .sc-field::before {
+    display: none;
+  }
+}
+
+/* ⌘K: the field row draws its own inset focus ring; the input inside must
+   not also draw the chrome outline the dialog edge would clip. */
+#sc-palette-input:focus-visible {
+  outline: none;
+}
+
+/* The stage ground. The wash is the kit's; the grid is a hairline drafting
+   ground; card is the plain surface; neutral is the tiles' quiet ground
+   (WS-14), a shade under the card in both themes. */
+.sc-ground-wash {
+  background: var(--bg-wash);
+}
+.sc-ground-neutral {
+  background: var(--sc-stage-neutral);
+}
+.sc-ground-card {
+  background: var(--card);
+}
+.sc-ground-grid {
+  background-color: var(--card);
+  background-image:
+    linear-gradient(var(--sc-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sc-grid-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
+}
+
+/* Theme crossfade: the View Transitions crossfade, 220 ms on the chrome's
+   working ease. Never the circular wipe, a cliché. app.css already
+   removes it under reduced motion. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--sc-dur-base);
+  animation-timing-function: var(--sc-ease-work);
+}
+
+/* Force-state painting: no generic ring here. A forced focus paints only the
+   component's own :focus-visible rules, cloned onto the cell's focus target
+   (stage/forceStates.ts), so the matrix shows the ring where the kit draws it. */
+
+/* Forced colours: the chrome falls back to system colours; stages keep
+   forced-color-adjust:auto; twins keep their text label. */
+@media (forced-colors: active) {
+  [data-chrome] {
+    forced-color-adjust: auto;
+  }
+  .sc-twin-label {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  .sc-knob {
+    border: 2px solid ButtonText;
+    background: ButtonFace !important;
+    color: ButtonText !important;
+  }
+  .sc-seam-line {
+    background: CanvasText !important;
+  }
+  /* The current page in the sidebar is more than bold type: a Highlight
+     edge, the system's own "selected". */
+  [data-chrome] a[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-motion {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A gesture under Reduce Motion (ui.instant): CSS motion lands
+   on its end state at once. */
+[data-settle-instant] *,
+[data-settle-instant] *::before,
+[data-settle-instant] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* The scroll container for wide content (code, matrices, control rows). */
+.sc-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+/* An edge fade while there is more to the right, so a cut column reads as
+   "scroll on", not as the end. Scroll-driven: no overflow, no
+   fade; scrolled to the end, the fade is gone. Not while focused, so the
+   focus ring stays whole. */
+@property --sc-edge {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes sc-edge {
+  from {
+    --sc-edge: 2.5rem;
+  }
+  to {
+    --sc-edge: 0px;
+  }
+}
+@supports (animation-timeline: scroll(self inline)) {
+  .sc-scroll-x:not(:focus-visible) {
+    animation: sc-edge linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - var(--sc-edge)),
+      transparent
+    );
+  }
+}
+
+/* The same edge fade downwards, for a panel that scrolls inside its box
+   (the stage panel's Tokens tab, locked at the Props tab's height). */
+@supports (animation-timeline: scroll(self block)) {
+  .sc-scroll-y:not(:focus-visible) {
+    animation: sc-edge linear both;
+    animation-timeline: scroll(self block);
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--sc-edge)),
+      transparent
+    );
+  }
+}
+
+/* Screen-reader-only text for the chrome. */
+.sc-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Frame mode: the page is only the stage. */
+html[data-frame] body {
+  background: transparent;
+}
+
+/* The page heading takes focus after a navigation (App.svelte focusHeading)
+   so screen readers announce the arrival; it is not a control, so it draws
+   no ring. */
+h1[tabindex="-1"]:focus,
+#ql-title[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+/* Forced colours paint an outline over `none`: in the canvas colour it is
+   there and invisible, as on any other heading (a box round "Button"). */
+@media (forced-colors: active) {
+  h1[tabindex="-1"]:focus,
+  #ql-title[tabindex="-1"]:focus {
+    outline: 2px solid Canvas;
+  }
+}
+
+/* A near-white swatch on a hairline checkerboard, so white reads as a colour
+   and not as an empty box (TokenSwatches). */
+.sc-checker {
+  background-image:
+    linear-gradient(45deg, var(--sc-chrome-edge) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--sc-chrome-edge) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--sc-chrome-edge) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--sc-chrome-edge) 75%);
+  background-size: 8px 8px;
+  background-position:
+    0 0,
+    0 4px,
+    4px -4px,
+    -4px 0;
+}
+
+/* Under a coarse pointer every chrome range answers a 44px touch (the thumb
+   track was 24px high). Specimens keep the kit's own sizes. */
+@media (pointer: coarse) {
+  input[type="range"]:not([data-specimen] *),
+  [data-chrome] input[type="range"] {
+    min-height: 2.75rem;
+  }
+}
+
+/* The native search field's clear button is user-agent blue; draw it in ink. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  cursor: pointer;
+  background-color: var(--ink-500);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* An edge that survives forced colours. Rings drawn as box-shadow (ring-1)
+   vanish there, so every chrome surface that relies on one also carries
+   sc-edge, which turns into a real 1 px system-colour border. */
+@media (forced-colors: active) {
+  /* Every chrome ring, by its class, so none can be missed by hand: tiles,
+     cards, tables and panels keep their boundary. A focused one keeps its
+     focus outline instead. */
+  .sc-edge,
+  :where([class*="ring-(--sc-chrome-edge)"]):not(:focus-visible) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .sc-cta {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Empty template sections that follow each other share one line on a
+   component page (NaRow.svelte): the lead is said once, a dot between. */
+[data-na] + [data-na] .sc-na-lead {
+  display: none;
+}
+[data-na] + [data-na]::before {
+  content: "·";
+  color: var(--ink-300);
+}
+
+/* A page-sized specimen in a frame (a list head, a bulk bar under its rows)
+   is a screen tall, and the specimen's own 2.5rem of air above and below
+   made the frame scroll by 80 px, a scrollbar in the picture (polish). The
+   screen takes the frame less that air. */
+[data-frame-root] [data-specimen] .min-h-dvh {
+  min-height: calc(100dvh - 5rem);
+}
+
+/* A viewport frame while it boots: the device's screen with quiet bars where
+   the specimen will be, never a blank white phone. */
+.sc-skel {
+  /* Longhands, not the background shorthand: the shorthand reset bg-secondary
+     to transparent, so the bars were only a sweeping smear. */
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--sc-chrome-edge) 55%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: sc-skel 1.4s ease-in-out infinite;
+}
+@keyframes sc-skel {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still: the bar's own fill (bg-secondary) is painted, the sweep is not. */
+  .sc-skel {
+    animation: none;
+    background-image: none;
+  }
+}

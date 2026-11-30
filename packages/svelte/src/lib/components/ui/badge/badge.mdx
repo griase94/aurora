@@ -1,0 +1,118 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./badge.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node: a `StatusPill`. Badge is a thin alias over it, kept so old
+imports compile: `neutral` and `outline` are the pill's `classification`
+intent, `count` its `count` intent. With `href` the pill sits inside an `<a>`
+that carries the focus ring.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**New code uses `StatusPill` with an intent directly.** Badge stays for the
+callers it has until the next major version removes it.
+
+**Yes**
+
+- A property that does not change while you look at it: „Ehrenmitglied“,
+  „Fördermitglied“.
+
+**No**
+
+- For a state with a history: that is a `StatusPill` status.
+- For an identifier such as `B-2026-014`: that is the `IdChip`, plain text.
+- For a warning: a red chip is a status (`StatusPill` `critical`, with its
+  icon), and a pink one marks nothing (pink is identity, never a category).
+
+**Instead**
+
+- A record's status in a tone → `ui/status-pill`.
+- Number → `ui/count-badge`.
+- Identifier → `ui/id-chip`.
+- A notice with tone and role → `ui/callout`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Three: `neutral` (the default; a classification on the neutral tint),
+`outline` (the same chip as a hairline outline, for a second, quieter
+classification beside the first) and `count`. `secondary` is a deprecated alias
+of `neutral`. The pink `default` and the red `destructive` are gone.
+
+Two sizes, the pill's own: `sm` 22 and `md` 28.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A badge without `href` is a `<span>`: not focusable, not hoverable. With
+`href` it is a link: the label darkens and underlines on hover, and focus is the
+kit's outline ring.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+The badge **sets** no ARIA role and **expects** none. As a `<span>` it is text;
+as an `<a>` it is a link. Its content must stand on its own: no role tells a
+screen reader what „Aktiv“ refers to.
+
+Focus exists only in the link form: the shared `focus-ring` outline, 2px in
+`--ring`, 2px off the shell.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- One or two words. Once a badge carries a sentence, it is a `Callout`.
+- A noun, not a verb: „Ehrenmitglied“, not „Ist Ehrenmitglied“.
+- Sentence case, no capitals: capitals read as urgency.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`variant` (`neutral` | `outline` | `count`; `secondary` deprecated), `size`
+(`sm` | `md`), `href`, and every attribute of an `<a>`. `ref` is bindable in
+the link form. Module exports: `Badge`, `BadgeVariant`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+The pill underneath is guarded by `status-kit.test.ts`. Nothing in the app
+imports Badge (the only import is the Handbook's own Start/Do and don't
+page).
+
+</KitMaintainer>
+
+{/* Fence sentinel for tests/unit/kit-app-css-leak.test.ts (the *.mdx fence in
+    src/app.css). This file is its only writer and the app's CSS must never
+    contain it: rotate-[13deg] */}

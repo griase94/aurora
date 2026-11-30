@@ -1,0 +1,15 @@
+Alle20Offen3Bezahlt17Befreit0 Alle20Offen3Bezahlt17Befreit0JanFebMärAprMaiJunJulAugSepOktNovDez Alle zurücksetzen Alle20Offen3Bezahlt17Befreit0 AlleSaatgutPachtHaftpflichtGartenfestWerkzeug Alle20Offen3Bezahlt17Befreit0 Sphäre Zweckbetrieb Jahr 2026 Kategorie Saatgut & Jungpflanzen Alle zurücksetzen
+--
+aria-label=Beitragsstatus
+aria-label=Beitragsstatus
+aria-label=Monate
+aria-label=Beitragsstatus
+aria-label=Kategorie
+aria-label=Beitragsstatus
+aria-label=Aktive Filter
+title=Sphäre: Zweckbetrieb
+aria-label=Sphäre: Zweckbetrieb entfernen
+title=Jahr: 2026
+aria-label=Jahr: 2026 entfernen
+title=Kategorie: Saatgut & Jungpflanzen
+aria-label=Kategorie: Saatgut & Jungpflanzen entfernen

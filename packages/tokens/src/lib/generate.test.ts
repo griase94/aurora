@@ -1,0 +1,442 @@
+// @vitest-environment node
+/**
+ * The token list and what is generated from it.
+ *
+ * - No generated file is stale.
+ * - The tiers hold: a core role carries no colour literal, `core.css` names
+ *   no colour of the default brand, every Aurora token is `--au-*`.
+ * - The deprecated names are unambiguous, and the Tailwind mapping points at
+ *   tokens that exist and never at itself.
+ */
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { staleFiles } from "../../scripts/generate.js";
+import {
+  cssValue,
+  aliasTable,
+  renderBrandCss,
+  renderCoreCss,
+  renderModeBlocks,
+  renderThemeLines,
+  splitLightDark,
+} from "./generate.js";
+import {
+  ALIAS_DEPRECATION,
+  ALIAS_NOTES,
+  AURORA_TOKENS,
+  BRAND_SLOTS,
+  CORE_TOKENS,
+  DEPRECATED_ALIASES,
+  PRODUCT_TOKENS,
+  TOKENS,
+  token,
+} from "./tokens/index.js";
+import type { TokenDef } from "./tokens/types.js";
+import { TAILWIND_COLORS, TAILWIND_SHADOWS } from "./tokens/tailwind.js";
+import { hex, parseColor } from "./brand/color.js";
+
+const LIB = dirname(fileURLToPath(import.meta.url));
+const read = (file: string) => readFileSync(resolve(LIB, file), "utf8");
+
+/** Every colour literal in a text, as opaque sRGB hex (alpha dropped). */
+function solids(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(
+    /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^()]*\)/gi,
+  )) {
+    try {
+      out.push(hex(parseColor(m[0])));
+    } catch {
+      // A function with a var() inside is no literal.
+    }
+  }
+  return out;
+}
+
+/**
+ * A stylesheet as a consumer's build ships it: through Lightning CSS (Vite's
+ * CSS pipeline), with light-dark() lowered and colour fallbacks added.
+ */
+function compiled(css: string): string {
+  const fromVite = createRequire(
+    createRequire(import.meta.url).resolve("vite"),
+  );
+  const { transform } = fromVite("lightningcss") as {
+    transform: (o: object) => { code: Uint8Array };
+  };
+  return new TextDecoder().decode(
+    transform({
+      filename: "probe.css",
+      code: new TextEncoder().encode(css),
+      targets: { chrome: 100 << 16, safari: 15 << 16, firefox: 100 << 16 },
+    }).code,
+  );
+}
+
+const COLOUR_LITERAL =
+  /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
+
+describe("the DTCG export", () => {
+  const light = JSON.parse(read("tokens.json"));
+  const dark = JSON.parse(read("tokens.dark.json"));
+
+  it("keeps a pure reference as an alias, so a tool keeps the tiers", () => {
+    const refs = CORE_TOKENS.filter(
+      (t) =>
+        t.type === "color" &&
+        /^var\(--au-ref-[\w-]+\)$/.test(t.light) &&
+        (t.dark === undefined || t.dark === t.light),
+    );
+    expect(refs.length).toBeGreaterThan(0);
+    for (const t of refs)
+      expect(light[t.tier][t.name].$value, t.name).toBe(
+        `{ref.${t.light.slice(6, -1)}}`,
+      );
+  });
+
+  it("has one document per mode with the same names", () => {
+    const names = (doc: Record<string, Record<string, unknown>>) =>
+      Object.entries(doc)
+        .filter(([k]) => !k.startsWith("$"))
+        .flatMap(([tier, group]) =>
+          Object.keys(group)
+            .filter((k) => !k.startsWith("$"))
+            .map((k) => `${tier}.${k}`),
+        );
+    expect(names(dark)).toEqual(names(light));
+    // A role that differs between the modes differs between the documents.
+    expect(dark.sys["au-surface"].$value.hex).toBe(
+      light.sys["au-surface"].$extensions["org.aurora"].dark.hex,
+    );
+    expect(dark.sys["au-surface"].$value.hex).not.toBe(
+      light.sys["au-surface"].$value.hex,
+    );
+  });
+});
+
+describe("the wide-gamut block", () => {
+  it("comes before the Dark block, so a Light P3 value never beats a Dark value", () => {
+    for (const file of ["brands/default.css", "aurora.css"]) {
+      const css = read(file);
+      const p3 = css.indexOf("@media (color-gamut: p3)");
+      const dark = css.indexOf("/* Dark: the values this mode restates. */");
+      expect(p3, file).toBeGreaterThan(0);
+      expect(p3, file).toBeLessThan(dark);
+    }
+    // A P3 value with a Dark half of its own follows the Dark block.
+    const css = renderBrandCss({
+      id: "x",
+      values: {
+        "au-identity": {
+          light: "#ff0000",
+          dark: "oklch(0.7 0.1 20)",
+          p3: { light: "oklch(0.6 0.3 20)", dark: "oklch(0.75 0.3 20)" },
+        },
+      },
+    });
+    const darkBlock = css.indexOf("/* Dark: the values this mode restates. */");
+    const p3Dark = css.lastIndexOf("@media (color-gamut: p3)");
+    expect(p3Dark).toBeGreaterThan(darkBlock);
+    expect(css.slice(p3Dark)).toContain("--au-identity: oklch(0.75 0.3 20);");
+  });
+});
+
+describe("generated token files", () => {
+  it("are what `pnpm tokens:gen` writes from the token list today", async () => {
+    expect(
+      await staleFiles(),
+      "the token list moved: run `pnpm tokens:gen` and commit the files",
+    ).toEqual([]);
+  });
+});
+
+describe("token tiers", () => {
+  it("names every Aurora token --au-*, and no product token", () => {
+    expect(AURORA_TOKENS.filter((t) => !t.name.startsWith("au-"))).toEqual([]);
+    expect(PRODUCT_TOKENS.filter((t) => t.name.startsWith("au-"))).toEqual([]);
+    expect(
+      AURORA_TOKENS.filter(
+        (t) => t.tier === "ref" && !t.name.startsWith("au-ref-"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("declares every name once", () => {
+    const names = [
+      ...TOKENS.map((t) => t.name),
+      ...AURORA_TOKENS.flatMap((t) => t.aliases ?? []),
+    ];
+    const twice = names.filter((n, i) => names.indexOf(n) !== i);
+    expect(twice).toEqual([]);
+  });
+
+  it("keeps colour literals out of the core roles: a role is a reference or a formula", () => {
+    const offenders = CORE_TOKENS.filter(
+      (t) =>
+        t.tier !== "ref" &&
+        (COLOUR_LITERAL.test(t.light) || COLOUR_LITERAL.test(t.dark ?? "")),
+    ).map((t) => `--${t.name}: ${t.light}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("holds literals only in primitives and brand slots", () => {
+    const refs = CORE_TOKENS.filter((t) => t.tier === "ref");
+    expect(refs.length).toBeGreaterThan(0);
+    for (const t of refs) expect(t.light, t.name).toMatch(COLOUR_LITERAL);
+  });
+
+  it("core.css names no colour of the default brand, in any notation, compiled", () => {
+    // Every colour of the default brand, minus a named list of colours a
+    // brand may share with the core (white text, the black a fill is
+    // darkened with). Not minus whatever the core happens to hold: a brand
+    // hue that enters the core through the token list must be caught.
+    const SHARED = new Set(["#ffffff", "#000000"]);
+    const brand = new Set(
+      BRAND_SLOTS.flatMap((t) =>
+        [t.light, t.dark ?? "", t.p3?.light ?? "", t.p3?.dark ?? ""].flatMap(
+          solids,
+        ),
+      ).filter((c) => !SHARED.has(c)),
+    );
+    // The identity pink, the fill, the partner, the gradient's purple: the
+    // guard would be empty talk if the list were.
+    expect([...brand]).toEqual(
+      expect.arrayContaining(["#ff1e8c", "#d6116f", "#c411b5", "#a855f7"]),
+    );
+    const leaks = (css: string) =>
+      [...new Set(solids(compiled(css)))].filter((c) => brand.has(c));
+    expect(leaks(read("core.css"))).toEqual([]);
+    // Inversion: a new core primitive in a brand hue, added to the token
+    // list (not to the file by hand), is caught in the generated core.
+    const leak: TokenDef = {
+      name: "au-ref-leak-9",
+      tier: "ref",
+      owner: "core",
+      type: "color",
+      group: "Primitives",
+      light: "#a855f7",
+      description: "a brand hue that slipped into the core",
+    };
+    expect(leaks(renderCoreCss([...CORE_TOKENS, leak]))).toEqual(["#a855f7"]);
+    // Inversion: a brand hue written as rgb() or oklch() is caught too, and
+    // the same scan finds the brand's hues in the brand file.
+    expect(
+      leaks(`${read("core.css")}\n:root { --au-x-leak: rgb(255 30 140); }`),
+    ).toEqual(["#ff1e8c"]);
+    expect(leaks(`:root { --au-x-leak: oklch(0.5707 0.2244 1.28); }`)).toEqual([
+      "#d6116f",
+    ]);
+    expect(leaks(read("brands/default.css"))).toEqual(
+      expect.arrayContaining(["#ff1e8c", "#d6116f", "#c411b5"]),
+    );
+  });
+
+  it("core.css and the brand file carry no deprecated name and no product token", () => {
+    const declared = (css: string) =>
+      [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[\w-]+)\s*:/g)].map(
+        (m) => m[1]!,
+      );
+    for (const file of ["core.css", "brands/default.css"]) {
+      expect(
+        declared(read(file)).filter((n) => !n.startsWith("--au-")),
+        file,
+      ).toEqual([]);
+    }
+    expect(
+      declared(read("product.css")).filter((n) => n.startsWith("--au-")),
+    ).toEqual([]);
+  });
+
+  it("references only tokens that exist", () => {
+    const missing: string[] = [];
+    for (const t of TOKENS)
+      for (const value of [t.light, t.dark ?? "", t.p3?.light ?? ""])
+        for (const m of value.matchAll(/var\(--([\w-]+)/g))
+          if (!token(m[1]!)) missing.push(`--${t.name} reads --${m[1]}`);
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("deprecated names", () => {
+  it("each resolves to one --au-* token", () => {
+    for (const [alias, name] of Object.entries(DEPRECATED_ALIASES)) {
+      expect(alias.startsWith("au-"), alias).toBe(false);
+      expect(token(name)?.name, alias).toBe(name);
+    }
+    expect(Object.keys(DEPRECATED_ALIASES).length).toBeGreaterThan(150);
+  });
+
+  it("name the release they leave in, in every output (C-DEPRECATED-1)", () => {
+    expect(ALIAS_DEPRECATION).toBe("@deprecated since 0.1, remove in 0.2");
+    expect(read("aliases.css")).toContain(ALIAS_DEPRECATION);
+    expect(read("aurora.css")).toContain(ALIAS_DEPRECATION);
+    const dtcg = JSON.parse(read("tokens.json")) as {
+      sys: Record<string, { $extensions: Record<string, unknown> }>;
+    };
+    const card = dtcg.sys["au-surface-raised"]!.$extensions[
+      "org.aurora"
+    ] as Record<string, unknown>;
+    expect(card["deprecatedAliasesNote"]).toBe(ALIAS_DEPRECATION);
+    expect(aliasTable()[0]).toMatchObject({ since: "0.1", removeIn: "0.2" });
+  });
+
+  it("aliases.css declares each as a var() of its token, and nothing else", () => {
+    const css = read("aliases.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const lines = [...css.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\);/g)];
+    expect(Object.fromEntries(lines.map((m) => [m[1], m[2]]))).toEqual(
+      DEPRECATED_ALIASES,
+    );
+  });
+
+  it("an alias note names a deprecated name that exists", () => {
+    for (const alias of Object.keys(ALIAS_NOTES))
+      expect(DEPRECATED_ALIASES[alias], alias).toBeDefined();
+  });
+});
+
+describe("Tailwind mapping", () => {
+  it("maps every utility to a token that exists, none to itself", () => {
+    for (const [utility, name] of Object.entries(TAILWIND_COLORS)) {
+      expect(token(name), `--color-${utility}`).toBeDefined();
+      expect(name, `--color-${utility}`).not.toBe(`color-${utility}`);
+    }
+    for (const [utility, name] of Object.entries(TAILWIND_SHADOWS))
+      expect(token(name), `--shadow-${utility}`).toBeDefined();
+  });
+
+  it("points Aurora's utilities at --au-* tokens and lists the product tier apart", () => {
+    const lines = renderThemeLines();
+    const split = lines.indexOf("/* The product tier (deprecated with it). */");
+    expect(split).toBeGreaterThan(0);
+    for (const line of lines.slice(0, split).filter((l) => l.startsWith("--")))
+      expect(line).toMatch(/: var\(--au-[\w-]+\);$/);
+    for (const line of lines.slice(split).filter((l) => l.startsWith("--")))
+      expect(line).not.toMatch(/var\(--au-/);
+  });
+});
+
+describe("light-dark()", () => {
+  it("wraps a colour that differs and leaves the rest to the Dark block", () => {
+    expect(cssValue("color", "#ffffff", "#101010")).toEqual({
+      base: "light-dark(#ffffff, #101010)",
+    });
+    expect(cssValue("color", "#ffffff", "#ffffff")).toEqual({
+      base: "#ffffff",
+    });
+    expect(cssValue("percentage", "13%", "18%")).toEqual({
+      base: "13%",
+      dark: "18%",
+    });
+    // A pair with an OKLCH literal keeps two declarations: a build tool's
+    // lab() fallback rewrites a whole declaration, and must never turn the
+    // white of the other half into lab(100% 0 0).
+    expect(cssValue("color", "#ffffff", "oklch(0.21 0.026 295)")).toEqual({
+      base: "#ffffff",
+      dark: "oklch(0.21 0.026 295)",
+    });
+    expect(
+      cssValue(
+        "color",
+        "color-mix(in oklch, var(--a) 9%, var(--b))",
+        "color-mix(in oklch, var(--a) 10%, var(--b))",
+      ).dark,
+    ).toBeUndefined();
+  });
+
+  it("splits a value per mode, nested calls and commas included", () => {
+    expect(splitLightDark("light-dark(#fff, oklch(0.2 0.02 295))")).toEqual({
+      light: "#fff",
+      dark: "oklch(0.2 0.02 295)",
+    });
+    expect(
+      splitLightDark(
+        "linear-gradient(135deg, light-dark(#fff1f6, #100315) 0%, light-dark(rgb(1 2 3 / 0.1), rgb(1 2 3 / 0.2)) 100%)",
+      ),
+    ).toEqual({
+      light: "linear-gradient(135deg, #fff1f6 0%, rgb(1 2 3 / 0.1) 100%)",
+      dark: "linear-gradient(135deg, #100315 0%, rgb(1 2 3 / 0.2) 100%)",
+    });
+    expect(
+      splitLightDark(
+        "light-dark(color-mix(in oklab, var(--a) 15%, var(--b)), color-mix(in oklab, var(--a) 28%, var(--b)))",
+      ),
+    ).toEqual({
+      light: "color-mix(in oklab, var(--a) 15%, var(--b))",
+      dark: "color-mix(in oklab, var(--a) 28%, var(--b))",
+    });
+    expect(splitLightDark("13%")).toEqual({ light: "13%", dark: "13%" });
+  });
+});
+
+describe("mode blocks", () => {
+  const blocks = renderModeBlocks(TOKENS);
+
+  it("give every name a Light value and restate only what Dark changes", () => {
+    const [light, dark] = blocks.split('[data-theme="aurora"].dark {');
+    expect(light).toContain("--au-surface: #ffffff;");
+    expect(light).toContain("--background: #ffffff;");
+    expect(dark).toContain("--au-surface: oklch(0.165 0.022 295);");
+    expect(dark).toContain("--background: oklch(0.165 0.022 295);");
+    expect(dark).toContain("--au-tint-mix: 18%;");
+    // The fill is the same in both modes.
+    expect(dark).not.toContain("--au-primary-fill:");
+    expect(blocks).not.toContain("light-dark(");
+  });
+});
+
+describe("renderBrandCss", () => {
+  it("writes a brand's slots under its own selector, Dark values that are no colour apart", () => {
+    const css = renderBrandCss({
+      id: "demo",
+      values: {
+        "au-surface": { light: "#ffffff", dark: "#101010" },
+        "au-glow-brand": { light: "0 1px 2px red", dark: "0 2px 4px red" },
+      },
+    });
+    expect(css).toContain('[data-aurora-brand="demo"] {');
+    expect(css).toContain("--au-surface: light-dark(#ffffff, #101010);");
+    expect(css).toContain("--au-glow-brand: 0 1px 2px red;");
+    expect(css).toContain("--au-glow-brand: 0 2px 4px red;");
+    expect(css).toContain("@layer aurora.tokens {");
+    expect(css).toContain("@media (prefers-color-scheme: dark)");
+  });
+
+  it("refuses a name outside the brand contract", () => {
+    expect(() =>
+      renderBrandCss({
+        id: "demo",
+        values: { "au-critical-fill": { light: "pink" } },
+      }),
+    ).toThrow(/not a slot of the brand contract/);
+  });
+
+  it("writes plain values and a Dark block for a stylesheet served as it is", () => {
+    const css = renderBrandCss({
+      id: "demo",
+      lightDark: false,
+      values: {
+        "au-surface": { light: "#ffffff", dark: "#101010" },
+        "au-shell-ground": {
+          light:
+            "linear-gradient(light-dark(#fff, #000), light-dark(#eee, #111))",
+        },
+      },
+    });
+    expect(css).not.toContain("light-dark(");
+    expect(css).toContain("--au-surface: #ffffff;");
+    expect(css).toContain("--au-surface: #101010;");
+    expect(css).toContain("--au-shell-ground: linear-gradient(#000, #111);");
+  });
+
+  it("leaves a runtime brand unlayered", () => {
+    const css = renderBrandCss({
+      id: "demo",
+      layer: false,
+      values: { "au-surface": { light: "#fff" } },
+    });
+    expect(css).not.toContain("@layer");
+  });
+});

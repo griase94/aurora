@@ -1,0 +1,198 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./VoiceAndTone.stories.svelte";
+
+<Meta of={Stories} />
+
+# Voice and tone
+
+The app speaks German. It says „du“, it is warm with a wink, and it takes
+money seriously. These three do not contradict each other — they divide the
+surface between them. The strings quoted on this page are the app's own German
+copy; the explanation around them is the Handbuch's.
+
+## Where a wink is allowed, and where not
+
+<table>
+  <thead>
+    <tr>
+      <th>Surface</th>
+      <th>Tone</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Headings, empty states, friendly nudges, the mail sign-off</td>
+      <td>A wink is allowed</td>
+    </tr>
+    <tr>
+      <td>Labels, statuses, errors, everything legal and GoBD</td>
+      <td>Plain. Always.</td>
+    </tr>
+  </tbody>
+</table>
+
+The line is not a matter of taste: charm on a Zuwendungsbestätigung (a donation
+receipt for the tax office) does not come across as warm but as unreliable — and
+that is exactly the quality a treasury must not radiate. The other way round, an
+empty state that sounds like a compliance notice is a wasted opportunity.
+
+The sign-off under every mail is the purest form of this: a playful self-title
+such as „die Zahlenwichtel“, kept exactly as written and never smoothed into
+„das Finanzteam“. An app guards its own sign-off with a mail test, so a
+well-meant edit cannot flatten it.
+
+## „Du“, not „Sie“
+
+Throughout, with no exception for legal texts. A Verein with twenty members does
+not use the formal „Sie“, and switching in the middle of a flow sounds as if a
+second app had taken over.
+
+## Labels: verb first
+
+„Beitrag buchen“, „Als bezahlt markieren“, „Beleg öffnen“. The label says what
+happens when you press it. No „Absenden“ without an object, no „OK“, no noun as
+a button.
+
+Capitalisation follows German sentence case, not title case: „Beitrag buchen“,
+not „Beitrag Buchen“.
+
+<Canvas of={Stories.Labels} sourceState="none" withToolbar={false} />
+
+## Amber means "not yet", red means "broken"
+
+Amber (`--sev-warn`) is reserved for what a human has to act on: a real missed
+deadline, a missing required part, and — in the lists since app#422 — a booking still waiting for review („Zu prüfen“). Red marks a
+refusal („Abgelehnt“); every settled state of a booking stays neutral.
+Something that is merely
+**open** gets the neutral open tone — explicitly no orange. A queue
+(„Prüfung · 1“) is a length, not a severity.
+
+In a form the stricter version applies: a quiet line while something is
+missing, green once it is complete, and **never red** — nothing is wrong, there
+is just nothing there yet (`packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:182-184`). The line is
+advisory: the CTA is **not** disabled because of a missing field, because a
+disabled button cannot explain itself. A click with a gap open jumps to the gap.
+
+<Canvas of={Stories.AmberNotRed} sourceState="none" withToolbar={false} />
+
+## Money and dates
+
+Amounts are **always** whole cents and are set through `formatMoney` — never
+formatted by hand, never computed as floating point. German format,
+so a comma as the decimal separator, and a real minus sign (U+2212) instead of a
+hyphen, so that a column with plus and minus lines up cleanly. Digits are
+tabular.
+
+Dates: `14.09.2026`. No ISO format in the UI, no month names in tables.
+
+<Canvas of={Stories.MoneyAndDates} sourceState="none" withToolbar={false} />
+
+## One dash for a pause
+
+German copy sets the pause between two thoughts (the Gedankenstrich) as an en
+dash with a space on each side: „Passt – alles beisammen.“ That is how Duden and
+German typesetting set it, and it is the dash the smart fields always used.
+
+<table>
+  <thead>
+    <tr>
+      <th>Job</th>
+      <th>Glyph</th>
+      <th>From the app</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A pause between two thoughts</td>
+      <td>En dash, spaced (U+2013)</td>
+      <td>„Speichern hat nicht geklappt – deine Eingaben sind noch da.“</td>
+    </tr>
+    <tr>
+      <td>A range</td>
+      <td>En dash, no spaces</td>
+      <td>„2024–2026“</td>
+    </tr>
+    <tr>
+      <td>No value in a cell or a field</td>
+      <td>A lone em dash (U+2014)</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>A negative amount</td>
+      <td>Minus sign (U+2212), set by `formatMoney`</td>
+      <td>„−42,50 €“</td>
+    </tr>
+    <tr>
+      <td>Joining words</td>
+      <td>Hyphen</td>
+      <td>„E-Mail“, „Vor- und Nachname“</td>
+    </tr>
+  </tbody>
+</table>
+
+Never an em dash (`—`) or a spaced hyphen as the pause: those are the
+two forms this rule replaced, and the em dash reads as English
+typesetting in a German sentence. The Handbuch's own English prose keeps its
+English em dash. <KitInternalOnly>`tests/unit/german-copy-dashes.test.ts` reads every German string, markup text
+and quoted German phrase under `src/` and fails on either form.</KitInternalOnly>
+
+<Canvas of={Stories.Dashes} sourceState="none" withToolbar={false} />
+
+## Empty states say what happens next
+
+An empty state names the state and offers the next step. From the app: „Noch
+keine Beitragssätze“, „Noch nichts genehmigt“, and — the same situation, with a
+wink — „Noch keine Rechnung an Musterfirma GmbH – die erste?“.
+
+What an empty state is not: an apology („Leider keine Daten vorhanden“), an
+error in disguise, or an empty surface with a placeholder graphic on it.
+
+## Errors say what to do
+
+An error says what went wrong and what helps now. It does not blame, it names
+no status code, and it does not speak framework German. „Der Beleg ist größer
+als 10 MB – bitte kleiner scannen“ instead of „Upload fehlgeschlagen (413)“.
+
+## Words with a fixed meaning here
+
+<table>
+  <thead>
+    <tr>
+      <th>Word</th>
+      <th>Means</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>überwiesen</td>
+      <td>The money has gone out. Never „angewiesen“.</td>
+    </tr>
+    <tr>
+      <td>Beleg</td>
+      <td>The document. Never „Quittung“, never „Receipt“.</td>
+    </tr>
+    <tr>
+      <td>Beitragsjahr</td>
+      <td>What the payment is for. Not the Buchungsjahr.</td>
+    </tr>
+    <tr>
+      <td>Buchungsjahr</td>
+      <td>When it was booked — derived, never typed.</td>
+    </tr>
+    <tr>
+      <td>Festschreibung</td>
+      <td>The year's closing is locked.</td>
+    </tr>
+    <tr>
+      <td>Auslage</td>
+      <td>What somebody paid out of pocket and gets reimbursed.</td>
+    </tr>
+  </tbody>
+</table>
+
+Whoever introduces a new word for a thing that already has one has made the app
+richer by a synonym and poorer by a certainty.
+
+import { KitAgentLinks, KitInternalOnly } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Voice and tone" />

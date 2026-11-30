@@ -1,0 +1,138 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ResultBalance.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A green-framed head, below it a `<dl>` counter list on card ground. Two **fill
+levels**, no second frame — a card inside a card is ruled out.
+
+The green frame is **not** defined here: it comes from `CALLOUT_SHELL.ok` and
+`CALLOUT_TILE.ok` (`ResultBalance.svelte`, `86`). A second definition of the
+same green would be exactly the drift the Callout canon was written against —
+and that is why those two tables are exported from `ui/callout`.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+There is no `data-slot`. The pins point at the section's `aria-label`, the
+elements themselves and `data-tone`, which every counter row carries.
+
+## 03 When to use
+
+**Yes**
+
+- After a bulk action has run: what was done, what was skipped.
+- Above all after something irreversible. The balance is then the only place
+  where the scope can still be read.
+- The anatomy is deliberately **action-neutral**: every bulk result answers the
+  same question — „what happened to my N rows“.
+
+**No**
+
+- **Before** an action. A preview of what is about to happen is a `Checklist`
+  or a `ConfirmDialog`.
+- For money. The balance counts **rows** (`value: number`), never amounts.
+- As a success message without numbers.
+
+**Instead**
+
+- Before → `ui/ConfirmDialog` with `consequence`.
+- A one-liner „that worked“ → `ui/sonner`.
+- A money total with a breakdown → `ui/MoneyStrip`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None on the component. The axis is the **row tones**: green done, amber
+skipped.
+
+And the rule that goes with it is the most important content rule on this page:
+the amber row is **not dropped when it is 0, and not invented when it is
+missing.** The call site decides through `rows` whether it exists; if it stands
+there, it stands in amber and is never mixed in with the green ones
+(`ResultBalance.svelte`).
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+None. The balance appears after something has run.
+
+One detail steers the order of the eye: only the amber row colours its
+**text** as well (`ROW_INK`, `ResultBalance.svelte:55-58`). The green one stays
+body text, so the skipped item stands out instead of competing with the
+successes.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-label={title}` on the `<section>`, so the balance shows up as a
+named region in the landmark list.
+
+**Sets** a `<dl>` for the counters — label and value are a term pair, and this
+is the markup that says so. The icons are `aria-hidden`.
+
+**Expects** that focus comes here after the action, or that the balance appears
+in a live region. A balance that turns up silently on the page does not reach
+a screen-reader user — and it is the only report of something that cannot be
+undone. The component cannot solve that itself, because it does not know how it
+is shown.
+
+**The least guarded component on these pages**: fewer callers than the three
+the status ladder asks for, no test, no `data-slot`. For a component that shows
+the result of an irreversible action, that is the most uncomfortable
+combination in this Handbuch.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is a **completion** in the perfect tense: „Pseudonymisierung
+  abgeschlossen“.
+- For destructive acts the subtitle names the identity affected — so that
+  afterwards it is on record whom it concerned.
+- The rows are participle statements: „Buchungen anonymisiert“, not
+  „Anonymisierung von Buchungen“.
+- The skipped row says **why**: „Übersprungen: festgeschriebene Jahre“.
+- The footnote is the assurance you want to hear after an irreversible act:
+  „Audit-Hash-Kette intakt“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`rows` is `ResultBalanceRow[]`, and its `icon` is a **Component**, not a
+snippet — unlike most Kit components. The reason is the list: a snippet per row
+would mean one snippet definition per counter at the call site.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+No guard.
+
+</KitMaintainer>

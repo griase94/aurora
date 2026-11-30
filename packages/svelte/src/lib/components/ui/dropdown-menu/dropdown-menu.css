@@ -1,0 +1,90 @@
+/* ── DropdownMenu item: the row, written on its data-slot ─────────────────
+   On the slot, not only on the class, so an item rendered through `child`
+   (an <a> that spreads bits-ui's props and then sets its own class) keeps
+   its geometry: 36px under a fine pointer, 44px under a coarse one, the
+   nested-radius highlight well, the 16px icon. In aurora.components, so
+   a utility on the item still wins. The layer order is declared first: this
+   file is imported from JS and can reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="dropdown-menu-item"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-height: calc(var(--spacing) * 9);
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
+    border-radius: var(--radius-nested);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: inherit;
+    text-decoration: none;
+    cursor: default;
+    user-select: none;
+  }
+  @media (any-pointer: coarse) {
+    [data-slot="dropdown-menu-item"] {
+      min-height: calc(var(--spacing) * 11);
+    }
+  }
+  [data-slot="dropdown-menu-item"]:is([data-inset]:not([data-inset="false"])) {
+    padding-inline-start: calc(var(--spacing) * 8);
+  }
+  /* The pointer highlight is the well. The keyboard adds the one focus
+     ring, inset, over the well: the well alone measures 1.1:1 against
+     the menu and is no focus indicator. The transparent outline at rest
+     stays for forced colours, where the system paints it. */
+  [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]) {
+    background-color: var(--muted);
+    color: var(--ink-900);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  [data-slot="dropdown-menu-item"]:focus-visible {
+    outline-color: var(--ring);
+  }
+  [data-slot="dropdown-menu-item"] svg {
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+  [data-slot="dropdown-menu-item"] svg:not([class*="size-"]) {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+  }
+  [data-slot="dropdown-menu-item"][data-variant="destructive"],
+  [data-slot="dropdown-menu-item"][data-variant="destructive"] svg {
+    color: var(--sev-critical-text);
+  }
+  [data-slot="dropdown-menu-item"][data-variant="destructive"]:is(
+      :focus,
+      [data-highlighted]
+    ) {
+    background-color: var(--sev-critical-tint);
+    color: var(--sev-critical-on-tint);
+  }
+  [data-slot="dropdown-menu-item"][data-disabled] {
+    pointer-events: none;
+    color: var(--ink-500);
+  }
+  /* Forced colours replace --ink-500 with CanvasText, so a disabled item
+     would read as enabled; GrayText is the system's own disabled colour.
+     Every item slot that can be disabled: the plain item and the radio
+     item (sort and filter menus). */
+  /* `!important` here only: a caller's ink utility on a part of the item
+     (the reason line) sits in the utilities layer and would otherwise be
+     forced to CanvasText. */
+  @media (forced-colors: active) {
+    :is(
+      [data-slot="dropdown-menu-item"],
+      [data-slot="dropdown-menu-radio-item"]
+    )[data-disabled],
+    :is(
+        [data-slot="dropdown-menu-item"],
+        [data-slot="dropdown-menu-radio-item"]
+      )[data-disabled]
+      * {
+      color: GrayText !important;
+    }
+  }
+}

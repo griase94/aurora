@@ -1,0 +1,192 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Accessibility.stories.svelte";
+
+<Meta of={Stories} />
+
+# Accessibility
+
+The canon every component is measured against. Every number here also stands
+somewhere in the code or in a test — and the place is named beside it. Where
+the canon and the code disagree, the code wins, and the deviation then belongs
+here, not in a silent exception.
+
+## The four numbers
+
+<table>
+  <thead>
+    <tr>
+      <th>What</th>
+      <th>Value</th>
+      <th>Where it is written</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Contrast, body text</td>
+      <td>4.5:1</td>
+      <td>
+        <code>tests/unit/helpers/aurora-contrast-pairs.ts:32</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Contrast, graphical object</td>
+      <td>3.0:1</td>
+      <td>
+        <code>tests/unit/helpers/aurora-contrast-pairs.ts:34</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Focus ring</td>
+      <td>at least 2 px, 3:1</td>
+      <td>
+        <code>packages/svelte/src/lib/styles/utilities.css:56-58</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Hit area on touch</td>
+      <td>at least 44 px</td>
+      <td>
+        <code>packages/svelte/src/lib/styles/motion.css:298-299</code>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+The two contrast floors are the `WCAG_MIN` table, which the theme's contrast
+test imports and gates on; the pairs live
+in the helper so that Foundations/Color can show the same numbers without
+retyping them.
+
+Two levels of strictness, on purpose: **WCAG 2 AA blocks**, APCA reports. The
+measured Lc of every token pair stands as a number in the contrast table and may
+rise, never fall. Whoever makes a colour worse has to write the number down by
+hand and justify it in the diff.
+
+## Focus is never just a glow
+
+The indicator is a **solid ring of at least 2 px** that clears 3:1 against the
+control _and_ against the page. A glow may reinforce it but never replace it —
+a soft glow alone fails the focus-appearance requirement.
+
+The CTA therefore keeps a gap: **the 2 px `focus-ring` outline, 2 px clear of
+the fill** (`buttonVariants`, the `focus-visible:focus-ring` in its base). The reason is
+written in the component itself — the fill is pink, and a ring without a gap
+would vanish into it; an outline's gap is transparent, so it shows whatever
+ground the button sits on. At the same time the glow gives way to the ring, so
+that two lights do not compete around the same edge.
+
+<Canvas of={Stories.FocusRing} sourceState="none" withToolbar={false} />
+
+## Hit area beats font size
+
+On touch **every** control has a hit area of at least 44 px, even when its
+visible box is smaller. A 36 px icon button is allowed; a 36 px hit area is a
+defect. The area comes from padding or a `::before` overlay, never from a larger
+glyph.
+
+The control-height canon knows exactly two families: **form fields** are a flat
+`h-11`, so 44 px at every viewport
+(`packages/svelte/src/lib/components/ui/field-class/index.ts:93`); **row controls** may drop to
+40 px from `md` up. The trap that turned this into a guard: a `min-h-11` without
+`md:min-h-10` overrides an `md:h-10`, because `min-height` wins over `height` —
+and no test that checks only the class sees it.
+`tests/unit/control-height-canon.test.ts` therefore checks the **effective**
+height.
+
+<Canvas of={Stories.HitArea} sourceState="none" withToolbar={false} />
+
+## "Busy" is not "unavailable"
+
+Three states that are constantly confused, and that the kit keeps explicitly
+apart:
+
+- **Busy** — `aria-busy`; the colour stays and a spinner says so. The button is
+  technically disabled so that nobody submits twice, but it does not look
+  disabled.
+- **Disabled** — `disabled`, a neutral fill, a muted label. Something cannot
+  happen here right now.
+- **Waiting** — the button can be used and says what is still missing. A form
+  does **not** disable its CTA because of a missing field: a disabled button
+  cannot explain itself. The click jumps to the gap instead.
+
+The rule stands in the base class chain and deliberately applies across all
+variants (`buttonVariants` base and its `OFF` lock): a `danger` button that looks disabled while in flight lies
+just as much as a `default` one.
+
+<Canvas of={Stories.BusyDisabledGated} sourceState="none" withToolbar={false} />
+
+## What this site checks — and what it cannot
+
+`apps/docs/tests/kit/axe-stories.spec.ts` runs axe over **every** story, in Light and
+Dark, **with the contrast check switched on**. That is the difference from the
+reference app's own suite: it switches `color-contrast`
+off, because axe misreads the composited oklch surfaces there. On an isolated
+specimen on a calm ground it reads them correctly — which is why contrast is
+exactly the rule this site exists for.
+
+And the honest flip side: **axe fundamentally cannot measure two things.** It
+has no rule for the visibility of a focus ring and none for whether a radio
+group answers the arrow keys. Both are behaviour. Such gaps therefore live in
+`parameters.kit.keymap`, with a `provenBy` story that proves them in a `play()`,
+and on the Status board — never as an axe exception, where they would lie
+forever, because nothing could ever retract them.
+
+An exception needs a date and a reference (`date`, `where` in `KitKnownIssue`),
+and it goes **red** as soon as the rule no longer produces a violation. A list
+that cannot retract itself rots into a standing excuse — that is exactly what
+had happened with the GateLine's keyboard and the Pagination's focus ring, both
+long fixed and still listed as open gaps.
+
+## Keyboard: the pattern belongs to the primitive
+
+Roving tab stops are not invented per component. The GateLine has no keyboard
+handling of its own — it hands the choice to `SegmentedControl`, and the pattern
+lives there once
+(`packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:133`). Two
+subtleties that were learned the hard way:
+
+1. The tab stop has to land on an option that **can take** focus. If the value
+   points at a disabled option, the group would otherwise have zero tab stops
+   and be unreachable by keyboard — a `tabindex="0"` on a disabled button is not
+   a tab stop.
+2. Focus first, then selection, and both together. Before, the selection moved
+   while DOM focus stayed on the old button — which then set its `tabindex` to
+   −1, so the ring sat on a segment that was neither selected nor reachable.
+
+## Semantics no test sees
+
+- Exactly **one `<h1>`** per page; heading levels without jumps.
+- A disclosure is a `<button>` with `aria-expanded` and `aria-controls`; the
+  chevron is `aria-hidden`.
+- State changes — optimistic success, an error band, the GateLine flipping —
+  announce themselves through a polite live region.
+- To a screen reader the € grid is a **table**. A right-aligned number without a
+  column header is meaningless when read aloud.
+- Icon buttons have an accessible name. „Bearbeiten“, „Beleg öffnen“ — never an
+  unnamed glyph.
+- Required fields carry `aria-required` and text, never just a red asterisk.
+- A truncated name gives up its full value; otherwise a clipped member name
+  cannot be recovered.
+
+## Motion
+
+Reduced motion is respected: transitions hang on `motion-safe:`. Measurement
+follows a stricter rule than the eye — `apps/docs/tests/kit/axe-stories.spec.ts` freezes
+every transition before each measurement. The reason is measured: the button's
+base chain fades `opacity` **outside** `motion-safe:`, and axe flagged the same
+disabled button at 2.94:1 in one run and not at all in the next. An in-between
+colour is not a state the component ever rests in.
+
+## One open deviation
+
+The original art direction says "Aurora is light-only by design
+(v1). There is no dark theme — do not invent one". The code has had one since
+the foundation shipped, and this site shows every specimen in Light and Dark. By the design
+archive's rule the code beats the older brief; the bible passage is outdated and
+is quoted here so that nobody reads it as a ban. What follows from it still
+holds: a dark theme is not half-wired, and contrast is measured in both themes,
+not in one.
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Accessibility" />

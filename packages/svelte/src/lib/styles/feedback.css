@@ -1,0 +1,51 @@
+/*
+ * feedback.css — the component roles of the feedback family
+ * (Button done, undo meter, InlineConfirm drain, ConnectionStatus).
+ *
+ * WIRING: imported once from src/app.css, after the token layer (@aurora/tokens), by
+ * the toolkit integration step (toolkit-plan build_notes.css_partials). No
+ * family edits app.css itself. Nothing renders differently with or without
+ * this file: every default below is the fallback written into the component
+ * that reads it.
+ *
+ * OVERRIDE POINTS ONLY, no :root block. A custom property that holds var()
+ * resolves where it is DECLARED: declared on :root, --undo-meter would freeze
+ * the root's --primary, and a brand-scoped subtree or a `.dark` island would
+ * inherit the wrong colour. Left undeclared, each fallback resolves on the
+ * element, in its own theme and brand. Set any of these on a brand layer or
+ * on a subtree:
+ *
+ *   --undo-meter          default var(--primary)
+ *       undoToast({ countdown: 'meter' }): the 2px edge that drains, drawn at
+ *       60% over the toast surface. --undo-ms is set per toast from its
+ *       duration and is not an override point.
+ *
+ *   --confirm-drain       default color-mix(in oklch,
+ *                                   var(--sev-critical-foreground) 85%, transparent)
+ *       InlineConfirm armedTimeout: the underline on the solid critical
+ *       fill. It follows the on-critical role, so a brand whose critical fill
+ *       is light flips --sev-critical-foreground once and the drain follows.
+ *
+ *   --conn-offline-bg     default var(--sev-warn-tint)
+ *   --conn-offline-fg     default var(--sev-warn-on-tint)
+ *   --conn-offline-edge   default var(--sev-warn-edge)   (the border colour as is)
+ *   --conn-offline-hover  default color-mix(in oklab, var(--sev-warn) 20%, var(--card))
+ *   --conn-offline-mark   default var(--sev-warn-accent) (the wifi-off glyph)
+ *   --conn-online-bg      default var(--positive-tint)
+ *   --conn-online-fg      default var(--sev-success-on-tint)
+ *   --conn-online-edge    default var(--sev-success-edge) (the border colour as is)
+ *       ConnectionStatus pill (the warn and success tones' own parts).
+ *       Offline is a warning, never the brand hue: a brand may restyle the
+ *       warning, not recolour it into its accent. An -edge hook is used
+ *       as the border colour unmixed, so pass an edge colour, not a mark.
+ *
+ *   --conn-popover-width  default 18rem
+ *       The width of the ConnectionStatus details popover. (The pill's text
+ *       is the type role text-body; the old --conn-text hook is gone.)
+ *
+ * MOTION is not defined here. The family reads only the ladder names
+ * --dur-fast (fades out, 120ms) and --dur-base (entrances, draws and
+ * translates, 320ms) with --ease-out, plus IconSwap's own --dur-swap /
+ * --dur-draw; the motion ladder (C28 / SYS-tokens) owns their values.
+ * feedback-tokens.test.ts fails on any off-ladder duration name.
+ */

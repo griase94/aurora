@@ -1,0 +1,4 @@
+2 ausgewählt Wähl erst eine Auslage aus. Alle 2 als erstattet markieren
+--
+aria-label=Auswahl
+aria-label=Auswahl beenden

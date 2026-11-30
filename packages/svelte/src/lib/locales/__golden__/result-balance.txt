@@ -1,0 +1,3 @@
+Pseudonymisierung abgeschlossen Sepp Obermeier Mitgliedsdaten pseudonymisiert 1 Buchungen anonymisiert 14 Übersprungen: festgeschriebene Jahre 3 Audit-Hash-Kette intakt
+--
+aria-label=Pseudonymisierung abgeschlossen, Sepp Obermeier

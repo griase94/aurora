@@ -1,0 +1,61 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DetailPage.stories.svelte";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitMaintainer,
+  KitExample,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 The parts
+
+| Part                         | Role                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `PageShell`                  | the lane                                                                |
+| `PageHeader` without `title` | the back link only; the hero below holds the page's one h1              |
+| The hero card                | `CARD_SURFACE` + `CARD_PAD`: kind and identifier, name, figure, status  |
+| The actions                  | the one primary first, the rest secondary, under a hairline in the hero |
+| `FactsTable` + `FactsRow`    | the facts, one label column and one ruler; a `FactsRow` holds markup    |
+
+## 03 When to use
+
+**Yes** — for every record you open from a list: an invoice, a customer, a
+project, a member, a booking.
+
+**No** — for a document preview (the invoice's A4 sheet is paper, with its
+own type) or for a form (see the Entry page pattern).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 How to build it
+
+1. `PageShell` around everything, `PageHeader backHref backLabel` with no
+   `title`: two h1s with the same text is what a titled header produced.
+2. ONE hero card. The kind and its number on the meta line (`text-meta`, the
+   number in `text-id`), the name as `h1` in `text-display`, the figure with
+   `text-figure-label` above it. No tinted band, no gradient rule, no
+   uppercase kicker.
+3. The actions inside the hero, under `border-t border-hairline`.
+4. Facts as `FactsTable` rows. A value that is a link, a pill or two lines is
+   a `FactsRow` child on the same grid, never a hand-rolled `dl`.
+5. Card heads in sentence case: `text-lead font-semibold`, no icon.
+
+## 05 Accessibility & voice
+
+One h1 per page, the record's own name. Card heads are h2. The identifier is
+text, so it is read and copied like the rest; it never sits in a box that
+looks like a button.
+
+<KitKnownGaps />
+
+<KitMaintainer />

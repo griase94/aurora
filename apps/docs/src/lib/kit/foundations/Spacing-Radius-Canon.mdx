@@ -1,0 +1,77 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Spacing-Radius-Canon.stories.svelte";
+
+<Meta of={Stories} />
+
+# Spacing, radius, canon
+
+## Four corners
+
+Radius is a role, not a number (`packages/svelte/src/lib/styles/foundations.css`):
+**inner 6** for chips and wells, **control 10** for buttons, fields, pills and
+rows, **surface 14** for cards, sheets and dialogs, **stage 24** for the one
+public stage card, plus `rounded-full`. A nested corner is outer minus padding
+(`rounded-nested`, never below 4). Tailwind's names snap onto the canon:
+`rounded-2xl` is 14 like `rounded-xl`, `rounded-3xl` is 24, and `rounded-md`
+(8) is allowed only for nested corners. A literal `rounded-[Npx]` in the kit
+is a lint warning.
+
+<Canvas of={Stories.Radii} sourceState="none" withToolbar={false} />
+
+## Rhythm
+
+Four vertical steps, tight inside a group and generous between groups:
+`stack-tight` 8, `stack` 16, `stack-loose` 24, `section` 48. Card padding is
+`inset-card` (16 on phones, 24 from `sm`), the page side padding `gutter`.
+
+<Canvas of={Stories.Rhythm} sourceState="none" withToolbar={false} />
+
+## The height canon
+
+Two families, one rule each, plus the shells around them — held in place by
+`tests/unit/control-height-canon.test.ts`, not by a comment:
+
+| Family                                               | Rule                   | Why                                                                                                                                  |
+| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Form fields** and the page's one CTA               | flat `h-11`            | Eight to eleven stacked fields gain nothing at 40 px, lose touch comfort and jump when the size changes. The CTA stands beside them. |
+| **Row controls** (toolbar, list-head primary, pager) | `h-11 md:h-10`         | A toolbar next to a list is a dense row; there the 4 px count.                                                                       |
+| **Shells** (pills)                                   | `min-h-11 md:min-h-10` | No fixed height: the content may wrap.                                                                                               |
+
+The button spells both geometries as sizes: `size="cta"` is the flat 44 px at
+every width, `md` (the default; `row` is its deprecated name) the
+44 / 40 step (`buttonVariants`, sizes `cta` and `md`). A head or list-head
+primary is a bare `<Button>`; a page's one CTA is `cta`.
+
+<Canvas of={Stories.Heights} sourceState="none" withToolbar={false} />
+
+## The trap that forced this test
+
+A `min-h-11` **without** an `md:min-h-10` beside it silently beats `md:h-10` —
+a minimum height wins over a height, and the mobile minimum has no `md`
+counterpart. Exactly that shipped in the `cta` button and rendered every
+CTA in the app 44 px high on the desktop, 4 px taller than the controls beside
+it. Tests that check only the height class do not see it; the canon test
+therefore checks the **effective** height.
+
+The same fact is why `md` carries `md:h-10 md:min-h-10` together, and why
+`cta` has no `md` step at all: a caller's `md:h-10` on a `cta` is outranked by
+its `min-h-11`.
+
+The breakpoint is always `md`. Always.
+
+## Hit area
+
+Every control has a hit area of **at least 44 px**
+(`packages/svelte/src/lib/styles/motion.css:298-299`, the `hit-area`
+utility), and at least 48 for a primary mobile
+row or banner. The distinction matters: a _visibly_ smaller element is fine as
+long as its row or its frame supplies the target. A _hit area_ under 44 px is a
+defect on a phone.
+
+The Stage on every component page measures this number on the first pressable
+element and says which one it was — that is why it reads
+`[data-slot="button"]: 44 px` and not the height of the row around it.
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Spacing, radius, canon" />

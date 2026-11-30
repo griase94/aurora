@@ -1,0 +1,93 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ListContinuation.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — under every list that can hold more than one page of rows. page links with numbers, „151–200 von 1.482“ and „Einträge pro Seite“ (`pageSizes` from `pageSizesOf(def)`, `onPageSize` → `controller.setPageSize`). The URL holds the page (`page=4`) and the size (`pro=25`, only when it is not the def's default); the size is remembered per list in this browser when the controller has a `listKey` (call `restorePageSize()` once after hydration). Paging is 1-based everywhere.
+
+**Mehr anzeigen** — opt in with `appendMore` where people scan rather than work a queue (Mitglieder does, the Inbox does not): the next page appends under the rows, the URL names the run (`page=4-6`), the pager marks every page on screen, Back and reload return to the run, and a page link shows that page alone. A month a run crosses stays one group; a page or run that starts inside a month reads „(Fortsetzung)“. One view holds at most 500 rows (`WINDOW_MAX_ROWS`): past that the earliest page leaves the run.
+
+**Hide the size** with `sizeSetter={false}` on a list whose page size is part of its meaning.
+
+**No** — infinite scroll without a button: the footer and Find in page break.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| list-continuation A (default) | range · pager · „Einträge pro Seite“ on one line from a 66rem container; narrower the pager leads and range and size share the line under it („Pro Seite“ below 40rem); below 28rem the pager reads „‹ 4 von 15 ›“ | `ListContinuation.svelte` |
+| A, `sizeSetter` | `segmented` (default): 25 · 50 · 100 in a small track; `select`: a compact dropdown; `false`: none | `ListContinuation.svelte`, `knobs.ts` |
+| A, `appendMore` | „Weitere 50 anzeigen“ (or „Mehr anzeigen“, `moreLabel="plain"`) above the bar; gone on the last page | `ListContinuation.svelte` |
+| A, one page | the range and the size only, no pager; nothing at all when the smallest size holds every row | `ListContinuation.svelte` |
+| A page past the end | the last page (the matcher, the SQL runner and the controller agree; the URL is rewritten) | `paging.ts`, `controller.ts` |
+| list-continuation B | position and „Weitere N anzeigen“ | `ListContinuation.svelte` |
+| list-continuation C | loads at a sentinel, a position pill while scrolling, the button stays | `ListContinuation.svelte` |
+| the end | „Alle 237 Auslagen angezeigt.“ | `ListContinuation.svelte` |
+
+<Canvas of={Stories.Forms} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.PageSize} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Live, over the kit's 2,000 Mitglieder: pages, and pages with „Mehr anzeigen“.
+
+<Canvas of={Stories.Seiten} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.MehrAnzeigen} sourceState="none" withToolbar={false} />
+
+Month groups across pages: a page that starts inside a month, and a run that crosses one.
+
+<Canvas of={Stories.MonthsAcrossPages} sourceState="none" withToolbar={false} />
+
+A phone frame:
+
+<Canvas of={Stories.Phone} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+The button is `size="row"`; page links 44/40px; the size track `sm` (36px, 44 under a finger).
+
+## 07 Accessibility
+
+**Sets** — the pager is a `nav` named „Seiten“ with `aria-current="page"` on every page on screen; the size is a radio group named „Einträge pro Seite“ (its visible label „Pro Seite“ below 40rem is part of that name). A page link brings the new page's first row into view, focuses it and announces „Seite 5 von 30, 201–250 von 1.482.“; an append announces „50 weitere Mitglieder geladen, 1–100 von 2.000.“ and the last one hands focus to the range. C's position pill is `aria-hidden` (the button carries the same facts).
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+„151–200 von 1.482“, „Einträge pro Seite“ / „Pro Seite“, „Weitere 50 anzeigen“ (or „Mehr anzeigen“), „Zurück“, „Weiter“; B: „Weitere 100 anzeigen“, „Alle 237 Auslagen angezeigt.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

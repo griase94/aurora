@@ -1,0 +1,9 @@
+Sphäre Zweckbetrieb Sphäre Zweckbetrieb Jahr 2026 Alle zurücksetzen
+--
+title=Sphäre: Zweckbetrieb
+aria-label=Sphäre: Zweckbetrieb entfernen
+aria-label=Aktive Filter
+title=Sphäre: Zweckbetrieb
+aria-label=Sphäre: Zweckbetrieb entfernen
+title=Jahr: 2026
+aria-label=Jahr: 2026 entfernen

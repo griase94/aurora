@@ -1,0 +1,48 @@
+/*
+ * Aurora core: foundations. Brand-independent lengths only (spacing, icon
+ * sizes); colour, elevation and the radius roles live in the token list,
+ * motion in motion.css. Plain values on :root are safe here: nothing below holds a
+ * var() that would freeze :root's theme.
+ *
+ * app.css maps these onto Tailwind utilities (`rounded-surface`, `gap-stack`,
+ * `p-inset-card`, `size-icon-md`). Rationale and usage rules:
+ * docs/design/tokens/README.md.
+ *
+ * Layer aurora.tokens, never `theme` or anything before it. app.css
+ * declares `--radius-inner: var(--radius-inner)` (and the other roles)
+ * inside `@theme inline`, which Tailwind emits into @layer theme as a
+ * self-reference. It resolves only because the :root below sits in a later
+ * layer (packages/svelte/src/lib/styles/layers.ts); in `theme` itself every radius role
+ * would compute to nothing.
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :root {
+    /* The radius roles are the brand's (--au-radius-inner, -control,
+     -surface, -stage in the token list): a brand may sharpen or round its
+     corners, so they are declared with the brand, not here. */
+
+    /* ── Spacing roles ── */
+    --space-stack-tight: 0.5rem; /* 8: label to field, title to its meta */
+    --space-stack: 1rem; /* 16: between fields, between cards */
+    --space-stack-loose: 1.5rem; /* 24: between groups inside a card */
+    --space-section: 3rem; /* 48: between page sections */
+    --inset-card: 1rem; /* card padding: 16 on phones, 24 from sm */
+    --gutter: 1rem; /* page side padding: 16 on phones, 24 from sm */
+
+    /* ── Icons: Lucide at 1.75 stroke, absoluteStrokeWidth ── */
+    --icon-sm: 14px; /* inside chips, badges and meta lines */
+    --icon-md: 16px; /* the default: buttons, rows, fields */
+    --icon-lg: 20px; /* toolbar and empty-state icons */
+    --icon-stroke: 1.75;
+  }
+
+  @media (min-width: 40rem) {
+    :root {
+      --inset-card: 1.5rem;
+      --gutter: 1.5rem;
+    }
+  }
+}

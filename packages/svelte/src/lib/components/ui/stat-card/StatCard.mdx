@@ -1,0 +1,110 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./StatCard.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+
+## 03 When to use
+
+**Yes** — for a static figure: a number, a label, optionally an anchor and a
+status.
+
+**No** — for a figure with a trend, a mini chart or its own jump-off. That
+belongs in the `StatTile` of the dataviz family, and that family is locked
+(`StatCard.svelte:91-93`).
+
+**Instead** — there is no third option: a locally built KPI tile is a drift
+finding, not a special case.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+| When | then | Source |
+| --- | --- | --- |
+| a card renders | the anatomy is fixed: dot · label · value · anchor · meta — in this order and no other | `StatCard.svelte` |
+| `accentClass` is missing | no dot: a dot that encodes nothing is decoration | `StatCard.svelte` |
+| `accentClass` is set | the DOT carries the colour, never the number (a green amount would read as a status); it stands inside the card's inset, inline before the label | `StatCard.svelte` |
+| `href` is set | the whole card becomes a link, with a hover lift (motion-safe only) and a focus ring | `StatCard.svelte` |
+| `empty` | the value dims to `ink-500`, the dot stays | `StatCard.svelte:51-52` |
+| the strip carries `data-density="compact"` | BELOW md the card becomes a cell: 56 px, mixed-case label instead of capitals, value 16 instead of 20, no surface of its own | `StatCard.svelte`, `94-97` |
+| a label needs two lines | in the phone grid of a card strip the cards share their rows through subgrid (label, value, sub, meta), so two tiles side by side share a baseline and no card reserves an empty line | `StatCard.svelte:147-156` |
+| the same in the compact cell | it shares its rows through subgrid too (label, value, meta; the sub is hidden there), so a meta pill under one value no longer lifts it above its neighbour's, and no cell reserves a line nobody uses | `StatCard.svelte` |
+| a card is placed | its value is a size container (the figure fits the card's width; the card itself is not one, so the strip's subgrid can reach it), so the card takes its width from its slot: a strip cell, or a set width; in a shrink-to-fit parent (a centred flex item) it collapses to its label's width | `StatCard.svelte` |
+| the card is narrow for the text size | the figure never wraps, at the decimal comma or anywhere: its floor gives way and it shrinks to the card | `StatCard.svelte` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+„Empty“ is not an error: a figure that has nothing to say yet says so calmly. The
+dot stays, so the column does not fray.
+
+## 06 Sizes & canon
+
+<KitCanon />
+<Canvas of={Stories.Surfaces} sourceState="none" withToolbar={false} />
+
+
+## 07 Accessibility
+
+**Sets** — the accent dot is `aria-hidden` (`StatCard.svelte`): it is
+identity, not content. As a link, the card gets a focus ring plus an offset
+from its own edge.
+
+**Expects** — the caller writes `label` so the card stays readable without its
+colour. The Sphäre hues are ONE source for badge, dot and bar;
+whoever writes their own colour in here lets the card and the SphereBadge claim
+two identities for the same row.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The value is the number, nothing else: never „3 versandt“. A ratio is
+`value="3" total="6"`: the card prints the whole in the quieter ratio role
+through the status family's `ratioTotal` („von 6“ in German, "of 6" in
+English), so no word is parsed out of the value. A money value is split
+before its cents at the decimal separator of the context's locale. The word
+belongs in the label or the anchor. The anchor locates („Buchungsjahr 2026“,
+„Stand heute“); it does not repeat.
+
+Labels are nouns that look like capitals, but are written in real mixed case —
+the class does the capitals. Money goes through `formatMoney`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+What the card itself reaches for. The dot's hue is not in this list: it arrives
+from the caller as `accentClass` — a `--sphere-*` utility for a Sphäre, a type
+token such as `bg-type-spende` otherwise — and without one the dot is
+`ink-300`.
+
+<KitTokens />
+
+
+<KitMaintainer />

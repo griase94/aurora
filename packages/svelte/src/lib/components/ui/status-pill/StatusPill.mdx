@@ -1,0 +1,175 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./StatusPill.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+StatusPill is the ONE chip primitive. Every chip in the kit renders
+through it; pick the `intent` by what the chip says:
+
+- **`status`** (default): how ONE thing stands. Bezahlt, offen, überfällig,
+  abgelehnt. Tinted ground in the tone, full radius.
+- **`classification`**: what a thing IS. A Sphäre, a category, a membership
+  kind. Neutral ground, ink-700 label, an 8px mark in the series colour
+  (`mark="var(--sphere-ideeller)"`), the inner radius. It sits beside a status
+  without competing with it.
+- **`identifier`**: a Kennung (AUS-2026-0042). Plain `text-id`, no fill: the
+  amount next to it outranks it. `IdChip` is this intent.
+- **`count`**: a number. `CountBadge` is this intent.
+
+**No**: for the lifecycle status of a row in a list. That is the reference app's list status pill,
+which adds one rule on top of this chip: amber only for „Zu prüfen“, red
+only for „Abgelehnt“, every settled status quiet.
+
+**Instead**: the reference app's dues cell where the state of a Beitrag is meant; a `Callout`
+where the state needs a sentence.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Every status tone at both sizes with its default mark, and with the two
+explicit overrides (`dot`, `none`).
+
+**One tone, one mark.** A status chip's leading mark comes from its tone alone
+(`statusLeading`): success the circled check, info the i, warn the triangle,
+critical the octagon, open the four-dash ring (`OpenRing`), neutral and brand
+nothing. Every wrapper inherits it (AuslageStatusChip, ListStatusPill,
+LockChip names its own subject), so „Abgelehnt“ draws one octagon in the portal,
+the inbox and a list; `status-kit.test.ts` walks every wrapper. A ledger keeps a
+settled word's colour neutral but still draws the mark of the word's
+own tone (`markTone`): „Erstattet“ keeps its check in grey, „Genehmigt“ its
+ring. How many tones carry a mark is one constant,
+`STATUS_PILL_MARKS`.
+
+The tones are the core vocabulary (`packages/svelte/src/lib/styles/tone.ts`): `neutral` for
+the resting state and every lifecycle end („Entwurf“, „Festgeschrieben“),
+`open` for merely open, waiting on someone else, never overdue („Offen“, „In
+Prüfung“), `info` for a fact worth naming that asks for nothing („Korrektur“,
+the real blue), `success` for settled good, `warn` for something a human must act
+on (amber is rationed to exactly this), `critical` for a real failure or
+refusal. `brand` is the product's voice (a count, a tip), never a record's
+state. A consuming app keeps its status words and their tone in one map
+(typed with the kit's `StatusTone`), so a
+chart and a list never choose two hues for one word.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Intents
+
+<Canvas of={Stories.Intents} sourceState="none" withToolbar={false} />
+
+### Tone
+
+Each tone has five parts: a **dot** (a mark at ≥ 3:1 on the card), a **text**
+ink (≥ 4.5:1 on the card), a **tint** ground, an **edge** and the **on-tint**
+ink (≥ 4.5:1 on the tint). The table below is generated through `toneVar()`, the
+same call the components paint with, so it cannot drift; each cell names its
+token, or the mix the open tone composes until the token layer has
+`--open-mark` and `--open-edge` (its mark is `--neutral-open` a quarter of the
+way to ink-700, 4.0:1 on its tint in Light).
+`tests/unit/aurora-token-roles.test.ts` walks every tone and part in both
+themes. The dot column draws each mark in its shape: open is the ring, never a
+disc. On a phone each tone stacks its five parts.
+
+**The open mark is one glyph.** `OpenRing` (four dashes on Lucide's grid) is
+the open mark at every scale: the chip's dot slot and icon slot, the Callout's
+icon, and with a centre dot the Timeline's current step. The one named
+exception is **StatusMedallion**: a medallion names the STEP, not the tone (an
+inbox for received, a clock for in review, a shield for approved, all three
+open), because a dashed ring inside the medallion's ring reads as a bullseye.
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+The chip has no interaction states: it is a `<span>`, not a control. What this
+row shows are its meanings, and the one hardening rule: a label that does not
+fit its column wraps onto a second line inside the chip (`overflow="wrap"`, the
+default), so at 200 % text or on a phone the status word is never cut. Only a
+fixed-width table column asks for `overflow="truncate"`, and then carries the
+full text in `title`.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+<Canvas of={Stories.SizeSpecimens} sourceState="none" withToolbar={false} />
+
+Exactly two steps, 22 and 28 tall, on the type roles (`text-meta`,
+`text-body`) at weight 500 and tracking 0, sentence case. The height is pinned,
+not left to the line box, so a pill with a glyph and one without stand equally
+tall in one column, whatever text block they land in.
+
+## 07 Accessibility
+
+**Sets**: nothing. The chip is text on a surface; `data-tone`, `data-size` and
+`data-intent` are for tests, not for screen readers.
+
+**Expects**: the word carries the meaning. Icon and dot are `aria-hidden`, so
+the state must be in the text (WCAG 1.4.1: colour is never the only signal).
+The two greys a colour-blind reader could lose, `neutral` and `open`, differ in
+shape: an open status chip always wears the four-dash ring (even under
+`leading="none"`), a neutral one a filled dot or no mark at all. A Callout in
+open always shows the same ring and its lilac edge; on a timeline the open step
+is that ring with a centre dot. Under forced colours the marks are
+drawn in the text colour.
+
+Every part comes from a token, which is what buys the dark theme; contrast is
+measured per tone and part in both themes, on every elevation surface.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+One word, two at most: „Bezahlt“, „Überfällig“, „Korrektur“. Where a number
+belongs, it goes into the phrase, not into a second pill: „Überfällig seit 8
+Tagen“.
+
+The tone follows the state, never the kind: `success` means done, `warn` means
+„look here“, `critical` means refused. A Spende is not good news in this
+sense: it is a category, and a category is a `classification`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`tone` (a core `Tone`, default `neutral`), `size` (`sm` | `md`), `intent`
+(`status` | `classification` | `identifier` | `count`), `leading` (`dot` |
+`icon` | `none`; default `icon` when an icon is passed, `dot` for a
+classification, else `none`; an `open` status keeps its dashed ring whatever is
+passed, unless it carries its own icon), `icon` (a snippet), `mark` (a classification's
+dot colour), `solid` (a count's brand disc) and `children` (the label). `dot`
+is a deprecated alias of `leading="dot"`. Everything else is spread onto the
+`<span>`. `StatusTone` is declared in `$lib/styles/tone.ts` (core, no dependency), so a
+plain TS mapping can name a tone without importing a Svelte component.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

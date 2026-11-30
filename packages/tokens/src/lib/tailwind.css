@@ -1,0 +1,338 @@
+/*
+ * Aurora's tokens as a Tailwind 4 theme: `@aurora/tokens/tailwind.css`.
+ *
+ * The bridge from Aurora's token roles to Tailwind's namespaces, so
+ * `bg-card`, `text-ink-700`, `rounded-surface`, `shadow-elev-2` and
+ * `text-figure` are utilities. It is brand-independent: every colour, shadow
+ * and radius points at a token (`var(--au-surface-raised)`), and a brand
+ * sets the token's value under `[data-aurora-brand="<id>"]`. The tokens with
+ * the default brand are imported here, so the bridge never names a token
+ * nothing defines; a consumer's own brand file comes after it.
+ *
+ * `@aurora/svelte/css` imports this file; a Tailwind consumer that renders
+ * no Aurora component can import it alone for the utilities.
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The tokens: core roles, the default brand, the deprecated names and the
+   product tier (aurora.css, layer aurora.tokens). */
+@import "./aurora.css";
+
+/* `dark:` follows the tokens' own switch, so a `dark:` utility inside a
+   component flips exactly when the tokens do: under the `.dark` class or
+   data-aurora-mode="dark" beside the brand attribute, and under
+   data-aurora-mode="system" when the operating system asks for Dark. It
+   never reads the system preference on its own: the app decides the mode.
+   A scope nested in a Dark one without a Dark switch of its own is Light
+   (its tokens reset), so `dark:` is off below it too. CSS cannot name the
+   nearest ancestor, so this holds for two levels of scopes, not three
+   (docs/design/kit/theming.md, "Nested scopes"). */
+@custom-variant dark {
+  &:is(.dark *, [data-aurora-mode="dark"] *):not(
+      :where(
+        :is(.dark, [data-aurora-mode="dark"])
+          :is([data-aurora-brand], [data-theme]):not(
+            .dark,
+            [data-aurora-mode="dark"],
+            [data-aurora-mode="system"]
+          )
+          *
+      )
+    ) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:is([data-aurora-mode="system"] *):not(
+        :where(
+          :is(.dark, [data-aurora-mode="dark"], [data-aurora-mode="system"])
+            :is([data-aurora-brand], [data-theme]):not(
+              .dark,
+              [data-aurora-mode="dark"],
+              [data-aurora-mode="system"]
+            )
+            *
+        )
+      ) {
+      @slot;
+    }
+  }
+}
+
+/* A metric-matched fallback so the swap from Arial to Inter does not reflow
+   the page (font-display: swap). */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22.4%;
+}
+
+/* In `theme`, as Tailwind writes its own defaults: Tailwind emits the theme
+   variables where the first `@theme` stands, and this file comes before
+   `@import "tailwindcss"`, so without the layer they would land unlayered
+   and beat every layer of the cascade. */
+@layer theme {
+  @theme inline {
+    /* The brand's typeface: a token, so a brand file can change it. */
+    --font-sans: var(--au-font-sans);
+    /* Code, IBAN fragments in docs, keyboard keys only. Identifiers in the UI
+       (AUS numbers, invoice numbers) use `text-id` instead. */
+    --font-mono:
+      ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+      monospace;
+
+    /* ── Type roles. Size / line height / tracking per role; the floor is
+       11px. Form fields keep text-base (16px) on phones so iOS never zooms,
+       see FIELD_CLASS. */
+    --text-micro: 0.6875rem; /* 11: counters, badges, chart ticks */
+    --text-micro--line-height: 1.35;
+    --text-meta: 0.75rem; /* 12: row meta, captions, helper text */
+    --text-meta--line-height: 1.4;
+    --text-body: 0.8125rem; /* 13: dense UI text, rows, table cells */
+    --text-body--line-height: 1.45;
+    --text-lead: 0.9375rem; /* 15: running text, row titles, card intros */
+    --text-lead--line-height: 1.45;
+    --text-title-s: 1.125rem; /* 18: card and section titles */
+    --text-title-s--line-height: 1.3;
+    --text-title-s--letter-spacing: -0.01em;
+    --text-title: 1.3125rem; /* 21: page section heads */
+    --text-title--line-height: 1.25;
+    --text-title--letter-spacing: -0.012em;
+    --text-display: 1.5rem; /* 24: page titles */
+    --text-display--line-height: 1.15;
+    --text-display--letter-spacing: -0.015em;
+    --text-figure-s: 1.875rem; /* 30: KPI figures */
+    --text-figure-s--line-height: 1.05;
+    --text-figure-s--letter-spacing: -0.02em;
+    --text-figure: 2.25rem; /* 36: the amount of a detail page */
+    --text-figure--line-height: 1;
+    --text-figure--letter-spacing: -0.021em;
+    /* 48: the one hero figure of a screen. It never truncates: on a phone it
+       steps down to 40 (2.5rem at 390px wide, 3rem from about 700px). Sizing it
+       from its card instead of the viewport comes with its first consumer. */
+    --text-figure-xl: clamp(2.5rem, 1.9rem + 2.5vw, 3rem);
+    --text-figure-xl--line-height: 1;
+    --text-figure-xl--letter-spacing: -0.022em;
+    /* Four weights only: 400 / 500 / 600 / 700. The other Tailwind names snap
+       onto the nearest of them until those call sites move onto the type roles. */
+    --font-weight-thin: 400;
+    --font-weight-extralight: 400;
+    --font-weight-light: 400;
+    --font-weight-extrabold: 700;
+    --font-weight-black: 700;
+
+    /* ── Spacing and icon roles (values in styles/foundations.css):
+       `gap-stack`, `py-section`, `p-inset-card`, `size-icon-md` … */
+    --spacing-stack-tight: var(--space-stack-tight);
+    --spacing-stack: var(--space-stack);
+    --spacing-stack-loose: var(--space-stack-loose);
+    --spacing-section: var(--space-section);
+    --spacing-inset-card: var(--inset-card);
+    --spacing-gutter: var(--gutter);
+    --spacing-icon-sm: var(--icon-sm);
+    --spacing-icon-md: var(--icon-md);
+    --spacing-icon-lg: var(--icon-lg);
+    /* Ultra-wide breakpoint: at and above this width an Art-Liste
+       docks its KPI strip as a 320px supporting pane beside the list instead of
+       stacking it on top. The only breakpoint above Tailwind's defaults. */
+    --breakpoint-rail: 2240px;
+    /* ── Colour and shadow utilities (`bg-card`, `text-ink-700`,
+       `shadow-elev-2` …): stable utility names over the tokens. The lines
+       between the markers are generated; the Tailwind shadow names map onto
+       the elevation ladder's drop part, so no black Tailwind default
+       remains. */
+    /* tokens:gen theme begin: generated from the token list by `pnpm tokens:gen`. Edit the list, not these lines. */
+    /* Stable utility names over --au-* tokens. */
+    --color-ring: var(--au-focus-ring);
+    --color-input: var(--au-edge-input);
+    --color-border: var(--au-edge);
+    --color-destructive: var(--au-critical-fill);
+    --color-accent-foreground: var(--au-ink-2);
+    --color-accent: var(--au-surface-hover);
+    --color-muted-foreground: var(--au-ink-3);
+    --color-muted: var(--au-surface-hover);
+    --color-secondary-foreground: var(--au-ink-2);
+    --color-secondary: var(--au-surface-sunken);
+    --color-primary-foreground: var(--au-primary-on);
+    --color-primary: var(--au-primary-fill);
+    --color-popover-foreground: var(--au-ink-1);
+    --color-popover: var(--au-surface-overlay);
+    --color-card-foreground: var(--au-ink-1);
+    --color-card: var(--au-surface-raised);
+    --color-foreground: var(--au-ink-1);
+    --color-background: var(--au-surface);
+    --color-primary-strong: var(--au-primary-fill);
+    --color-primary-text: var(--au-primary-text);
+    --color-ink-900: var(--au-ink-1);
+    --color-ink-700: var(--au-ink-2);
+    --color-ink-500: var(--au-ink-3);
+    --color-ink-300: var(--au-ink-4);
+    --color-hairline: var(--au-edge-hairline);
+    --color-severity-critical: var(--au-critical-fill);
+    --color-severity-critical-text: var(--au-critical-text);
+    --color-severity-warn: var(--au-warn-fill);
+    --color-severity-warn-text: var(--au-warn-text);
+    --color-severity-warn-accent: var(--au-warn-mark);
+    --color-severity-info: var(--au-info-mark);
+    --color-dataviz-track: var(--au-chart-track);
+    --color-skeleton: var(--au-skeleton);
+    --color-neutral-open: var(--au-open-mark);
+    --color-open-ink: var(--au-ink-3);
+    --color-dataviz-deficit: var(--au-critical-fill);
+    --color-dataviz-deficit-strong: var(--au-chart-negative-strong);
+    --color-dataviz-deficit-tint: var(--au-critical-tint);
+    --color-severity-critical-tint: var(--au-critical-tint);
+    --color-severity-critical-hover: var(--au-critical-fill-hover);
+    --color-severity-critical-foreground: var(--au-critical-on-fill);
+    --color-severity-warn-tint: var(--au-warn-tint);
+    --color-severity-success: var(--au-success-mark);
+    --color-severity-success-text: var(--au-success-text);
+    --color-severity-success-tint: var(--au-success-tint);
+    --color-cta-success: var(--au-success-fill);
+    --color-cta-success-hover: var(--au-success-fill-hover);
+    --color-cta-einnahme: var(--au-success-fill);
+    --color-einnahme-ink-aa: var(--au-success-text);
+    --color-brand-vivid: var(--au-identity);
+    --color-brand-tint: var(--au-primary-tint);
+    --color-brand-tint-hover: var(--au-primary-tint-hover);
+    --color-brand-on-tint: var(--au-primary-on-tint);
+    --color-brand-edge: var(--au-primary-edge);
+    --color-placeholder: var(--au-field-placeholder);
+    --color-field-edge: var(--au-field-edge);
+    --color-field-edge-hover: var(--au-field-edge-hover);
+    --color-field-edge-readonly: var(--au-field-edge-readonly);
+    --color-control-border: var(--au-control-edge);
+    --color-selection: var(--au-selection);
+    --color-destructive-foreground: var(--au-critical-on-fill);
+    --color-destructive-tint: var(--au-critical-tint);
+    --color-destructive-tint-hover: var(--au-critical-tint-hover);
+    --color-severity-critical-accent: var(--au-critical-mark);
+    --color-destructive-text: var(--au-critical-text);
+    --color-positive: var(--au-success-fill);
+    --color-positive-foreground: var(--au-success-on-fill);
+    --color-positive-text: var(--au-success-text);
+    --color-positive-tint: var(--au-success-tint);
+    --color-severity-critical-on-tint: var(--au-critical-on-tint);
+    --color-severity-critical-edge: var(--au-critical-edge);
+    --color-severity-warn-on-tint: var(--au-warn-on-tint);
+    --color-severity-warn-edge: var(--au-warn-edge);
+    --color-severity-info-text: var(--au-info-text);
+    --color-severity-info-tint: var(--au-info-tint);
+    --color-severity-info-on-tint: var(--au-info-on-tint);
+    --color-severity-info-edge: var(--au-info-edge);
+    --color-severity-success-on-tint: var(--au-success-on-tint);
+    --color-severity-critical-tile: var(--au-critical-tile);
+    --color-severity-warn-tile: var(--au-warn-tile);
+    --color-severity-info-tile: var(--au-info-tile);
+    --color-severity-success-tile: var(--au-success-tile);
+    --color-severity-success-edge: var(--au-success-edge);
+    --color-neutral-tint: var(--au-neutral-tint);
+    --color-neutral-tile: var(--au-neutral-tile);
+    --color-neutral-on-tint: var(--au-neutral-on-tint);
+    --color-neutral-edge: var(--au-neutral-edge);
+    --color-open-tint: var(--au-open-tint);
+    --color-open-on-tint: var(--au-open-on-tint);
+    --color-overlay-scrim: var(--au-scrim);
+    --shadow-card: var(--au-elev-1-drop);
+    --shadow-glow-brand: var(--au-glow-brand);
+    --shadow-2xs: var(--au-elev-1-drop);
+    --shadow-xs: var(--au-elev-1-drop);
+    --shadow-sm: var(--au-elev-1-drop);
+    --shadow-md: var(--au-elev-2-drop);
+    --shadow-lg: var(--au-elev-3-drop);
+    --shadow-xl: var(--au-elev-4-drop);
+    --shadow-2xl: var(--au-elev-4-drop);
+    --shadow-elev-0: var(--au-elev-0);
+    --shadow-elev-1: var(--au-elev-1);
+    --shadow-elev-2: var(--au-elev-2);
+    --shadow-elev-3: var(--au-elev-3);
+    --shadow-elev-4: var(--au-elev-4);
+    /* The product tier (deprecated with it). */
+    --color-type-ausgabe: var(--money-expense);
+    --color-type-ausgabe-tint: var(--money-expense-tint);
+    --color-type-einnahme: var(--type-einnahme);
+    --color-type-einnahme-tint: var(--type-einnahme-tint);
+    --color-type-spende: var(--type-spende);
+    --color-type-spende-tint: var(--type-spende-tint);
+    --color-dataviz-paid: var(--dataviz-paid);
+    --color-sphere-ideeller: var(--sphere-ideeller);
+    --color-sphere-ideeller-tint: var(--sphere-ideeller-tint);
+    --color-sphere-zweckbetrieb: var(--sphere-zweckbetrieb);
+    --color-sphere-zweckbetrieb-tint: var(--sphere-zweckbetrieb-tint);
+    --color-sphere-vermoegen: var(--sphere-vermoegen);
+    --color-sphere-vermoegen-tint: var(--sphere-vermoegen-tint);
+    --color-sphere-wirtschaftlich: var(--sphere-wirtschaftlich);
+    --color-sphere-wirtschaftlich-tint: var(--sphere-wirtschaftlich-tint);
+    --color-sphere-ideeller-ink: var(--sphere-ideeller-ink);
+    --color-sphere-zweckbetrieb-ink: var(--sphere-zweckbetrieb-ink);
+    --color-sphere-vermoegen-ink: var(--sphere-vermoegen-ink);
+    --color-sphere-wirtschaftlich-ink: var(--sphere-wirtschaftlich-ink);
+    --color-cta-ausgabe: var(--cta-ausgabe);
+    --color-cta-spende: var(--cta-spende);
+    --color-paper: var(--paper);
+    --color-paper-ink-900: var(--paper-ink-900);
+    --color-paper-ink-700: var(--paper-ink-700);
+    --color-paper-ink-500: var(--paper-ink-500);
+    --color-paper-rule: var(--paper-rule);
+    --color-paper-rule-soft: var(--paper-rule-soft);
+    --color-paper-rule-strong: var(--paper-rule-strong);
+    --color-paper-accent: var(--paper-accent);
+    --color-paper-accent-tint: var(--paper-accent-tint);
+    --color-money-expense: var(--money-expense);
+    --color-money-expense-text: var(--money-expense-text);
+    --color-money-expense-tint: var(--money-expense-tint);
+    --color-money-expense-fill: var(--money-expense-fill);
+    /* tokens:gen theme end */
+
+    /* ── Radius roles. Four corners plus full:
+         inner 6    chips, tags, a well inside a control
+         control 10 buttons, fields, pills, rows
+         surface 14 cards, sheets, popovers, dialogs
+         stage 24   the one public stage card
+       The Tailwind names point AT the roles (sm inner, lg control, xl and 2xl
+       surface, 3xl stage), so retuning a role moves every old call site too;
+       every old 18px corner lands on the surface radius. rounded-md (8) is
+       allowed only for nested corners. */
+    --radius-inner: var(--au-radius-inner);
+    --radius-control: var(--au-radius-control);
+    --radius-surface: var(--au-radius-surface);
+    --radius-stage: var(--au-radius-stage);
+    --radius-sm: var(--au-radius-inner);
+    --radius-md: 8px;
+    --radius-lg: var(--au-radius-control);
+    --radius-xl: var(--au-radius-surface);
+    --radius-2xl: var(--au-radius-surface);
+    --radius-3xl: var(--au-radius-stage);
+    --radius-4xl: 9999px;
+    /* rounded-nested: the inner corner of a padded surface, outer minus
+       padding, never below 4px. Set --nest-outer and --nest-pad on the parent. */
+    --radius-nested: max(
+      4px,
+      calc(
+        var(--nest-outer, var(--au-radius-surface)) - var(--nest-pad, 0.75rem)
+      )
+    );
+
+    /* Shell geometry. These three numbers used to be re-typed as literals
+       by every surface that had to clear the chrome: `56px` twice and `3.5rem`
+       once for the same tab bar, `4rem`/`15rem` for a sidebar the Sidebar
+       itself declared as `w-[64px]`/`w-[240px]`. One route string carried all
+       three. Now MobileTabBar and Sidebar CONSUME these, so a bar that sits
+       above the tab bar cannot drift away from the tab bar's height. */
+    --tabbar-h: 56px;
+    /* How far the FAB pokes out ABOVE the tab bar (MobileTabBar's `-mt-5`).
+       StickyActionBar has to clear it: the bar sat flush on the tab bar, so the
+       circle covered the bar's middle — on Mitglied-Detail it crossed the left
+       edge of „Erinnerung senden" and squeezed the name into an ellipsis. Same
+       lesson as --tabbar-h itself: the overhang was a literal in one file and an
+       unknown in the other. */
+    --fab-overhang: 20px;
+    /* In rem (240px at the default size), so the expanded sidebar grows with
+       the text it labels: at 200% text a 240px bar cut a long organisation
+       name and hyphenated „Über-sicht". The 64px rail holds icons only. */
+    --sidebar-w: 15rem;
+    --sidebar-w-collapsed: 64px;
+  }
+}

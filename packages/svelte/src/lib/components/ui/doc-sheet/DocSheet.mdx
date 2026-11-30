@@ -1,0 +1,135 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DocSheet.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One sheet of paper: eyebrow, title, subtitle, then the caller's body.
+
+And one property that sets this component apart from everything else in the
+kit: **it does not invert in the dark theme.** The sheet pins
+`color-scheme: light` and a fixed light palette, just like the Beleg photo
+beside it — because a document that is about to be printed must not look
+different in the dark.
+
+The colours are called `--dp-*` locally and come from the app-wide `--paper-*`
+family. The eight values once stood here as literals, until the invoice sheet
+needed the same tones, reached for Tailwind's `neutral-*` and landed at
+**2.58:1**. One paper, one ladder.
+
+The title is a `<p class="doc-title">`, not a heading
+(`DocSheet.svelte:50`). A caller that needs the document title in the heading
+outline writes its own heading into the body — see Known gaps in 07.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- To preview something that becomes a PDF: Zuwendungsbestätigung (donation
+  receipt), GoBD export, Jahresabschluss.
+- When the preview should match the print almost word for word — that is the
+  point.
+
+**No**
+
+- For app content. The sheet is document density, not an interface.
+- With `text-ink-*` inside. Those tokens invert and vanish on the white sheet
+  in the dark theme.
+- As a card. It looks like one and is not.
+
+**Instead**
+
+- An app surface → an ordinary card.
+- A notice → `ui/callout`.
+- Missing mandatory fields before issuing → `ui/checklist`, which stands
+  **beside** the sheet.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What changes is the head: eyebrow, title and subtitle are each optional,
+and a sheet with no head at all is allowed when the body brings its own.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+None. A sheet has no hover.
+
+What the states row shows is the one property you would otherwise only notice
+by switching themes: the sheet looks **the same** in Light and Dark. If you open
+this page in the dark theme and see a white rectangle, you are seeing the right
+thing.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** no role. The sheet is a container.
+
+**Expects** the body to bring its own structure — headings, paragraphs, lists.
+A sheet full of `<div>` lines is a wall of text to a screen reader. That
+includes the document title: the `title` prop renders a `<p>`, so the
+Kassenbericht writes its own `<h2>` into the body instead.
+
+**The contrast question you need to know**: in the dark theme axe measures dark
+ink on white here. That is **not** a defect but the nature of the component;
+the paper ladder is measured against `--paper`, not against the theme card. If
+you write `text-ink-*` into it, you create a real defect that axe does **not**
+see in the light theme — there `--ink-500` on white is unremarkable, and the
+ink only turns light at night.
+
+`overflow-wrap: break-word` sits on the sheet so that a pathologically long
+token — a donor name without spaces, an IBAN — wraps onto the paper instead of
+running over the edge.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The text on the sheet is **official German**, and that is correct: the
+  Zuwendungsbestätigung has a prescribed wording, and the preview shows it word
+  for word.
+- The app's warm tone stops at the edge of the sheet.
+- The eyebrow names the document type („Zuwendungsbestätigung“), the title the
+  official wording.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Three text props plus `class`, `data-testid` and `children`. For secondary text
+in the body, use the exposed variables, e.g.
+`style="color: var(--dp-faint)"` — **never** the theme tokens.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+The only token table in the Handbuch that does not show two values across the
+themes: the `--paper-*` family is pinned in both.
+
+<KitTokens />
+
+<KitMaintainer />

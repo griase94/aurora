@@ -1,0 +1,146 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DoDont.stories.svelte";
+import { KitAgentLinks } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+# Do and don't
+
+Three pairs that look alike and answer different questions. Reach for the wrong
+one and you do not build anything broken — you build something that is loud in
+the wrong place or quiet in the wrong place.
+
+## Confirming: InlineConfirm or ConfirmDialog
+
+**InlineConfirm** is a two-step button in the row. The first click arms it, the
+second confirms; Esc or clicking away disarms it. Enter does **not**
+auto-confirm in step two — arming and confirming are two deliberate gestures
+(`packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19`).
+
+**ConfirmDialog** stops the page. It knows two severities: `warn` for
+reversible-but-worth-a-beat, `critical` for final — the row, the year or the
+person's data is gone (`packages/svelte/src/lib/components/ui/ConfirmDialog.svelte:8-10`).
+
+<table>
+  <thead>
+    <tr>
+      <th>Use</th>
+      <th>when</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>InlineConfirm</td>
+      <td>
+        the action belongs to <strong>one row</strong> and is reversible
+      </td>
+    </tr>
+    <tr>
+      <td>ConfirmDialog</td>
+      <td>
+        it is <strong>final</strong>, or it affects more than the row beneath it
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+What neither may do: a dialog for a reversible trifle. Make every action ask for
+confirmation and you teach everyone to click confirmations away — and then the
+one that counts catches nobody either.
+
+And a detail the kit earned the hard way: `destructive` is the **tint** (a
+destructive entry that sits quietly in a menu), `danger` is the **solid** button
+at the moment of confirming. Mixing the two up makes a confirm button look as
+harmless as the row it is about to delete.
+
+<Canvas of={Stories.ConfirmPair} sourceState="none" withToolbar={false} />
+
+## Picking: Popover or Sheet
+
+This decision is not made, it is **computed** — `pickContainer()` in
+`packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41` is a pure function, and
+for a reason: a branch you can only reach by resizing the window is a branch
+nobody tests.
+
+The rule: **finger AND little space ⇒ Sheet**, everything else ⇒ Popover.
+Neither half decides alone, and each half has a device it was chosen against:
+
+- `coarse` alone sent an iPad Pro into a Sheet it does not need.
+- Width alone sent a 700 px narrow desktop window into a Sheet, although a
+  mouse is sitting there.
+- The **height** condition catches the phone lying on its side (844 × 390):
+  wide enough for any width test, far too flat for six 44 px rows.
+
+It is evaluated on **open**, not on mount: windows get resized, tablets get
+rotated, and two openings of the same field may come out differently.
+
+## Labelling: StatusPill, Badge or IdChip
+
+<table>
+  <thead>
+    <tr>
+      <th>Primitive</th>
+      <th>Answers</th>
+      <th>Changes</th>
+      <th>Colour carries meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <strong>StatusPill</strong>
+      </td>
+      <td>"What state is this in right now?"</td>
+      <td>yes</td>
+      <td>yes</td>
+    </tr>
+    <tr>
+      <td>
+        <strong>Badge</strong>
+      </td>
+      <td>"What kind of thing is this?"</td>
+      <td>rarely</td>
+      <td>no</td>
+    </tr>
+    <tr>
+      <td>
+        <strong>IdChip</strong>
+      </td>
+      <td>"What is this called, uniquely?"</td>
+      <td>never</td>
+      <td>never</td>
+    </tr>
+  </tbody>
+</table>
+
+The StatusPill's tones are thought through and not interchangeable
+(`@aurora/svelte/tone`). Two that are regularly picked wrong:
+
+- **`neutral` is also the end.** Archived, left, ended, festgeschrieben — a
+  normal end of life is not a warning. Exactly that misreading once dressed
+  „ausgetreten“ in error red.
+- **`warn` is rationed.** It means: a human has to do something. Overdue, Beleg
+  missing, bounce. Not: open.
+
+The IdChip is the strictest of the three. An identifier is a **fact, never a
+state** (the header comment of `packages/svelte/src/lib/components/ui/id-chip/IdChip.svelte`):
+plain `text-id` in ink-500, never in a status colour, tabular digits, no break
+in the middle of the number.
+If none has been assigned yet, it shows the placeholder — **never** an invented
+number.
+
+<Canvas of={Stories.PillBadgeChip} sourceState="none" withToolbar={false} />
+
+## Across all three
+
+Three rules that hold for all three pairs:
+
+1. **A component carries no outer margin.** The margin belongs to the caller,
+   who knows the context.
+2. **Class chains are not copied.** Rebuild a button's chain by hand and next
+   time you lose exactly one line of it — and in our experience it is the focus
+   ring.
+3. **Colour is never the only signal.** Every state that means something also
+   means it in greyscale — through a glyph, weight or text.
+
+<KitAgentLinks title="Start/Do and don't" />

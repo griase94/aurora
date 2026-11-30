@@ -1,0 +1,134 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./OptionGrid.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `<fieldset>` with a `<legend>`, holding a grid of `<label>` cards. Every card
+contains a **native `<input type="radio">`**, visually hidden but focusable; the
+card reacts through `has-[:checked]` and `peer-checked`.
+
+The native radio is this component's whole decision. Arrow keys, the roving tab
+stop and the group semantics come with it for free — and none of them can be
+rebuilt to the same quality (`OptionGrid.svelte:23-26`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+There is no `data-slot`. The pins point at what the component does emit: the
+elements themselves, and `data-selected`, which only the chosen card carries.
+
+## 03 When to use
+
+**Yes**
+
+- For a small set of mutually exclusive presets that should all be visible —
+  the rejection reason is the first user.
+- When the labels are longer than one word. Cards breathe; a track does not.
+- With `full: true` for a trailing catch-all.
+
+**No**
+
+- To switch between views of the same data. Different question, different
+  semantics.
+- For more than about six options. Then the grid becomes a wall.
+- For multiple selection.
+
+**Instead**
+
+- Switching views → `ui/segmented-control` with `variant="lens"`, which sets
+  `role="tablist"`.
+- Many options → `ui/select` or `ui/combobox`.
+- Multiple selection → `ui/checkbox` or `ui/toggle-pill`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`full` **per option**: a trailing catch-all („Sonstiges“) is not a peer of
+the paired options, and half a row would claim it is.
+
+`sub` per option adds a quiet second line under the label, and
+`columns={1}` keeps such options one per row. `branch` renders the chosen
+option's follow-up question right under it, indented, so it reads as that
+option's and not as one more peer (the manual import's payer choice, which had drawn its own cards and lost the checked dot).
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Chosen and not chosen, each at rest or focused. The card reacts to its **own
+radio** through `has-[:checked]`, not to a state in JavaScript — which is why it
+looks right even when the value is set from outside.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+An option row is `OPTION_CLASS` (`option-class.ts`): `min-h-11` at every width,
+one column up to `sm`, then two. It belongs to the flat FIELD family
+— it stands among form fields (the RejectDialog textarea under it), so it no
+longer steps down to 40 px from md. `min-h`, not `h`: a label that wraps to two
+lines grows the row. The class string lives in a component-free module, so
+importing it costs a string, not a component.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `<fieldset>` and `<legend>` — the group semantics a screen reader
+needs to say „Grund der Ablehnung, radio group, 1 of 5“.
+
+**Inherits** the whole keyboard. Both rows of the table below are inherited;
+the Keyboard story proves that Tab lands on the **chosen** radio (one stop for
+the group) and that Arrow Down moves the selection. It rebuilds nothing.
+
+**The radio dot wears `border-control-border`** (`OptionGrid.svelte:113`),
+the edge the Checkbox moved to (`Checkbox.svelte:74-84`): an unchecked
+control is nothing but its border, so WCAG 1.4.11 applies with 3:1. `--input`
+measured 1.23:1 Tag and 1.51:1 Nacht against the card; `--control-border`
+measures 3.3:1 and 4.4:1.
+
+The `onselect` callback fires **only** on a real user pick, never on a
+programmatic change of `value`. That is the separation that keeps a form reset
+from looking like input.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The `legend` is the **question**, the options are the answers: „Grund der
+  Ablehnung“ → „Beleg fehlt“.
+- The options are worded from the point of view of the person who handed the
+  claim in, because they read the reason later in a mail.
+- „Sonstiges“ comes last and gets the whole row.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are `options`, `value`, `name`, `legend`, `testid` and `onselect`.
+`value` is bindable; set `name` as soon as the grid is submitted with a form.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

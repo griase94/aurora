@@ -1,0 +1,148 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./TogglePill.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+> **Deprecated.** FilterChips absorbs TogglePill. A row of on/off
+> filters is `<FilterChips mode="multiple" options value onValueChange />`, the
+> month picker `layout="grid" columns={4}`; both bring „Alle zurücksetzen“. See
+> [FilterChips](?path=/docs/components-choice-filterchips--docs). This wrapper renders
+> the same chip and stays for now, so existing filter bars compile untouched
+> until they move over.
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Two layers, and that they are **different sizes** is the anatomy: `PILL_HULL`
+is the invisible 44/40 hit area (40 only from md under a fine pointer, so a
+tablet's finger keeps 44), `PILL_CAP` the visible 34/30 capsule inside it
+(`ui/pill-class.ts:50-79`, `PILL_HULL` and `PILL_CAP`).
+
+The reason is written in `ui/pill-class.ts:22-26`: the row stands next to 40 px
+toolbar controls, and a pill that matched them edge to edge would read as a
+**fourth control** instead of as a filter. The hull still keeps the hit area at
+44.
+
+And the edge is a `box-shadow`, never a `border`: a border vanishes in the
+active branch and takes 2 px of box width with it, which made the row visibly
+shift on selection (`ui/pill-class.ts:40-42`).
+
+There is no anatomy overlay. The component emits no `data-slot`, and the Handbuch
+never adds an attribute to a component for its own benefit; the anatomy belongs
+to the constants in `ui/pill-class.ts`, which the specimen names instead.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Several filters that go on and off **independently**: Sphären, status,
+  months.
+- In a filter popover, where the selection does not travel straight into the
+  URL.
+
+**No**
+
+- For mutually exclusive values. `aria-pressed` says "on or off", not "one of
+  four".
+- In new code at all: write `<FilterChips mode="multiple" />` (the banner above).
+
+**Instead**
+
+- A choice that belongs in the URL → `ui/FilterChips`.
+- A choice from a few visible values in a form → `ui/segmented-control`.
+- Selection in a list → `ui/checkbox`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What changes is the **container**: a `flex flex-wrap` parent gives the
+wrapping row, a `grid grid-cols-4` parent the month picker.
+
+One primitive, two layouts, no second component — and that is why the capsule
+fills its hull: centred in a grid cell, hugging its label in a wrapping row
+(`FilterChipToggle.svelte:28-31`, the part TogglePill now renders).
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Four, times on and off. Hover steps the fill and the label ink; the motion
+(`-translate-y-px` on hover, back on press) sits behind `motion-safe:`
+(`ui/pill-class.ts`). A locked chip shows a lock; `aria-disabled` announces it.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The hull is pinned in `control-height-canon.test.ts` (its own "hulls"
+describe, because the hull has `min-h-11`, not `h-11`); the capsule height is
+pinned in `pill-class.test.ts`.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-pressed`, and **always** — as `"false"` in the off state too.
+Leaving the attribute out turns a toggle into an ordinary button, and the
+screen reader then no longer says whether the filter applies.
+
+**Sets** `aria-disabled` instead of `disabled` (`FilterChipToggle.svelte:9-14, 80`).
+That is a deliberate decision: the control keeps its place in the tab order, a
+screen reader can announce it, and the **click handler** is what refuses
+(`FilterChipToggle.svelte:81-84`). A `disabled` button drops out, and a user who never
+gets there never learns why nothing happens.
+
+**The focus ring hangs on the capsule, not on the hull** — through
+`group-focus-visible/chip`. A ring around the invisible 44 px hull would float
+as a second, ghostly pill around the first (`ui/pill-class.ts:45-49`).
+
+Contrast: the label identifies (`--ink-700` on `--card`, 12.2:1), the active
+state is the brand fill. The hairline is therefore ornament — but not free to
+disappear, because it is the only boundary the inactive pill has on the wash;
+`--pill-edge` is pinned twice, as token text and as a rendered pixel
+(`ui/pill-class.ts:28-38`).
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label is the **value**, not the question: „Zweckbetrieb“, not „Sphäre
+  Zweckbetrieb“.
+- No counts in the label — the pill family has its own counter slot for that.
+- Short enough for a grid cell, when the row also appears as a grid.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Five props; `pressed` is **not** bindable. The component holds no state — it
+reports through `onToggle` and shows what the caller tells it. Any `data-*`
+attribute passes through to the button.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+All of them are reached through the `PILL_ON` / `PILL_OFF` constants in
+`ui/pill-class.ts`; `TogglePill.svelte` itself spells none.
+
+<KitTokens />
+
+<KitMaintainer />

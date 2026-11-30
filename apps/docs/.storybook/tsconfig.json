@@ -1,0 +1,25 @@
+{
+  // The React doc blocks (blocks/*.tsx) and the Storybook config files are not
+  // part of the SvelteKit tsconfig (.svelte-kit/tsconfig.json includes only
+  // apps/docs/src and tests), so `svelte-check` never saw them: a wrong
+  // `useOf` field or a `parameters.kit` drift was invisible. `pnpm docs:check`
+  // (part of `pnpm check`) runs this one.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": ["vite/client"],
+    "paths": {
+      "$kit/*": ["../src/lib/kit/*"],
+      "$kit-blocks": ["./blocks/index.ts"]
+    }
+  },
+  "include": ["blocks/**/*.ts", "blocks/**/*.tsx"]
+}

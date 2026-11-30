@@ -1,0 +1,1213 @@
+/*
+ * Aurora core — rows, disclosure and selection (toolkit family rows-selection).
+ *
+ * One behaviour for every interactive row: `row-interactive`. A row that is a
+ * link or a button answers hover, press, keyboard focus and selection on ONE
+ * inset shape (a ::before layer 4px in from the sides, 2px from top and
+ * bottom, radius --radius-lg), so a list that mixes task rows, bookings and
+ * members speaks one dialect instead of three.
+ *
+ * Plain CSS in @layer aurora.components, not @utility: the file must work both when
+ * src/app.css @imports it (integration) and when a lab specimen imports it on
+ * its own. Utilities still beat it, so `rounded-none` or a caller's own
+ * padding win as expected.
+ *
+ * TOKENS (all optional hooks; each has its default inline at the use site, so
+ * the fallback resolves against the element's own theme and brand — a Nacht
+ * island inside a Tag page gets Nacht values):
+ *   --row-hover     resting tint while hovered         (default: --muted)
+ *   --row-press     tint while pressed                 (default: --muted + 7% ink)
+ *   --row-selected  wash of a selected row             (default: 6% --brand-vivid)
+ *   --row-inset-x / --row-inset-y / --row-radius       geometry of the shape
+ *   --row-surface   the surface the rows sit on: the gap colour between a
+ *                   selected row's edge and its focus ring (default: --card)
+ *   --list-head-h   height of a sticky list head that MonthGroup sticky pins under
+ *   --selection-bar-bg    surface of the core SelectionBar (see ui/selection-bar)
+ *   --selection-bar-text  its secondary text (gate, select-all label); default
+ *                         0.8125rem, the ramp's 13 step
+ *
+ * CONTROL HOOKS it sets: a kit Checkbox that is the row's own control gets
+ * --control-focus-ring = none and --control-focus-outline = none (its forced-
+ * colors twin), so keyboard focus shows ONE ring (the row's), never the
+ * box's as well. "The row's own control" is structural or declared:
+ *   - the row IS the Checkbox label (labelClass="row-interactive …"), or
+ *   - the Checkbox is the row's DIRECT child, or
+ *   - anywhere in the row with `rowControl` (data-row-control on the label).
+ * A Checkbox deeper than a direct child without `rowControl` keeps its own
+ * ring, because the row's ring also fires (:has(:focus-visible)): two rings.
+ * The kit Checkbox warns about that topology in dev; `rowControl={false}`
+ * says it is deliberate (one of several controls in the row).
+ *
+ * Colour mixing is oklab throughout (perceptual, no hue drift toward the
+ * mix partner the way oklch's hue interpolation can).
+ *
+ * Motion reads var(--dur-fast) / var(--ease-out) so the motion
+ * ladder decision can retune it without touching this file.
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  .row-interactive {
+    position: relative;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .row-interactive:focus-visible {
+    outline: none;
+  }
+
+  .row-interactive::before {
+    content: "";
+    position: absolute;
+    inset: var(--row-inset-y, 2px) var(--row-inset-x, 4px);
+    z-index: -1;
+    pointer-events: none;
+    border-radius: var(--row-radius, var(--radius-lg, 10px));
+    background: var(--row-hover, var(--muted));
+    opacity: 0;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  /* Hover only where a hover exists: on touch a sticky :hover would leave the
+     last tapped row tinted after the finger has gone. */
+  @media (hover: hover) {
+    .row-interactive:hover::before {
+      opacity: 1;
+    }
+  }
+
+  /* Selected: a quiet wash plus a 1px accent edge, so a commit button stays
+     the loudest surface on the page. `aria-selected`, `aria-checked` or
+     `data-selected` all count, and so does a row that IS a checkbox label
+     (the kit Checkbox with the row as its children, in selection mode).
+
+     CASCADE CONTRACT (round-2 fix, WCAG 2.4.7): the state list sits in
+     :where(), so this rule weighs (0,1,1) — exactly one class — whatever the
+     list holds. It used to be :is(), which takes its HEAVIEST argument; the
+     :has() pushed it to (0,3,2), above focus and press, and a keyboard-focused
+     selected row looked identical to an unfocused one. Every state rule
+     below (press, focus, selected+focus) weighs (0,2,1) and comes later, so
+     they always win. rows-selection.test.ts computes the weights. */
+  .row-interactive:where(
+      [data-selected],
+      [aria-selected="true"],
+      [aria-checked="true"],
+      :has(> input[type="checkbox"]:checked)
+    )::before {
+    opacity: 1;
+    background: var(
+      --row-selected,
+      color-mix(in oklab, var(--brand-vivid) 6%, transparent)
+    );
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--brand-vivid) 45%, transparent);
+  }
+
+  /* Inside a ledger (an EntityList ledger, a `data-ledger` box) the shape is
+     the row's own full box: a flush wash with no radius and no inset edge,
+     so the hairlines above and below run unbroken and a selected row never
+     reads as a card inside the card. The row's checkbox carries the
+     selected signal there. Cards keep the inset, rounded shape. Same weight
+     as the selected rule and before the press and focus rules, so those
+     still win. */
+  :is([data-variant="ledger"], [data-ledger]) .row-interactive {
+    --row-inset-x: 0px;
+    --row-inset-y: 0px;
+    --row-radius: 0px;
+  }
+  :is([data-variant="ledger"], [data-ledger])
+    .row-interactive:where(
+      [data-selected],
+      [aria-selected="true"],
+      [aria-checked="true"],
+      :has(> input[type="checkbox"]:checked)
+    )::before {
+    box-shadow: none;
+  }
+
+  /* Press: the tint deepens; on a selected row the accent edge stays. */
+  .row-interactive:active::before {
+    opacity: 1;
+    background: var(
+      --row-press,
+      color-mix(in oklab, var(--ink-900) 7%, var(--muted))
+    );
+  }
+
+  /* Keyboard focus is drawn on the SAME shape, never a second rectangle. A
+     row whose focus lands on a child control (a checkbox inside the row)
+     shows it too. */
+  .row-interactive:focus-visible::before,
+  .row-interactive:has(:focus-visible)::before {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+
+  /* Selected AND focused: both signals at once, SEPARATED. Round 2 put the
+     1px edge flush against the 2px ring, and the two read as one 3px ring
+     (worst in Nacht), so the selected signal vanished under focus. Now:
+     the 2px ring outside the shape, a 2px gap in the surface colour just
+     inside it, then the 1px selected edge, then the wash. Everything stays
+     inside the row's 2px inset, so neighbours are never overdrawn. The
+     first inset shadow paints on top, so the gap covers the outer 2px of
+     the 3px edge shadow and leaves exactly 1px of edge visible.
+     Same weight as the focus rule, later. */
+  .row-interactive:where(
+      [data-selected],
+      [aria-selected="true"],
+      [aria-checked="true"],
+      :has(> input[type="checkbox"]:checked)
+    ):is(:focus-visible, :has(:focus-visible))::before {
+    box-shadow:
+      inset 0 0 0 2px var(--row-surface, var(--card)),
+      inset 0 0 0 3px color-mix(in oklab, var(--brand-vivid) 60%, transparent),
+      0 0 0 2px var(--ring);
+  }
+
+  /* The row's own checkbox draws no ring of its own: the row's ring is the
+     focus indicator ("never a second rectangle"). The kit Checkbox reads
+     these hooks on its box; a Checkbox that is NOT the row's control keeps
+     its ring. The forced-colors outline the Checkbox draws instead of its
+     shadow (shadows are not painted there) reads the twin hook, so a row in
+     forced colors keeps one ring too. */
+  .row-interactive > [data-slot="checkbox-box"],
+  .row-interactive > [data-slot="checkbox"] > [data-slot="checkbox-box"],
+  .row-interactive
+    [data-slot="checkbox"][data-row-control]
+    > [data-slot="checkbox-box"] {
+    --control-focus-ring: none;
+    --control-focus-outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row-interactive::before {
+      transition: none;
+    }
+  }
+
+  /* Forced colors paint no backgrounds or shadows, so each signal gets its
+     own PROPERTY and the two can never replace each other: selected is a
+     1px Highlight BORDER inside the shape, focus a 2px CanvasText OUTLINE
+     just outside it (still inside the row's 2px inset). A focused selected
+     row shows both. Round 2 used an outline for each, and the heavier focus
+     rule replaced the selected one. */
+  @media (forced-colors: active) {
+    .row-interactive:where(
+        [data-selected],
+        [aria-selected="true"],
+        [aria-checked="true"],
+        :has(> input[type="checkbox"]:checked)
+      )::before {
+      border: 1px solid Highlight;
+    }
+    .row-interactive:focus-visible::before,
+    .row-interactive:has(:focus-visible)::before {
+      outline: 2px solid CanvasText;
+      outline-offset: 0;
+    }
+  }
+
+  /* ── EntityRow anatomy ────────────────────────────────────────────
+   * The row is its own container (`@container` on the row host), so the same
+   * row reads right in a 1200px ledger, a 320px side panel and a phone,
+   * whatever the viewport says. TransactionRow and TaskRow stand on the same
+   * slots, and a column head (`data-row-head`) does too, so a head can never
+   * drift from the column under it.
+   *
+   * Empty tracks collapse to zero and the spacing lives on the cells that
+   * exist (margins, not column-gap), so a row without an avatar or a kebab
+   * carries no phantom gap.
+   *
+   *   < 30rem    lead  title  title  act    the name owns line 1 and wraps;
+   *              lead  meta   meta   act    the meta owns line 2; the status
+   *              lead  trail  trail  act    and the amount share line 3 at
+   *                                         its right edge (status, then
+   *                                         amount), the amount under a
+   *                                         status too long to share it
+   *   30–48rem   lead  title  trail  act    the name over its meta, the money
+   *              lead  meta   trail  act    column on the right edge
+   *   ≥ 48rem    lead  title  meta  trail  act    one 52px band: the meta is
+   *                                               its own column (spec: one
+   *                                               line ≥ 30rem; between 30 and
+   *                                               48rem a one-line band leaves
+   *                                               the name ~150px, so it stays
+   *                                               stacked there)
+   *
+   * Inside a list the band is the list's call (row-fit.ts): it measures what
+   * its rows hold and writes `data-row-band="on" | "off"` on the list. A
+   * list with its band on keeps one line per row and lets an outlier row's
+   * meta wrap inside its column (the row grows to two lines, its cells stay
+   * on the first); a list with its band off keeps the stacked row at every
+   * width. In both a measured list's meta wraps whole facts and never cuts
+   * one. Every band rule below therefore reads
+   * `:not([data-row-band="off"] *)`, every stacked-only rule has a
+   * `[data-row-band="off"]` twin outside the container query, and the lone
+   * row's one-line clip reads `:not([data-row-band] *)`.
+   *
+   * The act track is ONE fixed 44px column: the kebab when the row has
+   * actions, else the chevron (from 30rem). Never both: two trailing targets
+   * read as two different things to do. */
+  [data-slot="entity-row-grid"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "lead title title act"
+      "lead meta trail act"
+      "lead status status act";
+    align-items: center;
+    padding: var(--row-py, 0.75rem) var(--card-pad, 1rem);
+  }
+  [data-slot="entity-row-lead"] {
+    grid-area: lead;
+    margin-inline-end: 0.75rem;
+  }
+  /* Stretched, so its hairline (below) always starts at the row's top edge,
+   * and its content centres in whatever height the row takes. */
+  [data-slot="entity-row-title"] {
+    grid-area: title;
+    align-self: stretch;
+  }
+  [data-slot="entity-row-meta"] {
+    grid-area: meta;
+    align-self: start;
+    margin-top: 0.25rem;
+  }
+  [data-slot="entity-row-trail"] {
+    grid-area: trail;
+    justify-self: end;
+    align-self: start;
+    margin-inline-start: 0.75rem;
+    margin-top: 0.125rem;
+    /* Narrow: the amount (the trail's last child by convention: status,
+     * then amount) on top, level with the meta, the status under it. */
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+  [data-slot="entity-row-act"] {
+    grid-area: act;
+    min-width: 2.75rem;
+    margin-inline-start: 0.25rem;
+    margin-inline-end: -0.5rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* Below 30rem (every phone) the row has ONE anatomy: the name owns line
+   * 1 and wraps, the meta takes the whole of line 2 (its facts wrap whole),
+   * and the trail takes line 3, right-aligned: the status, then
+   * the amount at the right edge, so a booking's money and its state
+   * („Genehmigt", „überfällig · 113 Tage") read together as one group, in
+   * the same order as from 30rem. Beside the amount the meta had 90 to
+   * 250px and wrapped one fact per line. The amount is the trail's last
+   * child by convention and keeps the right edge, so every amount of a
+   * list stands on one ruler; a row without a status keeps its amount
+   * there too. Where the status and the amount do not fit one line (a long
+   * chip at 320, large text) the amount wraps under the status, still on
+   * the right, instead of squeezing the chip into two lines inside its
+   * pill. */
+  @container (width < 30rem) {
+    [data-slot="entity-row-grid"]:not([data-row-head]) {
+      grid-template-areas:
+        "lead title title act"
+        "lead meta meta act"
+        "lead trail trail act";
+    }
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-trail"] {
+      justify-self: stretch;
+      align-self: start;
+      margin: 0.375rem 0 0;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      column-gap: 0.75rem;
+      row-gap: 0.25rem;
+    }
+  }
+
+  /* Large text on a phone (150% and up at 390, where the row is under
+   * 16rem): a decorative lead (an avatar, a glyph tile, a rank) scales
+   * with the text and left the name ~100px, so „Buchungen" broke inside
+   * the word. Below 16rem it steps aside; a lead holding a control (the
+   * select checkbox) stays. The amount, sign and colour say what the
+   * glyph said. */
+  @container (width < 16rem) {
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-lead"]:not(:has(input, button, a, [tabindex])) {
+      display: none;
+    }
+    /* A shorter compound may hyphenate („Sommer-/camp") rather than break
+     * at its last letter. `!important`: the limits are utilities. */
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-title"]
+      > :first-child {
+      hyphenate-limit-chars: 7 4 3 !important;
+    }
+  }
+
+  @container (width >= 30rem) {
+    [data-slot="entity-row-grid"] {
+      grid-template-areas:
+        "lead title trail act"
+        "lead meta trail act";
+      --row-py: 0.5rem;
+      min-height: 3.25rem;
+    }
+    [data-slot="entity-row-lead"] {
+      margin-inline-end: 1rem;
+    }
+    [data-slot="entity-row-meta"] {
+      margin-top: 0.125rem;
+    }
+    [data-slot="entity-row-trail"] {
+      align-self: center;
+      margin-top: 0;
+      margin-inline-start: 1.5rem;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.75rem;
+    }
+  }
+  /* The ≥48rem band: the NAME takes what is left (1fr) and the meta is a
+   * fixed track on the right, just before the trail. Each row is its own
+   * grid, so a content-sized track would start the meta on a different x
+   * in every row; a fixed track ending at a fixed trail starts it on one
+   * edge. The trail is fixed by its own tracks (the status track and the amount ruler, list-status-track.ts), so every row of a list
+   * ends its meta on the same line. Inside a list the meta takes what the
+   * list's name column leaves (`--row-meta-track`, row-fit.ts); the default
+   * below is what a lone row gets. */
+  /* The name has a floor (`--row-title-floor`, written by the list: never
+   * narrower than its longest word; 10rem without a list), so the meta
+   * track yields before a name could break mid-word („Musiks/chule" at
+   * 1024). Inside a list the name column is the width the list chose
+   * (`--row-title-fit`) and the meta takes the rest (`--row-meta-track:
+   * minmax(0, 1fr)`); a lone row gives the name the rest (1fr) and the meta
+   * a fixed track. */
+  @container (width >= 48rem) {
+    [data-slot="entity-row-grid"]:not([data-row-band="off"] *) {
+      grid-template-columns:
+        auto
+        minmax(
+          min(var(--row-title-floor, 10rem), 30%),
+          var(--row-title-fit, 1fr)
+        )
+        var(--row-meta-track, minmax(0, clamp(11rem, 26%, 22rem)))
+        auto auto;
+      grid-template-areas: "lead title meta trail act";
+    }
+    [data-slot="entity-row-grid"]:not([data-row-band="off"] *)
+      > [data-slot="entity-row-meta"] {
+      align-self: center;
+      margin-top: 0;
+    }
+  }
+
+  /* A measured list's band (`data-row-band="on"`): every cell stands on the
+   * row's FIRST line, centred on `--row-c` (half the one-line row's tallest
+   * cell, the 40px kebab; row-fit.ts). A one-line row looks exactly as if
+   * its cells were centred; a row whose meta wraps grows downwards and keeps
+   * its name, status, amount and kebab level with the meta's first line,
+   * the way a ledger reads, instead of floating between its lines. The
+   * name moves down by a margin, which its hairline (below) gives back. */
+  @container (width >= 48rem) {
+    [data-row-band="on"] [data-slot="entity-row-grid"]:not([data-row-head]) {
+      --title-mt: max(
+        0px,
+        calc(
+          var(--row-c, 1.25rem) - var(--text-lead) *
+            var(--text-lead--line-height) / 2
+        )
+      );
+    }
+    [data-row-band="on"]
+      [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-title"] {
+      align-self: start;
+      margin-top: var(--title-mt);
+    }
+    /* The list never makes the name column narrower than its longest word,
+     * so a band name wraps between words only, never at a hyphenation
+     * point („Helfer:in-/nen-Dank"). `!important`: the name's
+     * `hyphens-auto` is a utility (a phone row still needs it). */
+    [data-row-band="on"]
+      [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-title"]
+      > :first-child {
+      hyphens: manual !important;
+    }
+    [data-row-band="on"]
+      [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-meta"] {
+      align-self: start;
+      margin-top: max(
+        0px,
+        calc(
+          var(--row-c, 1.25rem) - var(--text-meta) *
+            var(--text-meta--line-height) / 2
+        )
+      );
+    }
+    [data-row-band="on"]
+      [data-slot="entity-row-grid"]:not([data-row-head])
+      > :is(
+        [data-slot="entity-row-lead"],
+        [data-slot="entity-row-trail"],
+        [data-slot="entity-row-act"]
+      ) {
+      align-self: start;
+      translate: 0 calc(var(--row-c, 1.25rem) - 50%);
+    }
+  }
+
+  /* The leading tile stands on the row's FIRST TWO lines in a stacked row
+   * (below 48rem): centred on the name and the meta line under it, where a
+   * two-line row would centre it anyway, and it stays there when the name
+   * wraps or the status takes a third line, instead of floating down
+   * between them. translate's percentage is the tile's own height, so any
+   * tile (34px glyph, 40px avatar) centres on that 20px line. */
+  @container (width < 48rem) {
+    [data-slot="entity-row-lead"] {
+      align-self: start;
+      translate: 0 calc(1.25rem - 50%);
+    }
+  }
+  [data-row-band="off"] [data-slot="entity-row-lead"] {
+    align-self: start;
+    translate: 0 calc(1.25rem - 50%);
+  }
+
+  /* The kebab (and, from 30rem, the trail) of a stacked row mirrors the
+   * lead tile: centred on the row's first two lines, the name and the meta
+   * under it. A two-line row looks exactly as if they were centred; a row
+   * that grows (a wrapped name, a money-in-and-out line, a status line)
+   * keeps them level with its tile instead of floating to its own middle.
+   * One position in every row of a list: centring them on each row's height
+   * put Projekte's kebabs on four different lines at 320 and its Saldo
+   * pills on two at 768. From 48rem a banded row is one line and its cells
+   * stand on `--row-c` instead (above). */
+  @container (width < 48rem) {
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-act"] {
+      align-self: start;
+      translate: 0 calc(1.25rem - 50%);
+    }
+  }
+  @container (30rem <= width < 48rem) {
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-trail"] {
+      align-self: start;
+      translate: 0 calc(1.25rem - 50%);
+    }
+  }
+  /* A row with an EMPTY status track (TransactionRow's
+   * `data-status-empty`): the track stays, so every amount of the list
+   * keeps one ruler, but the name may run over it. It stops 1.5rem short
+   * of the amount, the trail's own inset, instead of wrapping „Spende von /
+   * Raiffeisenbank Umgebung" beside 7rem of nothing. The 7rem
+   * and 0.75rem are the track's `w-28` and the trail's gap. */
+  @container (30rem <= width < 48rem) {
+    [data-slot="entity-row-grid"][data-status-empty]:not([data-row-head])
+      > [data-slot="entity-row-title"] {
+      margin-inline-end: calc(-7rem - 0.75rem);
+    }
+  }
+  [data-row-band="off"]
+    [data-slot="entity-row-grid"]:not([data-row-head])
+    > [data-slot="entity-row-act"] {
+    align-self: start;
+    translate: 0 calc(1.25rem - 50%);
+  }
+  @container (width >= 30rem) {
+    [data-row-band="off"]
+      [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-trail"] {
+      align-self: start;
+      translate: 0 calc(1.25rem - 50%);
+    }
+  }
+
+  /* A column head names the band's columns; a stacked row (< 48rem) has
+   * none, so a head on the row grid steps aside there, with the header strip
+   * that holds it (the ledger card is the size container). */
+  @container (width < 48rem) {
+    [data-slot="entity-list-header"]:has(> [data-row-head]) {
+      display: none;
+    }
+  }
+  [data-row-band="off"]
+    [data-slot="entity-list-header"]:has(> [data-row-head]) {
+    display: none;
+  }
+  /* A column head on the row's grid: one line in every band. */
+  [data-slot="entity-row-grid"][data-row-head] {
+    grid-template-areas: "lead title trail act";
+    min-height: 0;
+    --row-py: 0px;
+  }
+  @container (width >= 48rem) {
+    [data-slot="entity-row-grid"][data-row-head]:not([data-row-band="off"] *) {
+      grid-template-areas: "lead title meta trail act";
+    }
+  }
+
+  /* The ledger's rule: a hairline at the top of each row, starting at the
+   * text column (after the avatar) and running to the host's right edge
+   * (right: -100vw, clipped by the host's overflow clip). A host is an
+   * EntityList ledger, or any `data-ledger` box (MonthGroup's rows). The
+   * first row of a host draws none: the card's own edge is its top. */
+  [data-ledger] {
+    overflow-x: clip;
+  }
+  :is([data-variant="ledger"], [data-ledger]) [data-slot="entity-row-title"] {
+    position: relative;
+  }
+  :is([data-variant="ledger"], [data-ledger])
+    [data-slot="entity-row-title"]::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--row-py, 0.75rem) - var(--title-mt, 0px));
+    left: 0;
+    right: -100vw;
+    height: 1px;
+    background: var(--hairline);
+    pointer-events: none;
+  }
+  :is([data-variant="ledger"] > [role="list"], [data-ledger])
+    > :first-child
+    [data-slot="entity-row-title"]::before {
+    display: none;
+  }
+
+  /* Loading: the Skeleton rows stand on the same slots, so inside the
+   * ledger they draw the same rule at the same text column (the title's
+   * hairline above); the first skeleton row draws none, like the first row. */
+  [data-slot="entity-list"][data-loading]
+    [data-slot="skeleton-row"]:not([data-slot="skeleton-row"] ~ *)
+    [data-slot="entity-row-title"]::before {
+    display: none;
+  }
+  /* An EntityList's rows are links or carry a kebab, so each has the 44px
+   * action cell from 30rem (a chevron or the kebab, 40px tall on a desk).
+   * The skeleton row reserves the same cell, so the money column and the
+   * row height do not move when the rows arrive (56px on a desk, not 52). */
+  [data-slot="entity-list"][data-loading]
+    [data-slot="skeleton-row"]
+    [data-slot="entity-row-grid"]::after {
+    content: "";
+    grid-area: act;
+    display: none;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: 0.25rem;
+    margin-inline-end: -0.5rem;
+  }
+  @container (width >= 30rem) {
+    [data-slot="entity-list"][data-loading]
+      [data-slot="skeleton-row"]
+      [data-slot="entity-row-grid"]::after {
+      display: block;
+    }
+  }
+  @media (width >= 48rem) {
+    [data-slot="entity-list"][data-loading]
+      [data-slot="skeleton-row"]
+      [data-slot="entity-row-grid"]::after {
+      height: 2.5rem;
+    }
+  }
+
+  /* The ledger row's one hover cue besides the title colour and the chevron
+   * nudge: a 4% ink wash, resolved at the element so a Nacht island gets
+   * Nacht ink. Hover-capable pointers only (no sticky tint after a tap). */
+  @media (hover: hover) {
+    [data-slot="entity-row"][data-variant="flush"]:hover {
+      background-color: var(
+        --row-hover-wash,
+        color-mix(in oklab, var(--ink-900) 4%, transparent)
+      );
+    }
+  }
+  [data-slot="entity-row"][data-variant="flush"] {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  /* ── The meta line ──────────────────────────────────────────────────────
+   * Facts with „ · " between them, drawn HERE so no caller can forget or
+   * double them. A fact is never shown as a stub: it stays whole, moves
+   * whole, or (an opted-in fact, the last one standing) ends in an ellipsis.
+   *
+   * - The stacked row (below 48rem, or a list that turned its band off) is
+   *   the reading row: the facts WRAP onto as many lines as they need, so
+   *   nothing the row books is lost. A Sphäre, a „Beleg fehlt"
+   *   flag or a Bezeichnung never disappears, from 320 to a tablet. A fact
+   *   longer than the whole line (an e-mail on a phone) wraps inside itself.
+   * - The band (from 48rem) is ONE line. Inside a list the list makes it
+   *   wide enough for its widest meta, or keeps its rows stacked
+   *   (row-fit.ts), so a list never cuts a fact. A lone row (no list) has a
+   *   fixed track instead, and there a fact that no longer fits steps off
+   *   the line whole, tail first ("M-0001 · Ordentliches Mitglied", then
+   *   "M-0001"). Mechanics: the facts wrap and only the first line shows
+   *   (max-height + clip; row-gap pushes a second line far below).
+   * - The first fact always shows; alone too wide, it ends in an ellipsis.
+   * - A fact marked `truncate` (an e-mail, a Bezeichnung) or
+   *   `data-meta-shrink` (a Kategorie before the Sphäre) stays on the band's
+   *   line down to 4rem and ends in an ellipsis instead of stepping off.
+   * - Every fact is separated by the same dot, chips included („12.06.2026
+   *   · [Beitrag] · Ideeller Bereich", „M-0001 · Ordentliches Mitglied"):
+   *   an edge-less IdChip delimits nothing, and one rule for every fact
+   *   keeps neighbouring rows reading alike. A chip draws its dot outside
+   *   its own edge.
+   * - Each fact carries its separator at its own start, so a fact that steps
+   *   off or wraps takes its dot with it (no orphaned „Mitglied ·"). The box
+   *   starts one separator to the left and clips that strip, so the first
+   *   VISIBLE fact of every line shows no dot, even when a `lg:hidden`
+   *   sibling comes before it.
+   * - A child with `w-full` turns on multi-line mode at every width: an
+   *   activity line, a money-in-and-out line. Then every line shows. */
+  /* The row hosts are the `entity-row` size container (their `@container`
+   * utility sets the type); a rule whose subject sits inside the meta
+   * queries it by this name. */
+  :is([data-slot="entity-row"], [data-slot="txn-row"]) {
+    container-name: entity-row;
+  }
+  [data-slot="entity-row-meta"] {
+    --meta-sep: 0.875rem;
+    /* Its own (named) size container: a lone row's Sphäre answers the width
+     * the meta actually has (its short name, below). An unnamed query from a
+     * fact would resolve against the meta, not the row, so every rule whose
+     * subject is a fact names the row's container (`entity-row`). */
+    container: row-meta / inline-size;
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    row-gap: 0.125rem;
+    white-space: nowrap;
+    margin-inline-start: calc(-1 * var(--meta-sep));
+    clip-path: inset(-0.5rem -0.5rem -0.5rem var(--meta-sep));
+  }
+  /* A lone row's band: one line (a measured list's band wraps whole facts
+   * instead, below). A multi-line meta (`w-full`) keeps every line. */
+  @container (width >= 48rem) {
+    [data-slot="entity-row-grid"]:not([data-row-band] *)
+      > [data-slot="entity-row-meta"]:not(:has(> .w-full)) {
+      row-gap: 2rem;
+      max-height: 1.5rem;
+      overflow: clip;
+      clip-path: inset(0 0 0 var(--meta-sep));
+    }
+    /* The meta column starts 1.5rem after the name track (row-fit.ts sizes
+     * the track with the same gutter). It weighs more than the meta block
+     * above on purpose: that block's negative margin (the clipped dot
+     * strip) would otherwise win and the gutter would be 0. */
+    [data-slot="entity-row-grid"]:not([data-row-band="off"] *)
+      > [data-slot="entity-row-meta"] {
+      margin-inline-start: calc(1.5rem - var(--meta-sep));
+    }
+  }
+  [data-slot="entity-row-meta"] > * {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-slot="entity-row-meta"] > :not(.w-full)::before {
+    content: "·";
+    content: "·" / "";
+    display: inline-block;
+    width: var(--meta-sep);
+    text-align: center;
+    color: var(--ink-300);
+    font-weight: 400;
+  }
+  /* The dot is read as a comma between facts: with no alternative text the
+   * row's description ran its facts together („Bezahlt von Dominik
+   * Grossvor 1 Tag“). The first fact's dot says nothing. */
+  [data-slot="entity-row-meta"] > :not(.w-full, :first-child)::before {
+    content: "·" / ", ";
+  }
+  /* A chip (an IdChip, a StatusPill, a bordered `data-meta-chip`) carries its
+   * dot OUTSIDE its edge: its box starts after the separator strip. A chip is
+   * never cut: it stays whole or moves whole. */
+  [data-slot="entity-row-meta"]
+    > :is([data-slot="id-chip"], [data-slot="status-pill"], [data-meta-chip]) {
+    position: relative;
+    flex-shrink: 0;
+    margin-inline-start: var(--meta-sep);
+  }
+  [data-slot="entity-row-meta"]
+    > :is(
+      [data-slot="id-chip"],
+      [data-slot="status-pill"],
+      [data-meta-chip]
+    )::before {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    line-height: 1;
+  }
+  [data-slot="entity-row-meta"] > .w-full {
+    margin-inline-start: var(--meta-sep);
+  }
+  /* An IdChip is text (no fill, no edge): in a meta line it is as
+   * tall as the line, not as the 22px pill box it shares with StatusPill,
+   * so a Kennung does not make its row 5px taller than its neighbours.
+   * `!important`: the pill's height is a utility on the chip. Since the
+   * pill grows for a wrapping label (`min-h-5.5 py-0.5`, not `h-5.5`)
+   * the floor and the block padding go too, or `height: auto` alone keeps
+   * the 22px box (the Skeleton row measured 5px short of its EntityRow). */
+  [data-slot="entity-row-meta"] > [data-slot="id-chip"] {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-block: 0 !important;
+  }
+  /* A text fact ends in an ellipsis. The Sphäre never does: it takes its
+   * short name instead (the explicit-sphere rule, below), so it is never a clipping box
+   * either, which would cut its last glyph whenever Chromium hands its text
+   * a stale width. */
+  [data-slot="entity-row-meta"] > :first-child:not([data-meta-sphere]),
+  [data-slot="entity-row-meta"]
+    > :not([data-meta-chip], [data-slot], [data-meta-sphere]) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-slot="entity-row-meta"]
+    > :first-child:not([data-meta-chip], [data-slot], [data-meta-sphere]) {
+    flex-shrink: 1;
+  }
+  /* The band's opted-in facts: on the line down to 4rem, then an ellipsis.
+   * They grow back to their own width and no further (`max-content`), so a
+   * fact's box never runs past its text. */
+  @container entity-row (width >= 48rem) {
+    [data-slot="entity-row-meta"]:not([data-row-band] *)
+      > :is(.truncate, [data-meta-shrink]) {
+      flex: 1 1 4rem;
+      max-width: max-content;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* What a lone row's band never gives up: the first fact (the Datum, the
+     * Kennung), a gap flag (`warn` chip) and the Sphäre. They
+     * come first in the DOM, so a fact that steps off can only be one that
+     * follows them; the Sphäre takes its short name before that. The :has()
+     * stays on the first fact itself (a sibling look-ahead): a :has() on the
+     * meta with `> :first-child` after it made every DOM insert on a page
+     * restyle the whole document. */
+    [data-slot="entity-row-meta"]:not([data-row-band] *)
+      > :first-child:is(
+        [data-meta-sphere],
+        [data-meta-chip="warn"],
+        :has(~ [data-meta-sphere], ~ [data-meta-chip="warn"])
+      ) {
+      flex-shrink: 0;
+    }
+  }
+  /* The stacked row's text facts WRAP: the whole Bezeichnung, e-mail or
+   * payer on as many lines as it needs (a long address breaks anywhere
+   * rather than overflowing). `!important`: a fact's own `truncate` is a
+   * utility (nowrap, clip, ellipsis), which outranks this layer; the
+   * stacked row's rule is the state that must win. Its wrapped lines start
+   * one separator in, past the clipped strip, level with the first line's
+   * text; the dot hangs in that inset. A chip never wraps or shrinks. */
+  @container entity-row (width < 48rem) {
+    [data-slot="entity-row-meta"]
+      > :not([data-meta-chip], [data-slot], [data-meta-sphere], .w-full) {
+      flex: 0 1 auto;
+      white-space: normal !important;
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      padding-inline-start: var(--meta-sep);
+    }
+    [data-slot="entity-row-meta"]
+      > :not(
+        [data-meta-chip],
+        [data-slot],
+        [data-meta-sphere],
+        .w-full
+      )::before {
+      margin-inline-start: calc(-1 * var(--meta-sep));
+    }
+  }
+  [data-row-band]
+    [data-slot="entity-row-meta"]
+    > :not([data-meta-chip], [data-slot], [data-meta-sphere], .w-full) {
+    flex: 0 1 auto;
+    white-space: normal !important;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    padding-inline-start: var(--meta-sep);
+  }
+  [data-row-band]
+    [data-slot="entity-row-meta"]
+    > :not([data-meta-chip], [data-slot], [data-meta-sphere], .w-full)::before {
+    margin-inline-start: calc(-1 * var(--meta-sep));
+  }
+  /* A chip's box starts one separator in, so its widest is the line less
+   * that separator (100% would run it a dot's width past the edge). */
+  [data-slot="entity-row-meta"]
+    > :is([data-slot="id-chip"], [data-slot="status-pill"], [data-meta-chip]) {
+    max-width: calc(100% - var(--meta-sep));
+  }
+  /* A stacked row on the narrowest phones (a 97px meta beside the amount at
+   * 320): a chip longer than the whole line wraps inside its own edge
+   * („Bescheinigung / ausstehend", „INV-2026-" / „004" at its hyphen)
+   * instead of running under the amount or ending in a cut. */
+  @container entity-row (width < 48rem) {
+    [data-slot="entity-row-meta"]
+      > :is(
+        [data-slot="id-chip"],
+        [data-slot="status-pill"],
+        [data-meta-chip]
+      ) {
+      white-space: normal !important;
+      text-wrap: balance;
+      height: auto !important;
+    }
+    [data-slot="entity-row-meta"]
+      > :is([data-slot="status-pill"], [data-slot="id-chip"])
+      [data-slot="status-pill-label"] {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+  }
+  [data-row-band]
+    [data-slot="entity-row-meta"]
+    > :is([data-slot="id-chip"], [data-slot="status-pill"], [data-meta-chip]) {
+    white-space: normal !important;
+    text-wrap: balance;
+    height: auto !important;
+  }
+  [data-row-band]
+    [data-slot="entity-row-meta"]
+    > :is([data-slot="status-pill"], [data-slot="id-chip"])
+    [data-slot="status-pill-label"] {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  /* Multi-line mode. `flex-basis` beats the child's `width: 100%`, so the
+   * full-width line fits beside the clipped separator strip. Such a meta
+   * can hold a control (Projekte's „Wiederherstellen"), so the clip stops
+   * 4px short of the strip, as ListHead's meta does: the dot (centred,
+   * about 4px wide) stays hidden, a focus ring on a line's first control
+   * does not. */
+  [data-slot="entity-row-meta"]:has(> .w-full) {
+    max-height: none;
+    row-gap: 0.25rem;
+    overflow: visible;
+    white-space: normal;
+    clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--meta-sep) - 4px));
+  }
+  [data-slot="entity-row-meta"] > .w-full {
+    flex: 0 0 calc(100% - var(--meta-sep));
+  }
+  [data-slot="entity-row-meta"] > .w-full + :not(.w-full)::before {
+    content: none;
+  }
+
+  /* The Sphäre (the explicit-sphere rule: booked, never dropped) has a full name and the
+   * short one the EÜR PDF's columns use („Wirtsch. GB"). Markup: a
+   * `data-meta-sphere` fact holding `data-sphere-full` and an aria-hidden
+   * `data-sphere-short`. Both are always laid out (the one not shown is
+   * visually hidden, not `display: none`), so the list can measure both;
+   * the full name stays for screen readers either way.
+   *
+   * Which one shows is the LIST's call (`data-sphere-names`, row-fit.ts):
+   * the short name in every row where the full one would not fit in one,
+   * so a column never mixes „Ideeller Bereich" with „Wirtsch. GB". */
+  [data-meta-sphere] > [data-sphere-short],
+  [data-sphere-names="short"] [data-meta-sphere] > [data-sphere-full] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-sphere-names="short"] [data-meta-sphere] > [data-sphere-short] {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  /* A row outside a measuring list (a phone row, a lone row) decides by its
+   * own meta width. The width is the Sphäre's own: a long name
+   * („Wirtschaftlicher Geschäftsbetrieb", about 13rem) steps to its short
+   * one on a wider meta than a short name does. */
+  @container row-meta (width < 19rem) {
+    [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-full] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-short] {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+  @container row-meta (width < 25rem) {
+    :is(
+        [data-meta-sphere="wirtschaftlich"],
+        [data-meta-sphere="vermoegen"]
+      ):not([data-sphere-names] *)
+      > [data-sphere-full] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :is(
+        [data-meta-sphere="wirtschaftlich"],
+        [data-meta-sphere="vermoegen"]
+      ):not([data-sphere-names] *)
+      > [data-sphere-short] {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  /* An archived row is quiet all the way across: its money and its pill
+   * step down to neutral ink like its name (a bright green amount on a
+   * muted row reads as live). `!important` because the amount's colour is a
+   * utility on the caller's element; the state wins over the role here. */
+  /* On the children too: below 30rem the trail is `display: contents`,
+   * which draws no box and so takes no filter of its own. */
+  [data-slot="entity-row"][data-muted] [data-slot="entity-row-trail"],
+  [data-slot="entity-row"][data-muted] [data-slot="entity-row-trail"] > * {
+    filter: grayscale(1);
+  }
+  [data-slot="entity-row"][data-muted] [data-slot="entity-row-trail"],
+  [data-slot="entity-row"][data-muted] [data-slot="entity-row-trail"] * {
+    color: var(--ink-500) !important;
+  }
+  [data-slot="entity-row"][data-muted]
+    [data-slot="entity-row-trail"]
+    [data-slot="status-pill"] {
+    background-color: var(--muted) !important;
+    border-color: var(--hairline) !important;
+  }
+
+  /* A ledger's status column, quiet when settled (the owner's pick A for
+   * 02.11.2026). The owner's rule keeps every row's lifecycle
+   * status in its own column; a settled one (the neutral tone: Genehmigt,
+   * Erstattet, Importiert) keeps its mark and its word but drops the pill's
+   * fill, edge and shadow and reads in ink-500 (5.49:1 on the card), so the
+   * eye lands on the pills that need the Vorstand: Zu prüfen and In Prüfung
+   * (warn) and Abgelehnt (critical) stay pills. A screen reader hears the
+   * same words as before. Only a ledger's track (`data-ledger`: TransactionRow
+   * and AuslageLedgerRow) opts in: an invoice's track also holds a neutral
+   * pill, but there neutral means „Offen", an unpaid invoice, which must not
+   * fade beside a green „Bezahlt". `!important` because the pill paints with
+   * utilities; (0,5,0) and after the archived row's muted pill above, so an
+   * archived settled row stays quiet instead of turning grey-filled. */
+  [data-slot="row-status-track"][data-ledger]
+    [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: var(--ink-500) !important;
+  }
+
+  /* A list head's meta line („20 Mitglieder · 3 offene Beiträge ·
+   * Buchungsjahr 2026") on the same rule, opt-in: a page that gives each
+   * fact its own `data-meta-fact` element gets the dot drawn at each fact's
+   * start and whole facts wrapping, so a dot never dangles at a line's end.
+   * A meta without facts (its own separators, a <strong> count) renders as
+   * written. Unlike a row's meta it may hold a link, so the clipped strip
+   * stops 4px short of the separator's width: the dot (centred, about 4px
+   * wide) is hidden, and a focus ring on a line's first fact is not. */
+  [data-slot="list-head-meta"]:has(> [data-meta-fact]) {
+    --meta-sep: 0.875rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 0.125rem;
+    margin-inline-start: calc(-1 * var(--meta-sep));
+    clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--meta-sep) - 4px));
+  }
+  [data-slot="list-head-meta"] > [data-meta-fact] {
+    min-width: 0;
+  }
+  [data-slot="list-head-meta"] > [data-meta-fact]::before {
+    content: "·";
+    content: "·" / "";
+    display: inline-block;
+    width: var(--meta-sep);
+    text-align: center;
+    color: var(--ink-300);
+    font-weight: 400;
+  }
+
+  /* A chevron is a pointer cue for a wide row; on a narrow row it would cost
+   * the name 44px, so an act cell that holds only the chevron disappears. */
+  [data-slot="entity-row-act"][data-chevron-only] {
+    display: none;
+  }
+  @container (width >= 30rem) {
+    [data-slot="entity-row-act"][data-chevron-only] {
+      display: flex;
+    }
+  }
+
+  /* The list's fitting mode (row-fit.ts): `wrap`
+   * keeps the band and lets an outlier row's meta take a second line,
+   * `stack` keeps a list stacked unless every meta fits on one line,
+   * `narrow` does the same with a 12rem name floor. One place to change. */
+  :root {
+    --row-fit-mode: wrap;
+  }
+
+  /* Measuring (row-fit.ts): for one synchronous read a row's name and its
+   * facts stand on one line at their own width, without separator strips
+   * and with both Sphäre names laid out, so the widths a list sizes its
+   * columns from never depend on the row's current width or its resize
+   * history. Set and removed in the same task, so it is never painted. */
+  [data-row-fit-measure]
+    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"]) {
+    --meta-sep: 0px;
+    flex-wrap: nowrap !important;
+  }
+  [data-row-fit-measure]
+    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    > * {
+    flex: none !important;
+    width: max-content !important;
+    max-width: none !important;
+  }
+  [data-row-fit-measure]
+    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    *,
+  [data-row-fit-measure]
+    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    > *::before {
+    white-space: nowrap !important;
+  }
+  /* A measure shapes its text afresh, and so does the return from it.
+   * Chromium keeps a text's shaped width across a style change that leaves
+   * its font alone: a Sphäre name first laid out here while a late
+   * stylesheet had the web font re-collected kept a width 0.6px short of
+   * its glyphs for good (its last „b" clipped, „· Verein" a pixel to
+   * the left). A font property that changes nothing visible (no row text
+   * asks for small caps) gives the measured row a font of its own, so it
+   * is shaped with the font as it is now, both ways. */
+  [data-row-fit-measure] {
+    font-synthesis-small-caps: none;
+  }
+  [data-row-fit-measure] [data-meta-sphere] > * {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+  }
+
+  /* A pill beside the name (Projekte's Saldo) where a name and its pill do
+   * not fit one line: the list puts it in the same place in every row
+   * (row-fit.ts). `beside`: the name wraps next to its pill (every name's
+   * longest word still fits there); `below`: the pill takes the line under
+   * its name in every row. `!important`: the title's `flex-wrap` is a
+   * utility (the later layer), which a plain rule here never beat, so a
+   * list said `beside` while a long name still pushed its pill below. */
+  [data-title-extra="beside"] [data-slot="entity-row-title"] {
+    flex-wrap: nowrap !important;
+    /* A name that wraps beside its pill keeps the pill on its first line
+     * (`!important` for the same reason: `items-center` is a utility). */
+    align-items: first baseline !important;
+  }
+  [data-title-extra="below"]
+    [data-slot="entity-row-title"]
+    > :first-child:not(:last-child) {
+    flex-basis: 100%;
+  }
+
+  /* A list that measures its rows holds them back until it has decided
+   * (row-fit.ts writes `data-row-fit`), so a first load paints the decided
+   * columns instead of the CSS defaults that the list then re-columns
+   * (a layout shift of up to 0.17). It lasts one frame after hydration,
+   * under the launch overlay. A phone row (below 30rem) needs no measure
+   * and never waits; where scripts never run, the rows show after 1.5s. */
+  @container (width >= 30rem) {
+    :is([data-row-fit-host], [data-slot="entity-list"], [data-ledger])
+      [data-slot="entity-row-grid"]:not(
+        [data-row-head],
+        [data-row-fit] *,
+        [data-slot="skeleton-row"] *
+      ) {
+      animation: row-fit-reveal 0s 1.5s both;
+    }
+  }
+  @keyframes row-fit-reveal {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
+
+  /* Focus is never hidden under the list's own sticky chrome (WCAG 2.4.11).
+   * A row, or a control in it, that takes keyboard focus scrolls clear of
+   * the sticky ListHead bar (`--list-head-h`, a phone), a pinned month head
+   * or column head (`--row-sticky-h`, set by the box that pins one), and on
+   * a phone of the tab bar and the plus button's overhang. The scroller
+   * honours an element's scroll margin when focus brings it into view. */
+  [data-month-group],
+  [data-slot="entity-list"]:has(> [data-slot="entity-list-header"]) {
+    --row-sticky-h: 2.75rem;
+  }
+  :is([data-slot="txn-row"], .row-interactive),
+  :is([data-slot="entity-row"], [data-slot="txn-row"])
+    :is(a[href], button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: calc(
+      var(--list-head-h, 0px) + var(--row-sticky-h, 0px) + 0.5rem
+    );
+  }
+  @media (width < 48rem) {
+    :is([data-slot="txn-row"], .row-interactive),
+    :is([data-slot="entity-row"], [data-slot="txn-row"])
+      :is(a[href], button, input, select, textarea, [tabindex]) {
+      scroll-margin-bottom: calc(
+        var(--tabbar-h, 0px) + var(--fab-overhang, 0px) +
+          env(safe-area-inset-bottom, 0px) + 0.5rem
+      );
+    }
+  }
+
+  /* row-wash: the ledger hover cue for a row that is not an EntityRow
+   * (TransactionRow, TaskRow): the same 4% ink wash, hover pointers only. */
+  .row-wash {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .row-wash:hover {
+      background-color: var(
+        --row-hover-wash,
+        color-mix(in oklab, var(--ink-900) 4%, transparent)
+      );
+    }
+  }
+}

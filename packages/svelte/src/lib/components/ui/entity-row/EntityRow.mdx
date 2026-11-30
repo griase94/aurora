@@ -1,0 +1,117 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./EntityRow.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+The kebab has no pin. It is the caller's `actions` snippet — a
+`RowActionsMenu` — and the row only lifts it above the link (`z-20`,
+`pointer-events-auto`, `EntityRow.svelte:246-250`); its own parts are pinned
+on the RowActionsMenu page.
+
+
+## 03 When to use
+
+**Yes** — for a row that is a THING and has actions: a Mitglied, a customer, a
+project, an invoice, an Auslage (an expense claim a member hands in).
+
+**No** — for a booking row in a dense feed. That has its own anatomy
+(the reference app's transaction row), because there the amount and the date carry the identity.
+
+**Instead** — the reference app's task row for a task, `MonthGroup` for the grouping above the
+rows, `FactsTable` for key and value instead of a list.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+The row is its own container (`@container`), so its anatomy follows the row's
+width, not the viewport's: the same row reads right in a 1200px ledger, a 320px
+side panel and a phone (`rows-selection.css`, EntityRow anatomy).
+
+| When | then | Source |
+| --- | --- | --- |
+| the row is narrower than 30rem | one phone anatomy: the name gets the whole first line and wraps, the meta the whole second line (its facts wrap whole), and the status and the amount share the last line at its right edge (status, then amount), so money and state read together and every amount stands on one right edge. Below 48rem the leading tile stands on the name's first line, so a tall row never floats it between lines | `rows-selection.css` |
+| the row is 30 to 48rem wide | avatar · name over meta · money column on the right edge · a fixed 44px action column | `rows-selection.css` |
+| the row is 48rem or wider | one 52px band: avatar · name · meta · status and amount · action. Inside a list the LIST sizes the columns from what its rows hold (`row-fit.ts`): the name column is the width that leaves the fewest rows on two lines (never narrower than the longest word), the meta starts right after it and takes the rest, so every row starts its meta on one edge. A row whose facts do not fit wraps them inside the meta column and keeps its cells on the first line; where more than a third of the rows would, the list keeps its rows stacked (`data-row-band="off"`). No fact is ever cut. A lone row (no list) has a fixed meta track (`--row-meta-track`, default `clamp(11rem, 26%, 22rem)`) and a 10rem name floor. Between 30 and 48rem a one-line band would leave the name about 150px, so the row stays stacked there | `rows-selection.css`, `row-fit.ts` |
+| `href` is set | the WHOLE row becomes the link: a stretched `<a>` beneath everything, `z-0` | `EntityRow.svelte` |
+| `actions` is set | the kebab sits above it (`z-20`, `pointer-events-auto`) and keeps its own clicks | `EntityRow.svelte` |
+| `trailing` is set | it is presentational by default: a click on the amount opens the row | `EntityRow.svelte` |
+| a control lives in the trailing slot | it carries `pointer-events-auto relative z-20` itself — the exception, and it sits with the caller | `EntityRow.svelte` |
+| `trailingClass` is passed | merged onto the trailing wrapper beside `items-center` | `EntityRow.svelte` |
+| `chevron` is not set | it follows from `href`, but only for a row WITHOUT `actions`: a row shows one trailing control, the kebab or the chevron, in one 44px column. It rests visible in `ink-300` (hover promises nothing on touch), nudges 2px on hover or focus (ChevronSlide) and drops out of a narrow row, where it would cost the name 44px | `EntityRow.svelte` |
+| the name is long | it WRAPS, at every width (`text-pretty`, hyphenated at German syllables, broken inside a word only as a last resort); `truncate` opts into one line with an ellipsis and a `title` tooltip | `EntityRow.svelte` |
+| the meta is long | „ · " drawn by the row, every fact separated by the same dot, chips included. In a stacked row (below 48rem, or a list that turned its band off) the facts WRAP onto further lines and none is lost; a fact longer than the line wraps inside itself. In a list's band an outlier row's facts wrap whole inside the meta column, so nothing is cut; a lone row's fixed column lets a fact step off whole, tail first (never a stub like „O."), the first fact always shows, and a fact with `truncate` shrinks with an ellipsis down to 4rem instead. A Sphäre takes its short name („Wirtsch. GB") in every row of a list where that keeps more rows on one line or the full one would not fit a line (`data-sphere-names`), so a list never mixes the two, a phone list included. A `w-full` child (a second line of facts) makes the meta wrap at every width | `rows-selection.css`, `row-fit.ts` |
+| `muted` | the name, the money and the status step down to `ink-500` and neutral, the leading mark loses its colour; nothing fades (opacity measured 2.3 to 3.4:1) | `EntityRow.svelte`, `rows-selection.css` |
+| hover | one cue: the name takes the link colour and the chevron nudges; a ledger row adds a 4% ink wash, a card row lifts to `elev-2` | `EntityRow.svelte`, `rows-selection.css` |
+| it stands in an `EntityList` | it takes the list's variant (`flush` in a ledger); the CALLER still passes `role="listitem"`, because some callers wrap the row in their own list item | `EntityRow.svelte` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+Name `text-lead`/500 `ink-900`, meta `text-meta` `ink-500`, the money 15/600
+tabular. The kebab is 44px on touch, 40 from md, and 44 again under a coarse
+pointer (an iPad), all from `KEBAB_TRIGGER`.
+
+## 07 Accessibility
+
+**Sets** — the stretched link carries a name: `ariaLabel`, or
+„&lt;Titel&gt; öffnen“. The focus ring sits on the link, not on the row, and
+comes in two shapes: `focus-ring` outside the card, `focus-ring-inset` on the
+ledger, so it is never clipped by the list's edge.
+
+**Expects** — exactly two tab stops per row: the link and the kebab. Whoever
+puts a third control into the trailing slot must name it too.
+
+A name that wraps needs no tooltip; `truncate` adds `title` because a cut name
+owes the reader the rest.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The title is the name the way the Verein says it: „Huber, Anna“ in a sorted
+list, „Weihnachtsmarkt-Stand 2025“ for a project. The meta line is facts with a
+middle dot between them, not sentences: „Ordentliches Mitglied · seit 2024“.
+Pass each fact as its own element and no dot: the row draws the dots.
+
+The trailing slot carries status, then the amount from `Money` (15/600,
+tabular, the role's ink): the amounts end on one right edge whatever the
+pill's width, and on a phone the status and the amount share the row's last line.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

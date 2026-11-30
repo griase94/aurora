@@ -1,0 +1,187 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Theming.stories.svelte";
+
+<Meta of={Stories} />
+
+# Theming and brands
+
+Aurora's look is a list of tokens in tiers, and a brand is data: a value for
+each slot of one contract. The default brand ships with the package; an app
+writes its own brand file, or makes one at runtime from a tenant's colours
+with `createBrand`, which checks every text and UI pair for WCAG AA before
+it hands the theme back.
+
+## Tiers
+
+Every custom property of the token list starts with `--au-`.
+
+| Tier   | Looks like            | What it is                                                           |
+| ------ | --------------------- | -------------------------------------------------------------------- |
+| `ref`  | `--au-ref-critical-9` | a primitive: a literal colour or a ramp step. No component reads one |
+| `sys`  | `--au-surface-raised` | a role: what a component reads                                       |
+| `comp` | `--au-shell-ground`   | a hook where brands legitimately differ                              |
+
+A role belongs to the core (the same in every brand: formulas, the status
+tones) or to the brand contract (a slot a brand fills). A core role holds a
+reference or a formula, never a colour literal. The list is
+`packages/tokens/src/lib/tokens`; the stylesheets, the Tailwind mapping and
+a DTCG file (`tokens.json`) are generated from it with `pnpm tokens:gen`.
+
+Utility names did not change: `bg-card`, `text-ink-500` and `shadow-elev-2`
+point at their `--au-*` token.
+
+## Light and Dark
+
+A colour that differs by mode is written once:
+
+```css
+--au-surface-hero: light-dark(#faf7fb, var(--au-surface-sunken));
+```
+
+`color-scheme` picks the half. On the element that carries the brand:
+
+| Attribute or class                   | Mode                                     |
+| ------------------------------------ | ---------------------------------------- |
+| nothing                              | Light                                    |
+| `.dark` or `data-aurora-mode="dark"` | Dark                                     |
+| `data-aurora-mode="system"`          | the operating system's, without a cookie |
+
+Dark keeps its own values; nothing is inverted. A value that is no colour
+(a shadow's geometry, the tint share) has a Dark block, which the generator
+writes; so does a colour pair with an `oklch()` literal, because a build's
+CSS minifier rewrites such a declaration whole for older browsers.
+`light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5; a consumer's
+build lowers it for the browsers it targets. A brand made by `createBrand`
+is served without a build, so it writes plain values and a Dark block.
+
+### Nested scopes
+
+The mode changes only at a scope. A scope inside a Dark page with no switch
+of its own is Light, so a nested scope restates its mode
+(`data-aurora-mode="dark"` beside its brand attribute). `dark:` utilities
+agree, for two levels of scopes. A subtree that only sets `color-scheme`
+switches no mode: a production build follows it nowhere, an unlowered one
+only for some roles. For a light paper in a dark page, make it a scope with
+its own mode.
+
+## The brand contract
+
+These are the slots. The values shown are the default brand's, resolved in
+the mode you are reading in.
+
+<Canvas of={Stories.BrandSlots} sourceState="none" withToolbar={false} />
+
+## Core roles
+
+The same in every brand. Status tones are here on purpose: a brand cannot
+repaint "critical".
+
+<Canvas of={Stories.CoreRoles} sourceState="none" withToolbar={false} />
+
+## Old names
+
+The names from before the prefix (`--card`, `--ink-500`, `--sev-critical`)
+are in the last column of both tables. Each is an alias of its token,
+generated into `aliases.css`: deprecated since 0.1, removed in 0.2 (the DTCG
+export and the alias table carry the same line).
+
+- **Reading** an old name keeps working.
+- **Setting** one is not enough any more. Utilities and formulas read the
+  `--au-*` token, and an alias resolves on the element that declares it. To
+  move a token for a subtree, set the token and restate the old name:
+
+```css
+[data-field-style="crisp"] {
+  --au-field-edge: var(--au-control-edge);
+  --field-edge: var(--au-field-edge);
+}
+```
+
+## Make a brand
+
+A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The
+default brand fills every slot at zero specificity, so a brand names only
+what it changes.
+
+By hand:
+
+```css
+@layer aurora.tokens {
+  [data-aurora-brand="kranich"] {
+    --au-identity: #0f766e;
+    --au-primary-fill: #0f766e;
+    --au-primary-text: light-dark(#0f766e, #5eead4);
+  }
+}
+```
+
+From two colours, at build time or per request:
+
+```ts
+import { createBrand } from "@aurora/tokens/brand";
+
+const brand = createBrand({
+  id: "kranich",
+  primary: "#0f766e", // any CSS colour; it stays the identity colour
+  accent: "#f59e0b", // optional: the button's second colour, the selection ink
+  ground: "wash", // or "flat"
+  radius: "default", // "sharp" | "default" | "round"
+  font: "inter", // a stack from the curated list
+});
+```
+
+`createBrand` is pure: the same input gives the same stylesheet and hash on
+one JavaScript engine, so serve the stylesheet the server built. It builds
+twelve OKLCH steps per hue for each mode (`brand.ramps`, data; the
+stylesheet carries roles only), fills every slot, then measures every pair
+of the contrast contract on the colours a browser will paint. A pair under
+4.5:1 (text) or 3:1 (marks, edges, the focus ring) moves the lightness of
+the role that may move, and says so in `brand.diagnostics`; a pair it
+cannot fix is an `error` there.
+
+<Canvas of={Stories.GeneratedBrands} sourceState="none" withToolbar={false} />
+
+What it decides for you:
+
+- The seed stays `--au-identity`. The button fill is the seed moved as
+  little as its label needs: a white label up to lightness 0.73, dark ink
+  above it.
+- The fill stands 3:1 off the card in both modes: pale yellow deepens to a
+  golden amber in Light, navy lifts in Dark. A grey seed takes the ink:
+  near-black in Light, near-white in Dark. Its neutrals stay grey.
+- One seed gives a flat primary button, two seeds give the two-colour fill.
+- The focus ring is the solved text tier of the primary: 3:1 on every
+  surface, whatever the hue.
+- Status tones stay the core's. Where a status text would miss its ratio on
+  a brand surface, the surface moves.
+
+The input (`BrandInput`: an id and at most eight inputs) is experimental.
+
+## Deliver a tenant's brand
+
+Both ways work without inline script and without JavaScript in the page.
+
+1. **A style tag with the page's nonce.** `brandStyleTag(brand, { nonce })`
+   returns the `<style>` for the head; the page needs `style-src 'nonce-…'`.
+2. **A stylesheet route.** Serve `brand.css` under
+   `brandStylesheetPath(brand)`, whose name carries `brand.hash`, with
+   `cache-control: public, max-age=31536000, immutable`, and link it.
+   `style-src 'self'` is enough.
+
+Put `brandAttributes(brand)` on the root: `data-aurora-brand` and
+`data-aurora-mode`. In a settings screen, `applyBrand(element, brand, mode)`
+previews a brand on one element and returns the function that takes it off
+again; the panels above use it.
+
+## Mail and PDF
+
+A mail client reads no `var()` and no `color-mix()`, a PDF renderer no CSS
+at all. `brand.mail.light.tokens` and `brand.mail.dark.tokens` hold every
+colour role as solid hex (translucent ones flattened over the card), with
+the page ground's stops and their mean. `brand.pdf` holds ink, muted, rule,
+primary and tint as 0..1 RGB channels and the curated font's key (`inter`,
+`serif` …), which the renderer maps to a font file; paper is always white.
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Theming and brands" />

@@ -1,0 +1,24 @@
+/* A plain Vite + Svelte consumer: Aurora's entry first, so its layer
+   order stands before Tailwind names a layer, then the webfont, then the
+   app's own Tailwind. No `@source` for Aurora: the package scans itself. */
+@import "@aurora/svelte/css";
+@import "@aurora/svelte/fonts.css";
+@import "tailwindcss";
+/* A theme of the app's own: a demo brand over the Aurora theme. */
+@import "./brand.css";
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+[data-specimens] {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+[data-specimen-row] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

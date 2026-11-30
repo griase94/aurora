@@ -1,0 +1,230 @@
+<script lang="ts">
+	import type { ListMessages } from '../list-query/messages.js';
+	/**
+	 * ToolbarOverflow — the ⋯ half of the action budget.
+	 *
+	 * Two triggers, one contract — and they live in DIFFERENT places, which is
+	 * why this takes a `placement` rather than rendering both. From md the ⋯
+	 * belongs at the right end of row 1; below md row 1 is the lens row and the
+	 * ⋯ belongs in the title bar's tool cluster, 44px from the thumb. So the
+	 * caller renders `'row'` in one slot and `'bar'` in the other, each hidden
+	 * by CSS where the other rules — the shape the reference app's filter bar has used for its two
+	 * filter triggers since Phase 4, and for the same reason: the sheet's
+	 * content is portaled, so a `hidden` wrapper would hide the TRIGGER and
+	 * leave the panel where it was.
+	 *
+	 * The two carry DIFFERENT counters on purpose. Below md every
+	 * action is folded away and the number IS the reason to open the menu, so
+	 * the trigger wears the figure („2 warten in der Werkstatt"). From md the
+	 * counted action is usually one tier away with its own badge, so a figure
+	 * here would claim the same number twice in one row — the desktop trigger
+	 * gets a plain 8px dot, and only where something counted really is folded
+	 * (`overflowDotClass`).
+	 *
+	 * Menu entries are rendered only while the surface is OPEN. A closed
+	 * DropdownMenu keeps nothing in the DOM anyway; spelling it out for the
+	 * sheet too means `<id>-menu` is never a hidden second copy of `<id>` that
+	 * a strict locator would trip over.
+	 */
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { listMessages } from '../list-query/messages.js';
+	import { Button } from '../button/index.js';
+	import { CountBadge } from '../count-badge/index.js';
+	import { BottomSheet, useNavigateFromSheet } from '../bottom-sheet/index.js';
+	import * as DropdownMenu from '../dropdown-menu/index.js';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import {
+		menuClass,
+		overflowClass,
+		overflowCount,
+		markingActions,
+		overflowDotClass,
+		overflowLabel,
+		type ToolbarAction
+	} from './tiers.js';
+	import { TOOLBAR_BUTTON } from './toolbar-class.js';
+
+	let {
+		actions,
+		/** Names the menu for screen readers: „Weitere Aktionen — Ausgaben". */
+		label,
+		/** `'row'` = the desktop dropdown in row 1; `'bar'` = the phone's sheet. */
+		placement,
+		messages: ownMessages,
+	}: {
+		actions: readonly ToolbarAction[];
+		label: string;
+		placement: 'row' | 'bar';
+		/** Overrides of this instance's words (the list family). */
+		messages?: Partial<ListMessages>;
+	} = $props();
+	const t = useMessages(listMessages, () => ownMessages);
+
+	const aurora = useAurora();
+	const { router } = aurora;
+	const navigateFromSheet = useNavigateFromSheet();
+
+	const visibility = $derived(overflowClass(actions));
+	const dotClass = $derived(overflowDotClass(actions));
+	const total = $derived(overflowCount(actions));
+	/** The phone's dot: a counted action that marks the ⋯ (`marksOverflow`). */
+	const barDot = $derived(markingActions(actions).length > 0);
+	const triggerLabel = $derived(overflowLabel(label, actions, aurora.locale));
+
+	const sheetOpen = $derived(router.state.listHeadOverflow === true);
+
+	function openSheet(): void {
+		router.pushState('', { ...router.state, listHeadOverflow: true });
+	}
+
+	/**
+	 * A sheet row runs its action and then closes itself. `history.back()` is
+	 * the sheet's own dismiss, and it has to happen BEFORE a navigation or a
+	 * dialog opens — sheet-out-of-sheet is sequential, otherwise
+	 * the new surface arrives under a history entry that still belongs to the
+	 * old one.
+	 */
+	function runFromSheet(action: ToolbarAction): void {
+		history.back();
+		setTimeout(() => action.onclick?.(), 0);
+	}
+</script>
+
+{#if visibility !== null && placement === 'row'}
+	<!-- ≥ md: dropdown. The wrapper carries the tier visibility and nothing
+	     else, so `hidden` has no display utility to lose against. -->
+	<div class={['max-md:hidden', visibility]}>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger
+				class={[
+					// The row's other tools' own anatomy (TOOLBAR_BUTTON, e.g.
+					// Erinnern): one edge, one ground, one height. The ghost
+					// Button's transparent edge won over the edge laid on top of
+					// it (Erinnern bordered, ⋯ not).
+					TOOLBAR_BUTTON,
+					'relative w-11 justify-center px-0 md:w-10 pointer-coarse:w-11'
+				]}
+				data-testid="toolbar-overflow"
+				data-count={total > 0 ? String(total) : undefined}
+				aria-label={triggerLabel}
+			>
+				<Ellipsis class="size-5" aria-hidden="true" />
+				{#if dotClass !== null}
+					<span
+						class={[
+							// Ink, not pink: a folded count is no notification.
+							'absolute right-1.5 top-1.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]',
+							dotClass
+						]}
+						data-testid="toolbar-overflow-dot"
+						aria-hidden="true"
+					></span>
+				{/if}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="w-60" data-testid="toolbar-overflow-menu">
+				{#each actions as action (action.id)}
+					<DropdownMenu.Item
+						class={menuClass(action.inlineFrom)}
+						data-testid="{action.id}-menu"
+						disabled={action.disabled}
+						onSelect={action.onclick}
+					>
+						{#snippet child({ props })}
+							{#if action.href}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
+								<a {...props} href={action.href} aria-label={action.ariaLabel}>
+									<action.icon class="size-4 text-ink-500" aria-hidden="true" />
+									<span class="flex-1">{action.label}</span>
+									{#if action.count}<CountBadge count={action.count} />{/if}
+								</a>
+							{:else}
+								<button {...props} type="button" aria-label={action.ariaLabel}>
+									<action.icon class="size-4 text-ink-500" aria-hidden="true" />
+									<span class="flex-1 text-left">{action.label}</span>
+									{#if action.count}<CountBadge count={action.count} />{/if}
+								</button>
+							{/if}
+						{/snippet}
+					</DropdownMenu.Item>
+				{/each}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	</div>
+{/if}
+
+{#if visibility !== null && placement === 'bar'}
+	<!-- < md: bottom sheet. Everything is folded here; the trigger wears the
+	     row's dot and the sheet names each count beside its action. -->
+	<div class="md:hidden">
+		<Button
+			variant="ghost"
+			size="icon-toolbar"
+			class="relative"
+			data-testid="list-head-overflow"
+			data-count={total > 0 ? String(total) : undefined}
+			aria-label={triggerLabel}
+			onclick={openSheet}
+		>
+			<Ellipsis class="size-5" aria-hidden="true" />
+			{#if barDot}
+				<!-- The same ink dot as the row's ⋯: a figure here
+				     („999+“ over a reminder pool of 2,002) read as a notification
+				     and said less than the sheet's own count beside the action.
+				     The accessible name carries the counts. -->
+				<span
+					class="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]"
+					data-testid="list-head-overflow-dot"
+					aria-hidden="true"
+				></span>
+			{/if}
+		</Button>
+	</div>
+
+	{#if sheetOpen}
+		<BottomSheet
+			isOpen={() => sheetOpen}
+			title={label}
+			description={t.moreActionsDescription}
+			srOnlyHeader={false}
+			data-testid="overflow-sheet"
+		>
+			<ul class="flex flex-col px-2 pb-2 pt-1">
+				{#each actions as action (action.id)}
+					<li>
+						{#if action.href}
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
+							<a
+								href={action.href}
+								onclick={(e) => {
+									e.preventDefault();
+									navigateFromSheet(action.href!);
+								}}
+								data-testid="{action.id}-menu"
+								aria-label={action.ariaLabel}
+								class="flex h-12 items-center gap-3 rounded-control px-2 text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring"
+							>
+								<action.icon class="size-5 text-ink-500" aria-hidden="true" />
+								<span class="flex-1">{action.label}</span>
+								{#if action.count}<CountBadge count={action.count} />{/if}
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{:else}
+							<button
+								type="button"
+								data-testid="{action.id}-menu"
+								aria-label={action.ariaLabel}
+								disabled={action.disabled}
+								onclick={() => runFromSheet(action)}
+								class="flex h-12 w-full items-center gap-3 rounded-control px-2 text-left text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring disabled:pointer-events-none disabled:text-ink-500"
+							>
+								<action.icon class="size-5 text-ink-500" aria-hidden="true" />
+								<span class="flex-1">{action.label}</span>
+								{#if action.count}<CountBadge count={action.count} />{/if}
+							</button>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</BottomSheet>
+	{/if}
+{/if}

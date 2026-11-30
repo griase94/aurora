@@ -1,0 +1,4875 @@
+{
+  "money": {
+    "0|auto": "0,00 €",
+    "0|auto|ausgabe": "0,00 €",
+    "0|always": "0,00 €",
+    "0|always|ausgabe": "0,00 €",
+    "0|never": "0,00 €",
+    "0|never|ausgabe": "0,00 €",
+    "1|auto": "0,01 €",
+    "1|auto|ausgabe": "−0,01 €",
+    "1|always": "+0,01 €",
+    "1|always|ausgabe": "−0,01 €",
+    "1|never": "0,01 €",
+    "1|never|ausgabe": "0,01 €",
+    "-1|auto": "−0,01 €",
+    "-1|auto|ausgabe": "0,01 €",
+    "-1|always": "−0,01 €",
+    "-1|always|ausgabe": "+0,01 €",
+    "-1|never": "0,01 €",
+    "-1|never|ausgabe": "0,01 €",
+    "49|auto": "0,49 €",
+    "49|auto|ausgabe": "−0,49 €",
+    "49|always": "+0,49 €",
+    "49|always|ausgabe": "−0,49 €",
+    "49|never": "0,49 €",
+    "49|never|ausgabe": "0,49 €",
+    "-49|auto": "−0,49 €",
+    "-49|auto|ausgabe": "0,49 €",
+    "-49|always": "−0,49 €",
+    "-49|always|ausgabe": "+0,49 €",
+    "-49|never": "0,49 €",
+    "-49|never|ausgabe": "0,49 €",
+    "50|auto": "0,50 €",
+    "50|auto|ausgabe": "−0,50 €",
+    "50|always": "+0,50 €",
+    "50|always|ausgabe": "−0,50 €",
+    "50|never": "0,50 €",
+    "50|never|ausgabe": "0,50 €",
+    "-50|auto": "−0,50 €",
+    "-50|auto|ausgabe": "0,50 €",
+    "-50|always": "−0,50 €",
+    "-50|always|ausgabe": "+0,50 €",
+    "-50|never": "0,50 €",
+    "-50|never|ausgabe": "0,50 €",
+    "99|auto": "0,99 €",
+    "99|auto|ausgabe": "−0,99 €",
+    "99|always": "+0,99 €",
+    "99|always|ausgabe": "−0,99 €",
+    "99|never": "0,99 €",
+    "99|never|ausgabe": "0,99 €",
+    "100|auto": "1,00 €",
+    "100|auto|ausgabe": "−1,00 €",
+    "100|always": "+1,00 €",
+    "100|always|ausgabe": "−1,00 €",
+    "100|never": "1,00 €",
+    "100|never|ausgabe": "1,00 €",
+    "-100|auto": "−1,00 €",
+    "-100|auto|ausgabe": "1,00 €",
+    "-100|always": "−1,00 €",
+    "-100|always|ausgabe": "+1,00 €",
+    "-100|never": "1,00 €",
+    "-100|never|ausgabe": "1,00 €",
+    "1250|auto": "12,50 €",
+    "1250|auto|ausgabe": "−12,50 €",
+    "1250|always": "+12,50 €",
+    "1250|always|ausgabe": "−12,50 €",
+    "1250|never": "12,50 €",
+    "1250|never|ausgabe": "12,50 €",
+    "-1250|auto": "−12,50 €",
+    "-1250|auto|ausgabe": "12,50 €",
+    "-1250|always": "−12,50 €",
+    "-1250|always|ausgabe": "+12,50 €",
+    "-1250|never": "12,50 €",
+    "-1250|never|ausgabe": "12,50 €",
+    "123456|auto": "1.234,56 €",
+    "123456|auto|ausgabe": "−1.234,56 €",
+    "123456|always": "+1.234,56 €",
+    "123456|always|ausgabe": "−1.234,56 €",
+    "123456|never": "1.234,56 €",
+    "123456|never|ausgabe": "1.234,56 €",
+    "-123456|auto": "−1.234,56 €",
+    "-123456|auto|ausgabe": "1.234,56 €",
+    "-123456|always": "−1.234,56 €",
+    "-123456|always|ausgabe": "+1.234,56 €",
+    "-123456|never": "1.234,56 €",
+    "-123456|never|ausgabe": "1.234,56 €",
+    "100000000|auto": "1.000.000,00 €",
+    "100000000|auto|ausgabe": "−1.000.000,00 €",
+    "100000000|always": "+1.000.000,00 €",
+    "100000000|always|ausgabe": "−1.000.000,00 €",
+    "100000000|never": "1.000.000,00 €",
+    "100000000|never|ausgabe": "1.000.000,00 €",
+    "-99999999999|auto": "−999.999.999,99 €",
+    "-99999999999|auto|ausgabe": "999.999.999,99 €",
+    "-99999999999|always": "−999.999.999,99 €",
+    "-99999999999|always|ausgabe": "+999.999.999,99 €",
+    "-99999999999|never": "999.999.999,99 €",
+    "-99999999999|never|ausgabe": "999.999.999,99 €",
+    "0.4|auto": "0,00 €",
+    "0.4|auto|ausgabe": "0,00 €",
+    "0.4|always": "0,00 €",
+    "0.4|always|ausgabe": "0,00 €",
+    "0.4|never": "0,00 €",
+    "0.4|never|ausgabe": "0,00 €",
+    "-0.4|auto": "0,00 €",
+    "-0.4|auto|ausgabe": "0,00 €",
+    "-0.4|always": "0,00 €",
+    "-0.4|always|ausgabe": "0,00 €",
+    "-0.4|never": "0,00 €",
+    "-0.4|never|ausgabe": "0,00 €",
+    "12345.6|auto": "123,46 €",
+    "12345.6|auto|ausgabe": "−123,46 €",
+    "12345.6|always": "+123,46 €",
+    "12345.6|always|ausgabe": "−123,46 €",
+    "12345.6|never": "123,46 €",
+    "12345.6|never|ausgabe": "123,46 €",
+    "-12345.5|auto": "−123,45 €",
+    "-12345.5|auto|ausgabe": "123,45 €",
+    "-12345.5|always": "−123,45 €",
+    "-12345.5|always|ausgabe": "+123,45 €",
+    "-12345.5|never": "123,45 €",
+    "-12345.5|never|ausgabe": "123,45 €",
+    "999999999|auto": "9.999.999,99 €",
+    "999999999|auto|ausgabe": "−9.999.999,99 €",
+    "999999999|always": "+9.999.999,99 €",
+    "999999999|always|ausgabe": "−9.999.999,99 €",
+    "999999999|never": "9.999.999,99 €",
+    "999999999|never|ausgabe": "9.999.999,99 €"
+  },
+  "date": {
+    "read|2026-01-01|past|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2025-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2025",
+        "kind": "year",
+        "iso": "2025-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|past|15.3.": {
+      "ok": true,
+      "iso": "2025-03-15",
+      "display": "15.03.2025"
+    },
+    "read|2026-01-01|future|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|future|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2025-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2025",
+        "kind": "year",
+        "iso": "2025-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|past|1503": {
+      "ok": true,
+      "iso": "2025-03-15",
+      "display": "15.03.2025"
+    },
+    "read|2026-01-01|future|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|future|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|past|15.03.26": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|future|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|future|15.03.26": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|15.03.26": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|past|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|future|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|future|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|nearest|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|past|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|future|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|future|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|nearest|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-01-01|past|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-01-01|future|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-01-01|future|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-01-01|nearest|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-01-01|nearest|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-01-01|past|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-01-01|past|gestern": {
+      "ok": true,
+      "iso": "2025-12-31",
+      "display": "31.12.2025"
+    },
+    "read|2026-01-01|future|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-01-01|future|gestern": {
+      "ok": true,
+      "iso": "2025-12-31",
+      "display": "31.12.2025"
+    },
+    "read|2026-01-01|nearest|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-01-01|nearest|gestern": {
+      "ok": true,
+      "iso": "2025-12-31",
+      "display": "31.12.2025"
+    },
+    "read|2026-01-01|past|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-01-01|past|heute": {
+      "ok": true,
+      "iso": "2026-01-01",
+      "display": "01.01.2026"
+    },
+    "read|2026-01-01|future|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-01-01|future|heute": {
+      "ok": true,
+      "iso": "2026-01-01",
+      "display": "01.01.2026"
+    },
+    "read|2026-01-01|nearest|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-01-01|nearest|heute": {
+      "ok": true,
+      "iso": "2026-01-01",
+      "display": "01.01.2026"
+    },
+    "read|2026-01-01|past|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-02",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-01-01|past|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-01-02",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|future|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-02",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-01-01|future|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-01-02",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-01-02",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-01-01|nearest|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-01-02",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-01-01|past|letzten Fr": {
+      "ok": true,
+      "iso": "2025-12-26",
+      "display": "26.12.2025"
+    },
+    "read|2026-01-01|future|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-01-01|future|letzten Fr": {
+      "ok": true,
+      "iso": "2025-12-26",
+      "display": "26.12.2025"
+    },
+    "read|2026-01-01|nearest|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|letzten Fr": {
+      "ok": true,
+      "iso": "2025-12-26",
+      "display": "26.12.2025"
+    },
+    "read|2026-01-01|past|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-01-01|past|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2025-12-29",
+      "display": "29.12.2025"
+    },
+    "read|2026-01-01|future|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-01-01|future|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2025-12-29",
+      "display": "29.12.2025"
+    },
+    "read|2026-01-01|nearest|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-01-01|nearest|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2025-12-29",
+      "display": "29.12.2025"
+    },
+    "read|2026-01-01|past|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2025",
+        "kind": "year",
+        "iso": "2025-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|past|15. März": {
+      "ok": true,
+      "iso": "2025-03-15",
+      "display": "15.03.2025"
+    },
+    "read|2026-01-01|future|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|future|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|nearest|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-01-01|past|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|future|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-01-01|future|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-01-01|nearest|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2025",
+        "kind": "year",
+        "iso": "2025-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|past|am 5. Mai": {
+      "ok": true,
+      "iso": "2025-05-05",
+      "display": "05.05.2025"
+    },
+    "read|2026-01-01|future|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|future|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-01-01|nearest|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2025",
+      "problem": {
+        "chars": "2025",
+        "reason": "leap"
+      },
+      "offer": "2024-02-29"
+    },
+    "parse|2026-01-01|past|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2025 gibt’s nicht."
+    },
+    "read|2026-01-01|future|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2026",
+      "problem": {
+        "chars": "2026",
+        "reason": "leap"
+      },
+      "offer": "2028-02-29"
+    },
+    "parse|2026-01-01|future|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2026 gibt’s nicht."
+    },
+    "read|2026-01-01|nearest|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2026",
+      "problem": {
+        "chars": "2026",
+        "reason": "leap"
+      },
+      "offer": "2024-02-29"
+    },
+    "parse|2026-01-01|nearest|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2026 gibt’s nicht."
+    },
+    "read|2026-01-01|past|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2025-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2025",
+        "kind": "year",
+        "iso": "2025-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|past|12.5": {
+      "ok": true,
+      "iso": "2025-05-12",
+      "display": "12.05.2025"
+    },
+    "read|2026-01-01|future|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|future|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|nearest|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-01-01|past|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2025-12-31"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-01-01|past|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|future|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2025-12-31"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-01-01|future|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|nearest|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2025-12-31",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2025-12-31"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-01-01|nearest|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|past|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|past|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|future|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|future|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|nearest|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|nearest|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|past|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-01-01|past|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-01-01|future|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-01-01|future|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-01-01|nearest|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-01-01|nearest|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-01-01|past|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|past|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|future|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|future|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|nearest|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-01-01|nearest|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-01-01|past|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|past|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-01-01|future|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|future|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-01-01|nearest|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-01-01|nearest|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "input|2026-01-01|15.3.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|15.3.": null,
+    "typing|15.3.": {
+      "display": "15.03.",
+      "caret": 6,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|1503": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|1503": null,
+    "typing|1503": {
+      "display": "15.03.",
+      "caret": 6,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|15.03.26": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "display|2026-01-01|15.03.26": "2026-03-15",
+    "typing|15.03.26": {
+      "display": "15.03.26",
+      "caret": 8,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|2026-03-15": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|2026-03-15": null,
+    "typing|2026-03-15": {
+      "display": "15.03.2026",
+      "caret": 10,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "display|2026-01-01|15.03.2026": "2026-03-15",
+    "typing|15.03.2026": {
+      "display": "15.03.2026",
+      "caret": 10,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "display|2026-01-01|31.02.2026": null,
+    "typing|31.02.2026": {
+      "display": "31.02.2026",
+      "caret": 10,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|gestern": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|gestern": null,
+    "typing|gestern": {
+      "display": "gestern",
+      "caret": 7,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|heute": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|heute": null,
+    "typing|heute": {
+      "display": "heute",
+      "caret": 5,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|morgen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|morgen": null,
+    "typing|morgen": {
+      "display": "morgen",
+      "caret": 6,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|letzten Fr": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|letzten Fr": null,
+    "typing|letzten Fr": {
+      "display": "letzten Fr",
+      "caret": 10,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|vor 3 Tagen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|vor 3 Tagen": null,
+    "typing|vor 3 Tagen": {
+      "display": "vor 3 Tagen",
+      "caret": 11,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|15. März": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|15. März": null,
+    "typing|15. März": {
+      "display": "15. März",
+      "caret": 8,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|Sa, 03.10.2026": null,
+    "typing|Sa, 03.10.2026": {
+      "display": "Sa, 03.10.2026",
+      "caret": 14,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|am 5. Mai": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|am 5. Mai": null,
+    "typing|am 5. Mai": {
+      "display": "am 5. Mai",
+      "caret": 9,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|29.2.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|29.2.": null,
+    "typing|29.2.": {
+      "display": "29.02.",
+      "caret": 6,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|12.5": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|12.5": null,
+    "typing|12.5": {
+      "display": "12.05.",
+      "caret": 6,
+      "mode": "numeric",
+      "refused": null
+    },
+    "input|2026-01-01|ges": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|ges": null,
+    "typing|ges": {
+      "display": "ges",
+      "caret": 3,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|yesterday": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|yesterday": null,
+    "typing|yesterday": {
+      "display": "yesterday",
+      "caret": 9,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "display|2026-01-01|": null,
+    "typing|": {
+      "display": "",
+      "caret": 0,
+      "mode": "empty",
+      "refused": null
+    },
+    "input|2026-01-01|xyz": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-01-01|xyz": null,
+    "typing|xyz": {
+      "display": "xyz",
+      "caret": 3,
+      "mode": "phrase",
+      "refused": null
+    },
+    "input|2026-01-01|01.01.1890": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1890-01-01",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "display|2026-01-01|01.01.1890": "1890-01-01",
+    "typing|01.01.1890": {
+      "display": "01.01.1890",
+      "caret": 10,
+      "mode": "numeric",
+      "refused": null
+    },
+    "yy|2026-01-01|0": 2000,
+    "yy|2026-01-01|5": 2005,
+    "yy|2026-01-01|26": 2026,
+    "yy|2026-01-01|27": 2027,
+    "yy|2026-01-01|28": 1928,
+    "yy|2026-01-01|99": 1999,
+    "max|2026-01-01": "Spätestens der 31.08.2026.",
+    "maxToday|2026-01-01": "Das liegt in der Zukunft. Spätestens heute.",
+    "quick|2026-01-01": ["2026-01-01", "2025-12-31"],
+    "read|2026-06-15|past|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|past|15.3.": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|future|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|15.3.": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|past|1503": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|future|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|1503": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|past|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|future|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|nearest|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|past|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|future|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|nearest|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|nearest|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|past|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|future|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|nearest|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|nearest|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-06-15|past|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-06-15|future|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-06-15|future|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-06-15|nearest|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-06-15|nearest|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-06-15|past|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-06-15|past|gestern": {
+      "ok": true,
+      "iso": "2026-06-14",
+      "display": "14.06.2026"
+    },
+    "read|2026-06-15|future|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-06-15|future|gestern": {
+      "ok": true,
+      "iso": "2026-06-14",
+      "display": "14.06.2026"
+    },
+    "read|2026-06-15|nearest|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-06-15|nearest|gestern": {
+      "ok": true,
+      "iso": "2026-06-14",
+      "display": "14.06.2026"
+    },
+    "read|2026-06-15|past|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-06-15|past|heute": {
+      "ok": true,
+      "iso": "2026-06-15",
+      "display": "15.06.2026"
+    },
+    "read|2026-06-15|future|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-06-15|future|heute": {
+      "ok": true,
+      "iso": "2026-06-15",
+      "display": "15.06.2026"
+    },
+    "read|2026-06-15|nearest|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-06-15|nearest|heute": {
+      "ok": true,
+      "iso": "2026-06-15",
+      "display": "15.06.2026"
+    },
+    "read|2026-06-15|past|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-16",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-06-15|past|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-06-16",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|future|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-16",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-06-15|future|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-06-16",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-16",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-06-15|nearest|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-06-16",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|past|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-06-15|past|letzten Fr": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|future|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-06-15|future|letzten Fr": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|nearest|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|letzten Fr": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|past|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-06-15|past|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|future|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-06-15|future|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|nearest|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-12",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-06-15|nearest|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-06-12",
+      "display": "12.06.2026"
+    },
+    "read|2026-06-15|past|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|past|15. März": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|future|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|future|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|nearest|15. März": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-06-15|past|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-06-15|past|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|future|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-06-15|future|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-06-15|nearest|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|past|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|past|am 5. Mai": {
+      "ok": true,
+      "iso": "2026-05-05",
+      "display": "05.05.2026"
+    },
+    "read|2026-06-15|future|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|future|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-06-15|nearest|am 5. Mai": {
+      "ok": true,
+      "iso": "2026-05-05",
+      "display": "05.05.2026"
+    },
+    "read|2026-06-15|past|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2026",
+      "problem": {
+        "chars": "2026",
+        "reason": "leap"
+      },
+      "offer": "2024-02-29"
+    },
+    "parse|2026-06-15|past|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2026 gibt’s nicht."
+    },
+    "read|2026-06-15|future|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2027",
+      "problem": {
+        "chars": "2027",
+        "reason": "leap"
+      },
+      "offer": "2028-02-29"
+    },
+    "parse|2026-06-15|future|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2027 gibt’s nicht."
+    },
+    "read|2026-06-15|nearest|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2026",
+      "problem": {
+        "chars": "2026",
+        "reason": "leap"
+      },
+      "offer": "2024-02-29"
+    },
+    "parse|2026-06-15|nearest|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2026 gibt’s nicht."
+    },
+    "read|2026-06-15|past|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|past|12.5": {
+      "ok": true,
+      "iso": "2026-05-12",
+      "display": "12.05.2026"
+    },
+    "read|2026-06-15|future|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|future|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-06-15|nearest|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|12.5": {
+      "ok": true,
+      "iso": "2026-05-12",
+      "display": "12.05.2026"
+    },
+    "read|2026-06-15|past|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-06-14"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-06-15|past|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|future|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-06-14"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-06-15|future|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|nearest|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-06-14",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-06-14"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-06-15|nearest|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|past|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|past|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|future|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|future|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|nearest|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|nearest|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|past|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-06-15|past|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-06-15|future|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-06-15|future|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-06-15|nearest|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-06-15|nearest|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-06-15|past|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|past|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|future|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|future|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|nearest|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-06-15|nearest|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-06-15|past|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|past|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-06-15|future|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|future|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-06-15|nearest|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-06-15|nearest|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "input|2026-06-15|15.3.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|15.3.": null,
+    "input|2026-06-15|1503": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|1503": null,
+    "input|2026-06-15|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "display|2026-06-15|15.03.26": "2026-03-15",
+    "input|2026-06-15|2026-03-15": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|2026-03-15": null,
+    "input|2026-06-15|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "display|2026-06-15|15.03.2026": "2026-03-15",
+    "input|2026-06-15|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "display|2026-06-15|31.02.2026": null,
+    "input|2026-06-15|gestern": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|gestern": null,
+    "input|2026-06-15|heute": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|heute": null,
+    "input|2026-06-15|morgen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|morgen": null,
+    "input|2026-06-15|letzten Fr": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|letzten Fr": null,
+    "input|2026-06-15|vor 3 Tagen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|vor 3 Tagen": null,
+    "input|2026-06-15|15. März": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|15. März": null,
+    "input|2026-06-15|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|Sa, 03.10.2026": null,
+    "input|2026-06-15|am 5. Mai": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|am 5. Mai": null,
+    "input|2026-06-15|29.2.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|29.2.": null,
+    "input|2026-06-15|12.5": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|12.5": null,
+    "input|2026-06-15|ges": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|ges": null,
+    "input|2026-06-15|yesterday": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|yesterday": null,
+    "input|2026-06-15|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "display|2026-06-15|": null,
+    "input|2026-06-15|xyz": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-06-15|xyz": null,
+    "input|2026-06-15|01.01.1890": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1890-01-01",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "display|2026-06-15|01.01.1890": "1890-01-01",
+    "yy|2026-06-15|0": 2000,
+    "yy|2026-06-15|5": 2005,
+    "yy|2026-06-15|26": 2026,
+    "yy|2026-06-15|27": 2027,
+    "yy|2026-06-15|28": 1928,
+    "yy|2026-06-15|99": 1999,
+    "max|2026-06-15": "Spätestens der 31.08.2026.",
+    "maxToday|2026-06-15": "Das liegt in der Zukunft. Spätestens heute.",
+    "quick|2026-06-15": ["2026-06-15", "2026-06-14"],
+    "read|2026-12-31|past|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|past|15.3.": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|future|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|past|1503": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|future|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|past|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|future|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|nearest|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|past|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|past|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|future|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|nearest|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|nearest|2026-03-15": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|past|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|past|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|future|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|nearest|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|nearest|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|past|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-12-31|past|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-12-31|future|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-12-31|future|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-12-31|nearest|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2026-12-31|nearest|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2026-12-31|past|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-12-31|past|gestern": {
+      "ok": true,
+      "iso": "2026-12-30",
+      "display": "30.12.2026"
+    },
+    "read|2026-12-31|future|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-12-31|future|gestern": {
+      "ok": true,
+      "iso": "2026-12-30",
+      "display": "30.12.2026"
+    },
+    "read|2026-12-31|nearest|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2026-12-31|nearest|gestern": {
+      "ok": true,
+      "iso": "2026-12-30",
+      "display": "30.12.2026"
+    },
+    "read|2026-12-31|past|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-12-31|past|heute": {
+      "ok": true,
+      "iso": "2026-12-31",
+      "display": "31.12.2026"
+    },
+    "read|2026-12-31|future|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-12-31|future|heute": {
+      "ok": true,
+      "iso": "2026-12-31",
+      "display": "31.12.2026"
+    },
+    "read|2026-12-31|nearest|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-31",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2026-12-31|nearest|heute": {
+      "ok": true,
+      "iso": "2026-12-31",
+      "display": "31.12.2026"
+    },
+    "read|2026-12-31|past|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-12-31|past|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-01-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|future|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-12-31|future|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-01-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2026-12-31|nearest|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-01-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-25",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-12-31|past|letzten Fr": {
+      "ok": true,
+      "iso": "2026-12-25",
+      "display": "25.12.2026"
+    },
+    "read|2026-12-31|future|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-25",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-12-31|future|letzten Fr": {
+      "ok": true,
+      "iso": "2026-12-25",
+      "display": "25.12.2026"
+    },
+    "read|2026-12-31|nearest|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-25",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|letzten Fr": {
+      "ok": true,
+      "iso": "2026-12-25",
+      "display": "25.12.2026"
+    },
+    "read|2026-12-31|past|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-12-31|past|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-12-28",
+      "display": "28.12.2026"
+    },
+    "read|2026-12-31|future|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-12-31|future|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-12-28",
+      "display": "28.12.2026"
+    },
+    "read|2026-12-31|nearest|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2026-12-31|nearest|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2026-12-28",
+      "display": "28.12.2026"
+    },
+    "read|2026-12-31|past|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|past|15. März": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "read|2026-12-31|future|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|future|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|nearest|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-12-31|past|Sa, 03.10.2026": {
+      "ok": true,
+      "iso": "2026-10-03",
+      "display": "03.10.2026"
+    },
+    "read|2026-12-31|future|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-12-31|future|Sa, 03.10.2026": {
+      "ok": true,
+      "iso": "2026-10-03",
+      "display": "03.10.2026"
+    },
+    "read|2026-12-31|nearest|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2026-12-31|nearest|Sa, 03.10.2026": {
+      "ok": true,
+      "iso": "2026-10-03",
+      "display": "03.10.2026"
+    },
+    "read|2026-12-31|past|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2026",
+        "kind": "year",
+        "iso": "2026-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|past|am 5. Mai": {
+      "ok": true,
+      "iso": "2026-05-05",
+      "display": "05.05.2026"
+    },
+    "read|2026-12-31|future|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|future|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2027-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2027",
+        "kind": "year",
+        "iso": "2027-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2026-12-31|nearest|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2026",
+      "problem": {
+        "chars": "2026",
+        "reason": "leap"
+      },
+      "offer": "2024-02-29"
+    },
+    "parse|2026-12-31|past|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2026 gibt’s nicht."
+    },
+    "read|2026-12-31|future|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2027",
+      "problem": {
+        "chars": "2027",
+        "reason": "leap"
+      },
+      "offer": "2028-02-29"
+    },
+    "parse|2026-12-31|future|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2027 gibt’s nicht."
+    },
+    "read|2026-12-31|nearest|29.2.": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "29.02.2027",
+      "problem": {
+        "chars": "2027",
+        "reason": "leap"
+      },
+      "offer": "2028-02-29"
+    },
+    "parse|2026-12-31|nearest|29.2.": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 29.02.2027 gibt’s nicht."
+    },
+    "read|2026-12-31|past|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2026",
+        "kind": "year",
+        "iso": "2026-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|past|12.5": {
+      "ok": true,
+      "iso": "2026-05-12",
+      "display": "12.05.2026"
+    },
+    "read|2026-12-31|future|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|future|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|nearest|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2027-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2027",
+        "kind": "year",
+        "iso": "2027-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2027-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2026-12-31|past|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-12-30"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-12-31|past|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|future|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-12-30"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-12-31|future|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|nearest|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-12-30",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2026-12-30"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2026-12-31|nearest|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|past|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|past|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|future|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|future|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|nearest|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|nearest|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|past|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-12-31|past|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-12-31|future|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-12-31|future|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-12-31|nearest|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2026-12-31|nearest|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2026-12-31|past|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|past|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|future|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|future|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|nearest|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2026-12-31|nearest|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2026-12-31|past|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|past|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-12-31|future|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|future|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2026-12-31|nearest|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2026-12-31|nearest|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "input|2026-12-31|15.3.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|15.3.": null,
+    "input|2026-12-31|1503": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|1503": null,
+    "input|2026-12-31|15.03.26": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "display|2026-12-31|15.03.26": "2026-03-15",
+    "input|2026-12-31|2026-03-15": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|2026-03-15": null,
+    "input|2026-12-31|15.03.2026": {
+      "ok": true,
+      "iso": "2026-03-15",
+      "display": "15.03.2026"
+    },
+    "display|2026-12-31|15.03.2026": "2026-03-15",
+    "input|2026-12-31|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "display|2026-12-31|31.02.2026": null,
+    "input|2026-12-31|gestern": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|gestern": null,
+    "input|2026-12-31|heute": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|heute": null,
+    "input|2026-12-31|morgen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|morgen": null,
+    "input|2026-12-31|letzten Fr": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|letzten Fr": null,
+    "input|2026-12-31|vor 3 Tagen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|vor 3 Tagen": null,
+    "input|2026-12-31|15. März": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|15. März": null,
+    "input|2026-12-31|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|Sa, 03.10.2026": null,
+    "input|2026-12-31|am 5. Mai": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|am 5. Mai": null,
+    "input|2026-12-31|29.2.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|29.2.": null,
+    "input|2026-12-31|12.5": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|12.5": null,
+    "input|2026-12-31|ges": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|ges": null,
+    "input|2026-12-31|yesterday": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|yesterday": null,
+    "input|2026-12-31|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "display|2026-12-31|": null,
+    "input|2026-12-31|xyz": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2026-12-31|xyz": null,
+    "input|2026-12-31|01.01.1890": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1890-01-01",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "display|2026-12-31|01.01.1890": "1890-01-01",
+    "yy|2026-12-31|0": 2000,
+    "yy|2026-12-31|5": 2005,
+    "yy|2026-12-31|26": 2026,
+    "yy|2026-12-31|27": 2027,
+    "yy|2026-12-31|28": 1928,
+    "yy|2026-12-31|99": 1999,
+    "max|2026-12-31": "Spätestens der 31.08.2026.",
+    "maxToday|2026-12-31": "Das liegt in der Zukunft. Spätestens heute.",
+    "quick|2026-12-31": ["2026-12-31", "2026-12-30"],
+    "read|2024-02-29|past|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2023-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2023",
+        "kind": "year",
+        "iso": "2023-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|past|15.3.": {
+      "ok": true,
+      "iso": "2023-03-15",
+      "display": "15.03.2023"
+    },
+    "read|2024-02-29|future|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|future|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|15.3.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|15.3.": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2023-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2023",
+        "kind": "year",
+        "iso": "2023-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|past|1503": {
+      "ok": true,
+      "iso": "2023-03-15",
+      "display": "15.03.2023"
+    },
+    "read|2024-02-29|future|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|future|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|1503": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|1503": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1926-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|past|15.03.26": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1926-03-15",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "read|2024-02-29|future|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1926-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|future|15.03.26": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1926-03-15",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "read|2024-02-29|nearest|15.03.26": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1926-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|15.03.26": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1926-03-15",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "read|2024-02-29|past|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|past|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|future|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|future|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|2026-03-15": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|nearest|2026-03-15": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|past|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|future|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|future|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|15.03.2026": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2026-03-15",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|nearest|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2024-02-29|past|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2024-02-29|future|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2024-02-29|future|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2024-02-29|nearest|31.02.2026": {
+      "kind": "calendar",
+      "mode": "numeric",
+      "display": "31.02.2026",
+      "problem": {
+        "chars": "31.02.",
+        "reason": "calendar"
+      }
+    },
+    "parse|2024-02-29|nearest|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "read|2024-02-29|past|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2024-02-29|past|gestern": {
+      "ok": true,
+      "iso": "2024-02-28",
+      "display": "28.02.2024"
+    },
+    "read|2024-02-29|future|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2024-02-29|future|gestern": {
+      "ok": true,
+      "iso": "2024-02-28",
+      "display": "28.02.2024"
+    },
+    "read|2024-02-29|nearest|gestern": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern"
+    },
+    "parse|2024-02-29|nearest|gestern": {
+      "ok": true,
+      "iso": "2024-02-28",
+      "display": "28.02.2024"
+    },
+    "read|2024-02-29|past|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2024-02-29|past|heute": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|future|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2024-02-29|future|heute": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|nearest|heute": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "heute"
+    },
+    "parse|2024-02-29|nearest|heute": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|past|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-03-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2024-02-29|past|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|future|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-03-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2024-02-29|future|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|morgen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-03-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "morgen"
+    },
+    "parse|2024-02-29|nearest|morgen": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-01",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-23",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2024-02-29|past|letzten Fr": {
+      "ok": true,
+      "iso": "2024-02-23",
+      "display": "23.02.2024"
+    },
+    "read|2024-02-29|future|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-23",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2024-02-29|future|letzten Fr": {
+      "ok": true,
+      "iso": "2024-02-23",
+      "display": "23.02.2024"
+    },
+    "read|2024-02-29|nearest|letzten Fr": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-23",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "letzten Freitag",
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|letzten Fr": {
+      "ok": true,
+      "iso": "2024-02-23",
+      "display": "23.02.2024"
+    },
+    "read|2024-02-29|past|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2024-02-29|past|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2024-02-26",
+      "display": "26.02.2024"
+    },
+    "read|2024-02-29|future|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2024-02-29|future|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2024-02-26",
+      "display": "26.02.2024"
+    },
+    "read|2024-02-29|nearest|vor 3 Tagen": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-26",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "vor 3 Tagen"
+    },
+    "parse|2024-02-29|nearest|vor 3 Tagen": {
+      "ok": true,
+      "iso": "2024-02-26",
+      "display": "26.02.2024"
+    },
+    "read|2024-02-29|past|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2023-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2023",
+        "kind": "year",
+        "iso": "2023-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|past|15. März": {
+      "ok": true,
+      "iso": "2023-03-15",
+      "display": "15.03.2023"
+    },
+    "read|2024-02-29|future|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|future|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|15. März": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-03-15",
+      "tentative": false,
+      "ghost": {
+        "text": " 2024",
+        "kind": "year",
+        "iso": "2024-03-15"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|nearest|15. März": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2024-02-29|past|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|future|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2024-02-29|future|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|Sa, 03.10.2026": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2026-10-03",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false,
+      "statedWeekday": 6
+    },
+    "parse|2024-02-29|nearest|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-10-03",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2023-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2023",
+        "kind": "year",
+        "iso": "2023-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|past|am 5. Mai": {
+      "ok": true,
+      "iso": "2023-05-05",
+      "display": "05.05.2023"
+    },
+    "read|2024-02-29|future|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2024",
+        "kind": "year",
+        "iso": "2024-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|future|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|am 5. Mai": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-05-05",
+      "tentative": false,
+      "ghost": {
+        "text": " 2024",
+        "kind": "year",
+        "iso": "2024-05-05"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null
+    },
+    "parse|2024-02-29|nearest|am 5. Mai": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-05-05",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|29.2.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-02-29"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|past|29.2.": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|future|29.2.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-02-29"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|future|29.2.": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|nearest|29.2.": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-02-29",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-02-29"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|29.2.": {
+      "ok": true,
+      "iso": "2024-02-29",
+      "display": "29.02.2024"
+    },
+    "read|2024-02-29|past|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2023-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2023",
+        "kind": "year",
+        "iso": "2023-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|past|12.5": {
+      "ok": true,
+      "iso": "2023-05-12",
+      "display": "12.05.2023"
+    },
+    "read|2024-02-29|future|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|future|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|nearest|12.5": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "2024-05-12",
+      "tentative": false,
+      "ghost": {
+        "text": "2024",
+        "kind": "year",
+        "iso": "2024-05-12"
+      },
+      "yearInferred": true,
+      "closed": false,
+      "phrase": null,
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|12.5": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2024-05-12",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "read|2024-02-29|past|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2024-02-28"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2024-02-29|past|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|future|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2024-02-28"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2024-02-29|future|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|nearest|ges": {
+      "kind": "date",
+      "mode": "phrase",
+      "iso": "2024-02-28",
+      "tentative": true,
+      "ghost": {
+        "text": "tern",
+        "kind": "phrase",
+        "iso": "2024-02-28"
+      },
+      "yearInferred": false,
+      "closed": false,
+      "phrase": "gestern",
+      "growing": true
+    },
+    "parse|2024-02-29|nearest|ges": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚ges‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|past|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|past|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|future|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|future|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|nearest|yesterday": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|nearest|yesterday": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚yesterday‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|past|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2024-02-29|past|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2024-02-29|future|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2024-02-29|future|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2024-02-29|nearest|": {
+      "kind": "empty",
+      "mode": "empty"
+    },
+    "parse|2024-02-29|nearest|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "read|2024-02-29|past|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|past|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|future|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|future|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|nearest|xyz": {
+      "kind": "unreadable",
+      "mode": "phrase"
+    },
+    "parse|2024-02-29|nearest|xyz": {
+      "ok": false,
+      "kind": "unreadable",
+      "message": "‚xyz‘ verstehen wir nicht – probier 15.3."
+    },
+    "read|2024-02-29|past|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|past|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2024-02-29|future|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|future|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "read|2024-02-29|nearest|01.01.1890": {
+      "kind": "date",
+      "mode": "numeric",
+      "iso": "1890-01-01",
+      "tentative": false,
+      "ghost": null,
+      "yearInferred": false,
+      "closed": true,
+      "phrase": null,
+      "growing": false
+    },
+    "parse|2024-02-29|nearest|01.01.1890": {
+      "ok": false,
+      "kind": "year",
+      "iso": "1890-01-01",
+      "message": "Das Jahr 1890 geht hier nicht – 1900 bis 2100."
+    },
+    "input|2024-02-29|15.3.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|15.3.": null,
+    "input|2024-02-29|1503": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|1503": null,
+    "input|2024-02-29|15.03.26": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1926-03-15",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "display|2024-02-29|15.03.26": "1926-03-15",
+    "input|2024-02-29|2026-03-15": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|2026-03-15": null,
+    "input|2024-02-29|15.03.2026": {
+      "ok": false,
+      "kind": "max",
+      "iso": "2026-03-15",
+      "message": "Das liegt in der Zukunft. Spätestens heute."
+    },
+    "display|2024-02-29|15.03.2026": "2026-03-15",
+    "input|2024-02-29|31.02.2026": {
+      "ok": false,
+      "kind": "calendar",
+      "message": "Den 31.02.2026 gibt’s nicht."
+    },
+    "display|2024-02-29|31.02.2026": null,
+    "input|2024-02-29|gestern": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|gestern": null,
+    "input|2024-02-29|heute": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|heute": null,
+    "input|2024-02-29|morgen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|morgen": null,
+    "input|2024-02-29|letzten Fr": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|letzten Fr": null,
+    "input|2024-02-29|vor 3 Tagen": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|vor 3 Tagen": null,
+    "input|2024-02-29|15. März": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|15. März": null,
+    "input|2024-02-29|Sa, 03.10.2026": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|Sa, 03.10.2026": null,
+    "input|2024-02-29|am 5. Mai": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|am 5. Mai": null,
+    "input|2024-02-29|29.2.": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|29.2.": null,
+    "input|2024-02-29|12.5": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|12.5": null,
+    "input|2024-02-29|ges": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|ges": null,
+    "input|2024-02-29|yesterday": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|yesterday": null,
+    "input|2024-02-29|": {
+      "ok": false,
+      "kind": "empty"
+    },
+    "display|2024-02-29|": null,
+    "input|2024-02-29|xyz": {
+      "ok": false,
+      "kind": "incomplete",
+      "message": "Tag.Monat.Jahr, z. B. 15.09.2026."
+    },
+    "display|2024-02-29|xyz": null,
+    "input|2024-02-29|01.01.1890": {
+      "ok": false,
+      "kind": "min",
+      "iso": "1890-01-01",
+      "message": "Geht erst ab dem 01.01.2020."
+    },
+    "display|2024-02-29|01.01.1890": "1890-01-01",
+    "yy|2024-02-29|0": 2000,
+    "yy|2024-02-29|5": 2005,
+    "yy|2024-02-29|26": 1926,
+    "yy|2024-02-29|27": 1927,
+    "yy|2024-02-29|28": 1928,
+    "yy|2024-02-29|99": 1999,
+    "max|2024-02-29": "Spätestens der 31.08.2026.",
+    "maxToday|2024-02-29": "Das liegt in der Zukunft. Spätestens heute.",
+    "quick|2024-02-29": ["2024-02-29", "2024-02-28"],
+    "min": "Geht erst ab dem 15.01.2026.",
+    "iso|2026-03-15": "15.03.2026",
+    "iso|": "",
+    "iso|null": "",
+    "iso|1999-12-31": "31.12.1999",
+    "ranges": [
+      "Oktober 2026",
+      "2026",
+      "Februar 2026",
+      "3. Quartal 2026",
+      "ab 01.10.2026"
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+<script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import type { ListHeadSelection } from './selection.js';
+
+	/** What the stand-in bar reads: the head's own fields plus a commit. */
+	export interface BarProps extends ListHeadSelection {
+		commitLabel: string;
+		onCommit: () => void;
+		/** What is missing while `count` is 0. */
+		gateText: string;
+		/** The step from the visible rows to every match, when the page passes one. */
+		scope?: Snippet;
+	}
+</script>
+
+<script lang="ts">
+	/**
+	 * A neutral selection bar for ListHead's tests: the smallest thing that
+	 * honours the `selectionBar` contract (receive the whole selection, draw
+	 * a count, the „all" box, an exit and ONE commit). The head's own phone
+	 * selection head carries the `selection-*` testids; this bar carries the
+	 * `bar-*` ones. A real product bar is tested where the product lives.
+	 */
+	import { allOpenMixed } from './selection.js';
+
+	let props: BarProps = $props();
+	const mixed = $derived(allOpenMixed(props));
+	const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+</script>
+
+<div data-testid="selection-bar" data-slot="sticky-action-bar">
+	<button type="button" data-testid="bar-cancel" onclick={props.onExit}>x</button>
+	<span data-testid="bar-count">
+		{props.count} ausgewählt{#if props.sumCents !== undefined} · {eur.format(props.sumCents / 100)}{/if}
+	</span>
+	<label>
+		<input
+			type="checkbox"
+			data-testid="bar-all-open"
+			checked={props.allOpenChecked}
+			indeterminate={mixed}
+			disabled={props.allOpenDisabled}
+			onchange={props.onToggleAllOpen}
+		/>
+		{props.allOpenLabel}
+	</label>
+	{#if props.scope}{@render props.scope()}{/if}
+	<button
+		type="button"
+		data-testid="bar-commit"
+		aria-disabled={props.count === 0}
+		onclick={() => {
+			if (props.count > 0) props.onCommit();
+		}}
+	>
+		{props.commitLabel}
+	</button>
+	{#if props.count === 0}<span data-testid="bar-gate">{props.gateText}</span>{/if}
+</div>

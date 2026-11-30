@@ -26,3 +26,23 @@ Thumbs.db
 **/.claude/*
 !/.claude/rules/
 !/.claude/skills/
+
+# The kit (written by the extraction; the lines above are the scaffold's).
+# Storybook static builds of the Handbook and the Atlas beside it.
+/storybook-static
+/apps/docs/storybook-static
+/apps/docs/test-results
+/apps/docs/playwright-report
+# Written by `pnpm kit:gen` on every kit build.
+apps/docs/src/lib/kit/generated/
+# The packages: svelte-package's output, packed tarballs, and the agent index
+# the pack step copies in from kit-gen.
+/packages/*/dist/
+/packages/*/.svelte-kit/
+/packages/*/*.tgz
+/packages/svelte/llms.txt
+/packages/svelte/kit.json
+# The consumer fixtures: their builds and SvelteKit's sync output.
+/examples/*/dist/
+/examples/*/build/
+/examples/*/.svelte-kit/

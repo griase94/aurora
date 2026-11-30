@@ -1,0 +1,1092 @@
+/* The preview's CSS entry: Aurora's own entry, as any consumer imports it
+ * (examples/vite), then the self-hosted Inter, then this site's Tailwind.
+ * Aurora comes first, so its cascade-layer order stands before Tailwind
+ * names a layer. No application stylesheet: the Handbook renders Aurora and
+ * its own files only, so it builds from the kit alone (the Aurora
+ * repository has no app).
+ *
+ * WHAT THE HANDBOOK SCANS. `@aurora/svelte/css` scans Aurora's package
+ * itself and fences its stories, MDX and demos out of that scan (a consumer
+ * never wants them). Tailwind's automatic scan starts at this app (main.ts's
+ * viteFinal roots the Handbook's Vite at apps/docs). A Tailwind exclusion
+ * beats any later inclusion, so the fenced files reach the CSS as an inline
+ * source, which no path exclusion can veto: kit:gen writes every candidate
+ * from them into the safelist below (apps/docs/scripts/kit-safelist.ts), and
+ * main.ts writes an empty stub when kit:gen has not run. The `@source` lines
+ * name the same files for a Tailwind that honours them. */
+@import "@aurora/svelte/css";
+@import "@aurora/svelte/fonts.css";
+@import "tailwindcss";
+@source "../src";
+@source "../../../packages/**/*.stories.svelte";
+@source "../../../packages/**/*.mdx";
+@source "../../../packages/**/*.demo.svelte";
+@import "../src/lib/kit/generated/kit-safelist.css";
+
+/* -- Forced states (a stylesheet, not a prop) ----------------------------------
+ * The States chapter has to show Hover, Focus and Pressed side by side in
+ * a still image. The alternative -- a `forceHover` prop -- would put docs-only
+ * code into a shipped component, so the mechanism lives HERE, in CSS the app
+ * never loads.
+ *
+ * Each line REDEFINES a Tailwind built-in variant, which this codebase already
+ * does once (`@custom-variant dark` in @aurora/tokens' tailwind.css). The built-in `hover` is
+ * wrapped in `@media (hover: hover)`; this redefinition drops that guard, which
+ * is correct for a specimen surface and would be wrong in the app -- another
+ * reason it is preview-only.
+ *
+ * `[data-force-state~=hover] *` (with the descendant `*`) is what makes a
+ * WRAPPER work: the Stage marks a container and every control inside it paints
+ * its hover, so a state row needs one attribute rather than one per element. */
+/* -- A dark variant a scoped container can CANCEL -------------------------
+ * Aurora defines `dark` as `&:is(.dark *)` (@aurora/tokens' tailwind.css), which matches a
+ * `.dark` on ANY ancestor and cannot be switched off further down. That is
+ * right for an application, which has one theme at a time, and wrong for this site,
+ * whose whole job in `VariantMatrix` is showing Light beside Dark.
+ *
+ * Measured on `components-button--all-variants`, the `outline` variant: the
+ * halves get their TOKENS right in every combination (the container carries
+ * `[data-theme="aurora"]`, and `--card` reads #fff in the Light half and #201a30
+ * in the Dark half under either global), but the text colour comes from a
+ * `dark:` UTILITY, which the global keeps applying. So the half that disagrees
+ * with the global read dark-on-dark under Light and white-on-white at 1.04:1
+ * under Dark — half of every comparison illegible, in both themes.
+ *
+ * The exclusion is what makes a nested light half genuinely light. It is
+ * preview-only: the app's own definition is untouched. */
+@custom-variant dark (&:is(.dark *):not([data-kit-theme="Light"] *));
+
+@custom-variant hover (&:is(:hover, [data-force-state~="hover"], [data-force-state~="hover"] *));
+/* Forced focus skips what a keyboard cannot focus: in a roving group
+ * (FilterChips, Tabs, SegmentedControl) only the tabindex=0 item takes focus,
+ * so a Focus cell rings that one item instead of every chip at once. `tabindex="-1"` and anything inside such an element stay at rest. */
+@custom-variant focus-visible (&:is(:focus-visible, [data-force-state~="focus-visible"], [data-force-state~="focus-visible"] *:not([tabindex="-1"], [tabindex="-1"] *)));
+@custom-variant active (&:is(:active, [data-force-state~="active"], [data-force-state~="active"] *));
+
+/* Forced focus on a FIELD reads as a keyboard user sees it.
+ * The hero shells (AmountField, DateField size=hero) key their ring to the
+ * TEXT input's real focus, `has-[input:focus-visible]`, an arbitrary selector
+ * the redefined `focus-visible` variant above cannot reach, so a forced Focus
+ * cell drew no ring at all. And the wrapper forces EVERY element, so a date
+ * field's calendar trigger drew a second ring beside the field's own. One
+ * rule each, here, instead of a patch in every story that shows them. */
+[data-force-state~="focus-visible"] [data-hero-shell] {
+  @apply focus-ring;
+}
+[data-force-state~="focus-visible"]
+  [data-slot="date-field"]
+  button[aria-haspopup] {
+  outline: none;
+}
+/* The smart fields' shell (FIELD_SHELL_CLASS) keys its ring the same way,
+ * `has-[input:focus-visible]`; the keys inside it (IBAN ABC, money plus, the
+ * date's Abc and steps) are the field's own and never ring beside it. */
+[data-force-state~="focus-visible"] [data-slot="smart-shell"] {
+  @apply focus-ring;
+}
+[data-force-state~="focus-visible"] [data-slot="smart-shell"] button[type],
+[data-force-state~="focus-visible"] [data-smart-line] button,
+[data-force-state~="focus-visible"] [data-slot="date-field-quick"] button {
+  outline: none;
+}
+/* PostcodeCity is two fields on one row; a keyboard focus sits in one of
+ * them, so a forced Focus cell rings the PLZ and leaves the Ort at rest. */
+[data-force-state~="focus-visible"]
+  [data-slot="postcode-city"]
+  input[data-slot="postcode-city-town-input"] {
+  outline: none;
+}
+
+/* The docs page and the story canvas are the SAME document, so the page's own
+ * ground has to be a token or a dark canvas shows a white gutter. */
+body {
+  background: var(--background);
+  color: var(--ink-900);
+}
+
+/* Storybook's own docs wrapper paints a hard-coded white behind the page.
+ * `.sbdocs-*` are Storybook's classes, not ours -- named here rather than
+ * reached for blindly, because overriding a vendor class is the kind of thing
+ * that breaks silently on a minor bump. */
+.sbdocs-wrapper,
+.sbdocs-content {
+  background: transparent;
+}
+
+/* Docs prose keeps a reading measure on wide screens (at 2560 and 3440 an
+ * intro line ran to about 450 characters). Only the page's own paragraphs
+ * and lists; canvases and tables keep the full width. */
+.sbdocs-content > p,
+.sbdocs-content > ul,
+.sbdocs-content > ol,
+.sbdocs-content > blockquote {
+  max-width: 70ch;
+}
+
+/* On a phone, inline code wraps instead of pushing the page sideways
+ * (Storybook sets it nowrap): a long file path in prose may break anywhere,
+ * a class chain in a table cell only at its spaces and hyphens. */
+.sbdocs-content :is(p, li) > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sbdocs-content td > code {
+  white-space: normal;
+}
+/* Storybook stripes markdown tables with a hard-coded near-white row, which
+ * in Dark turned every second row into a white band with unreadable text.
+ * No zebra in either theme (Light never showed one, so Dark striping alone
+ * read as a different table); rows are separated by their hairline, and a
+ * header sits over its column's start like the cells below it. */
+.sbdocs-content tr,
+.sbdocs-content tr:nth-of-type(2n) {
+  background: transparent;
+}
+.sbdocs-content th {
+  text-align: start;
+}
+.dark .sbdocs-content tr {
+  color: var(--ink-700);
+}
+
+/* -- The docs page in Dark --------------------------------------------------
+ * `parameters.docs.theme` is the LIGHT Aurora theme in hex, because Storybook's
+ * theming runs `polished` over those values and `polished` throws on a var()
+ * (see apps/docs/.storybook/theme.ts). The dark half therefore happens here, in CSS, on
+ * the class the toolbar already toggles — which is better anyway: no re-render,
+ * and the page follows the same switch as the specimen it is describing.
+ *
+ * `.sbdocs*` and `.docblock-*` are Storybook's own class names. Named rather
+ * than guessed at: overriding a vendor class is exactly the kind of thing that
+ * breaks quietly on a minor bump, so every selector here is one this site
+ * measures on its own pages. */
+.dark .sbdocs,
+.dark .sbdocs-wrapper,
+.dark .sbdocs-content {
+  background: var(--background);
+  color: var(--ink-700);
+}
+
+.dark .sbdocs h1,
+.dark .sbdocs h2,
+.dark .sbdocs h3,
+.dark .sbdocs h4,
+.dark .sbdocs-title,
+.dark .sbdocs-subtitle {
+  color: var(--ink-900);
+  border-bottom-color: var(--hairline);
+}
+
+/* Page prose only, never inside a Canvas: a specimen's own line colours
+ * (FieldGroup's ink-500 hint, its critical error) are classes, and this
+ * (0,2,1) rule beat them, so in Dark every hint read one rung too bright and a
+ * mask DateField's error read as ink, not red. A specimen's bare text inherits
+ * the page's ink-700 from `.sbdocs-content` above anyway. The React doc blocks
+ * (`.kit-block`) are outside `.docs-story` and set their own line colours
+ * (`.kit-ok`, `.kit-warn`, `.kit-muted`): this rule recoloured them in Dark. */
+.dark .sbdocs p:not(.docs-story *, .kit-block *),
+.dark .sbdocs li:not(.docs-story *, .kit-block *),
+.dark .sbdocs td:not(.kit-block *),
+.dark .sbdocs-p,
+.dark .sbdocs-li {
+  color: var(--ink-700);
+}
+
+/* Markdown's links only: a Svelte block (`.not-prose`) colours its own, and a
+ * neutral chip that is also a link stays neutral. Never inside a Canvas: a
+ * specimen's link is the component's (round 3's sweep found ErrorScreen's
+ * primary link-button painted in the link pink on its pink fill, 2.0:1, on
+ * every Dark docs page that shows it). */
+.dark .sbdocs a:not(.not-prose *, .docs-story *) {
+  color: var(--primary-text);
+}
+
+/* Markdown's code only: a Svelte block inside `.not-prose` sets its own,
+ * and inside a story canvas a code label is part of the specimen (a ground
+ * on it grew grey bars in Dark alone). */
+.dark .sbdocs code:not(.not-prose *):not(.docs-story code),
+.dark .sbdocs-pre {
+  background: var(--secondary);
+  color: var(--ink-900);
+  border-color: var(--hairline);
+}
+
+.dark .sbdocs table th,
+.dark .docblock-argstable th {
+  color: var(--ink-900);
+}
+
+.dark .sbdocs table td,
+.dark .docblock-argstable td {
+  color: var(--ink-700);
+  border-bottom-color: var(--hairline);
+}
+
+/* Markdown tables, both themes. Storybook zebra-stripes every even row with a
+ * hard-coded cold near-white (rgb 246 249 252): on Aurora's warm Light page it
+ * is a foreign blue-grey band, and in Dark the `td` colour above sits on it at
+ * about 1.2:1. Rows go transparent and the hairlines carry the structure, in
+ * Light and Dark alike. `!important` for the reason given at the argstable
+ * cells below (emotion's doubled class ties and wins on order). The API table
+ * keeps its own rules. */
+.sbdocs table:not(.docblock-argstable) tr,
+.sbdocs table:not(.docblock-argstable) tr:nth-of-type(2n) {
+  background: transparent !important;
+}
+
+.dark .sbdocs table:not(.docblock-argstable) th,
+.dark .sbdocs table:not(.docblock-argstable) td,
+.dark .sbdocs table:not(.docblock-argstable) tr {
+  border-color: var(--hairline) !important;
+}
+
+/* A wide reference table in a phone column: it keeps a readable measure per
+ * column and scrolls inside its own `overflow-x: auto` wrapper, instead of
+ * squeezing three columns into 310px rows several hundred pixels tall. */
+.kit-table-scroll {
+  overflow-x: auto;
+  /* The scroll cue: a soft shadow on an edge with more table behind it. The
+   * `local` covers ride with the content and hide the `scroll` shadows at the
+   * ends, so a table that fits shows none. */
+  background:
+    linear-gradient(to right, var(--background) 30%, transparent) left / 2.5rem
+      100% no-repeat local,
+    linear-gradient(to left, var(--background) 30%, transparent) right / 2.5rem
+      100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(26 17 38 / 0.14), transparent)
+      left / 0.875rem 100% no-repeat scroll,
+    radial-gradient(
+        farthest-side at 100% 50%,
+        rgb(26 17 38 / 0.14),
+        transparent
+      )
+      right / 0.875rem 100% no-repeat scroll;
+  border-radius: 4px;
+}
+
+.dark .kit-table-scroll {
+  background:
+    linear-gradient(to right, var(--background) 30%, transparent) left / 2.5rem
+      100% no-repeat local,
+    linear-gradient(to left, var(--background) 30%, transparent) right / 2.5rem
+      100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.55), transparent)
+      left / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.55), transparent)
+      right / 0.875rem 100% no-repeat scroll;
+}
+
+/* The wrapper is a focusable region (Safari does not focus scrollers on its
+ * own), so it gets the kit's ring. */
+.kit-table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A path chip may break after a slash instead of running off the edge. */
+.kit-table-scroll code {
+  overflow-wrap: anywhere;
+}
+
+.kit-table-scroll > table {
+  min-width: 36rem;
+}
+
+/* A reference table that stacks on a phone instead of scrolling: below a
+ * 600px column every row becomes a block, its first cell the row's title and
+ * each further cell a label/value row. Markdown cannot put a label on a cell,
+ * so the wrapper names the labels as custom properties (`--c2`, `--c3`,
+ * `--c4`, CSS strings) and `::before` prints them. `!important` where
+ * Storybook's emotion table rules tie on specificity and win on order (see the
+ * argstable note below). */
+.kit-table-stack {
+  container-type: inline-size;
+}
+
+@container (max-width: 37.5rem) {
+  /* The wrapper stays a focusable region, so the stacked rows keep 12px off
+   * its ring instead of running into it. */
+  .kit-table-stack > table {
+    display: block;
+    min-width: 0;
+    margin: 0 !important;
+    padding-inline: 0.75rem !important;
+    border: 0 !important;
+  }
+
+  .kit-table-stack thead {
+    display: none;
+  }
+
+  .kit-table-stack tbody,
+  .kit-table-stack tr {
+    display: block;
+  }
+
+  .kit-table-stack tr {
+    padding: 0.75rem 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--hairline) !important;
+  }
+
+  /* A block, not a grid: a cell's text runs and code chips are separate
+   * nodes, and a grid would make each one its own item. The label hangs in
+   * the left gutter instead. */
+  .kit-table-stack td {
+    display: block !important;
+    position: relative;
+    padding: 0.125rem 0 0.125rem 5.25rem !important;
+    border: 0 !important;
+  }
+
+  .kit-table-stack td:first-child {
+    padding: 0 0 0.375rem !important;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .kit-table-stack td::before {
+    position: absolute;
+    left: 0;
+    top: 0.125rem;
+    width: 4.5rem;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+
+  /* A chip that no longer fits moves to its own line whole; one that is
+   * wider than the column breaks inside one box with its own leading, so two
+   * chip lines never touch. */
+  .kit-table-stack code {
+    display: inline-block;
+    max-width: 100%;
+    line-height: 1.5 !important;
+    white-space: normal !important;
+    vertical-align: top;
+  }
+
+  .kit-table-stack td:nth-child(2)::before {
+    content: var(--c2, "");
+  }
+
+  .kit-table-stack td:nth-child(3)::before {
+    content: var(--c3, "");
+  }
+
+  .kit-table-stack td:nth-child(4)::before {
+    content: var(--c4, "");
+  }
+}
+
+/* A global reset strips list markers; a numbered Markdown list in the docs is
+ * a sequence and keeps its numbers. */
+.sbdocs ol:not([class]) {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+
+.sbdocs ol:not([class]) > li {
+  display: list-item;
+}
+
+/* The API table. `background` alone was not enough and the gap was invisible in
+ * a screenshot taken too small: Storybook's emotion theme kept painting the
+ * LIGHT --ink-900 (#1a1126) as the inherited colour, so the whole argstable
+ * rendered dark ink on the dark card at about 1.05:1. Measured, not spotted.
+ * Colour has to be set wherever the vendor sets it. */
+.dark .docblock-argstable,
+.dark .docblock-argstable-body,
+.dark .docblock-argstable-body tr,
+.dark .sb-argstableBlock {
+  background: var(--card);
+  color: var(--ink-700);
+  box-shadow: none;
+}
+
+.dark .docblock-argstable *,
+.dark .sb-argstableBlock * {
+  border-color: var(--hairline);
+}
+
+/* The CELL, not only the table. Storybook paints `td` an explicit white, so
+ * fixing the table's background left white cells carrying light ink at about
+ * 1.3:1 — the same defect as before, inverted.
+ *
+ * `!important`, deliberately, and the arithmetic is the reason. The vendor rule
+ * is `.css-5kvaa2.css-5kvaa2 tbody > tr > *` (emotion doubles its own class to
+ * buy specificity), which TIES with anything of the form `.dark .x td` and wins
+ * on order because emotion injects later. Out-specifying it would mean pinning
+ * a hashed class that changes on the next Storybook bump. This is the same
+ * reasoning src/app.css already writes down for the sheet animations. */
+.dark .docblock-argstable td,
+.dark .docblock-argstable th,
+.dark .docblock-argstable span,
+.dark .docblock-argstable div {
+  background: var(--card) !important;
+  color: var(--ink-700) !important;
+}
+
+.dark .docblock-argstable th {
+  color: var(--ink-900) !important;
+}
+
+/* The controls the API table renders: inputs, selects, booleans. Only in the
+ * controls column: the name column's section toggles ("properties") are
+ * text buttons, and a fill made them 3px-padded boxes in Dark alone (the
+ * round-3 detector sweep: 138 cramped boxes on 98 pages at 390). */
+.dark .docblock-argstable td:last-child :is(input, select, textarea, button) {
+  background: var(--secondary);
+  color: var(--ink-900);
+  border-color: var(--hairline);
+}
+/* A section row („properties") lays a full-cell toggle button over its cells
+ * whose text („Hide properties items") Storybook keeps transparent. The Dark
+ * colours above painted it, so the row read „Hide PROPERTIES properties
+ * items" stacked. Keep it transparent. */
+.dark .docblock-argstable tr:has(> td[colspan]) > td > button {
+  color: transparent !important;
+  background: transparent !important;
+}
+
+/* The canvas each <Canvas> paints behind a story. Without this the specimen
+ * sits on Storybook's hard-coded white while everything around it is dark. */
+.dark .docs-story,
+.dark .docs-story .sb-story,
+.dark .sbdocs-preview {
+  background: var(--card);
+  border-color: var(--hairline);
+}
+
+/* -- Reading measure and type ----------------------------------------
+ * The docs page is a Read surface. Prose gets ONE measure, in rem so a list
+ * and a paragraph end at the same edge (72ch resolved per element and let a
+ * list run 90px wider than the paragraph above it), sized for 65-75
+ * characters of Inter at 16px, the Handbuch scale's body rung (the scale is
+ * 24, 20, 16, 14, 12). Headings, Stages, tables and code keep the
+ * full column. Only DIRECT children of the content wrapper are prose; a story
+ * inside a Canvas is never narrowed. */
+.sbdocs {
+  --kit-measure: 34rem;
+}
+
+/* `:root .sbdocs.sbdocs-content >` is (0,3,1): Storybook's own element
+ * rules (`.css-x p:not(.sb-anchor, .sb-unstyled, .sb-unstyled p)`, 0,2,2)
+ * beat a plain `.sbdocs-content > p` and kept prose at 14px and h2 margins
+ * at 0, measured. An autodocs page's description is prose too: Storybook
+ * wraps it in a bare div, where it ran at 14px and 149 characters a line
+ * (lists-selectionbar at 1440, round 3's detector sweep). */
+:root .sbdocs.sbdocs-content > :is(p, ul, ol, blockquote),
+:root
+  .sbdocs.sbdocs-content
+  > div:is(:not([class]), [class=""])
+  > :is(p, ul, ol) {
+  max-width: var(--kit-measure);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+:root .sbdocs.sbdocs-content > :is(ul, ol) li {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Tailwind's preflight (`ol, ul { list-style: none }`, through `tailwindcss`) wins
+ * over Storybook's list styles, and Storybook restores only the bullets: the
+ * six numbered steps on Contributing rendered as unnumbered indented text. */
+:root .sbdocs.sbdocs-content > ol {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+
+:root .sbdocs.sbdocs-content > ul {
+  list-style: disc;
+}
+
+:root .sbdocs.sbdocs-content > ol > li::marker {
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page prose, at any depth (a list item sits inside its ul, an ArgTypes
+ * description inside its cell), but never inside a Canvas: a specimen
+ * wraps the way the app wraps it. Handbuch blocks that render in a Canvas
+ * (DoDont, TokenLadder, History) set text-pretty themselves. */
+.sbdocs-content :where(p, li, figcaption):not(.docs-story *),
+.sbdocs .docblock-argstable td {
+  text-wrap: pretty;
+}
+
+/* A visible step between the levels: Storybook's h2 is 24px at weight 400,
+ * lighter than its bold 20px h3, so "What a known gap looks like" (h3)
+ * outweighed "The ladder" (h2). More space above a heading than below it. */
+.sbdocs-content > :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:root .sbdocs.sbdocs-content > h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 2.75rem 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+:root .sbdocs.sbdocs-content > h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 2rem 0 0.5rem;
+}
+
+.sbdocs-content > h1 + :where(p) {
+  margin-top: 0.75rem;
+}
+
+/* Storybook's column stops at 1000px: on a 2560 or 3440 screen a narrow
+ * island. These widths are the PREVIEW's (the docs iframe), not the screen's:
+ * the manager's sidebar takes about 300px, so a 1728 MacBook Pro shows a
+ * 1428px preview. From a 1400px preview the page's own table of contents
+ * (parameters.docs.toc in preview.ts, h2 only) stands as a right rail beside
+ * the 1000px column; from 1700px the column grows to 1200px, from 2200px to
+ * 1440px with a wider rail. From 1080px (a 1440 laptop's 1140px preview) a
+ * narrower rail of 11rem stands too, on every docs page; below 1080px the
+ * Stages need the whole line and the chapters stay reachable by scrolling. */
+@media (min-width: 1700px) {
+  .sbdocs.sbdocs-content {
+    max-width: 1200px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .sbdocs.sbdocs-content {
+    max-width: 1440px;
+  }
+
+  /* A data page (the Status board) widens further: it is a table, not
+   * prose, and its guards still wrapped at 1440. Prose keeps its measure. */
+  .sbdocs.sbdocs-content:has([data-kit-wide]) {
+    max-width: 1800px;
+  }
+}
+
+@media (max-width: 1079px) {
+  .sbdocs.sbdocs-toc--custom {
+    display: none;
+  }
+}
+
+/* The rail at laptop widths. Lives here, not in a block's stylesheet:
+ * that one loads only with a page that uses a Kit block, and the rail must
+ * not depend on which page was opened first. The doubled class wins over
+ * the emotion rule that pins the nav at 10rem. */
+@media (min-width: 1080px) and (max-width: 1399px) {
+  .sbdocs.sbdocs-toc--custom.sbdocs-toc--custom:not(:empty) {
+    display: block;
+    width: 11rem;
+  }
+
+  .sbdocs.sbdocs-toc--custom.sbdocs-toc--custom > nav {
+    width: 11rem;
+  }
+}
+
+/* A page that turns its rail off (Choose a component) still gets the empty
+ * aside, and from 1400px the widths below gave it 13-16rem: the column stood
+ * off-centre with ~700px of ground on one side at 2560. */
+.sbdocs.sbdocs-toc--custom:empty {
+  display: none;
+}
+
+/* A page with no h2, or one, has a title over an empty or one-item list: no
+ * rail, so the column keeps the width. Tripled class: it must beat the
+ * laptop rule above, which sets display:block at (0,4,0). */
+.sbdocs.sbdocs-toc--custom.sbdocs-toc--custom.sbdocs-toc--custom:not(
+    :has(li + li)
+  ) {
+  display: none;
+}
+
+/* The rail is Storybook's TableOfContents (React, tocbot); its colours come
+ * from the LIGHT docs theme, so every one is restated from the palette. */
+.sbdocs.sbdocs-toc--custom #table-of-contents {
+  color: var(--ink-500);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.sbdocs.sbdocs-toc--custom .toc-list {
+  border-left-color: var(--hairline) !important;
+}
+
+.sbdocs.sbdocs-toc--custom .toc-list-item > a {
+  color: var(--ink-700);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sbdocs.sbdocs-toc--custom .toc-list-item > a:hover {
+  color: var(--ink-900);
+}
+
+.sbdocs.sbdocs-toc--custom .toc-list-item.is-active-li > a {
+  color: var(--primary-text);
+}
+
+/* From a 1400px preview the rail has room for 13rem: at 10rem "How a
+ * component page reads" and "13 Provenance & guards" wrapped. */
+@media (min-width: 1400px) {
+  .sbdocs.sbdocs-toc--custom,
+  .sbdocs.sbdocs-toc--custom > nav {
+    width: 13rem;
+  }
+}
+
+/* On an ultrawide the rail has ground to spare: no wrapped entries, 14px. */
+@media (min-width: 2200px) {
+  /* The aside and the nav inside it: Storybook pins the nav at 10rem. */
+  .sbdocs.sbdocs-toc--custom,
+  .sbdocs.sbdocs-toc--custom > nav {
+    width: 16rem;
+  }
+
+  .sbdocs.sbdocs-toc--custom .toc-list-item > a,
+  .sbdocs.sbdocs-toc--custom #table-of-contents {
+    font-size: 14px;
+  }
+}
+
+.sbdocs.sbdocs-toc--custom .toc-list-item::before {
+  border-left-color: var(--primary);
+}
+
+/* Inline code breaks only where a word cannot fit its line (`break-word`):
+ * `anywhere` cut `bg-|destructive/10` and `axe-|stories.spec.ts` at 1440 with
+ * room to spare, and in a table it lowered a cell's min-content so the
+ * auto layout squeezed `chargeFor` into `chargeFo|r`. A path longer than the
+ * phone's line still breaks, as the last resort. Tables scroll inside
+ * themselves; code blocks keep their lines (they scroll).
+ *
+ * No margin and 4px of inline padding: Storybook's `0 2px` margin plus
+ * `3px 5px` padding read as a space before the punctuation after a chip
+ * ("`kit-status.json` ."). */
+.sbdocs :not(pre) > code {
+  /* Storybook sets nowrap + inline-block on its Code; both pin the line. */
+  white-space: normal;
+  display: inline;
+  overflow-wrap: break-word;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* (0,3,2): Storybook's `.css-x :where(p…) code` (0,1,1) is injected later
+ * and won at equal weight. */
+:root .sbdocs.sbdocs-content > :is(p, ul, ol, blockquote) code {
+  margin-inline: 0;
+  padding-inline: 4px;
+}
+
+/* A piece of inline code between two break points (remark-code-breaks.ts):
+ * whole, so a path breaks only after a `/`. It inherits the code's face and
+ * size: Storybook's `.css-x :where(span)` (0,1,0) set every span in prose to
+ * Inter 16px, so MDX inline code rendered in Inter while the same token in a
+ * Svelte block was mono. One face for inline code, the
+ * kit's mono stack, wherever the code comes from. */
+.sbdocs :not(pre) > code {
+  font-family: var(--font-mono);
+}
+.sbdocs code .kit-nb {
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* A table's key column holds identifiers: they stay whole. */
+.sbdocs-content > table td:first-child code {
+  white-space: nowrap;
+}
+
+/* Every wide block scrolls inside itself. Markdown tables and the API table
+ * are <table> elements Storybook renders; preview.ts makes them keyboard
+ * stops while they overflow (axe scrollable-region-focusable).
+ * `display: block` keeps the table's own layout inside an anonymous table box. */
+.sbdocs-content > table,
+.sbdocs .docblock-argstable {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* Markdown tables in the palette, and in the Handbuch's ONE table style (the
+ * Status board's): row hairlines, no outer box, no zebra. Storybook stripes
+ * even rows #f6f9fc in both themes (Dark's light ink on a near-white row at
+ * 1.42:1), grids every cell, and centres every header over left-aligned
+ * cells. */
+:root .sbdocs.sbdocs-content > table tr,
+:root .sbdocs.sbdocs-content > table tr:nth-of-type(2n) {
+  background: transparent;
+  border: 0;
+}
+
+/* (0,3,2): Storybook's emotion cell rules and `.dark .sbdocs table th`
+ * (0,2,2) would otherwise win on order or weight. */
+:root .sbdocs.sbdocs-content > table th,
+:root .sbdocs.sbdocs-content > table td {
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  padding: 0.5rem 1rem 0.5rem 0;
+  text-align: start;
+  vertical-align: top;
+}
+
+:root .sbdocs.sbdocs-content > table th {
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sbdocs .docblock-source,
+.sbdocs .docs-story {
+  max-width: 100%;
+}
+
+/* Keys read at 11px or more, whatever the parent's size. */
+.sbdocs kbd {
+  font-size: max(11px, 0.8em);
+  font-family: ui-monospace, monospace;
+}
+
+/* The parts of the page nobody draws: focus on a scroll region, selection,
+ * caret, scrollbars. Themed from the palette instead of the browser's blue.
+ * The ring sits INSIDE the region: a CodeBlock clips its corners
+ * (overflow-hidden on the figure) and an outside ring showed on one edge
+ * only. */
+.kit-scroll:focus-visible,
+[data-kit-scroll]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* A region with more to its right fades that edge, so the cut reads as
+ * "scrolls" rather than as clipped text. Not while focused: the mask would
+ * fade the focus ring too. The fade is wide enough to read at 390 and is
+ * fully clear before the edge: a 3rem fade into transparent at the very edge
+ * read as a hard cut on the phone. */
+.kit-scroll[data-kit-more]:not(:focus-visible),
+[data-kit-scroll][data-kit-more]:not(:focus-visible) {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 4.5rem),
+    transparent calc(100% - 0.5rem)
+  );
+}
+.kit-scroll[data-kit-more-below]:not(:focus-visible) {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+}
+.kit-scroll[data-kit-more][data-kit-more-below]:not(:focus-visible) {
+  mask-image:
+    linear-gradient(
+      to right,
+      #000 calc(100% - 4.5rem),
+      transparent calc(100% - 0.5rem)
+    ),
+    linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+  mask-composite: intersect;
+}
+/* A region of specimens never masks them: a fade over a gradient Button made
+ * a cut md button read as a fill that fades to the page.
+ * The cut edge casts a soft shadow instead, painted on the region's own
+ * background: it shows in the gaps between specimens and never over one, so
+ * a cut button keeps its real fill and simply ends at the edge. The left edge
+ * shades too once the region has scrolled away from its start. */
+[data-kit-specimen] {
+  --kit-edge-shadow: color-mix(in srgb, var(--ink-900) 10%, transparent);
+  --kit-edge-none: linear-gradient(transparent, transparent);
+}
+.dark [data-kit-specimen]:not([data-kit-theme="Light"] *) {
+  --kit-edge-shadow: oklch(0 0 0 / 0.6);
+}
+.kit-scroll[data-kit-specimen]:is([data-kit-more], [data-kit-less]) {
+  mask-image: none;
+  background-image:
+    var(
+      --kit-edge-right,
+      linear-gradient(to left, var(--kit-edge-shadow), transparent)
+    ),
+    var(
+      --kit-edge-left,
+      linear-gradient(to right, var(--kit-edge-shadow), transparent)
+    );
+  background-position:
+    right center,
+    left center;
+  background-size: 0.75rem 100%;
+  background-repeat: no-repeat;
+}
+.kit-scroll[data-kit-specimen]:not([data-kit-more]) {
+  --kit-edge-right: var(--kit-edge-none);
+}
+.kit-scroll[data-kit-specimen]:not([data-kit-less]) {
+  --kit-edge-left: var(--kit-edge-none);
+}
+
+/* A chip row (Choose, phone search) is not focusable itself; while one of
+ * its chips has focus the fade would hide that chip's ring at the edge. */
+[data-kit-scroll][data-kit-more]:focus-within {
+  mask-image: none;
+}
+
+.sbdocs ::selection {
+  background: color-mix(in oklab, var(--primary) 24%, transparent);
+  color: inherit;
+}
+
+.sbdocs {
+  caret-color: var(--primary-text);
+  scrollbar-color: color-mix(in oklab, var(--ink-500) 45%, transparent)
+    transparent;
+}
+
+.sbdocs-content > table td,
+.sbdocs-content > table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Storybook's own controls on the docs page. The docs theme is the LIGHT
+ * theme in hex (theme.ts), so in Dark its muted text (#6d6481) stayed on the
+ * dark ground: "Show code" and "Copy code" at 3.34:1 on about 80 pages. The
+ * vendor buttons carry only emotion classes; a Svelte block's button never
+ * does, so this cannot reach the kit. */
+.dark .sbdocs .docblock-code-toggle,
+.dark .sbdocs button[class^="css-"] {
+  color: var(--ink-700);
+}
+
+/* A fenced code block (```svelte in MDX) keeps Storybook's white source
+ * panel and its near-black text in Dark: a white slab on the dark page
+ * (SmartField 03). It takes the page's card and ink, like
+ * CodeBlock does; Prism's token colours, where a language is highlighted,
+ * keep their own hue on it. */
+.dark .sbdocs .docblock-source {
+  background: var(--card) !important;
+  border-color: var(--hairline) !important;
+}
+.dark .sbdocs .docblock-source pre,
+.dark .sbdocs .docblock-source pre.prismjs {
+  background: transparent !important;
+  color: var(--ink-900) !important;
+}
+/* Prism's token colours are the light theme's (keyword #00f at 2.07:1,
+ * string #a31515 at 2.26:1 on the Dark card): on the card they take the
+ * palette's Dark text rungs, each AA on --card, so the code keeps its hues.
+ * Every token starts on the ink, so a grammar's token this list does not
+ * name (CSS's `atrule` and `rule` kept #00f, 2.07:1, app#806) reads as text
+ * instead of keeping the light theme's colour; the groups below add a hue. */
+.dark .sbdocs .docblock-source .token {
+  color: var(--ink-900) !important;
+  opacity: 1 !important;
+}
+.dark
+  .sbdocs
+  .docblock-source
+  :is(.keyword, .control-flow, .tag, .selector, .atrule, .rule) {
+  color: var(--primary-text) !important;
+}
+.dark .sbdocs .docblock-source :is(.string, .attr-value, .char, .regex, .url) {
+  color: var(--positive-text) !important;
+}
+.dark
+  .sbdocs
+  .docblock-source
+  :is(.function, .class-name, .attr-name, .property, .builtin) {
+  color: var(--sev-info-text) !important;
+}
+.dark
+  .sbdocs
+  .docblock-source
+  :is(.number, .boolean, .constant, .symbol, .variable, .unit, .hexcode) {
+  color: var(--sev-warn-text) !important;
+}
+.dark .sbdocs .docblock-source :is(.comment, .prolog, .doctype, .cdata) {
+  color: var(--ink-500) !important;
+}
+.dark .sbdocs .docblock-source :is(.punctuation, .operator) {
+  color: var(--ink-700) !important;
+}
+
+/* The Copy button on a fenced code block keeps Storybook's white chip in
+ * Dark (light ink on #fff, 1.51:1). */
+.dark .sbdocs .docblock-source button {
+  background: var(--secondary);
+  color: var(--ink-900);
+  border-color: var(--hairline);
+}
+
+/* The API table's prop descriptions: the "Show more" summary and inline links
+ * take the LIGHT theme's --primary-text (#c71e6e, 3.06:1 on the dark card),
+ * and a link set only by colour inside running text needs an underline
+ * (axe link-in-text-block). */
+.dark .sbdocs .docblock-argstable summary,
+.dark .sbdocs .docblock-argstable a {
+  color: var(--primary-text) !important;
+}
+
+.sbdocs .docblock-argstable td a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The boolean control's unselected label: Storybook mixes it from the theme
+ * to #888190 on #f6f1fa, 3.37:1 in Light. */
+.sbdocs .docblock-argstable label[class^="css-"] > span {
+  color: var(--ink-700);
+}
+
+/* -- Page UI without specimen chrome ---------------------------------------
+ * A Handbuch block that IS the page (Start's doors and numbers, Choose, the
+ * Status board, the Title map, a component page's header, keyboard, sizes,
+ * tokens, usage and provenance blocks) marks its root `data-kit-bare`. Its
+ * Canvas then draws no card: no border, shadow, ground or padding. A card
+ * around page UI read as a specimen and nested every frame the block draws
+ * itself (card in card in card), and at 390 its padding took 86px of a 390
+ * screen. A Stage, a variant matrix and the Do/Don't figures draw their own
+ * frame and mark themselves too; only a bare specimen story keeps the
+ * Canvas card. */
+.sbdocs .sbdocs-preview:has([data-kit-bare]) {
+  margin: 1.25rem 0 2rem;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible;
+}
+
+.sbdocs .docs-story:has([data-kit-bare]),
+.sbdocs .docs-story:has([data-kit-bare]) .sb-story {
+  padding: 0 !important;
+  background: transparent !important;
+  overflow: visible;
+}
+
+.sbdocs .docs-story:has([data-kit-bare]) > div,
+.sbdocs .docs-story:has([data-kit-bare]) .innerZoomElementWrapper,
+.sbdocs .docs-story:has([data-kit-bare]) .innerZoomElementWrapper > div {
+  padding: 0 !important;
+  margin: 0 !important;
+  /* The zoom wrapper's inner div carries an 8px transparent border. */
+  border: 0 !important;
+  overflow: visible;
+}
+
+/* On a phone Storybook's own gutters (40px page, 32px plus 30px canvas) left
+ * a 390 screen 272px of specimen. One 16px page gutter, and a specimen Canvas
+ * that runs to the screen's edges with its content on the same 16px line as
+ * the prose: 358px of specimen. */
+@media (max-width: 599px) {
+  .sbdocs.sbdocs-wrapper {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .sbdocs .sbdocs-preview {
+    border-inline: 0 !important;
+    border-radius: 0 !important;
+    margin-inline: -16px;
+  }
+  .sbdocs .docs-story {
+    padding: 0 !important;
+  }
+  /* The zoom wrapper carries an inline height (emotion) equal to its
+   * content, so padding added here overran it by 12px and the preview's
+   * overflow:hidden cut the last line of 82 of 97 pages.
+   * `height: auto` lets the padding count. */
+  .sbdocs .docs-story > div:first-child {
+    padding: 12px 16px !important;
+    margin: 0 !important;
+    height: auto !important;
+  }
+  .sbdocs .docs-story .innerZoomElementWrapper,
+  .sbdocs .docs-story .innerZoomElementWrapper > div {
+    margin: 0 !important;
+    border: 0 !important;
+  }
+  .sbdocs .sbdocs-preview:has([data-kit-bare]) {
+    margin-inline: 0;
+  }
+  .sbdocs .docs-story:has([data-kit-bare]) > div:first-child {
+    padding: 0 !important;
+  }
+}
+
+/* The code panel of CodeBlock: no inline-code chip behind each line. */
+.sbdocs pre code,
+.dark .sbdocs pre code {
+  background: transparent;
+  tab-size: 2;
+}
+
+/* An inline `<Story>` (no Canvas frame) sits on the page ground, like the
+ * prose around it; the card fill above would paint a band behind specimens
+ * that bring their own frames (the mail documents). */
+.dark .sbdocs-content > .sb-story.sb-unstyled {
+  background: transparent;
+}
+
+/* Forced colours. A swatch IS its colour: forced colours
+ * repainted every Color-page chip as Canvas, so the page carried no colour
+ * at all. `data-kit-swatch` (TokenLadder, TokensTable, ContrastTable) keeps
+ * the authored paint and draws a CanvasText edge so a chip that matches the
+ * Canvas still reads as a tile. Specimens of real components (InUse, Stage)
+ * are left to forced colours on purpose: that is how the product renders. */
+[data-kit-swatch] {
+  forced-color-adjust: none;
+}
+
+@media (forced-colors: active) {
+  [data-kit-swatch] {
+    outline: 1px solid CanvasText;
+  }
+
+  /* Storybook's zoom wrapper keeps an 8px TRANSPARENT border, which forced
+   * colours paint as a thick CanvasText frame around every Canvas. The same
+   * 8px as padding keeps the layout. */
+  .sbdocs .innerZoomElementWrapper > div {
+    border-style: none !important;
+    padding: 8px;
+  }
+
+  /* The ArgTypes table loses its clip under forced colours (an expander
+   * chevron pushed 48 docs pages to 430px at 390); it scrolls in place.
+   * `position: relative` makes it the containing block of the controls
+   * Storybook positions absolutely inside it (an sr-only input and legend,
+   * the expander and its chevron): without it they escaped the clip, and
+   * round 3 measured the same 48 pages still at up to 624px. Guarded by
+   * apps/docs/tests/kit/docs-390.spec.ts and forced-colors.spec.ts. */
+  .sbdocs .docblock-argstable {
+    position: relative;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* The isolated story view (Open isolated, iframe.html?viewMode=story) at an
+ * ultrawide width: a Handbuch block (a header, an anatomy, a ladder) sat at
+ * x 16 with 2000px of ground to its right. It takes the docs column's width
+ * and centre instead; a lone component story keeps Storybook's own padding. */
+@media (min-width: 2200px) {
+  .sb-main-padded
+    #storybook-root:has(
+      [data-kit-bare],
+      [data-kit-anatomy],
+      [data-kit-swatch],
+      [data-kit-theme]
+    ) {
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+}

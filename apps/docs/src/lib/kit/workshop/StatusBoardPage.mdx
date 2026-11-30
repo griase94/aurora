@@ -1,0 +1,135 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./StatusBoardPage.stories.svelte";
+
+<Meta of={Stories} />
+
+# Status board
+
+How far each component really is. Not a wish list and not a progress bar: a
+measurement that `apps/docs/scripts/kit-gen.ts` takes afresh on every build and writes to
+`apps/docs/src/lib/kit/generated/kit-status.json`.
+
+<Canvas of={Stories.Table} sourceState="none" withToolbar={false} />
+
+Read the rung and the reason together; the sections below say what each
+column measures and how a row moves up.
+
+## The ladder
+
+**stable** — a story exists, a test holds the component, and it has at least
+three callers in the app. "A test" means either a test in the same folder or a
+guard under `tests/` that imports the component. Three conditions, all three
+mechanically provable, all three measured afresh on every build.
+
+**known gap** — everything above, and the component's page lists at least one
+DATED gap under `parameters.kit.knownIssues`. An entry marked `kind: "note"` is
+not a gap: it is on record (a design choice, or a caller count the rung above
+already measures) and moves nothing. The component is usable, and
+what it lacks stands on its page with a date and a reference. That is
+explicitly **better** than "unverified": somebody looked. The gap itself is a
+human judgement; whether one is recorded is not, so `pnpm kit:gen` reads it
+from the page and the rung is measured like the other two.
+
+**unverified** — the evidence is missing. Not a judgement on quality, but on
+knowledge.
+
+This section is the ladder's only statement. `KitStatus` in
+`apps/docs/src/lib/kit/kit-parameters.ts` points here, and `status()` in
+`apps/docs/scripts/kit-gen.ts` applies it. The ladder measures COMPONENTS: a Patterns page
+documents a composition, has no folder of its own for the generator to read,
+and therefore claims `unverified` — nothing measures it yet.
+
+**What "callers" counts.** Files under `src/` that import the component, by
+`$lib` or relative path — excluding tests, stories, Atlas specimens
+(`*.showcase.svelte`), the kit sites themselves (`apps/docs/src/lib/kit`) and files inside
+the component's own folder. Files in OTHER
+`ui/` folders (CloseButton over Button, LockBanner over Callout) are real
+consumers but not app usage, so they are counted separately as kit siblings.
+`pnpm kit:gen` prints this rule on every run (`CALLER_RULE` in
+`apps/docs/scripts/kit-gen.ts`). Tests are not callers: a test holds a component in
+place, it does not use it — and counting them once made the attribution test a
+false caller of five components.
+
+**The reason column is more precise than the rung.** A component with a story
+and a test that has only two callers stands at "unverified" — it is tested, just
+not yet needed three times. In such a case the reason says what it really comes
+down to. Always read both columns.
+
+### What a known gap looks like
+
+The first one this Handbuch found itself is a good pattern. The button's
+`destructive` tint variant misses 4.5:1 — measured at 4.13:1 in Light and 3.15:1
+in Dark, reproducible over three runs (**app#370**). What is remarkable is not the
+number but why nobody had noticed it until then:
+`tests/unit/aurora-theme-contrast.test.ts` measures **token pairs** offline and
+explicitly leaves composited surfaces to a render driver. `bg-destructive/10` is
+translucent and only mixes on the card into the colour the text has to stand
+against. Exactly this class of defect is what `apps/docs/tests/kit/axe-stories.spec.ts`
+makes visible.
+
+By the owner's decision it is documented, not fixed here: it stands dated on the button's page,
+and the exception in `parameters.kit.knownIssues` retracts itself — as soon as
+somebody fixes the colour, the spec goes red, because the exception no longer
+hides anything.
+
+## What is measured where
+
+<table>
+  <thead>
+    <tr>
+      <th>Column</th>
+      <th>Comes from</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Story, Page</td>
+      <td>
+        A glob over the folder: is there a{" "}
+        <code>&lt;Name&gt;.stories.svelte</code> and a{" "}
+        <code>&lt;Name&gt;.mdx</code>?
+      </td>
+    </tr>
+    <tr>
+      <td>Own test</td>
+      <td>A glob over the folder: is there a test beside the component?</td>
+    </tr>
+    <tr>
+      <td>Guards</td>
+      <td>
+        Every test that holds the folder in place, shown relative to the folder
+        (the full path on hover)
+      </td>
+    </tr>
+    <tr>
+      <td>Callers</td>
+      <td>
+        The number of app files that import it, from <code>kit-usage.json</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Reason</td>
+      <td>The sentence saying why the row stands on this rung</td>
+    </tr>
+  </tbody>
+</table>
+
+**axe is deliberately not in the table.** The contrast check runs in the
+`kit-build` job over the built site, not while the site is built — so it cannot
+possibly be in the JSON that is produced before it. A column claiming it would
+have said "green" on every fresh build without anything having run. Where axe
+really stands: `apps/docs/tests/kit/axe-stories.spec.ts`, and whatever it finds lands as a
+dated gap on the component's page.
+
+## How a row moves up
+
+A row changes only when the state changes — there is no place where you could
+override it. The way is always the same: write the story, write the page, put a
+test beside it, run `pnpm kit:build`. What that involves is described under
+[Contributing](?path=/docs/workshop-contributing--docs).
+
+And the guard that holds it all together: `tests/unit/kit-story-coverage.test.ts`
+demands a story **and** a page for every kit folder, unless the folder is on the
+exception list — and the list can only shrink. If a folder on it has since got
+both, the test goes red and the line has to go. That way the exception list
+cannot become a permanent dump.

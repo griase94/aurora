@@ -1,0 +1,132 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Form.stories.svelte";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 The parts
+
+| Part                               | Role                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `PageShell width="form"`           | the lane — 640 px, roughly 70 characters of line length               |
+| `PageHeader`                       | title, a way back with the full parent path, meta                     |
+| `FieldGroup`                       | label, control and EXACTLY ONE hint line — an error replaces the hint |
+| `AmountField`                      | the amount as a hero field: always positive, the sign is a glyph      |
+| `FormGateLine`                     | what is still missing, in amber                                       |
+| `StickyActionBar desktop="static"` | a footer on the phone, a quiet row from `md`                          |
+
+The gate's pin is `[role="status"][data-ok]`: `FormGateLine` writes its
+`data-slot` from a prop whose default is `form-gate-line`
+(`FormGateLine.svelte:242, 275`), so the literal `data-slot="form-gate-line"`
+never occurs in its source and cannot be pinned; `role="status"` and `data-ok`
+do (`FormGateLine.svelte:282, 282`).
+
+The pale pink-to-blue ground behind the lane is not part of the pattern. In the
+app's admin shell paints it (`bg-wash`); the stories
+paint the same utility themselves. That is why `--bg-wash` is not in this
+page's token list.
+
+## 03 When to use
+
+**Yes** — for every create and edit: an Ausgabe (expense), a Mitglied
+(member), an invoice.
+
+**No** — for a decision with two answers. That is the reference app's decision band of the
+review screen (Prüfmaske).
+
+**Instead** — the [Confirm](?path=/docs/patterns-confirm--docs) pattern, when there is
+nothing to enter, only something to confirm.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 How to build it
+
+1. `PageShell width="form"` around everything — not `list`, not `wide`.
+2. `PageHeader` with a `backHref` that keeps the query parameters of the list
+   you came from.
+3. One `FieldGroup` per field. It hands `describedBy` and `invalid` through to
+   the control: the control MUST point at whichever line is showing, or a
+   screen reader reads the field and never the reason it was rejected
+   (`FieldGroup.svelte:241-247, 367`).
+4. Money through `AmountField` — whole cents, no typed sign.
+5. At the bottom a `FormGateLine` and the submit row in a `StickyActionBar`.
+   The submit is `size="cta"`: 44 px at every width since app#421, the same
+   height as the fields above it.
+
+A gap never disables the CTA. A disabled button cannot explain itself: while
+the gate names a gap, the CTA waits in the tab order and a press focuses the
+first gap instead of submitting (`FormGateLine.svelte:185-187`). Disabled is
+kept for the two moments when there is truly nothing to press for: nothing
+has changed in an edit form, and a submit is already in flight. The entry
+masks follow the same rule; a fresh mask names its gaps rather than greying
+its CTA.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+**After a refused submit.** The gate line names what is missing while someone
+types. Once a submit is refused, every field that is still empty turns red with its own sentence (what
+is wrong and how to fix it), and an `ErrorSummary` above the submit row lists
+every gap at once, each a link that puts focus on its field. Focus itself goes
+to the first gap; the summary is announced politely as it appears. A page that
+comes back from a full-page post (no `enhance`) sets `focusOnMount`, because a
+live region mounted together with its text is not read.
+
+<Canvas of={Stories.Refused} sourceState="none" withToolbar={false} />
+
+**The long form.** Sections, each a `fieldset` with its heading as the `legend`: tight spacing
+inside a section (16 px), generous between sections (40 px). Field width follows
+the content: a date is its mask, PLZ six characters, IBAN 34. One column on a
+phone; short fields pair up from `md` (Vorname and Nachname, PLZ and Ort). One
+pair breaks later: a Betrag and its date, two fields of one rank with one
+height, share a `HeroPair`: one column on every phone, side by
+side from `md` only where the row holds a whole date in each half (28rem), so a
+narrow row (a second panel) stacks too, each half full width. Where the pair
+breaks is an owner decision (`HERO_PAIR_LAYOUT`, option B). The date
+there is `DateField size="hero"`, the Betrag's twin figure at the Betrag's own
+size. In any pair that can stack, a field's hint, error and
+follow-up lines stay in that field's own column (the Betrag's „Wird als
+Ausgabe mit Minus gebucht." under the Betrag), never below the row, where a
+stacked pair would hang them under its second field. The
+submit row sticks to the bottom edge at every width, so a long page never
+scrolls its own CTA away.
+
+<Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
+
+## 06 Composition
+
+Leaving fields out does not change the pattern: a form with one field is the
+same pattern as one with six. What changes is whether there is anything left
+at the bottom to be missing.
+
+<Canvas of={Stories.Compose} />
+<KitControls of={Stories.Compose} />
+
+## 07 Accessibility & voice
+
+Labels are nouns: „Bezeichnung“, „Betrag“, „Kategorie“. Optional is written
+out, required is not: no asterisks, and the few optional fields carry the word
+„optional“ beside the label. The control's own `required` is what a screen
+reader announces (`FieldGroup.svelte:106-122`).
+
+The gate names what is missing, and only what the reader can supply here. The
+CTA is a verb: „Speichern“, not „OK“.
+
+<KitKnownGaps />
+
+<KitMaintainer />

@@ -1,0 +1,75 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ResultLine.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — under every QueryRow from the Search tier: „1.482 Mitglieder“ unfiltered (nothing at all, and no height, when the list head already says the count), „37 von 1.482“ filtered, with „Zurücksetzen“ (shipped). Form B adds the sum on the amount column („· offen 1.284,50 €“; unfiltered, beside a head that says the count, the scope's sum alone). It takes over the count of ListStateLine (a deprecated alias now).
+
+**Instead** — NoResults at zero hits (the line keeps its count).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| unfiltered | the collection's size, or with `headCount` the sum alone; empty (`data-empty`, no height, the QueryRow gives its gap back) when there is neither. No reset: there is nothing to undo | `ResultLine.svelte` |
+| filtered, result-line B | count · summary, reset, the sum on the amount column (mixed lists: + Einnahmen · − Ausgaben). „N von N“ collapses to the count noun; a sum of 0 is not shown | `ResultLine.svelte` |
+| `scoped` (a home view such as the Inbox's „Offen“) | the denominator is `totalScope` (the scope's size, not the collection's) and the sum shows although nothing beyond the scope is asked; no reset | `ResultLine.svelte` |
+| below md | the same reading order as wide (count · summary, reset, sum at the end); the line wraps, the sum keeps the end of its line | `ResultLine.svelte` |
+| filtered, result-line A | count · summary and „Zurücksetzen“; no sum | `ResultLine.svelte` |
+| result-line C | no line; the count sits in the field | `ResultLine.svelte`, `SearchField.svelte` |
+| `status="error"` / `"offline"` | one inline line in the line's own height: a warn icon, „Liste nicht aktualisiert. Sie zeigt den letzten Stand.“ and a „Nochmal versuchen“ link button (`onRetry`; `aria-busy` while `retrying`, never disabled so focus stays) / a quiet offline line | `ResultLine.svelte` |
+| pending for 1s | a 2px indeterminate line under it | `ResultLine.svelte` |
+| `hint`, `scopeElsewhere` | the honesty hint; „2 Treffer in 2025 ansehen“ | `ResultLine.svelte` |
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The states are the variants above; each is its own frame there.
+
+## 06 Sizes & canon
+
+<KitCanon />
+40px reserved height, so nothing jumps (CLS 0). The sum ends on the amount column: 1rem in, plus the row's 44/40px control column from a 30rem container.
+
+## 07 Accessibility
+
+**Sets** — one always-mounted `role="status"`, announced politely 500ms after the last change, never per keystroke and never on first load. The count crossfades in 150ms (none under reduced motion).
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+„37 von 1.482“, „offen 1.284,50 €“, „Zurücksetzen“, „Liste nicht aktualisiert. Sie zeigt den letzten Stand.“, „Nochmal versuchen“, „Filtern geht wieder, sobald du online bist.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

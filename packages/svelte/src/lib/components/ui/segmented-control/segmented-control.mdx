@@ -1,0 +1,169 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./segmented-control.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+This is the **reference page for the roving tab stop**. This file is
+the one place where the arrow keys of every `role="radio"` group in the app
+live — including GateLine's, which handed its track over to this primitive.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A track with segments, a `radiogroup` (`segmented-control.svelte:214`, `215`).
+Two views of the same data are not values: they are `Tabs variant="segmented"`,
+the same track as a tablist.
+
+**The ring belongs to the BUTTON, not the track.** It once sat on the
+container while the buttons carried a bare `outline-none` — tabbing to the
+selected segment then changed literally nothing on screen. Screenshots focused
+and at rest were byte-identical, the only such tab stop measured anywhere in
+the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
+inside the track: an outset outline would run into its neighbour
+(`segment-class.ts:140-144`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a property of the content you are looking at or editing: Beitragsjahr,
+  Spendenart, Bezahlt von.
+- When all values should be visible at once and there are two to five of them.
+
+**No**
+
+- To switch between views. Those are tabs: `Tabs variant="segmented"` is the
+  same track as a tablist.
+- For multiple selection.
+- For long labels. A track has no second line.
+
+### Choosing a selector
+
+One selected grammar per job. Pick by the job, never by the look:
+
+| Job | Component | Role | Selected |
+| --- | --- | --- | --- |
+| Move between views or pages | `Tabs` (`underline`; `segmented` inside a card) | tablist | pink rule / raised chip |
+| One value out of two to five | `SegmentedControl` | radiogroup | raised chip, Rose Ink label |
+| Several filters at once, or one URL filter row | `FilterChips` | radiogroup or group of toggles | pink capsule |
+| A form choice that needs a sentence per option | `OptionGrid` | radiogroup | card with a pink edge |
+| Yes or no | `Checkbox` | checkbox | pink box, white tick |
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+One track. What used to be five variants are now three knobs:
+`size` (`md` the default, a row control at 44 and 40 from md; `sm` for dense
+inline use; `field` for a choice that stands among form fields, a flat 44 at
+every width like the inputs beside it, the Height Canon), `iconOnly` (glyph
+segments; the `label` becomes the accessible name **and** the `title`, since a
+glyph with neither is a control only its author can read) and `stretch` (the
+segments share a form row's width).
+
+The old `variant` prop still works as a deprecated alias until the next major version: `default`
+is `md`, `field` is size `field` + `stretch`, `gate` is `md` + `stretch`, `icons` is `iconOnly`, and
+`lens` renders a tablist until its two callers move to `Tabs
+variant="segmented"`.
+
+The selected chip **slides** to its new place (`translate`, `--dur-fast`,
+`--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
+It is the card colour with `elev-1` on a recessed well (`--segment-track`), so
+it rises out of the track in Dark as well as Light. Its ink is Rose Ink
+(`--primary-text`, the active nav item's ink), the owner's pick.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The case that counts on this page is the **disabled** segment. `focusIndex`
+skips it twice over: when `value` points at a disabled option, and when `value`
+matches no option at all. Without that the group would have zero tab stops and
+be unreachable by keyboard — a `tabindex="0"` on a disabled button is not a tab
+stop. A disabled segment is `ink-300` text, never an opacity step.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`md` follows the 44/40 row canon on the track (`min-h-11 md:min-h-10`; the
+`md:` half is not optional). The chip inside is 36/32, and every
+segment carries `hit-area`, so under a coarse pointer it answers a 44 px touch
+at both sizes. `segmented-control.test.ts` pins the hit area and the on-state.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `role="radiogroup"` with `aria-checked` per segment (the deprecated
+`lens` alias still renders `tablist` with `aria-selected`).
+
+**Sets** the roving tab stop: exactly **one** stop for the whole group.
+
+**Focus first, then selection.** A radio group moves both or neither. The code
+focuses even when the value does not change (Home on the already-first option),
+because the tab stop has to end up under the finger that just asked for it.
+Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
+button — which `tabindex` then set to −1, so the ring sat on an unselected,
+unreachable segment (`segmented-control.svelte:159-164`).
+
+**Expects** an `aria-label`. A nameless radio group only says „radio group“.
+
+The Keyboard story proves every row of the keymap table one by one, including
+the two a naive rebuild gets wrong: that Tab lands on the **selected** segment,
+and that wrapping goes **past** the disabled 2024 instead of onto it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The segments carry **values**, not actions: „Geldspende“, not „Als
+  Geldspende buchen“.
+- As short as possible — the track shares its width.
+- The `aria-label` is the question: „Beitragsjahr“, „Spendenart“, „Bezahlt von“.
+- With `icons` the `label` is the whole accessible name and must therefore
+  stand on its own.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The one value API of the selection family: `value` is bindable and
+`onValueChange` reports each new value; `onChange` and `ariaLabel` are
+deprecated aliases until the next major version (native `aria-label` through the rest props).
+
+`SegmentedOption.icon` is a `Snippet<[string]>` and receives the option's value,
+so one shared snippet can serve several segments. `SegmentedOption.testId`
+lands as `data-testid` on the segment button.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+`radiogroup-canon.test.ts` is the interesting guard: it matches `role="radio"`
+in **both** quote styles and in the ternary form, because this very file writes
+`role={variant === "lens" ? "tab" : "radio"}`. A detector that looked only for
+the literal could not protect its `onkeydown` — and losing that would take the
+arrow keys from every radio group in the app while the guard stayed green.
+
+</KitMaintainer>

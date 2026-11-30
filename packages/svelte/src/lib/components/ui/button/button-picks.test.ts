@@ -1,0 +1,267 @@
+/**
+ * The looks the Button wears (the chosen ones), read from the CSS that
+ * ships them: each pick is one place in motion.css or button.css, so these
+ * tests pin that place. The rendered look is proven in the browser
+ * (tests/e2e/button-picks.spec.ts and the specimen pages).
+ */
+import { readFileSync } from "node:fs";
+import { unlayer } from "../../../test-support/unlayer.test.helpers";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { BUTTON_VARIANTS } from "./button.svelte";
+
+// BUTTON_PICKS_ROOT points the reads at another tree's files (origin/main's,
+// extracted with git show) to prove each test fails without its pick.
+const ROOT = process.env["BUTTON_PICKS_ROOT"] ?? process.cwd();
+const strip = (css: string) => unlayer(css).replace(/\/\*[\s\S]*?\*\//g, "");
+const motion = strip(
+  readFileSync(join(ROOT, "packages/svelte/src/lib/styles/motion.css"), "utf8"),
+);
+const button = strip(
+  readFileSync(join(ROOT, "packages/svelte/src/lib/components/ui/button/button.css"), "utf8"),
+);
+
+/** Every block whose selector (whitespace-normalised) is exactly `selector`. */
+function blocks(css: string, selector: string): string[] {
+  const out: string[] = [];
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf("{", i);
+    if (open < 0) break;
+    const start =
+      Math.max(css.lastIndexOf("}", open), css.lastIndexOf("{", open - 1)) + 1;
+    const sel = norm(css.slice(start, open));
+    let depth = 1;
+    let j = open + 1;
+    while (j < css.length && depth > 0) {
+      if (css[j] === "{") depth++;
+      else if (css[j] === "}") depth--;
+      j++;
+    }
+    if (sel === norm(selector)) out.push(css.slice(open + 1, j - 1));
+    // Step into at-rules so their inner rules are found too.
+    i = sel.startsWith("@") ? open + 1 : j;
+  }
+  return out;
+}
+
+/** Every top-level rule outside at-rules: its selector and body. */
+function rules(css: string): { sel: string; body: string }[] {
+  const out: { sel: string; body: string }[] = [];
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf("{", i);
+    if (open < 0) break;
+    const sel = css.slice(i, open).replace(/\s+/g, " ").trim();
+    let depth = 1;
+    let j = open + 1;
+    while (j < css.length && depth > 0) {
+      if (css[j] === "{") depth++;
+      else if (css[j] === "}") depth--;
+      j++;
+    }
+    if (!sel.startsWith("@")) out.push({ sel, body: css.slice(open + 1, j - 1) });
+    i = j;
+  }
+  return out;
+}
+
+/** The declarations of one block body, by property. */
+function declsOf(body: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const d of body.split(";")) {
+    const k = d.indexOf(":");
+    if (k < 0 || d.includes("{")) continue;
+    map[d.slice(0, k).trim()] = d.slice(k + 1).replace(/\s+/g, " ").trim();
+  }
+  return map;
+}
+
+/** The declarations of the one top-level rule with exactly this selector. */
+function topDecls(css: string, selector: string): Record<string, string> {
+  const found = rules(css).filter((r) => r.sel === selector.replace(/\s+/g, " ").trim());
+  expect(found, `one top-level "${selector}" rule`).toHaveLength(1);
+  return declsOf(found[0]!.body);
+}
+
+/** The declarations of the one block with exactly this selector. */
+function decls(css: string, selector: string): Record<string, string> {
+  const found = blocks(css, selector);
+  expect(found, `one "${selector}" block`).toHaveLength(1);
+  return declsOf(found[0]!);
+}
+
+/** motion.css's :root block that holds the completion moment knobs. */
+const knobs = () => {
+  const found = blocks(motion, ":root").filter((b) => b.includes("--done-moment"));
+  expect(found).toHaveLength(1);
+  return declsOf(found[0]!);
+};
+
+const reducedMotion = () => {
+  const m = blocks(button, "@media (prefers-reduced-motion: reduce)");
+  expect(m).toHaveLength(1);
+  return m[0]!;
+};
+
+describe("Completion moment: „Dawn bloom“", () => {
+  it("the knobs on :root play the bloom on the host and the glow on its mark, 420 ms each", () => {
+    const root = knobs();
+    expect(root["--done-moment"]).toBe("done-bloom");
+    expect(root["--done-moment-mark"]).toBe("done-glow");
+    expect(root["--done-moment-dur"]).toBe("420ms");
+    expect(root["--done-moment-mark-dur"]).toBe("420ms");
+  });
+
+  it("reduced motion: no swell, the glow as a --dur-fast (150 ms) flash", () => {
+    const root = knobs();
+    expect(root["--done-moment-reduced"]).toBe("none");
+    expect(root["--done-moment-mark-reduced"]).toBe("done-glow");
+    const rm = reducedMotion();
+    const mark = decls(
+      rm,
+      "[data-button-size]:is([data-done], [data-charge-pop])::before",
+    );
+    expect(mark["animation-name"]).toBe(
+      "var(--done-moment-mark-reduced, none)",
+    );
+    expect(mark["animation-duration"]).toBe("var(--dur-fast)");
+    expect(motion).toMatch(/--dur-fast: 150ms;/);
+  });
+
+  it("the keyframes it names swell 2 % and flare the raised glow", () => {
+    expect(blocks(motion, "@keyframes done-bloom")[0]).toMatch(/scale: 1\.02/);
+    expect(blocks(motion, "@keyframes done-glow")[0]).toMatch(
+      /var\(--bloom-shadow, var\(--c-elev-hi/,
+    );
+  });
+
+  it("the glow is the variant's own: the primary keeps --c-elev-hi, every other variant flares its own hue", () => {
+    const NOT_PRIMARY = '[data-button-size]:not([data-variant="primary"])';
+    for (const sel of [NOT_PRIMARY, `.dark ${NOT_PRIMARY}`])
+      expect(topDecls(button, sel)["--bloom-shadow"], sel).toMatch(
+        /color-mix\(in oklab, var\(--bloom-hue\) \d+%, transparent\)/,
+      );
+    const hue = (variant: string) => {
+      let out: string | undefined;
+      for (const r of rules(button)) {
+        const names = [...r.sel.matchAll(/\[data-variant="([\w-]+)"\]/g)].map((m) => m[1]);
+        if (r.sel === NOT_PRIMARY) out = declsOf(r.body)["--bloom-hue"] ?? out;
+        else if (names.includes(variant) && !r.sel.includes(":not("))
+          out = declsOf(r.body)["--bloom-hue"] ?? out;
+      }
+      return out;
+    };
+    expect(hue("critical")).toBe("var(--sev-critical)");
+    expect(hue("critical-subtle")).toBe("var(--sev-critical)");
+    expect(hue("warn-subtle")).toBe("var(--sev-warn-accent)");
+    expect(hue("success")).toBe("var(--cta-success)");
+    // `fill` glows in the fill its caller lends (BookingButton: the type's).
+    expect(hue("fill")).toBe("var(--button-fill, var(--primary-strong))");
+    for (const v of ["secondary", "ghost", "link"]) expect(hue(v), v).toBe("var(--ink-500)");
+    const primaryOwn = rules(button).filter(
+      (r) => r.sel.replace(/:not\([^)]*\)/g, "").includes('[data-variant="primary"]') && "--bloom-shadow" in declsOf(r.body),
+    );
+    expect(primaryOwn, "the primary sets no --bloom-shadow of its own").toEqual([]);
+  });
+});
+
+describe("each act faded while it waits", () => {
+  const GATED = "[data-button-size]:is([data-gate], .btn-gated)";
+  /** The --gate-* tokens a variant ends with, rule by rule in source order. */
+  const gateTokens = (variant: string) => {
+    const out: Record<string, string> = {};
+    for (const r of rules(button)) {
+      if (r.sel.includes("data-gate")) continue;
+      const names = [...r.sel.matchAll(/\[data-variant="([\w-]+)"\]/g)].map((m) => m[1]);
+      if (!names.includes(variant)) continue;
+      for (const [k, v] of Object.entries(declsOf(r.body))) if (k.startsWith("--gate-")) out[k] = v;
+    }
+    return out;
+  };
+
+  it("the gated surface is the variant's three gate tokens, without glow, hover or press", () => {
+    const g = topDecls(button, GATED);
+    expect(g["background-image"]).toBe("none");
+    expect(g["background-color"]).toBe("var(--gate-ground)");
+    expect(g["color"]).toBe("var(--gate-ink)");
+    expect(g["border-color"]).toBe("var(--gate-edge)");
+    expect(g["opacity"]).toBe("1");
+    expect(g["box-shadow"]).toBe("none");
+    expect(g["cursor"]).toBe("default");
+    expect(topDecls(button, `${GATED}:is(:hover, :active)`)["scale"]).toBe("none");
+  });
+
+  it("primary: --primary-strong at 70 % behind the white label", () => {
+    expect(gateTokens("primary")).toEqual({
+      "--gate-ground": "color-mix(in oklab, var(--primary-strong) 70%, transparent)",
+      "--gate-ink": "var(--primary-foreground)",
+      "--gate-edge": "transparent",
+    });
+  });
+
+  it("success: the secondary fill, an ink-500 label, the hairline ring", () => {
+    expect(gateTokens("success")).toEqual({
+      "--gate-ground": "var(--secondary)",
+      "--gate-ink": "var(--ink-500)",
+      "--gate-edge": "var(--border)",
+    });
+  });
+
+  it("critical: its red at 50 % behind the white label, the ground faded and never the button (the focus ring keeps full strength)", () => {
+    expect(gateTokens("critical")).toEqual({
+      "--gate-ground": "color-mix(in oklab, var(--sev-critical) 50%, transparent)",
+      "--gate-ink": "var(--sev-critical-foreground)",
+      "--gate-edge": "transparent",
+    });
+    expect(button).not.toMatch(/--gate-opacity/);
+  });
+
+  it("fill: the caller's fill at 70 % behind the white label (own colour, quieter)", () => {
+    expect(gateTokens("fill")).toEqual({
+      "--gate-ground": "color-mix(in oklab, var(--button-fill, var(--primary-strong)) 70%, transparent)",
+      "--gate-ink": "var(--primary-foreground)",
+      "--gate-edge": "transparent",
+    });
+  });
+
+  it.each([...BUTTON_VARIANTS])("%s has a gated look of its own (no variant falls back to transparent)", (v) => {
+    const t = gateTokens(v);
+    expect(Object.keys(t)).toEqual(expect.arrayContaining(["--gate-ground", "--gate-ink", "--gate-edge"]));
+  });
+
+  it("no dashed waiting slab any more, except as the forced-colours cue", () => {
+    expect(button.replace(/@media \(forced-colors: active\)[\s\S]*$/, "")).not.toMatch(/dashed/);
+    const fc = blocks(button, "@media (forced-colors: active)");
+    expect(fc).toHaveLength(1);
+    expect(declsOf(blocks(fc[0]!, GATED)[0]!)["border-style"]).toBe("dashed");
+  });
+});
+
+describe("„Primary outline“ and the Dark wash", () => {
+  const CHARGING = '[data-button-size][data-charge="charging"]';
+
+  it("an empty bound button is the card behind a --primary-text edge and label", () => {
+    const c = topDecls(button, CHARGING);
+    expect(c["background-color"]).toBe("var(--charge-ground, var(--card))");
+    expect(c["border-color"]).toBe("var(--charge-edge, var(--primary-text))");
+    expect(c["background-image"]).toBe("none");
+    expect(c["box-shadow"]).toBe("none");
+  });
+
+  it("Light's label leans 12 % toward ink-900 (4.5:1 over the wash), Dark's is --primary-text", () => {
+    expect(topDecls(button, CHARGING)["color"]).toBe(
+      "var( --charge-ink, color-mix(in oklch, var(--primary-text) 88%, var(--ink-900)) )",
+    );
+    const dark = topDecls(button, `.dark ${CHARGING}`);
+    expect(dark).toEqual({ color: "var(--charge-ink, var(--primary-text))" });
+  });
+
+  it("the Dark wash takes 0.42 (Light's pink, the label still 4.5:1), Light stays at 0.2", () => {
+    expect(topDecls(button, "[data-button-size] .btn-charge-fill")["opacity"]).toBe("0.2");
+    expect(topDecls(button, ".dark [data-button-size] .btn-charge-fill")).toEqual({
+      opacity: "0.42",
+    });
+  });
+});

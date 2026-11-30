@@ -1,0 +1,158 @@
+/**
+ * The pill's class contract.
+ *
+ * What a class-string test CAN prove: that the one shared source names the
+ * tokens the design decision rests on, and that a swap is visible in a diff
+ * rather than only in a screenshot. What it CANNOT prove is any contrast
+ * number — those are token maths (`aurora-theme-contrast.test.ts`) and
+ * rendered pixels (`charakter-buttons-pills.spec.ts`, `listenkopf-a0-pills`).
+ * Both halves are needed: a class name nobody has seen rendered is a claim,
+ * not a change, and a pixel with no class pin behind it moves
+ * silently on the next taste pass.
+ */
+import { describe, it, expect } from "vitest";
+import {
+  PILL_CAP,
+  PILL_COUNT,
+  PILL_DISABLED,
+  PILL_HULL,
+  PILL_OFF,
+  PILL_OFF_ZERO,
+  PILL_ON,
+  pillCountClass,
+} from "./pill-class.js";
+
+describe("pill geometry", () => {
+  it("the hull is the 44/40 hit area — and only the hull", () => {
+    // `min-h-11` + `md:pointer-fine:min-h-10`, never `h-11`: the hull has no
+    // height of its own, it is as tall as the capsule plus the touch slack.
+    // That is why `control-height-canon` gives it a describe of its own
+    // instead of putting it in ROWS, which asserts `h-11`.
+    expect(PILL_HULL).toContain("min-h-11");
+    // 40 only under a fine pointer: a tablet's finger keeps 44.
+    expect(PILL_HULL).toMatch(/(^|\s)md:pointer-fine:min-h-10(\s|$)/);
+    expect(PILL_HULL).not.toMatch(/(^|\s)md:min-h-10(\s|$)/);
+    // `\b` would match inside `min-h-11` — the hyphen is a word boundary.
+    expect(PILL_HULL).not.toMatch(/(^|\s)h-11(\s|$)/);
+  });
+
+  it("the capsule is 34 → 30 and never wraps", () => {
+    expect(PILL_CAP).toContain("h-[34px]");
+    expect(PILL_CAP).toContain("md:h-[30px]");
+    expect(PILL_CAP).toContain("whitespace-nowrap");
+    // Left padding is the primitive's, right padding is the caller's — it
+    // depends on whether a counter follows.
+    expect(PILL_CAP).toContain("pl-[13px]");
+    expect(PILL_CAP).not.toMatch(/\bpr-/);
+  });
+
+  it("the focus ring sits on the capsule, via the hull's group, as the one focus-ring", () => {
+    expect(PILL_HULL).toContain("group/chip");
+    // The 2px outline with a 2px gap, the same ring as every field;
+    // round 1 still drew a tight box-shadow ring with no gap here.
+    expect(PILL_CAP).toContain("group-focus-visible/chip:focus-ring");
+    expect(PILL_ON).not.toContain("group-focus-visible/chip:shadow-[");
+    expect(PILL_OFF).not.toContain("group-focus-visible/chip:shadow-[");
+  });
+
+  it("forced colours keep the boundary and the state", () => {
+    expect(PILL_CAP).toContain("forced-colors:border-[ButtonText]");
+    expect(PILL_ON).toContain("forced-colors:forced-color-adjust-none");
+    expect(PILL_ON).toContain("forced-colors:bg-[Highlight]");
+    expect(PILL_ON).toContain("forced-colors:bg-none");
+  });
+});
+
+describe("pill surfaces", () => {
+  it("inactive is card-white behind the hairline, not a tinted fill", () => {
+    expect(PILL_OFF).toContain("bg-card");
+    expect(PILL_OFF).toContain("shadow-(--pill-edge-ring)");
+    expect(PILL_OFF).toContain("text-ink-700");
+    // The tint (--c-fill-1) and edge (--c-edge) are the look this
+    // replaces; leaving either behind would mean two pill looks again.
+    expect(PILL_OFF).not.toContain("--c-fill");
+    expect(PILL_OFF).not.toContain("--c-edge");
+    // A border would cost box width in one state and not the other, which is
+    // exactly what made the row shift on selection.
+    expect(PILL_OFF).not.toMatch(/\bborder\b/);
+  });
+
+  it("active is --pill-fill-on — not the CTA gradient, not the duo", () => {
+    expect(PILL_ON).toContain("bg-(image:--pill-fill-on)");
+    expect(PILL_ON).toContain("text-primary-foreground");
+    // The reversible line (open question 2 in the spec): if the owner picks the
+    // button's duo instead, this pin is what has to move with it.
+    expect(PILL_ON).not.toContain("--c-duo");
+    // The plate's fill puts white at 3.27:1 — deliberately not built.
+    expect(PILL_ON).not.toContain("--gradient-cta");
+  });
+
+  it("not-selectable quiets its ink, never its opacity, and stops taking clicks", () => {
+    expect(PILL_DISABLED).not.toMatch(/\bopacity-/);
+    expect(PILL_DISABLED).toContain("text-ink-500");
+    expect(PILL_DISABLED).toContain("pointer-events-none");
+  });
+});
+
+describe("pillCountClass — four branches", () => {
+  it("inactive with a count: recessed grey, ink digit, no ring", () => {
+    const c = pillCountClass(false, false);
+    expect(c).toContain("bg-(--pill-count)");
+    expect(c).toContain("text-ink-700");
+    expect(c).not.toContain("shadow-");
+  });
+
+  it("inactive at zero: an outline, so an empty filter reads as empty", () => {
+    const c = pillCountClass(false, true);
+    expect(c).toContain("bg-transparent");
+    expect(c).toContain("shadow-(--pill-edge-ring)");
+    expect(c).toContain("text-ink-500");
+  });
+
+  it("active with a count: the polarity flips to a bright shield", () => {
+    const c = pillCountClass(true, false);
+    expect(c).toContain("bg-(--pill-count-on)");
+    expect(c).toContain("text-(--pill-count-on-ink)");
+    // NOT bg-card: in the night that is #201a30 and the brand digit on it
+    // measures 3.33:1 (see the token comment).
+    expect(c).not.toContain("bg-card");
+  });
+
+  it("active at zero: an outline in the label colour on the bare fill, from a token", () => {
+    const c = pillCountClass(true, true);
+    // No shield under the digit: the 15 % one measured 4.18:1.
+    expect(c).toContain("bg-transparent");
+    expect(c).not.toContain("bg-[color-mix");
+    expect(c).toContain("var(--primary-foreground)_72%");
+    expect(c).not.toMatch(/\bwhite\b|rgb\(255/);
+  });
+
+  it("the geometry is shared by all four", () => {
+    expect(PILL_COUNT).toContain("h-[19px]");
+    expect(PILL_COUNT).toContain("min-w-[22px]");
+    expect(PILL_COUNT).toContain("tabular-nums");
+    for (const active of [true, false]) {
+      for (const zero of [true, false]) {
+        expect(pillCountClass(active, zero)).not.toContain("h-[");
+      }
+    }
+  });
+});
+
+describe("a zero-count chip at rest", () => {
+  it("steps its label back to ink-500 and keeps the edge, the hover and the press", () => {
+    expect(PILL_OFF_ZERO).toContain("text-ink-500");
+    expect(PILL_OFF_ZERO).not.toContain("text-ink-700");
+    for (const shared of [
+      "bg-card",
+      "shadow-(--pill-edge-ring)",
+      "hover:text-ink-900",
+      "active:bg-(--pill-fill-press)",
+    ]) {
+      expect(PILL_OFF_ZERO).toContain(shared);
+      expect(PILL_OFF).toContain(shared);
+    }
+    // Muted, never disabled: it stays a live question.
+    expect(PILL_OFF_ZERO).not.toContain("pointer-events-none");
+  });
+});

@@ -1,0 +1,119 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ConnectionStatus.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A compact offline indicator for a header slot. It renders **nothing** while the
+browser is online. Offline, a warn-toned pill says „Offline“; clicking it (or
+Enter) opens a popover with the full sentence. When the connection returns, the
+pill turns into „Wieder online“ for two seconds and leaves.
+
+<Canvas of={Stories.Offline} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One pill, which is also the popover's trigger. Its accessible name is „Offline, Details“.
+
+## 03 When to use
+
+**Yes**
+
+- In a header slot, to say once and without alarm that the connection is gone.
+
+**No**
+
+- For an error the person must act on: that is a Callout or a toast.
+- Mounted in the app's Topbar: that is product adoption (offline navigation fallback), decided separately.
+
+**Instead**
+
+- A message about one action's result → Sonner.
+- A standing notice in the page → Callout.
+
+## 04 Variants
+
+One. The pill has two faces over time, offline and the brief „Wieder online“, and no variants to choose.
+
+## 05 States
+
+
+- **Source of truth:** `navigator.onLine` plus the `online` / `offline` window
+  events, read through `connection` (`./connection.ts`, exported from the
+  component's index; `connection.online` is reactive). Pass `online` to make
+  it a controlled display (a sync engine, a test, a specimen).
+- **Settle:** a change to offline shows only after `OFFLINE_SETTLE_MS` (1000ms),
+  so a flap never flashes. A page that loads offline shows the pill at once.
+  The server and the hydrating client both render nothing; the first client
+  effect reads the flag, so there is no hydration mismatch.
+- **Flapping:** dropping again while „Wieder online“ is still showing turns the
+  pill straight back to „Offline“, without leaving first.
+- **Reconnect:** `RECONNECT_MS` (2000ms) of „Wieder online“, then nothing.
+- **Announcements:** each change is spoken once through the shared polite
+  region `$lib/a11y/announce` (one region for the whole document). The pill's
+  accessible name is „Offline, Details“.
+- **Motion:** the pill enters with a short scale + blur; under reduced motion it
+  only fades.
+- **Touch:** the drawn pill is 28px tall; the `hit-area` utility grows the
+  tap target to 44px on a coarse pointer.
+
+
+<Canvas of={Stories.Reconnect} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The drawn pill is 28px tall; the `hit-area` utility grows the tap target to 44px on a coarse pointer.
+
+<KitCanon />
+
+## 07 Accessibility
+
+Each change is spoken once through the shared polite region `$lib/a11y/announce`.
+Under reduced motion the pill only fades.
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The German default strings (`label`, `message`, `reconnectMessage`) move to a kit
+messages layer later. Offline is a warning,
+never the brand hue.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+
+Offline is a warning, never the brand hue. The pill reads
+`--conn-offline-bg / -fg / -edge / -hover / -mark` (default: the warn tone's
+tint, on-tint ink, edge, a 20 % warn wash over the card, and its accent for the
+glyph) and `--conn-online-bg / -fg / -edge` (default: `--positive-tint`, the
+success on-tint ink and edge), plus `--conn-popover-width` (18rem). An `-edge`
+hook is the border colour as given, unmixed: pass an edge colour, not the
+tone's mark. The text is the `text-body` role; there is no `--conn-text` hook.
+They are override points: nothing declares them on `:root`, so each default
+resolves on the pill in its own theme and brand. A brand sets them on its own layer; the lab's
+`demo` brand proves the path with an outlined offline pill.
+
+
+<KitTokens />
+
+<KitMaintainer />

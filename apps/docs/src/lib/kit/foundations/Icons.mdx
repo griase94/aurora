@@ -1,0 +1,44 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Icons.stories.svelte";
+
+<Meta of={Stories} />
+
+# Icons
+
+One set: **lucide**, through `@lucide/svelte`. And always one at a time:
+
+```svelte
+import Check from "@lucide/svelte/icons/check";
+```
+
+**The barrel import is forbidden**, and ESLint enforces it
+(a lint rule bans the barrel import). The reason is not taste: the barrel re-exports the
+whole set, so a single named import drags the complete icon set into the chunk.
+
+<KitInternalOnly>
+  `scripts/check-bundle-size.mjs` guards the result, the ESLint rule the cause.
+</KitInternalOnly>
+
+## What the app really imports
+
+This list is counted, not maintained — `pnpm kit:gen` scans `src/` for
+`@lucide/svelte/icons/<name>` and counts the hits. That also makes it the most
+honest answer to „do we already have an icon for that?“.
+
+<Canvas of={Stories.Subset} sourceState="none" withToolbar={false} />
+
+## Sizes
+
+An icon in a button inherits its size from the button's size variant
+(`[&_svg:not([class*='size-'])]:size-4` in the base class, `size-3` at `xs`,
+`size-5` in the toolbar icon geometries `icon-toolbar` and `icon-cta`). A
+`size-` class of its own on the icon switches that inheritance off — which is
+sometimes right, and therefore stays explicitly possible.
+
+An icon alone is never the whole control: an icon button needs an
+`aria-label`, and its hit area is 44 px on the phone, not the 20 px of the
+glyph.
+
+import { KitAgentLinks, KitInternalOnly } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Icons" />

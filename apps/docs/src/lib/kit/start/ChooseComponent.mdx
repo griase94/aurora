@@ -1,0 +1,35 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ChooseComponent.stories.svelte";
+
+<Meta of={Stories} />
+
+# Choose a component
+
+Start from what you want to do. Search for the task, or scan the families:
+each component stands with the tasks its page names in “When to use”, and
+the line that imports it. A task marked “instead of” comes from another page
+saying “not me, use this”. The families are the sidebar’s and the Atlas’s.
+
+<Canvas of={Stories.Table} sourceState="none" withToolbar={false} />
+
+## Where the rows come from
+
+Every row is generated from chapter 03 (“When to use”) of a component page,
+so to change a row, change the page it comes from.
+
+- A component’s own rows are its first **Yes** line and every later one that
+  names a task (“When …”, “For …”).
+- Another page’s **Instead** line (“a situation → Component”) becomes a row for
+  the component it points at. It needs three words that carry meaning; a
+  shorter one (“Irreversible”) stays only when it is the one way in to its
+  component.
+- Rows for one component that say the same thing fold into one, naming every
+  page that sends you there.
+- A component no page sends anyone to stands with its purpose sentence.
+  Only a component with neither is listed at the end, where its name finds it.
+
+Every component, with or without a row, is in the sidebar and in the agent index <a href="/kit.json" target="_blank"><code><span className="kit-nb">/kit.json</span></code></a> (opens in a new tab).
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Start/Choose a component" />

@@ -1,0 +1,104 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FormGateLine.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+One part. The pin reads `role="status"`: the line's `data-slot` is a prop with
+the default `form-gate-line` (`FormGateLine.svelte:242`), so a caller can rename
+it (GateLine passes `gate-readout`, the manual import sheet `import-gate-line`),
+and the attribute never appears in the source as a literal.
+
+## 03 When to use
+
+**Yes** — in the footer of a form or a decision bar, as the last line before
+the button: it answers „am I done?“.
+
+**No** — for the error itself. Why a value is wrong belongs under its field
+(the field's message, `severity-critical`); the line only names the field:
+„Stimmt noch nicht: IBAN.“
+
+**Instead** — the reference app's lock banner when a Festschreibung (the year-close lock) blocks
+the way; `Callout` when the note does not hang on submitting.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+| When | then | Source |
+| --- | --- | --- |
+| `ok` is false and only something is missing | the shared gate grammar: a quiet meta line in ink behind an hourglass, never amber, because nothing is wrong yet | `grammar.ts`, `FormGateLine.svelte` |
+| `ok` is true | the same line in success ink with a check mark | `FormGateLine.svelte` |
+| `wrong` is set (with `ok` false) | the line names a value that cannot be right („Stimmt noch nicht: IBAN.“): the warn triangle in warn ink, the words stay quiet ink. An hourglass beside a red field read as „loading“ | `grammar.ts`, `FormGateLine.svelte` |
+| `caution` is set (with `ok` true) | ready, but worth one look: a soft stop held the first press („Trotzdem anlegen“), so the line wears warn ink behind the triangle instead of „Passt“; the action stays live | `FormGateLine.svelte` |
+| the line changes | `role="status"` + `aria-live="polite"` announce it without taking focus | `FormGateLine.svelte:282-283` |
+| a test reads it | `data-ok` states the result, so nobody has to parse classes | `FormGateLine.svelte:277` |
+| a form is incomplete | the CTA beside it is still NOT disabled: a disabled button cannot explain itself; a click jumps to the gap | `FormGateLine.svelte:185-187` |
+| it is placed | it heads the footer, above the whole action row, at every width (the inbox's decision band, the entry and import sheets). It names the form's gaps, which sit above it, so it stays next to them; it is read before the act; a thumb on the buttons never covers it; and under a two-button row it would belong to neither button. The other placement is `GateReason`'s: one commit's reason, beside it from `sm` and under it on a phone | the reference app's decision band and entry form, `GateReason.svelte:15-17` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+
+## 07 Accessibility
+
+**Sets** — `role="status"` and `aria-live="polite"`. The component writes no
+`aria-atomic`; the `status` role implies `aria-atomic="true"`, so the whole
+sentence is announced. The icon is `aria-hidden`; the state is in the words.
+
+**Expects** — nothing. The line is advisory and takes no focus.
+
+Measured contrast: ink-700 and the success ink on the page, and (chip
+grammar) the warn and success inks on their tints, are pairs in
+`tests/unit/helpers/aurora-contrast-pairs.ts`, which the theme's contrast
+test checks in both themes.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+One sentence, one subject, always named: „Fehlt noch: Kategorie“, not
+„Formular unvollständig“. Several gaps are listed with commas: „Fehlt noch:
+Betrag, Kategorie“.
+
+Once satisfied it may sound warm: „Alles da – bereit zur Freigabe.“ And it may
+say TWO things at once where both are true: „Angaben vollständig – aber es fehlt
+der Beleg.“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

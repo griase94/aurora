@@ -1,0 +1,541 @@
+/**
+ * Status & feedback, measured in the built Handbuch.
+ *
+ * Each of these was a claim a string test passed over while nothing matched:
+ * the undo action's rules targeted a `data-action` attribute svelte-sonner
+ * never renders, the toasts painted with sonner's own palette, a skeleton
+ * row stood 3px shorter than the row that replaced it, and a count badge
+ * read „ 3". So each is read from the rendered page here.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+async function open(page: Page, story: string) {
+  await page.goto(storyUrl(story), {
+    waitUntil: "load",
+  });
+  await page.locator("#storybook-root").waitFor();
+}
+
+const ACTION = "[data-sonner-toast] [data-button]:not([data-cancel])";
+
+/** The colour a token resolves to here, read through a probe element. */
+function tokenColour(page: Page, value: string): Promise<string> {
+  return page.evaluate((v) => {
+    const probe = document.createElement("div");
+    probe.style.background = v;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return c;
+  }, value);
+}
+
+test.describe("Sonner: the undo action and the face", () => {
+  test("the action is the ghost Button at sm: 28 tall, 600, no fill", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    const action = page.locator(ACTION).first();
+    await expect(action).toBeVisible();
+    const m = await action.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        h: el.getBoundingClientRect().height,
+        weight: cs.fontWeight,
+        bg: cs.backgroundColor,
+      };
+    });
+    expect(m.h).toBeCloseTo(28, 0);
+    expect(m.weight).toBe("600");
+    expect(m.bg).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    await expect(page.locator(ACTION).first()).toBeVisible();
+    let hit = false;
+    for (let i = 0; i < 40 && !hit; i++) {
+      await page.keyboard.press("Tab");
+      hit = await page.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        ACTION,
+      );
+    }
+    expect(hit, "Tab reaches the undo action").toBe(true);
+    const o = await page.evaluate(() => {
+      const cs = getComputedStyle(document.activeElement as HTMLElement);
+      return {
+        style: cs.outlineStyle,
+        width: parseFloat(cs.outlineWidth),
+        shadow: cs.boxShadow,
+      };
+    });
+    expect(o.style).toBe("solid");
+    expect(o.width).toBe(2);
+    expect(o.shadow).toBe("none");
+  });
+
+  test("a focused toast draws the 2px ring outline, not sonner's faint halo", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    await expect(page.locator(ACTION).first()).toBeVisible();
+    let hit = false;
+    for (let i = 0; i < 40 && !hit; i++) {
+      await page.keyboard.press("Tab");
+      hit = await page.evaluate(
+        () => document.activeElement?.matches("[data-sonner-toast]") ?? false,
+      );
+    }
+    expect(hit, "Tab reaches a toast").toBe(true);
+    const o = await page.evaluate(() => {
+      const cs = getComputedStyle(document.activeElement as HTMLElement);
+      return {
+        style: cs.outlineStyle,
+        width: parseFloat(cs.outlineWidth),
+        offset: parseFloat(cs.outlineOffset),
+        shadow: cs.boxShadow,
+      };
+    });
+    expect(o.style).toBe("solid");
+    expect(o.width).toBe(2);
+    expect(o.offset).toBe(2);
+    // sonner's 2px grey halo would fill the ring's offset as a second ring.
+    expect(o.shadow).not.toMatch(/0px 0px 0px 2px/);
+  });
+
+  test("keyboard focus fans the deck out: a toast reached with Tab is drawn whole, on top", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--playground");
+    for (const name of ["Success", "Error", "With undo"]) {
+      await page.getByRole("button", { name, exact: true }).click();
+    }
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(3);
+    // Start from the page, then Tab until a toast BEHIND the front one has
+    // focus (the deck's covered, scaled cards).
+    await page.mouse.move(0, 0);
+    await page.locator("body").focus();
+    let hit = false;
+    for (let i = 0; i < 20 && !hit; i++) {
+      await page.keyboard.press("Tab");
+      hit = await page.evaluate(
+        () =>
+          document.activeElement?.matches(
+            '[data-sonner-toast][data-front="false"]',
+          ) ?? false,
+      );
+    }
+    expect(hit, "Tab reaches a toast behind the front one").toBe(true);
+    await page.waitForTimeout(800);
+    const m = await page.evaluate(() => {
+      const t = document.activeElement as HTMLElement;
+      const r = t.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      const close = t.querySelector<HTMLElement>("[data-close-button]")!;
+      const c = close.getBoundingClientRect();
+      return {
+        onTop: t.contains(top),
+        expanded: t.dataset.expanded,
+        closeOpacity: parseFloat(getComputedStyle(close).opacity),
+        closeSize: Math.min(c.width, c.height),
+      };
+    });
+    expect(m.expanded).toBe("true");
+    expect(m.onTop, "nothing covers the focused toast").toBe(true);
+    expect(m.closeOpacity).toBe(1);
+    expect(m.closeSize).toBeGreaterThanOrEqual(24);
+  });
+
+  test("every typed toast takes its tone's tint, success as well as error (face tint)", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    const error = page
+      .locator('[data-sonner-toast][data-type="error"]')
+      .first();
+    const success = page
+      .locator('[data-sonner-toast][data-type="success"]')
+      .first();
+    await expect(error).toBeVisible();
+    const bg = (l: typeof error) =>
+      l.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg(error)).toBe(
+      await tokenColour(page, "var(--sev-critical-tint)"),
+    );
+    expect(await bg(success)).toBe(
+      await tokenColour(page, "var(--positive-tint)"),
+    );
+    // Never sonner's own pastel (hsl(359, 100%, 97%) = rgb(255, 240, 240)).
+    expect(await bg(error)).not.toBe("rgb(255, 240, 240)");
+  });
+});
+
+test.describe("Sonner: keyboard focus holds the corner", () => {
+  /** Fire toasts from the Playground's buttons, by name, in order. */
+  async function fire(page: Page, ...names: string[]) {
+    await open(page, "components-feedback-sonner--playground");
+    for (const name of names) {
+      await page.getByRole("button", { name, exact: true }).click();
+    }
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(names.length);
+    await page.mouse.move(0, 0);
+  }
+
+  /** Tab backwards from the page until `selector` has focus. */
+  async function tabTo(page: Page, selector: string) {
+    let hit = false;
+    for (let i = 0; i < 20 && !hit; i++) {
+      await page.keyboard.press("Shift+Tab");
+      hit = await page.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        selector,
+      );
+    }
+    expect(hit, `keyboard reaches ${selector}`).toBe(true);
+  }
+
+  const frontExpanded = (page: Page) =>
+    page
+      .locator('[data-sonner-toast][data-front="true"]')
+      .getAttribute("data-expanded");
+
+  test("an undo toast stays while its „Rückgängig“ has keyboard focus, past its 8 s", async ({
+    page,
+  }) => {
+    await fire(page, "With undo");
+    await tabTo(page, ACTION);
+    await page.waitForTimeout(9500);
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(1);
+    expect(
+      await page.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        ACTION,
+      ),
+    ).toBe(true);
+  });
+
+  test("Escape lets go: the deck collapses with focus still inside", async ({
+    page,
+  }) => {
+    await fire(page, "Success", "Error");
+    await tabTo(page, "[data-sonner-toast]");
+    await expect.poll(() => frontExpanded(page)).toBe("true");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => frontExpanded(page)).toBe("false");
+  });
+
+  test("a click on a toast holds nothing: the deck collapses when the pointer leaves", async ({
+    page,
+  }) => {
+    await fire(page, "Success", "Error");
+    const front = page.locator('[data-sonner-toast][data-front="true"]');
+    const box = (await front.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(0, 0);
+    await expect.poll(() => frontExpanded(page)).toBe("false");
+  });
+
+  test("when the focused toast goes, focus moves on instead of falling to the page", async ({
+    page,
+  }) => {
+    await fire(page, "Success", "With undo");
+    await tabTo(page, ACTION);
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const a = document.activeElement;
+          return a && a !== document.body
+            ? (a.closest("[data-sonner-toast]")?.getAttribute("data-removed") ??
+                "outside")
+            : "body";
+        }),
+      )
+      .toMatch(/^(false|outside)$/);
+  });
+});
+
+test.describe("Sonner at 320", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test("the undo action wraps under its text, so the text keeps one line", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+      has: page.locator("[data-button]"),
+    });
+    await expect(undo).toHaveCount(1);
+    await page.waitForTimeout(800);
+    const m = await undo.evaluate((t) => {
+      const title = t.querySelector("[data-title]")!.getBoundingClientRect();
+      const desc = t
+        .querySelector("[data-description]")!
+        .getBoundingClientRect();
+      const action = t.querySelector("[data-button]")!.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
+      return {
+        titleOneLine: title.height <= line,
+        descOneLine: desc.height <= line,
+        actionBelow: action.top >= desc.bottom,
+      };
+    });
+    expect(m.titleOneLine, "„Auslage gelöscht“ on one line").toBe(true);
+    expect(m.descOneLine, "„AUS-2026-0031 · 48,60 €“ on one line").toBe(true);
+    expect(m.actionBelow, "the action on its own row").toBe(true);
+  });
+});
+
+test.describe("Sonner on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("the action's tap target is 44px (the hit-area ::after)", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    const action = page.locator(ACTION).first();
+    await expect(action).toBeVisible();
+    const after = await action.evaluate((el) => {
+      const cs = getComputedStyle(el, "::after");
+      return {
+        content: cs.content,
+        h: parseFloat(cs.height),
+        w: parseFloat(cs.width),
+      };
+    });
+    expect(after.content).not.toBe("none");
+    expect(after.h).toBeGreaterThanOrEqual(44);
+    expect(after.w).toBeGreaterThanOrEqual(44);
+  });
+
+  test("the close button's tap target is 44px", async ({ page }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    const close = page
+      .locator("[data-toast-specimen] [data-close-button]")
+      .first();
+    await expect(close).toBeVisible();
+    const after = await close.evaluate((el) => {
+      const cs = getComputedStyle(el, "::after");
+      return {
+        content: cs.content,
+        h: parseFloat(cs.height),
+        w: parseFloat(cs.width),
+      };
+    });
+    expect(after.content).not.toBe("none");
+    expect(after.h).toBeGreaterThanOrEqual(44);
+    expect(after.w).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe("Sonner: stack, lifetime and labels", () => {
+  test("the specimen's toasts sit an equal gap apart, inside their frame", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--all-variants");
+    await expect(
+      page.locator("[data-toast-specimen] [data-sonner-toast]"),
+    ).toHaveCount(5);
+    await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const frame = document
+        .querySelector("[data-toast-specimen]")!
+        .getBoundingClientRect();
+      const boxes = [
+        ...document.querySelectorAll(
+          "[data-toast-specimen] [data-sonner-toast]",
+        ),
+      ]
+        .map((e) => e.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+      return {
+        gaps: boxes
+          .slice(1)
+          .map((b, i) => Math.round(b.top - boxes[i]!.bottom)),
+        inside:
+          boxes[0]!.top >= frame.top && boxes.at(-1)!.bottom <= frame.bottom,
+      };
+    });
+    expect(new Set(m.gaps).size, `gaps ${m.gaps.join(", ")}`).toBe(1);
+    expect(m.inside).toBe(true);
+  });
+
+  test("at 320 every specimen toast and its close button sit inside the frame", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, "components-feedback-sonner--all-variants");
+    await expect(
+      page.locator("[data-toast-specimen] [data-sonner-toast]"),
+    ).toHaveCount(5);
+    await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const frame = document
+        .querySelector("[data-toast-specimen]")!
+        .getBoundingClientRect();
+      const parts = [
+        ...document.querySelectorAll(
+          "[data-toast-specimen] [data-sonner-toast], [data-toast-specimen] [data-close-button]",
+        ),
+      ].map((e) => e.getBoundingClientRect());
+      return {
+        top: Math.min(...parts.map((r) => r.top - frame.top)),
+        left: Math.min(...parts.map((r) => r.left - frame.left)),
+      };
+    });
+    expect(m.top, "inset from the frame top").toBeGreaterThanOrEqual(8);
+    expect(m.left, "inset from the frame's left edge").toBeGreaterThanOrEqual(
+      12,
+    );
+  });
+
+  test("an error toast is still up after 5 s and carries a named close button", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-sonner--states");
+    await page.getByRole("button", { name: "Error" }).first().click();
+    await page.waitForTimeout(5200);
+    const toast = page.locator('[data-sonner-toast][data-type="error"]');
+    await expect(toast).toHaveCount(1);
+    await expect(toast.locator("[data-close-button]")).toHaveAttribute(
+      "aria-label",
+      "Close",
+    );
+    // sonner appends its hotkey to the name; the toast family's label ends on it.
+    await expect(
+      page
+        .locator("section[aria-label='Notifications, pause with alt+T']")
+        .first(),
+    ).toBeAttached();
+  });
+});
+
+for (const width of [390, 1440]) {
+  test(`a skeleton row is exactly as tall as the EntityRow that replaces it at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "components-feedback-skeleton--states");
+    // StatesRow draws the specimen once per state; the first pair is enough.
+    const h = (id: string) =>
+      page
+        .getByTestId(id)
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const loading = await h("skeleton-loading");
+    const loaded = await h("skeleton-loaded");
+    expect(Math.abs(loading - loaded), `${loading} vs ${loaded}`).toBeLessThan(
+      0.5,
+    );
+  });
+}
+
+test("a count badge's text is the count alone, no stray whitespace", async ({
+  page,
+}) => {
+  await open(page, "components-status-identity-countbadge--all-variants");
+  const texts = await page
+    .locator('[data-slot="count-badge"]')
+    .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
+  expect(texts.length).toBeGreaterThan(0);
+  for (const t of texts) expect(t, JSON.stringify(t)).toBe(t.trim());
+});
+
+test("every open status chip wears the dashed ring; no neutral one does", async ({
+  page,
+}) => {
+  await open(page, "components-status-identity-statuspill--all-variants");
+  const open_ = page.locator(
+    '[data-slot="status-pill"][data-intent="status"][data-tone="open"]',
+  );
+  const n = await open_.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    const pill = open_.nth(i);
+    const hasIcon =
+      (await pill.locator(':scope > span[aria-hidden="true"] svg').count()) > 0;
+    const ring = await pill.locator('[data-shape="ring"]').count();
+    expect(ring + (hasIcon ? 1 : 0), `open pill ${i}`).toBeGreaterThan(0);
+  }
+  expect(
+    await page
+      .locator(
+        '[data-slot="status-pill"][data-tone="neutral"] [data-shape="ring"]',
+      )
+      .count(),
+  ).toBe(0);
+});
+
+test.describe("200 % text on a phone (WCAG 1.4.4, 1.4.10)", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const story of [
+    "components-feedback-emptystate--all-variants",
+    "components-feedback-callout--all-variants",
+  ]) {
+    test(`${story} reflows without a sideways scroll`, async ({ page }) => {
+      await open(page, story);
+      await page.addStyleTag({
+        content: "html { font-size: 200% !important; }",
+      });
+      await page.waitForTimeout(300);
+      const over = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(over).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+for (const width of [390, 1440]) {
+  test(`Timeline and Checklist row labels share their item's first line at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const story of [
+      "components-data-display-timeline--all-variants",
+      "components-feedback-checklist--all-variants",
+    ]) {
+      await open(page, story);
+      await expect(page.locator("tbody tr:visible").first()).toBeVisible();
+      const offsets = await page.evaluate(() =>
+        [...document.querySelectorAll("tbody tr")].flatMap((tr) => {
+          const label = tr.querySelector("th code");
+          const cell = tr.querySelector("td");
+          if (!label || !cell || tr.getBoundingClientRect().height === 0)
+            return [];
+          // The first VISIBLE line of the item (Checklist's verdict is sr-only).
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, {
+            acceptNode: (n) =>
+              n.textContent!.trim() && !n.parentElement!.closest(".sr-only")
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_SKIP,
+          });
+          const text = walker.nextNode();
+          if (!text) return [];
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const line = range.getClientRects()[0]!;
+          const l = label.getBoundingClientRect();
+          return [
+            Math.abs(l.top + l.height / 2 - (line.top + line.height / 2)),
+          ];
+        }),
+      );
+      expect(offsets.length, story).toBeGreaterThan(0);
+      expect(
+        Math.max(...offsets),
+        `${story}: ${offsets.join(", ")}`,
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+}

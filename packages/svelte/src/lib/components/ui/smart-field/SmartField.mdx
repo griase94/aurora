@@ -1,0 +1,278 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./SmartField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The shell every smart input (email, IBAN, amount, date, postcode) is built from. A field brings
+a `Mask` (what its value **is**) and a `validate` (what it says about a value); the shell does
+the rest the same way for every field. The field below holds the moment it is for: the last
+digit typed, the ring bloomed into the check, the line naming who was found. Clear it and type
+`202607`, then a letter, then the last two digits `18` to feel the charge and the refusal.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+- **Structure forms itself, the caret never jumps.** Every edit runs through the pure engine
+  (`edit-model.ts`) in raw space; separators are display only, so backspace after a group
+  space deletes the digit before it.
+- **Refusal is playful, never silent.** A character that can never be right is refused: the
+  affix tints, the glyph pops at the caret, a repeat within 2 s wiggles 2 px, and the line
+  says why. This is the one deliberate exception to "never filter characters": that rule
+  exists against _silent_ swallowing, which we forbid.
+- **Never scold while typing.** Problems show at rest (a 900 ms pause) or on leave, and a
+  problem disappears on the keystroke that fixes it. A shown problem is red, the look of every other field (chapter 05).
+- **Loads up.** A ring in the field fills with honest progress and blooms into the check; a
+  `Button` bound with `chargeFor` fills with the one value it waits for and plays the app's one
+  completion moment, the same as a `done`.
+- **One line.** Hint, chip, refusal, problem and confirmation share FieldGroup's one line with
+  one id, under one precedence table, and the line never moves the page while you type.
+
+Chapter 05, Smart states, shows each of these moments as a still.
+
+## 02 Anatomy
+
+- **Shell**: `FIELD_SHELL_CLASS`, FIELD_SURFACE's grammar on a wrapper: the field edge with
+  its hover step, the `focus-ring` outline while the input has focus, read-only on its quiet
+  edge (`--field-edge-readonly`), disabled in the well.
+- **Read-only** runs no engine: no status, no chip, no ghost and nothing in the line but the
+  server's word or a standalone field's hint. A press on it, its label or its shell lands
+  nowhere (no caret, no focus ring); Tab still reaches it, so a screen reader announces it as
+  read-only and the keyboard selects and copies the value, and a double-click selects the
+  whole value to copy. It never holds a submit, as the native read-only field is barred from
+  validation.
+- **Lead affix**: an optional prefix (a country, a sign) that tints on a refusal.
+- **Input**: the native input and its caret; the overlay draws the ghost and the refused glyph
+  in the same metrics.
+- **Status**: the ring while typing, the check when the value is right, the quiet „?“ for a
+  question, the alert for a problem in the red look, a spinner while an answer is out.
+- **The one line**: FieldGroup's meta line under the field (`text-meta`, hint in `ink-500`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Any value with a rule the field can know while the person types: an identifier, an amount,
+  a date, a code. Build the field on SmartField, never beside it.
+- A product rule without a Mask: `validate` and `refuse` alone (below).
+
+**No**
+
+- Free text (a name, a Verwendungszweck): the kit Input. If one character can never be right
+  there, `{@attach refusal(rule)}` on the Input gives the same refusal without the shell.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+### A field without a Mask
+
+A product that only knows its rule writes no Mask: `validate` (with honest `progress`, and
+`closed: true` when the value cannot grow; a `partial` value needs a `problem` sentence, or
+leave shows the generic floor) and optionally `refuse(char, raw)` give the ring, the
+check, the refusal and its line, the submit guard and a charging button.
+
+```svelte
+<FieldGroup label="Gutscheincode" for="code" hint="Sechs Ziffern, steht auf der Karte." required>
+  {#snippet children({ describedBy, invalid })}
+    <SmartField id="code" name="code" required numeric inputmode="numeric" {describedBy} {invalid}
+      validate={(raw) => !raw ? { verdict: "empty", progress: 0 }
+        : raw.length < 6 ? { verdict: "partial", progress: raw.length / 6,
+            problem: raw.length === 5 ? "Da fehlt noch eine Ziffer." : `Da fehlen noch ${6 - raw.length} Ziffern.` }
+        : { verdict: "valid", progress: 1, canonical: raw, closed: true }}
+      refuse={(ch, raw) => !/\d/.test(ch) ? "Gutscheincodes haben nur Ziffern."
+        : raw.length >= 6 ? "Sechs Ziffern, mehr hat kein Code." : null} />
+  {/snippet}
+</FieldGroup>
+<Button type="submit" size="cta" chargeFor="code">Einlösen</Button>
+```
+
+| `Validation` field | Meaning |
+| --- | --- |
+| `verdict` | `empty` · `partial` · `valid` · `unusual` (never blocks) · `invalid` · `malformed` |
+| `progress` | honest 0..1 (or `NaN` when nothing can be counted) |
+| `canonical` | what is posted and bound (valid / unusual) |
+| `problem` | the sentence shown at rest, on leave or on submit |
+| `confirmation`, `announce`, `confirmationTone` | the line beside the check, what is spoken instead (`''` is silence: the field says it itself), its tone |
+| `closed` | the value cannot grow: bloom at once |
+
+Any plain text control gets the same refusal with `{@attach refusal(rule, { mode })}` on the kit
+Input or Textarea (`use:refusable` on a native element): the refused glyph pops at the caret,
+the field never moves, the reason is spoken and stands in the FieldGroup's line.
+
+<Canvas of={Stories.GeneralField} />
+
+### The Mask paste contract
+
+A paste, a drop or dictation that holds a character the value cannot take is never refused
+whole and never cut silently. A Mask's `accept` decides what goes in, with one default:
+
+- **Drop** (the default): keep every allowed character, report the first refused one with its
+  reason and count the rest (`„2026-07x18“` goes in as 2026 0718, and the line says
+  „‚x‘ passt nicht“). `refusePaste="drop"` does the same for a `refuse` rule.
+- **Cut at the first refusal** only where what follows cannot be trusted once order is broken;
+  `refusePaste="stop"` for a rule.
+- **Whole or nothing** only where half a value is a different value: PostcodeCity takes a pasted
+  code whole or not at all, since half a PLZ is another town.
+
+## 04 Variants
+
+Three sizes of one shell: `default` (44px, the form canon), `pair` (56px, each half of
+the two-field row of a range) and `hero` (56px, one value, the value at `text-title`).
+A hero shows its value whole: on a narrow field or under 200 % text its type steps down with
+its lead, never under 1rem. Two heroes, on purpose: a figure (a Betrag in MoneyField, a
+date beside it) is AmountField's, bold and right-aligned on the amount surface, because it
+is read as a number in a row of numbers; every other hero (a member number, an IBAN, an
+address) keeps the field's own regular type and only grows, because it is read as text.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Decided defaults
+
+Every decision is a prop; the default is the one the owner chose, the alternatives stay available.
+
+<div className="kit-table-scroll kit-table-stack" tabIndex={0} role="region" aria-label="Decided defaults" style={{ "--c2": "'Prop'", "--c3": "'Default'", "--c4": "'Variants'" }}>
+
+| Decision | Prop | Default | Variants |
+| --- | --- | --- | --- |
+| Refusal | `refusal` | `escalate` (pop, wiggle on a repeat) | `pop`, `tint` |
+| Field charge (combinable) | `fieldCharge` | `ring` | `edge`, `ring+edge`, `none` |
+| Persistent ring | `ringAtRest` (with `chargeOf`) | off (typing-only ring) | `true` (the charge stays at rest) |
+| Button charge | `<Button chargeFor="<field id>">` | bound to the field | `charge={0..1}` for a progress of your own |
+| Completion moment | `Button chargeMoment` | `in-place` (the app's one completion moment) | `fly` (the field's check flies into the button first) |
+| Problems | `timing.problemAtRest` | `true` (after a pause, or on leave) | `false` (on leave only) |
+| Taking a suggestion | `timing.acceptIsRest` | `true` (blooms at once) | `false` (waits for the pause) |
+
+</div>
+
+**Refusal.** `tint` tints the lead affix; `pop` pops the refused glyph at the caret and leaves
+the affix in ink (no tint); `escalate` does both and adds a 2 px wiggle on a repeat within 2 s.
+With reduced motion the refused glyph stands still above the caret for 420 ms in every variant.
+
+**Motion-only option.** `chargeMoment` differs only in motion: under reduced motion `fly` plays
+like `in-place`, a short cross-fade into the check, so compare the two with motion on.
+
+**The persistent ring.** Without `ringAtRest` the ring is the typing-only ring (it shows while typing
+and gives way to the check). `ringAtRest` is explicit and typed: with a ring in `fieldCharge` AND a
+product `chargeOf`, the ring stays at rest and shows that charge (a budget at 0.50 stays visible even
+with `check={false}`). A shown problem, a wrong complete value, a server error and a spinner still win,
+and spelling out the default `fieldCharge="ring"` never changes behaviour. A `chargeOf` need not hold
+through partial states (a decimal comma, an operator): while the verdict is partial and the edit was an
+insert, the charge may not fall. `ringAtRest` or `fieldCharge` without a source is a dev `console.error`.
+
+The status (ring → check → „?“) always sits at the field's trailing edge, after any trail key,
+never after the text. A button bound with `chargeFor` reaches full only when the field's own
+check blooms (hold before bloom applies to the button too), and a binding that cannot work is a
+console error in dev that names the fix.
+
+## 05 States
+
+The shell's states are FIELD_SHELL_CLASS's, the same as every kit field. The field's own moments
+come on top: the ring while you type, the check, the refused key, the problem, the chip and the
+undo line. A problem the field found is red, the look of every other field.
+
+| Moment | Look |
+| --- | --- |
+| The server's word (`error`) | Red edge, the alert in the status slot, the red sentence in the line |
+| A problem the field found, shown (leave, submit, a final verdict at rest) | Red, the same look as the server's word; amber with the icon in the line under A |
+| A question (a chip, an unusual value) | The quiet „?“ in the status slot, no edge colour, not `aria-invalid` |
+| A prefilled value that is incomplete | Nothing until the person leaves the field or submits; a final verdict (a failed checksum) shows at once |
+
+<Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
+
+### Smart states
+
+Stills of what a person sees while typing. Each field acts focused (or was left) and holds its
+moment, so this page needs no play function.
+
+<Canvas of={Stories.Moments} sourceState="none" withToolbar={false} />
+
+### The soft stop
+
+Type `Gürn` and press Speichern. The first submit shows and says the suggestion, Tab reaches the
+chip, and a second press sends what was typed. Taking the chip, or any edit, puts the action
+back to „Speichern“. A problem explained only by its chip (`max@gma` → `max@gmail.com?`) only
+asks: the quiet „?“, no edge colour and no `aria-invalid` until a submit is blocked by it.
+
+Quick answers that belong to the field („Heute“, „Gestern“) go in `afterLine`: rendered right
+after the line (by the FieldGroup when there is one), so they follow it in tab order.
+
+<Canvas of={Stories.SoftStop} />
+
+### Resting states
+
+The states a page can hold for good:
+
+<Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Announces** through the kit's shared announcer (`$lib/a11y/announce.ts`): one polite live
+region per document that moves into an open modal dialog (a field inside a Sheet is still heard)
+and carries the pack's `lang`.
+
+- Each field speaks at most once per 2 s (`ANNOUNCE_WINDOW_MS`); a newer word replaces one
+  still waiting.
+- A refusal or a problem is merged into the waiting word, never dropped; two refusals with the
+  same reason are one sentence that names both characters („‚a‘ und ‚b‘ passen nicht.“).
+- A refused character is said with its reason.
+- The check is said once per transition; a quiet check from a prefill or autofill is not news.
+- The check or confirmation that fixes a problem spoken within the window is said at once, not
+  after the window.
+- A chip is said once when it appears; a problem found on leave once, named by its field
+  („Mitgliedsnummer: Da fehlen noch 2 Ziffern.“), because focus has already moved on.
+- The status icons are `aria-hidden`: what they mean is spoken or stands in the line.
+
+**Describes** the field by its one line under one stable id, so the description never jumps
+while the person types; a chip row is described by its plain sentence, never by the buttons'
+names.
+
+**Keeps focus** in the field: chips, undo and quick answers follow the field in tab order and
+never take focus on their own. The submit guard makes the form `novalidate`, blocks an
+incomplete value, focuses the first field with a problem and lets aria-describedby read it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The shell's own strings (`messages.ts`: required, the generic „not yet“, the check's
+utterance) are German du-form with an English pack; each field brings its own sentences. Every
+sentence says its meaning first and fits one line in the narrowest field it ships in (a pair
+half at 390px is the hardest case), because a clamped line must never lose the negation or the
+action. A sentence that cannot fit everywhere brings a `short` form: the line shows it when the
+long one would wrap, and screen readers still get the long one. When even the short form does
+not fit, the line grows by one row instead of clamping.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+Rulings behind the defaults: refusal C (escalate), field charge as all variants with the ring as
+default, completion B, problems at rest A, taking a suggestion counts as rest (owner decision, 08.10); the
+invalid look (24.10); the smart fields' own amber problem tone (29.09) against the red
+of every other field: red shipped.
+
+</KitMaintainer>

@@ -1,0 +1,170 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ContextLanguages.stories.svelte";
+import { KitAgentLinks } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+# Context and languages
+
+Every Aurora component reads the same few facts from one place, AuroraContext:
+the locale, the currency, the time zone, the first day of the week, today, the
+router, the writing direction, the message packs, the brand's name and logo,
+the density and the colour mode. An app provides them once at its root.
+Without a provider Aurora speaks English, names no currency, counts today in
+the runtime's time zone and starts the week where the locale does.
+
+<KitAgentLinks title="Start/Context and languages" />
+
+## Adopt in five steps
+
+1. Call `provideAurora` once in your root layout with `locale`, `currency`,
+   `timeZone` and `messages`.
+2. Import the pack you speak (`@aurora/svelte/locales/de`); English is built in.
+3. Set `lang` and `dir` on `<html>` from the same values.
+4. Name the time zone, so a server and a browser count the same "today".
+5. Pass `mode` if your app has a theme switch, so the toaster follows it.
+
+## Provide once at the root
+
+```svelte
+<script lang="ts">
+  import { provideAurora } from "@aurora/svelte/context";
+  import { de } from "@aurora/svelte/locales/de";
+
+  provideAurora(() => ({
+    locale: "de-DE",
+    currency: "EUR",
+    timeZone: "Europe/Berlin",
+    messages: de,
+  }));
+</script>
+```
+
+Pass a function and the context follows what it reads: props, `$state`, a
+store's current value. A subtree can provide again to change a few values;
+what it leaves out is inherited. A single component still takes its own prop
+(`currency` on Money and MoneyField, `messages` on any component that speaks).
+
+Aurora does not touch your document. Set the page's language and direction
+from the same context, so assistive technology reads the words in the right
+voice and the layout runs the right way:
+
+```svelte
+<script lang="ts">
+  const aurora = provideAurora(() => ({ locale, messages, timeZone, currency }));
+</script>
+
+<div lang={aurora.locale} dir={aurora.dir}>
+  {@render children()}
+</div>
+```
+
+In SvelteKit, write the same two values into `<html lang dir>` in
+`app.html` (through `transformPageChunk` in `hooks.server.ts`) so the first
+paint is right too. A hook runs before any component, so it cannot read the
+context: compute the locale from the request (a cookie, the user's setting,
+the Accept-Language header) and hand the same value to the layout that provides it. A dialog, sheet or toast renders in a portal at the end
+of `<body>`: it takes the document's language and direction, not a
+subtree's, so a kiosk that switches only a part of the page sets them on
+`<html>`.
+
+## Message packs
+
+The words a component shows or announces (labels, accessible names, errors,
+live-region messages) come in families, one per component or group:
+`overlay` (Close, Cancel), `pagination`, `picker`, `status`, `toast`, `field`,
+`iban`, `money`, and more. English is built in. A pack is a plain object keyed
+by family; `@aurora/svelte/locales/de` holds the German one.
+
+- **Override a few words.** List packs in order; later packs win, merged per
+  family, so a tenant's pack that names one key keeps the rest:
+  `messages: [de, tenant.auroraOverrides]`.
+- **Override one component.** Pass `messages` with the keys to change. It
+  covers the words that component says itself; the parts a composite
+  renders inside it (a filter sheet's facet bodies, a dialog's close button)
+  read the packs in effect, so give a subtree its own words with a nested
+  `provideAurora({ messages })`.
+- **Leave nothing out.** A key whose value is `undefined` never erases a
+  word. In development, a non-English locale whose packs leave a family or a
+  key out logs once which English word it shows instead.
+- **Write a language.** Type it as `CompletePack` and the compiler names every
+  missing key. Sentences that hold a value are functions, so each language
+  builds its own word order; a function with more than one value takes them
+  named (`moreLoaded({ n, count, noun, where })`). Counts arrive as the
+  number (`n`) and the formatted figure (`count`), nouns in all their plural
+  forms (`{ one: "member", other: "members" }`; Polish adds `few` and
+  `many`), and the pack picks the form with `plural()` and
+  `Intl.PluralRules`. No component builds a sentence from pieces.
+
+Aurora owns only its own chrome: close, cancel, paging, "3 selected", the
+empty state's reset. The words of your domain are your app's i18n.
+
+## Code without a component
+
+A function that is not a component cannot read the context, so it takes its
+words as an argument and speaks English without them:
+
+- **List helpers** (`hitsLabel`, `activeFilterItems`, `formatDateRange`,
+  `formatCount`, ...) take a `ListFormat`: the `list` family's words, the
+  locale and the currency. In a component, `useListFormat()` reads it from
+  the context: `activeFilterItems(def, state, options, { format: useListFormat() })`.
+- **The date engine** (`parseDateInput`, `parseDateText`, `readDateText`)
+  takes `messages` (a `DateEngineMessages` pack: what a refused date says)
+  and `phrases` (the words it reads, such as "yesterday" or "last friday").
+  A server that reads dates the way the field does passes the same packs;
+  `@aurora/svelte/locales/de-engines` has the German ones and loads no
+  component, so it is safe in server code:
+  `parseDateText(text, { today, phrases: DATE_PHRASES_DE, messages: dateEngineMessagesDe })`.
+
+## Switch at runtime
+
+A kiosk's language button or a tenant switch changes the provider's input;
+every component below re-renders in place, without a remount, so typed text
+and focus stay. Type a note, then press a language below. The story's play
+does the same and checks that the close button, the pagination and the field
+are the same nodes, now named in German, with the note still in the field.
+
+<Canvas of={Stories.RuntimeSwitch} sourceState="none" />
+
+Every story in this Handbook follows the Language toolbar above the canvas:
+English (the kit's default) or Deutsch (the German pack with `de-DE`, EUR and
+Berlin). A few component pages whose specimens are German forms lock it to
+Deutsch; their Playground speaks English.
+
+`provideAurora` returns the context it made; an event handler can also call
+its `update({ locale, messages })`. A patched value wins over the input until
+`update(null)` drops every patch, and patched `messages` layer over the
+input's packs (a tenant pack set at runtime keeps the language below it).
+Call `update()` from an event, never while rendering on the server: the
+server keeps its first answer, so the client would hydrate other words. On
+the built-in default or a host fallback it does nothing and warns in
+development, because those are shared by the whole page.
+
+## Rendering on the server
+
+The context lives in Svelte's component context, so each request gets its
+own; nothing is a module-level singleton except the built-in default, which
+`update()` cannot change. Name the time zone (the user's or the tenant's):
+without one, "today" is counted in the runtime's zone, which on a server in
+UTC and a browser in Berlin differ near midnight, so a calendar's today
+marker would not match on hydration.
+Every public entry loads in Node without a DOM, and every component family
+renders with `svelte/server` (the SSR smoke test proves both on every
+change). Hosts with no root component of their own (a Storybook preview, a
+test setup) set a realm-wide fallback with `setAuroraFallback(...)`, in the
+browser only.
+
+## What else rides along
+
+- **Router.** URL, shallow state and navigation reach a component only
+  through the context, so core imports no framework router. SvelteKit apps
+  pass `sveltekitRouter` from `@aurora/svelte/sveltekit`.
+- **Direction.** `dir` follows the locale (`rtl` for Arabic, Hebrew,
+  Persian, ...) unless the app names it. Aurora reports it; the app applies
+  it (see "Provide once at the root"). Icons do not mirror yet, and not every
+  component uses logical layout yet.
+- **Brand.** `brand: { name, logo }`: the tenant's name and logo for shells
+  and print previews. Colours belong to the theme.
+- **Mode and density.** The app names its colour mode (`light`, `dark`,
+  `system`); the toaster follows it. `density` is `comfortable` unless set;
+  no component reads it yet (density tokens are not shipped yet).

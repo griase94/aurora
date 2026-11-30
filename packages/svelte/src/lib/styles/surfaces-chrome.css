@@ -1,0 +1,215 @@
+/*
+ * Aurora core: surfaces and chrome (toolkit family `surfaces-chrome`).
+ *
+ * Tokens and one type role. Every component in this family also carries
+ * its values as `var(--token, fallback)` fallbacks, so it renders correctly
+ * before this partial is imported; the partial is what lets a brand theme
+ * retune them and what lifts the page column to the document root for the
+ * topbar.
+ *
+ * Integration: src/app.css imports this file once, after the tokens
+ * (packages/tokens/src/lib/aurora.css; toolkit-plan build_notes).
+ *
+ * RESOLUTION SCOPE. A custom property whose value contains var() resolves
+ * where it is DECLARED. Declared on :root, `--x: var(--ink-900)` freezes the
+ * root's ink, and a theme island (a Nacht card in a Tag page, a brand preview
+ * on a subtree) would inherit the wrong one. So this file declares on :root
+ * only plain lengths. The colour hooks below are documented, NOT declared:
+ * each component reads them as `var(--hook, <role>)`, and the fallback
+ * resolves at the element, inside whatever island it stands in. A brand
+ * theme that wants a different value sets the hook on its own scope, e.g.
+ * `[data-theme="aurora"][data-brand="demo"] { --link-accent: var(--teal-700); }`.
+ *
+ *   --link-accent       DrillLink tone="accent" (fallback --primary-text)
+ *   --link-ink          DrillLink tone="ink" at rest (fallback --ink-700)
+ *   --link-quiet        DrillLink tone="quiet" at rest (fallback --ink-500)
+ *   --bar-edge          StickyActionBar surface="edge" rule
+ *                       (fallback: --hairline in Tag, ink-900 at 16% in Nacht)
+ *   --bar-edge-shadow   the edge's upward shadow (fallback: ink-900 at 24%
+ *                       in Tag, black 0.6 plus a 1px ink highlight in Nacht)
+ *   --row-hover         the hairline strip's linked-figure tint (shared
+ *                       with rows-selection; fallback --muted)
+ *
+ * Nothing here names a product concept.
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :root {
+    /* ── Card padding ──────────────────────────────────────────────────────
+   * The card inset, 24px from the sm breakpoint (owner decision, 24.10.2026) and
+   * 16px on a phone, where a two-up StatCardStrip tile at 390 would keep
+   * about 124px for a five-figure amount. CARD_PAD is `p-(--card-pad)`, so a
+   * child that has to reach into its host's padding (StatCardStrip
+   * surface="hairline") says "the card's padding" instead of a number. A
+   * compact host (CARD_PAD_COMPACT) restates it on itself as
+   * `[--card-pad:1rem]`, so the two can never disagree. */
+    --card-pad: 1rem;
+  }
+  @media (width >= 40rem) {
+    :root {
+      --card-pad: 1.5rem;
+    }
+  }
+}
+
+/* ── touch: the shell's coarse-pointer variant ───────────────────────────
+ * `pointer-coarse:` plus a forcing hook: an ancestor with
+ * data-pointer="coarse" (a specimen page's rail-touch frames, which run on
+ * a fine pointer) renders the touch shell too. Used only where the shell
+ * changes anatomy for touch (the rail, which sidebar shows); hit sizes keep
+ * plain `pointer-coarse:`. */
+@custom-variant touch {
+  @media (pointer: coarse) {
+    @slot;
+  }
+  &:where([data-pointer="coarse"], [data-pointer="coarse"] *) {
+    @slot;
+  }
+}
+
+/* ── The page column, lifted to the root ─────────────────────────────────
+ * Topbar align="column" reads --page-max and --page-pad. Both belong to
+ * whichever PageShell the route renders, and the topbar is not its
+ * descendant (custom properties only inherit downwards), so the root takes
+ * them from the shell with :has(). BOTH are scoped to :has(): on a route
+ * without a PageShell neither is set, and the topbar's own fallbacks
+ * (100% and its 16 / 24px window scale) reproduce align="window" exactly.
+ * The widths, the pad scale and the rail rule mirror PageShell; the
+ * PageShell.vars test pins both copies. */
+@layer aurora.tokens {
+  :root:has([data-page-shell]) {
+    --page-pad: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    :root:has([data-page-shell]) {
+      --page-pad: 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :root:has([data-page-shell]) {
+      --page-pad: 2rem;
+    }
+  }
+
+  :root:has([data-page-shell][data-width="form"]) {
+    --page-max: 640px;
+  }
+
+  :root:has([data-page-shell][data-width="list"]) {
+    --page-max: 1200px;
+  }
+
+  :root:has([data-page-shell][data-width="wide"]) {
+    --page-max: 1680px;
+  }
+
+  :root:has([data-page-shell][data-width="full"]) {
+    --page-max: 2400px;
+  }
+
+  @media (min-width: 140rem) {
+    :root:has([data-page-shell][data-width="list"][data-rail]),
+    :root:has([data-page-shell][data-width="list"] [data-list-rail]) {
+      --page-max: 1680px;
+    }
+  }
+}
+
+/* ── text-action ─────────────────────────────────────────────────────────
+ * The type role of a text action: DrillLink's label (and so QuietAction's).
+ * 13 / 600 / 20 on the ramp. Tokens, not declared anywhere, retune it:
+ *   --action-size / --action-weight / --action-leading
+ * Sets no colour: the tone owns that. cn() note: tailwind-merge reads an
+ * unknown `text-*` as a colour, so keep this role on an element that carries
+ * no text colour class (DrillLink puts it on the label, the tone on the
+ * root). It belongs with the type roles in type-money.css; it lives here
+ * until those partials are merged at integration. */
+@utility text-action {
+  font-size: var(--action-size, 0.8125rem);
+  line-height: var(--action-leading, 1.25rem);
+  font-weight: var(--action-weight, 600);
+}
+
+/* ── chrome-glass ────────────────────────────────────────────────────────
+ * The fill of chrome that content scrolls UNDER: the Topbar, the tab bar,
+ * a stuck list head. 94% card over a 20px blur, so the bar still hints at
+ * what moves beneath it without letting text read through as overlap
+ * (`surface-glass`, 70%, ghosted row text behind the tab bar's labels).
+ * Forced colours repaint the fill as Canvas and keep its alpha. */
+@utility chrome-glass {
+  background-color: color-mix(in oklab, var(--card) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+
+/* ── The theme switch (a delight touch) ───────────────
+ * EinstellungenAppearanceControl stamps html[data-theme-switch] for the one
+ * View Transition that changes the mode, then removes it. Page navigations
+ * keep app.css's own cross-fade: these rules only match while the stamp is on.
+ *
+ * sweep: the new mode's snapshot is revealed through a soft-edged band that
+ *   travels along the wash's 135° axis, top-left to bottom-right, like first
+ *   light crossing paper. The old snapshot stays still underneath, so nothing
+ *   moves but the line. 240ms, --ease-out.
+ * fade: a plain cross-fade over the same 240ms.
+ * Reduced motion never gets here (the control skips the transition). */
+@layer aurora.base {
+  html[data-theme-switch]::view-transition-old(root),
+  html[data-theme-switch]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
+  html[data-theme-switch="sweep"]::view-transition-old(root) {
+    animation: none;
+  }
+
+  html[data-theme-switch="sweep"]::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(135deg, #000 40%, transparent 60%);
+    mask-image: linear-gradient(135deg, #000 40%, transparent 60%);
+    -webkit-mask-size: 300% 300%;
+    mask-size: 300% 300%;
+    animation: au-theme-sweep var(--dur-base) var(--ease-out) both;
+  }
+
+  html[data-theme-switch="fade"]::view-transition-old(root) {
+    animation: au-theme-fade-out var(--dur-base) var(--ease-exit) both;
+  }
+
+  html[data-theme-switch="fade"]::view-transition-new(root) {
+    animation: au-theme-fade-in var(--dur-base) var(--ease-out) both;
+  }
+}
+
+@keyframes au-theme-sweep {
+  from {
+    -webkit-mask-position: 100% 100%;
+    mask-position: 100% 100%;
+  }
+  to {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+}
+
+/* The cross-fade's own keyframes: the kit names no keyframe of an app. */
+@keyframes au-theme-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes au-theme-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

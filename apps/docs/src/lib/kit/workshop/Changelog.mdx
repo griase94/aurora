@@ -1,0 +1,26 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Changelog.stories.svelte";
+
+<Meta of={Stories} />
+
+# Changelog
+
+What has changed in the kit, per folder, from this repo's git log.
+
+This is not a maintained changelog, and that is on purpose. A maintained
+changelog is one that somebody eventually stops maintaining — usually in exactly
+the week it is needed. This one cannot fall behind the commits, because it **is
+the commits**: `apps/docs/scripts/kit-gen.ts` reads `git log` per folder and writes the
+result to `apps/docs/src/lib/kit/generated/kit-changelog.json`.
+
+What becomes visible here, and nowhere else: which components are moving and
+which have rested for months. Both are useful to know. A component that changes
+every week is not finished yet; one that never changes and has no callers is a
+candidate for deletion.
+
+**A caveat on completeness.** A checkout without history (`--depth 1`, as some
+CI jobs create it) gives the generator nothing, and then nothing stands here —
+not because nothing changed, but because nobody could look. The page then says
+so.
+
+<Canvas of={Stories.History} sourceState="none" withToolbar={false} />

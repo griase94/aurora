@@ -1,0 +1,109 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./IconSwap.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Both glyphs stay mounted in a 1×1 grid, so a swap never
+nudges the label beside it and never pops (an `{#if}` swap on a 14px glyph reads
+as a flicker, not as a change).
+
+<Canvas of={Stories.Crossfade} sourceState="none" withToolbar={false} />
+
+```svelte
+<IconSwap swapped={copied} label="Kopiert">
+  {#snippet a()}<Copy />{/snippet}
+  {#snippet b()}<Check />{/snippet}
+</IconSwap>
+```
+
+<KitExample />
+
+## 02 Anatomy
+
+One grid cell, glyph `a` and glyph `b` stacked in it. The inactive glyph is
+`aria-hidden` and `inert`.
+
+## 03 When to use
+
+**Yes**
+
+- When a control confirms itself in place: copy → check, add → done.
+
+**No**
+
+- To show two different states that both need to stay readable at once.
+
+**Instead**
+
+- A confirmation with words in a button → Button's `done` state.
+
+## 04 Variants
+
+- **crossfade** (default): the outgoing glyph shrinks to 0.5, blurs 2px and fades
+  while the incoming one does the reverse, `--dur-swap` (220ms).
+- **draw**: glyph b arrives at full size and its strokes draw in over `--dur-draw`
+  (250ms). Meant for success checks; any stroked SVG works.
+
+<Canvas of={Stories.Draw} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Matrix} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+`swapped` false shows `a`, true shows `b`. `prefers-reduced-motion: reduce` (or
+`instant`) swaps with no transition.
+
+<Canvas of={Stories.ReducedMotion} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`size` is `inherit` (the host's font size), `sm`, `md` or `lg`.
+
+<KitCanon />
+
+## 07 Accessibility
+
+- The inactive glyph is `aria-hidden` and `inert`.
+- Motion is never the only channel: the glyph shape, its colour and the optional
+  `label` carry the change.
+- `label` is spoken through ONE shared polite region outside the control
+  (`$lib/a11y/announce`), each time `b` appears (never on mount). It is not a
+  live span inside the host, so a text button keeps its own accessible name
+  („Kopieren“, not „Kopieren Kopiert“), and screen readers do not have to
+  announce a region that changes inside a focused element. Pass `announce` to
+  route it elsewhere, or leave `label` out when the host already announces (a
+  toast, `CopyAnnouncer`).
+- `draw` re-marks `b`'s shapes when its markup changes after mount, so a
+  snippet that swaps its paths still draws as one stroke.
+
+<Canvas of={Stories.TextButton} sourceState="none" withToolbar={false} />
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+`label` names the result in the past: „Kopiert“, „Gespeichert“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

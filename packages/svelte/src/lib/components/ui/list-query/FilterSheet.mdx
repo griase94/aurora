@@ -1,0 +1,73 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FilterSheet.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the phone's filter surface, opened by „Filter (n)“. Every facet but the quick one is a section; changes collect in a draft until „N Treffer anzeigen“.
+
+**Why it batches** — on a phone each tap would reshuffle the list under the thumb; the quick row outside the sheet still applies at once (decided by craft: Baymard, Carbon, NSW).
+
+**Instead** — FacetPopover from md; the FacetRail from 2240px.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| open | sections in the def's order, the live count on the one pink button; each option's count follows the draft (`countsFor`). A facet that offers no choice (fewer than two options) gets no section. Once the sections scroll, a hairline marks the header's edge | `FilterSheet.svelte` |
+| narrow foot | below a 21rem foot the button drops „Treffer“ („37 anzeigen“); only below 15rem do the two buttons stack | `FilterSheet.svelte` |
+| an entity facet | drills in inside the same sheet with a back button, never a second sheet | `FilterSheet.svelte` |
+| zero hits | the button reads „Keine Treffer“ and stays enabled | `FilterSheet.svelte` |
+| a server list | the count is `?count=1` (the page's `countFor`); „Treffer werden gezählt …“ while it runs | `FilterSheet.svelte` |
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The states are the variants above; each is its own frame there.
+
+## 06 Sizes & canon
+
+Two `size="cta"` buttons (44px) in a sticky footer above the keyboard and the safe area.
+
+## 07 Accessibility
+
+**Sets** — a modal BottomSheet: focus is trapped, Esc and Back close it without applying, focus returns to „Filter (n)“. The apply button's label is live (`aria-live="polite"`).
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+„Filter“ as the title; „Wähle, was du sehen willst. Die Liste ändert sich erst mit dem Knopf unten.“ as the description; „Zurücksetzen“ and „37 Treffer anzeigen“ in the footer.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

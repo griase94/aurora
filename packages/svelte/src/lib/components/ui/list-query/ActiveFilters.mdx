@@ -1,0 +1,68 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ActiveFilters.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the active filters as text: a phone's one summary line („ab 50,00 € · Bewirtung · Bearbeiten“) where no ResultLine carries it (under a QueryRow the ResultLine reads „106 von 896 · ab 50,00 € · Bewirtung“), or a band of removable chips for facet-trigger A.
+
+**No** — with facet-trigger B from md: there every active facet is its own trigger.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| `form="summary"` | up to two lines and „Bearbeiten“, which opens the sheet | `ActiveFilters.svelte` |
+| `form="band"` | FilterChips `removable`, with „Alle zurücksetzen“ | `ActiveFilters.svelte` |
+
+<Canvas of={Stories.Band} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Summary} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The summary line is 44px tall (a target); the chips are FilterChips'.
+
+## 07 Accessibility
+
+**Sets** — the summary is prefixed for screen readers („Aktive Filter: …“); each chip's × names its filter.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Values as the triggers say them, joined with „ · “.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

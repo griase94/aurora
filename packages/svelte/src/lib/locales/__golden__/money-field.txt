@@ -1,0 +1,3 @@
+Betrag 24,60 ⁠€ € ? Betrag in Euro. Mehrere Belege? Einfach mit + rechnen.
+--
+aria-label=Plus – weiteren Betrag addieren

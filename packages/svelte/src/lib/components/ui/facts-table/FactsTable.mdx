@@ -1,0 +1,123 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FactsTable.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+
+## 03 When to use
+
+**Yes** — for the master data of one thing: a Mitglied, an invoice, a project.
+Ten rows of key and value, on one ruler.
+
+**No** — for a list of rows of the same kind. That is `EntityList` with
+`EntityRow`.
+
+**Instead** — `FieldGroup` where the values can be edited: this table shows,
+it does not change.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Six value variants, plus one layout decision the table makes on its own:
+
+| When | then | Source |
+| --- | --- | --- |
+| `variant` is missing | `text` applies: right-aligned on the ruler like every other value | `FactsTable.svelte` |
+| `num`, `amount`, `date` or `iban` | tabular figures, so numbers line up under each other | `FactsTable.svelte:124`, `202` |
+| `iban` | adds `whitespace-nowrap` — an IBAN never wraps inside a group and is NEVER elided in the middle; a whole IBAN stands under its label below 26rem, a masked one (16 characters or fewer) stays beside it | `FactsTable.svelte:171`, `209` |
+| `num`, `amount` or `date` | `whitespace-nowrap`: a figure never breaks inside itself | `FactsTable.svelte` |
+| `iban` on the ruler | the groups keep the ID face's slashed zero but take the ruler's weight (600), so the IBAN is never the one light value in the column | `FactsTable.svelte` |
+| `email` | the address may break after its `@` and before a `.`, never inside a word (`overflow-wrap: anywhere` only as the last resort) | `FactsTable.svelte` |
+| the list is narrower than 15rem (a phone at a raised text size; a 320 phone at 100 % keeps its ruler) | every row stacks, value left-aligned under its label; a stacked IBAN may break between its groups, never inside one | `FactsTable.svelte` |
+| `amount` with `tone` | takes the transaction colour, otherwise ink | `FactsTable.svelte` |
+| free text longer than 40 characters or with a line break | the row drops to the full width: label on top, text left-aligned below | `FactsTable.svelte:85-94` |
+| `block: 'auto'` | on the ruler while the table is 32rem or wider, stacked under its label below that | `FactsTable.svelte:89` |
+| `block: true` | forces the same shape, however short the text | `FactsTable.svelte:89` |
+| `children` is passed | your own rows are appended, on the same ruler | `FactsTable.svelte:243` |
+| a value is markup (a link with a pill, a masked IBAN with a note) | write it as a `FactsRow` child: the same grid, rule and stack; `align="start"` reads it from the left, `block` drops it under its label, `data-testid` lands on the value | `FactsRow.svelte` |
+| `stack="auto"` on a `FactsRow` | the value stays beside its label while it fits there on one line, and otherwise takes its own line under the label at the full width (a long name, an e-mail, a Kategorie with its Sphäre); a short value keeps the ruler | `FactsRow.svelte` |
+| `total: true` on the last row | the sum: label and value at text-lead 600 in ink-900, behind a 1px ink-900/20 rule instead of a band | `FactsTable.svelte` |
+| any row has an `operator` („−", „=") | every row reserves the operator slot, so all labels share one left edge; amounts stay unsigned in their role ink | `FactsTable.svelte` |
+| `indent: true` (a „davon" row) | the label indents one step past that edge, in quiet ink | `FactsTable.svelte` |
+| `parts` instead of a plain `value` (a list of AUS-Nrn the reader can open) | each part renders as text, in the ID face (`id`, never broken) or as a link (`href`, underlined at rest, since colour alone is no link cue); `value` keeps the same words as plain text | `FactsTable.svelte` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.StackAuto} sourceState="none" withToolbar={false} />
+
+A table that ends in its sum:
+
+<Canvas of={Stories.WithTotal} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+An empty `rows` draws nothing — no placeholder rows, no empty dashes. What is
+not there is not claimed.
+
+## 06 Sizes & canon
+
+<KitCanon />
+<Canvas of={Stories.LabelWidth} sourceState="none" withToolbar={false} />
+
+Rows whose value is markup go in as `FactsRow` children. Keep one alignment per table:
+
+<Canvas of={Stories.RichRows} sourceState="none" withToolbar={false} />
+`labelWidth` is the only size knob. It sits on the list as a CSS variable
+(`--facts-lbl`, `FactsTable.svelte:147`), so rows you add through the `children`
+slot can use the same grid.
+
+## 07 Accessibility
+
+**Sets** — the table is a real `<dl>` with `<dt>`/`<dd>` pairs, so a screen
+reader reads it as a description list, not as a jumble of paragraphs.
+
+**Expects** — each row's `label` is the field's name, short and without a
+colon; the layout draws the separation.
+
+The ruler is an accessibility decision too: with every value right-aligned, a
+larger zoom does not tear the column apart — the amounts stay under each other,
+however long the label gets.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Labels are nouns without a colon: „Mitgliedsnummer“, „Eintritt“, „IBAN“. Values
+arrive already formatted: money through `formatMoney`, dates through
+`formatDateDe`, an IBAN through `formatIban`.
+
+A note is free text and may be a whole sentence — it drops to the full width
+on its own and does not need shortening.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

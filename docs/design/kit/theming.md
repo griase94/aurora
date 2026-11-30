@@ -1,0 +1,224 @@
+# theming.md: Aurora's tokens, brands and modes
+
+How theming works and how to make a brand. Why each value is what it is:
+[`docs/design/tokens/README.md`](../tokens/README.md). The decisions are the
+library decision records L005 (tiers, prefix, `light-dark()`) and L006 (brands
+as data, `createBrand`), which are not published here yet.
+
+Source of truth:
+
+- `packages/tokens/src/lib/tokens/`: the token list. `core.ts` (the same in
+  every brand), `brand-slots.ts` (the brand contract with the default
+  brand's values), `product.ts` (the product tier, deprecated),
+  `tailwind.ts` (utility name to token).
+- `pnpm tokens:gen` writes from it: `core.css`, `brands/default.css`,
+  `brands/neutral.css`, `aliases.css`, `product.css`, `aurora.css` (all of
+  them in one file), the colour and shadow lines of `tailwind.css`, and
+  `tokens.json` (DTCG). Never edit a generated file.
+- `packages/tokens/src/lib/brand/`: `createBrand`, the contrast contract and
+  the delivery helpers.
+- `packages/svelte/src/lib/styles/foundations.css`: spacing and icon roles.
+  `packages/svelte/src/lib/styles/motion.css`: the motion ladder.
+
+## 1 · Tiers
+
+| Tier   | Prefix                  | What it is                                             | Who reads it       |
+| ------ | ----------------------- | ------------------------------------------------------ | ------------------ |
+| `ref`  | `--au-ref-*`            | a primitive: a literal colour, a ramp step             | roles only         |
+| `sys`  | `--au-*`                | a role: surface, ink, edge, tone part                  | components         |
+| `comp` | `--au-<component>-*`    | one component's knob (button, pill, chart, skeleton, icon tile, shell ground) | that one component |
+| brand  | the same `--au-*` names | the slots a brand fills                                | components         |
+
+A core role holds a reference or a formula, never a colour literal.
+Literals live in primitives (the status tones) and in brand slots.
+
+Roles, by family:
+
+- **Surfaces**: `--au-surface` (page), `-raised` (card), `-overlay`,
+  `-sunken`, `-hover`, `-hero`, `-glass`, `-glass-bar`; `--au-scrim`;
+  `--au-shell-ground`.
+- **Ink**: `--au-ink-1` to `--au-ink-4` (4 is for marks, never text).
+- **Edges**: `--au-edge`, `--au-edge-input`, `--au-edge-hairline`,
+  `--au-field-edge[-hover|-readonly]`, `--au-control-edge`.
+- **Primary**: `--au-identity` (the brand's own colour, never text),
+  `--au-primary-fill`, `-on`, `-text`, `-partner`, `-tint`, `-on-tint`,
+  `-tint-hover`, `-edge`; `--au-focus-ring`; `--au-selection`; the
+  `--au-gradient-brand*` ramps. Two sources feed the derived parts:
+  `--au-primary-tint-source` (the tints) and `--au-primary-mix-source` (the
+  edge and the text highlight); a generated brand takes both from its ramp's
+  solid step, so a white or pale seed in Light and a dark one in Dark still
+  give a tint, an edge and a highlight that show.
+- **Status tones**, fixed across brands: `--au-{critical|warn|info|success}`
+  with `-mark`, `-text`, `-tint`, `-on-tint`, `-edge`, `-tile`, and
+  `-fill`/`-on-fill` for all four (warn's on-fill is dark ink: white
+  measures under 2.2:1 on amber); `-fill-hover` for critical, info and
+  success; `-tint-hover` for critical. `--au-neutral-{tint|on-tint|edge|tile}`,
+  `--au-open-{mark|tint|on-tint}`. Not built yet (follow-up "tone matrix"):
+  warn `-fill-hover`, open `-text`/`-edge`/`-fill`, neutral `-mark`/`-text`/
+  `-fill`, and `--au-primary-fill-hover` (the button's hover is the duo
+  shift today).
+- **Elevation**: `--au-elev-0` to `--au-elev-4` and their `-lip`, `-surface`,
+  `-drop` parts.
+- **Shape and type**: `--au-radius` (the base radius, a brand slot: a
+  generated brand sets its control radius, the default brand keeps
+  `0.625rem`), `--au-radius-{inner|control|surface|stage}`, `--au-font-sans`.
+
+**Tints** are one formula: `color-mix(in oklab, X var(--au-tint-mix),
+var(--au-tint-ground))`. Retune the mix or the ground, never a tint.
+
+### Tailwind
+
+Utility names are stable: `bg-card`, `text-ink-500`, `border-field-edge`,
+`shadow-elev-2`. The generated region of `tailwind.css` points each at its
+token (`--color-card: var(--au-surface-raised)`); no line points at itself.
+`cn()` knows the role scales through `withFoundationsMerge` and
+`withTypeMoneyMerge` (`packages/svelte/src/lib/utils.ts`).
+
+### Old names
+
+Every pre-`--au-` name still resolves, as a generated alias, deprecated
+since 0.1 and removed in 0.2 (`ALIAS_WINDOW` in the token list;
+`aliases.css`; the table is on the Handbook page Foundations/Theming and
+brands). Reading one works. **Setting one is not enough any more**: the
+utilities and the formulas read the `--au-*` token, and an alias resolves on
+the element that declares it. To move a token for a subtree, set the
+`--au-*` token and restate the old name beside it:
+
+```css
+[data-field-style="crisp"] {
+  --au-field-edge: var(--au-control-edge);
+  --field-edge: var(--au-field-edge); /* until the aliases are removed */
+}
+```
+
+## 2 · Modes
+
+A colour is written once: `--au-surface-hero: light-dark(#faf7fb,
+var(--au-surface-sunken))`. `color-scheme` picks the half:
+
+| On the brand scope                   | Mode                             |
+| ------------------------------------ | -------------------------------- |
+| nothing                              | Light                            |
+| `.dark` or `data-aurora-mode="dark"` | Dark                             |
+| `data-aurora-mode="system"`          | the operating system's, no flash |
+
+Values that are not colours (a shadow's geometry, `--au-tint-mix`) have a
+Dark block; the generator writes it for the explicit switch and for system
+mode. `dark:` utilities follow the same switches. An app that offers an
+explicit choice stores it under its own cookie name and stamps the switch
+on the server (`resolveMode`, `shouldRenderDark` in `@aurora/tokens`).
+
+A colour pair with an `oklch()` literal in either half is the exception: it
+is written as a base value and a Dark block too, because a build's CSS
+minifier (Lightning CSS in Vite) adds a `lab()` fallback copy of such a
+declaration and converts every colour in it, white included.
+
+`light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5; a consumer's
+build lowers it for the browsers it targets. A stylesheet from
+`createBrand` is served without a build, so it writes plain values and a
+Dark block instead.
+
+### Nested scopes
+
+The mode changes only at a scope. A scope inside a Dark page that carries no
+switch of its own is Light, so a nested scope restates its mode:
+
+```html
+<html data-aurora-brand="aurora" class="dark">
+  …
+  <section data-aurora-brand="neutral" data-aurora-mode="dark">…</section>
+</html>
+```
+
+`dark:` utilities agree: they are off below a nested Light scope, for two
+levels of scopes (CSS cannot name the nearest ancestor). A subtree that only
+sets `color-scheme` switches no mode: unlowered, the roles written with
+`light-dark()` would follow it and those with a Dark block would not, and a
+production build (which lowers `light-dark()`) follows neither. Want a light
+paper in a dark page? Make it a scope with its own mode.
+
+**Known dev-only difference (an open question).** In `vite dev`
+nothing lowers `light-dark()`, so a `color-scheme` island does flip the
+roles written with it: about 70 of 124 colour utilities in a probe. DocSheet
+sets `color-scheme: light` (`packages/svelte/.../doc-sheet/DocSheet.svelte`),
+so in dev its kit-token children paint the Light half on a Dark page, while
+a production build and main paint Dark. Users never see it; a developer sees
+a page that differs from the one that ships. Until the owner rules (every
+pair as a base value plus a Dark block, or keep `light-dark()`), treat a
+`color-scheme` island as dev-only noise and check it in a production build.
+
+## 3 · Brands
+
+A brand is a value per slot of the brand contract, on the element that
+carries `data-aurora-brand="<id>"` (the older `data-theme` is still read).
+The default brand fills every slot at zero specificity, so a brand file
+names only what it changes.
+
+**Write one by hand**: custom properties only, the slots you change.
+
+```css
+@layer aurora.tokens {
+  [data-aurora-brand="kranich"] {
+    --au-identity: #0f766e;
+    --au-primary-fill: #0f766e;
+    --au-primary-text: light-dark(#0f766e, #5eead4);
+  }
+}
+```
+
+**Generate one from data** (a build script, for an app's own brand):
+`renderBrandCss({ id, values })` from `@aurora/tokens/generate`, with the
+contract walked in a test (`checkContrast(values)` from
+`@aurora/tokens/brand`).
+
+**Generate one from two colours** (a tenant, at runtime):
+
+```ts
+import {
+  createBrand,
+  brandStyleTag,
+  brandAttributes,
+} from "@aurora/tokens/brand";
+
+const brand = createBrand({
+  id: "kranich",
+  primary: "#0f766e",
+  accent: "#f59e0b",
+});
+brand.css; // one unlayered rule: [data-aurora-brand="kranich"] { … }
+brand.hash; // the cache key
+brand.diagnostics; // what the contrast solver moved, and why
+brand.mail.light.tokens; // solid hex per role, for mail
+brand.pdf; // 0..1 RGB and the font key, for a PDF renderer
+brand.ramps; // 12 steps per hue and mode, as data (not in brand.css)
+```
+
+Deliver it without inline script: `brandStyleTag(brand, { nonce })` in the
+head, or serve `brand.css` under `brandStylesheetPath(brand)` (immutable,
+the hash is in the URL) and link it. Put `brandAttributes(brand)` on the
+root. `applyBrand(element, brand, mode)` previews a brand on one element.
+
+The button fill stands 3:1 off the card and the page grounds in both modes
+(a pale seed deepens in Light, a dark one lifts in Dark; a grey seed takes
+the ink), a grey seed gives grey neutrals, the brand tint shows on the card
+(ΔEok >= 0.02), ink-3 stays at least 1.3:1 from ink-2, and a pair the solver
+cannot fix is an `error` diagnostic. When an ink fails on the brand tint,
+the tint's source moves, not the ink tier. A diagnostic runs from a role's
+first value to the one the brand ships. A seed outside sRGB keeps its wide
+value in a Display-P3 block. Every field of the input is checked first; a
+wrong one throws an English sentence naming it. `BrandInput` (an id and at most eight inputs: `primary`,
+`accent`, `neutral`, `radius`, `font`, `ground`, `mode`, `logo`) is
+experimental. Status tones are not brandable.
+
+## 4 · The rule
+
+Components reference role tokens only. A colour with no token is added to
+the list (and to `tokens/tailwind.ts` when it needs a utility), never
+inlined. Every brand the package ships passes the contrast contract in
+Light and Dark; a new pair that matters is added to `brand/contract.ts`.
+Today's palette (the default brand, which the first app's brand reproduces)
+misses two pairs on the page ground, `PALETTE_GAPS` in `brand/contract.ts`:
+warn text on the Light wash (4.42:1) and the field edge on the Dark wash
+(2.98:1). Fixing them moves the reference app's pixels, so they wait for the
+owner; the list only shrinks. Until then a field or a warn text on the page
+ground of the default brand sits on a card.

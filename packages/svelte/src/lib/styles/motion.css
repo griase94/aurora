@@ -1,0 +1,578 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Aurora core · motion primitives
+
+   Tokens + utilities for press, lift, hit area, entrance and bloom. Core
+   layer: nothing here names a domain, and every colour is a role token or
+   the host's own currentColor, so a brand theme retunes the look by
+   overriding tokens, never by editing this file.
+
+   Imported from src/app.css (one @import line, added at integration).
+
+   MOTION VALUES come from the ladder declared on :root below (--dur-instant
+   … --dur-overlay, --ease-out, --ease-out-expo, --ease-exit, --ease-spring).
+   A utility's private knob (--dur-lift, --dur-bloom, --dur-enter, …) falls
+   back to a ladder rung, never to a literal; motion-ladder.test.ts checks
+   every duration in the kit's motion files against the ladder.
+
+   EASE NAMES: --ease-out is also Tailwind's own theme name, so the
+   `ease-out` utility now runs on the ladder curve app-wide. `ease-in` and
+   `ease-in-out` keep Tailwind's defaults on purpose: the ladder has no
+   ease-in for entrances, and --ease-exit is the one leaving curve.
+
+   COMPOSE AT THE USE SITE: nothing below composes a colour or an animation
+   on :root. A composite resolved on :root freezes :root's --foreground /
+   --card / --dur-* values, so a themed island (a Nacht sidebar in a Tag
+   page, a brand-scoped subtree) would inherit the wrong colours. Every mix
+   and every animation is written inside the utility, where it resolves on
+   the element. :root only holds plain values (lengths, times, the spring
+   curve).
+
+   OVERRIDE POINTS (undefined by default; set them on any subtree):
+     --press-tint       the pressed layer (any colour; opaque replaces the
+                        fill, translucent tints it)
+     --press-amount     how much currentColor that layer mixes in (press-sink
+                        8%, pressable 5%)
+     --pressable-tint / --pressable-amount   legacy aliases, read by
+                        pressable only; prefer --press-tint / --press-amount
+     --press-under      an image fill (a gradient CTA) given here instead of
+                        a background utility, so the press layer stacks on
+                        top of it (a bg-image utility on the host wins and
+                        the host presses with the sink alone)
+     --pressable-rest-shadow   the shadow a pressed surface lands on
+     --lift-shadow      the shadow a lifted surface rises with
+     --bloom-shadow     the bloom glow (default: the brand's --c-elev-hi)
+     --flash-blend      how a Flash sweep mixes with the surface under it
+                        (unset = multiply; the .dark default ships with its
+                        consumer in packages/svelte/src/lib/motion/flash.css; set it on an
+                        inverse surface inside Tag)
+     --dur-enter, --dur-lift, --dur-press, --dur-bloom, --dur-bloom-glow
+
+   COMPOSING WITH THE HOST: every base transition, the stagger entrance and
+   every position these utilities need sit at zero specificity (:where), so
+   the host's own utilities win: `transition-colors` keeps its list (and then
+   owns the press fade too; add translate and --press-layer to it if you want
+   both), an `animate-*` or `bloom` on a staggered child replaces the
+   entrance, an explicit `absolute` beats the relative. Only state branches
+   (pressed, hovered) carry class specificity. The pre-merge check for any
+   edit here is a computed-style check in a real browser (the unit guards
+   read this file as text and cannot see the cascade).
+
+   REDUCED MOTION: every animated utility below carries its own
+   `prefers-reduced-motion: reduce` branch (movement off; colour, shadow and
+   opacity stay, because they are not motion). packages/svelte/src/lib/styles/
+   motion-utilities.test.ts fails the build if one is missing, and checks that
+   each branch reaches the property it has to switch off.
+
+   PRESS GRAMMAR: a control presses with `press-scale` (the kit Button wears
+   it in its base: scale .98, in on --dur-instant, motion-safe only); a large
+   surface presses with `press-sink` / `pressable` (a 1px sink and a state
+   layer). Never both on one element.
+
+   COMPLETION MOMENT: the one authored action moment. The kit
+   Button's `done` state reads the two knobs below; button.css holds the
+   swap itself (the ink check) and the knobs add the owner's pick B, the dawn
+   bloom (02.11.2026).
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :root {
+    /* Press: how far a pressed control or surface settles. The reduced-motion
+     branch of each press utility sets it to 0 on the element, so the colour
+     step stays and the movement goes. */
+    --press-y: 1px;
+
+    /* Lift: navigation surfaces rise this far on hover. */
+    --lift-y: -2px;
+
+    /* Entrance: chunks rise and unblur, one step apart. */
+    --stagger-step: 60ms;
+    --enter-y: 8px;
+    --enter-blur: 4px;
+
+    /* Touch: the minimum hit target under a coarse pointer. */
+    --hit-min: 44px;
+
+    /* ── The motion ladder ─────────────────────────────────────────
+     Five durations and three curves. Every transition and animation in the
+     kit reads one of these; a raw ms or cubic-bezier in a class string is a
+     lint warning (eslint.config.js). Exit is faster than entrance. */
+    /* press, toggle, colour flip */
+    --dur-instant: 90ms;
+    /* hover, focus, small fades, every exit */
+    --dur-fast: 150ms;
+    /* routine state change: expand, swap, slide-in */
+    --dur-base: 240ms;
+    /* layout change, a reveal, the overshoot variant of a sheet */
+    --dur-slow: 320ms;
+    /* the one entrance of every dialog and sheet: the time the spring settles */
+    --dur-overlay: 380ms;
+    /* the default for everything */
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    /* a long arrival that must not overshoot (a reveal, a layout change) */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    /* leaving: starts slow, ends at full speed */
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+    /* The one spring: springCss(SPRING_SHEET) from packages/svelte/src/lib/motion/spring.ts
+     (stiffness 450, damping 35, about 1% past rest). motion-utilities.test.ts
+     keeps the two equal. --ease-overlay-spring / --dur-overlay-spring alias
+     it for one release (overlay-motion.css). */
+    --ease-spring: linear(
+      0,
+      0.0182,
+      0.065,
+      0.1308,
+      0.2079,
+      0.2905,
+      0.3741,
+      0.4557,
+      0.5329,
+      0.6043,
+      0.6692,
+      0.7271,
+      0.778,
+      0.8222,
+      0.86,
+      0.8919,
+      0.9185,
+      0.9404,
+      0.9582,
+      0.9723,
+      0.9835,
+      0.992,
+      0.9984,
+      1.003,
+      1.0063,
+      1.0084,
+      1.0096,
+      1.0101,
+      1.0102,
+      1.0098,
+      1.0093,
+      1.0085,
+      1.0077,
+      1.0069,
+      1.006,
+      1.0052,
+      1.0045,
+      1.0038,
+      1.0031,
+      1.0026,
+      1
+    );
+    /* @deprecated alias of --dur-overlay */
+    --dur-spring: var(--dur-overlay);
+
+    /* Press: how far a pressed control shrinks (press-scale). */
+    --press-scale: 0.98;
+
+    /* ── The completion moment knobs ──────────────────────
+     A Button in its `done` state, and a charged Button the moment it
+     turns full, plays --done-moment on itself and --done-moment-mark on
+     its ::before: one completion moment. The pick is these lines:
+       A "Ink check"             none / none: the drawn check is the moment
+       B "Dawn bloom" (shipped)  done-bloom / done-glow, both -dur 420ms
+       C "Cloud puff"            none / done-puff (-dur 480ms), plus the
+                                 cloud mark on the ::before
+     Each option's block here is exactly what lands.
+     The *-reduced pair is what plays under reduced motion: no scale, no
+     travel (B flashes its glow for --dur-fast, button.css; C fades the
+     cloud mark in place). 420ms is the pick's own timing, between --dur-overlay
+     and a focal entrance: the swell has to read, once, then get out of the
+     way of the next row. */
+    --done-moment: done-bloom;
+    --done-moment-mark: done-glow;
+    --done-moment-dur: 420ms;
+    --done-moment-mark-dur: 420ms;
+    --done-moment-reduced: none;
+    --done-moment-mark-reduced: done-glow;
+  }
+}
+
+/* The press layer is a registered colour so it can fade in and out (an
+   unregistered custom property flips discretely). Not inherited: every
+   pressable element owns its own layer. */
+@property --press-layer {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* The stagger slot must never leak into a nested enter-stagger: the inner
+   container's first child would inherit the outer slot (a 4th child's 180ms)
+   and start late. `inherits: false` stops that; the `& > *` reset in the
+   utility covers engines without @property. */
+@property --stagger-i {
+  syntax: "*";
+  inherits: false;
+}
+@property --stagger-index {
+  syntax: "*";
+  inherits: false;
+}
+
+/* Private per-utility knobs (leading underscore: not an API). Not inherited,
+   so a pressable card never hands its 5% or lift's rest timing to a
+   press-sink button inside it. */
+@property --_press-amount {
+  syntax: "*";
+  inherits: false;
+}
+@property --_press-tint {
+  syntax: "*";
+  inherits: false;
+}
+@property --_rest-dur {
+  syntax: "*";
+  inherits: false;
+}
+
+@keyframes aurora-bloom {
+  45% {
+    scale: 1.02;
+  }
+}
+@keyframes aurora-bloom-glow {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* The bloom's glow as a fast flash: the reduced-motion stand-in for a bloom
+   (no swell, light only). Animates box-shadow on the host itself. */
+@keyframes aurora-flash-glow {
+  40% {
+    box-shadow: var(--bloom-shadow, var(--c-elev-hi, 0 0 0 2px var(--ring)));
+  }
+}
+/* Completion moment B: the host swells 2 % (done-bloom) while its ::before
+   glow flares and settles (done-glow). */
+@keyframes done-bloom {
+  40% {
+    scale: 1.02;
+  }
+}
+@keyframes done-glow {
+  35% {
+    opacity: 1;
+    box-shadow: var(--bloom-shadow, var(--c-elev-hi, 0 0 0 2px var(--ring)));
+  }
+}
+/* Completion moment C: a small line-art cloud mark rises out of the button's top
+   edge and fades. The ::before is re-shaped into the mark; reduced motion
+   fades it in place (done-puff-still). */
+@keyframes done-puff {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes done-puff-still {
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--enter-y);
+    filter: blur(var(--enter-blur));
+  }
+}
+
+/* ── hit-area ───────────────────────────────────────────────────────────
+   Grows the TAP target to --hit-min without changing the look: an invisible
+   ::after, centred, at least 44px each way. Only where a coarse pointer
+   exists (`any-pointer`, so a touch-screen laptop with a trackpad gets it
+   too); a mouse-only device hits the drawn box.
+
+   Position: the utility makes a static host `relative` at zero specificity
+   (:where), so any explicit position utility (absolute, sticky, fixed) wins
+   whatever the CSS order. Clipping: the region is painted outside the host,
+   so a host with `overflow: hidden` (or `overflow: clip`) clips it back to
+   the drawn box, and so does any ancestor that clips; give such a host a
+   wrapper, or grow it with padding instead. Dense rows: keep 44px between
+   neighbours' centres or their extensions overlap. `.hit-debug` on any
+   ancestor outlines the region at every pointer, for docs and audits. */
+@utility hit-area {
+  :where(&) {
+    position: relative;
+  }
+  @media (any-pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, var(--hit-min));
+      height: max(100%, var(--hit-min));
+      translate: -50% -50%;
+    }
+  }
+  :where(.hit-debug) &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--hit-min));
+    height: max(100%, var(--hit-min));
+    translate: -50% -50%;
+    outline: 1px dashed var(--ring);
+    outline-offset: -1px;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--ring) 8%, transparent);
+    pointer-events: none;
+  }
+}
+
+/* ── press-scale ────────────────────────────────────────────────────────
+   THE press of a control (the kit Button): it shrinks to --press-scale while
+   held, in on --dur-instant, back on the host's own transition. Nothing else
+   moves: no translate, no colour step (a variant's :active fill is its own).
+   A gated, disabled or aria-disabled control never presses, and neither does
+   a popup trigger: the menu or popover it opens is positioned against it, so
+   it must not move under the surface (press-sink's rule). Reduced motion:
+   no scale; the variant's colour change still says "pressed". The host lists
+   `scale` in its transition. */
+@utility press-scale {
+  /* Only when motion is welcome: a reduced-motion branch written as a
+     plain `:active` would lose to this selector's specificity. */
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(
+        :disabled,
+        [aria-disabled="true"],
+        [data-gate],
+        [aria-haspopup]:not([aria-haspopup="false"])
+      ) {
+      scale: var(--press-scale);
+      transition-duration: var(--dur-instant);
+    }
+  }
+}
+
+/* ── press-sink ─────────────────────────────────────────────────────────
+   THE press anatomy, written once: a 1px sink plus a state layer over the
+   host's OWN fill, so it works on any surface: a quiet button on a card, a
+   filled primary, a secondary, a gradient. The layer is the host's
+   currentColor at --press-amount (8% here): dark ink deepens a light
+   surface, white text lifts a filled one, light ink lifts a Nacht surface.
+   background-color is never touched.
+   In fast (90ms), out calmer (150ms), so a tap always reads even when it is
+   shorter than the release. `data-pressed` forces the state for stills.
+   Popover triggers (aria-haspopup) never move: the surface they open is
+   anchored to them. Not for the kit Button (it wears press-scale).
+
+   Zero specificity for everything at rest: the transition and the layer
+   live in :where(&), so a host's `transition-colors` or bg-image utility
+   wins. The pressed branch carries class specificity and only retimes,
+   recolours the layer and sinks. To get the layer on an image fill, hand the
+   image to --press-under: `press-sink [--press-under:var(--c-duo)]`. */
+@utility press-sink {
+  :where(&) {
+    transition-property:
+      color, background-color, border-color, box-shadow, translate,
+      --press-layer;
+    transition-duration: var(--_rest-dur, var(--dur-fast));
+    transition-timing-function: var(--ease-out);
+    background-image:
+      linear-gradient(var(--press-layer), var(--press-layer)),
+      var(--press-under, none);
+  }
+  &:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+    translate: 0 var(--press-y);
+    --press-layer: var(
+      --_press-tint,
+      var(
+        --press-tint,
+        color-mix(
+          in oklch,
+          currentColor var(--_press-amount, var(--press-amount, 8%)),
+          transparent
+        )
+      )
+    );
+    transition-duration: var(--dur-press, var(--dur-instant));
+  }
+  &[aria-haspopup]:is(:active, [data-pressed]) {
+    translate: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --press-y: 0px;
+  }
+}
+
+/* ── pressable ──────────────────────────────────────────────────────────
+   press-sink for large surfaces (cards, tiles, rows that navigate): the same
+   anatomy, a lighter layer (--press-amount 5%), and the landing: if the
+   surface was lifted on hover its shadow returns to rest, so a press never
+   looks like a float. `--pressable-tint` / `--pressable-amount` are the old
+   names, still read here until the call sites move to --press-*. */
+@utility pressable {
+  @apply press-sink;
+  --_press-amount: var(--pressable-amount, var(--press-amount, 5%));
+  --_press-tint: var(--pressable-tint);
+  &:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+    box-shadow: var(--pressable-rest-shadow, var(--elev-1, none));
+  }
+}
+
+/* ── lift ───────────────────────────────────────────────────────────────
+   Navigation surfaces only (cards that open a page): rise --lift-y with the
+   lift shadow while hovered. Hover-capable pointers only; a tap never rests
+   on a surface. A lifted surface is also a chevron host: it sets
+   --chevron-nudge, so a <ChevronSlide> inside nudges with it (keyboard
+   focus too). Pressing lands the surface back on the page. */
+@utility lift {
+  /* Rest timing is private and not inherited: on `lift pressable` both
+     utilities read it, so the card rests and releases at lift's timing
+     whatever order the two rules are emitted in. */
+  --_rest-dur: var(--dur-lift, var(--dur-fast));
+  :where(&) {
+    transition-property:
+      color, background-color, border-color, box-shadow, translate,
+      --press-layer;
+    transition-duration: var(--_rest-dur, var(--dur-lift, var(--dur-fast)));
+    transition-timing-function: var(--ease-out);
+  }
+  @media (hover: hover) {
+    &:is(:hover, [data-hovered]) {
+      translate: 0 var(--lift-y);
+      box-shadow: var(--lift-shadow, var(--elev-2));
+      --chevron-nudge: 2px;
+    }
+  }
+  &:is(:focus-visible, :has(:focus-visible)) {
+    --chevron-nudge: 2px;
+  }
+  &:active {
+    translate: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:is(:hover, [data-hovered]) {
+      translate: none;
+    }
+  }
+}
+
+/* ── enter-stagger ──────────────────────────────────────────────────────
+   Put it on a container: its direct children rise --enter-y, unblur and
+   fade in, --stagger-step apart, in the order they stand. A child can take
+   an explicit slot with style="--stagger-index: 3" (chunk the page: mark,
+   title, lead, actions; not every line). Children past the 10th share the
+   10th's delay, so a long list never waits. Nesting is safe: the slot does
+   not inherit, so an inner container starts at 0.
+   `data-entered` (set by the enterOnce action when the key was already seen
+   this session) skips the entrance.
+   The entrance sits at zero specificity (:where(&) > *), so any animation
+   the child brings itself (bloom, animate-*) wins over it. */
+@utility enter-stagger {
+  & > * {
+    --stagger-i: 0;
+  }
+  :where(&) > * {
+    /* Longhands, so a container can retune --dur-enter / --enter-y locally. */
+    animation-name: aurora-enter;
+    animation-duration: var(--dur-enter, var(--dur-base));
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+    animation-delay: calc(
+      var(--stagger-index, var(--stagger-i, 0)) * var(--stagger-step)
+    );
+  }
+  & > :nth-child(2) {
+    --stagger-i: 1;
+  }
+  & > :nth-child(3) {
+    --stagger-i: 2;
+  }
+  & > :nth-child(4) {
+    --stagger-i: 3;
+  }
+  & > :nth-child(5) {
+    --stagger-i: 4;
+  }
+  & > :nth-child(6) {
+    --stagger-i: 5;
+  }
+  & > :nth-child(7) {
+    --stagger-i: 6;
+  }
+  & > :nth-child(8) {
+    --stagger-i: 7;
+  }
+  & > :nth-child(9) {
+    --stagger-i: 8;
+  }
+  & > :nth-child(n + 10) {
+    --stagger-i: 9;
+  }
+  :where(&[data-entered]) > * {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(&) > * {
+      animation: none;
+    }
+  }
+}
+
+/* ── bloom ──────────────────────────────────────────────────────────────
+   The success gesture: the host swells 2% and the brand's elevation glow
+   flares and settles. One-shot: put the class on when the moment happens.
+   To replay it on the same element, use the action: `use:bloom={count}`
+   (packages/svelte/src/lib/motion/bloom.ts) restarts it every time count goes up, the same
+   `play` contract as <Flash play={count}>.
+   Longhands read --dur-bloom / --dur-bloom-glow at the element, so a subtree
+   can retune them. The glow lives on ::before so it never collides with
+   hit-area's ::after. The host becomes `relative` at zero specificity, so an
+   explicit position utility wins. On a child of enter-stagger the bloom
+   replaces the entrance (the entrance sits at zero specificity). Reduced motion: no swell; the glow still
+   fades, which is light, not movement. */
+@utility bloom {
+  :where(&) {
+    position: relative;
+  }
+  animation-name: aurora-bloom;
+  animation-duration: var(--dur-bloom, var(--dur-slow));
+  animation-timing-function: var(--ease-out);
+  /* A staggered child keeps its slot delay and fill mode in the longhands;
+     the bloom plays now and leaves nothing behind. */
+  animation-delay: 0s;
+  animation-fill-mode: none;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: var(
+      --bloom-shadow,
+      var(--c-elev-hi, 0 0 0 1px var(--ring), 0 10px 28px -10px var(--ring))
+    );
+    opacity: 0;
+    animation-name: aurora-bloom-glow;
+    /* the glow outlasts the swell by one fast fade */
+    animation-duration: var(
+      --dur-bloom-glow,
+      calc(var(--dur-slow) + var(--dur-fast))
+    );
+    animation-timing-function: var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

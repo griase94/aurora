@@ -1,0 +1,145 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./PostcodeCity.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+PLZ and Ort on one row, and the town arrives by itself. Type `80331` and „München“ fills the
+Ort with a quiet „aus der PLZ“; a PLZ with several towns offers them as chips (a list beyond
+four); a pasted „D-80331 München“ splits into both halves. An Ort the person typed, pasted or
+autofilled is theirs and is never overwritten: a later PLZ offers its town as a chip instead.
+The PLZ is a SmartField.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+<Canvas of={Stories.SeveralTownsStill} sourceState="none" withToolbar={false} />
+
+## 02 Anatomy
+
+- **PLZ**: SmartField on the PLZ mask (digits only, the country's length, a leading 0 kept),
+  on `FIELD_SHELL_CLASS`.
+- **Ort**: a plain, always-editable input on `FIELD_CLASS` (browser address autofill needs
+  one) that becomes a combobox when the data knows several towns.
+- **The row's one line**: each half is a regular FieldGroup (label, required mark), but both
+  speak in one line under the whole row, because the PLZ column is five digits wide. Each input
+  is described by its own cell; the Ort's quiet source sits under the Ort column.
+- **Town chips** and **the Ort's list**: the chips follow the Ort in the tab order; the list
+  speaks the Combobox grammar (`--popover`, `--elev-3`, the active row on `--muted`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A postal address in an app form: a Mitglied's address, the donor of a
+  Zuwendungsbestätigung, a Kunde.
+- With `resolvePostcode={resolvePlz}` and `prepare={() => preparePlz(country)}` from
+  your app's PLZ data: the tables load as a lazy chunk on the PLZ's first focus.
+
+**No**
+
+- On a public page before you have checked your PLZ dataset's licence and shown the attribution it
+  asks for (an ODbL-licensed table, for one, needs a credit line).
+- A country outside DE, AT and CH: without a table the row is two plain fields (Offline story),
+  so use a plain address block there.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+One row per country: the PLZ's length and the table follow `country` (DE 5 digits, AT and CH
+4). The derivation options are props (`derivation`), shown here as stills: `single: "offer"` offers the one
+town instead of filling it, `several: "list"` always shows the list. Each also has a story of its own.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Both halves on main's field grammar. The server's word („Diese PLZ gibt es nicht.“) is the
+critical edge and the alert inside the half it belongs to, and its sentence in that half's
+line. A problem the row finds itself (an unknown PLZ on leave, an Ort that does not
+match) takes the red look of every other field.
+
+<Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
+
+### Smart states
+
+Stills of the row's own states: each PLZ acts focused (or was left) and holds its moment. The
+towns come from the small fixture table the unit tests use.
+
+<Canvas of={Stories.Moments} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Prefilled} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+The row keeps one line at every width, 320px included: every voice that can arrive while
+typing fits one row there, so nothing moves the page (the zero-shift stories in the sidebar
+measure it at 320, 390 and desktop).
+
+The worst case, a 288 px column (a 320 px phone): every sentence keeps one row.
+
+<Canvas of={Stories.NarrowStills} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Announces** a filled town once („Ort ergänzt: München.“), the towns of a PLZ with several
+(„Welcher Ort gehört dazu? …“), a refused character with its reason, and a mismatch as a
+question. Every announcement is polite.
+
+**Describes** each input by its own cell of the row's line, so the PLZ never reads the Ort's
+sentence and the other way round.
+
+**Keeps focus** where the person is: nothing is written under the caret (a town that arrives
+after a Tab into the Ort waits as a chip and fills only if the Ort is left empty), ⌘Z in
+the Ort takes back a town the field wrote, and Enter on the question's × („Nein, passt so“)
+keeps the Ort as typed and hands focus back to it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The sentences live in `messages.ts` (German, du-form, an English pack beside it) and were
+signed off with the field (13.10.2026). Each fits one row at 320px and says its meaning first: „Die PLZ kennen wir
+(noch) nicht – trag den Ort ein.“, „Aus „O“ haben wir eine 0 gemacht.“
+
+In English (the pack follows the nearest `lang`):
+
+<Canvas of={Stories.EnglishStills} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`postcode` and `city` are `$bindable`. Ids follow `idPrefix`: `${idPrefix}-postcode`,
+`${idPrefix}-city`. Who owns the Ort is `city-derivation.ts`: the field only ever writes an Ort
+that is empty or that it wrote itself.
+
+The data is product data: core ships none. The specimens on this site run on a small made-up
+table (about twenty codes). A product loads its own, one lazy chunk per country, and keeps the
+licence and attribution of whatever source it uses.
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

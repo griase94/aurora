@@ -1,0 +1,139 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./CloseButton.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node, a kit `Button` (`variant="ghost"`, `size="icon-sm"`): 32 px drawn, a
+16 px X on the optical centre, and the Button's hit area grows the target to
+44 px under a coarse pointer. The drawn box stays quiet in a desktop corner; the
+thumb still finds it.
+
+`CLOSE_PLACEMENT` puts it in the corner of a Dialog or Sheet: the button's
+centre on the centre of the title's first line, the X's edge on the content's
+edge. Dialog and Sheet render it themselves.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- In every overlay that can be closed: Dialog, Sheet, BottomSheet.
+  `Dialog.Content` and `Sheet.Content` already render it themselves.
+- Anywhere a surface goes away without anything happening.
+
+**No**
+
+- For „Abbrechen“ in a footer. That is a labelled `Button`, because cancelling
+  is a decision and an × carries none.
+- For „Entfernen“ on a chip. The × there means something else and has its own
+  accessible name (`multiselect-chip`).
+- With its hit area clipped: it needs room around it to reach 44 px to the touch.
+
+**Instead**
+
+- Cancel → `ui/button` with `variant="ghost"`.
+- Remove a chip → `ui/multiselect-chip`.
+- Something destructive in a row → `ui/inline-confirm`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+One. And that is what this page has to say.
+
+Seven versions of this button were in circulation before it existed: the old
+kit size `icon-sm` (28 × 28, under the touch floor and the only control in a
+dialog that was), two bordered 36 px ones in the Kunden dialogs, one in
+RejectDialog, an unbordered one in BelegViewer, one in the Festschreibung modal,
+and EntryFormShell's, which drew the × as text, so it sat on the text baseline
+instead of the optical centre.
+
+Offering a second variant would reopen a question that is already settled.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Four, and all of them come from the button underneath: `variant="ghost"` gives
+hover and focus, the base chain gives the disabled state.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+32 × 32 drawn, 44 × 44 to the touch (the hit area under a coarse pointer), with
+no `md:` step. It is not a row control; it is the target someone reaches for
+with a thumb while reading something else, and on a desktop a quiet corner.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-label`, default: the `overlay` family's `close` ("Close" in English).
+The glyph is `aria-hidden`, so the label is the only accessible name; without
+it the button would have no name for a screen reader.
+
+**Expects** nothing from its surroundings, with one exception: when several
+things on one surface can be closed, each needs its own distinct name.
+„Schließen“ twice on a page is the same word in a screen reader's list.
+
+Keyboard: nothing of its own. It is a `<button>`, so Enter and Space activate
+it. The page proves it is reachable by Tab and leaves activation to the browser
+instead of rebuilding it.
+
+Focus: the 2 px `focus-ring` outline from the Button base.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- `label` is the only copy on this component, and it is invisible. It says WHAT
+  is being closed when that is not obvious: „Beleg-Vorschau schließen“.
+- Verb first, no full stop.
+- Never „Abbrechen“ as the label of an ×. Closing and cancelling are different
+  promises: closing leaves everything as it was, cancelling discards something.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are `ComponentProps<typeof Button>` without `children` and without the
+charge props (a dismiss button never charges), plus `label`. So whatever else a kit `Button` can do, this button
+can too: `onclick`, `disabled`, `type`, and the bits-ui `child` pass-through that
+`Dialog.Content` uses to make it its own close trigger.
+
+That is exactly why the API table below lists more than this component
+declares itself.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+Two guards pin this down: `overlay-canon.test.ts` checks that no file outside
+this component writes its own `aria-label="Schließen"` without a
+`<CloseButton`, so the overlay families use this button instead of building
+their own; and `CloseButton.test.ts` is the contract test.
+
+</KitMaintainer>

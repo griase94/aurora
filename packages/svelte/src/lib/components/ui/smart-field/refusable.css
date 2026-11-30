@@ -1,0 +1,74 @@
+/* refusable(): the refused glyph of a PLAIN control, drawn where the caret is
+   (the same anatomy and timing as the smart field's pop): only the glyph
+   tints, rises and fades; on a repeat within 2 s it wiggles 2 px. The field
+   itself never moves (a whole-field shake is the iOS wrong-password gesture). Reduced motion: the glyph stands still and is removed by script. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  .refusable-pop {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    color: var(--smart-accent, var(--primary-text));
+    font-weight: 700;
+    translate: 0 -50%;
+    opacity: 0;
+    animation: refusable-pop 420ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1))
+      forwards;
+  }
+  .refusable-pop[data-shake] {
+    animation: refusable-pop-shake 560ms
+      var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) forwards;
+  }
+}
+@keyframes refusable-pop {
+  0% {
+    opacity: 0;
+    translate: 0 -40%;
+    scale: 0.7;
+  }
+  22% {
+    opacity: 1;
+    translate: 0 -62%;
+    scale: 1.08;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(-50% - 11px);
+    scale: 1;
+  }
+}
+@keyframes refusable-pop-shake {
+  0% {
+    opacity: 0;
+    translate: 0 -50%;
+  }
+  12% {
+    opacity: 1;
+    translate: -2px -50%;
+  }
+  30% {
+    translate: 2px -50%;
+  }
+  48% {
+    translate: -1px -50%;
+  }
+  64% {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(-50% - 6px);
+  }
+}
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    .refusable-pop,
+    .refusable-pop[data-shake] {
+      animation: none;
+      opacity: 1;
+      translate: 0 calc(-50% - 6px);
+    }
+  }
+}

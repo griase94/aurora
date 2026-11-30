@@ -1,0 +1,115 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Sheet.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A modal panel that slides in from an edge and keeps the page beside it in view: filters, a detail, a longer form. It wears the modal level (`--elev-4`), arrives on the spring and leaves on `--ease-exit`.
+
+| You want to … | Use |
+| --- | --- |
+| show filters beside a list | `<Sheet.Content side="right">` |
+| show a menu of choices from the bottom on a phone | BottomSheet |
+| ask one question | ConfirmDialog |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give it a `Sheet.Title`.
+- Use `right` for desktop panels, BottomSheet for phone menus.
+- Put the panel's action in `Sheet.Footer`, `size="cta"`, last (the Dialog
+  footer's rule: the act at the bottom on a phone, on the right from `sm`; a
+  „Zurücksetzen“ or „Abbrechen“ before it is `ghost` without an icon).
+
+- Let a tall body scroll in its own region between header and footer
+  (`flex-1 min-h-0 overflow-y-auto`, marked `data-scroll-region`): the footer
+  reads that region and hands it its clearance.
+
+```svelte
+<Sheet.Content side="right">
+  <Sheet.Header>…</Sheet.Header>
+  <div data-scroll-region class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 sm:px-6">…</div>
+  <Sheet.Footer>…</Sheet.Footer>
+</Sheet.Content>
+```
+
+## 02 Anatomy
+
+Scrim, surface, header, footer and the close button, framed so the page is never covered. The close button sits on the title's first line, its glyph on the content edge.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A task beside the page that needs the page in view: filters, a booking's details.
+
+**No**
+
+- A one-line question: that is a ConfirmDialog.
+
+**Instead**
+
+- A short menu on a phone → BottomSheet.
+- A focused create or edit step → Dialog.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+Right and left run full height at three quarters of the width (max 24 rem from `sm`); top and bottom run full width at the height of their content. The edge that faces the page takes the overlay corner; the screen edge stays square.
+
+## 05 States
+
+Every side in its own frame.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+| Side | Size | Corners |
+| --- | --- | --- |
+| `right`, `left` | three quarters of the screen, at most 384px (`sm:max-w-sm`), full height | the edge facing the page, `--overlay-radius` |
+| `bottom`, `top` | full width, as tall as its content | the edge facing the page; bottom reads `--overlay-radius-docked` |
+
+Header and footer pad 20px, 24px from `sm`. The footer sticks to the sheet's
+bottom edge, actions in reading order with the act last (stacked full width on
+a phone, one right-aligned row from `sm`), and raises its hairline only while
+content continues under it.
+
+## 07 Accessibility
+
+Focus is trapped inside while open and returns to the trigger; Esc closes. The title labels the surface. A field reached with Tab never ends up under the footer (WCAG 2.4.11): the footer stands after the scroll region (`data-scroll-region`), so the region ends where the footer begins and nothing scrolls under it. A footer placed inside its scroller instead gives that scroller `scroll-padding-bottom` while it is pinned (`scrollEdge`). In forced colours the sheet's edge is an outline outside its box, so the footer's ground cannot cut it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title names the panel: „Filter“, „Details“.
+- Actions name their result: „Filter anwenden“, not „OK“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`side` (`right` default, `left`, `top`, `bottom`), `showCloseButton` (default `true`), `portalProps`; every bits-ui Dialog prop passes through. `motion` is a deprecated no-op.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

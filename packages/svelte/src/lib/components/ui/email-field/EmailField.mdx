@@ -1,0 +1,135 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./EmailField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The address field. It finishes the provider while you type (`julia.berger@gma`
+shows `il.com` as a ghost), catches the domain typo before the mail leaves
+(„Meintest du `julia.berger@gmail.com`?“, once and kindly), and never touches the
+part before the @: a mailbox name is the person's own and is never corrected.
+Built on SmartField, so it charges the step's button, refuses an impossible
+character with the pop at the caret and speaks in FieldGroup's one line.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+- **Shell**: SmartField with the light binding: native edits, native undo,
+  dictation and text substitution stay intact; impossible characters are taken
+  out again after the fact, with their reason.
+- **Input**: `type="text"` with `inputmode="email"`, `autocomplete="username"`
+  on a sign-in and `email` elsewhere (`autocompleteToken`); `webauthn` appends
+  the token that lets the autofill bar offer saved passkeys
+  (`username webauthn`).
+- **Ghost**: the provider's completion after the typed text on a fine pointer;
+  → or End takes it, Tab never does.
+- **Status**: the milestone ring while typing, the check when the address is
+  whole, the quiet „?“ while a question stands, the alert for the server's word.
+- **The one line**: hint, the typo chip, the starters on a phone, „Übernommen ·
+  Rückgängig“ after a take, and the problem sentence.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Every place a person types an email address: sign-in, the Auslage contact
+  step, a Mitglied's profile, a Kunde.
+- `asciiOnly` where the server takes ASCII only (the reference app's mailer): an
+  umlaut before the @ becomes a blocking chip with the transliteration.
+- `softStop` (on by default for `autocompleteToken="username"`): the first
+  submit with a confident, unanswered typo stops once; a second one sends as
+  typed.
+
+**No**
+
+- A native `type="email"`: it forbids `setSelectionRange`, says nothing until
+  submit and then speaks the browser's language.
+- Showing an address someone else owns: that is text, not a field.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two sizes of one field. `default` is the 44px form canon; `hero` is the 56px
+field of a one-value step (a sign-in that asks one thing).
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The shell's states are FIELD_SHELL_CLASS's, the same as every Aurora field: the server's word
+(„Diese Adresse ist schon bei einem anderen Mitglied hinterlegt.“) is the red edge, the alert in
+the field and the sentence under it. A problem the field finds itself takes the red look of every other field.
+
+<Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
+
+### Smart states
+
+Stills of what a person sees while typing and after leaving. Each field acts focused (or was
+left) and holds its moment; the touch rows use a coarse pointer.
+
+<Canvas of={Stories.Moments} sourceState="none" withToolbar={false} />
+
+The resting states a page can hold for good, prefilled:
+
+<Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Announces** the chip once when it appears, with its place („Vorschlag unter
+dem Feld E-Mail-Adresse“), a refused character with its reason (throttled), the
+check once per transition, and a problem found on leave once, named by its field.
+Every announcement is polite.
+
+**Describes** the field by its one line under one stable id, so the
+description never jumps while you type. A chip row is described by its plain
+sentence („Meintest du `julia.berger@gmail.com`?“), never by the buttons' names.
+
+**Keeps focus** in the field: once the chip shows (after the 0.9 s pause, or on
+leave), its buttons and the undo are the next Tab stops after the field, and a
+take never moves focus. Tab pressed before the pause leaves the field: the chip
+then mounts behind it and is reached with Shift+Tab. The submit guard moves focus
+to the first field with a problem and lets aria-describedby read it. The chip is
+shown in chapter 05, Smart states.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The sentences live in `email-messages.ts` (German, du-form, an English pack
+beside it) and were signed off with the field (13.10.2026). Each says its meaning
+first and fits one line at 390px: „Da fehlt das @ – etwa `max@web.de`.“,
+„Leerzeichen entfernt – stimmt’s?“, „Nur ohne Umlaute: …“.
+
+<Canvas of={Stories.English} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -1,0 +1,261 @@
+<script lang="ts" module>
+	import { cn, type WithElementRef } from "../../../utils.js";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { Snippet } from "svelte";
+	import {
+		SEGMENT_BASE,
+		SEGMENT_INDICATOR,
+		SEGMENT_LABEL,
+		SEGMENT_OFF,
+		SEGMENT_ON,
+		SEGMENT_SIZE,
+		SEGMENT_STRETCH,
+		SEGMENT_TRACK_BASE,
+		SEGMENT_TRACK_LAYOUT,
+		SEGMENT_TRACK_SIZE,
+		type SegmentSize
+	} from "./segment-class.js";
+	import { slidingIndicator } from "./sliding-indicator.js";
+
+	export type SegmentedOption = {
+		value: string;
+		label: string;
+		disabled?: boolean;
+		/**
+		 * Optional Svelte snippet rendered inside the segment button, BEFORE
+		 * the label. Used by C2 YearSwitcher to put a lock icon inside each
+		 * closed-year segment (UI-009, C2-5). The snippet receives the
+		 * option's `value` so a single shared snippet can serve every
+		 * option that needs an icon. Keep icons aria-hidden so the
+		 * segment's accessible name (from `label`) stays clean for SR.
+		 */
+		icon?: Snippet<[string]>;
+		/**
+		 * Per-option `data-testid`, rendered on the segment button. Without it
+		 * every migrated callsite would have to rebuild the track by hand just
+		 * to keep the ids its tests already address.
+		 */
+		testId?: string;
+	};
+
+	/** @deprecated Use `size`, `iconOnly` and `stretch`. Removed in the next major version. */
+	export type SegmentedVariant = "default" | "lens" | "gate" | "field" | "icons";
+
+	/**
+	 * A radiogroup needs a name, and the type says so: the native
+	 * `aria-label`, the alias until the next major version, or `aria-labelledby` pointing at a
+	 * visible label (GateLine names its track by its own heading).
+	 */
+	export type SegmentedName =
+		| { "aria-label": string; ariaLabel?: string; "aria-labelledby"?: string }
+		| { "aria-label"?: undefined; ariaLabel: string; "aria-labelledby"?: string }
+		| { "aria-label"?: undefined; ariaLabel?: undefined; "aria-labelledby": string };
+
+	export type SegmentedControlProps = SegmentedName & WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, "onchange">
+	> & {
+		/** The segments, in order, each with its value and label. */
+		options: SegmentedOption[];
+		/** The selected option's value; bindable. */
+		value: string;
+		/** Fires with the newly selected value (the kit's one value API). */
+		onValueChange?: (value: string) => void;
+		/** @deprecated Use `onValueChange`. Removed in the next major version. */
+		onChange?: (value: string) => void;
+		/** @deprecated Use the native `aria-label`. Removed in the next major version. */
+		ariaLabel?: string;
+		/**
+		 * `md` (default): the row canon, a 44px track on phones and 40 from md.
+		 * `sm`: a 36px track for dense inline use. `field`: a form field, a
+		 * flat 44 at every width like the inputs beside it. All answer a 44px
+		 * touch.
+		 */
+		size?: SegmentSize;
+		/**
+		 * Glyph-only segments: each option's `icon` shows, its `label` becomes
+		 * the accessible name and the `title` tooltip.
+		 */
+		iconOnly?: boolean;
+		/** The segments share the full width of the container (a form row). */
+		stretch?: boolean;
+		/**
+		 * @deprecated `default` = `md`; `field` = size `field` +
+		 * `stretch`; `gate` = `md` + `stretch`; `icons` = `iconOnly`; `lens` = Tabs `variant="segmented"`
+		 * (it still renders a tablist here until its callers move). Removed in the next major version.
+		 */
+		variant?: SegmentedVariant;
+	};
+</script>
+
+<script lang="ts">
+	/**
+	 * SegmentedControl — one value out of a few (a year, a mode, a payer kind).
+	 * A radiogroup with roving tabindex; the selected chip slides between
+	 * segments (sliding-indicator.ts), the one motion of the selection family.
+	 *
+	 * "Choosing a selector" (the Handbuch table): navigation between views is
+	 * Tabs; one value of a few is this; several filters at once are
+	 * FilterChips; a form choice that needs a description per option is
+	 * OptionGrid.
+	 */
+	let {
+		ref = $bindable(null),
+		class: className,
+		options,
+		value = $bindable(),
+		onValueChange,
+		onChange,
+		ariaLabel,
+		size: sizeProp,
+		iconOnly: iconOnlyProp,
+		stretch: stretchProp,
+		variant,
+		...restProps
+	}: SegmentedControlProps = $props();
+
+	// The deprecated variants map onto the three knobs; an explicit knob wins.
+	// The deprecated `field` variant always meant a form field, so it takes
+	// the field height (the Spende and Ausgabe sheets' choices beside inputs).
+	const size = $derived<SegmentSize>(sizeProp ?? (variant === "field" ? "field" : "md"));
+	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
+	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
+	const isTabs = $derived(variant === "lens");
+
+	function emit(next: string) {
+		value = next;
+		onValueChange?.(next);
+		onChange?.(next);
+	}
+
+	let buttons: HTMLButtonElement[] = $state([]);
+
+	/**
+	 * The roving tab stop. It has to land on an option that CAN take focus, so
+	 * it skips a disabled one twice over: when `value` points at a disabled
+	 * option, and when `value` matches no option at all. Otherwise the group
+	 * would have zero tab stops and be unreachable by keyboard — a `tabindex="0"`
+	 * on a disabled button is not a tab stop.
+	 */
+	const focusIndex = $derived.by(() => {
+		const i = options.findIndex((o) => o.value === value && !o.disabled);
+		if (i !== -1) return i;
+		const firstEnabled = options.findIndex((o) => !o.disabled);
+		return firstEnabled === -1 ? 0 : firstEnabled;
+	});
+
+	function selectableIndices(): number[] {
+		return options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i !== -1);
+	}
+
+	/**
+	 * Focus first, then selection: a radio group moves both or neither.
+	 *
+	 * It focuses even when the value does not change (Home on the already-first
+	 * option), because the tab stop has to end up under the finger that just
+	 * asked for it. Before this, arrow keys moved the SELECTION while the DOM
+	 * focus stayed on the old button — which `tabindex` then turned into -1, so
+	 * the focus ring sat on an unselected, unreachable segment.
+	 */
+	function selectIndex(idx: number) {
+		const opt = options[idx];
+		if (!opt || opt.disabled) return;
+		buttons[idx]?.focus();
+		if (opt.value !== value) emit(opt.value);
+	}
+
+	function moveSelection(direction: 1 | -1) {
+		const indices = selectableIndices();
+		if (indices.length === 0) return;
+		const currentIdx = options.findIndex((o) => o.value === value);
+		const currentSlot = indices.indexOf(currentIdx);
+		// If current is disabled (currentSlot === -1) start from beginning/end
+		let nextSlot: number;
+		if (currentSlot === -1) {
+			nextSlot = direction === 1 ? 0 : indices.length - 1;
+		} else {
+			nextSlot = (currentSlot + direction + indices.length) % indices.length;
+		}
+		const nextIdx = indices[nextSlot];
+		if (nextIdx === undefined) return;
+		selectIndex(nextIdx);
+	}
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+			e.preventDefault();
+			moveSelection(1);
+		} else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+			e.preventDefault();
+			moveSelection(-1);
+		} else if (e.key === "Home") {
+			e.preventDefault();
+			const firstIdx = selectableIndices()[0];
+			if (firstIdx !== undefined) selectIndex(firstIdx);
+		} else if (e.key === "End") {
+			e.preventDefault();
+			const indices = selectableIndices();
+			const lastIdx = indices[indices.length - 1];
+			if (lastIdx !== undefined) selectIndex(lastIdx);
+		}
+	}
+
+	function handleClick(opt: SegmentedOption) {
+		if (opt.disabled) return;
+		if (opt.value !== value) emit(opt.value);
+	}
+</script>
+
+<div
+	bind:this={ref}
+	use:slidingIndicator={{ selected: '[data-state="on"]', key: value }}
+	data-slot="segmented-control"
+	data-size={size}
+	data-variant={variant}
+	role={isTabs ? "tablist" : "radiogroup"}
+	aria-label={ariaLabel}
+	onkeydown={handleKeydown}
+	class={cn(
+		SEGMENT_TRACK_BASE,
+		SEGMENT_TRACK_SIZE[size],
+		stretch ? SEGMENT_TRACK_LAYOUT.stretch : SEGMENT_TRACK_LAYOUT.hug,
+		className
+	)}
+	{...restProps}
+>
+	<span data-slot="segment-indicator" aria-hidden="true" class={SEGMENT_INDICATOR}></span>
+	{#each options as opt, i (opt.value)}
+		{@const selected = opt.value === value}
+		<button
+			bind:this={buttons[i]}
+			type="button"
+			role={isTabs ? "tab" : "radio"}
+			aria-checked={isTabs ? undefined : selected}
+			aria-selected={isTabs ? selected : undefined}
+			aria-label={iconOnly ? opt.label : undefined}
+			title={iconOnly ? opt.label : undefined}
+			disabled={opt.disabled}
+			data-value={opt.value}
+			data-state={selected ? "on" : "off"}
+			data-testid={opt.testId}
+			tabindex={i === focusIndex ? 0 : -1}
+			onclick={() => handleClick(opt)}
+			class={cn(
+				SEGMENT_BASE,
+				SEGMENT_SIZE[size],
+				stretch && SEGMENT_STRETCH,
+				// `lens` (deprecated) spread its segments evenly inside a track
+				// the caller widens (`w-full sm:w-auto`), as it did on main.
+				isTabs && !stretch && "flex-1",
+				// 40 wide: two neighbours 4px apart keep their 44px touch regions
+				// from overlapping (a square 30px chip overlapped each side by 4px).
+				iconOnly && "w-10 flex-none px-0",
+				selected ? SEGMENT_ON : SEGMENT_OFF
+			)}
+		>
+			{#if opt.icon}{@render opt.icon(opt.value)}{/if}
+			<!-- `iconOnly` shows the glyph alone; the label is the button's
+			     accessible name and its `title`, so it still reads and hovers. -->
+			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
+		</button>
+	{/each}
+</div>

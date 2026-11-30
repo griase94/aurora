@@ -1,0 +1,266 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Workshop/Contributing" />
+
+# Contributing
+
+How a component gets into this Handbuch, and what goes red when something is
+missing. The guards are not described here as hurdles but as what they are: the
+places where you notice that something is missing before somebody else does.
+
+## A new component
+
+1. **Folder** under `packages/svelte/src/lib/components/ui/<name>/` with `<Name>.svelte`.
+2. **`index.ts`** as the only public door. Everything the rest of the app needs
+   is exported here; nothing is imported past this file.
+3. **Test beside it**, `<Name>.test.ts` in the same folder. Not in `tests/unit/`:
+   a test that sits next to its component moves with it and is deleted with
+   it.
+4. **Story**, `<Name>.stories.svelte`, titled by what the component does:
+   `Components/<Family>/<Name>` with the family its Atlas entry has
+   (`apps/docs/src/lib/kit/taxonomy.ts`; `kit-story-roots` checks the two
+   agree), or `Product/<Name>` when it knows the Verein's domain.
+5. **Page**, `<Name>.mdx`, following the chapter contract in
+   `apps/docs/src/lib/kit/templates/ComponentPage.template.md`.
+6. **Strike the line from the exception list**:
+   `tests/unit/kit-story-coverage.allowlist.txt`, and only in your own section.
+
+## The rules that really bite
+
+**No fixtures, no seed data, no `$lib/server`.** The site is public the moment
+somebody switches off the login protection. A story that imports real member
+data publishes it. ESLint forbids the import in `**/*.stories.svelte` and
+`apps/docs/src/lib/kit/**`. Make up names and numbers; the Verein has plenty of
+vocabulary that belongs to nobody.
+
+**Money only through `formatMoney`.** Whole cents, never floating point, never
+formatted by hand.
+
+**No documentation props on a component.** No `forceHover`, no `demoState`. A
+prop that only the page needs is a prop that stays in the component forever.
+Forced states come from the Stage's preview CSS.
+
+**Never copy a class chain.** Rebuild a button's chain instead of using the
+button, and you reliably lose the focus ring. It has happened twice, and both
+times it looked exactly like that.
+
+**Comments and test names in English; the product UI in German.**
+`scripts/check-comment-language.sh` checks added lines only, and only comments
+and `it(`/`test(`/`describe(` names. `.mdx` is out of its scope entirely, for
+the same reason as `.md`: it is Markdown prose, and prose is reviewed by eye,
+not mechanically. The exclusion is by path, so it takes the comments inside an
+MDX file (`{/* … */}`, `<!-- … -->`) with it. Nothing checks those. Write them
+in English anyway, because this Handbuch speaks English. `--explain` prints the
+exact rule.
+
+**Indentation: `.svelte` with tabs, `.ts` and `.mjs` with two spaces.** This is
+not a matter of taste but a gap: the repo has no Prettier configuration, and
+without one Prettier knows no parser for `.svelte` and silently skips every
+component. So `pnpm lint` is always green there, however it is indented.
+`.mdx`, by contrast, is checked.
+
+## Tables: Markdown works, HTML always works
+
+Storybook's MDX ships **without GFM**. Without `remark-gfm` a Markdown pipe
+table does not render as a table but as a paragraph full of `|` (measured on
+15.09.2026 on this very page, before the plugin was there).
+
+It is there now: `remark-gfm` hangs in `apps/docs/.storybook/main.ts` via
+`mdxCompileOptions.remarkPlugins`. Checked against the built site, not against a
+green build: the Behaviour table on the FilterChips page delivers real `<th>`
+cells and not a single raw pipe line. For new tables Markdown is therefore the
+convenient choice.
+
+The Workshop pages still write their tables as `<table>`. They were written
+before the plugin was there, and HTML holds in both worlds; switching them over
+would improve nothing and only make a diff.
+
+If you write HTML, know its trap: **inside an HTML block MDX does not process
+Markdown.** A `` `code` `` in a cell stays visible as backtick text. Cells
+therefore take `<code>` and `<strong>` as tags.
+
+## Write what you measured, and when
+
+This section on tables **lied in both directions** within a single session:
+first it said `remark-gfm` was wired up, because that had been promised, and it was
+not there; then it said the plugin was missing, because it demonstrably was,
+and an hour later it was there. Both times the sentence was plausible when it
+was written and wrong when it was read.
+
+Hence the rule for every page here: **a handbook says what it measured, and
+when.** Not what was decided, not what is about to land, not what the brief
+says. A date beside a number is not decoration; it is the difference between a
+measurement and an expectation. A page that states an expectation as a fact
+is wrong after the next merge without anybody having touched it.
+
+In practice: wherever a page claims something about the tooling, it says what
+the claim was checked against. "Measured on the built site: five tables, real
+`<th>`, no raw pipe line" can be checked. "The plugin is wired up" cannot.
+
+## What the `@source` fence is for
+
+The reference app's stylesheet carries three `@source not` exclusions (the story files
+(`./lib/**/*.stories.svelte`), the site itself (`../apps/docs/src/lib/kit/**`) and the pages
+beside the components (`./lib/**/*.mdx`), so that site-only utilities never
+land in the app's CSS bundle (its stylesheet fences them with `@source not`, the tooling outside its sources too). Measured: a single story-only arbitrary 7-degree rotate
+utility grew the app bundle by 29 bytes without the first of those lines.
+The site needs those utilities back. `apps/docs/.storybook/preview.css` still names the
+three paths in `@source` lines before its `@import`, but on Tailwind 4.3 an
+exclusion wins whatever the order (measured 21.10.2026: every story-only
+utility was missing from the built site). What brings them back now is an
+inline source: `pnpm kit:gen` collects every candidate from the fenced files
+into the gitignored `apps/docs/src/lib/kit/generated/kit-safelist.css`
+(`apps/docs/scripts/kit-safelist.ts`), and `preview.css` imports it. A path exclusion
+cannot veto an inline source, and the app never sees the file.
+
+This is guarded by `tests/unit/kit-app-css-leak.test.ts`, through fence posts:
+one arbitrary rotate utility per fence (7, 11, 13, 17, 19, 23, 29 and 31 degrees), each
+written in exactly one file behind exactly one `@source not` line: the sentinel
+story `apps/docs/src/lib/kit/handbuch/_sentinel.stories.svelte`, a component story, a
+component page, a Handbuch module, `apps/docs/tests/kit/`, `apps/docs/.storybook/`, `apps/docs/scripts/kit-gen.ts` and a kit test helper. The guard's
+first case asserts every post still stands. Its second asserts that no other
+tracked file writes one down: Tailwind scans every tracked text file it is not
+told to skip, so a quotation in prose puts the class into the app's CSS with the
+fence working perfectly. That is why this page describes them in words. Its
+third reads the built app CSS and fails if any post is in it; it runs in ci.yml's
+`build` job right after `pnpm build`, the one place a fresh build exists.
+
+## What to expect when you get it wrong
+
+<table>
+  <thead>
+    <tr>
+      <th>What is missing</th>
+      <th>What goes red</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Story or page</td>
+      <td>
+        <code>tests/unit/kit-story-coverage.test.ts</code>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        A token in <code>parameters.kit</code> the component does not reach
+      </td>
+      <td>
+        <code>tests/unit/kit-parameters-staleness.test.ts</code>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        An <code>anatomy.selector</code> the component does not emit
+      </td>
+      <td>the same test</td>
+    </tr>
+    <tr>
+      <td>
+        A <code>provenBy</code> that names no story
+      </td>
+      <td>the same test</td>
+    </tr>
+    <tr>
+      <td>
+        Contrast below 4.5:1 in Light <strong>or</strong> Dark
+      </td>
+      <td>
+        <code>apps/docs/tests/kit/axe-stories.spec.ts</code>
+      </td>
+    </tr>
+    <tr>
+      <td>An exception without a date or a reference</td>
+      <td>the same spec</td>
+    </tr>
+    <tr>
+      <td>An exception that no longer hides anything</td>
+      <td>
+        the same spec — <strong>it has to go</strong>
+      </td>
+    </tr>
+    <tr>
+      <td>A dead link, or a line reference past the end of its file</td>
+      <td>
+        <code>apps/docs/tests/kit/links.spec.ts</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Story CSS in the app bundle</td>
+      <td>
+        <code>tests/unit/kit-app-css-leak.test.ts</code>
+      </td>
+    </tr>
+    <tr>
+      <td>A German comment or test name outside Markdown</td>
+      <td>
+        <code>scripts/check-comment-language.sh</code>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+The most instructive row is the exception that no longer hides anything: it
+**must** go. A list of known gaps that cannot retract itself turns into a
+standing excuse — one such list still named two gaps that had long been
+fixed.
+
+## Recording a gap
+
+When you find something that will not be fixed in this change, it goes in as a
+`KitKnownIssue` in `parameters.kit.knownIssues`:
+
+```ts
+{
+  date: "2026-09-15",              // without a date it is a rumour
+  what: "One sentence: what is missing.", // English, read on the page
+  where: "packages/svelte/src/lib/components/ui/<name>/<name>.svelte:64",    // the reference: a line, an issue or a PR
+  axeRule: "color-contrast",       // ONLY if axe really sees it
+  axeScope: {                      // required with axeRule
+    target: '[data-slot="button"][class*="bg-destructive/10"]',
+    stories: ["All variants"],     // optional: where it shows
+    themes: ["Dark"],              // optional: in which page theme
+  },
+}
+```
+
+Not every entry is a defect. Something the page wants on record that is not
+one — a design choice, a fact the Status board already measures, like a caller
+count — is `kind: "note"`. It renders as a note and does not move the page to
+the `gap` rung; only gaps do.
+
+`axeRule` is optional on purpose, and that is the most important line of this
+section. **axe has no rule for the visibility of a focus ring and none for
+whether a radio group answers the arrow keys.** Such gaps get no `axeRule` —
+they are documentation for the page and for the Status board. Entering a
+behaviour problem as an axe exception would lock it into a list from which
+nothing could ever retrieve it.
+
+An `axeRule` excuses that rule only for the nodes inside `axeScope.target`, on
+the stories and themes the scope names; every other node of the same rule still
+fails the story. The entry sits on the META and so reaches every story — the
+scope is what keeps one faulty tint from switching contrast off for the whole
+component. And it retires itself: once nothing in its scope produces the rule,
+the component's stale-exemption test goes red. Keep `axeRule` for defects of
+the component. A canvas that only fails because of how the story is built (two
+shells, two list heads, a scroller with no keyboard way in) is fixed in the
+story instead.
+
+One case is neither: a Don't that breaks a rule on purpose, because the
+mistake IS the lesson (DocSheet's theme ink on the always-white paper). Give
+the `DoDont` block `badBreaks="color-contrast"`. The axe spec then scans that
+Don't on its own: the rule has to keep firing there in one theme at least, any
+other rule still counts, and nothing outside the Don't is excused.
+
+## Before you open the PR
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm kit:build
+bash apps/docs/tests/kit/run-kit-tests.sh
+bash scripts/check-comment-language.sh
+```
+
+The last command compares against `origin/main` and sees only what your branch
+adds — the German backlog from before the switch to English stays untouched.

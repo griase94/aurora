@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Aurora adoption snapshot",
+  "description": "How consuming apps use each kit component, as counts. Written by `pnpm kit:adoption` from an app's tree; read by kit:gen when it scans no app. No paths, no app names, no route strings.",
+  "type": "object",
+  "required": ["schemaVersion", "generated", "consumers", "components"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "generated": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A stamp the caller passes in (the app commit's date), never the clock."
+    },
+    "consumers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/consumer" },
+      "uniqueItems": true
+    },
+    "components": {
+      "type": "object",
+      "description": "Kit target (a path under packages/) to counts per consumer.",
+      "propertyNames": { "pattern": "^packages/[A-Za-z0-9_./-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "$ref": "#/$defs/consumer" },
+        "additionalProperties": {
+          "type": "object",
+          "required": ["callSites", "screens", "tests"],
+          "additionalProperties": false,
+          "properties": {
+            "callSites": { "type": "integer", "minimum": 0 },
+            "screens": { "type": "integer", "minimum": 0 },
+            "tests": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "names": {
+      "type": "object",
+      "description": "Component name (as imported) to call sites per consumer.",
+      "propertyNames": { "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "$ref": "#/$defs/consumer" },
+        "additionalProperties": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "consumer": { "type": "string", "pattern": "^app-[0-9]+$" }
+  }
+}

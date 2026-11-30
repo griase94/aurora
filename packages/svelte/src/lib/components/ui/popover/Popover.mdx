@@ -1,0 +1,92 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Popover.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A small surface anchored to its trigger: a short explanation or a few controls, with no scrim. Focus moves into it and stays there (Tab cycles its controls) until Esc or a click outside closes it. It wears the menu level (`--elev-3`) and scales out of its trigger.
+
+| You want to … | Use |
+| --- | --- |
+| explain a term in place | Popover |
+| offer a list of actions | DropdownMenu |
+| halt the page for a decision | Dialog |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Keep it short: a sentence or two or three controls.
+- Never put a form with a submit in it.
+- Anchor it to a real button trigger.
+
+```svelte
+<Popover.Root><Popover.Trigger>…</Popover.Trigger><Popover.Content>…</Popover.Content></Popover.Root>
+```
+
+## 02 Anatomy
+
+One surface, anchored to one trigger.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A short explanation or a few controls next to what they belong to.
+
+**No**
+
+- A form: it closes on the first click elsewhere.
+
+**Instead**
+
+- A list of actions → DropdownMenu.
+- A decision that must be answered → Dialog.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+It fades and scales from .97 out of its trigger (the transform origin bits-ui computes): 150 ms in on `--ease-out-expo`, 90 ms out on `--ease-exit`. On a phone it stays anchored and never grows wider than the screen minus its gutters.
+
+## 05 States
+
+Open, as it rests next to its trigger.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+The trigger carries `aria-expanded` and `aria-controls`. Opening moves focus into the popover (its first control, else the surface itself) and Tab cycles inside it, because the surface is portalled to the end of the page: letting Tab run out of it would drop focus behind the last element of the page, far from the trigger. Esc, the standard exit, closes it and returns focus to the trigger, and so does a click outside.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Answer the question the trigger asks, in one or two sentences.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`Popover.Root` (`open`, bindable), `Popover.Trigger`, `Popover.Content` (`side`, `align` default `start`, `sideOffset` default 4, `portalProps`).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

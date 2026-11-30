@@ -1,0 +1,404 @@
+/**
+ * The wall's runtime: a tile's specimen mounts when the tile nears the
+ * screen, a screenful per frame in one flush, nearest first; far specimens go
+ * only when the mounted specimens hold more elements than their budget; the QA
+ * heuristics (data-cut and its kin) run only in QA mode. Structural guards
+ * rather than timings: a timing budget would flake on a slow runner. The
+ * style-cost guard counts the elements a recalculation touches, which is
+ * the same on every machine.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/** The most specimens one frame may mount (work.ts MOUNT_BATCH is 12): a wall's worth in one is the bug. */
+const MOUNTS_PER_FRAME = 16;
+/** The most mounts the way back up the wall may cost (work.ts MOUNT_BATCH is 12): the wall's specimens fit their budget, so none is remounted. */
+const MOUNTS_ON_THE_WAY_UP = 12;
+/** work.ts SPECIMEN_BUDGET (4000), with room for what mounts between two trims. */
+const SPECIMEN_LIMIT = 4000 + 1000;
+
+test("the wall mounts a few tiles at rest, a screenful per frame while scrolling, drops nothing under its specimen budget, and remounts nothing on the way back up", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __mounts: number[] }).__mounts = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      new MutationObserver((records) => {
+        const n = records.filter(
+          (r) => (r.target as HTMLElement).getAttribute("data-mounted") === "1",
+        ).length;
+        if (n) (window as unknown as { __mounts: number[] }).__mounts.push(n);
+      }).observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-mounted"],
+      });
+    });
+  });
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile]");
+  const tiles = await page.locator("[data-tile]").count();
+  await page.waitForTimeout(1500);
+  const rest = await page.locator('[data-tile][data-mounted="1"]').count();
+  expect(rest).toBeGreaterThan(0);
+  expect(rest).toBeLessThan(tiles / 2);
+  await page.evaluate(
+    () => ((window as unknown as { __mounts: number[] }).__mounts.length = 0),
+  );
+  const height = () =>
+    page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < (await height()); y += 700) {
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(1500);
+  // Never a wall's worth of specimens mounted in one frame's work.
+  const mounts = await page.evaluate(
+    () => (window as unknown as { __mounts: number[] }).__mounts,
+  );
+  expect(mounts.length).toBeGreaterThan(5);
+  expect(Math.max(...mounts)).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
+  // Under the budget nothing is dropped on distance alone: the first tile is
+  // still mounted at the bottom, and the specimens fit their limit. (The
+  // budget counts the specimens; the wall's own chrome, thousands of elements
+  // on its own, is outside it.)
+  const specimens = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-tile] [data-specimen]")].reduce(
+      (n, s) => n + s.getElementsByTagName("*").length,
+      0,
+    ),
+  );
+  expect(specimens).toBeLessThan(SPECIMEN_LIMIT);
+  await expect(page.locator("[data-wall] [data-tile]").first()).toHaveAttribute(
+    "data-mounted",
+    "1",
+  );
+  // The way back up costs nothing: a trim that ran on every batch (a budget
+  // below the empty wall's own element count) dropped every far tile, and
+  // every one of them mounted again here, 70 in a pass.
+  await page.evaluate(
+    () => ((window as unknown as { __mounts: number[] }).__mounts.length = 0),
+  );
+  for (let y = await height(); y > 0; y -= 700) {
+    await page.mouse.wheel(0, -700);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(1500);
+  const up = await page.evaluate(() =>
+    (window as unknown as { __mounts: number[] }).__mounts.reduce(
+      (a, b) => a + b,
+      0,
+    ),
+  );
+  expect(up).toBeLessThanOrEqual(MOUNTS_ON_THE_WAY_UP);
+});
+
+test("a mounted tile fits again when its specimen grows after the first fit", async ({
+  page,
+}) => {
+  // A late font, async data or a transition grows a specimen after its tile
+  // settled; the tile's own scale must follow, or the specimen spills.
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile] [data-specimen] > *");
+  await page.waitForTimeout(3000);
+  const result = await page.evaluate(async () => {
+    const tiles = [...document.querySelectorAll<HTMLElement>("[data-tile]")]
+      .filter((t) => t.querySelector("[data-specimen] > *"))
+      .slice(0, 4);
+    const out: { id: string; before: string; after: string }[] = [];
+    for (const t of tiles) {
+      const sp = t.querySelector<HTMLElement>("[data-specimen]")!;
+      const before = sp.style.transform;
+      const inner = (sp.firstElementChild as HTMLElement | null) ?? sp;
+      const block = document.createElement("div");
+      block.style.cssText = "width:900px;height:300px;background:red";
+      inner.appendChild(block);
+      await new Promise((r) => setTimeout(r, 1500));
+      out.push({
+        id: t.dataset["tile"] ?? "",
+        before,
+        after: sp.style.transform,
+      });
+    }
+    return out;
+  });
+  expect(result.length).toBeGreaterThan(0);
+  for (const r of result) {
+    expect(r.after, `${r.id} was fitted again to its grown specimen`).not.toBe(
+      r.before,
+    );
+  }
+});
+
+/** Mounts a wall (entered by `enter`), scrolls it and checks that a DOM insert restyles its own subtree only. */
+async function expectWallRestylesLocally(
+  page: Page,
+  enter: () => Promise<void>,
+) {
+  // A :has() whose subject is an ancestor of a universal selector (the kit's
+  // old `.pc-tail:has(...) > *`, `group-has-*` on every field) made every DOM
+  // insert anywhere on the page restyle the whole document: 9,000 elements per
+  // mounted tile. The trace counts the elements each recalculation touched.
+  await enter();
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(2500);
+  const total = await page.evaluate(
+    () => document.getElementsByTagName("*").length,
+  );
+  expect(total, "a wall big enough to tell the two apart").toBeGreaterThan(
+    2500,
+  );
+  const browser = page.context().browser()!;
+  await browser.startTracing(page, { categories: ["devtools.timeline"] });
+  const cloned = await page.evaluate(async () => {
+    const src = [
+      ...document.querySelectorAll<HTMLElement>("[data-tile] [data-layout-w]"),
+    ].find((n) => n.querySelectorAll("*").length > 30)!;
+    const host = document.querySelector("[data-tile]")!;
+    let size = 0;
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      void document.body.offsetHeight;
+      const c = src.cloneNode(true) as HTMLElement;
+      size = c.querySelectorAll("*").length;
+      host.appendChild(c);
+      void document.body.offsetHeight;
+      c.remove();
+      void document.body.offsetHeight;
+    }
+    return size;
+  });
+  const trace = JSON.parse((await browser.stopTracing()).toString()) as {
+    traceEvents: { name: string; args?: { elementCount?: number } }[];
+  };
+  const counts = trace.traceEvents
+    .filter((e) => e.name === "UpdateLayoutTree")
+    .map((e) => e.args?.elementCount ?? 0)
+    .filter((n) => n > 0);
+  expect(counts.length).toBeGreaterThan(3);
+  // A clone's own elements plus its neighbours: never a quarter of the document.
+  expect(
+    Math.max(...counts),
+    `recalcs of a ${cloned}-element clone in a ${total}-element wall: ${counts.join(",")}`,
+  ).toBeLessThan(Math.max(1000, total * 0.25));
+}
+
+test("a specimen mounted into the wall restyles its own subtree, not the whole document", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "reads Chromium's UpdateLayoutTree trace events",
+  );
+  await expectWallRestylesLocally(page, async () => {
+    await page.goto("/#/all");
+    await page.waitForSelector("[data-tile]");
+  });
+});
+
+test("the same holds for a wall reached from a component page with a states matrix (the forced-states sheet is switched off again)", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "reads Chromium's UpdateLayoutTree trace events",
+  );
+  await expectWallRestylesLocally(page, async () => {
+    await page.goto("/#/c/button");
+    await page.waitForSelector("[data-matrix]");
+    await page.waitForSelector("style[data-sc-forced-states]", {
+      state: "attached",
+    });
+    await page.evaluate(() => {
+      location.hash = "#/all";
+    });
+    await page.waitForSelector("[data-tile]");
+    await page.waitForSelector("[data-matrix]", { state: "detached" });
+    // The sheet stays in the head, switched off: none of its rules apply.
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            document.querySelector(
+              "style[data-sc-forced-states]",
+            ) as HTMLStyleElement
+          ).sheet!.disabled,
+      ),
+    ).toBe(true);
+  });
+});
+
+test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({
+  page,
+}) => {
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile]");
+  await page.waitForTimeout(1500);
+  expect(
+    await page
+      .locator(
+        "[data-tile] [data-specimen][data-cut], [data-specimen][data-trunc], [data-specimen][data-midword]",
+      )
+      .count(),
+  ).toBe(0);
+  await page.goto("/#/all?qa=1");
+  await page.reload();
+  await page.waitForSelector("[data-tile]");
+  const first = page.locator("[data-wall] [data-tile]").first();
+  await expect(first).toHaveAttribute("data-mounted", "1", { timeout: 15_000 });
+  const height = () =>
+    page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < (await height()); y += 700) {
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(1500);
+  // QA mode keeps every tile it mounted: the sweep reads them all.
+  await expect(first).toHaveAttribute("data-mounted", "1");
+});
+
+test("after a jump the first batch is led by the tiles in view, and the viewport fills", async ({
+  page,
+}) => {
+  // Structural, not a timing: the queue is ordered by distance to the
+  // viewport and a batch takes the nearest tiles, so the reader's screen is in
+  // the first batch (a FIFO left a viewport of empty tiles). A tile whose
+  // code is still loading joins a later batch, which is why the order is
+  // judged per batch and not per tile.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __order: boolean[][]; __watch: boolean };
+    w.__order = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      new MutationObserver((records) => {
+        if (!w.__watch) return;
+        const batch: boolean[] = [];
+        for (const r of records) {
+          const el = r.target as HTMLElement;
+          if (el.getAttribute("data-mounted") !== "1") continue;
+          const b = el.getBoundingClientRect();
+          batch.push(b.bottom > 0 && b.top < innerHeight);
+        }
+        if (batch.length) w.__order.push(batch);
+      }).observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-mounted"],
+      });
+    });
+  });
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile]");
+  await page.waitForTimeout(1500);
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(() => {
+    (window as unknown as { __watch: boolean }).__watch = true;
+    scrollTo(0, 0.55 * document.documentElement.scrollHeight);
+  });
+  expect(h).toBeGreaterThan(3000);
+  await page.waitForTimeout(2500);
+  const order = await page.evaluate(
+    () => (window as unknown as { __order: boolean[][] }).__order,
+  );
+  expect(order.flat().length).toBeGreaterThan(3);
+  // The first batch holds tiles that are in view.
+  expect(order[0]).toContain(true);
+  // And the viewport ends up full.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>("[data-tile]")].filter(
+            (t) => {
+              const b = t.getBoundingClientRect();
+              return (
+                b.bottom > 0 &&
+                b.top < innerHeight &&
+                t.getAttribute("data-mounted") !== "1"
+              );
+            },
+          ).length,
+      ),
+    )
+    .toBe(0);
+});
+
+test("Back to the wall mounts the loaded tiles over frames, not in the first one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      __perFrame: number[];
+      __watch: boolean;
+      __n: number;
+    };
+    w.__perFrame = [];
+    w.__n = 0;
+    document.addEventListener("DOMContentLoaded", () => {
+      new MutationObserver((records) => {
+        if (!w.__watch) return;
+        const n = records.filter(
+          (r) => (r.target as HTMLElement).getAttribute("data-mounted") === "1",
+        ).length;
+        if (!n) return;
+        // One record batch is one task; count what mounted before the next frame paints.
+        w.__perFrame.push(n);
+      }).observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-mounted"],
+      });
+    });
+  });
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile]");
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  // Walk the wall so every code chunk is loaded (a tile whose entry is loaded used to mount at once).
+  for (let y = 0; y < h; y += 700) {
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForTimeout(1500);
+  await page.evaluate(() =>
+    scrollTo(0, 0.6 * document.documentElement.scrollHeight),
+  );
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const w = window as unknown as { __watch: boolean };
+    location.hash = "#/c/button";
+    w.__watch = false;
+  });
+  await page.waitForSelector("[data-stage-canvas]");
+  await page.evaluate(() => {
+    const w = window as unknown as { __watch: boolean; __perFrame: number[] };
+    w.__perFrame.length = 0;
+    w.__watch = true;
+  });
+  await page.goBack();
+  await page.waitForSelector("[data-tile]");
+  // The frame after the wall renders: at most a slice's worth of specimens is mounted.
+  const first = await page.evaluate(
+    () =>
+      new Promise<number>((res) =>
+        requestAnimationFrame(() =>
+          res(
+            document.querySelectorAll('[data-tile][data-mounted="1"]').length,
+          ),
+        ),
+      ),
+  );
+  expect(first).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
+  await page.waitForTimeout(2500);
+  const perBatch = await page.evaluate(
+    () => (window as unknown as { __perFrame: number[] }).__perFrame,
+  );
+  expect(Math.max(0, ...perBatch)).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
+  expect(
+    await page.locator('[data-tile][data-mounted="1"]').count(),
+  ).toBeGreaterThan(0);
+});

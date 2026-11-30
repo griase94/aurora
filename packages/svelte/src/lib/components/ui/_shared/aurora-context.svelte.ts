@@ -1,0 +1,363 @@
+/**
+ * AuroraContext v2: the reactive half of `aurora-context.ts`.
+ *
+ * One object per provider, whose fields are read through getters. A getter
+ * read inside `$derived`, an `$effect` or markup follows a change: when the
+ * app's input function returns another locale, or someone calls
+ * `ctx.update({ locale })`, every component below re-renders in place,
+ * without remounting.
+ *
+ * Resolution, last wins: built-in default -> the provider above -> this
+ * provider's input -> `update()` -> a component's own prop.
+ */
+import { weekStartOf, type IsoWeekday } from "../../../engines/date/locale.js";
+import { runtimeTimeZone, todayIn } from "../../../engines/date/zone.js";
+import { BROWSER, DEV } from "esm-env";
+import {
+  assignDefined,
+  mergePacks,
+  type AuroraMessages,
+  type MessageFamily,
+  type MessageFamilyDef,
+  type MessagePack,
+} from "../../../locales/types.js";
+import { historyRouter, type AuroraRouter } from "./aurora-router.js";
+import type { EmptyIllustration } from "./illustration.js";
+
+export type AuroraDir = "ltr" | "rtl";
+export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
+/**
+ * Light, Dark, or the operating system's: the same three values as the
+ * tokens package's `ThemeMode` (`data-aurora-mode`), held equal by a type
+ * test (locales/context.test.ts).
+ */
+export type AuroraMode = "light" | "dark" | "system";
+
+/** A tenant's logo: one source per mode, an optional square mark, and its text. */
+export interface AuroraBrandLogo {
+  light: string;
+  dark?: string;
+  mark?: string;
+  alt: string;
+}
+
+/** Who the app is for: a name and a logo. Colours are the theme's, not here. */
+export interface AuroraBrand {
+  id?: string;
+  name: string;
+  logo?: AuroraBrandLogo;
+}
+
+export interface AuroraContext {
+  /** BCP 47 locale: numbers, money, dates, plural rules. */
+  readonly locale: string;
+  /** ISO 4217 code a `<Money>` prints when it names none; none by default. */
+  readonly currency: string | undefined;
+  /** IANA zone in which "today" is counted. */
+  readonly timeZone: string;
+  /** First column of a calendar grid, ISO (1 = Monday ... 7 = Sunday). */
+  readonly weekStart: IsoWeekday;
+  /** Today in `timeZone`, ISO `YYYY-MM-DD`. Read when needed, never cached. */
+  today(): string;
+  /** The current instant (clocks, elapsed time). */
+  now(): Date;
+  /** URL, shallow history state and navigation (see `aurora-router.ts`). */
+  readonly router: AuroraRouter;
+  /** Writing direction, from the locale unless the app names one. */
+  readonly dir: AuroraDir;
+  /** Every message pack in effect, merged per family. */
+  readonly messages: MessagePack;
+  /** The tenant's name and logo, if the app names one. */
+  readonly brand: AuroraBrand | undefined;
+  readonly density: AuroraDensity;
+  /** The colour mode the app is in; `system` follows the device. */
+  readonly mode: AuroraMode;
+  /** The picture of every first-use EmptyState that names none; none if unset. */
+  readonly emptyIllustration: EmptyIllustration | undefined;
+  /**
+   * Change values of this provider at runtime, from an event handler (a
+   * kiosk's language button). A patched value wins over the provider's input
+   * until `update(null)` drops every patch; patched `messages` layer over the
+   * input's packs. Not during server rendering: the server keeps the first
+   * resolution, so the client would hydrate other words. On the built-in
+   * default or a host fallback it does nothing (they are shared by the whole
+   * page); provide a context and update that one.
+   */
+  update(patch: AuroraContextInput | null): void;
+}
+
+export interface AuroraContextInput {
+  locale?: string;
+  /** ISO 4217. Aurora names no default: a library does not guess money. */
+  currency?: string;
+  timeZone?: string;
+  /** Default: the locale's own first day (`weekStartOf`). */
+  weekStart?: IsoWeekday;
+  /** Default: `todayIn(timeZone)`. Injectable for tests and frozen specimens. */
+  today?: () => string;
+  /** Default: `new Date()`. */
+  now?: () => Date;
+  /** Default: the History API router (`historyRouter`). */
+  router?: AuroraRouter;
+  /** `auto` (the default) reads it from the locale. */
+  dir?: AuroraDir | "auto";
+  /** One pack or several; later packs win, merged per family. */
+  messages?: MessagePack | readonly (MessagePack | undefined | null)[];
+  brand?: AuroraBrand;
+  density?: AuroraDensity;
+  mode?: AuroraMode;
+  /**
+   * The application's illustration for a first-use EmptyState, set once at
+   * the root: a snippet that receives the state it illustrates. Without it
+   * (and without the EmptyState's own `illustration`) no picture is drawn.
+   */
+  emptyIllustration?: EmptyIllustration;
+}
+
+/**
+ * Built-in defaults, used where neither a provider nor a fallback names a
+ * value: English, no currency, the runtime's time zone, left to right.
+ */
+export const AURORA_DEFAULTS = Object.freeze({
+  locale: "en",
+  currency: undefined as string | undefined,
+  density: "comfortable" as AuroraDensity,
+  mode: "system" as AuroraMode,
+});
+
+// Languages written right to left (ISO 639 codes). Read only where the
+// runtime has no `Intl.Locale#getTextInfo`.
+const RTL = new Set(["ar", "arc", "ckb", "dv", "fa", "ha", "he", "iw", "ks", "ku", "ps", "sd", "syr", "ug", "ur", "yi"]);
+
+type LocaleWithTextInfo = Intl.Locale & {
+  getTextInfo?: () => { direction?: string };
+  textInfo?: { direction?: string };
+};
+
+/** The writing direction of `locale`: `rtl` for Arabic, Hebrew, Persian, ... */
+export function dirOf(locale: string): AuroraDir {
+  try {
+    const l = new Intl.Locale(locale) as LocaleWithTextInfo;
+    const info = l.getTextInfo?.() ?? l.textInfo;
+    if (info?.direction === "rtl" || info?.direction === "ltr") return info.direction;
+    return RTL.has(l.language) ? "rtl" : "ltr";
+  } catch {
+    return "ltr";
+  }
+}
+
+type Resolved = Omit<AuroraContext, "update">;
+
+function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | undefined | null)[] {
+  if (!m) return [];
+  return Array.isArray(m) ? m : [m as MessagePack];
+}
+
+/**
+ * What `input` makes of `base`: a value `input` names wins, one it leaves
+ * out is inherited. The week start and the direction follow a new locale
+ * unless named; today follows a new zone unless a clock is named.
+ */
+function resolve(input: AuroraContextInput, base: Resolved | undefined): Resolved {
+  const locale = input.locale ?? base?.locale ?? AURORA_DEFAULTS.locale;
+  const currency = input.currency ?? base?.currency ?? AURORA_DEFAULTS.currency;
+  const timeZone = input.timeZone ?? base?.timeZone ?? runtimeTimeZone();
+  const localeChanged = input.locale !== undefined;
+  const weekStart =
+    input.weekStart ?? (localeChanged ? undefined : base?.weekStart) ?? weekStartOf(locale);
+  const dir =
+    input.dir && input.dir !== "auto"
+      ? input.dir
+      : input.dir === "auto" || localeChanged || !base
+        ? dirOf(locale)
+        : base.dir;
+  const inheritedToday = input.timeZone === undefined && base ? () => base.today() : undefined;
+  const today = input.today ?? inheritedToday ?? (() => todayIn(timeZone));
+  const now = input.now ?? (base ? () => base.now() : () => new Date());
+  const ownPacks = asList(input.messages);
+  const messages = ownPacks.length ? mergePacks([base?.messages, ...ownPacks]) : (base?.messages ?? {});
+  return {
+    locale,
+    currency,
+    timeZone,
+    weekStart,
+    today,
+    now,
+    router: input.router ?? base?.router ?? historyRouter(),
+    dir,
+    messages,
+    brand: input.brand ?? base?.brand,
+    density: input.density ?? base?.density ?? AURORA_DEFAULTS.density,
+    mode: input.mode ?? base?.mode ?? AURORA_DEFAULTS.mode,
+    emptyIllustration: input.emptyIllustration ?? base?.emptyIllustration,
+  };
+}
+
+/**
+ * One provider's context. `input` is read inside a `$derived`, so a function
+ * that reads `$state` (or props) keeps the context in step with it.
+ */
+class AuroraContextState implements AuroraContext {
+  #input: () => AuroraContextInput;
+  #base: AuroraContext | undefined;
+  #shared: boolean;
+  #patch = $state<AuroraContextInput>({});
+  #r: Resolved = $derived.by(() => resolve(withPatch(this.#input(), this.#patch), this.#base));
+
+  constructor(input: () => AuroraContextInput, base?: AuroraContext, shared = false) {
+    this.#input = input;
+    this.#base = base;
+    this.#shared = shared;
+  }
+
+  get locale() {
+    return this.#r.locale;
+  }
+  get currency() {
+    return this.#r.currency;
+  }
+  get timeZone() {
+    return this.#r.timeZone;
+  }
+  get weekStart() {
+    return this.#r.weekStart;
+  }
+  today() {
+    return this.#r.today();
+  }
+  now() {
+    return this.#r.now();
+  }
+  get router() {
+    return this.#r.router;
+  }
+  get dir() {
+    return this.#r.dir;
+  }
+  get messages() {
+    return this.#r.messages;
+  }
+  get brand() {
+    return this.#r.brand;
+  }
+  get density() {
+    return this.#r.density;
+  }
+  get mode() {
+    return this.#r.mode;
+  }
+  get emptyIllustration() {
+    return this.#r.emptyIllustration;
+  }
+  update(patch: AuroraContextInput | null) {
+    if (this.#shared) {
+      if (DEV)
+        console.warn(
+          "Aurora: update() on the built-in or fallback context does nothing. Call provideAurora() and update the context it returns.",
+        );
+      return;
+    }
+    if (DEV && !BROWSER)
+      console.warn(
+        "Aurora: update() during server rendering is not applied to the HTML. Pass the value to provideAurora() instead, and call update() from an event handler.",
+      );
+    this.#patch = patch === null ? {} : assignDefined({ ...this.#patch }, patch);
+  }
+}
+
+/**
+ * The input with the patch over it. Patched `messages` layer over the
+ * input's packs instead of replacing them, so a tenant pack set at runtime
+ * keeps the language below it.
+ */
+function withPatch(input: AuroraContextInput, patch: AuroraContextInput): AuroraContextInput {
+  const out = assignDefined({ ...input }, patch);
+  if (patch.messages !== undefined && input.messages !== undefined)
+    out.messages = [...asList(input.messages), ...asList(patch.messages)];
+  return out;
+}
+
+/**
+ * A context over `base` (or over the built-in defaults). Pass a function to
+ * keep it reactive; a plain object is read once.
+ */
+export function createAuroraContext(
+  input: AuroraContextInput | (() => AuroraContextInput) = {},
+  base?: AuroraContext,
+  /** @internal The built-in default or a host fallback: `update()` is a no-op. */
+  shared = false,
+): AuroraContext {
+  const read = typeof input === "function" ? input : () => input;
+  return new AuroraContextState(read, base, shared);
+}
+
+/** Families and keys already reported as missing, once each per page. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping for dev warnings; nothing renders from it
+const reported = new Set<string>();
+
+/**
+ * Development only: a non-English locale whose packs leave a family or a
+ * key out shows English there. Say so once per family and key, so a
+ * partial (JSON-loaded, or typed `MessagePack`) language pack is noticed.
+ */
+function reportMissing(
+  locale: string | undefined,
+  family: string,
+  en: object,
+  provided: object | undefined,
+): void {
+  if (!locale || /^en\b/i.test(locale)) return;
+  if (!provided) {
+    const id = `${locale}\u0000${family}`;
+    if (reported.has(id)) return;
+    reported.add(id);
+    console.warn(`Aurora: no "${family}" messages for ${locale}, so they are English. Add the family to the pack you provide.`);
+    return;
+  }
+  for (const key of Object.keys(en)) {
+    if ((provided as Record<string, unknown>)[key] !== undefined) continue;
+    const id = `${locale}\u0000${family}\u0000${key}`;
+    if (reported.has(id)) continue;
+    reported.add(id);
+    console.warn(`Aurora: the "${family}" messages for ${locale} have no "${key}", so it is English.`);
+  }
+}
+
+/**
+ * The strings of one family in `ctx`: the English defaults, then every pack
+ * in effect, then `own` (a component's `messages` prop). Pure: read it
+ * inside `$derived` to follow a runtime switch.
+ */
+export function messagesOf<F extends MessageFamily>(
+  ctx: Pick<AuroraContext, "messages"> & { readonly locale?: string },
+  def: MessageFamilyDef<F>,
+  own?: Partial<AuroraMessages[F]> | null,
+): AuroraMessages[F] {
+  const provided = ctx.messages[def.family] as Partial<AuroraMessages[F]> | undefined;
+  if (DEV) reportMissing(ctx.locale, def.family, def.en, provided);
+  if (!provided && !own) return def.en;
+  const merged = assignDefined({ ...def.en } as Record<string, unknown>, provided);
+  return assignDefined(merged, own) as unknown as AuroraMessages[F];
+}
+
+/**
+ * A live view of one family's strings for a component: read a key
+ * (`t.close`) in markup or `$derived` and it follows the context and the
+ * `own` getter (the component's `messages` prop). Do not destructure it:
+ * a destructured key is read once.
+ */
+export function messagesView<F extends MessageFamily>(
+  ctx: AuroraContext,
+  def: MessageFamilyDef<F>,
+  own?: () => Partial<AuroraMessages[F]> | null | undefined,
+): AuroraMessages[F] {
+  const current = $derived(messagesOf(ctx, def, own?.()));
+  const view = {} as AuroraMessages[F];
+  for (const key of Object.keys(def.en)) {
+    Object.defineProperty(view, key, {
+      enumerable: true,
+      get: () => (current as unknown as Record<string, unknown>)[key],
+    });
+  }
+  return view;
+}

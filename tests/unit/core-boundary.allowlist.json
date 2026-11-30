@@ -1,0 +1,4 @@
+{
+  "$comment": "Edges from a shipped Aurora core file to something outside core, still allowed. Shrink-only: tests/unit/core-boundary.test.ts fails on a new edge and on a listed edge that is gone. Key: \"<core file> -> <resolved target>\"; value: why it is still here and what removes it. Rule and definitions: scripts/lint/core-boundary.mjs.",
+  "edges": {}
+}

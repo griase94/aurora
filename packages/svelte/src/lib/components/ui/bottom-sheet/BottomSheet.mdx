@@ -1,0 +1,95 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./BottomSheet.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The phone's menu of choices, rising from the bottom edge where the thumb already is. Its open state is a history entry, so Android Back and the iOS edge swipe close it; a drag on the grabber dismisses it (96 px or a flick).
+
+| You want to … | Use |
+| --- | --- |
+| offer three to six choices on a phone | `<BottomSheet isOpen={…} title="…">` |
+| show filters beside a list | Sheet |
+| ask a question | ConfirmDialog |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Pass `isOpen` as a getter of the sheet's own `page.state` flag.
+- Give it a `title`, visible or `srOnlyHeader`.
+- Keep it to choices; a form belongs on a page or in a Dialog.
+
+```svelte
+<BottomSheet isOpen={() => page.state.create} title="Neu anlegen">…</BottomSheet>
+```
+
+## 02 Anatomy
+
+The docked surface and the grabber. Framed here, so the page stays usable.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A short menu of choices on a phone: „Neu anlegen“, „Mehr“.
+
+**No**
+
+- A long form: the keyboard covers half of it.
+
+**Instead**
+
+- Filters beside a list → Sheet.
+- One question → ConfirmDialog.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+It arrives on the spring and leaves on `--ease-exit`; a released drag settles back on the same spring from where the finger let go. A grab mid-open takes the sheet from where the curve has it. 24 px of its own ground extend below its edge, so the spring's 1 % past rest never uncovers the screen. Padding clears the home indicator.
+
+## 05 States
+
+Open, and with the title for screen readers only.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+Focus is trapped while open and returns to the element that had it at open time (the sheet opens without a bits-ui trigger). Dismissal is idempotent: Esc plus a drag pops history once.
+
+Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Schließen“, the overlay CloseButton: 32px drawn, 44px to the touch, last in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits in the corner, centred on the title line, or in the grabber row, which grows to hold it, when the title is for screen readers only. `dismiss="focus"` hides it until keyboard focus reaches it; the default is the owner's pick (`BOTTOM_SHEET_DISMISS`).
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title names the menu: „Neu anlegen“, „Mehr“.
+- Choices are nouns of what gets created: „Auslage“, „Einnahme“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`isOpen` (getter), `onclose`, `title`, `description`, `srOnlyHeader`, `dismiss` (`button` or `focus`), `portalProps`, `data-testid`. `motion` is a deprecated no-op. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

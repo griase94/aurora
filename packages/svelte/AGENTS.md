@@ -1,0 +1,94 @@
+# Aurora for Svelte: notes for agents
+
+`@griase94/aurora-svelte` is Aurora's Svelte 5 package: the components, the
+framework-free engines (query, date, money) and the helpers they share. Its
+tokens are the sibling package `@griase94/aurora-tokens`, released in
+lockstep.
+
+## Install and import
+
+Apps install both packages under the names `@aurora/svelte` and
+`@aurora/tokens` (a pnpm alias, `"@aurora/svelte": "npm:@griase94/aurora-svelte@<version>"`),
+so imports never name the registry scope.
+
+Import only through an entry; deep paths and `.svelte` files are not part of
+the package:
+
+- `@aurora/svelte/<family>`: one entry per component family
+  (`@aurora/svelte/button`, `@aurora/svelte/dialog`, …). Each exports its
+  components by name, with an `XxxProps` type beside each.
+- `@aurora/svelte/query`, `/date`, `/money`: the engines. Server-safe.
+- `@aurora/svelte/money-display`: the `Money` component and its formatting.
+- `@aurora/svelte/parse/iban`: IBAN parsing without the field. Server-safe.
+- `@aurora/svelte/tone`: the Tone vocabulary with its glyph components;
+  `@aurora/svelte/tone/vocabulary` is the same vocabulary without
+  components, for server code and plain Node.
+- `@aurora/svelte/utils`, `/a11y`, `/motion`, `/actions`: `cn`, the
+  announcer, the motion helpers and the Svelte actions.
+- `@aurora/svelte/locales/<lang>`: a message pack (`de`).
+- `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
+  the only entry that needs the optional peer `@sveltejs/kit`.
+- `@aurora/svelte/<family>/<file>.css`: a family's own stylesheet, where a
+  family has one.
+
+## The API charter
+
+Every public component follows `CHARTER.md` (in this package). In short:
+
+- `value` + `bind:value` + `onValueChange(value)`; `open`/`onOpenChange`; `checked`/`onCheckedChange`. Control a value with a function binding, `bind:value={() => v, (next) => …}`; the callback fires for user changes only.
+- `ref` is bindable; `class` is merged on the root; other attributes (`id`, `aria-*`, `data-testid`) pass through to the root.
+- Native `aria-*` only; inner parts through compound parts or `<part>Props`.
+- `data-slot` on every part; `data-state` uses Radix words; booleans are `data-disabled`, `data-invalid`, ….
+- `size`: `sm | md | lg` (`xl` kiosk); `tone`: the Tone vocabulary; `variant`: visual style only.
+- Callbacks are camelCase `onXxx`; named actions `onConfirm`, `onCommit`, `onDismiss`.
+- Snippets: `children`, `item`, `empty`, `leading`, `trailing`, `actions`. Collections: `items`, `getKey`, `getLabel`.
+- Words come from the context's messages (override with a `messages` prop); numbers and dates use the app's locale, never a literal one.
+- Data-entry controls take `name` and submit through a native control; ids come from `$props.id()`; layout uses logical start/end, not left/right.
+
+Components written before the charter may still break a rule; `CHARTER.md` says how they are tracked.
+
+## Peers
+
+`svelte` 5, `tailwindcss` 4, `@lucide/svelte`, `svelte-sonner`, and
+optionally `@sveltejs/kit`. Resolve `svelte`, `bits-ui`, `@lucide/svelte`,
+`svelte-sonner`, `tailwind-merge` and `@internationalized/date` once in the
+app (Vite `resolve.dedupe`): a second copy splits their contexts.
+
+## Styles
+
+The components are written in Tailwind 4 utilities against Aurora's tokens.
+One import brings everything they need, with no `@source` of the app's own
+for Aurora (the entry scans the package itself):
+
+```css
+@import "@aurora/svelte/css"; /* layer order, tokens, kit styles */
+@import "@aurora/svelte/fonts.css"; /* optional: the self-hosted Inter */
+@import "tailwindcss"; /* the app's own Tailwind */
+```
+
+plus `data-theme="aurora"` on the root element (`class="dark"` beside it
+for Nacht). Aurora comes BEFORE Tailwind: its first line fixes the cascade
+layers, and a layer keeps the place of its first mention, so after
+Tailwind's own statement every `aurora.*` layer would land behind
+`utilities`. A brand of the app's own sets token values under
+`[data-theme="aurora"][data-brand="<id>"]` in `@layer aurora.tokens`
+(examples/vite/src/brand.css).
+
+- `@aurora/tokens/tailwind.css`: the tokens as a Tailwind theme (the Aurora
+  theme's values and the bridge onto Tailwind's namespaces). The CSS entry
+  imports it; a page with no Aurora component can import it alone.
+- `@aurora/tokens/aurora.css`: the Aurora theme's values only.
+- `@aurora/svelte/<family>/<file>.css`: a family's own stylesheet; its
+  component imports it, so an app never does.
+
+The three fixtures in the app repository's `examples/` (SvelteKit, plain
+Vite, a hostile legacy app) are the working references.
+
+## The agent index
+
+- `kit.json`: every component with its entry, props, variants, sizes, status
+  and when to use it.
+- `llms.txt`: the same as a short list, with the "choose a component" table.
+
+Both are generated from the sources by the Handbuch's `kit:gen`; links in
+them point into the Handbuch.

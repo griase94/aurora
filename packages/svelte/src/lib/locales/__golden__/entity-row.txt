@@ -1,0 +1,19 @@
+Wimmer-Grasegger, Kathrin M-0005Ordentliches Mitgliedseit 2025 Bezahlt69,00 € Huber, Anna M-0005Ordentliches Mitgliedseit 2025 Bezahlt69,00 € Kaltenbrunner, Bernd M-0005Ordentliches Mitgliedseit 2025 Offen69,00 € Obermeier, Sepp archiviert M-0005Ordentliches Mitgliedseit 2025 Bezahlt69,00 € Wimmer-Grasegger, Kathrin M-0005Ordentliches Mitgliedseit 2025 Bezahlt69,00 € Wimmer-Grasegger, Kathrin M-0005Ordentliches Mitgliedseit 2025 Öffnen Wimmer-Grasegger, Kathrin M-0005Ordentliches Mitgliedseit 2025 Bezahlt69,00 €
+--
+aria-label=Mitgliederliste
+aria-label=Wimmer-Grasegger, Kathrin öffnen
+aria-label=Aktionen für Kathrin Wimmer-Grasegger
+aria-label=Zustände
+aria-label=Huber, Anna öffnen
+aria-label=Aktionen für Kathrin Wimmer-Grasegger
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Aktionen für Kathrin Wimmer-Grasegger
+aria-label=Obermeier, Sepp öffnen
+aria-label=Aktionen für Kathrin Wimmer-Grasegger
+aria-label=Mitgliederliste
+aria-label=Wimmer-Grasegger, Kathrin öffnen
+aria-label=Mitgliederliste
+aria-label=Wimmer-Grasegger, Kathrin öffnen
+aria-label=Mitgliederliste
+aria-label=Wimmer-Grasegger, Kathrin öffnen
+aria-label=Aktionen für Kathrin Wimmer-Grasegger

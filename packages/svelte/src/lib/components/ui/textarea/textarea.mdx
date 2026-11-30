@@ -1,0 +1,125 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./textarea.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node, and its anatomy is `FIELD_CLASS` **without the height** — a textarea
+grows by rows, and `h-11` would cap it at one.
+
+It wears `FIELD_SURFACE`, the half of the field anatomy that carries no
+height (`ui/field-class`): `FIELD_CLASS` is `FIELD_HEIGHT` plus that surface,
+so a change to the single-line height can
+never reach a textarea. It used to be a string replacement on
+`FIELD_CLASS`, which matched nothing as soon as the height classes moved.
+
+A disabled or read-only textarea never resizes: there is nothing to write, so
+there is nothing to make room for.
+
+The field is pinned as `textarea[data-slot]`, not `[data-slot="textarea"]`. The
+component does render `data-slot="textarea"`, but as the default of an
+overridable prop (`"data-slot": dataSlot = "textarea"`, `textarea.svelte:28`),
+so a caller may rename it; every rendered textarea carries _a_ `data-slot`.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For text where more than one line is expected: a reason, a note, a
+  description.
+- With a row count that says how much is expected.
+
+**No**
+
+- With `rows={1}`. That is an input in disguise.
+- For structured input (address, amount, date). A free-text field accepts
+  anything and checks nothing.
+
+**Instead**
+
+- One line → `ui/input`.
+- A choice from presets → `ui/select` or `ui/option-grid`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What changes is `rows`, and that is not a variant but a statement about
+how much text is expected.
+
+The field grows with its text where the browser can size a field to its
+content (`field-sizing: content`), from `rows` up to 20 lines, then scrolls:
+nobody has to drag it, so it shows no grip. A browser without that keeps
+`resize-y`, and its grip is drawn in the field's own edge colour instead of
+the browser's grey hatch. It never scales horizontally, because that would
+break the form's column width.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The same four as the input, with the same note: invalid hangs on
+`aria-invalid`, not on a class.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`min-h-20` is the floor — about two lines plus padding. The height canon `h-11`
+explicitly does **not** apply here; this is the one justified exception in the
+field family.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing. **Expects** a name, like every field — a placeholder is not a
+name.
+
+One trait weighs more here than on the input: a textarea is often the field
+someone sits in longest. `leading-relaxed` is therefore not cosmetics but
+readability across several lines.
+
+No character counter in the component. Whoever needs one builds it as a hint in
+the `FieldGroup` — and then so that it is announced, not merely lit.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The placeholder is a **question** or an example: „Warum wurde die Auslage
+  abgelehnt?“ — that is the text the person who handed it in reads later.
+- No „Optional“ in the placeholder; that belongs in the `FieldGroup` hint.
+- What is typed here may end up in an email. The tone of the question sets the
+  tone of the answer.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`HTMLTextareaAttributes` plus `ref` and an overridable `data-slot`. `value` is
+bindable.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

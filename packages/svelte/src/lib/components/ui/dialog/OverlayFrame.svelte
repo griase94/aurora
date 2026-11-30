@@ -1,0 +1,109 @@
+<!-- @kit-internal: a Handbuch helper, not a kit component (Atlas's register skips it). -->
+<script lang="ts">
+	/**
+	 * Handbuch helper (not exported from the kit): a frame an overlay can open
+	 * inside, so a docs page shows a dialog, sheet or menu without the overlay
+	 * covering the page, trapping focus or locking its scroll.
+	 *
+	 * `contain: layout paint` makes the frame the containing block of the
+	 * surface's `position: fixed`, so the scrim and the surface stay inside it.
+	 * The snippet receives the element to portal into (`portalProps={{ to }}`);
+	 * pass `{...FRAMED}` to the content so it neither traps focus nor locks the
+	 * page.
+	 *
+	 * `fit`: the frame grows to the surface's own height plus 3rem of scrim
+	 * (`height` is then the minimum), so a specimen is never clipped at any
+	 * width. For a dialog or a bottom sheet, whose height is its content; a
+	 * side sheet fills the frame and keeps the fixed `height`.
+	 *
+	 * `motion`: off by default, the specimen is a still. An overlay that opens
+	 * on page load would otherwise be measured (the Stage's hit area, axe's
+	 * contrast) mid-arrival, at 96 % size and half opacity. Pass `motion` for
+	 * a frame whose trigger replays the arrival.
+	 *
+	 * `page`: a quiet page drawn under the overlay, so its scrim dims a page
+	 * the way it does in the app. Without one the scrim lies on an empty
+	 * ground and reads as a grey slab (Atlas's wall tiles).
+	 */
+	import type { Snippet } from "svelte";
+
+	let {
+		children,
+		height = "30rem",
+		label,
+		fit = false,
+		motion = false,
+		page = false,
+	}: {
+		children: Snippet<[HTMLElement]>;
+		height?: string;
+		label?: string;
+		fit?: boolean;
+		motion?: boolean;
+		page?: boolean;
+	} = $props();
+
+	const SURFACE = '[data-slot="dialog-content"], [data-slot="sheet-content"][data-side="bottom"], [data-slot="sheet-content"][data-side="top"]';
+	const SCRIM_PX = 48;
+
+	let el = $state<HTMLElement>();
+	let surfacePx = $state(0);
+
+	$effect(() => {
+		if (!fit || !el) return;
+		const frame = el;
+		let ro: ResizeObserver | null = null;
+		const watch = () => {
+			const s = frame.querySelector<HTMLElement>(SURFACE);
+			if (!s) return;
+			ro?.disconnect();
+			ro = new ResizeObserver(() => (surfacePx = s.scrollHeight));
+			ro.observe(s);
+			surfacePx = s.scrollHeight;
+		};
+		const mo = new MutationObserver(watch);
+		mo.observe(frame, { childList: true, subtree: true });
+		watch();
+		return () => {
+			mo.disconnect();
+			ro?.disconnect();
+		};
+	});
+
+	const shownHeight = $derived(fit && surfacePx ? `max(${height}, ${surfacePx + SCRIM_PX}px)` : height);
+</script>
+
+<!-- Never wider than 64rem: on an ultrawide canvas a frame the width of the
+     window drew a 3400px band of scrim around a 520px dialog. -->
+<figure class="m-0 flex w-full min-w-0 max-w-5xl flex-col gap-2">
+	{#if label}<figcaption class="text-meta text-ink-500">{label}</figcaption>{/if}
+	<div
+		bind:this={el}
+		data-overlay-frame={motion ? "motion" : "still"}
+		data-fit={fit ? "" : undefined}
+		class="relative isolate w-full overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint]"
+		style:height={shownHeight}
+	>
+		{#if page}
+			<!-- Shapes large and inked enough to survive the scrim's blur: a
+			     title, the page's one pink action, and rows with a figure each,
+			     so the dimmed ground reads as a page, not a grey slab. The darker
+			     ink and the figure's width are inline styles: this file is in the
+			     app's Tailwind scan, and the ghost page alone would add two
+			     utilities to every app visitor's CSS. -->
+			<div class="absolute inset-0 flex flex-col gap-2.5 p-5" aria-hidden="true" data-ghost-page>
+				<div class="flex items-center justify-between gap-4">
+					<div class="h-4 w-2/5 rounded-full" style:background-color="var(--color-ink-700)"></div>
+					<div class="h-9 w-24 rounded-control bg-primary"></div>
+				</div>
+				{#each [0.55, 0.4, 0.62, 0.48] as w, i (i)}
+					<div class="flex h-12 items-center gap-3 rounded-control bg-card px-4 shadow-elev-1">
+						<div class="h-2.5 rounded-full bg-ink-500" style:width="{w * 60}%"></div>
+						<div class="ml-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--color-ink-700)"></div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+		{#if el}{@render children(el)}{/if}
+	</div>
+</figure>

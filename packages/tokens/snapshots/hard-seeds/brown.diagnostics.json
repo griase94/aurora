@@ -1,0 +1,33 @@
+[
+  {
+    "code": "accent-derived",
+    "level": "advisory",
+    "role": "--au-selection",
+    "mode": "both",
+    "message": "No accent was given; a neighbouring hue (107°, #5d5b22) was derived from the primary."
+  },
+  {
+    "code": "dark-fill-lifted",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "dark",
+    "message": "In Dark the fill was lifted from lightness 0.46 to 0.54: at 2.2:1 it would not stand off the card and the page ground.",
+    "from": "#7c4a21",
+    "to": "#9b5d2b"
+  },
+  {
+    "code": "edge-strengthened",
+    "level": "adjusted",
+    "role": "--au-field-edge",
+    "mode": "dark",
+    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.95:1 on --au-shell-ground, under 3:1.",
+    "to": "rgb(255 255 255 / 0.38)"
+  },
+  {
+    "code": "identity-low-contrast",
+    "level": "advisory",
+    "role": "--au-identity",
+    "mode": "dark",
+    "message": "The identity colour measures 2.41:1 on the card in Dark: use it for marks beside a label, never as the only cue."
+  }
+]

@@ -1,0 +1,179 @@
+/* ── Overlay motion and shape: every surface over the page ───────────────
+   MODAL (Dialog, Sheet, BottomSheet, ConfirmDialog): in on the house spring
+   (--ease-spring over --dur-overlay, about 1 % past rest), out on --ease-exit
+   over --dur-fast. Leaving is always faster than arriving.
+
+   ANCHORED (Popover, DropdownMenu): fade and scale from .97 out of the
+   trigger, --dur-fast on --ease-out-expo in, --dur-instant on --ease-exit out.
+
+   TRANSITIONS, NOT KEYFRAMES. A surface rests at its natural place; the
+   off-screen or shrunk state is only the @starting-style (its first frame)
+   and the closed state, so a close during the open, or a re-open during the
+   close, retargets from wherever the surface is. bits-ui waits for these
+   transitions (getAnimations) before it unmounts the content.
+
+   REDUCED MOTION (the OS setting, or `data-motion-reduce` on any ancestor):
+   opacity only, durations unchanged.
+
+   Everything sits in aurora.components, so a utility on the host still
+   wins. The layer order is declared first: this file is imported from JS and
+   can reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  :where(:root) {
+    /* ── Overlay corners ──────────
+       A "Surface" (shipped): every overlay wears the surface radius,
+                  DESIGN.md's role for cards, sheets, popovers, dialogs.
+       B "Stage": both read --radius-stage (24px).
+       C "Docked stage": --overlay-radius-docked reads --radius-stage only.
+       The pick is these two lines. */
+    --overlay-radius: var(--radius-surface);
+    --overlay-radius-docked: var(--radius-surface);
+
+    /* @deprecated aliases for one release: the spring is --ease-spring
+       (packages/svelte/src/lib/styles/motion.css), the close is --ease-exit. */
+    --ease-overlay-spring: var(--ease-spring);
+    --dur-overlay-spring: var(--dur-overlay);
+    --ease-overlay-exit: var(--ease-exit);
+    --dur-overlay-exit: var(--dur-fast);
+    --dur-overlay-scrim: var(--dur-fast);
+    /* how far a zooming dialog or an anchored menu starts below its size */
+    --overlay-zoom-from: 0.96;
+    --overlay-anchored-from: 0.97;
+  }
+
+  /* ── modal surfaces ─────────────────────────────────────────────────
+     Each travel names where the surface comes FROM as private values (all
+     three set every time, so a nested surface never inherits its parent's);
+     the closed state and the @starting-style read them. */
+  .overlay-motion {
+    transition-property: translate, scale, opacity;
+    transition-duration: var(--dur-overlay);
+    transition-timing-function: var(--ease-spring);
+  }
+  .overlay-travel-bottom {
+    --_ov-from-translate: 0 100%;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
+  }
+  .overlay-travel-top {
+    --_ov-from-translate: 0 -100%;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
+  }
+  .overlay-travel-left {
+    --_ov-from-translate: -100% 0;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
+  }
+  .overlay-travel-right {
+    --_ov-from-translate: 100% 0;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
+  }
+  /* A centred dialog keeps its centring translate; it zooms and fades. */
+  .overlay-travel-zoom,
+  .overlay-travel-dock {
+    --_ov-from-translate: none;
+    --_ov-from-scale: var(--overlay-zoom-from);
+    --_ov-from-opacity: 0;
+  }
+  /* Docked below `sm`: the dialog is a bottom sheet there, so it rises from
+     the bottom edge like one. */
+  @media (width < 40rem) {
+    .overlay-travel-dock {
+      --_ov-from-translate: 0 100%;
+      --_ov-from-scale: none;
+      --_ov-from-opacity: 1;
+    }
+  }
+
+  .overlay-motion:is([data-closed], [data-state="closed"]) {
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-exit);
+    translate: var(--_ov-from-translate, none);
+    scale: var(--_ov-from-scale, none);
+    opacity: var(--_ov-from-opacity, 1);
+  }
+  @starting-style {
+    .overlay-motion {
+      translate: var(--_ov-from-translate, none);
+      scale: var(--_ov-from-scale, none);
+      opacity: var(--_ov-from-opacity, 1);
+    }
+  }
+
+  /* ── anchored surfaces ───────────────────────────────────────────── */
+  .overlay-anchored {
+    transition-property: scale, opacity;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out-expo);
+  }
+  .overlay-anchored:is([data-closed], [data-state="closed"]) {
+    transition-duration: var(--dur-instant);
+    transition-timing-function: var(--ease-exit);
+    scale: var(--overlay-anchored-from);
+    opacity: 0;
+  }
+  @starting-style {
+    .overlay-anchored {
+      scale: var(--overlay-anchored-from);
+      opacity: 0;
+    }
+  }
+
+  /* ── reduced motion: fades only, durations unchanged ─────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .overlay-motion {
+      --_ov-from-translate: none;
+      --_ov-from-scale: none;
+      --_ov-from-opacity: 0;
+      transition-property: opacity;
+    }
+    .overlay-anchored,
+    .overlay-anchored:is([data-closed], [data-state="closed"]) {
+      transition-property: opacity;
+      scale: none;
+    }
+    @starting-style {
+      .overlay-anchored {
+        scale: none;
+      }
+    }
+  }
+  :where([data-motion-reduce]) .overlay-motion {
+    --_ov-from-translate: none;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 0;
+    transition-property: opacity;
+  }
+  :where([data-motion-reduce]) .overlay-anchored {
+    transition-property: opacity;
+    scale: none;
+  }
+
+  /* ── the scrim: a fade, retargetable too ───────────────────────────── */
+  .overlay-scrim-motion {
+    transition: opacity var(--dur-overlay-scrim) var(--ease-out);
+  }
+  .overlay-scrim-motion:is([data-closed], [data-state="closed"]) {
+    opacity: 0;
+    transition-timing-function: var(--ease-exit);
+  }
+  @starting-style {
+    .overlay-scrim-motion {
+      opacity: 0;
+    }
+  }
+}
+
+/* A Handbuch specimen frame (OverlayFrame) shows its overlay as a still:
+   no arrival, so the Stage's measurements and axe read it at rest. A frame
+   that replays the arrival opts in with `motion` (data-overlay-frame="motion"). */
+@layer aurora.components {
+  [data-overlay-frame="still"]
+    :is(.overlay-motion, .overlay-anchored, .overlay-scrim-motion) {
+    transition: none;
+  }
+}

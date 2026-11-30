@@ -1,0 +1,151 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./input.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node, and its anatomy is not its own: it is called `FIELD_CLASS` and lives
+in `ui/field-class/index.ts:93-118` (`FIELD_HEIGHT` plus `FIELD_SURFACE`). Input, Textarea, Select, the Combobox and the
+compact DateField all wear the same string. That is why a dialog with eight
+fields looks like one dialog and not like eight decisions.
+
+What Input adds on top (`input.svelte:46-51`): the `file:` utilities (a file
+field needs a styled button) and the disabled surface. The invalid red border
+is `FIELD_CLASS`'s own, so every field shares it.
+
+The pin points at the `<input>` element itself, not at `[data-slot="input"]`.
+The component does render `data-slot="input"`, but as a prop default a caller
+may override (`input.svelte:39`), so the source holds no literal attribute the
+staleness guard could check the pin against.
+
+A detail with a history: `w-full` still sits in `FIELD_CLASS`, but it belongs
+to the **wrapper**. The rule is "field width = content type": an amount
+and a label must not be the same width. Taking it out is follow-up work,
+because every callsite has to get its own width first
+(`field-class/index.ts:74-77`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For one line of text: a name, a Verwendungszweck (payment reference), an
+  IBAN, a search term.
+- Inside a `FieldGroup`, which brings the label, hint and error and hands the
+  field `describedBy` and `invalid`.
+
+**No**
+
+- For a date: `DateField`. `type="date"` is **banned**: the display follows the OS
+  language, the browser chrome cannot carry the hero anatomy, and a typed
+  `30.02.2026` cannot be shown back to the person who typed it.
+- For an amount in the entry modal. Cents, capping at two decimal places and
+  the accent colour are a job of their own.
+- For more than one line. `h-11` caps the text at one.
+
+**Instead**
+
+- Date → `ui/date-field` (compact) or `ui/hero-field/DateField` (modal).
+- Amount → `ui/hero-field/AmountField`, which hands back integer cents.
+- Multi-line → `ui/textarea`.
+- Long list to search through → `ui/combobox`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+An input has no variants, it has **types**, and the difference is not cosmetic.
+`type` decides which keyboard a phone shows, what autofill offers and what the
+browser validates on its own; the appearance does not change.
+
+`date` is missing from the list because it is banned, not because it was
+forgotten.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Four, and one of them is where callsites most often get it wrong: the invalid
+state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:108`, `FIELD_SURFACE`).
+To colour a field red, set the attribute. Then the look and the screen-reader
+announcement are one and the same event. `FieldGroup` does this on its own as
+soon as it holds an `error`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Flat `h-11`: 44 px on **every** viewport, with no `md:` step.
+
+The canon was ratified on 2026-08-04, and the reason is measured, not
+aesthetic: eight to eleven stacked fields in a dialog gain nothing visible from
+40 px, lose touch comfort and reflow on every resize
+(`field-class/index.ts:12-17`). The `md:` step belongs to ROW controls
+(`TOOLBAR_CONTROL`), where a single line sits beside a list.
+
+`tests/unit/control-height-canon.test.ts` pins both, and it checks the
+EFFECTIVE height, not the class: a `min-h-11` without an `md:min-h-10` beside it
+beats an `md:h-10`. That was exactly the bug, which made every CTA in the
+app 4 px too tall on desktop.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing of its own: no `aria-label`, no role. An input is an input.
+
+**Expects** a name. Without `<label for>`, `aria-label` or `aria-labelledby`
+the field has no name for a screen reader, and a placeholder is **not** a name:
+it disappears as soon as someone types, which is exactly when they want to
+check what belongs here.
+
+`text-base sm:text-sm` is an accessibility decision, not a typographic one:
+16 px on the phone so iOS does not zoom into the page on focus
+(`field-class/index.ts:107`).
+
+Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--field-edge` (at least 3:1 against the card); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The placeholder shows an **example**, not a repeat of the label:
+  „Beitrag 2026, Marlene Haberl“, not „Verwendungszweck“.
+- No „Bitte eingeben“ ("please enter").
+- Money in German format: a comma as the decimal separator.
+- The field width is part of the message. A house number does not get room for
+  twelve characters.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are `HTMLInputAttributes` plus `ref` and `files`, with one quirk the
+table below shows: the type is a **discriminated union** (`input.svelte:21-31`).
+`type="file"` brings `files` along, every other type rules it out. That is why
+the markup has two `<input>` branches instead of one (`input.svelte:54-73`).
+
+`value` and `files` are bindable.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

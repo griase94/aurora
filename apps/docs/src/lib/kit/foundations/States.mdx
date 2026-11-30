@@ -1,0 +1,61 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./States.stories.svelte";
+
+<Meta of={Stories} />
+
+# States
+
+Seven states, in this order, on every component page: **Rest, Hover, Focus,
+Pressed, Disabled, Busy, Invalid** — as far as a component has them.
+
+<Canvas of={Stories.Seven} sourceState="none" withToolbar={false} />
+
+Focus and invalid together show both: invalid is the red edge, the
+icon and the message from `FieldGroup`, and keyboard focus adds the pink
+outline outside that edge. Under forced colours the outline falls back to
+`CanvasText` (`packages/svelte/src/lib/styles/base.css`, the `forced-colors`
+block; selectable rows draw their own in `rows-selection.css`), so focus still shows
+where the palette is replaced.
+
+Hover, Focus and Pressed are **forced** here, not re-enacted. The mechanism
+lives in `apps/docs/.storybook/preview.css`: three `@custom-variant` lines redefine
+`hover`, `focus-visible` and `active` so that they also match
+`[data-force-state~=…]` and its descendants (`apps/docs/.storybook/preview.css:59-65`).
+The app never loads that file.
+
+Measured: the forced focus ring on the button is **byte-identical** to a real
+`:focus-visible` reached by Tab — the `focus-ring` utility, a 2 px `--ring`
+outline 2 px off the edge —
+while `matches(":focus-visible")` returns `false` on the forced element. That
+is why this Handbuch needs no pseudo-states addon, and why no component has a
+`forceHover` prop. Documentation does not belong in production code.
+
+## Three ways to be unavailable
+
+<Canvas of={Stories.Unavailable} sourceState="none" withToolbar={false} />
+
+They are not interchangeable, and mixing them up is expensive:
+
+- **`disabled`** takes the element out of the tab order. Somebody walking a
+  bar with the keyboard never meets it and never learns why nothing happens.
+- **`gated`** is the answer to that. The button keeps `aria-disabled` and
+  `data-gate`, stays focusable, and names the reason beside it (GateReason).
+  It refuses its default action itself and still runs your handler, so the
+  click can point at the reason. Its surface is the chosen option M: the act stays recognisable but quieter (the pink
+  and the booking fills at 70 % under a white label, success on the grey
+  secondary fill, the critical red at 50 % under a white label). In Light
+  the faded label measures 3.0 to 3.4:1, 2.3:1 on the critical, allowed only
+  because a gated button is an inactive control (WCAG 1.4.3);
+  the reason beside it carries the words, so a gated button never goes
+  without one. Forced colours draw its edge dashed.
+- **`aria-busy`** means "running" and keeps the colour and the width. Disabled
+  locks a filled variant to the neutral `--c-off` surface instead, so "running
+  right now" and "not possible" never look the same.
+
+A deliberate edge case: when `disabled` **and** `loading` are both set,
+"running" wins. In practice this happens only in `files/papierkorb` (the file
+trash), where that is the right statement.
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/States" />

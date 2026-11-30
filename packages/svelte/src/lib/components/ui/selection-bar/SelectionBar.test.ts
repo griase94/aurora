@@ -1,0 +1,283 @@
+/**
+ * SelectionBar (core): select first, commit once. The count is announced, the
+ * commit is gated at zero and busy while submitting, Escape exits (but not
+ * from inside a dialog, a field or a combobox), and "select all" carries a
+ * mixed state. Round 2: labelled group (not a toolbar), the gate line is
+ * reserved inline, the ✕ is off while submitting. Round 3: English core
+ * defaults with a context pack, and Escape on a row checkbox exits.
+ */
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
+import { SelectionBar } from "./index.js";
+import Harness from "./SelectionBar.test.svelte";
+import { selectionBarMessagesDe } from "../../../locales/de/selection-bar.js";
+
+afterEach(() => cleanup());
+
+const base = () => ({
+  count: 2,
+  commitLabel: "2 als erstattet markieren",
+  oncommit: vi.fn(),
+  onexit: vi.fn(),
+});
+
+const commit = () =>
+  document.querySelector('[data-slot="selection-commit"]') as HTMLButtonElement;
+
+describe("SelectionBar", () => {
+  it("announces the count through a polite status region", () => {
+    render(SelectionBar, { props: base() });
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.textContent?.trim()).toBe("2 selected");
+  });
+
+  it("commits once on click", async () => {
+    const props = base();
+    render(SelectionBar, { props });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "2 als erstattet markieren" }),
+    );
+    expect(props.oncommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the commit while submitting and marks it aria-busy (focus stays)", async () => {
+    const props = { ...base(), submitting: true };
+    render(SelectionBar, { props });
+    expect(commit().getAttribute("aria-disabled")).toBe("true");
+    expect(commit().getAttribute("aria-busy")).toBe("true");
+    await fireEvent.click(commit());
+    expect(props.oncommit).not.toHaveBeenCalled();
+  });
+
+  it("gates the commit at zero and says why, linked by aria-describedby", () => {
+    const gate = createRawSnippet(() => ({
+      render: () => "<span>Erst Belege auswählen</span>",
+    }));
+    render(SelectionBar, { props: { ...base(), count: 0, gate } });
+    expect(commit().disabled).toBe(true);
+    const id = commit().getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    expect(document.getElementById(id!)?.textContent).toContain(
+      "Erst Belege auswählen",
+    );
+  });
+
+  it("exits on the ✕ and on Escape, but not on Escape inside a dialog", async () => {
+    const props = base();
+    render(SelectionBar, { props });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Exit selection" }),
+    );
+    expect(props.onexit).toHaveBeenCalledTimes(1);
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onexit).toHaveBeenCalledTimes(2);
+
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inner = document.createElement("button");
+    dialog.appendChild(inner);
+    document.body.appendChild(dialog);
+    await fireEvent.keyDown(inner, { key: "Escape" });
+    expect(props.onexit).toHaveBeenCalledTimes(2);
+    dialog.remove();
+  });
+
+  it("escape={false} leaves Escape to the page", async () => {
+    const props = { ...base(), escape: false };
+    render(SelectionBar, { props });
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+  });
+
+  it("select all shows the mixed state and reports the resolved value", async () => {
+    const onchange = vi.fn();
+    render(SelectionBar, {
+      props: {
+        ...base(),
+        selectAll: {
+          checked: false,
+          indeterminate: true,
+          label: "Alle auswählen",
+          onchange,
+        },
+      },
+    });
+    const all = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(all.indeterminate).toBe(true);
+    await fireEvent.click(all);
+    expect(onchange).toHaveBeenCalledWith(true);
+  });
+
+  it("inline placement also gives the commit a full-width 44px row on phones", () => {
+    render(SelectionBar, { props: { ...base(), placement: "inline" } });
+    expect(commit().className).toContain("max-md:w-full");
+    expect(commit().className).toContain("max-md:h-11");
+    expect(
+      document.querySelector('[data-slot="selection-bar"]')!.className,
+    ).not.toContain("sticky");
+  });
+
+  it("dock placement makes the commit a full-width 44px row on phones", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    expect(commit().className).toContain("max-md:w-full");
+    expect(commit().className).toContain("max-md:h-11");
+    expect(
+      document.querySelector('[data-slot="selection-bar"]')!.className,
+    ).toContain("sticky");
+  });
+
+  it("the entrance has a reduced-motion path", () => {
+    const src = readFileSync(resolve(__dirname, "SelectionBar.svelte"), "utf8");
+    const block = src.slice(src.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(block).toMatch(/\.selection-bar\s*\{\s*transition:\s*none/);
+  });
+
+  it("is a labelled group, not a toolbar, with a localisable name", () => {
+    render(SelectionBar, { props: { ...base(), label: "Selection" } });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    const group = screen.getByRole("group", { name: "Selection" });
+    expect(group.dataset.slot).toBe("selection-bar");
+  });
+
+  it("core defaults are English: group, count and exit", () => {
+    render(SelectionBar, { props: base() });
+    expect(screen.getByRole("group", { name: "Selection" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent?.trim()).toBe("2 selected");
+    expect(screen.getByRole("button", { name: "Exit selection" })).toBeTruthy();
+  });
+
+  it("a product pack from context wins over the core, a prop wins over the pack", () => {
+    render(Harness, {
+      props: { pack: selectionBarMessagesDe, exitLabel: "Fertig" },
+    });
+    expect(screen.getByRole("group", { name: "Auswahl" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent?.trim()).toBe("3 ausgewählt");
+    expect(screen.getByRole("button", { name: "Fertig" })).toBeTruthy();
+  });
+
+  it("Escape on a row checkbox OUTSIDE the bar exits (the keyboard flow of selection mode)", async () => {
+    const props = base();
+    render(SelectionBar, { props });
+    for (const type of ["checkbox", "radio"]) {
+      const row = document.createElement("label");
+      const box = Object.assign(document.createElement("input"), { type });
+      row.appendChild(box);
+      document.body.appendChild(row);
+      await fireEvent.keyDown(box, { key: "Escape" });
+      row.remove();
+    }
+    expect(props.onexit).toHaveBeenCalledTimes(2);
+  });
+
+  it("Escape in a text input without a type still belongs to the input", async () => {
+    const props = base();
+    render(SelectionBar, { props });
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    await fireEvent.keyDown(input, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+    input.remove();
+  });
+
+  it.each([
+    ["a search input", () => Object.assign(document.createElement("input"), { type: "search" })],
+    ["a textarea", () => document.createElement("textarea")],
+    ["a select", () => document.createElement("select")],
+    [
+      "a contenteditable",
+      () => {
+        const d = document.createElement("div");
+        d.setAttribute("contenteditable", "true");
+        return d;
+      },
+    ],
+    [
+      "a combobox",
+      () => {
+        const d = document.createElement("div");
+        d.setAttribute("role", "combobox");
+        d.tabIndex = 0;
+        return d;
+      },
+    ],
+  ])("Escape inside %s keeps the selection", async (_name, make) => {
+    const props = base();
+    render(SelectionBar, { props });
+    const el = make();
+    document.body.appendChild(el);
+    await fireEvent.keyDown(el, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+    el.remove();
+  });
+
+  it("Escape on the bar's own select-all checkbox still exits", async () => {
+    const props = {
+      ...base(),
+      selectAll: { checked: false, indeterminate: true, label: "Alle", onchange: vi.fn() },
+    };
+    render(SelectionBar, { props });
+    await fireEvent.keyDown(screen.getByRole("checkbox"), { key: "Escape" });
+    expect(props.onexit).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape inside another SelectionBar belongs to that bar only", async () => {
+    const a = base();
+    const b = base();
+    render(SelectionBar, { props: { ...a, label: "A" } });
+    render(SelectionBar, { props: { ...b, label: "B" } });
+    const exitB = screen
+      .getByRole("group", { name: "B" })
+      .querySelector('[data-slot="selection-exit"]')!;
+    await fireEvent.keyDown(exitB, { key: "Escape" });
+    expect(b.onexit).toHaveBeenCalledTimes(1);
+    expect(a.onexit).not.toHaveBeenCalled();
+  });
+
+  it("while submitting, the ✕ is disabled too (matching the Escape guard)", async () => {
+    const props = { ...base(), submitting: true };
+    render(SelectionBar, { props });
+    const exit = screen.getByRole("button", { name: "Exit selection" }) as HTMLButtonElement;
+    expect(exit.disabled).toBe(true);
+    await fireEvent.click(exit);
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+    expect(screen.getByRole("group").getAttribute("aria-busy")).toBe("true");
+  });
+
+  it.each(["inline", "dock"] as const)(
+    "%s: the gate takes the count's place and keeps its box from 1 up (stable size)",
+    async (placement) => {
+      const gate = createRawSnippet(() => ({
+        render: () => "<span>Erst Belege auswählen</span>",
+      }));
+      const { rerender } = render(SelectionBar, {
+        props: { ...base(), count: 0, gate, placement },
+      });
+      const g = () =>
+        document.querySelector('[data-slot="selection-gate"]') as HTMLElement;
+      const c = () =>
+        document.querySelector('[data-slot="selection-count"]') as HTMLElement;
+      // Same grid cell: both stacked in the status cell.
+      expect(g().parentElement).toBe(c().parentElement);
+      expect(g().className).toContain("col-start-1");
+      expect(c().className).toContain("col-start-1");
+      // 0: gate visible, count only heard (opacity, still a live status).
+      expect(g().className).not.toContain("invisible");
+      expect(c().className).toContain("opacity-0");
+      expect(c().className).not.toContain("invisible");
+      expect(c().getAttribute("role")).toBe("status");
+
+      await rerender({ ...base(), count: 1, gate, placement });
+      expect(g()).not.toBeNull();
+      expect(g().className).toContain("invisible");
+      expect(g().getAttribute("aria-hidden")).toBe("true");
+      expect(c().className).not.toContain("opacity-0");
+      expect(commit().hasAttribute("aria-describedby")).toBe(false);
+    },
+  );
+});

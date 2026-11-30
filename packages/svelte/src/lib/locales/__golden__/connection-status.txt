@@ -1,0 +1,4 @@
+Offline Offline Kein Empfang Wieder online 2 s nach dem Empfang
+--
+aria-label=Offline, Details
+aria-label=Offline, Details

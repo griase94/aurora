@@ -15,5 +15,20 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["scripts/**/*", "*.config.ts", "*.config.js"]
+  "include": ["scripts/**/*", "*.config.ts", "*.config.js"],
+  "exclude": [
+    "scripts/atlas-smoke-headers.mjs",
+    "scripts/aurora-entries.mjs",
+    "scripts/aurora-pack.mjs",
+    "scripts/aurora-package.mjs",
+    "scripts/check-aurora-links.mjs",
+    "scripts/codemods/aurora-exports.mjs",
+    "scripts/codemods/aurora-imports.mjs",
+    "scripts/codemods/aurora-workspace.mjs",
+    "scripts/examples-from-pack.mjs",
+    "scripts/generate-iana-tlds.mjs",
+    "scripts/lint/core-boundary.mjs",
+    "scripts/lint/kit-entry.mjs",
+    "scripts/slot.mjs"
+  ]
 }

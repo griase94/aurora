@@ -1,0 +1,139 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./pagination.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `<nav>` with three children: Zurück, the range, Weiter. The two controls are
+**Kit `Button`s**, not a class chain that looks like one — and that is where
+this component has a history.
+
+They were once raw HTML buttons with a hand-copied `variant="outline"` chain
+(a copied variant chain, exactly what the kit forbids), and the copy had lost the one
+thing the Kit never drops: a focus ring. That made the pager the only real
+component under `ui/` whose keyboard focus was invisible
+(`pagination.svelte:8-12`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Under a list that is longer than one page.
+- When the total is known — the range reading is half the component's worth.
+
+**No**
+
+- For fewer entries than one page size. The component then renders **nothing**
+  on its own, and that is right: a pager over forty rows that leads nowhere is
+  noise.
+- As a substitute for filters. Paging is not searching.
+
+**Instead**
+
+- Nothing found → `ui/empty-state` with `tone="neutral"`.
+- Narrow instead of page → the filters of the list head.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What changes is the **position** in the list, and the three interesting
+positions are first page, middle and last page — at each a different button is
+disabled.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The most important state is the one in which nothing renders at all
+(`pagination.svelte:60`):
+
+```svelte
+{#if total > pageSize}
+```
+
+Below the threshold the component disappears instead of showing two dead
+buttons.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`size="row"` — the row-control canon, 44 px on touch, 40 px from md. So the
+pager no longer stands 4 px taller than every other control on its row
+(`pagination.svelte:18-19`). This geometry used to be called `cta`; `cta`
+is now a flat 44 px for form submits, and the pager moved to `row` without
+moving a pixel.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-label="Seitennavigation"` on the `<nav>`, so it has a name in a
+screen reader's landmark list. The name is fixed, though: two paginations on one
+screen share it, and a landmark list then shows two entries nobody can tell
+apart — see Known gaps.
+
+**Sets** `disabled` on the button that leads nowhere. Here that is right —
+unlike a commit waiting for a selection: there is no page 0, so there is
+nothing to explain.
+
+**Expects** nothing from its surroundings.
+
+**The focus ring is there.** An earlier gap list named
+„Pagination ohne focus-visible-Ring“; that has not been true since the focus
+ring was restored. The buttons are Kit `Button`s and inherit the ring from
+`buttonVariants`, and `pagination.test.ts` pins it with a case of its own
+("carries a focus-visible ring from buttonVariants"). This page therefore does
+not list the gap — printing a closed gap would be the same mistake as hiding an
+open one.
+
+The Keyboard story checks both: that Tab reaches the button (which the class
+alone does not say) and that the ring is in the class chain.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- „Zurück“ and „Weiter“, not „Vorherige“ and „Nächste“ — shorter and more
+  familiar in everyday Verein work.
+- The range reading uses the `von` form: „26–50 von 118“. It answers „where am
+  I“ and „how much is there“ in one line.
+- An en dash between the numbers, not a hyphen.
+- No page numbers as a row of digits. With 118 entries, „Seite 2 von 5“ is
+  information nobody needs.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`page`, `pageSize`, `total` and `onPageChange` are required; `class` is
+optional and lands on the `<nav>`. The component holds no state — `page` comes
+in, `onPageChange` goes out, and the page decides what that means (URL, local
+state, reload).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

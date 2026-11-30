@@ -1,0 +1,63 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Motion.stories.svelte";
+
+<Meta of={Stories} />
+
+# Motion
+
+## The ladder
+
+The durations and curves are declared once on `:root`
+(`packages/svelte/src/lib/styles/motion.css`): `--dur-instant` 90, `--dur-fast` 150,
+`--dur-base` 240, `--dur-slow` 320, `--dur-overlay` 380; `--ease-out` for
+everything, `--ease-out-expo` for a long arrival that must not overshoot,
+`--ease-exit` for every exit, and the overlay spring `--ease-spring`, the
+default entrance of every dialog and sheet. The one opt-in variant is a sheet's
+`motion="overshoot"`. Exit is faster
+than entrance. A raw `duration-200` or `cubic-bezier(` in a kit class string is
+a lint warning.
+
+There is no second spring. The charge button's old `btn-charge-spring`
+keyframes are gone: a charge that completes plays motion.css's bloom
+once. The one authored completion moment is the Button's `done` state, a check
+that draws itself on `--ease-out-expo` while the button blooms: a 2 % swell
+and its raised pink glow, 420 ms. The bloom lives in two knobs, `--done-moment` and
+`--done-moment-mark` in `motion.css`; under reduced motion only the glow
+flashes, for `--dur-fast`.
+
+<Canvas of={Stories.Ladder} sourceState="none" withToolbar={false} />
+
+## Reduced motion
+
+Fewer and gentler, not none. Under `prefers-reduced-motion: reduce` travel,
+zoom and spin go: overlays fade in place, hover lifts and press scales are
+`motion-safe:` only, and a spinner (`animate-spin`) breathes instead of
+turning. Fades and colour changes that confirm a state stay. There is
+no global `transition-duration: 0.01ms !important` any more: it erased the
+dialog fade and every state feedback along with the movement. Each kit
+utility carries its own reduce branch, and the shadcn enter/exit animations
+keep their fade while their slide is zeroed.
+
+<Canvas of={Stories.Reduced} sourceState="none" withToolbar={false} />
+
+## Overlays
+
+<Canvas of={Stories.Overlays} sourceState="none" withToolbar={false} />
+
+## The one hover constant
+
+`--c-duo-shift` is the button's entire hover distance. Changing it means:
+**change this one value.**
+
+The two options are named ATMEN ("breathing") and TAUSCH ("swap"):
+
+- **ATMEN** (`50%`, the default): the plum stays on the left, and the surface
+  moves up towards the middle. Calmer, and a frozen screenshot does not lie.
+- **TAUSCH** (`100%`): the plum travels to the other side. Livelier, but frozen
+  at rest and on hover it looks like two different buttons.
+
+<Canvas of={Stories.DuoShift} sourceState="none" withToolbar={false} />
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Motion" />

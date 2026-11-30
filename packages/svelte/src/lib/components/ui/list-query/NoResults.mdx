@@ -1,0 +1,69 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./NoResults.stories.svelte";
+import { KitHeader, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — zero hits on a collection that is not empty: the query echo, the active chips (each removable), up to two relax offers with real counts, „Ohne Suche: N Treffer“ when the words are the problem, the plain sentence „Die Suche findet auch ohne Filter nichts …“ when they find nothing anywhere, the year offer and one reset that names what it clears: „Alle Filter zurücksetzen“, „Alles zurücksetzen“ when a search is set as well, „Suche leeren“ when only a search is set (standalone too). The first offer is secondary, the rest ghost, all one height. Under a QueryRow (`underQueryRow`) the chips and the reset stay above, so the screen has one of each. Quiet: no illustration, no colour.
+
+**Instead** — the page's own `EmptyState variant="empty"` when the collection is empty (the `empty` snippet).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| a query | „Nichts gefunden für „Anna Mueler“.“ | `NoResults.svelte` |
+| filters | the chips and „Ohne Zeitraum: 12 Treffer“ (at most two) | `NoResults.svelte` |
+| hits in another year | „5 Treffer in 2025 ansehen“ | `NoResults.svelte` |
+| `totalAll === 0` | renders the page's `empty` snippet instead | `NoResults.svelte` |
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The states are the variants above; each is its own frame there.
+
+## 06 Sizes & canon
+
+`size="page"` in a list body, `"inline"` inside a card.
+
+## 07 Accessibility
+
+**Sets** — `aria-live="off"`: the ResultLine announces the zero, once.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Never blame the user: „Keine Auslagen passen zu diesen Filtern.“, „Prüf die Schreibweise, oder such nach einem Teil davon.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

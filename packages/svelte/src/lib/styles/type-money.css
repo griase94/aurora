@@ -1,0 +1,175 @@
+/* type-money: Aurora core label roles.
+ *
+ *   text-figure-label the label ABOVE a figure ("Saldo 2026", "Umsatz 2026",
+ *                     "Summe Spenden"). Quiet sentence case (a design review:
+ *                     the owner's pick, 02.11.2026):
+ *                     12 / 500, ink-500, so the label recedes and the figure
+ *                     carries the card. Its case and tracking are knobs too
+ *                     (--figure-label-transform / -tracking), so a design review
+ *                     can show the other options as a one-place change.
+ *   text-kpi-label    a column head of three words or fewer, in caps.
+ *                     Never a kicker above a heading: a heading carries its
+ *                     own weight. 11 / 600 / 0.06em uppercase, ink-700.
+ *   text-caps-label   a group head or a field's micro label in a dense
+ *                     surface. 11 / 600 / 0.06em uppercase, ink-500.
+ *
+ * Every value is read through a var() with the role value as fallback, so a
+ * brand theme or a surface retunes a role without touching a component:
+ *
+ *   --figure-label-size / -weight / -tracking / -leading / -ink / -transform
+ *   --kpi-label-size / -weight / -tracking / -leading / -ink
+ *   --caps-label-size / -weight / -tracking / -leading / -ink
+ *
+ * Nothing is declared on :root on purpose: a var() resolved at :root would
+ * freeze the ink of <html>, and an island with its own data-theme or .dark
+ * would inherit the wrong one. The fallback resolves at the element.
+ *
+ * Density-ready: a size is a chain, family knob -> role token -> fallback:
+ *
+ *   font-size: var(--kpi-label-size, var(--text-micro, 0.6875rem));
+ *
+ * `--text-micro` is the 11px type role in app.css @theme; the roles and their
+ * fallbacks are listed once in type-money.roles.ts and type-utilities.test.ts
+ * guards this file against that table.
+ *
+ * cn() contract: tailwind-merge reads an unknown `text-*` class as a text
+ * colour; type-money.merge.ts gives the two roles their own class group
+ * (wired into cn() in packages/svelte/src/lib/utils.ts). A size or ink AFTER a caps role
+ * keeps both classes and CSS order decides, so retune a role through its
+ * tokens, never a class beside it.
+ */
+
+@utility text-figure-label {
+  font-size: var(--figure-label-size, var(--text-meta, 0.75rem));
+  line-height: var(--figure-label-leading, var(--text-meta--line-height, 1.4));
+  font-weight: var(--figure-label-weight, 500);
+  letter-spacing: var(--figure-label-tracking, 0);
+  text-transform: var(--figure-label-transform, none);
+  color: var(--figure-label-ink, var(--ink-500));
+}
+
+@utility text-kpi-label {
+  font-size: var(--kpi-label-size, var(--text-micro, 0.6875rem));
+  line-height: var(--kpi-label-leading, var(--text-micro--line-height, 1.35));
+  font-weight: var(--kpi-label-weight, 600);
+  letter-spacing: var(--kpi-label-tracking, 0.06em);
+  text-transform: uppercase;
+  /* case-sensitive forms: the middot, dashes and brackets sit at cap height */
+  font-feature-settings: "case" 1;
+  color: var(--kpi-label-ink, var(--ink-700));
+}
+
+@utility text-caps-label {
+  font-size: var(--caps-label-size, var(--text-micro, 0.6875rem));
+  line-height: var(--caps-label-leading, var(--text-micro--line-height, 1.35));
+  font-weight: var(--caps-label-weight, 600);
+  letter-spacing: var(--caps-label-tracking, 0.06em);
+  text-transform: uppercase;
+  font-feature-settings: "case" 1;
+  color: var(--caps-label-ink, var(--ink-500));
+}
+
+/* text-figure-fit: the one hero figure of a view (an EÜR result, a Saldo),
+ * sized from its CONTAINER instead of the viewport.
+ *
+ * The figure never wraps: it fills the container's inline size up to the
+ * text-figure-xl ceiling (3rem) and steps down, through text-figure (2.25rem),
+ * to text-figure-s (1.875rem) before it would wrap. The component tells the
+ * role how long the figure is, in digit widths, through `--figure-chars`
+ * (demoted cents count half), so a seven-digit result in a narrow card shrinks
+ * and a four-digit one in a wide card does not balloon:
+ *
+ *   <p class="text-figure-fit" style="--figure-chars: 11">1.910<span>,76 €</span></p>
+ *
+ * It needs an ancestor with `container-type: inline-size` (`@container`);
+ * without one, `cqi` falls back to the small viewport, which is the old
+ * behaviour. 0.62em is Inter's tabular digit advance with a little margin.
+ *
+ *   --figure-fit-min / --figure-fit-max   retune the floor and the ceiling
+ *   --figure-fit-basis                    the width the figure sizes from
+ *                                         (default 100cqi; StatCardStrip's
+ *                                         spanning tile passes one column)
+ *   --figure-fit-size                     pin one size (the chain's family knob),
+ *                                         on the element or on any ancestor
+ *
+ * The fitted size is computed into a private `--_figure-fit`, so a pinned
+ * `--figure-fit-size` from an ancestor (a family of tiles) is not overwritten
+ * here; the role token (`--text-figure-s`) stays the fallback where `cqi` or
+ * `clamp()` is missing.
+ */
+@utility text-figure-fit {
+  --_figure-fit: clamp(
+    var(--figure-fit-min, 1.875rem),
+    calc(var(--figure-fit-basis, 100cqi) / (var(--figure-chars, 9) * 0.62)),
+    var(--figure-fit-max, 3rem)
+  );
+  font-size: var(
+    --figure-fit-size,
+    var(--_figure-fit, var(--text-figure-s, 1.875rem))
+  );
+  line-height: var(
+    --figure-fit-leading,
+    var(--text-figure-s--line-height, 1.05)
+  );
+  letter-spacing: -0.022em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* text-figure-cents: the demoted cents of a money hero. Every hero
+ * figure that prints cents (a text-figure-fit amount, a figure-sized total)
+ * splits at the decimal comma with `heroParts` and sets the tail in this role,
+ * so „1.299,50 €" reads as euros first on every screen:
+ *
+ *   <p class="text-figure-fit">1.299<span class="text-figure-cents">,50 €</span></p>
+ *
+ * It inherits the hero's ink (a deficit's red tail stays red). A component
+ * that sizes from `--figure-chars` counts these characters at 0.55. Below
+ * text-figure-s the demotion fades out (see the size rule), so it never
+ * prints cents under the text-micro floor; a row figure (a YearCard result,
+ * a ledger total) does not use the role at all.
+ *
+ *   --figure-cents-size / --figure-cents-weight   retune for one surface
+ *
+ * The rule for signs on the same heroes: a state (a Saldo, a result named
+ * „Überschuss" or „Fehlbetrag") never carries a plus and keeps its true
+ * minus when negative; a change (a delta against the Vormonat) always
+ * carries its sign.
+ */
+@utility text-figure-cents {
+  /* Demoted only on a hero: 0.55 of a figure at text-figure-s or larger,
+   * never smaller than 0.55 × text-figure-s (16.5px at a 16px root) and never
+   * larger than the euros. So a 30px or 48px hero reads euros first, while a
+   * 16px compact cell or an 18px row keeps its cents at (nearly) full size
+   * instead of shrinking them under the 11px floor. */
+  font-size: min(
+    1em,
+    max(
+      var(--figure-cents-size, 0.55em),
+      calc(var(--text-figure-s, 1.875rem) * 0.55)
+    )
+  );
+  font-weight: var(--figure-cents-weight, 600);
+  letter-spacing: 0;
+}
+
+/* text-figure-ratio-of: the „von N" of a ratio figure. Every ratio
+ * („17 von 20", „3 von 5 bezahlt") prints the same way: the numerator at the
+ * figure's own size and weight, the rest in this role, so a StatCard, a
+ * StatTile, BeitraegeStatus and the dashboard card read alike:
+ *
+ *   <p class="text-figure-fit">17<span class="text-figure-ratio-of">&nbsp;von 20</span></p>
+ *
+ * The no-break space is the gap: it is read aloud ("17 von 20", never
+ * "17von 20") and keeps "von" on the number's line.
+ *
+ *   --figure-ratio-of-size   retune for one surface
+ */
+@utility text-figure-ratio-of {
+  font-size: var(--figure-ratio-of-size, var(--text-meta, 0.75rem));
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-500);
+  white-space: nowrap;
+}

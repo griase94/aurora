@@ -1,0 +1,162 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./MoneyField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Three receipts, one field. Type `12,50 + 3,20 + 8,90` and the line keeps the sum as you go
+(`= 24,60 €`). Leave the field and it settles to `24,60`, with the working one tap away:
+„Aus 12,50 + 3,20 + 8,90 gerechnet · Rechenweg zeigen“. `3 × 4,50` just works, `10 : 3` says it
+rounded, and a third decimal, a letter or a leading minus is refused with its reason, never
+dropped. Paste from anywhere: a bank statement, a spreadsheet column, a list in one line
+(summed); when a pasted `1,234` could mean two amounts, the field asks instead of picking.
+Built on SmartField.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+Try it below: type `12,50+3,20+8,90` in the Betrag, then Tab. Every moment is also shown as a
+still in chapter 05, Smart states.
+
+<Canvas of={Stories.Settled} />
+
+## 02 Anatomy
+
+- **Shell**: SmartField on `FIELD_SHELL_CLASS`, the same edge, fill, hover step and focus
+  outline as every Aurora field.
+- **Input**: the decimal pad (`inputmode="decimal"`, `autocomplete="transaction-amount"`), the
+  amount in tabular figures with a plain zero.
+- **Currency**: the € where the locale writes it, at the formatter's gap; when the text
+  no longer fits it moves to the edge instead of drifting.
+- **＋ key**: on a coarse pointer only, after the first digit: the decimal pad has no
+  plus.
+- **The one line**: the live sum, the working after a settle, the question after an ambiguous
+  paste, the problem sentence.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+The hero is the same field on the AmountField anatomy:
+
+<Canvas of={Stories.HeroAnatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Every amount a person types: an Auslage, an expense, an income row, a Spende.
+- `calculate={false}` where a sum makes no sense (a unit price).
+- `size="hero"` for the one amount a step is about; the product maps the booking kind
+  (ausgabe, einnahme, spende) to `accent` and `sign`.
+
+**No**
+
+- A native `type="number"`: it reads `24.6` by the browser's locale, drops the cents a person
+  meant and offers a spinner nobody wants for money.
+- Showing an amount: that is `formatMoney` text (`12,50 €`), not a field.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two sizes of one field. `default` is the 44px form canon; `hero` is the amount figure on the
+AmountField anatomy (56px on `--amount-surface`, the figure at weight 700 stepping down with
+the container, the € in `text-title-s`, the sign in its 24px box). There is one money anatomy:
+AmountField and MoneyField's hero draw the same figure.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.
+
+<Canvas of={Stories.Roles} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Hero} />
+
+Two decision options are props with stories of their own: € at the edge (shown in the
+states sheet) and math glyphs; `calculate={false}` gives the plain amount without sums.
+Compact density (`data-density="compact"` on a form) tightens the shell's padding and gap from
+12 to 10 px, never its 44 px height, the same for every smart field.
+
+While a sum is in the field (`12,50 + 3,20 + 8,90`), the € and the hero's sign belong to the
+result the line says (`= −24,60 €`): the € waits at the trailing edge and the sign steps back to
+75 %, above 3:1 on the field, until the sum settles.
+
+## 05 States
+
+The shell's states are FIELD_SHELL_CLASS's, the same as every Aurora field: the server's word
+(„Der Betrag passt nicht zum Beleg.“) is the red edge, the alert in the field and the sentence
+under it. A problem the field finds itself (÷ 0, 0,00 € on a required Betrag) takes the red look of
+every other field. The hero keeps its role colour on the figure;
+disabled, it steps back to grey ink.
+
+<Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
+
+The hero, in the same seven states:
+
+<Canvas of={Stories.HeroStateMatrix} sourceState="none" withToolbar={false} />
+
+### Smart states
+
+Stills of what a person sees while typing, pasting and after leaving. Each field acts focused
+(or was left) and holds its moment.
+
+<Canvas of={Stories.Moments} sourceState="none" withToolbar={false} />
+
+The states sheet: default and hero, every role, and the resting states a page can hold:
+
+<Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Announces** the settled result once on leave („24,60 €“, followed by „Auf den Cent gerundet.“ when it
+rounded), a
+refused key with its reason (throttled), and the question after an ambiguous paste while the
+field has focus. Every announcement is polite.
+
+**Describes** the field by its one line under one stable id: the live sum is part of the
+description, so a screen reader hears the running total when it reads the field.
+
+**Keeps focus** in the field: the ＋ key types through the engine without taking focus or
+closing the keyboard, and „Rechenweg zeigen“ puts the working back with the caret at its end.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The sentences live in `money-messages.ts` (German, du-form, an English pack beside it) and were
+signed off with the field (13.10.2026). Each says its meaning first and fits one line at 390px: „Nur zwei Nachkommastellen –
+Cent ist Cent.“, „Gerundet – aus 10 : 3“.
+
+<Canvas of={Stories.English} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Money is integer cents. `cents` (number or null) is the only money channel: seed
+with it, read it back from it. `text` is what the person typed, for drafts. A digits-only text
+is never read as minor units (`"12"` is 12,00). Forms receive integer cents under `name`
+through `formdata`; without JS the typed text is posted and the server reads it with
+`parseMoneyText` from `money-paste.ts`: same rules, same module.
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

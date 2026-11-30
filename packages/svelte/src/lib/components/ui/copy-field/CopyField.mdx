@@ -1,0 +1,169 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./CopyField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Two components on one page, because **splitting them** is the contract:
+`CopyField` copies, `CopyAnnouncer` says so. Take only the field and you get a
+button that works in silence.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A button with a reserved icon slot and a label. Two details, both taken from the
+Überweisungs-Werkstatt (the bank-transfer workbench), where they had already
+been earned:
+
+**The slot has a fixed size, and both glyphs sit in it at the same time.** An
+`{#if}` swap **pops**, which on a 14 px glyph reads as a flicker rather than a
+change of state. Instead they cross-fade — opacity, scale and a touch of blur
+over `--dur-fast` (150 ms), at the house values (0.6 / 2 px), deliberately gentler than
+better-ui's 0.25 / 4 px because the glyph is small. The label works the same
+way: it and the copy family's `copied` word share one grid cell and cross-fade, so the button keeps
+the width of the longer one (`CopyField.svelte:137-178`).
+
+**Motion is never the only channel**: the colour changes too, and the
+announcer says it out loud.
+
+The button has no `data-slot`, so the anatomy cannot be pinned by selector:
+its hooks are the testids `copy-{field}` and `copy-{field}-disabled`, and the
+copied label alone carries `data-slot="copy-field-copied"`.
+
+**`display="icon"`** drops the field-height button for a square icon button,
+for a row that already shows the value and its label (the bank-form table of
+the Werkstatt card). Same morph, same `{label} kopieren` name, no visible text,
+no ground until hovered; 44 px on a phone, 40 px from md, like an icon Button.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a value that travels from here into another form: Empfängername, IBAN,
+  Betrag, Verwendungszweck.
+- In the order of the target form, not the order of the database.
+- With `disabled` when the value is missing — the gap stays visible where the
+  value would have been.
+
+**No**
+
+- Without a `CopyAnnouncer` on the page.
+- With a live region of its own per field.
+- For a value people read rather than copy. An identifier to look at is an
+  `IdChip`.
+
+**Instead**
+
+- Identifier to look at → `ui/id-chip`.
+- Confirming an action, not a copy → `ui/sonner`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. Two conditions: available and „nichts zu kopieren“ (nothing to copy).
+
+`disabled` is a **real state, not an absence**. The Werkstatt shows a disabled
+„IBAN fehlt“ field so the bank form's order stays intact and the gap is visible
+where the value belongs (`CopyField.svelte:16-18`, header comment).
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Four on the button, plus the copied state after a copy: the check and
+„Kopiert“ in place of the label for 1.6 s (`MORPH_MS = 1600`,
+`CopyField.svelte:61`), which `data-copied="true"` makes visible from outside.
+The Copied specimen holds it through the bindable `copied` prop, the way
+Button's `loading` is held. Hover steps the field edge one token
+(`--field-edge` to `--field-edge-hover`) as well as the ink.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`h-11` at every width. CopyField belongs to the field family, and the Height Canon makes a field a flat 44 px,
+so it wears the family's control radius and field edge too. Its one app caller,
+the Erstattung claim card, sets four in a wrapping row; at 44 px each is also a
+full touch target without a `hit-area`.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**This is the chapter the component exists for.**
+
+A screen reader wants **one** live region per page, not one per field: N
+regions are either ignored or read over each other. So the field reports
+outward through `onCopied(label)`, and the page hosts a single
+`CopyAnnouncer`. That split is exactly why the announcer is a sibling and not
+built in.
+
+The announcer clears itself: after 1600 ms, CopyField's own `MORPH_MS`, it
+empties (`CopyAnnouncer.svelte`), so the message ends with „Kopiert“ and a
+stale „IBAN kopiert“ is never read again on the next focus change.
+
+**Sets** a speaking name from the copy family: “Copy *Label*”, and when disabled
+“*Label* – nothing to copy” (`CopyField.svelte:103`; German: “*Label* – nichts zu kopieren”). So the field says what is missing
+even when it is empty.
+
+**Known gap**: `navigator.clipboard` needs a secure context. When the write
+fails, `onError` fires — whether anything visible follows is the page's
+decision. A field whose caller ignores `onError` stays silent on failure. The
+Überweisungen page handles it with the toast „Kopieren fehlgeschlagen“; the dev
+gallery does not.
+
+The Keyboard story checks the **order**, not the clipboard: Storybook's iframe
+is not necessarily a secure context, and a failing write is a documented path,
+not a broken test.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label is **for the human, the value is for the machine**. Where the bank form names the field,
+  the label is that name — „Empfängername“, „Verwendungszweck“, the same words
+  the bank uses. Where the value itself is what a person reads back, the label
+  IS the value in its readable form: the grouped IBAN „DE02 7001 0080 0001 2345
+  67“, the amount „48,60“. The clipboard always gets the machine form (the IBAN
+  without spaces).
+- With `display="icon"` the readable value sits next to the button in its own
+  table cell (the Werkstatt card of the reference app's payout), so the label goes back to naming the field and
+  only feeds the accessible name `„{Label} kopieren“` and the announcement. Where several cards repeat the same
+  fields, the label names whose they are too („IBAN von Julia Brenner“): a screen reader's button list then tells
+  one card's button from the next.
+- No „Kopieren“ in the visible text; that lives in the accessible name.
+- The announcement is `„{Label} kopiert“`, past tense — it has happened.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`CopyField` takes eight props; `field` is the testid suffix (`copy-{field}` or
+`copy-{field}-disabled`).
+
+`CopyAnnouncer` has **no** props and one method: `announce(label)`. Bind it with
+`bind:this` and hand `announcer.announce` to every field.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

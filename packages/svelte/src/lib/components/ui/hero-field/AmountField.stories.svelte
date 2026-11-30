@@ -1,0 +1,260 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { AmountField, HeroPair } from "./index.js";
+	import { DateField } from "../date-field/index.js";
+	import { FieldGroup } from "../field-group/index.js";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import { YEAR } from "$kit/fixtures/verein";
+
+	const BELEG = `${YEAR}-10-12`;
+	let seq = 0;
+	function nextId(): string {
+		seq += 1;
+		return `amount-specimen-${seq}`;
+	}
+
+	const IMPORT_LINE = 'import { AmountField } from "@aurora/svelte/hero-field";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "unverified",
+		purpose: "Take the Betrag of a booking as the figure of its form: MoneyField's hero (or its 44px size), German input, two decimals at most, integer cents out.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte",
+		anatomy: [
+			{ n: 1, label: "Shell: MoneyField's hero, 56px like the hero DateField beside it", selector: '[data-slot="amount-field"] [data-slot="money-field"]' },
+			{ n: 2, label: "Value: right-aligned tabular figure in the booking type's accent", selector: '[data-testid="amount-field-input"]' },
+		],
+		keymap: [
+			{ keys: "0–9 , .", effect: "Types the amount; both separators work, a third decimal is refused at the caret with its reason („Cent ist Cent“).", provenBy: "Keyboard" },
+			{ keys: "Tab (leaving the field)", effect: "Settles the value into German form (1234.5 → 1.234,50).", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "only", classes: "HERO_WRAP min-h-14 @container; value clamp(18px, 8cqi, 24px), tabular 700", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
+		],
+		tokens: ["--field-edge", "--field-edge-hover", "--amount-surface", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
+		related: ["Components/Fields/DateField", "Components/Fields/FieldGroup", "Components/Fields/Input"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts",
+			"tests/e2e/fix-249-betrag-nachkommastellen.spec.ts",
+		],
+		knownIssues: [
+			{
+				date: "2026-10-26",
+				what: "No read-only state: the hero is the entry control of a booking, and a fixed Betrag is shown as a Money figure instead.",
+				where: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte",
+				kind: "note",
+			},
+		],
+		history: [
+			{
+				date: "2026-09-10",
+				ruling: "At most two decimals: extra digits are dropped while typing and on paste, truncated and never rounded, and a hint line says so.",
+				ref: "fix-249",
+			},
+			{
+				date: "2026-10-26",
+				ruling: "The edge is the field edge, not a pink mix of the accent; the figure is sized from its field (cqi); invalid gets the alert icon inside the shell.",
+			},
+			{
+				date: "2026-10-31",
+				ruling: "AmountField is a skin of MoneyField (one money anatomy): same props for the app's forms, integer cents through a hidden input, MAX_BETRAG_CENTS as the default cap. The third decimal is refused at the caret, a pasted one asks.",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Fields/AmountField",
+		component: AmountField,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: {
+			type: { control: "select", options: ["ausgabe", "einnahme", "spende"], description: "The booking type: colours the figure, the sign and the €." },
+			sign: { control: "select", options: ["none", "minus", "plus"] },
+			disabled: { control: "boolean" },
+		},
+		args: { name: "betrag", value: "42,80", type: "ausgabe", sign: "minus", disabled: false },
+	});
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<div class="w-56 max-w-full">
+			<FieldGroup label="Betrag" for="amount-playground">
+				{#snippet children({ describedBy })}
+					<AmountField {...args} id="amount-playground" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<HeroPair class="w-full max-w-md">
+					<FieldGroup label="Betrag" for="amount-stage">
+						{#snippet children({ describedBy })}
+							<AmountField id="amount-stage" name="betrag" value="42,80" sign="minus" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+					<FieldGroup label="Datum" for="amount-stage-datum">
+						{#snippet children({ describedBy })}
+							<DateField id="amount-stage-datum" size="hero" name="datum" value={BELEG} aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+				</HeroPair>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<div class="w-56 max-w-full">
+					<FieldGroup label="Betrag" for="amount-anatomy">
+						{#snippet children({ describedBy })}
+							<AmountField id="amount-anatomy" name="betrag" value="1.234,50" sign="minus" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- The booking type is the one axis: it colours the figure, the sign and
+		     the €, never the edge. -->
+		<VariantMatrix variants={["ausgabe", "einnahme", "spende"]} sizes={[]}>
+			{#snippet cell(v)}
+				{@const id = nextId()}
+				<!-- An explicit width on the cell: a matrix cell is shrink-to-fit,
+				     and the shell's inline-size containment gives it no content
+				     width of its own (without the cap it drew a 41px sign here). Capped by the
+				     viewport less the matrix furniture (a percentage caps nothing in
+				     a table cell). -->
+				<div style:width="min(14rem, 100vw - 12rem)">
+					<FieldGroup label="Betrag" for={id}>
+						{#snippet children({ describedBy })}
+							<AmountField
+								{id}
+								name="betrag"
+								value={v === "spende" ? "250,00" : "42,80"}
+								type={v as "ausgabe" | "einnahme" | "spende"}
+								sign={v === "ausgabe" ? "minus" : "plus"}
+								aria-describedby={describedBy}
+							/>
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<!--
+			Invalid shows the red edge, the alert icon after the €, and the
+			sentence under the field (no second icon on the sentence). No
+			read-only (Known gaps).
+		-->
+		<StatesRow
+			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
+			rule="The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon after the € (`HERO_INVALID_ICON`)."
+			ruleSource="ui/hero-field/hero-field-class.ts"
+		>
+			{#snippet specimen(state)}
+				{@const id = nextId()}
+				{@const invalid = state === "ungueltig" || state === "fokus-ungueltig"}
+				<!-- The shell is w-56; the FieldGroup around it is as wide as its
+				     sentence, so the message uses the row instead of wrapping
+				     inside the field's width. -->
+				<div class="max-w-full">
+					<FieldGroup label="Betrag" for={id} error={invalid ? "Gib einen Betrag über 0,00 € ein." : undefined}>
+						{#snippet children({ describedBy, invalid: inv })}
+							<AmountField
+								{id}
+								class="w-56 max-w-full"
+								name="betrag"
+								value={state === "ruhe" || state === "hover" || invalid ? "" : "42,80"}
+								sign="minus"
+								disabled={state === "gesperrt"}
+								aria-invalid={inv}
+								aria-describedby={describedBy}
+							/>
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
+	const input = canvas.getByRole("textbox", { name: "Betrag" }) as HTMLInputElement;
+	await userEvent.tab();
+	if (document.activeElement !== input) {
+		throw new Error("One Tab must reach the Betrag");
+	}
+	// English, the kit's default: the point is the decimal separator.
+	await userEvent.type(input, "12.345");
+	if (input.value !== "12.34") {
+		throw new Error(`A third decimal must be dropped, got “${input.value}”`);
+	}
+}}>
+	{#snippet template()}
+		<div class="w-56 max-w-full">
+			<FieldGroup label="Betrag" for="amount-keyboard">
+				{#snippet children({ describedBy })}
+					<AmountField id="amount-keyboard" name="betrag" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="The Betrag is the figure of an entry form: big, right-aligned, tabular, coloured by the booking type, and it hands the action integer cents."
+			badWhy="A plain number input takes 12.345, rounds or rejects it in the browser's own words, and leaves the action to parse a float."
+		>
+			{#snippet good()}
+				<div class="w-56 max-w-full">
+					<FieldGroup label="Betrag" for="amount-good">
+						{#snippet children({ describedBy })}
+							<AmountField id="amount-good" name="betrag" value="42,80" sign="minus" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="w-56 max-w-full">
+					<FieldGroup label="Betrag" for="amount-bad">
+						{#snippet children({ describedBy })}
+							<input
+								id="amount-bad"
+								type="number"
+								step="0.01"
+								value="42.8"
+								aria-describedby={describedBy}
+								class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead"
+							/>
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

@@ -1,0 +1,388 @@
+/* ── Button: the states a class string cannot hold ─────────────────────────
+   The states (gated, busy, done, charging, a wrapped label, and the
+   reduced-motion and forced-colours branches) sit in `aurora-states`, after
+   utilities: they beat the variant's own utilities and a caller's class,
+   whatever their order. The rest (the per-variant tokens, the spinner and
+   charge parts) sits in `aurora.components`, so a caller's utility wins
+   there. The contract is packages/svelte/src/lib/styles/layers.ts.
+   Imported by button.svelte, so every consumer of the Button gets it. */
+
+/* ── Gated ───────────────────────────────────────────────────
+   A commit that waits for something: focusable and announced
+   (aria-disabled, data-gate), its reason beside it (GateReason, the gate
+   line). The chosen look keeps each act recognisable while it
+   waits, as it did before the gate grammar:
+     primary   --primary-strong at 70 % behind the white label
+     success   the secondary fill, an ink-500 label, a hairline ring
+     critical  the red at 50 % behind the white label (the typed confirm)
+   Critical fades its ground, never the whole button: opacity would fade the
+   focus ring with it (2.4:1 in Light, under the 3:1 a focus indicator
+   needs), and Light renders the same pixels either way.
+   Light labels on the faded fills: 3.43:1 (primary), 3.00 to 3.28:1
+   (the reference app's booking fills on `fill`), 2.29:1 (critical); Dark:
+   past 7.8:1, critical 9.6:1.
+   That holds only because a gated button is an inactive control
+   (aria-disabled), which WCAG 1.4.3 exempts; the reason beside it carries
+   the words at full contrast, so never drop the GateReason or
+   aria-describedby. The variants the list above names no look for
+   take "Own colour, quieter": a `fill` act
+   fades its own fill to 70 % like the primary, a bordered or ghost button
+   keeps its ground and its label drops to ink-500 like success's.
+   Every variant waits the same way: no glow, no hover, no press, the
+   default cursor, full opacity. Each look is three tokens on the variant
+   (--gate-ground, --gate-ink, --gate-edge), so the pick is this block.
+   `.btn-gated` is the same look for the deprecated BLOCKED_CTA class
+   (blocked-cta-class.ts). */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora-states {
+  [data-button-size]:is([data-gate], .btn-gated) {
+    background-image: none;
+    background-color: var(--gate-ground);
+    color: var(--gate-ink);
+    border-color: var(--gate-edge);
+    opacity: 1;
+    box-shadow: none;
+    filter: none;
+    text-decoration: none;
+    cursor: default;
+  }
+  [data-button-size]:is([data-gate], .btn-gated):is(:hover, :active) {
+    scale: none;
+  }
+}
+@layer aurora.components {
+  [data-button-size][data-variant="primary"] {
+    --gate-ground: color-mix(in oklab, var(--primary-strong) 70%, transparent);
+    --gate-ink: var(--primary-foreground);
+    --gate-edge: transparent;
+  }
+  [data-button-size][data-variant="success"] {
+    --gate-ground: var(--secondary);
+    --gate-ink: var(--ink-500);
+    --gate-edge: var(--border);
+  }
+  [data-button-size][data-variant="critical"] {
+    --gate-ground: color-mix(in oklab, var(--sev-critical) 50%, transparent);
+    --gate-ink: var(--sev-critical-foreground);
+    --gate-edge: transparent;
+  }
+  /* Own colour, quieter: a `fill` act (BookingButton) fades its own fill
+     like the primary; with no fill set, the primary's own. */
+  [data-button-size][data-variant="fill"] {
+    --gate-ground: color-mix(in oklab, var(--button-fill, var(--primary-strong)) 70%, transparent);
+    --gate-ink: var(--primary-foreground);
+    --gate-edge: transparent;
+  }
+  /* ... and a bordered or ghost button keeps its ground, with ink-500. */
+  [data-button-size][data-variant="secondary"] {
+    --gate-ground: var(--card);
+    --gate-edge: var(--field-edge);
+  }
+  [data-button-size][data-variant="critical-subtle"] {
+    --gate-ground: var(--sev-critical-tint);
+    --gate-edge: var(--sev-critical-edge);
+  }
+  [data-button-size][data-variant="warn-subtle"] {
+    --gate-ground: var(--sev-warn-tint);
+    --gate-edge: var(--sev-warn-edge);
+  }
+  [data-button-size]:is([data-variant="ghost"], [data-variant="link"]) {
+    --gate-ground: transparent;
+    --gate-edge: transparent;
+  }
+  [data-button-size]:is(
+    [data-variant="secondary"],
+    [data-variant="critical-subtle"],
+    [data-variant="warn-subtle"],
+    [data-variant="ghost"],
+    [data-variant="link"]
+  ) {
+    --gate-ink: var(--ink-500);
+  }
+}
+
+/* ── Wrapped label with an icon ─────────────────────────────────────────
+   Set by button.svelte only while an md or cta label runs onto a second
+   line. A flex row would make the wrapped text one box as wide as the rest
+   of the line, so its lines either hug the icon and leave the slack on the
+   far side, or centre away from it. As one centred line flow, the icon
+   leads the first line (or trails the last) and every line centres, like
+   a one-line label beside its siblings. Wrapped means taller than the
+   minimum height, so block layout loses no vertical centring. */
+@layer aurora-states {
+  [data-button-size][data-wrapped] {
+    display: block;
+    text-align: center;
+  }
+  [data-button-size][data-wrapped] > svg,
+  [data-button-size][data-wrapped] > [data-slot="button-label"] > svg {
+    display: inline-block;
+    vertical-align: -0.1875em;
+  }
+  [data-button-size][data-wrapped="lead"] > svg:first-of-type,
+  [data-button-size][data-wrapped="lead"]
+    > [data-slot="button-label"]
+    > svg:first-of-type {
+    margin-inline-end: 0.5rem;
+  }
+  [data-button-size][data-wrapped="trail"] > svg:last-of-type,
+  [data-button-size][data-wrapped="trail"]
+    > [data-slot="button-label"]
+    > svg:last-of-type {
+    margin-inline-start: 0.5rem;
+  }
+}
+
+/* ── Busy ────────────────────────────────────────────────────────────────
+   The spinner has no box at rest, so passing `loading` never changes a
+   button's geometry. While busy it takes the first icon's place when the
+   caller's icon follows it directly (same 16px, so the width is exact);
+   otherwise it steps in before the label. The label always stays visible:
+   busy reads as "läuft" with its own text, never as a bare spinner. */
+@layer aurora.components {
+  [data-button-size] [data-slot="button-spinner"] {
+    display: none;
+  }
+}
+@layer aurora-states {
+  [data-button-size][aria-busy="true"] [data-slot="button-spinner"] {
+    display: inline-flex;
+  }
+  [data-button-size][aria-busy="true"] [data-slot="button-spinner"] + svg {
+    display: none;
+  }
+}
+
+/* ── Completion moment ────────────────────────────────────
+   `done` swaps the label for a drawn check: the label steps out on the exit
+   curve, the confirmation arrives sharp and its check draws on
+   --ease-out-expo one stagger step after the press; the label returns on
+   --ease-out-expo. The host adds one more gesture through the knobs in
+   motion.css (--done-moment on the button, --done-moment-mark on its
+   ::before): the chosen moment, "Dawn bloom", swells the button 2 % while the
+   variant's own glow (below) flares on the ::before, 420 ms. A charge that
+   reaches full plays the same knobs (data-charge-pop): one completion
+   moment in the app, so one pick changes both. */
+@layer aurora.components {
+  [data-button-size]
+    :is([data-slot="button-label"], [data-slot="button-done"]) {
+    transition: opacity var(--dur-fast) var(--ease-out-expo);
+  }
+  [data-button-size] [data-slot="button-done"] {
+    opacity: 0;
+    transition-timing-function: var(--ease-exit);
+  }
+}
+@layer aurora-states {
+  [data-button-size][data-done] [data-slot="button-label"] {
+    opacity: 0;
+    transition-timing-function: var(--ease-exit);
+  }
+  [data-button-size][data-done] [data-slot="button-done"] {
+    opacity: 1;
+    transition-timing-function: var(--ease-out-expo);
+  }
+}
+@layer aurora.components {
+  [data-button-size] [data-slot="button-done"] .icon-swap {
+    --dur-draw: var(--dur-base);
+    --ease-draw: var(--ease-out-expo);
+    --draw-delay: var(--stagger-step);
+  }
+}
+@layer aurora-states {
+  [data-button-size]:is([data-done], [data-charge-pop]) {
+    animation-name: var(--done-moment, none);
+    animation-duration: var(--done-moment-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-out-expo);
+  }
+  [data-button-size]:is([data-done], [data-charge-pop])::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    animation-name: var(--done-moment-mark, none);
+    animation-duration: var(--done-moment-mark-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-exit);
+  }
+  [data-button-size][data-done]:where(:not([data-charge])) {
+    position: relative;
+  }
+}
+/* The glow is the variant's own: the primary keeps the brand's --c-elev-hi
+   (the default of --bloom-shadow, motion.css); every other variant flares
+   --c-elev-hi's two layers in its own hue, so a red act never glows pink.
+   The bordered and ghost variants have no hue and flare their ink. */
+@layer aurora.components {
+  [data-button-size]:not([data-variant="primary"]) {
+    --bloom-hue: var(--ink-500);
+    --bloom-shadow:
+      0 2px 4px color-mix(in oklab, var(--bloom-hue) 32%, transparent),
+      0 12px 26px -8px color-mix(in oklab, var(--bloom-hue) 46%, transparent);
+  }
+  .dark [data-button-size]:not([data-variant="primary"]) {
+    --bloom-shadow:
+      0 2px 4px rgb(0 0 0 / 0.55),
+      0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
+  }
+  [data-button-size]:is(
+    [data-variant="critical"],
+    [data-variant="critical-subtle"]
+  ) {
+    --bloom-hue: var(--sev-critical);
+  }
+  [data-button-size][data-variant="warn-subtle"] {
+    --bloom-hue: var(--sev-warn-accent);
+  }
+  [data-button-size][data-variant="success"] {
+    --bloom-hue: var(--cta-success);
+  }
+  [data-button-size][data-variant="fill"] {
+    --bloom-hue: var(--button-fill, var(--primary-strong));
+  }
+}
+
+/* ── Charge (experimental) ─────────────────────
+   While charging, the button wears the pink outline on the card
+   (below) and a wash slides in; at "full" the variant's
+   own fill, hover and focus take over and the completion moment plays once
+   (data-charge-pop, the knobs above). */
+@layer aurora-states {
+  [data-button-size][data-charge] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    --charge-feather: 16px;
+    /* The label switches with the ground, never on its own clock: the fill
+     arrives in one frame, and a 150 ms ink-to-white fade on it read as a
+     grey label on pink for a moment (under 3:1) at every completion. */
+    transition-property:
+      background-color, background-position, border-color, box-shadow, scale;
+  }
+  /* The ground a charging button starts from (the
+   one place the pick lands): "Primary outline",
+   the card behind a --primary-text edge and label, so an
+   empty bound button reads live and pink from the first moment, never like
+   the grey disabled button beside it. The options set the three tokens:
+   `off` (--c-off, --c-off-edge, ink), `outline` (shipped), `tint` (7 % /
+   30 % primary on the card, Dark 12 % / 50 %, ink label).
+   The label rides over the rising wash (the duo at 20 % on the card): Light's
+   --primary-text measured 3.89:1 there, so the Light label leans 12 % toward
+   ink-900, 4.60:1 over the wash and 6.46:1 on the bare card. Dark's
+   --primary-text holds 4.60:1 over its wash (below). Every figure is the
+   floor over the whole duo (its weakest point is between plum and pink),
+   computed from the tokens by tests/unit/charge-label-contrast.test.ts. */
+  [data-button-size][data-charge="charging"] {
+    background-image: none;
+    background-color: var(--charge-ground, var(--card));
+    border-color: var(--charge-edge, var(--primary-text));
+    box-shadow: none;
+    color: var(
+      --charge-ink,
+      color-mix(in oklch, var(--primary-text) 88%, var(--ink-900))
+    );
+  }
+  .dark [data-button-size][data-charge="charging"] {
+    color: var(--charge-ink, var(--primary-text));
+  }
+}
+@layer aurora.components {
+  [data-button-size] .btn-charge-window {
+    position: absolute;
+    inset: 0 calc(-1 * var(--charge-feather)) 0 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - var(--charge-feather)),
+      transparent
+    );
+    transform: translateX(calc((var(--charge, 0) - 1) * 100%));
+  }
+  [data-button-size] .btn-charge-fill {
+    position: absolute;
+    inset: 0 var(--charge-feather) 0 0;
+    background-image: var(--charge-wash, var(--c-duo));
+    background-size: 200% 100%;
+    opacity: 0.2;
+    transform: translateX(
+      calc((1 - var(--charge, 0)) * (100% + var(--charge-feather)))
+    );
+  }
+  /* Dark: the wash carries Light's pink (the chosen empty charge).
+   At 0.3 it read as a muted plum: over the violet night card it lifted the
+   ground's luminance only 1.29:1 where Light's 0.2 lifts white 1.40:1, and
+   its hue drifted toward the card's. 0.42 lifts it 1.50:1 and reads pink by
+   eye beside Light (strip in the PR); it is also the most the label
+   allows, --primary-text over the wash at 4.60:1 (0.45 measured 4.41:1).
+   OKLCH chroma and CAM16 colourfulness already put 0.3 above Light (0.108 vs
+   0.055, M 43 vs 18), so neither metric is what read "muted". */
+  .dark [data-button-size] .btn-charge-fill {
+    opacity: 0.42;
+  }
+}
+@layer aurora-states {
+  [data-button-size][data-charge="full"] .btn-charge-window {
+    opacity: 0;
+  }
+  /* Full: nothing of the wash pokes out any more (the window sits at 0 and
+   fades), so the clip lifts and a moment's mark can paint past the edge
+   (B's glow, C's cloud mark above the button). */
+  [data-button-size][data-charge="full"] {
+    overflow: visible;
+  }
+}
+@layer aurora.components {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-button-size] :is(.btn-charge-window, .btn-charge-fill) {
+      transition:
+        transform var(--dur-base) var(--ease-out),
+        opacity var(--dur-base) var(--ease-out);
+    }
+  }
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────────
+   No scale and no travel. The done swap stays an opacity cross-fade with an
+   instant check; a done and a full charge play the knobs' -reduced pair
+   (motion.css). */
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    [data-button-size] .btn-charge-window {
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+    [data-button-size]:is([data-done], [data-charge-pop]) {
+      animation-name: var(--done-moment-reduced, none);
+      animation-duration: var(--dur-fast);
+    }
+    [data-button-size]:is([data-done], [data-charge-pop])::before {
+      animation-name: var(--done-moment-mark-reduced, none);
+      animation-duration: var(--dur-fast);
+    }
+  }
+
+  /* ── Forced colours ──────────────────────────────────────────────────────
+   Every fill turns into the same system outline there, so the act and
+   Abbrechen beside it would differ only by order and label. The filled
+   variants (the act) keep a 2px edge; ghost and secondary keep 1px.
+   Disabled turns GrayText. Gated has no colour left to fade there, so its
+   edge goes dashed: "not yet" still differs from the act it waits to be. */
+  @media (forced-colors: active) {
+    [data-button-size]:is(
+        [data-variant="primary"],
+        [data-variant="critical"],
+        [data-variant="success"],
+        [data-variant="critical-subtle"],
+        [data-variant="warn-subtle"]
+      ):not([data-gate], :disabled, [aria-disabled="true"]) {
+      border-width: 2px;
+    }
+    [data-button-size]:is([data-gate], .btn-gated) {
+      border-style: dashed;
+      opacity: 1;
+    }
+  }
+}
