@@ -1,0 +1,178 @@
+/**
+ * ErrorSummary and ErrorSummaryEcho (neither had a test).
+ * The jump (an id and a selector target, the onjump override), the one
+ * announcement per refusal, the row shape and the echo's precedence.
+ */
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import ErrorSummary from "./ErrorSummary.svelte";
+import ErrorSummaryEcho from "./ErrorSummaryEcho.svelte";
+
+const ITEMS = [
+  {
+    key: "a",
+    label: "Betrag",
+    message: "Gib einen Betrag über 0,00 € ein.",
+    target: "es-t-betrag",
+  },
+  {
+    key: "b",
+    label: "Beleg",
+    message: "Häng einen Beleg an.",
+    target: '[data-testid="es-t-beleg"]',
+  },
+];
+
+function mountTargets(): () => void {
+  const a = document.createElement("input");
+  a.id = "es-t-betrag";
+  const b = document.createElement("button");
+  b.setAttribute("data-testid", "es-t-beleg");
+  document.body.append(a, b);
+  return () => {
+    a.remove();
+    b.remove();
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("ErrorSummary", () => {
+  it("renders one block link per gap: the name, then the sentence", () => {
+    render(ErrorSummary, { props: { items: ITEMS } });
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(2);
+    // A block link with inline spans, not an inline-flex wrap.
+    expect(links[0]!.className).toMatch(/(^| )block( |$)/);
+    expect(links[0]!.className).not.toContain("inline-flex");
+    // 44px rows under a coarse pointer.
+    expect(links[0]!.className).toContain("pointer-coarse:min-h-11");
+    expect(links[0]!.textContent).toBe(
+      "Betrag: Gib einen Betrag über 0,00 € ein.",
+    );
+    // An id target is also the href, so the list works before hydration.
+    expect(links[0]!.getAttribute("href")).toBe("#es-t-betrag");
+    expect(links[1]!.getAttribute("href")).toBe("#");
+  });
+
+  // While an edit forgives a smart field's problem, its row says the
+  // field's neutral word in the field's neutral ink, in the same place.
+  it("says a quiet row's sentence in the neutral ink, the name unchanged", () => {
+    render(ErrorSummary, {
+      props: {
+        items: [
+          { ...ITEMS[0]!, message: "Deutschland: noch 14 Stellen.", quiet: true },
+          ITEMS[1]!,
+        ],
+      },
+    });
+    const [quiet, loud] = screen.getAllByRole("link");
+    const sentence = quiet!.querySelector("[data-quiet]");
+    expect(sentence?.textContent).toBe("Deutschland: noch 14 Stellen.");
+    expect(sentence?.className).toContain("text-ink-700");
+    expect(loud!.querySelector("[data-quiet]")).toBeNull();
+  });
+
+  it("a row focuses its field, by id and by selector", async () => {
+    const unmount = mountTargets();
+    render(ErrorSummary, { props: { items: ITEMS } });
+    await fireEvent.click(screen.getByRole("link", { name: /Betrag/ }));
+    await tick();
+    expect(document.activeElement?.id).toBe("es-t-betrag");
+    await fireEvent.click(screen.getByRole("link", { name: /Beleg/ }));
+    await tick();
+    expect(document.activeElement?.getAttribute("data-testid")).toBe(
+      "es-t-beleg",
+    );
+    unmount();
+  });
+
+  it("onjump replaces the default jump", async () => {
+    const onjump = vi.fn();
+    render(ErrorSummary, { props: { items: ITEMS, onjump } });
+    await fireEvent.click(screen.getByRole("link", { name: /Beleg/ }));
+    expect(onjump).toHaveBeenCalledWith(ITEMS[1]);
+  });
+
+  it("announces once when the list appears and once per new refusal, not while a gap closes", async () => {
+    vi.useFakeTimers();
+    const view = render(ErrorSummary, { props: { items: [], announceKey: 0 } });
+    const status = () =>
+      view.container.querySelector('[data-slot="error-summary-status"]')!
+        .textContent ?? "";
+    // No live region around the list itself.
+    expect(view.container.querySelector("[aria-live]")).toBeNull();
+    expect(status()).toBe("");
+
+    await view.rerender({ items: ITEMS, announceKey: 1 });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(status()).toBe("2 things still need you");
+
+    // A gap closes while someone types: nothing new is said, and the spoken
+    // line empties, because its count is stale now.
+    await view.rerender({ items: ITEMS.slice(0, 1), announceKey: 1 });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(status()).toBe("");
+
+    // The next refused submit speaks again, with the new count.
+    await view.rerender({ items: ITEMS.slice(0, 1), announceKey: 2 });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(status()).toBe("One thing still needs you");
+
+    await view.rerender({ items: [], announceKey: 2 });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(status()).toBe("");
+  });
+});
+
+describe("ErrorSummary status line hold", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("empties 6 s after it spoke, when nothing changed", async () => {
+    vi.useFakeTimers();
+    const view = render(ErrorSummary, { props: { items: ITEMS, announceKey: 1 } });
+    const status = () =>
+      view.container.querySelector('[data-slot="error-summary-status"]')!
+        .textContent ?? "";
+    await vi.advanceTimersByTimeAsync(100);
+    expect(status()).toBe("2 things still need you");
+    await vi.advanceTimersByTimeAsync(5800);
+    expect(status()).toBe("2 things still need you");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(status()).toBe("");
+  });
+
+  it("stays empty after a gap closes within the hold", async () => {
+    vi.useFakeTimers();
+    const view = render(ErrorSummary, { props: { items: ITEMS, announceKey: 1 } });
+    const status = () =>
+      view.container.querySelector('[data-slot="error-summary-status"]')!
+        .textContent ?? "";
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(status()).toBe("2 things still need you");
+    await view.rerender({ items: ITEMS.slice(0, 1), announceKey: 1 });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(status()).toBe("");
+  });
+});
+
+describe("ErrorSummaryEcho", () => {
+  it("counts what the summary lists", () => {
+    render(ErrorSummaryEcho, { props: { count: 3 } });
+    expect(
+      screen.getByText("3 things still open, the list is at the top."),
+    ).toBeTruthy();
+  });
+
+  it("a sentence of the caller's own wins over the count", () => {
+    render(ErrorSummaryEcho, {
+      props: { count: 3, text: "Sending failed, try again." },
+    });
+    expect(screen.getByText("Sending failed, try again.")).toBeTruthy();
+    expect(screen.queryByText(/3 things/)).toBeNull();
+  });
+});

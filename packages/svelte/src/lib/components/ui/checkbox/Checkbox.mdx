@@ -1,0 +1,155 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Checkbox.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Four layers, and the split is the whole idea: a **transparent native
+`<input>`** carries semantics, keyboard, focus and form participation
+(`Checkbox.svelte:127`); a drawn surrogate under it carries the look and
+reacts through `peer-*` (`Checkbox.svelte:151`): `peer-focus-visible:focus-ring`, the outline every field wears.
+
+The input is `opacity-0` on top of the box, **not** `display:none` (it would
+no longer be a tab stop, and all the inherited keyboard behaviour would be
+gone) and no longer `sr-only` beside it: an `sr-only` input's 1px box carried
+`margin: -1px` and lay just outside its label, so a click aimed at the input
+could land on whatever was underneath. An unchecked box whose input carries
+`aria-invalid` takes the field family's critical edge.
+
+This page has **no numbered overlay**, and that is not an oversight: the
+component emits neither a `data-slot` nor a `data-testid`, so there is nothing
+to point at. Adding an attribute for a docs page is ruled out, so the
+page names the layers in prose instead and lists the gap in chapter 07.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Row and bulk selection: the reference app's Mitglieder list (its member
+  row and mobile member card) and the select-all box in a list head
+  (`ListHead.svelte:835`, and the reference app's bulk bar).
+- A single yes/no setting with a visible label.
+- With `contentClass` as soon as the label is more than one word.
+
+**No**
+
+- For mutually exclusive values. Two checkboxes of which only one may be true
+  are a radio problem.
+- For a filter that takes effect at once. A pill does that job, because it shows
+  its state as a surface.
+- Row classes on `labelClass`. That is the wrapper around the box **and** the
+  body.
+
+**Instead**
+
+- Mutually exclusive → `ui/option-grid` (native radios) or
+  `ui/segmented-control`.
+- Multi-select filter that takes effect at once → `ui/toggle-pill`.
+- A list of conditions you read rather than click → `ui/checklist`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+No variants, two sizes, and two ways to get a name: visible `children` text,
+or `label` when nothing stands next to the box. The matrix shows both axes,
+because choosing between them is an accessibility decision, not a visual one.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Checked and unchecked, each at rest, focused or disabled. Invalid applies to
+the unchecked box only: with `aria-invalid` on the input (a required consent
+after a refused submit) it takes the field family's critical edge,
+`border-severity-critical-accent`, and with focus the ring sits outside it, as
+on every field. A checked box has answered the question and keeps the
+checked look. The message goes under the label, aligned with its text.
+
+The unchecked box is the interesting case; see chapter 07.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`size="sm"` draws a `size-4` box with a `size-3` tick, `md` a `size-5` box with
+a `size-3.5` tick (`Checkbox.svelte:71-72`). No test pins these sizes:
+`Checkbox.test.ts` covers behaviour (toggle, disabled, forwarding, naming), not
+geometry, so the guard column says so.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing artificial. Semantics, role and keyboard come from the native
+`<input type="checkbox">`, which is only visually hidden. The drawn box is
+`aria-hidden`, because it would be a duplicate.
+
+**Expects** a name: either visible `children` text or a `label`. The component
+puts `aria-label` on the wrapper **only** when there is no visible label
+(`Checkbox.svelte:123`). Naming it twice would be worse than not naming it at
+all.
+
+**The unchecked box is drawn with `--control-border`, not `--input`**,
+and the reason is measured. `--input` is the border of a FIELD, and a field can
+afford a quiet border: it is a filled rectangle with a placeholder in it, so the
+border is not what makes it visible. An unchecked checkbox is **nothing but its
+border**, so it falls under WCAG 1.4.11's 3:1 for the boundary that identifies a
+control.
+
+The numbers are not in this prose; they are in the guard. The pairing is pinned
+in `aurora-theme-contrast.test.ts` („--control-border identifies an unchecked
+switch (1.4.11)“, line 257), and the Tokens table below shows the resolved
+value. A value typed out here would be a third copy that nobody checks.
+
+Not every checkbox in the app goes through this component. Several single
+yes/no settings still render a raw `<input type="checkbox">` with the UA box
+(listed under Known gaps).
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label names what is being selected, not the action: „Marlene Haberl“, not
+  „Marlene Haberl auswählen“. The tick already says that something is selected.
+- `label` is the exception: it holds the whole action, because the text is
+  invisible and has to stand on its own.
+- In a bulk selection the counter belongs on the bar, not on every row.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`checked` is bindable. Controlled callers pass `checked` one-way plus
+`onchange`, which is forwarded to the `<input>` together with `data-testid`
+(`Checkbox.svelte:127`, via `...rest`).
+
+Three class props, and their differences are why each exists on its own:
+`class` sits on the drawn box, `labelClass` on the wrapper around everything,
+`contentClass` on the label **body** (`Checkbox.svelte:183`).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

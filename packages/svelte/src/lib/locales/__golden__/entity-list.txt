@@ -1,0 +1,16 @@
+Huber, Anna M-0001Ordentliches Mitgliedseit 2021 Bezahlt 69,00 € Kaltenbrunner, Bernd M-0002Ordentliches Mitgliedseit 2022 Überfällig 69,00 € Obermeier, Sepp M-0003Ordentliches Mitgliedseit 2019 Bezahlt 69,00 € Özdemir, Leyla M-0004Ordentliches Mitgliedseit 2023 Bezahlt 69,00 € Wimmer-Grasegger, Kathrin M-0005Ordentliches Mitgliedseit 2025 Bezahlt 69,00 € Huber, Anna M-0001Ordentliches Mitgliedseit 2021 Bezahlt 69,00 € Kaltenbrunner, Bernd M-0002Ordentliches Mitgliedseit 2022 Überfällig 69,00 € Obermeier, Sepp M-0003Ordentliches Mitgliedseit 2019 Bezahlt 69,00 € Huber, Anna M-0001Ordentliches Mitgliedseit 2021 Bezahlt 69,00 € Kaltenbrunner, Bernd M-0002Ordentliches Mitgliedseit 2022 Überfällig 69,00 € Obermeier, Sepp M-0003Ordentliches Mitgliedseit 2019 Bezahlt 69,00 €
+--
+aria-label=Mitgliederliste
+aria-label=Huber, Anna öffnen
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Obermeier, Sepp öffnen
+aria-label=Özdemir, Leyla öffnen
+aria-label=Wimmer-Grasegger, Kathrin öffnen
+aria-label=Ledger
+aria-label=Huber, Anna öffnen
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Obermeier, Sepp öffnen
+aria-label=Karten
+aria-label=Huber, Anna öffnen
+aria-label=Kaltenbrunner, Bernd öffnen
+aria-label=Obermeier, Sepp öffnen

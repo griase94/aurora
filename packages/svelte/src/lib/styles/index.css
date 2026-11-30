@@ -1,0 +1,64 @@
+/*
+ * Aurora's CSS entry: `@aurora/svelte/css`.
+ *
+ * Everything a Tailwind 4 app needs to render Aurora's components, in one
+ * import, with no `@source` of its own for Aurora:
+ *
+ *   @import "@aurora/svelte/css";        the layer order, tokens, kit styles
+ *   @import "@aurora/svelte/fonts.css";  optional: the self-hosted Inter
+ *   @import "tailwindcss";               the app's own Tailwind, its options
+ *
+ * and `data-theme="aurora"` on the root element (`class="dark"` beside it
+ * for Nacht).
+ *
+ * ORDER: this file comes BEFORE `@import "tailwindcss"`. Its first line
+ * fixes the cascade layers (the contract, styles/layers.ts), and a layer
+ * keeps the position of its first mention: after Tailwind's own
+ * `@layer theme, base, components, utilities;` every `aurora.*` layer would
+ * land behind `utilities` and beat a caller's utility. Nothing below writes
+ * into Tailwind's own layers, so Tailwind's preflight and utilities still
+ * sit where Tailwind puts them; `@theme`, `@utility` and `@custom-variant`
+ * apply wherever they stand (Tailwind's defaults are `@theme default`).
+ *
+ * The webfont is its own entry because hosting a font is the app's call (a
+ * CDN, a preload, a smaller subset); without it the stack falls back to the
+ * metric-matched "Inter Fallback" face, then the system font.
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The data-state variants bits-ui components are written against, inlined
+   from shadcn-svelte's stylesheet, so the core imports no outside CSS. */
+@import "./data-variants.css";
+/* The tokens as a Tailwind theme: the Aurora theme's values and the bridge
+   onto Tailwind's namespaces (@aurora/tokens/tailwind.css). */
+@import "@griase94/aurora-tokens/tailwind.css";
+/* Radius, spacing and icon roles (theme-independent lengths). */
+@import "./foundations.css";
+/* Motion ladder and primitives (press, lift, hit area, entrance, bloom). */
+@import "./motion.css";
+/* Core partials: type roles, feedback hooks, field roles, rows and selection,
+   surfaces and chrome. Each documents its own hooks. */
+@import "./type-money.css";
+@import "./feedback.css";
+@import "./form-fields.css";
+@import "./rows-selection.css";
+@import "./surfaces-chrome.css";
+/* The kit's own utilities, then the document base and the kit fence. */
+@import "./utilities.css";
+@import "./base.css";
+
+/* The package's own scan. Tailwind skips node_modules, so it would never
+   find a class in an installed package: the path is relative to this file,
+   which is the package's library root in the sources (src/lib) and in the
+   build (dist) alike, and it holds through a workspace symlink.
+   Story files, pages and story demos quote class chains for the Handbuch
+   and never render in an app, so their utilities stay out. The published
+   package carries none of them (package.json `files`); the fences keep a
+   workspace consumer, which reads the sources, to the same set. The
+   Atlas specimens (`*.showcase.svelte`) are fenced by the app; Atlas
+   scans them itself. */
+@source "../";
+@source not "../**/*.stories.svelte";
+@source not "../**/*.mdx";
+@source not "../**/*.demo.svelte";

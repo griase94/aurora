@@ -1,0 +1,123 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Skeleton.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The one loading frame. It stands where content will stand, in that content's
+own shape and at its real metrics, so nothing on the page moves when the data
+lands.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A frame (`data-slot="skeleton"`, `aria-busy`) holds one or more shapes. Every
+visible part is a bar: `--skeleton`, ink at 7 % in Light and 8 % in Dark over
+whatever ground it sits on (the token values; an earlier 6 % / 9 % was retuned
+to these). One band of the card's colour sweeps across the whole frame every 1.4 s,
+linear: a single layer moved by `transform`, so every bar shows the same band at
+the same place, and every frame on the page shares one phase, so a list that
+mounts late joins the sweep in step. Over the card between the bars the band is
+invisible; on a tinted ground it reads as a faint light passing. The bars are hidden from assistive tech; the frame
+carries one visually hidden "Loading…" (the `status` family's `loading`) and speaks it once through the shared
+polite region if it is still up after 400 ms, so a quick load stays silent.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A list, a strip of figures or a chart whose data is on its way: render the
+  shape that will arrive (`row`, `stat`, `chart`), with `count` for repeats.
+- A paragraph or a detail value: `line` at the type role of the text.
+
+**No**
+
+- A spinner in the middle of content. A spinner says „wait“ without saying for
+  what, and the content jumps when it lands.
+- A button that is working: that is the button's own loading state.
+- Under a second of work you can show optimistically instead.
+
+**Instead**
+
+- Nothing at all exists → `ui/empty-state`.
+- The load failed → `layout/ErrorScreen` for a page, a `ui/callout` in place
+  for a part of one.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Five shapes. `line` takes `lines` and `lineRole` (`micro`, `meta`, `body`,
+`lead`); `row` takes `leading` for an avatar or type icon; `block` and `chart`
+take their size from `class`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### The loading contract
+
+Lists and figures take a `loading` flag and render the matching shape in their
+own frame: `EntityList` renders `shape="row"` with as many rows as it expects,
+`StatCardStrip` one `shape="stat"` per tile, a chart frame `shape="chart"` in its
+plot area. One `Skeleton` per region speaks; nested ones pass `label={null}`.
+
+## 05 States
+
+One: loading. The frame leaves when the content arrives. Under reduced motion
+the sweep stops and the bars rest as the static tint; in forced colours each bar
+is a GrayText outline.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-busy="true"` on the frame and hides every bar (`aria-hidden`).
+One visually hidden "Loading…" sits in the frame for a reader who walks into it,
+and the frame speaks the same words once through the shared polite region
+(`$lib/a11y/announce`) if it is still up after 400 ms. Under
+`prefers-reduced-motion` the sweep stops; in forced colours each bar keeps a
+GrayText outline so the shape survives.
+
+**Expects** one speaking Skeleton per region: a nested one passes
+`label={null}`. When the content lands, the caller removes the frame; the
+content itself needs no announcement.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The pack's loading word with the ellipsis character ("Loading…" in English), nothing else. No "Please wait", no
+progress promise the frame cannot keep.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`shape` (`line` | `block` | `row` | `stat` | `chart`, default `line`),
+`count` (default 1), `lines` and `lineRole` (`line` only), `leading` (`row`
+only), `label` (default: the `status` family's `loading`, "Loading…" in English; `null` for a silent nested frame), and
+`class` for the size of `block` and `chart`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

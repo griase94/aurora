@@ -1,0 +1,9 @@
+Nachweis Pflicht Beleg hochladen Verzicht begründen Beleg auswählen · PDF, JPG oder PNG Fehlt noch: Beleg oder Begründung. Nachweis Pflicht Beleg hochladen Verzicht begründen Beleg auswählen · PDF, JPG oder PNG Fehlt noch: Beleg oder Begründung. Nachweis Pflicht Beleg hochladen Verzicht begründen quittung-baumarkt.jpg 1,2 MB Nachweis liegt vor. Nachweis Pflicht Beleg hochladen Verzicht begründen Beleg auswählen · PDF, JPG oder PNG Fehlt noch: Beleg oder Begründung. Kategorie Pflicht Kategorie wählen Fehlt noch: Kategorie.
+--
+aria-label=Nachweis
+aria-label=Nachweis
+aria-label=Nachweis
+aria-label=Nachweis
+aria-label=Kategorie
+aria-label=Kategorie
+placeholder=z. B. Saatgut

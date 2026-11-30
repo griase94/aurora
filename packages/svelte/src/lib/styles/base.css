@@ -1,0 +1,224 @@
+/*
+ * Aurora core: the document base (moved from the app's app.css).
+ *
+ * The kit fence (a consumer's element globals cannot reach into a kit
+ * component), focus, selection and placeholder colours, the theme root's
+ * caret and scrollbar, tabular figures, the body's ground and ink, Inter's
+ * feature settings and the 320px reflow rules; then the reduced-motion
+ * branch for the two Tailwind animations the kit wears. Part of
+ * `@aurora/svelte/css` (styles/index.css).
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.base {
+  /* ── The kit fence ──────────────────────────────────────────────
+     Inside a kit component (a [data-slot] element and everything it
+     renders), the elements an app's own base CSS likes to restyle read
+     Tailwind's preflight and the browser's defaults again. aurora.base sits
+     after `base`, so a consumer's element globals (a reset, a legacy theme)
+     cannot reach into a kit component; the kit's own components and
+     utilities, in later layers, still win. Every value here is what
+     preflight already computes, so nothing changes on a page without such
+     CSS. Inherited properties read `inherit`, so a kit element keeps
+     following its parent: only the root face and colour come from the page.
+     Proven by apps/docs/tests/kit/hostile-consumer.spec.ts. */
+  :where([data-slot], [data-slot] *):where(
+    button,
+    input,
+    select,
+    optgroup,
+    textarea
+  ) {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-style: solid;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-transform: none;
+    text-decoration: none;
+    box-shadow: none;
+  }
+  :where([data-slot], [data-slot] *):where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    li,
+    dt,
+    dd,
+    label,
+    figcaption,
+    blockquote
+  ) {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+  :where([data-slot], [data-slot] *):where(ul, ol, menu) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-slot], [data-slot] *):where(table, th, td) {
+    padding: 0;
+    border-width: 0;
+    border-style: solid;
+  }
+  :where([data-slot], [data-slot] *):where(a) {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: inherit;
+  }
+  :where([data-slot], [data-slot] *):where(hr) {
+    height: 0;
+    color: inherit;
+    border-width: 0;
+    border-top-width: 1px;
+    border-style: solid;
+  }
+
+  /* Every element's outline colour is --ring, and keyboard focus draws the
+     same 2px outline with a 2px gap as the `focus-ring` utility, so a row,
+     a summary or a prose link without a ring of its own is still marked.
+     Utilities (a later layer) win over both. */
+  * {
+    @apply border-border outline-ring;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Forced colours drop box-shadow rings, so a control that styles focus
+     with `ring-*` and `outline-none` would show nothing. The system outline
+     comes back here (important in the base layer beats any utility, even an
+     important one). An element that opts out of the forcing to paint the
+     Highlight fill (the selected tab, the current nav link) names the
+     colour paired with that fill through --focus-forced, because CanvasText
+     on Highlight can fall under 2:1. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid var(--focus-forced, CanvasText) !important;
+    }
+  }
+  /* Browser surfaces carry the palette too. */
+  ::selection {
+    background-color: var(--highlight);
+  }
+  ::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+  /* On every theme root too, so a Tag island inside a Nacht page resolves
+     its own caret and scrollbar instead of inheriting the page's. */
+  :root,
+  [data-theme] {
+    caret-color: var(--primary-text);
+    accent-color: var(--primary-strong);
+    scrollbar-color: var(--ink-300) transparent;
+  }
+  /* A ring offset paints the surface it sits on, not Tailwind's #fff default
+     (a registered property that does not inherit): in Nacht every
+     `ring-offset-N` without its own colour drew a white line inside the
+     focus ring. An explicit `ring-offset-*` colour utility still wins. */
+  *,
+  ::before,
+  ::after {
+    --tw-ring-offset-color: var(--card);
+  }
+  /* Figures line up wherever they are data. */
+  :where(td, th, [data-num], [data-slot="money"], time) {
+    font-variant-numeric: tabular-nums;
+  }
+  body {
+    /* Grayscale smoothing: Inter on macOS renders heavier without it, and
+       light text on the Nacht card turns doughy. */
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+    font-optical-sizing: auto;
+    /* cv11: the single-storey a; calt: contextual alternates (arrows, ×). */
+    font-feature-settings: "cv11", "calt";
+  }
+  /* Reflow at 320px / 200 % zoom (audit C02). Two browser defaults that let
+     one long value push a whole page sideways:
+     - a <fieldset> sizes to its min-content (`min-inline-size: min-content`),
+       which defeats every `min-w-0 truncate` inside it — one long Vorstand
+       name widened the Stammdaten page by 269px;
+     - a word longer than its line (a compound, a URL, an e-mail) overflows
+       its box instead of breaking. `break-word` only breaks when nothing else
+       fits and leaves min-content alone; no global `hyphens`, which would
+       also split names and business ids. */
+  fieldset {
+    min-inline-size: 0;
+  }
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    li,
+    dt,
+    dd,
+    td,
+    th,
+    label,
+    legend,
+    figcaption,
+    blockquote
+  ) {
+    overflow-wrap: break-word;
+  }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────
+   Fewer and gentler, not none: movement goes, fades and colour changes that
+   confirm a state stay. Every kit utility carries its own reduce branch
+   (motion.css, overlay-motion.css); this block only covers what has no home
+   of its own. There is deliberately NO global `transition-duration: 0.01ms
+   !important` (motion-utilities.test.ts guards that): it erased the dialog
+   fade and every state feedback along with the travel. */
+@layer aurora-states {
+  /* In aurora-states, after utilities, so the reduced branch beats the
+     animate-pulse and animate-spin utilities it rewrites. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    /* The skeleton pulse becomes a static dim. */
+    .animate-pulse {
+      animation: none;
+      opacity: 0.6;
+    }
+    /* A spinner stops turning and breathes instead: still "working", no
+       rotation. Every spinner, the button's included, wears animate-spin. */
+    .animate-spin {
+      animation: au-reduce-breathe 2s var(--ease-out) infinite alternate;
+    }
+  }
+}
+@keyframes au-reduce-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}

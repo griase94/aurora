@@ -1,0 +1,52 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ApiCharter.stories.svelte";
+import { KitAgentLinks } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+# API charter
+
+Every public Aurora component speaks one API. Learn a prop on one component
+and it means the same on every other: `value` with `onValueChange`, `open`
+with `onOpenChange`, a bindable `ref`, `class` and the rest of your
+attributes on the root, a `data-slot` on every part, `size`, `tone` and
+`variant` with one meaning each.
+
+<KitAgentLinks title="Start/API charter" />
+
+The charter ships in the package as `CHARTER.md`, beside `AGENTS.md`. Each
+rule has a stable id. A rule with a `C-` id is checked on every change by
+the charter checker, which reads every public component's props and root element
+in a few seconds, without a browser. A rule with an `R-` id is checked in
+review.
+
+## Where the kit stands
+
+Components written before the charter break some rules. Their violations are
+counted per component and rule in a baseline that only shrinks: a fix lowers
+its count, any new violation fails the check (also of a rule the component
+already breaks), the baseline cannot grow against the base of a change, and a
+component added after the charter gets no exception at all.
+These numbers are generated from the checker's report on every build.
+
+<Canvas of={Stories.Numbers} sourceState="none" withToolbar={false} />
+
+## A reference component
+
+One complete component that keeps every checked rule: a single choice from a
+list of caller data, with its keys typed by the caller. Start a new component
+from it. The checker runs on it in the test suite and must find nothing, so
+it cannot drift from the rules.
+
+<Canvas of={Stories.Reference} sourceState="none" withToolbar={false} />
+
+## The rules
+
+<Canvas of={Stories.Rules} sourceState="none" withToolbar={false} />
+
+## Changing the charter
+
+Aurora is 0.x: a minor release may break the API, with a codemod or a
+migration note, and a renamed prop keeps its old name for one minor at most
+(R-SEMVER-1). A new rule lands with its check, its Do and Don't, and the
+baseline of the components that break it on the day it lands.

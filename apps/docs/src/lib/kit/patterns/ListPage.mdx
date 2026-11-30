@@ -1,0 +1,101 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ListPage.stories.svelte";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 The parts
+
+| Part                       | Role                                                              |
+| -------------------------- | ----------------------------------------------------------------- |
+| `PageShell width="list"`   | the lane — 1200 px, and no width in between                       |
+| `ListHead`                 | hero, key figures, toolbar row and state band in ONE anatomy      |
+| `FilterChips`              | the lens — exactly one group, the identity of the list            |
+| `EntityList` + `EntityRow` | the body: the whole row is a link, the kebab is the one exception |
+| `Pagination`               | paging, when the list is longer than one page                     |
+| `EmptyState`               | what stands in place of rows when there are none                  |
+
+The pale pink-to-blue ground behind the lane is not part of the pattern. In the
+app's admin shell paints it (`bg-wash`); the stories
+paint the same utility themselves so the page sits on the ground it has in the
+app. That is why `--bg-wash` is not in this page's token list: none of the
+parts reaches for it.
+
+## 03 When to use
+
+**Yes** — for every list of things you can open: Mitglieder (members),
+customers, projects, invoices, Auslagen (expense claims members hand in),
+files.
+
+**No** — for a dense booking feed. That has its own row (the reference app's transaction row),
+because there the amount and the date carry the identity.
+
+**Instead** — the [Form](?path=/docs/patterns-form--docs) pattern, when something is
+created rather than found.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 How to build it
+
+1. `PageShell width="list"` around everything.
+2. `ListHead` with `title`, `meta` and the ONE primary action — a
+   `{#snippet primary()}` whose Button is `size="row"` (44 px on the phone,
+   40 px from `md`, level with the toolbar controls beside it).
+3. The lens as the `lens` snippet: one `FilterChips` group, counted.
+4. Search, filter and sort snippets as needed; `filter` and `sort` are called
+   TWICE (`'row'` and `'bar'`), and the caller renders exactly one trigger per
+   placement.
+5. `state` only when something really is filtered — `null` means the band does
+   not exist.
+6. The body as children: `EntityList` with `EntityRow`, `Pagination` below it.
+
+The order hero → key figures → toolbar → list lives in `ListHead`, not in the
+route — that is the reason this component exists (`ListHead.svelte:289-292`).
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+**Search and filter.** A list with more than ten rows asks through ListHead's `query` prop: the row,
+its facets, the result line and the continuation come from `list-query`, laid
+out by the tier rule (Components/Data display/List query/Overview). The frames
+run on the kit's 2,000-member Verein.
+
+<Canvas of={Stories.SearchAndFilter} sourceState="none" withToolbar={false} />
+
+## 06 Composition
+
+The `parts` control takes parts away. What is left is still a list page:
+without the lens an unfiltered one, without the state band one where nothing
+is narrowed, without paging a short one. What does NOT happen: a part that is
+rendered and then hidden.
+
+<Canvas of={Stories.Compose} />
+<KitControls of={Stories.Compose} />
+
+## 07 Accessibility & voice
+
+The title is the noun of the list, with nothing added. The meta line counts
+and places, with middle dots and no closing punctuation. „Zurücksetzen“
+(reset) means exactly one thing: filters, lens AND search term all go.
+
+Exactly two tab stops per row: the row link and the kebab. The kebab is named
+after its row, never a bare „Aktionen“.
+
+<KitKnownGaps />
+
+<KitMaintainer />

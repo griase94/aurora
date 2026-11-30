@@ -1,0 +1,112 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./AmountField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The Betrag of a booking, as the figure of its entry form. It takes German input
+(both `,` and `.` work while typing), keeps at most two decimals, and hands the
+form integer cents through a hidden input (`name`), so the action parses cents
+and never a float.
+
+It is one half of the hero row. `HeroPair` (same folder) sets it beside a
+DateField at `size="hero"`, the Betrag's twin figure, so the row has one height, one edge and ONE figure size: the
+pair reads the size the Betrag's figure resolves to (its column step, the
+touch floor, the fit of a long amount) and the date takes it, never stepping
+down on its own. The pair is one column on every phone and sits side by side
+from `md` only where its own row holds a whole date in each half (28rem); a
+narrower row stacks at any width, each half then full width (owner decision
+pair-phone, `HERO_PAIR_LAYOUT`). The row answers to its own width, so a
+modal, a page and a sheet break alike. The page for the date half is
+Components/DateField.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+- **Shell**: `HERO_WRAP`, an inline-size container (`@container`) with the
+  field edge. The figure is sized from the shell (`8cqi`, between 18 and
+  24px), so a Betrag in a half-width cell at 390 steps down before it clips.
+- **Value**: right-aligned tabular 700 in the booking type's accent, with the
+  optional sign glyph before it and the € after it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- The one Betrag of an entry form (Ausgabe, Einnahme, Spende, Auslage), in a
+  FieldGroup, beside the hero DateField, both inside a `HeroPair`; never a
+  hand-made `grid-cols-2` row, which would not stack at 320.
+
+**No**
+
+- An amount in a dense row or a settings form (a Beitragssatz): a plain Input
+  with `inputmode="decimal"` reads as one field among many.
+- A fixed Betrag to show: that is a Money figure, not a field.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+The booking type is the one axis. It colours the figure, the sign and the €,
+never the edge: a pink edge on an empty field read as a state before anything
+was typed.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Invalid: the red edge (the critical mark role), the alert icon
+inside the shell after the € (figure and unit stay one reading unit), and the sentence under the field. Focus is the
+pink outline outside the edge. While the field is wrong, sign, figure and € turn ink, so red is the one colour in it;
+the money colour returns with a valid value.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Never rounds silently.** A third decimal is dropped while typing and on
+paste, and a hint line wired to `aria-describedby` says so: „Nur zwei
+Nachkommastellen – Cent ist Cent, den Rest lassen wir weg.“
+
+**Uses** `inputmode="decimal"`, so a phone opens the number pad with a comma.
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The field has one sentence of its own, the cap hint above, in amber rather
+than red: nothing is wrong, the field did something on the typist's behalf
+and owes them the sentence. Refusals (empty, zero) come from the form.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -1,0 +1,115 @@
+/*
+ * The minimal example and the "Markdown for agents" row of a component page
+ * (Example.tsx, AgentLinks.tsx). Plain CSS on the Aurora tokens like blocks.css,
+ * in a file of its own: the page-header styling is another lane's.
+ */
+.kit-example-code {
+  position: relative;
+  margin: 0.5rem 0 0;
+}
+
+.kit-example-code pre {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--secondary);
+  color: var(--ink-900);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* On a phone Copy sits under the code, never on it; from sm it floats in the corner. */
+.kit-example-code .kit-copy {
+  display: flex;
+  margin-left: auto;
+  background: none;
+}
+
+@media (min-width: 640px) {
+  .kit-example-code .kit-copy {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    background: var(--secondary);
+  }
+}
+
+.kit-agent-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+  color: var(--ink-500);
+  font-size: 0.875rem;
+}
+
+/* The two actions stay together; the label takes its own line when the row is narrow. */
+.kit-agent-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.kit-agent-links a,
+.kit-agent-links button {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink-700);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+@media (pointer: fine) {
+  .kit-agent-links a,
+  .kit-agent-links button {
+    min-height: 2.25rem;
+  }
+}
+
+/* The copy control is a button, not a second link: it wears an edge. */
+.kit-agent-links button {
+  border: 1px solid var(--hairline, var(--ink-300, currentColor));
+  border-radius: 0.375rem;
+  padding-inline: 0.625rem;
+  text-decoration: none;
+}
+
+/* At phone width the label has the line to itself and the actions sit under it. */
+@media (max-width: 30rem) {
+  .kit-agent-label {
+    flex-basis: 100%;
+  }
+}
+
+.kit-agent-links a:focus-visible,
+.kit-agent-links button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+  border-radius: 0.25rem;
+}
+
+/* A family's parts under the Root's props table (Props.tsx KitParts). */
+.kit-parts {
+  margin-top: 1.5rem;
+}
+
+.kit-part {
+  margin-top: 1rem;
+}
+
+.kit-part-name {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.875rem;
+}

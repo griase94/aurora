@@ -1,0 +1,55 @@
+/**
+ * `@aurora/svelte/locales/en`: the English packs, the kit's defaults.
+ *
+ * A component falls back to its family's English without this module; it is
+ * here for an app that switches languages at runtime (`messages: [en]` turns
+ * a German subtree back to English) and as the reference a translation is
+ * checked against: a pack typed `CompletePack` misses no key.
+ */
+import type { CompletePack } from "../types.js";
+import { checklistMessagesEn } from "../../components/ui/checklist/messages.js";
+import { confirmMessagesEn } from "../../components/ui/inline-confirm/messages.js";
+import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
+import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
+import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
+import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
+import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
+import { formMessagesEn } from "../../components/ui/form-messages.js";
+import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js";
+import { listMessagesEn } from "../../components/ui/list-query/messages.js";
+import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.js";
+import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
+import { paginationMessagesEn } from "../../components/ui/pagination/messages.js";
+import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
+import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
+import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
+import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
+import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
+import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
+import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
+
+/** Every family in English. */
+export const en: CompletePack = {
+  checklist: checklistMessagesEn,
+  confirm: confirmMessagesEn,
+  copy: copyMessagesEn,
+  date: dateMessagesEn,
+  dateChrome: dateChromeMessagesEn,
+  email: emailMessagesEn,
+  entityRow: entityRowMessagesEn,
+  field: fieldMessagesEn,
+  form: formMessagesEn,
+  iban: ibanMessagesEn,
+  list: listMessagesEn,
+  money: moneyMessagesEn,
+  overlay: overlayMessagesEn,
+  pagination: paginationMessagesEn,
+  picker: pickerMessagesEn,
+  postcode: postcodeMessagesEn,
+  selectionBar: selectionBarMessagesEn,
+  signCaption: signCaptionMessagesEn,
+  smartField: smartFieldMessagesEn,
+  status: statusMessagesEn,
+  toast: toastMessagesEn,
+};

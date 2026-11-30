@@ -1,0 +1,67 @@
+[
+  {
+    "code": "accent-derived",
+    "level": "advisory",
+    "role": "--au-selection",
+    "mode": "both",
+    "message": "No accent was given and the primary is a grey, so the accent is the same grey (#ffffff)."
+  },
+  {
+    "code": "on-colour",
+    "level": "adjusted",
+    "role": "--au-primary-on",
+    "mode": "light",
+    "message": "The primary is light, so its label started as dark ink; standing the fill off the card deepened it far enough for a white label.",
+    "to": "#ffffff"
+  },
+  {
+    "code": "light-fill-deepened",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "light",
+    "message": "In Light the fill was deepened from lightness 1 to 0.21 (the ink, for a grey seed): at 1:1 it would not stand off the card and the page ground.",
+    "from": "#ffffff",
+    "to": "#181818"
+  },
+  {
+    "code": "on-colour",
+    "level": "adjusted",
+    "role": "--au-primary-on",
+    "mode": "dark",
+    "message": "The primary is light, so its label is dark ink: white would have needed the fill darkened from lightness 1 to 0.56.",
+    "to": "#181818"
+  },
+  {
+    "code": "tint-moved",
+    "level": "adjusted",
+    "role": "--au-primary-tint-source",
+    "mode": "light",
+    "message": "The brand tint's source was lightened from lightness 0.64 to 0.73: --au-primary-on-tint measured 4.43:1 on --au-primary-tint, under 4.5:1, and the ink tier stays where it is.",
+    "from": "#8c8c8c",
+    "to": "#a8a8a8"
+  },
+  {
+    "code": "tint-moved",
+    "level": "adjusted",
+    "role": "--au-primary-tint-source",
+    "mode": "dark",
+    "message": "The brand tint's source was darkened from lightness 0.62 to 0.59: --au-ink-3 measured 4.47:1 on --au-primary-tint-hover, under 4.5:1, and the ink tier stays where it is.",
+    "from": "#868686",
+    "to": "#7d7d7d"
+  },
+  {
+    "code": "edge-strengthened",
+    "level": "adjusted",
+    "role": "--au-field-edge",
+    "mode": "dark",
+    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.92:1 on --au-shell-ground, under 3:1.",
+    "to": "rgb(255 255 255 / 0.38)"
+  },
+  {
+    "code": "identity-low-contrast",
+    "level": "advisory",
+    "role": "--au-identity",
+    "mode": "light",
+    "message": "The identity colour measures 1:1 on the card in Light: use it for marks beside a label, never as the only cue."
+  }
+]

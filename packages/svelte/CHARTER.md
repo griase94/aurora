@@ -1,0 +1,1768 @@
+# The Aurora API charter
+
+How every public Aurora component speaks. One language for people and agents:
+learn a prop on one component and it means the same on every other. The
+charter is normative. A rule with a `C-` id is checked by the charter checker
+on every pull request; a rule with an `R-` id is checked in review.
+
+Status: Beta, version 1 (it follows the package's 0.x policy, R-SEMVER-1).
+
+## How to read it
+
+- Each rule has a stable id. Checker output, review comments and exception
+  lists cite the id, never a paraphrase.
+- Each rule says what to write, then shows a **Do** and a **Don't**. A
+  `svelte` example that holds a script or styles is a whole `.svelte` file
+  (script in `<script>`, styles in `<style>`); one that shows only markup is
+  a fragment of a component's template, not a file of its own. Where an
+  example shows a component and a caller, they are two blocks.
+- Existing components that break a rule are counted in the checker's
+  exception baseline, per component and rule. The counts only go down: a fix
+  lowers its count, a new violation fails even where the component already
+  breaks that rule, and a new component gets no exception.
+- A rule marked "waivable" accepts an inline waiver with a reason, in a
+  comment on the line before the finding:
+  `<!-- kit-api-allow C-RESP-1: a portalled overlay sizes to the viewport -->`.
+  It covers its own line and the next one, never the whole file, and every
+  waiver is recorded in the baseline, so adding one is a reviewed change.
+
+Prior art the charter aligns with: bits-ui and Melt UI for Svelte 5
+(`bind:value` with `onValueChange`, function bindings for control, a bindable
+`ref`, a `child` snippet), Radix for the `data-state` vocabulary, `data-slot`
+anatomy and native form stand-ins, React Aria for naming (`isDisabled` style
+is not adopted; native names are) and its collection model, shadcn-svelte for
+`class` merging with `cn()`.
+
+## Reference component
+
+One complete component that keeps every `C-` rule: a single choice from a
+list of caller data. Start a new component from it. The checker runs on this
+block in the test suite and must find nothing, so it cannot drift from the
+rules.
+
+```svelte
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+
+	export interface ChoiceListMessages {
+		empty: string;
+	}
+	const EN: ChoiceListMessages = { empty: "Nothing to choose" };
+
+	export type ChoiceItemState = {
+		selected: boolean;
+		disabled: boolean;
+		highlighted: boolean;
+		index: number;
+	};
+
+	type Root = Omit<HTMLAttributes<HTMLDivElement>, "children">;
+
+	export type ChoiceListProps<T, K extends string = string> =
+		WithElementRef<Root> & {
+			/** The choices, in order. */
+			items: T[];
+			/** The item's identity: what `value` holds and the form submits. */
+			getKey: (item: T) => K;
+			/** The item's text, for the label and for screen readers. */
+			getLabel: (item: T) => string;
+			/** Whether an item is off; a string is the reason. */
+			getDisabled?: (item: T) => boolean | string;
+			value?: K | null;
+			onValueChange?: (value: K | null) => void;
+			name?: string;
+			form?: string;
+			required?: boolean;
+			disabled?: boolean;
+			readonly?: boolean;
+			invalid?: boolean;
+			/** The control's scale; default `md`. */
+			size?: "sm" | "md" | "lg";
+			/** Overrides the component's own words. */
+			messages?: Partial<ChoiceListMessages>;
+			/** Renders one choice; its label when absent. */
+			item?: Snippet<[T, ChoiceItemState]>;
+			/** What an empty list shows. */
+			empty?: Snippet;
+		} & ({ "aria-label": string } | { "aria-labelledby": string });
+</script>
+
+<script lang="ts" generics="T, K extends string = string">
+	import { tick } from "svelte";
+	import { cn } from "../../../utils.js";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		items,
+		getKey,
+		getLabel,
+		getDisabled,
+		value = $bindable(null),
+		onValueChange,
+		name,
+		form,
+		required,
+		disabled,
+		readonly,
+		invalid,
+		size = "md",
+		messages,
+		item,
+		empty,
+		...rest
+	}: ChoiceListProps<T, K> = $props();
+
+	const m = $derived({ ...EN, ...messages });
+	const initial = value;
+	let input = $state<HTMLSelectElement | null>(null);
+
+	const off = (it: T) => !!(disabled || readonly || getDisabled?.(it));
+	const enabled = $derived(items.filter((it) => !off(it)).map(getKey));
+
+	async function pick(next: K | null) {
+		const prev = value;
+		value = next; // a function binding may refuse: read it back
+		if (value === prev) return;
+		onValueChange?.(value);
+		await tick();
+		ref?.querySelector<HTMLElement>('[data-state="checked"]')?.focus();
+		for (const type of ["input", "change"])
+			input?.dispatchEvent(new Event(type, { bubbles: true }));
+	}
+
+	function move(e: KeyboardEvent) {
+		const rtl = !!ref && getComputedStyle(ref).direction === "rtl";
+		const at = value === null ? -1 : enabled.indexOf(value);
+		const to = {
+			ArrowDown: at + 1,
+			ArrowUp: at - 1,
+			ArrowRight: rtl ? at - 1 : at + 1,
+			ArrowLeft: rtl ? at + 1 : at - 1,
+			Home: 0,
+			End: enabled.length - 1,
+		}[e.key];
+		if (to === undefined || !enabled.length) return;
+		e.preventDefault();
+		pick(enabled[(to + enabled.length) % enabled.length] ?? null);
+	}
+
+	$effect(() => {
+		const owner = input?.form;
+		if (!owner) return;
+		const reset = () => (value = initial);
+		owner.addEventListener("reset", reset);
+		return () => owner.removeEventListener("reset", reset);
+	});
+</script>
+
+<div
+	bind:this={ref}
+	data-slot="choice-list"
+	role="radiogroup"
+	aria-invalid={invalid ? "true" : undefined}
+	data-invalid={invalid ? "" : undefined}
+	data-disabled={disabled ? "" : undefined}
+	class={cn("flex flex-col gap-1", className)}
+	{...rest}
+	onkeydown={(e) => {
+		rest.onkeydown?.(e);
+		if (!e.defaultPrevented) move(e);
+	}}
+>
+	{#each items as it, index (getKey(it))}
+		{@const selected = getKey(it) === value}
+		{@const first = value === null && getKey(it) === enabled[0]}
+		<button
+			type="button"
+			role="radio"
+			aria-checked={selected}
+			aria-disabled={off(it) ? "true" : undefined}
+			tabindex={selected || first ? 0 : -1}
+			data-slot="choice-list-item"
+			data-state={selected ? "checked" : "unchecked"}
+			data-disabled={off(it) ? "" : undefined}
+			class={cn(
+				"rounded-md ps-3 pe-2 text-start",
+				"transition-colors duration-(--dur-fast)",
+				"pointer-coarse:min-h-11",
+				{ sm: "min-h-8", md: "min-h-9", lg: "min-h-11" }[size],
+			)}
+			onclick={() => !off(it) && pick(getKey(it))}
+		>
+			{#if item}
+				{@render item(it, {
+					selected,
+					disabled: off(it),
+					highlighted: false,
+					index,
+				})}
+			{:else}
+				{getLabel(it)}
+			{/if}
+		</button>
+	{:else}
+		{#if empty}
+			{@render empty()}
+		{:else}
+			<p data-slot="choice-list-empty">{m.empty}</p>
+		{/if}
+	{/each}
+	<select
+		bind:this={input}
+		data-slot="choice-list-input"
+		class="sr-only"
+		aria-hidden="true"
+		tabindex="-1"
+		{name}
+		{form}
+		{required}
+		{disabled}
+		value={value ?? ""}
+	>
+		<option value=""></option>
+		{#each items as it (getKey(it))}
+			<option value={getKey(it)}>{getLabel(it)}</option>
+		{/each}
+	</select>
+</div>
+```
+
+```svelte
+<!-- A caller: the keys are a literal union, so `view` stays typed -->
+<script lang="ts">
+	import { ChoiceList } from "@aurora/svelte/choice-list";
+
+	type View = "all" | "open" | "done";
+	const views: { id: View; title: string }[] = [
+		{ id: "all", title: "All" },
+		{ id: "open", title: "Open" },
+		{ id: "done", title: "Done" },
+	];
+	let view = $state<View | null>("all");
+</script>
+
+<ChoiceList
+	aria-label="View"
+	name="view"
+	items={views}
+	getKey={(v) => v.id}
+	getLabel={(v) => v.title}
+	bind:value={view}
+/>
+```
+
+## Values and state
+
+### C-VALUE-1: A value changes through onValueChange, never an alias
+
+A component that holds a value calls `onValueChange(value)` when the user
+changes it. No `onChange`, `onSelect`, `onchange` with a value, `oncents` or
+any other spelling. The first argument is the new value; a second, optional
+argument is a details object (`{ reason }`), never an event.
+
+Do:
+
+```svelte
+<SegmentedControl
+	items={views}
+	bind:value={view}
+	onValueChange={(v) => track(v)}
+/>
+```
+
+Don't:
+
+```svelte
+<SegmentedControl
+	options={views}
+	value={view}
+	onChange={(v) => (view = v)}
+/>
+```
+
+### C-VALUE-2: value is bindable and paired with onValueChange
+
+The component declares `value = $bindable(<empty>)` and `onValueChange`,
+always together, and never two spellings of the same state: no `active`,
+`selected`, `current` or `selectedValue` beside `value`. A caller picks one
+of three modes:
+
+- **Uncontrolled:** pass nothing, or an initial `value` without `bind:`. The
+  component owns the state from then on. A later change of the caller's
+  expression overwrites it (Svelte 5 prop semantics), so this is an initial
+  value with a reset, not a controlled value. There is no `defaultValue`
+  prop: a plain `value` is the initial value.
+- **Two-way:** `bind:value={x}`. Caller and component share the state; each
+  sees the other's writes.
+- **Controlled:** a function binding,
+  `bind:value={() => x, (next) => (x = accept(next))}`. Every change the
+  component makes goes through the caller's setter, which may accept, change
+  or reject it; the component reads the getter.
+
+`onValueChange` fires for a change the user makes, after the component has
+written the value, and never when the caller sets `value`. The component
+reads the value back after writing it and fires only when it changed, with
+the value it read: a controlled caller that refused the write sees no
+callback. Fire it from the event handler that made the change, never from an
+`$effect` that watches `value`. Passing `value={x}` with an `onValueChange`
+that writes `x` back is the uncontrolled mode with a listener, not control:
+the component has already changed before the callback runs, and the callback
+cannot refuse it.
+
+An array or `Set` value is replaced, never mutated in place:
+`value = [...value, key]`, not `value.push(key)`. A binding propagates a new
+value, not a changed one, and Svelte warns when a component mutates state it
+does not own.
+
+A native wrapper whose root is the `<input>`, `<select>` or `<textarea>` is
+the element itself: it takes `bind:value` and the native events through rest.
+
+Do:
+
+```svelte
+<!-- Tabs.svelte -->
+<script lang="ts">
+	let { value = $bindable(""), onValueChange, ...rest }: Props =
+		$props();
+
+	function pick(next: string) {
+		const prev = value;
+		value = next; // a function binding may refuse: read it back
+		if (value !== prev) onValueChange?.(value);
+	}
+</script>
+```
+
+```svelte
+<!-- Callers: uncontrolled, two-way, controlled -->
+<Tabs items={views} value="all" />
+<Tabs items={views} bind:value={view} />
+<Tabs
+	items={views}
+	bind:value={() => view, (next) => (view = dirty ? view : next)}
+/>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	let { value, active, defaultValue, onValueChange }: Props = $props();
+	// fires on the caller's own writes, too
+	$effect(() => onValueChange?.(value));
+</script>
+```
+
+```svelte
+<!-- the callback runs after the change: it cannot refuse it -->
+<Tabs value={view} onValueChange={(v) => (view = dirty ? view : v)} />
+```
+
+### C-OPEN-1: Open state is open + onOpenChange
+
+Anything that opens (dialog, sheet, popover, menu, disclosure) takes
+`open = $bindable(false)` and `onOpenChange(open)`, with the three modes and
+the firing rule of C-VALUE-2 (`bind:open={() => open, (next) => …}` to keep
+a dialog open while a form is dirty). No `defaultOpen`, no `isOpen()`
+getters, no `onclose`, no `shown`. A dismissal the user makes is reported
+through `onOpenChange(false)`; a component that also needs to know how it
+closed gets `onDismiss` (C-CALLBACK-2).
+
+Do:
+
+```svelte
+<BottomSheet bind:open title="Filter" onOpenChange={(o) => !o && save()} />
+```
+
+Don't:
+
+```svelte
+<BottomSheet isOpen={() => open} onclose={() => (open = false)} />
+```
+
+### C-CHECKED-1: Checked state is checked + onCheckedChange
+
+Checkboxes, switches and toggles take `checked = $bindable(false)` with
+`onCheckedChange(checked)`, with the three modes and the firing rule of
+C-VALUE-2. No `defaultChecked`. Mixed state is `indeterminate`, a separate
+boolean.
+
+Do:
+
+```svelte
+<Checkbox bind:checked={agreed} onCheckedChange={(c) => log(c)}>
+	I agree
+</Checkbox>
+```
+
+Don't:
+
+```svelte
+<Checkbox checked={agreed} onToggle={() => (agreed = !agreed)} />
+```
+
+## The root element
+
+`cn` and the `WithElementRef` type come from `@aurora/svelte/utils` (inside
+the package, the relative `utils.js`).
+
+### C-ROOT-1: ref is bindable and bound to the root
+
+Every component that renders an element takes `ref = $bindable(null)`
+(typed with `WithElementRef`) and binds it to its root with `bind:this`, or
+passes it on with `bind:ref` to the component it wraps. Components that
+render no element of their own (a bits-ui `Root`, a portal, a provider) are
+exempt.
+
+Do:
+
+```svelte
+<script lang="ts">
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+
+	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>>;
+	let { ref = $bindable(null), ...rest }: Props = $props();
+</script>
+
+<div bind:this={ref} {...rest}></div>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	let { input = $bindable() }: Props = $props();
+</script>
+```
+
+### C-ROOT-2: class is merged on the root
+
+`class` is accepted as `class: className` and merged with `cn()`, the
+caller's classes last, so they win. A pass-through wrapper whose root has no
+class of its own may leave `class` in rest: it reaches the root with the
+rest of the attributes.
+
+Do:
+
+```svelte
+<div class={cn("flex gap-2", className)}></div>
+```
+
+Don't:
+
+```svelte
+<div class="flex gap-2"><span class={className}></span></div>
+```
+
+### C-ROOT-3: Rest props are spread on the root
+
+Everything the component does not consume (`id`, native attributes,
+`aria-*`, `data-*`, event handlers) reaches the root through `...rest`, so a
+caller never waits for a prop to be added. Destructure `$props()`: a
+component that keeps `let props = $props()` whole cannot be checked. Rest may
+be forwarded through one alias (`const forwarded = $derived(rest)`).
+
+Do:
+
+```svelte
+<script lang="ts">
+	let { class: className, children, ...rest }: Props = $props();
+</script>
+
+<section class={cn("grid gap-2", className)} {...rest}>
+	{@render children?.()}
+</section>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	// id, aria-* and data-* are dropped
+	let { title, children }: Props = $props();
+</script>
+```
+
+### C-ROOT-4: ref and rest share the root; class wraps it
+
+`ref` and rest land on the same element. `class` lands on that element too,
+or on the frame around it. The one case for a frame is a form control whose
+native control sits inside a visual frame: `ref`, `id`, `name`, `aria-*`
+and `data-testid` reach the native control (a label points at it, a test
+types into it), `class` styles the frame. The frame carries
+`data-slot="<name>"`, the native control `data-slot="<name>-input"`
+(C-SLOT-1).
+
+Do:
+
+```svelte
+<label data-slot="checkbox" class={cn("inline-flex", className)}>
+	<input
+		bind:this={ref}
+		data-slot="checkbox-input"
+		type="checkbox"
+		{...rest}
+	/>
+</label>
+```
+
+Don't:
+
+```svelte
+<label {...rest}>
+	<input bind:this={ref} />
+	<span class={className}></span>
+</label>
+```
+
+### C-TESTID-1: Test ids come through rest as data-testid
+
+A test id is `data-testid`, passed like any attribute and landing on the
+root through rest. No `testId`, `testid`, `inputTestId` props. An inner
+part's test id goes through that part's `<part>Props` (C-PART-1).
+
+Do:
+
+```svelte
+<SearchField
+	data-testid="member-search"
+	inputProps={{ "data-testid": "member-search-input" }}
+/>
+```
+
+Don't:
+
+```svelte
+<SearchField testId="member-search" inputTestId="member-search-input" />
+```
+
+### C-PART-1: Inner parts take <part>Props, not <part>Class
+
+A component that renders more than one meaningful element offers each part
+in one of two ways. Preferred: compound parts (`Dialog.Content`,
+`Dialog.Title`), each with its own `ref`, `class` and rest. For a
+self-contained component, a `<part>Props` object per part (`inputProps`,
+`labelProps`, `contentProps`), typed with the part's element attributes; its
+`class` is merged like the root's. Never a `<part>Class` string: it cannot
+carry an id, an aria attribute or a test id.
+
+Do:
+
+```svelte
+<Checkbox labelProps={{ class: "font-medium" }}>Remember me</Checkbox>
+```
+
+Don't:
+
+```svelte
+<Checkbox labelClass="font-medium">Remember me</Checkbox>
+```
+
+### C-EXPORT-1: The entry exports <Name>Props
+
+A component's entry exports its props type as `<Name>Props`
+(`ButtonProps`, `DialogContentProps`), and the props type of every part, so
+a wrapper can extend it and an agent can read it. The type is declared in
+the component's `<script module>` (or a `types.ts` beside it) and the entry
+re-exports it.
+
+Do:
+
+```ts
+export {
+  default as StatusPill,
+  type StatusPillProps,
+} from "./StatusPill.svelte";
+```
+
+Don't:
+
+```ts
+// props only through ComponentProps<typeof StatusPill>
+export { default as StatusPill } from "./StatusPill.svelte";
+```
+
+### Comparison knobs live on the unstable `studio-looks` entry
+
+A prop marked `@studio` (a look that exists to show the options side by side
+in a docs page or a design review, such as `problemLook` or `sumInk`) is not
+API a consumer should reason about: the public build leaves it out of
+`kit.json`. The names it takes (its union type) and the look the field ships
+with (its constant) are the same: they are exported from
+`@aurora/svelte/studio-looks`, never from the component's entry, so no name
+sits in a `.d.ts` that the Handbook does not list. That entry is unstable on
+purpose and says so: a name may change, move or go away in any 0.x minor. A
+prop that is not a knob (`size`, `heroAnatomy`) is real API: its default
+and its union stay on the component's entry.
+
+Do:
+
+```ts
+// a specimen page, comparing the looks
+import { PROBLEM_LOOK } from "@aurora/svelte/studio-looks";
+```
+
+Don't:
+
+```ts
+// a comparison knob exported from the component's own entry
+export { PROBLEM_LOOK } from "./problem-look.js";
+```
+
+## Accessibility props
+
+### C-ARIA-1: Native aria-\* only, no camelCase aliases
+
+Accessible names and relations are the native attributes: `aria-label`,
+`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-invalid`, plus
+`id`. No camelCase spelling of any of them: not `ariaLabel`, `labelId`,
+`labelledBy`, `describedBy`, `hintId`, `errorId` or `controlsId`, and not as
+a snippet argument either (a `FieldGroup` hands its control
+`"aria-describedby"`, which the caller spreads). Inside a `FieldGroup` the
+`Field` context provides the ids (C-FORM-1), so a control needs no prop for
+them at all. A component whose role always needs a name (an icon-only
+button, a dialog, a listbox, a radio group, a region) makes the name
+required in its type: either a visible `label` prop that renders text, or
+`aria-label` / `aria-labelledby`. Never a name that is only a tooltip or a
+placeholder.
+
+Do:
+
+```svelte
+<Tabs aria-label="Views" items={views} bind:value={view} />
+<MoneyField aria-describedby="{uid}-hint" bind:value={cents} />
+```
+
+Don't:
+
+```svelte
+<Tabs ariaLabel="Views" tabs={views} active={view} />
+<MoneyField describedBy="{uid}-hint" bind:value={cents} />
+```
+
+### C-ID-1: Ids come from $props.id(), never random
+
+Every id a component renders for its own wiring (`aria-labelledby`,
+`aria-controls`, a label's `for`) comes from `$props.id()`, which is the
+same on the server and in the browser; an `id` the caller passes wins. Never
+`Math.random()`, `crypto.randomUUID()` or a module-level counter: each gives
+the server and the browser different ids, so hydration breaks the `aria-*`
+references. An id built from caller data (an item's key) is prefixed with
+the `$props.id()` value, so two instances with the same items never collide;
+the checker cannot see where a string ends up, so review checks that.
+
+Do:
+
+```svelte
+<script lang="ts">
+	const uid = $props.id();
+	const tabId = (key: string) => `${uid}-tab-${key}`;
+</script>
+
+<label for="{uid}-input">Amount</label>
+<input id="{uid}-input" />
+```
+
+Don't:
+
+```svelte
+<script lang="ts" module>
+	let next = 0;
+</script>
+
+<script lang="ts">
+	const uid = `field-${next++}`; // or Math.random().toString(36)
+	const tabId = (key: string) => `tab-${key}`; // collides
+</script>
+```
+
+## Anatomy and state attributes
+
+### C-SLOT-1: The root carries data-slot
+
+Every element a caller may style or a test may find carries
+`data-slot="<component>-<part>"`. The root carries the component's own name,
+kebab-cased: `StatusPill` is `data-slot="status-pill"` (any name the entry
+exports it under counts). A form control's frame (the element `class` lands
+on, C-ROOT-4) carries `<name>` and its native control `<name>-input`. A
+wrapper that renders another Aurora component sets its own slot on it, so
+`[data-slot="close-button"]` finds the wrapper, not every button. A bits-ui
+`Root` renders nothing: its first rendered part is the root.
+
+Do:
+
+```svelte
+<span
+	bind:this={ref}
+	data-slot="id-chip"
+	class={cn(base, className)}
+	{...rest}
+></span>
+```
+
+Don't:
+
+```svelte
+<!-- IdChip.svelte: no data-slot -->
+<span class="id-chip {className}"></span>
+```
+
+```svelte
+<!-- Tabs.svelte: the root is "tabs", not a part's name -->
+<div data-slot="tabs-track"></div>
+```
+
+### C-SLOT-2: data-slot values are kebab-case
+
+`data-slot` values are lowercase kebab-case: `dialog-content`, `facts-row`.
+
+Do:
+
+```svelte
+<div data-slot="facts-row"></div>
+```
+
+Don't:
+
+```svelte
+<div data-slot="factsRow"></div>
+```
+
+### C-STATE-1: data-state holds a state word, never a boolean
+
+`data-state` carries the component's main state as a word, using the Radix
+vocabulary where it applies: `open | closed`, `checked | unchecked |
+indeterminate`, `active | inactive`, `on | off` (toggles only). A
+component-specific machine uses its own lowercase words
+(`idle | scanning | denied`, a step's `done | current | blocked | upcoming |
+skipped`). Booleans get their own presence attribute, written as `""` when
+true and left out when false: `data-disabled`, `data-invalid`,
+`data-readonly`, `data-required`, `data-pending`, `data-selected`,
+`data-highlighted`; plus `data-orientation="horizontal|vertical"`.
+`data-disabled={disabled}` would render `data-disabled="false"`, which
+`[data-disabled]` still matches.
+
+Do:
+
+```svelte
+<div
+	data-state={open ? "open" : "closed"}
+	data-disabled={disabled ? "" : undefined}
+></div>
+```
+
+Don't:
+
+```svelte
+<div
+	data-state={disabled ? "disabled" : "true"}
+	data-disabled={disabled}
+></div>
+```
+
+### C-STATE-2: Tabs are active|inactive; on|off is for toggles
+
+`on | off` is for toggles. A tab is `data-state="active | inactive"`; a radio
+or a segment is `checked | unchecked`. A listbox or menu option has no
+`data-state`: it carries the presence attributes `data-selected` and
+`data-highlighted` (C-STATE-1).
+
+Do:
+
+```svelte
+<button
+	role="tab"
+	aria-selected={selected}
+	data-state={selected ? "active" : "inactive"}
+></button>
+```
+
+Don't:
+
+```svelte
+<button role="tab" data-state={selected ? "on" : "off"}></button>
+```
+
+## Vocabulary
+
+### C-SIZE-1: size is sm | md | lg (xl for kiosk)
+
+`size` is the control's own scale: `sm | md | lg`, default `md`. `xl` is
+reserved for kiosk-grade surfaces (large touch targets at arm's length).
+Never a number or an open string: a pixel size is a custom property
+(`--qr-code-size`, R-THEME-1) or a prop with its own name. Layout roles
+(`hero`, `field`, `inline`, `page`) are not sizes: they are their own prop
+(`layout`). Spacing density is not a size either: it comes from the Aurora
+context's `density` (`compact | comfortable | touch | kiosk`), with a
+`density` prop to override it per instance.
+
+Do:
+
+```svelte
+<MoneyField size="lg" />
+<EmptyState layout="inline" />
+<QrCode size="lg" style="--qr-code-size: 12rem" />
+```
+
+Don't:
+
+```svelte
+<MoneyField size="hero" />
+<EmptyState size="inline" />
+<QrCode size={192} />
+```
+
+### C-TONE-1: tone uses the Tone vocabulary
+
+How a thing stands is a `tone`: `neutral | open | info | success | warn |
+critical | brand` (the `Tone` type from `@aurora/svelte/tone/vocabulary`).
+No `ok`, `crit`, `danger`, `error` or product words as tones.
+
+Do:
+
+```svelte
+<Callout tone="critical">Upload failed</Callout>
+```
+
+Don't:
+
+```svelte
+<Callout tone="crit">Upload failed</Callout>
+```
+
+### C-TONE-2: A tone is called tone, not intent or variant
+
+A prop whose values are tone words is `tone`, never `intent`, `severity`,
+`status` or `variant`. `variant` is visual style only (`solid`, `outline`,
+`ghost`); a behaviour or mode gets its own prop name (R-VARIANT-1). A part's
+own tone may be `<part>Tone` (`markTone`).
+
+Do:
+
+```svelte
+<ConfirmDialog tone="critical" />
+```
+
+Don't:
+
+```svelte
+<ConfirmDialog severity="critical" confirmVariant="success" />
+```
+
+## Callbacks
+
+### C-CALLBACK-1: Custom callbacks are camelCase onXxx
+
+A callback the component invents is `onXxx` in camelCase: `onCommit`,
+`onStateChange`, `onJump`. Lowercase `onxxx` is reserved for native DOM
+events forwarded with their native signature (`onclick`, `onkeydown`), which
+normally arrive through rest. A state that changes is reported as
+`on<State>Change(value)`, the same shape as `onValueChange`; every bindable
+state `x` pairs with `onXChange` (`sidebarCollapsed` with
+`onSidebarCollapsedChange`, `copied` with `onCopiedChange`). A bindable
+element reference (`ref`, `inputRef`) needs none, and neither does a native
+wrapper's own bindable (`files`, `checked`, `group`, `indeterminate` on a
+wrapper whose rest lands on the `<input>`).
+
+Do:
+
+```svelte
+<MoneyField bind:value={cents} onStateChange={(s) => (state = s)} />
+```
+
+Don't:
+
+```svelte
+<MoneyField oncents={(c) => (cents = c)} onstate={(s) => (state = s)} />
+```
+
+### C-CALLBACK-2: Named actions: onConfirm, onCommit, onDismiss
+
+Three actions have one name across the kit:
+
+- `onConfirm`: the user confirms a pending decision (a confirm dialog, an
+  inline confirm, an accepted suggestion).
+- `onCommit`: an edit is finished and should be kept (Enter, blur, an Apply
+  button). The value itself still flows through `onValueChange`.
+- `onDismiss`: the user leaves without deciding (Esc, Cancel, close, a scrim
+  tap).
+
+No `onCancel`, `onAbort`, `onOk`, `onAccept`, `onApply`.
+
+Do:
+
+```svelte
+<FilterSheet bind:open onCommit={apply} onDismiss={reset} />
+```
+
+Don't:
+
+```svelte
+<FilterSheet isOpen={() => open} onApply={apply} onCancel={reset} />
+```
+
+## Snippets
+
+### C-SNIPPET-1: Snippets use the shared names
+
+The same job has the same snippet name everywhere:
+
+| Name                   | Job                                                            | Arguments                                                      |
+| ---------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| `children`             | the main content                                               | none, or the part's state                                      |
+| `item`                 | one entry of a collection                                      | `(item: T, state: { selected, disabled, highlighted, index })` |
+| `empty`                | what an empty collection shows                                 | `(query?: string)`                                             |
+| `leading` / `trailing` | content before / after the main content (icons, units, badges) | none                                                           |
+| `actions`              | the buttons of a row, card, dialog or bar                      | none, or `(item: T)` for a row                                 |
+| `child`                | render the part as another element (bits-ui, R-CHILD-1)        | `({ props })` to spread                                        |
+
+Not `prefix`, `suffix`, `footer`, `content`, `body`, `renderItem`,
+`emptyState`. `leading`, `trailing` and `actions` are only ever snippets: a
+mode is its own prop (`indicator="dot"`, not `leading="dot"`). An icon is a
+component reference, `icon?: Component` (C-DEP-1), which the component
+renders at its own size; a custom glyph is the `leading` snippet. No snippet
+named `icon`. Snippet props typed through an alias (`type Actions =
+Snippet`, also one imported from another module of the package) count as
+snippets.
+
+Do:
+
+```svelte
+<MoneyField bind:value={cents}>
+	{#snippet trailing()}<span>EUR</span>{/snippet}
+</MoneyField>
+<StatusPill tone="success" icon={CheckIcon} indicator="icon">
+	Paid
+</StatusPill>
+```
+
+Don't:
+
+```svelte
+<MoneyField bind:value={cents}>
+	{#snippet suffix()}<span>EUR</span>{/snippet}
+</MoneyField>
+<StatusPill leading="icon">
+	{#snippet icon()}<CheckIcon />{/snippet}
+	Paid
+</StatusPill>
+```
+
+## Collections
+
+### C-COLL-1: Collections are generic over the item type
+
+A component that renders or selects from a list of caller data is generic:
+`<script lang="ts" generics="T, K extends string = string">`, with
+`items: T[]`, snippets typed by `T` and keys typed by `K` (C-COLL-2). A
+table's list is `rows: T[]`. Fixed-shape descriptors the component defines
+itself (an error summary's entries, a facts table's rows) need no generic.
+
+Do:
+
+```svelte
+<script lang="ts" generics="T, K extends string = string">
+	let {
+		items,
+		getKey,
+		getLabel,
+		value = $bindable(null),
+	}: ComboboxProps<T, K> = $props();
+</script>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	type Option = { value: string; label: string };
+	let { options }: { options: Option[] } = $props();
+</script>
+```
+
+### C-COLL-2: Collections take items with getKey and getLabel
+
+One item model for every collection:
+
+- `items: T[]` (tables: `rows: T[]`), whatever the items are: never
+  `options`, `data`, `entries`, `tabs`, `steps` or `choices`. The component's
+  name says what the items are;
+- `getKey(item): K` is the item's identity, where `K extends string` is the
+  component's second type parameter (default `string`). The selection
+  `value` holds keys (`K | null`, `K[]` or `Set<K>`), not items: a key
+  survives a reload, goes into a form and a URL, compares with `===` and
+  works before async items have loaded. `onValueChange` hands back `K`, so a
+  caller whose keys are a literal union (`"all" | "open"`) keeps that type
+  without a cast;
+- `getLabel(item): string` is the text for typeahead, filtering and screen
+  readers;
+- `getDisabled?(item): boolean | string`, where a string is the reason,
+  announced and shown.
+
+When `T` has the default shape `{ value: string; label: string; disabled?:
+boolean | string }`, the accessors are optional; for any other `T`, `getKey`
+and `getLabel` are required. The Do shows the type that says so. Not
+`itemToString`, `itemToId`, `getRowId`, `isItemDisabled`.
+
+Do:
+
+```ts
+type Option<K extends string> = {
+  value: K;
+  label: string;
+  disabled?: boolean | string;
+};
+type Accessors<T, K extends string> = {
+  getKey?: (item: T) => K;
+  getLabel?: (item: T) => string;
+  getDisabled?: (item: T) => boolean | string;
+};
+type Required2<T, K extends string> = Accessors<T, K> &
+  Required<Pick<Accessors<T, K>, "getKey" | "getLabel">>;
+
+export type ComboboxProps<T, K extends string = string> = {
+  items: T[];
+  value?: K | null;
+  onValueChange?: (value: K | null) => void;
+} & ([T] extends [Option<K>] ? Accessors<T, K> : Required2<T, K>);
+```
+
+```svelte
+<!-- K is inferred from getKey: `view` stays "all" | "open" -->
+<Combobox
+	items={views}
+	getKey={(v) => v.id}
+	getLabel={(v) => v.title}
+	bind:value={view}
+/>
+```
+
+Don't:
+
+```svelte
+<!-- `v` comes back a plain string: the caller converts it to a View -->
+<Combobox
+	options={views.map((v) => ({ value: v.id, label: v.title }))}
+	itemToString={(v) => v.title}
+	onValueChange={(v) => (view = toView(v))}
+/>
+```
+
+## Messages and locale
+
+### C-MSG-1: No user-facing default strings in props
+
+A component's own words (button labels, empty texts, announcements,
+placeholders) come from the message pack of the Aurora context (English by
+default; other locales ship as packs). A component takes a `messages` prop,
+`Partial<XxxMessages>`, to override them per instance. A prop default is
+never a sentence in any language. Content the caller owns (a button's
+label, a dialog's title) is a prop or a snippet without a default.
+
+Until the context provides message packs, a component declares its
+`XxxMessages` type and an English default object in `<script module>` and
+merges the `messages` prop over it; reading from the context replaces that
+one line later.
+
+Do:
+
+```svelte
+<script lang="ts" module>
+	export interface ComboboxMessages {
+		empty: string;
+		clear: string;
+	}
+	const EN: ComboboxMessages = { empty: "No results", clear: "Clear" };
+</script>
+
+<script lang="ts">
+	let { messages }: ComboboxProps = $props();
+	const m = $derived({ ...EN, ...messages });
+</script>
+
+<span>{m.empty}</span>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	let { emptyText = "Keine Treffer" }: Props = $props();
+</script>
+```
+
+### C-I18N-1: No literal locale in Intl or toLocaleString
+
+Numbers, dates, currencies, lists and plurals are formatted with `Intl` in
+the locale the app chose, never a locale written into the component
+(`"de-DE"`, `"en"`). The locale comes from the Aurora context; until the
+context provides it, a component that formats takes `locale?: string` and
+passes it on (`undefined` is the runtime's default). The rule covers
+`new Intl.*`, `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`,
+`localeCompare` and `locale:` options.
+
+Do:
+
+```svelte
+<script lang="ts">
+	let { n, locale }: Props = $props();
+	const count = $derived(new Intl.NumberFormat(locale).format(n));
+</script>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	const count = new Intl.NumberFormat("de-DE").format(n);
+	const also = n.toLocaleString("de-DE");
+</script>
+```
+
+## Forms
+
+### C-FORM-1: A data-entry control takes part in forms
+
+A data-entry control (a field, a picker, a combobox, a checkbox, a drop
+zone, a choice that filters or sorts a list) submits its value natively. It
+takes `name`, `required`, `disabled`, `readonly`, `invalid` and `form`. When
+the visible control is a native `<input>`, `<select>` or `<textarea>`, that
+element is the form control. Otherwise the component renders a native
+stand-in:
+
+- `<input type="hidden" {name} value={…}>` only when nothing validates the
+  value (no `required`, no constraint): the browser skips validation for
+  hidden inputs;
+- otherwise a visually hidden native control (`class="sr-only"`,
+  `aria-hidden="true"`, `tabindex="-1"`): an `<input>` or `<select>` that
+  mirrors `name`, `value`, `required`, `disabled` and `form`. It takes part
+  in constraint validation: `invalid` with a message calls
+  `setCustomValidity(message)` on it, and its `invalid` event moves focus to
+  the visible control. A segmented field (a time, a date and time) is such
+  a control too: its stand-in carries the ISO value and `required`, `min`
+  and `max`;
+- either way, the component restores its initial value on the form's
+  `reset` event, and dispatches a bubbling `input` and `change` from the
+  stand-in when the user commits a value, so form-level listeners see it.
+
+A multiple selection renders one stand-in per value (`name` repeated). While
+nothing is selected and the control is `required`, it renders one empty
+required stand-in, so the browser blocks the submit; a hidden
+`<select multiple required>` with one `<option selected>` per value does
+both jobs in one element.
+Form-associated custom elements (`ElementInternals`) are not used: Svelte
+components are not custom elements, and a native stand-in works in every
+browser and with progressive enhancement.
+
+Navigation and view state (the active tab of a tab list, which panel is
+open, a page link) is not data entry and takes no `name`. A choice that
+filters or sorts a list is data entry: in a GET form it is what round-trips
+through the URL.
+
+`invalid` sets `aria-invalid` and `data-invalid` on the native control. A
+`FieldGroup` (and the `Field` context that follows it) provides `id`,
+`name`, the `aria-describedby` ids, `invalid`, `required` and `disabled` to
+the control inside it; a prop set on the control wins over the context.
+
+Do:
+
+```svelte
+<input
+	class="sr-only"
+	aria-hidden="true"
+	tabindex="-1"
+	{name}
+	{form}
+	{required}
+	{disabled}
+	value={value ?? ""}
+/>
+```
+
+Don't:
+
+```svelte
+<!-- nothing reaches the form -->
+<Combobox bind:value required />
+<!-- the browser never validates a hidden input: required is ignored -->
+<input type="hidden" {name} {required} value={value ?? ""} />
+```
+
+## Dependencies
+
+### C-DEP-1: No dependency types in public props
+
+A public prop's type names Aurora's own types, the DOM's or Svelte's
+(`svelte`, `svelte/elements`). Never a type from `bits-ui`, `@tanstack/*`,
+`svelte-sonner`, `@lucide/svelte`, a SvelteKit alias (`$app/…`) or any
+other dependency: the dependency becomes part of Aurora's semver, and
+swapping it breaks every caller. Wrap what you pass on: pick the props you
+support into an Aurora type, and type an icon as Svelte's `Component`.
+
+Do:
+
+```svelte
+<script lang="ts" module>
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+
+	type Div = WithElementRef<HTMLAttributes<HTMLDivElement>>;
+	export interface DialogContentProps extends Div {
+		size?: DialogSize;
+		onEscapeKeydown?: (event: KeyboardEvent) => void;
+	}
+</script>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	import type { Dialog as DialogPrimitive } from "bits-ui";
+
+	let props: DialogPrimitive.ContentProps & { size?: DialogSize } =
+		$props();
+</script>
+```
+
+## Layout and motion
+
+### C-RESP-1: Container queries, not viewport breakpoints
+
+Waivable. A component adapts to the space it is given, not to the window:
+container queries (`@container`, Tailwind `@sm:` / `@md:` /
+`@max-[22rem]:`) instead of viewport variants (`sm:`, `md:`, `max-md:`,
+`max-[22rem]:`, also stacked as `dark:md:` or written as a `class:md:…`
+directive), viewport `@media` width queries, or `matchMedia` / `MediaQuery`
+width queries in script. A component that must react to its own width sets
+`@container/<slot>` on its root. Touch targets grow under `pointer-coarse:`
+(44 px), not under a viewport width. Each component's Handbook page states
+its minimum width, and the component renders without horizontal overflow at
+320 px. Viewport queries are for page chrome and for portalled overlays
+positioned against the viewport; those carry a waiver with the reason.
+
+Do:
+
+```svelte
+<div class="@container/facts">
+	<dl class="grid @md/facts:grid-cols-2 pointer-coarse:min-h-11"></dl>
+</div>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	import { MediaQuery } from "svelte/reactivity";
+
+	const narrow = new MediaQuery("(width < 48rem)");
+</script>
+
+<dl class="grid md:grid-cols-2 max-md:min-h-11"></dl>
+```
+
+### C-RTL-1: Logical direction, not left and right
+
+A component lays out in the writing direction: logical utilities and
+properties (`ms-` / `me-`, `ps-` / `pe-`, `start-` / `end-`, `border-s`,
+`rounded-s`, `text-start`; `margin-inline-start` in CSS), never `ml-`,
+`pr-`, `left-`, `border-l`, `text-left` or `margin-left`, in a class, a
+`class:` directive, a `<style>` block or a `style` attribute. Centring with
+`left-1/2 -translate-x-1/2` is direction-neutral and allowed. An icon that
+points (a "next" chevron) flips with `rtl:-scale-x-100`; arrow keys follow
+`dir` (R-KEYBOARD-1).
+
+Do:
+
+```svelte
+<span class="ms-2 ps-3 text-start border-s"></span>
+<span style="margin-inline-start: 4px"></span>
+```
+
+Don't:
+
+```svelte
+<span class="ml-2 pl-3 text-left border-l"></span>
+<span style="margin-left: 4px"></span>
+```
+
+### C-MOTION-1: Durations come from the motion tokens
+
+Durations and delays are motion tokens (`duration-(--dur-fast)`,
+`duration-[var(--dur-fast)]`, `var(--dur-base)`), never literal times: not
+in a class, not in a transition's parameters (a ternary such as
+`r ? 0 : 200`, a constant such as `const IN_MS = 140` and a helper call such
+as `dur(140)` included), not in CSS (a `<style>` `transition` / `animation`
+declaration, a duration custom property, a `style` attribute or a `style:`
+directive). Svelte's own transitions and animations (`fade`, `fly`, `slide`,
+`flip`, …) run a 400 ms default when they get no `duration`: pass one. Zero,
+and the reduced-motion idiom `0.01ms`, are not durations. Under
+`prefers-reduced-motion`, movement becomes a fade and nothing loops
+(R-MOTION-1).
+
+Do:
+
+```svelte
+<div class="transition-colors duration-(--dur-fast)"></div>
+<div class="sweep"></div>
+
+<style>
+	.sweep {
+		animation: sweep var(--dur-slow) linear infinite;
+	}
+</style>
+```
+
+Don't:
+
+```svelte
+<div
+	class="transition-colors duration-150"
+	transition:fly={{ y: 8, duration: 200 }}
+></div>
+<div class="sweep" transition:fade></div>
+
+<style>
+	.sweep {
+		animation: sweep 1.4s linear infinite;
+	}
+</style>
+```
+
+### C-SSR-1: No browser globals at script top level
+
+A component renders in plain Node. `window`, `document`, `navigator`,
+`localStorage`, `matchMedia`, `innerWidth`, `ResizeObserver` and friends
+(bare or through `globalThis`) are read inside `$effect`, `onMount`, an
+event handler, or behind a guard: `typeof window !== "undefined"` (or
+`typeof document`) guards every global; a `typeof` test of another global
+guards that global alone. Never at the top level of `<script>` or
+`<script module>`. `DEV` is not a guard: it is true on a development server.
+`esm-env` is not a dependency of `@aurora/svelte`: do not import its
+`BROWSER` until the package declares it. A name the component declares
+itself (a prop called `history`) is not the global.
+
+Do:
+
+```svelte
+<script lang="ts">
+	let coarse = $state(false);
+	$effect(() => {
+		coarse = matchMedia("(pointer: coarse)").matches;
+	});
+	const saved =
+		typeof window !== "undefined" ? localStorage.getItem("k") : null;
+</script>
+```
+
+Don't:
+
+```svelte
+<script lang="ts">
+	const coarse = matchMedia("(pointer: coarse)").matches;
+	const saved =
+		typeof matchMedia !== "undefined" ? localStorage.getItem("k") : null;
+</script>
+```
+
+## Lifecycle and docs
+
+### C-DEPRECATED-1: @deprecated names since and remove-in versions
+
+Every `@deprecated` tag reads
+`@deprecated since 0.x, remove in 0.y: use <replacement>`. While Aurora is
+0.x, `0.y` is the next minor (`since 0.3, remove in 0.4`); from 1.0, the
+next major (R-SEMVER-1).
+
+Do:
+
+```ts
+type Props = {
+  /** @deprecated since 0.3, remove in 0.4: use `onValueChange`. */
+  onSelect?: (value: string) => void;
+};
+```
+
+Don't:
+
+```ts
+type Props = {
+  /** @deprecated until wave 3 */
+  onSelect?: (value: string) => void;
+  /** @deprecated since 0.3, remove in 0.6 */
+  onPick?: (value: string) => void;
+};
+```
+
+### C-DOC-1: Every declared prop has a description
+
+Every prop a component declares has a JSDoc description that states the
+contract (what it does, its default, its units), not the implementation.
+Props the charter defines (`ref`, `class`, `children`, `id`, `name`,
+`value`, `open`, `checked`, `disabled`, `required`, `readonly`, `invalid`,
+`form`, their `on…Change` callbacks, `aria-*`, `data-*`) need none, and
+neither do the native attributes a native wrapper passes on (`type`,
+`placeholder`, `min`, `max`, `step`, `pattern`, …).
+
+Do:
+
+```ts
+type Props = {
+  /** Whole cents; `null` while the field is empty. */
+  value?: number | null;
+};
+```
+
+Don't:
+
+```ts
+type Props = {
+  value?: number | null;
+};
+```
+
+## Review rules
+
+### R-VARIANT-1: variant is visual style only
+
+`variant` picks a look (`solid | outline | ghost | link`). Anything that
+changes behaviour, semantics or layout is its own prop: `layout="inline"`,
+`multiple`, `orientation`, `dismissible`. One prop never mixes the two.
+
+Do:
+
+```svelte
+<Combobox multiple variant="outline" />
+```
+
+Don't:
+
+```svelte
+<Combobox variant="multi-outline" />
+```
+
+### R-DISABLED-1: disabled leaves the tab order; aria-disabled stays in it
+
+`disabled` removes a control from the tab order and from the form: right
+for a field or a button whose action is unavailable. An item the user must
+still reach to learn why it is off (a menu item, an option whose
+`getDisabled` returns a reason, a toolbar button with a tooltip) stays
+focusable with `aria-disabled="true"` and `data-disabled`, and ignores
+activation.
+
+Do:
+
+```svelte
+<button
+	aria-disabled={locked ? "true" : undefined}
+	data-disabled={locked ? "" : undefined}
+	onclick={(e) => (locked ? e.preventDefault() : run())}
+>
+	Close the year
+</button>
+```
+
+Don't:
+
+```svelte
+<!-- no focus, so no tooltip by keyboard -->
+<button disabled={locked} title="Locked until the year is closed">
+	Close the year
+</button>
+```
+
+### R-HANDLER-1: Internal handlers wrap the caller's
+
+When a component handles an event a caller may also handle (`onclick`,
+`onkeydown`, `onchange` on the element that takes rest), it spreads rest
+first and writes its own handler after it, so rest cannot replace it. The
+handler calls the caller's handler first and skips its own work when the
+caller called `preventDefault()`.
+
+Do:
+
+```svelte
+<button
+	{...rest}
+	onclick={(e) => {
+		rest.onclick?.(e);
+		if (!e.defaultPrevented) toggle();
+	}}
+></button>
+```
+
+Don't:
+
+```svelte
+<!-- a caller's onclick silently replaces toggle -->
+<button onclick={toggle} {...rest}></button>
+```
+
+### R-CHILD-1: One element per part; child renders it as another
+
+A part renders one element type. To render it as another element, the
+caller passes the `child` snippet and spreads the props it receives (the
+bits-ui pattern). The one built-in polymorphism is a button-like component
+that renders `<a>` when it gets `href`. No `as`, `tag` or `element` prop.
+
+Do:
+
+```svelte
+<Dialog.Trigger>
+	{#snippet child({ props })}
+		<Button {...props}>Open</Button>
+	{/snippet}
+</Dialog.Trigger>
+```
+
+Don't:
+
+```svelte
+<Dialog.Trigger as="a" href="/settings">Open</Dialog.Trigger>
+```
+
+### R-THEME-1: Styling hooks are tokens and named custom properties
+
+A component is themed through design tokens and, where it needs a knob of
+its own, a custom property named `--<component>-<property>`, the component's
+kebab-cased name first (`--sheet-max-height`, `--app-shell-sidebar-width`,
+`--qr-code-size`), read with a token or a value as the fallback and listed on
+its Handbook page. Tokens are `--au-*` (ADR L005): a component reads
+`--au-surface-raised`, never the deprecated unprefixed alias. Component
+properties are still unprefixed; they take the `--au-` prefix
+(`--au-sheet-max-height`) in one follow-up, due in the minor that removes the
+deprecated token aliases (L005, "Consequences"), never one by one. No raw
+colours, no reading another component's private properties. Token names and
+layers follow the design-token rules.
+
+Do:
+
+```css
+.sheet {
+  max-height: var(--sheet-max-height, 85dvh);
+  background: var(--au-surface-raised);
+}
+```
+
+Don't:
+
+```css
+.sheet {
+  max-height: 85dvh;
+  background: #fff;
+}
+.card {
+  /* a deprecated alias of --au-surface-raised */
+  background: var(--card);
+}
+.sidebar {
+  /* an abbreviation of the component and the property */
+  width: var(--shell-sidebar-w);
+}
+```
+
+### R-KEYBOARD-1: The keyboard model follows the APG and is written down
+
+Every interactive component follows the WAI-ARIA Authoring Practices
+pattern for its role (arrow keys, Home/End, typeahead where the pattern has
+it, direction-aware in RTL), lists its keys on its Handbook page and proves
+them in an interaction test.
+
+Do:
+
+```md
+| Key        | Action                             |
+| ---------- | ---------------------------------- |
+| ArrowRight | next tab (previous when dir="rtl") |
+| Home / End | first / last tab                   |
+```
+
+Don't:
+
+```svelte
+<!-- no Home/End, no RTL, undocumented -->
+<div role="tablist" onkeydown={(e) => e.key === "ArrowRight" && next()}>
+</div>
+```
+
+### R-MOTION-1: Reduced motion fades, nothing loops
+
+Under `prefers-reduced-motion: reduce`, a component replaces movement with
+an opacity change and stops any loop. Forced colours keep every boundary
+and state visible with system colours.
+
+Do:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transform: none;
+  }
+  .sweep {
+    animation: none;
+  }
+}
+```
+
+Don't:
+
+```css
+/* loops for everyone */
+.sweep {
+  animation: sweep var(--dur-slow) linear infinite;
+}
+```
+
+### R-MSG-1: Messages take named arguments and plural through Intl
+
+A component reads its words from its messages (C-MSG-1): the context's pack
+first, the instance's `messages` prop over it. Message functions take named
+arguments (`m.selected({ count })`) and plural through `Intl.PluralRules`;
+no string concatenation, no grammar in code.
+
+Do:
+
+```ts
+const EN = {
+  selected: ({ count }: { count: number }) =>
+    plural(count) === "one" ? "1 item selected" : `${count} items selected`,
+};
+```
+
+Don't:
+
+```ts
+const text = count + " " + (count === 1 ? "item" : "items") + " selected";
+```
+
+### R-LIFECYCLE-1: Status ladder Beta, Stable, Deprecated
+
+A public component is **Beta** until it meets the bar and its look is
+signed off, **Stable** once it has had no breaking change for 30 days and
+has a dated keyboard and screen-reader pass, **Deprecated** with a
+replacement and a removal version (C-DEPRECATED-1). The status is in
+`kit.json` and on the Handbook page.
+
+Do:
+
+```text
+Stable since 0.4: no break for 30 days;
+keyboard and screen-reader pass 2026-11-02.
+```
+
+Don't:
+
+```text
+Stable (never tested with a keyboard)
+Deprecated (no replacement, no removal version)
+```
+
+### R-SEMVER-1: Breaking changes are allowed in a minor while 0.x
+
+While Aurora is 0.x, a minor release (`0.y`) may break the API; a patch
+never does. Each break ships with a codemod or a migration note in the pull
+request's `## Changelog` section. No long-lived aliases: a renamed prop or
+component keeps its old name for at most one minor, marked
+`@deprecated since 0.x, remove in 0.(x+1)`. From 1.0, semver applies to
+exports, props, `data-*` hooks, token names and layer order.
+
+Do:
+
+```ts
+type Props = {
+  /** @deprecated since 0.3, remove in 0.4: use `onValueChange`. */
+  onSelect?: (value: string) => void;
+};
+```
+
+Don't:
+
+```ts
+type Props = {
+  /** @deprecated kept for compatibility. */
+  onSelect?: (value: string) => void; // forever
+};
+```
+
+## What this changes in the planned APIs
+
+The planned components follow the charter. Where an earlier sketch differs,
+the charter wins:
+
+- **Combobox / Select:** `itemToString` → `getLabel`, `itemToId` → `getKey`,
+  `isItemDisabled` → `getDisabled`; `value` holds keys, not items, typed
+  `K extends string` (C-COLL-2); `messages` per C-MSG-1; a native stand-in
+  per C-FORM-1. Multiple selection is the boolean `multiple`, not bits-ui's
+  `type: "single" | "multiple"`: it is the native attribute
+  (`<select multiple>`, `<input type="file" multiple>`, which DropZone also
+  takes), and single needs nothing written. The props are a union on it, so
+  `value` narrows: `{ multiple?: false; value?: K | null } |
+{ multiple: true; value?: K[] }`.
+- **DataTable:** `getRowId` → `getKey`; `rowActions` → the `actions`
+  snippet with `(row: T)`; `selection` stays a `Set<K>` of keys with
+  `onSelectionChange`, replaced on every change (C-VALUE-2).
+- **Table:** `Table.Row` takes `selected` + `onSelectedChange` (bindable),
+  the pattern for any bindable state other than `value`, `open`, `checked`.
+- **Stepper:** `steps` → `items` (C-COLL-2: a collection is `items` whatever
+  it holds; the same goes for `tabs` and `options`); `current` → `value` +
+  `onValueChange`, generic over the key (`StepperProps<T, K>`, `value: K`),
+  so a caller's literal step ids survive; `onStepSelect` is `onValueChange`
+  when `interactive`. Each step carries
+  `data-state="done | current | blocked | upcoming | skipped"`, not
+  `data-status` (C-STATE-1).
+- **ResultSplash:** `open = $bindable()` with `onOpenChange`; `tone` from
+  the Tone vocabulary; the glyph is `icon?: Component`, a custom glyph the
+  `leading` snippet (C-SNIPPET-1).
+- **StatusPill (today):** `leading` is a string mode (`"dot" | "icon" |
+"none"`) and `icon` a snippet: both break C-SNIPPET-1 and are in the
+  baseline. The fix is `indicator?: "dot" | "icon" | "none"` with
+  `icon?: Component`.
+- **KioskShell:** density comes from the context (`density="kiosk"` on the
+  provider); controls inside use `size="xl"`.
+- **QrCode:** `label` → `aria-label` (required): the code renders no visible
+  text. `size` stays the `sm | md | lg` scale (C-SIZE-1); an exact pixel
+  size is the `--qr-code-size` custom property (R-THEME-1), not
+  `size?: number | string`.
+- **TimeField / DateTimeField:** the ISO value goes into a visually hidden
+  native stand-in that carries `required`, `min` and `max` (C-FORM-1), not a
+  `type="hidden"` input, which the browser never validates.
+- **Field:** `required` shows as the presence attribute `data-required`
+  (C-STATE-1).
+- **DropZone:** files are its value: `value` + `onValueChange(files)`,
+  rejected files through `onReject(rejected)`; disabled is `data-disabled`,
+  not a `data-state` value; it takes `name` and submits through a native
+  file input.
+- **AppShell:** `sidebarCollapsed` is bindable with
+  `onSidebarCollapsedChange`, per C-CALLBACK-1; its knob is
+  `--app-shell-sidebar-width`, not `--au-shell-sidebar-w` (R-THEME-1).
+
+## Contributing: the checker
+
+In the Aurora repository, `pnpm kit:api` checks every `C-` rule over every
+public component in a few seconds, without a browser; `--all` prints every
+violation and `--json` the full report (props, bindables, rest, root facts,
+violations, waivers). The baseline is `apps/docs/kit-api.exceptions.json`
+(relative to the repository root): per component and rule, how many
+violations remain, plus the recorded waivers. A unit test fails on a count
+that rises, on a count above today's (lower it), on any exception for a
+component added after the baseline was recorded, and on a baseline that
+holds more than the pull request's base. In a pull request, a base that
+cannot be found fails the test too.
+
+To rename or move a component that has exceptions, move its entries to the
+new key in the baseline (and in `population`), and record the move in
+`renamed`: `"renamed": { "old/Old.svelte": "new/New.svelte" }`. The growth
+guard then compares the new key's counts with the old key's at the base: the
+same or lower counts pass, a higher one fails. Delete the `renamed` entry in
+a later change, once the base carries the new key.
+
+What the checker cannot see, and review must: user-facing text written
+straight into markup (C-MSG-1 reads prop defaults only); whether a value
+control is data entry beyond the tab-list exemption (C-FORM-1); ids built
+from caller data without the `$props.id()` prefix (C-ID-1); durations computed
+at run time (C-MOTION-1); keyboard models, motion under reduced motion, and
+the other `R-` rules.

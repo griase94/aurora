@@ -1,0 +1,108 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ChevronSlide.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The decorative chevron that **answers its host**. At rest it points (`dir`); when
+the host is hovered or holds keyboard focus it nudges 2px the way it points, so
+"this goes somewhere" is felt before the click.
+
+<Canvas of={Stories.QuietAction} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One glyph in a fixed box, `aria-hidden`. It reads ONE inherited custom property,
+`--chevron-nudge` (0 at rest), and never names a host class. Sizes: `sm` 14px,
+`md` 16px (default), `lg` 20px.
+
+## 03 When to use
+
+**Yes**
+
+- When a label leads somewhere and the host (a link, a row, a card) should say so on hover and focus.
+- As the disclosure indicator of a trigger (`open`).
+
+**No**
+
+- As a button of its own: it is decorative, the host carries the label and `aria-expanded`.
+
+**Instead**
+
+- A label plus chevron as one primitive → DrillLink.
+- A quiet way out of a row → QuietAction.
+
+## 04 Variants
+
+- **rest**: points right (default) or down, nudges with the host.
+- **open**: a disclosure indicator. A right chevron rotates down, a down chevron
+  flips up, and the nudge stops.
+
+<Canvas of={Stories.Disclosure} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Matrix} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Hover and keyboard focus of the host nudge the chevron 2px along `dir` (`--dur-fast`,
+150 ms, on `--ease-out`); `open` stops the nudge. Reduced motion: no nudge and an instant rotation.
+
+### Host contract
+
+- Mark the host with the `data-chevron-host` attribute. While it is hovered
+  (`(hover: hover)` only) or holds keyboard focus (itself or a descendant), it
+  sets `--chevron-nudge: 2px`. The rules ship with the component.
+- The `lift` utility sets the property itself, so a lifted nav card is a host
+  without extra markup.
+- Any ancestor host moves it (a whole row that is one link).
+- `.cs-host` is still read as a legacy alias; new code uses the attribute.
+
+```svelte
+<a href="/app/auslagen" data-chevron-host class="…">
+  Alle Auslagen ansehen <ChevronSlide />
+</a>
+```
+
+## 06 Sizes & canon
+
+`sm` 14px, `md` 16px, `lg` 20px. One nudge distance (2px) and one duration for every size.
+
+<KitCanon />
+
+## 07 Accessibility
+
+The chevron is `aria-hidden`: the host's label and `aria-expanded` carry the
+meaning. `data-hovered` on the host forces the hover still for docs. `right`
+points to the inline end: under `dir="rtl"` it mirrors, nudges the other way,
+and `open` still turns it to point down.
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The chevron carries no words. Word the host's label like any link: what is behind it, not "click here".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

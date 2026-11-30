@@ -1,10 +1,15 @@
-# Pull request checks. `ci-ok` is the one required check: green means every
-# job that ran passed (a skipped job is fine).
+# Pull request checks. `ci-ok` is the one required check: green means the
+# `changes` job's selection was complete and every job it selected passed (a
+# job is skipped only where the selection says it is not needed).
 #
 # Public-repo safety: `pull_request` only (never `pull_request_target`), a
 # read-only token, no secrets, every action pinned by commit SHA, and pull
 # request text (title, body, branch, labels) reaches a script only through
 # `env:`, never spliced into a shell line.
+#
+# The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
+# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
+# adding it re-runs this workflow.
 name: CI
 
 on:
@@ -14,9 +19,14 @@ on:
 permissions:
   contents: read
 
+# One group per pull request, where a new push cancels the run it replaces.
+# This workflow runs on pull requests only: a push to main runs release.yml,
+# not this file. The per-commit fallback only matters if another trigger is
+# ever added: such a run gets a group of its own commit and never cancels a
+# pull request's run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -31,7 +41,12 @@ jobs:
       tooling: ${{ steps.diff.outputs.tooling }}
       workflows: ${{ steps.diff.outputs.workflows }}
       release: ${{ steps.diff.outputs.release }}
-      has_docs: ${{ steps.diff.outputs.has_docs }}
+      kit: ${{ steps.kit.outputs.kit }}
+      kit_specs: ${{ steps.kit.outputs.kit_specs }}
+      kit_shards: ${{ steps.kit.outputs.kit_shards }}
+      kit_shard_total: ${{ steps.kit.outputs.kit_shard_total }}
+      atlas: ${{ steps.kit.outputs.atlas }}
+      site: ${{ steps.kit.outputs.site }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,8 +69,22 @@ jobs:
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
             echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
-            if [ -f apps/docs/package.json ]; then echo "has_docs=true"; else echo "has_docs=false"; fi
           } | tee -a "$GITHUB_OUTPUT"
+      - name: What the kit, Atlas and site jobs run
+        id: kit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        # Fails closed: a failing `git diff` or selector fails this step, and
+        # the outputs are written only after the selector exited 0 (ci-ok
+        # also refuses missing or malformed outputs).
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
+          printf '%s\n' "$selection"
+          printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"
 
   static:
     name: static
@@ -98,6 +127,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # tests/unit/kit-api-charter.test.ts compares with the pull
+          # request's base, HEAD^1 of the merge commit, and fails without it.
+          fetch-depth: 2
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -135,7 +167,7 @@ jobs:
           path: ${{ runner.temp }}/packed/*.tgz
           retention-days: 7
           if-no-files-found: error
-      - name: Consumer smoke (install the tarballs in a fresh project and import them)
+      - name: Consumer smoke (install the tarballs in a fresh project, resolve every entry, import what Node can)
         run: node scripts/consumer-smoke.mjs "$RUNNER_TEMP/packed"
 
   # The release workflow's build half (plan, version, pack, checksums, notes,
@@ -167,44 +199,175 @@ jobs:
       dry_run: true
       dry_run_no_release: true
 
-  # Slots the kit import fills. They stay off until apps/docs exists; once it
-  # does, each fails until its real body replaces the placeholder, so no slot
-  # can pass by accident.
+  # The Handbook (Storybook) built and checked by the kit specs: axe in Light
+  # and Dark at two widths, links, anatomy, keyboard plays and the rest of
+  # apps/docs/tests/kit. Each shard builds the Handbook itself (cheaper than an
+  # artifact round trip) and runs its share of the specs, dealt round robin by
+  # tests/_helpers/shard.ts. A change to spec files only runs those files in
+  # one job. 55 minutes bounds a hang; a full shard has taken up to about 45
+  # on a two-core runner.
   kit:
-    name: kit
+    name: kit (${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }})
     needs: changes
-    if: needs.changes.outputs.has_docs == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    if: needs.changes.outputs.kit == 'full' || needs.changes.outputs.kit == 'specs'
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        # The fallback only matters when the job is skipped, where GitHub may
+        # still read the expression.
+        shard: ${{ fromJSON(needs.changes.outputs.kit_shards || '[1]') }}
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
     steps:
-      - name: Placeholder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build the Handbook
+        # kit:gen (tokens, usage, status and contrast data), then the docs
+        # app's `storybook build` into apps/docs/storybook-static.
+        run: pnpm kit:build
+      - name: Check the Handbook build (delivery rules, budgets, chunks)
+        # Static, no browser; the same build on every shard, so the first
+        # shard checks it.
+        if: strategy.job-index == 0
+        run: pnpm kit:handbook:check
+      - name: Kit specs
+        env:
+          KIT_MODE: ${{ needs.changes.outputs.kit }}
+          KIT_SPECS: ${{ needs.changes.outputs.kit_specs }}
+          SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }}
         run: |
-          echo "::error title=kit::TODO: the kit import fills this job (affected kit tests; all shards when foundations change)."
-          exit 1
+          set -euo pipefail
+          if [ "$KIT_MODE" = specs ]; then
+            mapfile -t specs < <(jq -r '.[]' <<<"$KIT_SPECS")
+            if [ "${#specs[@]}" -eq 0 ]; then
+              echo "::error title=kit::the selection said 'specs' and named no spec file"
+              exit 1
+            fi
+            printf 'Spec files: %s\n' "${specs[*]}"
+            bash apps/docs/tests/kit/run-kit-tests.sh "${specs[@]}"
+          else
+            bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
+          fi
+      - name: Kit visual baselines (advisory)
+        # The stories tagged `visual`, Light and Dark at 390 and 1440, inside
+        # the pinned Playwright container. Not a gate yet: a red result is
+        # information on the job page, and ci-ok does not read it. One shard
+        # of a full run only.
+        if: matrix.shard == 1 && needs.changes.outputs.kit == 'full'
+        continue-on-error: true
+        run: bash apps/docs/tests/kit/run-visual.sh
+      - name: Keep the traces and screenshots of a red shard
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: kit-shard-${{ matrix.shard }}
+          path: |
+            test-results/kit/
+            test-results/kit-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
 
+  # Aurora Atlas (apps/docs/src/lib/kit/showcase): the build, the specimen
+  # unit files that need a Vite server, the single-file build and its
+  # budgets, the public build, and the route sweep at every width in Day and
+  # Night, in two shards.
   atlas:
-    name: atlas
+    name: atlas (${{ matrix.shard }}/2)
     needs: changes
-    if: needs.changes.outputs.has_docs == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    if: needs.changes.outputs.atlas == 'true'
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
-      - name: Placeholder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build Atlas
+        run: pnpm kit:showcase:build
+      - name: Specimen snippets and truth (the slow unit files)
+        if: matrix.shard == 1
+        run: pnpm test:atlas:unit
+      - name: Single file and budgets
+        if: matrix.shard == 2
         run: |
-          echo "::error title=atlas::TODO: the kit import fills this job (showcase build and the Atlas specs)."
-          exit 1
+          pnpm kit:showcase:single
+          pnpm kit:showcase:budgets
+      - name: The public build carries no maintainer content
+        if: matrix.shard == 2
+        run: |
+          pnpm kit:showcase:public
+          ATLAS_PUBLIC=1 ATLAS_STATIC_DIR="$PWD/apps/docs/storybook-static/showcase-public" pnpm test:atlas -g "public build"
+      - name: Sweep this shard's routes
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          list="ci-shards/atlas-shard-$SHARD-of-2.txt"
+          pnpm exec tsx tests/_helpers/shard.ts "$SHARD/2" "$list" --label atlas -- --config apps/docs/playwright.atlas.config.ts
+          pnpm test:atlas --test-list "$list"
+      - name: Keep the traces and screenshots of a red sweep
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: atlas-report-${{ matrix.shard }}
+          path: |
+            test-results/atlas/
+            ci-shards/atlas-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
 
+  # The documentation site exactly as it deploys (`pnpm site:atlas` in
+  # apps/docs, the build command of apps/docs/vercel.json): the public Atlas,
+  # the Handbook under /handbook/, the composed site and its checks (ids,
+  # links, agent-readable files, budgets). It catches on the pull request what
+  # would otherwise only fail the deploy after the merge.
   site:
     name: site
     needs: changes
-    if: needs.changes.outputs.has_docs == 'true'
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
     steps:
-      - name: Placeholder
-        run: |
-          echo "::error title=site::TODO: the kit import fills this job (the documentation site build with its budgets)."
-          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the site as it deploys
+        working-directory: apps/docs
+        run: pnpm site:atlas
 
   ci-ok:
     name: ci-ok
@@ -224,13 +387,65 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every job that ran passed
+      # Fails closed: the selection must be well formed, every job it selected
+      # must have succeeded, and a job may be skipped only when the selection
+      # said it is not needed.
+      - name: Every selected job ran and passed
         env:
           NEEDS: ${{ toJSON(needs) }}
+          PACKAGES: ${{ needs.changes.outputs.packages }}
+          EXAMPLES: ${{ needs.changes.outputs.examples }}
+          FOUNDATIONS: ${{ needs.changes.outputs.foundations }}
+          TOOLING: ${{ needs.changes.outputs.tooling }}
+          RELEASE: ${{ needs.changes.outputs.release }}
+          KIT: ${{ needs.changes.outputs.kit }}
+          ATLAS: ${{ needs.changes.outputs.atlas }}
+          SITE: ${{ needs.changes.outputs.site }}
         run: |
+          set -euo pipefail
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
-          bad="$(jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
-          if [ -n "$bad" ]; then
-            echo "::error title=ci-ok::failed or cancelled: $bad"
-            exit 1
+          fail=0
+          err() { echo "::error title=ci-ok::$1"; fail=1; }
+          for pair in "packages=$PACKAGES" "examples=$EXAMPLES" "foundations=$FOUNDATIONS" \
+            "tooling=$TOOLING" "release=$RELEASE" "atlas=$ATLAS" "site=$SITE"; do
+            case "${pair#*=}" in
+              true | false) ;;
+              *) err "the changes output ${pair%%=*} is '${pair#*=}', not true or false" ;;
+            esac
+          done
+          case "$KIT" in
+            none | specs | full) ;;
+            *) err "the changes output kit is '$KIT', not none, specs or full" ;;
+          esac
+          # expect <job> <selected: true|false>
+          expect() {
+            local result
+            result="$(jq -r --arg job "$1" '.[$job].result // "missing"' <<<"$NEEDS")"
+            if [ "$2" = true ]; then
+              [ "$result" = success ] || err "$1 was selected and ended '$result'"
+            else
+              case "$result" in
+                success | skipped) ;;
+                *) err "$1 ended '$result'" ;;
+              esac
+            fi
+          }
+          pack=false
+          if [ "$PACKAGES" = true ] || [ "$EXAMPLES" = true ] || [ "$FOUNDATIONS" = true ] || [ "$TOOLING" = true ]; then
+            pack=true
           fi
+          kit=true
+          [ "$KIT" = none ] && kit=false
+          expect changes true
+          expect static true
+          expect unit true
+          expect pack "$pack"
+          expect release-dry-run "$RELEASE"
+          expect release-dry-run-no-release "$RELEASE"
+          expect kit "$kit"
+          expect atlas "$ATLAS"
+          expect site "$SITE"
+          # A job added to `needs` but not above still may not fail.
+          bad="$(jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
+          [ -z "$bad" ] || err "failed or cancelled: $bad"
+          exit "$fail"

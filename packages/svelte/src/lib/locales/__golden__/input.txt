@@ -1,0 +1,26 @@
+Verwendungszweck Vorname Telefonoptional Nur für Rückfragen zur Auslage. Verwendungszweck Verwendungszweck
+--
+placeholder=z. B. Beitrag 2026
+placeholder=z. B. Beitrag 2026
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck
+aria-label=Verwendungszweck
+placeholder=Verwendungszweck

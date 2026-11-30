@@ -1,0 +1,15 @@
+Betrag 23,80 € ? Betrag in Euro. Betrag − 23,80 € ? Betrag in Euro. Wird als Ausgabe mit Minus gebucht. Datum 14.09.2026 ? Wörter wie ‚gestern‘ gehen auch. Ausgabe − 23,80 € ? Betrag in Euro. Wird als Ausgabe mit Minus gebucht. Einnahme + 69,00 € ? Betrag in Euro. Wird als Einnahme mit Plus gebucht. Spende 250,00 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro. Betrag 1.234,56 € ? Betrag in Euro.
+--
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Kalender öffnen
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren
+aria-label=Plus – weiteren Betrag addieren

@@ -1,0 +1,110 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./GateLine.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+Part 2 points at the `SegmentedControl` the gate renders (`variant="gate"`). Its
+`role="radiogroup"` is written as a ternary in that file (`role={variant ===
+"lens" ? "tablist" : "radiogroup"}`), so the pin uses the track's
+`data-slot="segmented-control"` instead.
+
+## 03 When to use
+
+**Yes** — where there are TWO legitimate ways through the same obligation:
+upload a Beleg (receipt) or give a reason for going without one. The gate shows
+both, lets the reader choose and says when it is satisfied.
+
+**No** — for a single required field. That belongs in a `FieldGroup`, and the
+footer says what is missing.
+
+**Instead** — `FormGateLine` alone when only the readout is needed;
+`SegmentedControl` when there are two options to choose from and nothing can be
+missing.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+| When | then | Source |
+| --- | --- | --- |
+| an option is chosen | the gate calls `body(value)`: the CALLER renders the branch; the gate knows neither the upload nor the text field | `GateLine.svelte:54`, `117` |
+| the same option is clicked again | nothing happens: `choose` drops the repeat before `onChange` fires | `GateLine.svelte:75-79` |
+| `status.ok` is false | the readout is the shared gate grammar: a quiet meta line in ink behind an hourglass, never amber, because nothing is wrong yet | `GateLine.svelte:5-8` |
+| `status.ok` is true | it turns to success ink with a check mark: same line, other ink; with `caution` (ready, but a soft stop held the first press) warn ink behind the triangle | `FormGateLine.svelte:40-42` |
+| the readout is placed | under the track and its body, above the form's actions: a gate readout heads the footer at every width, the rule `FormGateLine` documents; only `GateReason`, one commit's reason, moves under its button on a phone | `GateLine.svelte:125` |
+| `status` is omitted | the line does not exist: a gate with nothing to report shows no empty box | `GateLine.svelte:125` |
+| the readout is drawn | it is EXACTLY ONE `FormGateLine`, not a copy of it | `GateLine.svelte:119-126` |
+| the track gets keyboard input | the keyboard belongs to the shared `SegmentedControl`, not to this component | `GateLine.svelte:106-113` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+The `mt-3` above the readout sits with the caller, not on the child: a component
+carries no outer margin. Here the caller is the gate
+itself, which is why the margin sits in its own markup (`GateLine.svelte:125`).
+
+The track is 44 px on touch and 40 px from md, and each segment carries
+`hit-area` (`segment-class.ts:141`): a two-way decision gets the touch floor.
+
+## 07 Accessibility
+
+**Sets** — the track is a `role="radiogroup"` with a roving `tabindex`, arrow
+keys, Home/End and wrapping at both ends; `GateLine.test.ts:26-102` pins each of
+these rows. The readout is `role="status"` with `aria-live="polite"`, so the
+change is announced without moving focus.
+
+**Expects** — `label` names the group; the caller labels whatever sits in
+`body`.
+
+Until 08.09.2026 the track was a hand-rolled radiogroup with no `onkeydown` and
+no `tabindex`: every option was its own tab stop and no arrow key did anything.
+The move to the shared primitive is why no Known gap stands here.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The options are verbs with an object: „Beleg hochladen“, „Verzicht begründen“.
+The readout says what is missing, and only what the reader can supply right
+here: „Fehlt noch: Beleg oder Begründung.“, never „Fehlt noch: Freigabe durch den
+Vorstand“.
+
+Amber, never red: nothing is wrong, it is just not there yet.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

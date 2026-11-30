@@ -1,0 +1,103 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./SearchField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the search of any list in the `list-query` layer. QueryRow and ListHead
+render it; a page renders it by hand only outside a list head.
+
+**The scope hint is the contract.** The placeholder names exactly the fields the
+search looks in, built from the def („Name, E-Mail, Telefon …“); a unit test holds
+every def to it. A promise the field cannot keep is how „the search is broken“ gets
+reported.
+
+**Plain text only filters.** Suggestions appear only for something the field
+recognises (an amount, a range, a date, an ID, an option label, a name): no dropdown
+noise for every keystroke (Baymard).
+
+**No** — as a command palette (⌘K is its own surface) or for a list under 10 rows
+(the Quiet tier shows no search).
+
+**Instead** — FacetTrigger when the user knows the value set; SearchMode (via ListHead) on a phone title bar.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| typed text | `controller.setDraft` per keystroke; the URL is written after the debounce, Enter writes at once | `SearchField.svelte`, `controller.ts` |
+| a recognised token | up to 6 suggestions (5 on a phone), each one a facet it would set or a record it would open | `suggest.ts` |
+| an entity option with `detail` | a quiet second line under the name („seit 2019 · anna.mueller@example.net“), so two people with one name are told apart, never guessed. It stays one line whose end truncates: the short fact leads and stays whole, a long e-mail trails into an ellipsis | `SearchField.svelte`, `suggest.ts`, `types.ts` |
+| `matches` (the host's live total, or `'pending'`) | the open list ends in a plain-search row: „61 Treffer für „Mueller““ with its Enter key. It keeps the count in sight while the list covers the ResultLine, and shows that Enter just searches. An option, so the arrows reach it; Enter on it closes the list and keeps the words a search | `SearchField.svelte` |
+| `pending` for 400 ms | a busy dot in the field's trailing slot; a fast answer never flashes it | `SearchField.svelte` |
+| `trailingCount` | the count as a trailing figure in the field | `SearchField.svelte` |
+| `tokens` | the active filters as removable tokens inside the field; Backspace at the start removes the last | `SearchField.svelte` |
+| `onEscapeEmpty` | Esc on an empty field leaves the host mode (ListHead's phone search) instead of blurring | `SearchField.svelte` |
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The states are the variants above; each is its own frame there.
+Every recognised kind has its own story above (amount, range, date, ID, name, status), each typed by its play function, so the suggestion list is captured open.
+<Canvas of={Stories.SuggestAmount} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SuggestRange} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SuggestDate} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SuggestId} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SuggestName} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SuggestStatus} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Tokens} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Members} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+The field is the one field anatomy (`FIELD_SURFACE`), 44px tall; the clear button is 36px with a 44px hit area (`hit-area`). From 1440 the QueryRow gives it up to 400px (`basis-[25rem]`).
+
+## 07 Accessibility
+
+**Sets** — a `role="search"` landmark named „Mitglieder durchsuchen“ around an APG
+combobox (`role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`,
+`aria-controls`, `aria-activedescendant`). DOM focus never leaves the field. The
+scope hint is also its description (`aria-describedby`), and „3 Vorschläge“ is
+announced once when the list opens, never per keystroke.
+
+**Expects** — the page announces results through the ResultLine, not the field.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The placeholder is the scope hint plus „ …“, never „Suchen …“ when fields are known. Suggestions say what they do: „Betrag: 12,50 €“, „AUS-2026-014 öffnen“, „Mitglied: Anna Müller“. German du-form, no instructions in the placeholder.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

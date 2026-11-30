@@ -1,0 +1,235 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { FieldGroup } from "./index.js";
+	import { Input } from "../input/index.js";
+	import { Textarea } from "../textarea/index.js";
+	import AmountField from "../hero-field/AmountField.svelte";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const IMPORT_LINE = 'import { FieldGroup } from "@aurora/svelte/field-group";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "stable",
+		purpose:
+			"Label, control and hint or error in ONE anatomy — with the a11y wiring included.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte",
+		anatomy: [
+			{ n: 1, label: "The stack — label, control and message, held close together", selector: '[data-slot="field-group"]' },
+			{ n: 2, label: "Error — replaces the hint; announced politely, or by the form's ErrorSummary when it has one", selector: '[data-slot="field-error"]' },
+			{ n: 3, label: "Optional — the quiet word beside the label, inside it; a required field draws nothing", selector: '[data-slot="field-optional"]' },
+			{ n: 4, label: "Hint — help under the control, never the place for „optional“", selector: '[data-slot="field-hint"]' },
+		],
+		keymap: [],
+		canon: [{ size: "only", classes: "flex flex-col gap-1.5", guard: "field-group.test.ts" }],
+		tokens: ["--ink-700", "--ink-500", "--sev-critical-text"],
+		related: ["Components/Fields/Input", "Components/Fields/Textarea", "Components/Fields/Select", "Components/Fields/Label", "Components/Fields/AmountField"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/field-group/field-group.test.ts",
+			"tests/unit/aurora-theme-contrast.test.ts",
+		],
+		knownIssues: [],
+		history: [
+			{
+				date: "2026-08-07",
+				ruling:
+					"37 label class chains, 8+ error chains in THREE red families and 7 ways of drawing a required asterisk become one anatomy.",
+			},
+			{
+				date: "2026-09-04",
+				ruling:
+					"Which red: --sev-critical is the FILL (4.83:1 light / 3.37:1 dark as 12px ink, so under AA), --sev-critical-text is the reading tone (6.47:1 / 6.52:1).",
+				ref: "the theme contrast test",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Fields/FieldGroup",
+		component: FieldGroup,
+		tags: ["status:stable"],
+		parameters: { kit },
+		argTypes: {
+			label: { control: "text" },
+			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:353." },
+			hint: { control: "text" },
+			error: { control: "text", description: "Replaces the hint while it is present." },
+		},
+		args: {
+			label: "Verwendungszweck",
+			for: "vz",
+			required: false,
+			optional: false,
+			hint: "Steht später auf dem Kontoauszug.",
+			error: "",
+		},
+	});
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<div class="w-80">
+			<FieldGroup {...args} error={args.error || undefined}>
+				{#snippet children({ describedBy, invalid })}
+					<Input id="vz" placeholder="Beitrag 2026, Marlene Haberl" aria-describedby={describedBy} aria-invalid={invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<div class="w-72">
+					<FieldGroup label="Verwendungszweck" for="buehne-vz" hint="Steht später auf dem Kontoauszug.">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="buehne-vz" placeholder="Beitrag 2026" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<div class="flex w-72 max-w-full flex-col gap-4">
+					<FieldGroup label="Verwendungszweck" for="anat-vz" required error="Sag kurz, wofür das Geld ist.">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="anat-vz" placeholder="Beitrag 2026" required aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+					<FieldGroup label="Notiz" for="anat-notiz" optional hint="Steht nur intern, nicht auf dem Kontoauszug.">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="anat-notiz" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<!--
+			No variants — four STATEMENTS, shown on the label and the hint line.
+			Those exact four used to be drawn seven different ways.
+		-->
+		<VariantMatrix variants={["plain", "required", "optional", "error"]} sizes={[]}>
+			{#snippet cell(v)}
+				<div style:width="min(16rem, 100vw - 12rem)">
+					<FieldGroup
+						label="Verwendungszweck"
+						for="var-{v}"
+						required={v === "required"}
+						optional={v === "optional"}
+						hint={v === "error" ? undefined : "Steht später auf dem Kontoauszug."}
+						error={v === "error" ? "Ohne Verwendungszweck findet der Vorstand die Buchung nicht wieder." : undefined}
+					>
+						{#snippet children({ describedBy, invalid })}
+							<Input id="var-{v}" placeholder="Beitrag 2026" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<StatesRow
+			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig"]}
+			rule="The error replaces the hint rather than stacking under it: two lines of small print under a red-bordered field is where people stop reading."
+			ruleSource="FieldGroup.svelte:124-125"
+		>
+			{#snippet specimen(state)}
+				<div class="w-60">
+					<FieldGroup
+						label="Verwendungszweck"
+						for="zu-{state}"
+						hint="Steht später auf dem Kontoauszug."
+						error={state === "ungueltig" || state === "fokus-ungueltig" ? "Ohne Verwendungszweck findet der Vorstand die Buchung nicht wieder." : undefined}
+					>
+						{#snippet children({ describedBy, invalid })}
+							<Input id="zu-{state}" placeholder="Beitrag 2026" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</StatesRow>
+
+		<!--
+			The hero field (AmountField, DateField) has its own shell, so it gets its
+			own row. Its focus keys on the text input's :focus-visible; the forced
+			Focus cells reach it through one rule in apps/docs/.storybook/preview.css
+			([data-hero-shell]), the same for every page that shows a hero.
+		-->
+		<h3 class="text-ink-700 mt-8 mb-3 text-sm font-semibold">Hero field</h3>
+		<StatesRow
+			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig"]}
+			rule="The shell takes the critical edge (`HERO_WRAP_ERROR`), the alert icon inside it (`HERO_INVALID_ICON`) and the sentence under it, with no second icon; focus is the pink `focus-ring` outline outside it."
+			ruleSource="ui/hero-field/hero-field-class.ts, HERO_WRAP_ERROR"
+		>
+			{#snippet specimen(state)}
+				<div class="w-60">
+					<FieldGroup
+						label="Betrag"
+						for="hero-{state}"
+						error={state === "ungueltig" || state === "fokus-ungueltig" ? "Gib einen Betrag über 0,00\u00a0€ ein." : undefined}
+					>
+						{#snippet children({ describedBy, invalid })}
+							<AmountField
+								id="hero-{state}"
+								name="betrag-{state}"
+								type="ausgabe"
+								sign="minus"
+								aria-describedby={describedBy}
+								aria-invalid={invalid}
+							/>
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="The quiet word „optional“ sits beside the label, inside it, so a screen reader hears „Notiz optional“ with the name. A required field draws nothing: where most fields are required, the one you may skip is the news. The hint stays free for help, and an error that replaces it never takes „optional“ with it."
+			badWhy="Brackets and a typed star in the label: the name is read „Notiz Klammer auf optional Klammer zu Stern“, the star means nothing to a screen reader, and a form full of stars hides the one field you may skip."
+		>
+			{#snippet good()}
+				<div class="w-60">
+					<FieldGroup label="Notiz" for="gut-notiz" optional hint="Nur für den Vorstand sichtbar.">
+						{#snippet children({ describedBy, invalid })}
+							<Textarea id="gut-notiz" rows={2} aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="flex w-60 flex-col gap-1.5">
+					<label for="schlecht-notiz" class="text-sm font-medium text-ink-900">Notiz (optional) *</label>
+					<Textarea id="schlecht-notiz" rows={2} />
+					<p class="text-xs text-muted-foreground">Nur für den Vorstand sichtbar.</p>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

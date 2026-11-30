@@ -1,0 +1,1434 @@
+<script lang="ts" module>
+	import { nounForms, type ListMessages } from '../list-query/messages.js';
+	import type { Component, Snippet } from 'svelte';
+	import type { ToolbarAction } from './tiers.js';
+	import type { SegmentedOption } from '../segmented-control/index.js';
+	import type { ListHeadSelection } from './selection.js';
+	import type { QueryRowProps } from '../list-query/QueryRow.svelte';
+	import type { SelectAllMatchingProps } from '../list-query/SelectAllMatching.svelte';
+	import type { ListQueryParts } from '../list-query/parts.js';
+
+	/**
+	 * The list's query: a `createListQuery` controller and what the
+	 * QueryRow needs beside it. ListHead keeps its shell (the sticky bar,
+	 * `--list-head-h`, SearchMode, the selection mode) and hands row 1 and
+	 * the state band to the QueryRow: search, facets, sort, views and the
+	 * ResultLine. ListHead owns `sort` and the phone's search placement, so
+	 * they are not part of this object.
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListHead is not generic over the row type; the controller's T only matters to the page.
+	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'class'> & {
+		/**
+		 * The query layer's components (`LIST_QUERY_PARTS` from
+		 * `list-query/parts.js`). The page that queries hands them in, so
+		 * ListHead itself imports none of the layer and the lists without a
+		 * query do not load it.
+		 */
+		parts: ListQueryParts;
+	};
+
+
+	export interface ListHeadState {
+		/** „N von M", when the page can say both. */
+		resultCount?: number;
+		totalCount?: number;
+		/** Removable chips (≥ md). */
+		chips?: Snippet;
+		/** One-line reading for the phone band. */
+		summaryText?: string;
+		/** An extra fact the page owns — Rechnungen adds the filtered sum. */
+		sumLabel?: string;
+		/** Clears filters, lens AND `?q=`. One meaning: „show me everything". */
+		onReset: () => void;
+		/** Opens the filter surface from the phone band. */
+		onEdit?: () => void;
+	}
+
+	/**
+	 * The lens switch of a list that has two ways of LOOKING at the same rows —
+	 * Liste and Beitrags-Matrix on Mitgliedern, and nothing else in the app.
+	 *
+	 * It is not a filter and it is not an action, which is why it sits ahead of the
+	 * search in row 1 rather than among the tools: everything to its right narrows
+	 * the set, and this changes the shape the set is drawn in.
+	 *
+	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl variant="icons"` —
+	 * both destinations visible, the current one marked, which is what a 40px rail
+	 * is for. Below md a segment would spend 80 of 343px in the title bar saying
+	 * what one square can say: the toggle shows the glyph of the view you are NOT
+	 * in, and its name is where it goes („Zur Beitrags-Matrix wechseln"). With
+	 * anything other than exactly two options „the other one" has no meaning, so
+	 * the segment is then used at every width instead — a degradation `ListHead`
+	 * takes deliberately and `ListHead.test.ts` pins.
+	 */
+	/**
+	 * The native `aria-label`, or the deprecated `ariaLabel` alias until
+	 * the next major version. One of the two is required: the type rejects an
+	 * object with neither,
+	 * as SortButtonProps does.
+	 */
+	export type LabelOf =
+		| { 'aria-label': string; /** @deprecated use the native `aria-label`. */ ariaLabel?: string }
+		| { 'aria-label'?: undefined; /** @deprecated use the native `aria-label`. */ ariaLabel: string };
+
+	interface ListHeadViewBase {
+		options: SegmentedOption[];
+		value: string;
+		/** Glyph per option value — below md the TARGET view's glyph is the toggle. */
+		glyphs: Record<string, Component>;
+		/** Accessible name of the toggle, per TARGET value („Zur Liste wechseln"). */
+		switchLabels: Record<string, string>;
+	}
+	export type ListHeadView = ListHeadViewBase &
+		LabelOf &
+		(
+			| {
+					/** Called with the chosen view (the current name). */
+					onValueChange: (value: string) => void;
+					/** @deprecated use `onValueChange`. */
+					onChange?: (value: string) => void;
+			  }
+			| {
+					onValueChange?: undefined;
+					/** @deprecated use `onValueChange`. */
+					onChange: (value: string) => void;
+			  }
+		);
+
+	interface ListHeadSearchBase {
+		/** The term. Derived from the URL by the page — this is not a store. */
+		value: string;
+		placeholder: string;
+		/** The page's established testid, e.g. `feed-search`. */
+		testId: string;
+	}
+	/** One handler is required: a search field without one is a dead field. */
+	export type ListHeadSearch = ListHeadSearchBase &
+		LabelOf &
+		(
+			| {
+					/** Called on every keystroke with the field's value (the current name). */
+					onValueChange: (value: string) => void;
+					/** @deprecated use `onValueChange`. */
+					onInput?: (value: string) => void;
+			  }
+			| {
+					onValueChange?: undefined;
+					/** @deprecated use `onValueChange`. */
+					onInput: (value: string) => void;
+			  }
+		);
+
+	/** The accessible name of a view or search object, whichever name it uses. */
+	export function labelOf(o: LabelOf): string {
+		return o['aria-label'] ?? o.ariaLabel ?? '';
+	}
+
+	export interface ListHeadProps<S extends ListHeadSelection = ListHeadSelection> {
+		/** Overrides of this instance's words (the list family). */
+		messages?: Partial<ListMessages>;
+		/** The page's h1, on the title line that sticks while the list scrolls. */
+		title: string;
+		/**
+		 * @deprecated Renders nothing. A small capitals label above the
+		 * H1 is a kicker, which the type roles ban (`text-kpi-label` never
+		 * stands above a heading). The prop stays so a stale
+		 * caller still compiles; a later release removes it.
+		 */
+		eyebrow?: string;
+		/** One quiet line under the title (the Buchungsjahr, a count). */
+		meta?: Snippet;
+		/**
+		 * The one primary action, on the title line from md. Below md it stands
+		 * where `primaryPlacement` says. Pages whose ⊕ tab already leads the
+		 * same route pass nothing (or hide theirs below md).
+		 */
+		primary?: Snippet;
+		/**
+		 * Where the primary stands below md (HEADER_ACTION in
+		 * toolbar-class.ts): "row", a full-width labelled
+		 * button under the title and meta that scrolls away with the page, or
+		 * "square", a 44px square on the stuck title line.
+		 */
+		primaryPlacement?: HeaderAction;
+		/** Key figures. Between the hero and row 1 — the Kit owns that order. */
+		kpi?: Snippet;
+		/**
+		 * `rail`: the key figures exist only where the rail docks (≥ 2240),
+		 * for a page that shows them in its own column below that (the Inbox's
+		 * QueueCockpit beside the list from lg): the rail column then holds the
+		 * figures and the facets together, and below the rail nothing of the
+		 * slot takes room. Default `always`.
+		 */
+		kpiFrom?: 'always' | 'rail';
+		/** The Liste/Matrix switch. Ahead of the search: it re-shapes, it does not narrow. */
+		view?: ListHeadView;
+		/**
+		 * @deprecated Pass `query`. A plain `?q=` field without
+		 * suggestions, facets or a result line; it stays until the next major version for the
+		 * lists that have not moved to `list-query` yet. Ignored when `query`
+		 * is set.
+		 */
+		search?: ListHeadSearch;
+		/**
+		 * The list query: search with suggestions, facet triggers, the
+		 * phone's sheet, views, the ResultLine and, with `rail`, the docked
+		 * FacetRail. With it, `search`, `lens`, `filter` and `state` are not
+		 * rendered: the query row owns those places.
+		 */
+		query?: ListHeadQuery;
+		/**
+		 * Selection mode on a queried list: „Alle 37 Treffer auswählen“ once
+		 * the visible rows are selected (`list-query-select-all-matching`).
+		 */
+		selectAll?: SelectAllMatchingProps | null;
+		/** Exactly one `FilterChips` group: the identity of the list. */
+		lens?: Snippet;
+		/**
+		 * Where the lens sits. `'row'` (default) puts it in row 1 beside the
+		 * search; `'own'` gives it a line of its own under the row.
+		 *
+		 * This is the airbag — „bei lg fällt die Linse in Zeile 2,
+		 * nicht die Suche unter 200" — taken because the built server asked for
+		 * it, and taken further than the airbag foresaw. Measured on the feed,
+		 * whose lens carries the ratified five counted options:
+		 *
+		 *     1024   row 1 wants 877px and had 720 (the 64px rail leaves
+		 *            896, so it fits there now, by 19px)
+		 *     1280   the search holds its 224 floor and the chips spill 169px
+		 *     1440   the row is at its cap; with the 1036 cap they spilled
+		 *            109px,'s 1136 cap 9px
+		 *
+		 * The row width caps at 1136 (`min(viewport − 240, 1200) − 64`), so
+		 * 1440 and 2560 are the same measurement — from 1280 up there is no
+		 * width at which five counted chips, a 224px search, a filter and a
+		 * sort segment share one 40px line. „Give it a line from 2xl" would
+		 * have been a number picked to sound like a tier; „it has its own
+		 * line" is what the ruler says.
+		 *
+		 * It is one NODE either way: the lens moves by `order` and `w-full`, not
+		 * by a second copy behind a media query, so `filter-chip-*` never stands
+		 * in the DOM twice.
+		 */
+		lensFrom?: 'row' | 'own';
+		/**
+		 * The filter surface, rendered twice with different placements: `'row'`
+		 * for the desktop popover in row 1, `'bar'` for the phone's sheet
+		 * trigger in the title bar. The caller renders exactly one carrier per
+		 * placement, so the section content is never in the DOM twice.
+		 */
+		filter?: Snippet<[placement: 'row' | 'bar']>;
+		/** The sort control, rendered per placement as `filter` is: `'row'` in row 1, `'bar'` in the phone's title bar. */
+		sort?: Snippet<[placement: 'row' | 'bar']>;
+		/** Secondary acts (export, print) as toolbar actions; past the room they fold into one overflow menu. */
+		actions?: readonly ToolbarAction[];
+		/** Row 2. `null` when nothing is filtered — the row then does not exist. */
+		state?: ListHeadState | null;
+		/**
+		 * Bulk selection. `null` while the mode is off — the bar then does not exist
+		 * at all, rather than existing empty.
+		 *
+		 * Active, it REPLACES row 1 from md (Δy 0: both rows measure 40, so the list
+		 * below does not jump when the mode opens), and below md it is the sticky
+		 * foot while the title bar becomes „✕ · n ausgewählt · ☑ Alle offenen".
+		 *
+		 * The lens row survives at both widths. The selection happens INSIDE the
+		 * current filter — „Alle offenen" means all the open ones THIS lens is
+		 * showing — so hiding the scope would be hiding what the checkbox means.
+		 *
+		 * ListHead reads the core fields (`ListHeadSelection`) for its phone
+		 * head; the whole object goes to `selectionBar`.
+		 */
+		selection?: S | null;
+		/**
+		 * The bar the selection docks: the app's component for what a
+		 * selection does (book, remind, exempt), given the whole `selection`
+		 * object and, on a query list, the step to every match as `scope`.
+		 * The reference app's is MemberBulkBar. Without it the mode keeps its
+		 * phone head and docks no bar.
+		 */
+		selectionBar?: Component<S & { scope?: Snippet }>;
+		/**
+		 * Dock the KPI strip beside the list at ≥ 2240px. The list is a
+		 * child of this component, so the dock is one grid rather than a
+		 * wrapper the page has to remember to add in the right order.
+		 */
+		rail?: boolean;
+		/** The title bar sticks to the top of the scroller below md. */
+		sticky?: boolean;
+		/** The list itself: rows, empty state, pagination. */
+		children: Snippet;
+		class?: string;
+	}
+</script>
+
+<script lang="ts" generics="S extends ListHeadSelection = ListHeadSelection">
+	/**
+	 * ListHead — the ONE owner of a list screen's head.
+	 *
+	 * It replaces `PageHeader` + `ListToolbar` on every list, and the merge is
+	 * the point rather than a tidy-up. Both halves have to know the same two
+	 * modes: the phone's search bar REPLACES the title, and the state band is a
+	 * head of the list card rather than a line under the toolbar. Split across
+	 * two components that is prop threading in both directions plus an effect
+	 * that reads what the other one writes — two owners of one state, the shape to avoid.
+	 *
+	 * Anatomy, top to bottom (desktop, then mobile):
+	 *
+	 *   ≥ md   Hero  [h1 / meta ................................... Primär 40]
+	 *          KPI   tiles
+	 *          Row 1 [Suche][Linse][⚲ Filter] ··· [⇅][Aktionen nach Stufe][⋯]
+	 *          Row 2 [3 von 7][Chip ✕ …] ······················ Zurücksetzen
+	 *
+	 *   < md   T 44  [Titel ....................... ◯🔍 ◯⚲ ◯⋯ ▣+]   sticky
+	 *          M 20  meta
+	 *          K     KPI (compact strip)
+	 *          L 44  [Alle][Offen 3][Überfällig 3] →
+	 *          S 44  [3 von 7 · Helfer:innen ....... Zurücksetzen]  card head
+	 *
+	 * THE ORDER IS THE KIT'S, not the page's. Hero → KPI → toolbar → list holds
+	 * for every consumer because it is written here once; the three booking
+	 * lists used to put their toolbar between the hero and the KPI strip and
+	 * nothing but habit kept the other six from drifting the same way.
+	 *
+	 * Not here, and deliberately: `view` (the Liste/Matrix segment) and
+	 * `selection` (the bulk bar). Both exist on Mitgliedern only, both sit in
+	 * files another change rewrites, and PR B does not touch a Mitglieder file. A1
+	 * adds them to this component — the two slots are named in the spec's API
+	 * sketch and nothing here forecloses them.
+	 *
+	 * Nor a back line: every list this owns is a top-level route. `PageHeader`
+	 * keeps `backHref` for the detail routes that have a parent, and adding a
+	 * second, untested copy of it here for nobody is how two back affordances
+	 * drifted apart the first time.
+	 */
+	import { flushSync, onMount, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { useAurora } from '../_shared/aurora-context.js';
+	import Search from '@lucide/svelte/icons/search';
+	import { Button } from '../button/index.js';
+	import { SegmentedControl } from '../segmented-control/index.js';
+	import X from '@lucide/svelte/icons/x';
+	import { Checkbox } from '../checkbox/index.js';
+	import ListStateLine from './ListStateLine.svelte';
+	import SearchMode from './SearchMode.svelte';
+	import { allOpenMixed } from './selection.js';
+	import { formatMoney } from '../money/index.js';
+	import { formatCount } from '../list-query/labels.js';
+	import { useListFormat } from '../list-query/use-list-format.js';
+	import ToolbarActions from './ToolbarActions.svelte';
+	import ToolbarOverflow from './ToolbarOverflow.svelte';
+	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
+	import { overflowClass } from './tiers.js';
+	import { pageAnchor } from '../_shared/page-anchor.js';
+	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
+	import { atLeast } from '../list-query/tier.js';
+	import { activeFilterItems } from '../list-query/labels.js';
+	import { FILTER_ROW } from '../list-query/knobs.js';
+	import { SUGGEST_MAX_PHONE } from '../list-query/suggest.js';
+	import type { ListQuerySnapshot } from '../list-query/controller.js';
+
+	let {
+		title,
+		eyebrow: _eyebrow,
+		meta,
+		primary,
+		primaryPlacement = HEADER_ACTION,
+		kpi,
+		kpiFrom = 'always',
+		view,
+		search: searchProp,
+		query,
+		selectAll = null,
+		lens: lensProp,
+		lensFrom = 'row',
+		filter: filterProp,
+		sort,
+		actions = [],
+		// The external prop is `state`; the local binding is renamed because a
+		// variable called `state` turns every `$state(...)` in this file into
+		// store-auto-subscription syntax (`$store`). The reference app's filter bar hit the same
+		// wall with the same name.
+		state: stateProp = null,
+		selection = null,
+		selectionBar: SelectionBar,
+		rail: railProp = false,
+		sticky = true,
+		children,
+		class: className,
+		messages: ownMessages,
+	}: ListHeadProps<S> = $props();
+	const lf = useListFormat(() => ownMessages);
+	const t = lf.messages;
+
+	/** Shallow history state for the phone's sheets and search mode. */
+	const { router } = useAurora();
+
+	// Docked rail: the page asks for it (`rail`), or the shell
+	// composes every list with a KPI strip that way (ultrawide "rail").
+	const anchor = pageAnchor();
+	const rail = $derived(railProp || (anchor === 'rail' && !!kpi) || !!query?.rail);
+
+	// ── the list query ──────────────────────────────────────────────
+	// With `query` the query row owns search, lens, filter and the state
+	// band; the old props are read only without it (deprecated aliases).
+	const search = $derived(query ? undefined : searchProp);
+	const lens = $derived(query ? undefined : lensProp);
+	const filter = $derived(query ? undefined : filterProp);
+	const listState = $derived(query ? null : stateProp);
+
+	// The layer's components come with the query (`parts`), never from an
+	// import here: a list without a query loads none of them.
+	const QueryRow = $derived(query?.parts.QueryRow);
+	const SearchField = $derived(query?.parts.SearchField);
+	const FacetRail = $derived(query?.parts.FacetRail);
+	const SelectAllMatching = $derived(query?.parts.SelectAllMatching);
+	/** What the QueryRow takes: the query without its parts. */
+	const rowQuery = $derived.by(() => {
+		if (!query) return null;
+		const { parts: _parts, ...rest } = query;
+		return rest;
+	});
+
+	let qsnap = $state.raw<ListQuerySnapshot<unknown> | null>(untrack(() => query?.query.get() ?? null));
+	$effect(() => {
+		const q = query?.query;
+		if (!q) return;
+		return q.subscribe((v) => (qsnap = v));
+	});
+	const querySearch = $derived(!!qsnap && atLeast(qsnap.tier, 'search'));
+	/** What the query narrows to, in words, for „Alle 375 Treffer für … sind ausgewählt“. */
+	const queryScope = $derived(
+		qsnap
+			? activeFilterItems(qsnap.def, qsnap.state, query?.options ?? {}, { includeSearch: true, format: lf })
+					.map((i) => i.full)
+					.join(' · ') || undefined
+			: undefined
+	);
+	const queryLabel = $derived(qsnap ? t.searchList(nounForms(qsnap.def.noun)) : '');
+
+	/**
+	 * Every match is selected when the host says so, and also when every
+	 * match is on screen and ticked: five of five is „all“, never mixed.
+	 */
+	const everyMatch = $derived(
+		!!selectAll && (selectAll.allMatching || (selectAll.total > 0 && selectAll.selected >= selectAll.total))
+	);
+	/**
+	 * On a query list ONE control owns „all“: the bar's box becomes „Alle
+	 * 375 Treffer“ (checked for every match, mixed for some), and the
+	 * SelectAllMatching beside it only announces. Two controls with the same
+	 * result („Alle offenen (2026)“ and „Alle 375 Treffer auswählen“) made a
+	 * treasurer work out whether they differ before a bulk payment. The filters already say which ones („Offen“), so
+	 * the box says how many.
+	 */
+	const barSelection = $derived.by(() => {
+		if (!selection || !query || !selectAll) return selection;
+		const all = selectAll;
+		const every = everyMatch;
+		// Zero matches leave nothing to take.
+		return {
+			...selection,
+			allOpenLabel: t.allHits({ n: all.total, count: formatCount(all.total, lf.locale) }),
+			allOpenChecked: every,
+			allOpenIndeterminate: !every && all.selected > 0,
+			allOpenDisabled: selection.allOpenDisabled || all.total === 0,
+			onToggleAllOpen: () => (every ? all.onClear() : all.onSelectAll())
+		};
+	});
+
+	/**
+	 * The phone's title bar sticks over the list: a control that takes focus
+	 * by Shift+Tab must scroll clear of it, not under it (WCAG 2.4.11). While the bar sticks (below md) its scroller gets a
+	 * `scroll-padding-top` of the bar's height, and its own value back after.
+	 */
+	$effect(() => {
+		if (!stickNow || !sentinel || barHeight <= 0 || typeof window === 'undefined') return;
+		const scroller = scrollerOf(sentinel);
+		const mq = window.matchMedia('(max-width: 47.99rem)');
+		const prev = scroller.style.scrollPaddingTop;
+		const h = barHeight;
+		const apply = () => {
+			scroller.style.scrollPaddingTop = mq.matches ? `${h + 8}px` : prev;
+		};
+		apply();
+		mq.addEventListener('change', apply);
+		return () => {
+			mq.removeEventListener('change', apply);
+			scroller.style.scrollPaddingTop = prev;
+		};
+	});
+
+	/** The nearest scrolling ancestor (AdminShell's <main>), else the page. */
+	function scrollerOf(el: HTMLElement): HTMLElement {
+		for (let p = el.parentElement; p; p = p.parentElement) {
+			const oy = getComputedStyle(p).overflowY;
+			if (oy === 'auto' || oy === 'scroll') return p;
+		}
+		return document.documentElement;
+	}
+
+	/**
+	 * On a phone the selection's foot is `fixed` over the list's end: the
+	 * list reserves the foot's measured height under its last row while the
+	 * mode runs, so the last rows scroll clear of it and their boxes can be
+	 * reached and unticked (WCAG 2.4.11). From md
+	 * the bar stands in the flow and reserves nothing.
+	 */
+	let rootEl = $state<HTMLElement | null>(null);
+	let footH = $state(0);
+	const selecting = $derived(!!selection);
+	$effect(() => {
+		if (!selecting || !rootEl || typeof ResizeObserver === 'undefined') {
+			footH = 0;
+			return;
+		}
+		const foot = rootEl.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]');
+		if (!foot) return;
+		const read = () => {
+			footH = getComputedStyle(foot).position === 'fixed' ? Math.round(foot.getBoundingClientRect().height) : 0;
+		};
+		const ro = new ResizeObserver(read);
+		ro.observe(foot);
+		window.addEventListener('resize', read);
+		read();
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', read);
+			footH = 0;
+		};
+	});
+	const railFacets = $derived(
+		qsnap && query?.rail && atLeast(qsnap.tier, 'facets')
+			? (() => {
+					// The rail holds what the row holds: no facet with nothing to
+					// give in the quick row's scope.
+					const parts = rowFacets(
+						qsnap.def,
+						qsnap.state,
+						query.anatomy ?? FILTER_ROW,
+						query.options,
+						deadFacets(qsnap.def, qsnap.state, qsnap.scopeCounts)
+					);
+					return [...parts.inline, ...parts.menu];
+				})()
+			: []
+	);
+	/** What the phone's search must not suggest: as the row's (dead, or no choice). */
+	const phoneNoOffer = $derived.by(() => {
+		const snap = qsnap;
+		if (!snap || !query) return undefined;
+		const dead = deadFacets(snap.def, snap.state, snap.scopeCounts);
+		return new Set(
+			snap.def.facets.filter((f) => dead.has(f.key) || !offersChoice(f, snap.state, query.options)).map((f) => f.key)
+		);
+	});
+	let queryInput = $state<HTMLInputElement | null>(null);
+
+	/** The search's change handler: the name, else the old alias. */
+	function searchInput(value: string): void {
+		(search?.onValueChange ?? search?.onInput)?.(value);
+	}
+
+	/**
+	 * Search is a MODE below md. It is open while the user asked for it OR
+	 * while a term is active — arriving on `?q=hub` from a link must show the
+	 * field that explains why the list is short, not a title bar that hides it.
+	 */
+	let searchRequested = $state(false);
+	let searchBar = $state<ReturnType<typeof SearchMode> | null>(null);
+	/**
+	 * The phone's filter sheet keeps its open state in history (shallow
+	 * routing, like the ⋯ and sort sheets): Back closes the sheet instead of
+	 * leaving the list, and an applied batch replaces that entry.
+	 */
+	const querySheet = {
+		isOpen: () => router.state.listQuerySheet === true,
+		open: () => router.pushState('', { ...router.state, listQuerySheet: true }),
+		// Back over the sheet's own entry, as SortButton and ToolbarOverflow
+		// close theirs: rewriting it left a dead „sheet closed“ entry, so the
+		// first Back after a dismiss did nothing.
+		close: () => {
+			if (router.state.listQuerySheet === true) history.back();
+		}
+	};
+
+	/**
+	 * The phone's SearchMode is mounted on a phone only. On a desk it would be
+	 * a second, `md:hidden` field built on the first keystroke (its own
+	 * suggestions, its own measure), paid for on every list that types. The
+	 * server renders it (fallback `true`), so a phone opened on `?q=` shows
+	 * the field at once.
+	 */
+	const phone = new MediaQuery('(width < 48rem)', true);
+
+	const searchOpen = $derived(
+		query
+			? querySearch && (searchRequested || (qsnap?.draft ?? '') !== '')
+			: !!search && (searchRequested || search.value !== '')
+	);
+
+	/**
+	 * The phone's search mode is a history entry of its own (query lists):
+	 * Back closes the mode instead of leaving the list (Back from „Em“ went to /app). Typing rewrites that entry (the controller's shallow
+	 * replace) and keeps its place in history, so Back from a typed search
+	 * comes back to the list as it was before the mode, with no search.
+	 */
+	let searchEntry: number | null = null;
+	const historyIndex = () => router.historyIndex();
+	$effect(() => {
+		if (!query) return;
+		const onPop = () => {
+			// Any step through history while the mode is open closes it; the
+			// controller reads the entry's question (no search) itself.
+			if (searchEntry === null) return;
+			searchEntry = null;
+			searchRequested = false;
+		};
+		window.addEventListener('popstate', onPop);
+		return () => window.removeEventListener('popstate', onPop);
+	});
+
+	function openSearch(): void {
+		if (query && searchEntry === null) {
+			router.pushState('', { ...router.state, listQuerySearch: true });
+			searchEntry = historyIndex();
+		}
+		searchRequested = true;
+		// `flushSync` mounts the field NOW, inside the click handler, so the
+		// focus below is still part of the user gesture: iOS raises the keyboard
+		// only for a focus it can attribute to one. `await tick()` is a task too
+		// late and the field opens dead.
+		flushSync();
+		if (query) queryInput?.focus();
+		else searchBar?.focus();
+	}
+
+	/** The title bar's search button: where focus returns when the mode closes. */
+	let searchButton = $state<HTMLButtonElement | null>(null);
+
+	function cancelSearch(): void {
+		// Still on the mode's own entry (typing rewrote it in place): Back is
+		// the way out, and leaves no dead entry behind.
+		if (query && searchEntry !== null && historyIndex() === searchEntry) {
+			searchEntry = null;
+			searchRequested = false;
+			history.back();
+			flushSync();
+			searchButton?.focus();
+			return;
+		}
+		searchEntry = null;
+		searchRequested = false;
+		if (query) {
+			query.query.setDraft('');
+			query.query.flushSearch();
+		} else searchInput('');
+		// The field unmounts under the focus: mount the title bar again now and
+		// hand focus back to the button that opened the mode (WCAG 2.4.3).
+		flushSync();
+		searchButton?.focus();
+	}
+
+	/**
+	 * Does the title bar currently stick? Purely cosmetic: the glass and the
+	 * hairline are the answer to „this bar is over content now", and painting
+	 * them at rest puts a divider under a title that has nothing above it.
+	 *
+	 * A 1px sentinel above the bar and an IntersectionObserver — no scroll
+	 * handler, no `getBoundingClientRect` per frame. This is a STATE
+	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
+	 * and overflow stay static classes).
+	 *
+	 * The observer's root is the SCROLLER, not the viewport. Against the
+	 * viewport the sentinel stays „intersecting" while it slides up behind the
+	 * 56px topbar, so the glass arrived some 80px of scroll after the bar
+	 * actually began to cover something.
+	 */
+	let sentinel = $state<HTMLElement | null>(null);
+	let stuck = $state(false);
+	// The bar's height, published as --list-head-h below md (where it sticks)
+	// so a MonthGroup head pins right under it instead of sliding beneath.
+	let barHeight = $state(0);
+	/**
+	 * The phone's fixed chrome, the sticky title bar and the selection's
+	 * foot together, may take at most 40 % of the window; past that the bar
+	 * scrolls with the page like any heading. At 200 % text the selection
+	 * head and foot took two thirds of an 844px phone; WCAG 1.4.10
+	 * advises against sticky chrome that eats the reflowed viewport. At
+	 * normal text it is a 44 to 60px bar over a 121px foot, and it sticks.
+	 */
+	let viewH = $state(0);
+	onMount(() => {
+		const read = () => (viewH = window.innerHeight);
+		read();
+		window.addEventListener('resize', read);
+		return () => window.removeEventListener('resize', read);
+	});
+	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > viewH * 0.4));
+	onMount(() => {
+		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
+			root: sentinel.closest('#main-content') ?? null,
+			threshold: 1
+		});
+		io.observe(sentinel);
+		return () => io.disconnect();
+	});
+
+	const hasTools = $derived(
+		!!search || querySearch || !!filter || !!sort || overflowClass(actions) !== null
+	);
+	const hasRow1 = $derived(
+		!!view || !!search || !!lens || !!filter || !!sort || actions.length > 0
+	);
+	/** The phone's live count beside the term: what the search answers so far. */
+	const overflowLabel = $derived(t.moreActions(title));
+
+	/**
+	 * The phone's view toggle needs another option to point AT, and that only
+	 * exists for exactly two. With three, a single square would have to pick a
+	 * winner among the two it is not showing, so the segment renders at every
+	 * width instead — the degradation is deliberate and pinned.
+	 */
+	const switchTarget = $derived(
+		view && view.options.length === 2
+			? (view.options.find((o) => o.value !== view.value) ?? null)
+			: null
+	);
+
+	/**
+	 * Both modes fold the same two bands away. The meta and the KPI strip are
+	 * context for a list you are READING; in search and in selection the question
+	 * has narrowed to one row at a time. Folding them is what buys the phone the
+	 * ~90px that puts the first card back above the fold.
+	 */
+	const folded = $derived(searchOpen || !!selection);
+
+	/** The primary on a line of its own below md (header-action "row"). */
+	const primaryRow = $derived(!!primary && primaryPlacement === 'row');
+</script>
+
+<div
+	bind:this={rootEl}
+	data-testid="list-head-scope"
+	class={[
+		'flex min-w-0 flex-col',
+		stickNow && 'max-md:[--list-head-h:var(--list-head-bar-h,0px)]',
+		className
+	]}
+	style:--list-head-bar-h={stickNow && barHeight ? `${barHeight}px` : undefined}
+	data-has-state={listState ? 'true' : undefined}
+>
+	<!--
+		THE HERO IS `display: contents` BELOW md, AND THAT IS THE STICKY.
+
+		A `position: sticky` element only sticks inside its containing block, and
+		this `<header>` is 81px tall — sentinel, bar, spacer. So the bar stuck to
+		the top of an 81px box and scrolled away with it: measured at `y −104`
+		after `main.scrollTop = 200`, while the sentinel still reported
+		`data-stuck` and painted glass on a bar that was already gone. Ruling 22
+		says the title bar sticks; it did not.
+
+		`contents` takes the header out of the box tree below md, so the bar's
+		containing block becomes `list-head-scope`, which is as tall as the page.
+		From md it is an ordinary flex column again — the desktop hero has no
+		sticky and wants a real box. The header keeps its landmark role either
+		way; `list-head` names the BAR, which is what the spec means by
+		„T / Kopf-Container" and what a test wants to measure.
+	-->
+	<!--
+		With the primary on a row of its own below md ("row"), the primary is a
+		sibling of the bar, not a part of it: below md the header is `contents`,
+		so it stands under the bar and scrolls away while the bar sticks; from md
+		the header is a two-column grid and the primary takes the bar's right
+		column, centred on title and meta, exactly where "square" puts it.
+	-->
+	<header
+		data-slot="list-head-hero"
+		class={[
+			'contents',
+			primaryRow
+				? 'md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4'
+				: 'md:flex md:min-w-0 md:flex-col'
+		]}
+	>
+
+		<!-- The sentinel that tells the bar whether it is over content. -->
+		<div bind:this={sentinel} aria-hidden="true" class="h-px w-full shrink-0 md:col-span-2"></div>
+
+		<div
+			data-testid="list-head"
+			data-slot="list-head-bar"
+			bind:clientHeight={barHeight}
+			data-stuck={stuck ? 'true' : undefined}
+			class={[
+				'flex min-w-0 flex-col md:col-start-1',
+				// z-30, and the scale says why. The shell
+				// reads: 10 in-card affordances · 20 a card's own controls, above
+				// its `absolute inset-0` link · 30 shell chrome that STICKS
+				// (Topbar, MemberShell) · 40 fixed bars (tab bar, action foot) ·
+				// 50 overlays. At z-20 this bar tied with the card kebabs
+				// (`EntityRow` and the old phone invoice card) and lost to them on DOM
+				// order — a tap on the middle of `new-invoice` hit
+				// `invoice-card-kebab` while the bar was stuck. It is sticking
+				// shell chrome, so it belongs on the Topbar's tier, not the
+				// cards'.
+				sticky && 'max-md:-mx-4 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6',
+				stickNow && 'max-md:sticky max-md:top-0 max-md:z-30',
+				stickNow &&
+					stuck &&
+					'max-md:border-b max-md:border-hairline max-md:chrome-glass'
+			]}
+		>
+			{#if selection}
+				<!--
+					The bar IS the selection head while the mode is on (Δy 0). Three
+					controls, none of which commits anything: leave, how many, take all
+					the open ones. What WRITES lives in the foot, one node, once.
+
+					They carry phone names (`selection-*`) because the desktop bar has its
+					OWN copies under the established `members-bulk-*` names. Two anatomies
+					with two names beats one name resolving to two elements — a strict
+					locator cannot tell the widths apart, and a reader of the test cannot
+					either.
+				-->
+				<!-- `min-h-11` and wrapping, not `h-11`: at 200 % text the box and its
+				     label take a line of their own instead of running off the phone
+				     (WCAG 1.4.4 / 1.4.10). At 100 % it is one 44px line. -->
+				<!-- The exit stands apart from the wrapping group: when the box
+				     takes a line of its own (a 320 phone, a four-digit count,
+				     large text) it starts on the title's edge, never floating
+				     right under nothing. On one line the spacer
+				     takes the free room and the box ends on the right. -->
+				<div class="md:hidden flex min-h-11 min-w-0 items-center gap-x-2">
+					<Button
+						variant="ghost"
+						size="icon-toolbar"
+						data-testid="selection-exit"
+						aria-label={t.endSelection}
+						onclick={selection.onExit}
+					>
+						<X class="size-5" aria-hidden="true" />
+					</Button>
+					<div class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2" data-slot="selection-head-group">
+						<!-- The count is the mode's only status line (aria-live): it never
+						     gives way. The select-all label does instead, wrapping to two
+						     lines on a narrow phone („Alle offenen / (2026)"). -->
+						<!-- With a sum the count takes two lines inside the bar's 44px
+						     („8 ausgewählt“ / „552,00 €“), so the box keeps its line. -->
+						<!-- No nowrap: at 200 % text on a 320 phone „375 ausgewählt“
+						     beside the exit ran 57px past the screen; it may
+						     break between the number and the word there instead. -->
+						<span
+							class="flex min-w-0 flex-col text-base leading-tight font-semibold text-ink-900 tabular-nums"
+							aria-live="polite"
+							aria-atomic="true"
+							data-testid="selection-count"
+						>
+							<span>{t.selectedCount(String(selection.count))}</span>
+							{#if selection.sumCents !== undefined && selection.count > 0}<span class="text-meta font-medium text-ink-500"
+									><span class="sr-only">{t.together}&nbsp;</span>{formatMoney(selection.sumCents)}</span
+								>{/if}
+						</span>
+						<span aria-hidden="true" class="flex-1"></span>
+						<Checkbox
+							size="md"
+							checked={barSelection!.allOpenChecked}
+							indeterminate={allOpenMixed(barSelection!)}
+							onchange={barSelection!.onToggleAllOpen}
+							disabled={barSelection!.allOpenDisabled}
+							data-testid="selection-all-open"
+							labelClass="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
+						>
+							{barSelection!.allOpenLabel}
+						</Checkbox>
+					</div>
+				</div>
+			{:else if searchOpen && phone.current && query && qsnap && SearchField}
+				<!-- The query's SearchMode: the same field as the desk's, with its
+				     suggestions (five on a phone) and the live count, in the bar. -->
+				<!-- Wraps only at large text on a narrow phone: „Abbrechen“ then
+				     takes a line under the field instead of pushing its clear
+				     button out (320 at 200 %). The field's basis is
+				     9rem, so a 320 phone at 100 % keeps both on one line (12rem sent „Abbrechen“ under the field there). -->
+				<div class="md:hidden flex min-h-11 w-full flex-wrap items-center gap-x-2" data-testid="list-head-search-bar">
+					<SearchField
+						bind:ref={queryInput}
+						class="min-w-0 flex-[1_1_9rem]"
+						def={qsnap.def}
+						value={qsnap.draft}
+						onValueChange={(v) => query.query.setDraft(v)}
+						onSubmit={() => query.query.flushSearch()}
+						onAccept={(s) => {
+							acceptSuggestion(query.query, s, query.onOpen);
+							// A filter taken from the field (an amount from „>100“) keeps the
+							// mode: the question goes on, its chip under the field, until
+							// Abbrechen or Back (the head re-expanded and the list jumped 104 px). Opening a record leaves the list anyway.
+							if (s.kind === 'open') searchRequested = false;
+						}}
+						suggestOptions={{
+							options: query.options,
+							resolveId: query.resolveId,
+							exclude: phoneNoOffer,
+							scopeCounts: qsnap.scopeCounts
+						}}
+						ctx={query.ctx}
+						queryState={qsnap.state}
+						pending={qsnap.pending}
+						matches={qsnap.pending ? 'pending' : qsnap.result.total}
+						maxSuggestions={SUGGEST_MAX_PHONE}
+						shortcut={false}
+						label={query.searchLabel}
+						inputTestId="list-head-search-input"
+						clearTestId="list-head-search-clear"
+						onEscapeEmpty={cancelSearch}
+					/>
+					<button
+						type="button"
+						data-testid="list-head-search-cancel"
+						onclick={cancelSearch}
+						class="flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring"
+					>
+						{t.cancel}
+					</button>
+				</div>
+			{:else if searchOpen && !query}
+				<!-- The bar IS the search field while the mode is on (Δy 0). -->
+				<div class="md:hidden">
+					<SearchMode
+						bind:this={searchBar}
+						value={search!.value}
+						placeholder={search!.placeholder}
+						ariaLabel={labelOf(search!)}
+						testId="list-head-search-input"
+						onInput={searchInput}
+						onCancel={cancelSearch}
+					/>
+				</div>
+			{/if}
+
+			<!-- Below md a mode (search, selection) takes the title bar's place,
+			     and the h1 must not leave the page with it (axe
+			     page-has-heading-one): the name stays, for assistive tech only.
+			     From md the visible h1 below is the one. -->
+			{#if searchOpen || selection}<h1 class="sr-only md:hidden">{title}</h1>{/if}
+
+			<!--
+				Below md the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
+				whole width; when the title and the tools do not fit side by side,
+				the tools step down to a line of their own under the title instead
+				of cutting it. The name is never truncated at any width.
+			-->
+			<div
+				class={[
+					'min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2',
+					primaryRow
+						? 'md:grid md:grid-cols-[minmax(0,1fr)] md:items-center'
+						: 'md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-4',
+					(searchOpen || selection) && 'max-md:hidden'
+				]}
+			>
+				<div class="flex min-w-0 flex-col justify-center max-md:min-h-11 max-md:flex-[1_1_auto]">
+					<!-- ONE text node: two spans behind a media query would put the
+					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
+					<h1
+						class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
+					>
+						{title}
+					</h1>
+				</div>
+
+				<!-- Tools (< md) + the "square" primary, on the title line at every
+				     width. Below md they may wrap among themselves, the primary last
+				     and on the right: at 200% text four 88px controls did not fit a
+				     390 phone, and the primary sat behind the right edge. At a
+				     normal size they are one 44px line, as before. A "row" primary
+				     stands outside the bar (below). -->
+				<div
+					data-slot="list-head-tools"
+					class={[
+						'flex shrink-0 items-center gap-2 max-md:ml-auto max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
+						primaryRow && 'md:hidden'
+					]}
+				>
+					{#if hasTools}
+						<!-- Gap 8, pitch 52. `gap-1` measured 48 and the
+						     plate stands on 52 — with 44px targets it is the rhythm that
+						     differs, not the reach. -->
+						<div class="md:hidden flex items-center gap-2">
+							{#if search || querySearch}
+								<Button
+									bind:ref={searchButton}
+									variant="ghost"
+									size="icon-toolbar"
+									data-testid="list-head-search"
+									aria-label={search ? labelOf(search) : queryLabel}
+									onclick={openSearch}
+								>
+									<Search class="size-5" aria-hidden="true" />
+								</Button>
+							{/if}
+							{#if filter}{@render filter('bar')}{/if}
+							{#if sort}{@render sort('bar')}{/if}
+							<ToolbarOverflow {actions} label={overflowLabel} placement="bar" />
+						</div>
+					{/if}
+					{#if primary && !primaryRow}<div data-slot="list-head-primary" data-primary-placement="square" class="contents">{@render primary()}</div>{/if}
+				</div>
+
+				<!--
+					Meta: its own line under md, the third hero row from md.
+
+					`max-md:col-span-2` is not decoration. Column 2
+					holds the tools in row 1 and is EMPTY in row 2 — but it keeps the
+					tools' width, so the meta had 195 of 343px on a phone and every
+					list truncated: „6 Buchungen · Buchungsja…", „7 Projekte · 6 aktiv
+					· Sa…". The text was never the problem — the longest of the eight
+					needs 244px and had 343 to work with. Spanning both columns in row
+					2 gives the line the width the grid always had.
+				-->
+				{#if meta}
+					<div
+						class={[
+							'min-w-0 text-sm text-pretty text-ink-500 max-md:basis-full md:col-start-1',
+							'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
+							'motion-reduce:transition-none',
+							folded ? 'max-md:grid-rows-[0fr]' : 'grid-rows-[1fr]'
+						]}
+					>
+						<!-- The meta WRAPS: a cut ate the last fact, and the last
+						     fact is usually the one that scopes the list („Buchungsjahr
+						     2026"). A second line costs 17px on a phone; a wrong reading
+						     of the year costs a booking in the wrong year. -->
+						<!--
+							INVISIBLE WHILE FOLDED, not merely clipped.
+
+							A `grid-rows-[0fr]` + `overflow-clip` fold hides a band reliably and
+							takes NOTHING out of the tab ring. On every other list that is
+							harmless, because nothing focusable lives in these two bands; on
+							Mitgliedern the Kasse door does, so tabbing on from „Abbrechen" in
+							the search mode landed on a link at y 160 inside an ancestor under
+							2px tall (WCAG 2.4.7, 2.4.11).
+
+							`visibility`, not `inert`, and the reason is the breakpoint:
+							`inert` is an attribute, so it cannot be `max-md:`, and the fold is
+							phone-only — an `inert` keyed on `folded` would have taken the
+							desktop's KPI band out of the tab ring while it was plainly visible.
+							`visibility: hidden` takes descendants out of focus, the pointer and
+							the accessibility tree exactly as `inert` does, and it carries a
+							variant. `StatCardStrip` reached the same answer for its own fold
+ — this is that fix, one level up.
+						-->
+						<div
+							class={[
+								'min-h-0 overflow-clip text-pretty',
+								folded && 'max-md:invisible'
+							]}
+						>
+							<!-- Facts: give each fact its own `data-meta-fact` element and
+							     the line draws the „ · " at each fact's start, so a wrap
+							     never leaves one dangling at a line's end. Without them
+							     the meta renders as written. -->
+							<div data-slot="list-head-meta">
+								{@render meta()}
+							</div>
+						</div>
+					</div>
+				{/if}
+			</div>
+		</div>
+
+		{#if primaryRow}
+			<!-- The "row" primary: below md a full-width labelled button under
+			     the title and meta, outside the sticky bar, so a stuck bar stays
+			     one title line tall; it folds away with the meta in search and
+			     selection. From md it is the bar's right column, as "square"
+			     draws it. The margin sits on the button, so a primary that is
+			     itself `max-md:hidden` (the ⊕ tab leads that route) leaves no
+			     gap. -->
+			<div
+				data-slot="list-head-primary"
+				data-primary-placement="row"
+				class={[
+					'flex min-w-0 max-md:*:mt-3 max-md:*:w-full md:col-start-2 md:row-start-2 md:items-center md:self-center',
+					folded && 'max-md:hidden'
+				]}
+			>
+				{@render primary!()}
+			</div>
+		{/if}
+
+		<!-- The gap under the hero. It is on a spacer rather than a margin so the
+		     sticky bar above keeps a flush bottom edge when it is stuck. -->
+		<div class="h-4 shrink-0 md:col-span-2 md:h-6" aria-hidden="true"></div>
+	</header>
+
+	<div
+		class={[
+			'grid min-w-0 gap-4 md:gap-5',
+			rail && 'rail:grid-cols-[minmax(0,1fr)_320px] rail:items-start rail:gap-8',
+			// Figures above docked facets: the list column spans both rows, and
+			// its height goes to the second (flexible) one, so the facets start
+			// right under the figures instead of after the whole list.
+			rail && kpi && railFacets.length > 0 && 'rail:grid-rows-[auto_1fr]'
+		]}
+		data-list-rail={rail ? '' : undefined}
+	>
+		{#if railFacets.length > 0 && qsnap && query && FacetRail}
+			<!-- The docked FacetRail (≥ 2240): every facet open, counted, in the
+			     rail column under the KPI strip. Below the rail breakpoint it
+			     does not exist; the row's triggers hold the facets there. -->
+			<!-- Sticky (as the KPI strip is) and never taller than the window: on
+			     a long list the facets stay at hand and scroll on their own. No
+			     „Alle zurücksetzen“ here: the ResultLine holds the one reset. -->
+			<div
+				class={[
+					'hidden min-w-0 rail:col-start-2 rail:block rail:self-start',
+					// With a KPI strip the strip is the column's sticky part; the
+					// facets follow it in the flow.
+					// Under figures the facets are the column's sticky part: the
+					// figures scroll away, the facets stay at hand down the list.
+					kpi ? 'rail:row-start-2 rail:sticky rail:top-8' : 'rail:row-start-1 rail:sticky rail:top-8'
+				]}
+			>
+				<FacetRail
+					class="max-h-[calc(100dvh-4rem)]"
+					facets={railFacets}
+					values={qsnap.state.filters}
+					onChange={(k, v) => query.query.setFilter(k, v)}
+					counts={qsnap.result.facetCounts}
+					options={query.options}
+					recent={query.recent}
+					ctx={query.ctx}
+				/>
+			</div>
+		{/if}
+		{#if kpi}
+			<div
+				class={[
+					'min-w-0',
+					kpiFrom === 'rail' && 'max-rail:hidden',
+					rail && 'rail:col-start-2 rail:row-start-1 rail:self-start',
+					rail && railFacets.length === 0 && 'rail:sticky rail:top-8',
+					// A strip the page did not build for a rail (the shell docked it)
+					// stands as a column there all the same, as orientation="rail" does.
+					rail &&
+						'rail:[&_[data-slot=stat-card-strip]]:flex-col rail:[&_[data-slot=stat-card-strip]>*]:flex-none',
+					'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none',
+					folded ? 'max-md:grid-rows-[0fr]' : 'grid-rows-[1fr]'
+				]}
+			>
+				<!-- Same fold, same rule: what is folded is out of the tab
+				     ring, and `visibility` is what can say that per width. -->
+				<div class={['min-h-0 min-w-0 overflow-clip', folded && 'max-md:invisible']}>
+					{@render kpi()}
+				</div>
+			</div>
+		{/if}
+
+		<div
+			class={[
+				'flex min-w-0 flex-col gap-4',
+				rail && 'rail:col-start-1 rail:row-start-1',
+				rail && !!query?.rail && 'rail:row-span-2'
+			]}
+		>
+			{#if rowQuery && QueryRow}
+				<!--
+					Row 1 IS the query row. The view switch leads it, the
+					tiered actions close it; the sort renders here only from md (the
+					phone's sort is a tool in the title bar). The ResultLine inside
+					it takes over the state band's count (ListStateLine's job).
+				-->
+				<!-- In a selection mode only line 1 gives way, to the SelectionBar
+				     (Δy 0); views, the quick row and the ResultLine stay, so
+				     the count and the sum stay in sight. Below md the bar is the
+				     phone's foot and the ResultLine steps aside, as the band did. -->
+				<div class="flex min-w-0 flex-col" data-slot="toolbar-row" data-testid="toolbar-row">
+					<QueryRow
+						{...rowQuery}
+						sheet={querySheet}
+						sumUnfiltered={rowQuery.sumUnfiltered ?? !kpi}
+						phoneSearch={false}
+						sort={sort ? rowSort : undefined}
+						lead={view ? viewLead : undefined}
+						tools={actions.length > 0 ? rowTools : undefined}
+						selecting={!!selection}
+						selectionBar={selection ? querySelection : undefined}
+						sumHidden={!!selection && everyMatch}
+					/>
+				</div>
+			{:else if hasRow1}
+				<!--
+					Row 1 never breaks at a normal text size: its search
+					gives way first. It may wrap only where its controls' own minimum
+					widths no longer fit the line (200% text at 1280 pushed the page
+					233px sideways); then the lens takes a line of its own. Below md it
+					holds the lens alone — everything else moved into the title bar —
+					and the 12px vertical gap is load-bearing: the lens row extends
+					its own box 12px up and down so a focus ring and the active
+					pill's glow are not clipped by its scroll container, and a
+					neighbour closer than that would lose the top of its touch area
+					to it (measured 4px on the feed's search field).
+				-->
+				<div
+					data-testid="toolbar-row"
+					data-slot="toolbar-row"
+					class={[
+						'flex min-w-0 flex-wrap items-center gap-2 max-md:my-1',
+						// From md the selection bar STANDS HERE instead — same 40px line, so
+						// the list below does not move when the mode opens (Δy 0). Below md
+						// the row keeps its lens, because the selection happens inside that
+						// scope and the foot is somewhere else entirely.
+						selection && 'md:hidden',
+						// Below md the row holds the lens and the view toggle and nothing
+						// else — search is a mode of the title bar, filter/sort/⋯ are tools
+						// in it. With neither the row would be an empty 8px band between the
+						// KPI and the list, which is 8px of nothing on the narrowest screen.
+						!lens && !switchTarget && 'max-md:hidden'
+					]}
+				>
+					{#if view}
+						<!--
+							Row 1 opens with the lens switch at BOTH widths, and that is where
+							the phone's toggle belongs too (plate `.lens`).
+
+							It was in the title bar for one render. With the search, the filter,
+							the ⋯ and the primary already there, five 44px controls plus their
+							gaps took 252 of 343px and the h1 was left with 91: „Mitgl…". The
+							spec's „≤ 3 Ghost-Werkzeuge" is not a style rule, it is that budget.
+
+							It is also the right place on its own terms: everything to the right
+							of it narrows the set, and this changes the shape the set is drawn
+							in — so the reading runs „which view · which rows", left to right.
+						-->
+						<div class="max-md:hidden shrink-0">
+							<SegmentedControl
+								variant="icons"
+								options={view.options}
+								value={view.value}
+								onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
+								ariaLabel={labelOf(view)}
+							/>
+						</div>
+						{#if switchTarget}
+							{@const Glyph = view.glyphs[switchTarget.value]}
+							<!--
+								The glyph is the DESTINATION, not the current state, and the label
+								says so („Zur Beitrags-Matrix wechseln"). So there is no
+								`aria-pressed`: this is a one-way door, not a switch that is on or
+								off, and announcing „pressed" for a control whose picture shows
+								where you are NOT is two contradictions in one button.
+							-->
+							<Button
+								variant="outline"
+								size="icon-toolbar"
+								class="md:hidden shadow-(--pill-edge-ring)"
+								data-testid="toolbar-view-{switchTarget.value}"
+								aria-label={view.switchLabels[switchTarget.value] ?? switchTarget.label}
+								onclick={() => (view.onValueChange ?? view.onChange)?.(switchTarget.value)}
+							>
+								{#if Glyph}<Glyph class="size-5" aria-hidden="true" />{/if}
+							</Button>
+						{/if}
+					{/if}
+					{#if search}
+						<!-- The search is row 1's SHOCK ABSORBER: it takes
+						     what is free and gives way to the stated floor under
+						     pressure — 200px at lg, 224 from xl — rather than letting
+						     the action group break onto its own line. The CAP matters
+						     as much as the floor: uncapped it ate every spare pixel
+						     and pushed the lens to the far right of the row, where it
+						     read as a second action group instead of as the control
+						     next to the search. -->
+						<!-- THE FLOOR BELONGS TO THE WRAPPER, NOT TO THE INPUT. It sat on
+						     the input, and the wrapper (`flex-1 min-w-0`) then shrank
+						     below it: the field overflowed its own flex item and the
+						     lens beside it was laid out from the shrunken box, so the
+						     chips painted straight over the search. Measured on the
+						     feed at 1280 — and invisible to a `scrollWidth ===
+						     clientWidth` check, because an overflow that is VISIBLE
+						     does not scroll. -->
+						<div
+							class="max-md:hidden min-w-0 flex-1 md:max-w-72 lg:min-w-50 xl:min-w-56 xl:max-w-80"
+						>
+							<input
+								type="search"
+								data-testid={search.testId}
+								value={search.value}
+								placeholder={search.placeholder}
+								aria-label={labelOf(search)}
+								autocomplete="off"
+								class="search-bare w-full {TOOLBAR_CONTROL}"
+								oninput={(e) => searchInput(e.currentTarget.value)}
+								onkeydown={(e) => {
+									// Escape clears the term from md too, as the keymap
+									// says and the phone's SearchMode does: Chromium's
+									// native clear fired no `input`, so the list stayed
+									// filtered under an empty field (the Keyboard play's
+									// known failure).
+									if (e.key !== 'Escape' || e.currentTarget.value === '') return;
+									e.preventDefault();
+									e.currentTarget.value = '';
+									searchInput('');
+								}}
+							/>
+						</div>
+					{/if}
+					{#if lens && lensFrom === 'row'}
+						<!-- `max-w-full` on the lens from md: a call site's chip row
+						     keeps its width (`md:shrink-0`) beside the search, but on a
+						     line of its own (large text) it never runs past the edge.
+						     Below md the chip row bleeds to the screen edge on purpose
+						     (`-mr-4`), so it is not clamped there. -->
+						<div class="flex min-w-0 md:[&>*]:max-w-full">{@render lens()}</div>
+					{/if}
+					{#if filter}{@render filter('row')}{/if}
+					<!-- The tools may wrap among themselves (right-aligned) when the
+					     text is large (200%): the row never breaks and never pushes
+					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
+					<div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+						{#if sort}{@render sort('row')}{/if}
+						<ToolbarActions {actions} />
+						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
+					</div>
+					{#if lens && lensFrom === 'own'}
+						<!--
+							The DOM follows the EYE, not `order`.
+
+							A lens on its own line used to get there with `order-last`,
+							which moves the box and leaves the tab order where it was:
+							Suche → Chips (line 2) → Filter (line 1) → Sortieren, so focus
+							jumped down a line and back up (WCAG 2.4.3). Two `{#if}`
+							branches over the same snippet render exactly ONE node either
+							way — one before the action group when the lens shares the row,
+							one after it when the lens owns the line below.
+
+							Below md the lens is the only thing in this row, so the branch
+							is the same node in the same place.
+						-->
+						<div class="flex w-full min-w-0 md:[&>*]:max-w-full">{@render lens()}</div>
+					{/if}
+				</div>
+			{/if}
+
+			{#if selection && !query}
+				<!--
+					OUTSIDE any breakpoint wrapper, and that is load-bearing: below md this
+					is `position: fixed`, and a `display: none` ancestor takes a fixed child
+					with it. So the bar is always in the flow here and decides for itself
+					what it is — the foot on a phone, this row from md.
+
+					BEFORE the state line, because from md this IS row 1 and row 1 is above
+					the state band („Zeile 1 wird SelectionBar … Δy 0"). Round 1
+					moved it below to repair the phone's tab ring and broke that at the desk:
+					measured at 1280 and 1440 with `?filter=offen`, entering the mode lifted
+					the band 56px onto row 1's line (383.3 → 327.3) and set the bar 46px
+					under it. The comment that stood here claimed the one position
+					was right at both widths. It was reasoned, not measured, and it was wrong.
+				-->
+				{#if SelectionBar}<SelectionBar {...selection} />{/if}
+				{#if selectAll && SelectAllMatching}<SelectAllMatching {...selectAll} />{/if}
+			{/if}
+
+			{#if listState}
+				<!--
+					THE BAND STEPS ASIDE ON THE PHONE WHILE A SELECTION RUNS, and that is
+					what lets one node each satisfy both widths.
+
+					The two orders genuinely disagree: from md the bar must come BEFORE the
+					band (it is row 1), below md it must come AFTER it (it is a fixed foot,
+					and a foot reached before the head chrome is the WCAG 2.4.3 defect M1
+					was about). No single DOM order satisfies both, and `md:order-*` only
+					moves the non-monotonicity to the desk. The way out is not
+					a second bar — that would turn „exactly one control in this document
+					writes `member_beitrags` rows" from a `toHaveCount(1)` into a claim about
+					visibility, and split the commit's own state across two nodes. It is that
+					the BAND has nothing to say on a phone mid-selection: the head already
+					reads „n ausgewählt", the lens chip still shows the filter, and the one
+					thing the band adds is a „Zurücksetzen" that would widen the very scope
+					the mode has frozen.
+
+					So: hidden below md while selecting, in the DOM after the bar at every
+					width. One `SelectionBar`, one `ListStateLine`, and each width gets the
+					order it needs.
+				-->
+				<div class={['contents', selection && 'max-md:hidden']}>
+					<ListStateLine
+						resultCount={listState.resultCount}
+						totalCount={listState.totalCount}
+						chips={listState.chips}
+						summaryText={listState.summaryText}
+						sumLabel={listState.sumLabel}
+						onReset={listState.onReset}
+						onEdit={listState.onEdit}
+					/>
+				</div>
+			{/if}
+
+			<!-- The list. Below md the state band is the card's head, so the card
+			     gives up its own top corners and the gap between them goes — but only
+			     while the band is actually there. In the selection mode it is not (see
+			     above), and a card with squared-off top corners under nothing at all is
+			     the kind of detail that reads as a rendering fault. -->
+			<div
+				data-slot="list-body"
+				class={[
+					'flex min-w-0 flex-col gap-4',
+					listState &&
+						!selection &&
+						'max-md:-mt-4 max-md:[&>*:first-child]:rounded-t-none'
+				]}
+			>
+				{@render children()}
+				{#if footH > 0}
+					<!-- The phone foot's own height, under the last row (see footH). -->
+					<div aria-hidden="true" class="shrink-0 md:hidden" style:height="{footH}px" data-slot="list-foot-spacer"></div>
+				{/if}
+			</div>
+		</div>
+	</div>
+</div>
+
+{#snippet querySelection()}
+	{#if selection}
+		<!-- The step to every match lives IN the bar (one band, not two), and
+		     on a phone in its foot, right above the commit it widens. -->
+		{#if SelectionBar}<SelectionBar {...barSelection!} scope={selectAll ? querySelectAll : undefined} />{/if}
+	{/if}
+{/snippet}
+
+{#snippet querySelectAll()}
+	{#if selectAll && SelectAllMatching}<SelectAllMatching {...selectAll} scope={selectAll.scope ?? queryScope} form="status" />{/if}
+{/snippet}
+
+{#snippet rowSort(placement: 'row' | 'bar')}
+	{#if placement === 'row'}{@render sort?.('row')}{/if}
+{/snippet}
+
+{#snippet viewLead()}
+	{#if view}
+		<!-- The query row's lead is the same two-segment switch at every
+		     width. The phone's one-way door (the glyph of the view you are
+		     NOT in) was made for the title bar, where 80 px was dear; here
+		     the switch shares the Filter line under the KPI, which has the
+		     room, and a lone pressed-looking grid square above a list read
+		     as „Matrix is on“ (tf2 finish review). Both views visible, the
+		     current one marked, one anatomy, one testid per view. -->
+		<div class="shrink-0" data-testid="list-head-view-switch">
+			<SegmentedControl
+				variant="icons"
+				options={view.options}
+				value={view.value}
+				onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
+				ariaLabel={labelOf(view)}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet rowTools()}
+	<ToolbarActions {actions} />
+	<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
+{/snippet}

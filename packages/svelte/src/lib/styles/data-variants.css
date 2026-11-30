@@ -1,0 +1,68 @@
+/*
+ * The data-state variants (`data-open:`, `data-active:` ...) the kit's bits-ui
+ * components are written against. Each matches both bits-ui's
+ * `data-state="open"` and the bare `data-open` attribute, where Tailwind's
+ * built-in `data-open:` matches only the attribute.
+ *
+ * Inlined from shadcn-svelte 1.2.7's `tailwind.css`, so the core
+ * imports no outside stylesheet. Left out: its accordion keyframes and the
+ * `no-scrollbar` utility (no kit file uses either) and tw-animate-css, whose
+ * enter/exit classes the overlay transitions replaced
+ * (ui/overlay-motion/overlay-motion.css).
+ *
+ * Variants only: no rule here reaches the cascade, so the file needs no layer.
+ */
+
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}

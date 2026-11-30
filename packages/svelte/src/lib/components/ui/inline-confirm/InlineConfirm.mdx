@@ -1,0 +1,138 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./InlineConfirm.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One button with two labels. The first click **arms** it: the text switches to
+the confirm question and the tone jumps from ghost to solid red. The second
+click confirms. Esc or losing focus disarms.
+
+Two details you only see in the source:
+
+The label sits in an `aria-live="polite"` span, so the change is announced and
+does not only light up (`InlineConfirm.svelte`, line reference withdrawn: the announcement now goes through `announce()`).
+
+**Arming never confirms by itself.** The component adds no Enter shortcut of
+its own: Enter and Space press the button like a click, so each press is one
+step. The first press arms, the second confirms (`handleClick`).
+That is what the doc block means by „Enter never auto-confirms stage 2“: arming
+and confirming are two deliberate gestures.
+
+The parts carry `data-slot`: the wrapper (`inline-confirm`, with a
+consequence), the drain underline (`inline-confirm-drain`) and the consequence
+line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A destructive action that sits **inside a row** and whose context should stay
+  visible: Storno, lifting a Befreiung (a fee exemption).
+- When the consequence is clear from the row itself and needs no sentence of
+  its own.
+
+**No**
+
+- For anything irreversible. An armed label has no room for a consequence
+  sentence, and without one nobody knows what is about to disappear.
+- In a form footer next to „Abbrechen“.
+- On a phone surface where the row has no room for the armed label: there a
+  `ConfirmDialog` reads better.
+
+**Instead**
+
+- Irreversible → `ui/ConfirmDialog` with `consequence` and, where it matters,
+  `typedConfirm`.
+- An action that completes something good → `ui/button` with `variant="safe"`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. What you can set is the armed text. The default is the `confirm` family's `armed`
+(`"{label}?"` in English) with the label lower-cased (`armedLabel`), which fits
+„Stornieren“ and usually does not fit longer actions.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Resting, hovered, focused, disabled, and armed. The armed state shows from
+outside as `data-armed="true"`, the hook the Keyboard story hangs on, and it is
+the bindable `armed` prop: a parent can disarm the control, and the still below
+shows it armed with its window draining. The rule under the row is printed from
+`INLINE_CONFIRM_LOOK`, the constants the component itself renders.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Announces** arming through the shared polite region (`$lib/a11y/announce`),
+not a live span inside the focused button, which readers treat unreliably.
+Without it the switch from „Stornieren“ to „Wirklich stornieren?“ would be a
+purely visual change, and the second click would come out of nowhere for a
+screen reader user.
+
+**Sets** `stopPropagation` on Esc while armed (`handleKeydown`).
+That line is what makes the component usable inside a dialog at all: without
+it, Esc would disarm the button **and** close the dialog, and the user would
+lose the surface they were on.
+
+**Hit area.** The drawn button is 36 px (`min-h-9`) so it fits a dense row;
+`hit-area` grows the target to 44 px each way under a coarse pointer, the kit's
+touch floor (`apps/docs/tests/kit/target-size.spec.ts`).
+
+Disabled uses `disabled`, not `aria-disabled`. That is right here, because the
+action is genuinely unavailable rather than waiting for a selection.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The resting label is a verb in the infinitive: „Stornieren“, „Befreiung
+  aufheben“.
+- The armed text is a **question**, and it names the object whenever the
+  label alone does not: „Wirklich Rechnung stornieren?“
+- No exclamation mark. The colour change carries the urgency.
+- Never „Sind Sie sicher?“: the question is what happens, not how sure someone
+  feels.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are `label`, `confirmLabel`, `onConfirm`, `disabled` and
+`data-testid`; none is bindable. `onConfirm` fires only on the second click.
+There is no `onArm`, because arming is a state of this component, not a
+message to the caller.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

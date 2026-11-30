@@ -1,0 +1,165 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./IbanField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The IBAN is where money goes. A wrong one is not a form error, it is a refund in a stranger's
+account. The field helps people type the right value quickly, catches a wrong one kindly, and
+never guesses a different account. Built on SmartField.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+- **Germany is assumed, never imposed.** The empty field shows its structure: `DE`, then
+  dots one digit wide (`DE·· ···· …`). The first digit adopts `DE` („DE ergänzt – IBAN mit 22
+  Stellen.“), a first letter starts another country, and deleting the only digit goes back to
+  the ghost. Nothing bogus is ever posted.
+- **The structure forms itself.** Groups of four, a regular space drawn a little tighter,
+  the caret never jumps, and copy gives the paper format.
+- **Refusal knows the position.** The ISO 13616 registry (SWIFT release 103) says what may stand
+  where. A letter in a German account part pops away with „Bei DE-IBANs kommen hier nur Ziffern.“
+  Policy is never a refused key: a country outside `countries` is accepted and said at once.
+- **A countdown, then the bank.** „Deutschland: noch 18 Stellen.“ turns into „Stadtsparkasse
+  München – noch 10 Stellen.“ once the Bankleitzahl stands, and into the check when the value is
+  right. The ring fills, and `ibanCharge(state)` charges the step's button.
+- **The failure moment is designed.** A complete but wrong IBAN drains the charge. At rest or
+  on leave it shows the problem in the look set by `problemLook` (red, the alert in
+  the field, by default). When the bank code is unknown, the groups it sits in are underlined in
+  the same colour: the field shows where to look. The quiet „?“ is for a question only: a bank
+  the data does not know, or a payee doubt.
+
+Try it below: type `DE20 7015 0000`, and the bank comes before the rest of the number.
+
+<Canvas of={Stories.BankRecognised} />
+
+## 02 Anatomy
+
+- **Shell**: SmartField on `FIELD_SHELL_CLASS`, the same edge, fill, hover step and focus
+  outline as every Aurora field.
+- **Input**: the IBAN in groups of four, in the identifier figures (tabular, slashed zero,
+  serifed I and l), so `0` and `O`, `1` and `I` never look alike.
+- **Ghost**: the structure still to come (`DE·· ···· …`), following the country's length.
+- **Status**: the ring while typing, the check when the IBAN is right, the alert for a shown
+  problem and the server's word, the quiet „?“ for a question (an unknown bank, a payee doubt).
+- **Keyboard switch**: on a touch screen, the ABC key beside the number pad.
+- **The one line**: the countdown, the bank, the problem sentence, on FieldGroup's meta line.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Every place a person types an account: the Auslage's refund step, a Mitglied's SEPA mandate,
+  a Kunde's bank details.
+- With `countries={SEPA_COUNTRIES}` where the value feeds a SEPA file.
+- With `resolveBank` where a bank name helps the person see they typed their own account.
+
+**No**
+
+- Showing a stored IBAN: that is text (in the identifier figures), not a field.
+- An account number of a country without IBAN: this field speaks ISO 13616 only.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two sizes of one field: `default` (44px, the form canon) and `hero` (56px, a one-value step).
+`countryMode` and `numericKeypad` are product decisions (chapter 10). Every decided option is
+below with its default marked; the Playground has a control for each.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.DecidedOptions} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Keyboard} />
+
+## 05 States
+
+The shell's states are FIELD_SHELL_CLASS's, the same as every Aurora field: the server's word
+(„Dieses Konto nimmt keine Überweisungen an.“) is the red edge, the alert in the field and the
+sentence under it. A problem the field finds itself takes the look set by `problemLook`,
+red by default. A prefilled IBAN that is incomplete waits for the person's
+leave or submit; a final verdict (a failed checksum, a country outside the policy) shows at once.
+
+<Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
+
+### Smart states
+
+Stills of what a person sees while typing and after leaving. Each field acts focused (or was
+left) and holds its moment.
+
+<Canvas of={Stories.Moments} sourceState="none" withToolbar={false} />
+
+The resting states a page can hold for good:
+
+<Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Announces** a refused character with its rule (throttled), the bank once when it is
+recognised, the check once per transition, and a problem found on leave once, named by its
+field. Every announcement is polite.
+
+**Describes** the field by its one line under one stable id. The countdown that changes with
+each digit is not re-announced; a screen reader hears the line when it reads the field.
+
+**Keeps focus** in the field: the keyboard switch never takes focus from the input, and the
+submit guard moves focus to an incomplete or wrong IBAN and lets aria-describedby read why.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The sentences live in `iban-messages.ts` (German, du-form, an English pack beside it) and were
+signed off with the field (13.10.2026). Every sentence fits one line at 390px and says its meaning first, so a clamped
+line never loses the negation or the action: „Eine zu viel – vorne steckt wohl eine
+doppelt.“
+
+<Canvas of={Stories.English} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<div className="kit-table-scroll kit-table-stack" tabIndex={0} role="region" aria-label="Product props" style={{ "--c2": "'Default'", "--c3": "'Decides'" }}>
+
+| Prop | Default | What it decides |
+| --- | --- | --- |
+| `countries` | every registry country | Policy. The reference app passes `SEPA_COUNTRIES` and overrides `messages.countryNotAllowed` with the SEPA sentence. |
+| `resolveBank` | none | Bank names. Core has no data; the reference app passes the Bundesbank BLZ file as a lazy chunk. `'unknown'` makes a passing IBAN `unusual` (never blocks). |
+| `numericKeypad` | `true` | The number pad while the account part is all digits, with an ABC key on touch screens. `false` shows the text keyboard. |
+| `countryMode` | `ghost` | `prefill` puts a value in the field the person did not type. Init-only. |
+| `autocomplete` | `off` | Deliberate: HTML has no IBAN token, so a browser could only offer its own field history, and an account number remembered on a shared Verein device is the wrong default. Paste and password managers still work. |
+| `holderName` + `verifyPayee` | none | Verification of Payee, reserved: no data in v1, the slot is the confirmation line. |
+| `problemLook` | `PROBLEM_LOOK` | How a shown problem looks; set only to show the options side by side. |
+
+</div>
+
+The SWIFT registry is a lazy chunk (`loadIbanRegistry()`, started on mount). Until it arrives
+the field groups and counts with a stand-in that refuses nothing the registry could allow, then
+re-reads the value.
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

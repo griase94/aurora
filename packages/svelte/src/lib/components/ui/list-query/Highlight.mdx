@@ -1,0 +1,70 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Highlight.stories.svelte";
+import { KitHeader, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the visible text of a row field under a live search: the matched part is marked, fold-aware („mueller“ marks „Müller“). Use it in EntityRow's `titleContent` and in meta facts; MatchNote adds one line for a hit in a field the row does not show.
+
+**No** — in suggestions (they are not highlighted, Baymard), or on single-letter tokens.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| match-mark B (default) | indigo mark through the one tint formula, plus 600 | `Highlight.svelte` |
+| match-mark A | weight 600 and ink-900 only | `Highlight.svelte` |
+| match-mark C | a 2px Rose Ink underline | `Highlight.svelte` |
+| forced colours | system Mark and MarkText colours | `Highlight.svelte` |
+| `breaks="email"` | an address breaks only after its „@“ and before a dot (`<wbr>`), never inside a word, marks included | `Highlight.svelte`, `highlight.ts` (`emailBreaks`) |
+
+<Canvas of={Stories.Marks} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Folding} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Inline; it never changes the line height.
+
+## 07 Accessibility
+
+**Sets** — a real `<mark>`; weight is the non-colour cue in every form.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+MatchNote: „Treffer in E-Mail: anna.mueller@…“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -1,0 +1,234 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DateField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The one control in the app that accepts a calendar date. Typing is the first
+way in: the mask sets the dots (`12102026` becomes `12.10.2026`), and the
+calendar beside it is the second way, for whoever wants to point at a day. A
+date that does not exist or lies outside the bounds stays as typed and is
+refused with a sentence that says what to do.
+
+Two chromes over one core. `DateFieldCore.svelte` holds the mask, the parser
+and the sentences (`$lib/engines/date/input.ts`); `DateField.svelte` picks the
+chrome from `size`. Before the shared date field, three date inputs parsed and refused dates
+three different ways. A second engine, `engine="smart"`, runs the same field
+on the smart-field foundation: it also reads words and says the day it
+understood (see Two engines, after 04 Variants).
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+- **Field**: a text `<input>` with `inputmode="numeric"` and the TT.MM.JJJJ
+  placeholder. A hidden input next to it submits the ISO value under `name`.
+- **Calendar trigger**: a button that opens the picker, a popover on a laptop
+  and a sheet on a phone. It sits inside the trailing edge of the field, at
+  every size.
+- **Beside a Betrag** (`size="hero"`): the Betrag's twin: the hero shell at 56px, the calendar glyph leading and the
+  date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`).
+  In a `HeroPair` the figure takes the Betrag's size, so the two never differ,
+  and the pair stacks wherever a whole date would not fit beside the Betrag.
+  `heroAnatomy="field"` is the other answer: the field grammar at the
+  Betrag's 56px, value in the field's weight and the trigger at the trailing
+  edge.
+
+Label, hint and a caller's error belong to the `FieldGroup` around it. The
+field's own refusal (an impossible date) renders under the field and replaces
+the FieldGroup hint while it stands.
+
+The smart engine adds three parts to the same anatomy:
+
+- **Status**: the ring while a date is being typed, the check when it is
+  understood, the quiet “?” for a question, the alert for a problem. It sits
+  just inside the calendar, where the mask draws its alert, and takes no room
+  while it shows nothing. Where the
+  date would not fit beside it (measured per field: a paired date or the
+  figure in half a phone column), it rides small on the calendar's corner.
+- **The one line**: the FieldGroup's hint row, which also carries the echo
+  („gestern · Dienstag, 13. Oktober 2026“), the field's own problem, and its
+  chips („Meintest du 15.10.2026?“).
+- **The ghost**: the rest of a word or the year that arrived, drawn after the
+  text in a lighter ink; → or End takes it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+The three smart parts, on a field caught mid-date:
+
+<Canvas of={Stories.SmartAnatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For every visible date: Belegdatum, Abfluss-Datum, Eintritt, Geburtsdatum.
+- `size="hero"` only in the entry modal's hero row, beside an AmountField.
+- `quick={["heute", "gestern"]}` for cash dates, where most entries are today
+  or yesterday. Never for Eintritt or Geburtsdatum.
+- The default engine (smart) only in a form whose server action reads its
+  dates with a form-date parser (the reference app's `isoDates`): a phrase posted
+  without JavaScript arrives as text. Every form of the reference app does; a new action wraps its `formData()` the same way.
+
+**No**
+
+- A native `type="date"`: it speaks the browser's language and format and
+  ignores the app's sentences.
+- A year alone: that is JahrField.
+- `ui/hero-field`'s DateField in new code. It is a deprecated shim that renders
+  this component with `size="hero"`, removed in the next major version.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Three sizes of one control. `field` is the 44px form canon; `row` steps down to
+40px from md for a toolbar; `hero` is the date beside a Betrag, shown here the
+way it ships (the figure in a HeroPair), and next to it the field grammar at
+56px, the other `heroAnatomy`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Two engines
+
+`engine` picks what runs inside the same anatomy:
+
+- `mask`: DateFieldCore, the field main shipped until the flip.
+- `smart`: the date on the smart-field
+  foundation. Words become a
+  day (`gestern`, `letzten Fr`, `vor 3 Tagen`, `15. März`), the line echoes it
+  with its weekday, a left-out year arrives in the field's direction, and the
+  arrow keys step days.
+
+Both post the ISO date under `name`, and both count „today“ where the app
+counts it: AuroraContext's `today()`, which the reference app provides in
+Europe/Berlin at its root, unless the caller passes `today`. So
+`gestern`, the quick chips and the bound sentence agree with the calendar and
+the server around midnight and from abroad. The calendar's first column is the
+context locale's first weekday (Monday in de-DE, Sunday in en-US), and Home and
+End keep to that week. Without
+JavaScript the smart engine posts the visible text and the server reads it
+with `parseDateText`.
+`DATE_ENGINE` in `DateField.svelte` is the shipped default, one word: `smart`
+(the smart engine replaced the plain one). Both engines are imported
+statically, so a form never swaps one for the other while it loads.
+Read the defaults from the entry instead of copying them:
+`import { DATE_ENGINE, HERO_DATE_ANATOMY } from "@aurora/svelte/date-field"`.
+
+**Language.** Both engines speak the Aurora context's packs: English by
+default, German under `provideAurora({ messages: de })`, which the reference
+app provides at its root. Neither reads a `lang` attribute. The numeric
+format stays day-first (`15.03.2026`) in every language for now (ADR L004);
+reading the order from the locale is tracked in
+[Aurora issue 103](https://github.com/griase94/aurora/issues/103).
+
+Every behaviour of the smart engine has its own story under
+[DateField (smart engine)](?path=/story/components-fields-datefield-engine--beleg), and the
+[smart Playground](?path=/story/components-fields-datefield--smart-playground) has the Controls with
+`engine="smart"` already set.
+At rest the two engines must look the same; below, `gestern` typed into each:
+
+<Canvas of={Stories.Engines} sourceState="none" withToolbar={false} />
+
+### The smart engine's moments
+
+What the smart engine does while someone types, held still. “Today” is
+Wednesday 14.10.2026 in every frame.
+
+<Canvas of={Stories.SmartMoments} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Every state at each form size, and for the figure anatomy. Invalid follows
+The red edge (the critical mark role), the alert icon inside the field
+(at the figure's ruler), and the sentence under it. Focus is the pink `focus-ring` outline outside the
+red edge, so both read at once. Read-only keeps the card and the ink on its
+quiet edge and turns the calendar off; under the smart engine it says nothing and
+takes no focus from a pointer (SmartField, read-only). Disabled is the well with `ink-500`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+The smart engine, the same matrix. Flipping the engine must change nothing
+here:
+
+<Canvas of={Stories.SmartStates} sourceState="none" withToolbar={false} />
+
+On a phone the calendar opens as a sheet, with the bound as its subtitle and
+44px days:
+
+<Canvas of={Stories.PhoneSheet} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+A paired date in half a phone column (173, 152 and 137px), both engines,
+valid and refused. The insets and the calendar zone narrow first, then the
+mask's value steps 16 → 15 → 13px, while the smart engine puts its status on
+the calendar instead; the story's play fails on any clipped value:
+
+<Canvas of={Stories.PairFit} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Announces** the format once, for screen readers only: „Tag, Monat, Jahr –
+Ziffern reichen, die Punkte setzt das Feld.“ A sighted person reads it off the
+placeholder.
+
+**Describes** the field with that format line and, while one stands, its own
+error. The error replaces the caller's hint in `aria-describedby` as it does on
+screen, and a polite live line announces it when it appears.
+
+**Names** the calendar grid and the sheet from `label`, falling back to
+`aria-label`, so the picker never opens unnamed. The calendar grid comes
+from bits-ui, which owns its arrow-key navigation; `tests/unit/DateCalendar.test.ts`
+pins what this kit adds on top (a refused day stays reachable and says its
+sentence on keyboard focus too). The keymap here covers the field.
+
+The smart engine also **announces** the day a word or a step became
+(„Dienstag, 13. Oktober 2026“), once the burst of keys is over; a problem
+found on leave, prefixed with the field's label; the choices it offers
+(„Meintest du: Do 01.10. / Fr 02.10.?“); and the wall a step ran into. The
+ghost is drawn only: a screen reader hears the day, not the letters.
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The sentences come from `$lib/engines/date/input.ts` and say what to do, in the
+du-form: „Den 31.02.2026 gibt’s nicht.“, „Geht erst ab dem 01.01.2026.“, „Das
+liegt in der Zukunft. Spätestens heute.“ A caller with its own wording for a
+bound passes `minError` or `maxError`.
+
+The smart engine's own sentences live in `smart-date.ts` (`dateMessagesDe`,
+`dateMessagesEn`): „‚blub‘ verstehen wir nicht – probier 15.3.“ (the quote
+shrinks with the line and drops out when the line is too narrow), „Das ist
+über ein Jahr her – stimmt das Jahr?“, „Meintest du 15.10.2026?“, „Den 35.
+gibt’s nicht – bis 31.“ and, at the end of an arrow step, „Weiter geht’s
+nicht – spätestens heute.“ 
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

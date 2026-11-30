@@ -1,0 +1,190 @@
+/**
+ * Internal class helper: FilterChips, the list query and the toolbar wear it; no entry exports it.
+ *
+ * The PILL — one look for every filter pill in the app (owner decision, 2026-09-08,
+ * ).
+ *
+ * `FilterChips` (single select, writes ?param=) and `TogglePill` (independent
+ * on/off inside a filter popover) are different CONTROLS with different
+ * semantics, and they stay different components. What they are not is
+ * different LOOKS: two chip rows on the same screen wearing two anatomies is
+ * what the owner was reacting to. So the geometry, the surfaces and the counter
+ * live here, once, and both components read them.
+ *
+ * ANATOMY (CSS px, from the design plate's chip rows):
+ *
+ *   hull     44 (< md, or any coarse pointer) / 40 (≥ md with a fine
+ *            pointer), transparent — the hit area, and the
+ *            `group/chip` the focus ring hangs off
+ *   capsule   34 / 30, the VISIBLE pill, sitting inside that hull
+ *   counter   19 high, min 22 wide, 11/700 tabular
+ *
+ * Why the capsule is smaller than the hull: the row stands next to 40px
+ * toolbar controls, and a pill that matched them edge-to-edge reads as a
+ * fourth control rather than as a filter. The hull keeps the touch target at
+ * 44 regardless — the two are pinned separately (`control-height-canon`,
+ * describe "hulls").
+ *
+ * WHY THE EDGE IS ORNAMENT AND THE LABEL IS THE CONTROL. The doc block
+ * this replaces read WCAG 1.4.11 as "the edge that makes a control a control
+ * needs 3:1" and built a 3.3:1 ring for it. 1.4.11 asks for 3:1 on what
+ * IDENTIFIES a control and on the visual indicator of its STATE. Here the
+ * label identifies (--ink-700 on --card, 12.2:1) and the state is the brand
+ * fill (≥ 3:1 against the ground, pinned in e2e); Understanding 1.4.11 makes
+ * the same point for text-only controls. So the hairline is free to be a
+ * hairline — but not free to disappear, because it is the ONLY boundary the
+ * inactive pill has now that the surface is card-white on the wash
+ * (1.10–1.13:1). That is why --pill-edge is pinned twice, as token text and
+ * as a rendered pixel.
+ *
+ * The reason all of it is box-shadow and never `border`: a border vanishes in
+ * the active branch and takes 2px of box width with it, which is what made
+ * the row visibly shift on selection. A shadow costs no box.
+ */
+
+/**
+ * The hit area. Carries `group/chip` because the focus ring belongs on the
+ * visible capsule, not on the invisible 44px hull — a ring around the hull
+ * floats as a second, ghostly pill around the first.
+ */
+export const PILL_HULL =
+  "group/chip flex min-h-11 items-center rounded-full " +
+  // 40 from md only under a fine pointer: an iPad at 768 or 1024 is a
+  // finger, and keeps the 44px target. The visible
+  // capsule is the same either way.
+  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] md:pointer-fine:min-h-10";
+
+/**
+ * The visible capsule. Right padding is the CALLER's, because it depends on
+ * whether a counter follows: `pr-[13px]` without, `pr-1.5` with.
+ */
+export const PILL_CAP =
+  "inline-flex h-[34px] items-center gap-2 rounded-full pl-[13px] text-body font-semibold whitespace-nowrap " +
+  "motion-safe:transition-[background-color,box-shadow,transform,color] motion-safe:duration-(--dur-fast) md:h-[30px] " +
+  // Focus is the one `focus-ring` (2px outline, 2px gap) drawn on the
+  // visible capsule while the hull has keyboard focus. A tight
+  // box-shadow ring once stood here, the only control in the app without the gap.
+  // Forced colours: the base layer outlines the focused hull in a system
+  // colour, and that one ring carries focus there. The capsule's own ring
+  // goes: an active chip opts out of the forcing (PILL_ON), so its ring kept
+  // the brand pink inside the system outline. The guard
+  // against outline-none is right in general; here the hull's system outline
+  // still shows focus, and only the duplicate ring inside it goes.
+  // eslint-disable-next-line no-restricted-syntax -- forced colours only, focus stays on the hull
+  "group-focus-visible/chip:focus-ring forced-colors:group-focus-visible/chip:outline-none! " +
+  // Forced colours drop the shadow edge and the pink fill, which were the
+  // only boundary and the only state cue: every chip gets a ButtonText
+  // border (both states, so selecting shifts nothing) and the active one the
+  // Highlight pair (PILL_ON).
+  "forced-colors:border forced-colors:border-[ButtonText]";
+
+/**
+ * Active. `--pill-fill-on` is a single-hue pink that holds AA under white at
+ * both stops — deliberately NOT `--c-duo`: the duo is the button's gesture
+ * (a two-tone surface that slides on hover), and a filter row that slides
+ * under the cursor competes with the one CTA on the page.
+ *
+ * Forced colours: the chip opts out of the forcing to paint the Highlight
+ * pair itself, which also kept its glow and press shadows, a pink ring
+ * inside the system outline. `shadow-none!` drops both.
+ */
+export const PILL_ON =
+  "bg-(image:--pill-fill-on) text-primary-foreground shadow-(--glow-brand) " +
+  "active:shadow-(--c-press) motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px " +
+  "forced-colors:forced-color-adjust-none forced-colors:bg-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
+
+/**
+ * Selected, but quiet: the „Alle“ radio of a single-select chip row while
+ * nothing narrows the list. It is checked, so it must not read as
+ * rest, yet pink there would make the unfiltered state the loudest thing on
+ * the screen. Ink: the 4 % well, an ink-900 label and a 1.5px ink-700 ring
+ * (well over 3:1 on the card), no glow. Forced colours keep the Highlight
+ * pair, as PILL_ON does: checked is checked.
+ */
+export const PILL_ON_QUIET =
+  "bg-(--pill-fill-hover) text-ink-900 shadow-[inset_0_0_0_1.5px_var(--ink-700)] " +
+  "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px " +
+  "forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
+
+/**
+ * Inactive: card-white behind the hairline, ink-700 label. Hover also steps
+ * the label to ink-900: the 4 % fill step alone measured about 1.05:1 in Dark
+ * and read exactly like rest.
+ */
+export const PILL_OFF =
+  "bg-card text-ink-700 shadow-(--pill-edge-ring) " +
+  "hover:bg-(--pill-fill-hover) hover:text-ink-900 active:bg-(--pill-fill-press) " +
+  "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px";
+
+/**
+ * Inactive with a zero count: what the chip would find is nothing, so its
+ * label steps back to ink-500 (still ≥ 4.5:1 on the card) beside the
+ * outlined zero counter. It stays operable: picking it is a real question
+ * (next to a no-results offer, chips at full strength
+ * read as live ways out). Hover brings the label back to ink-900. Worn
+ * instead of PILL_OFF, never on top.
+ */
+export const PILL_OFF_ZERO =
+  "bg-card text-ink-500 shadow-(--pill-edge-ring) " +
+  "hover:bg-(--pill-fill-hover) hover:text-ink-900 active:bg-(--pill-fill-press) " +
+  "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px";
+
+/** The counter's geometry; its colours come from {@link pillCountClass}. */
+export const PILL_COUNT =
+  "inline-flex h-[19px] min-w-[22px] items-center justify-center rounded-full px-1.5 " +
+  "text-micro font-bold leading-none tabular-nums " +
+  "motion-safe:transition-[background-color,color,box-shadow] motion-safe:duration-(--dur-fast)";
+
+/**
+ * Not-selectable. `aria-disabled` rather than `disabled` keeps the control
+ * focusable, so a keyboard user can still reach it and hear why it is off;
+ * the caller's click handler is what actually refuses (pointer-events alone
+ * only covers the capsule, not the hull's padding). Quiet ink on the well,
+ * never opacity: an opacity-55 label fell under 4.5:1, and the person
+ * could no longer read what the dead filter was. Worn INSTEAD of
+ * PILL_ON/PILL_OFF, never on top: two fills in one class list resolve by CSS
+ * order, not by intent.
+ */
+export const PILL_DISABLED =
+  "pointer-events-none text-ink-500 shadow-(--pill-edge-ring) bg-secondary forced-colors:text-[GrayText] forced-colors:border-[GrayText]";
+
+/**
+ * Not-selectable but ON (a filter locked to „an"). It once looked exactly
+ * like PILL_DISABLED; a 2px inset ring then read as a focus ring beside
+ * the pink chips. Now the chip's own ON colour, quietened
+ * through the brand tint role (the one tint formula; the ad-hoc 14 % / 55 % mixes of the selection violet were a third hue in a pink row): the brand tint fill, the brand edge as a 1px inset line (state,
+ * not focus), the brand on-tint ink (>= 4.5:1, guarded with the role), and
+ * the Lock glyph FilterChipToggle draws. Forced colours keep the cue as a
+ * Highlight edge. Worn instead of PILL_DISABLED, never on top.
+ */
+export const PILL_DISABLED_ON =
+  "pointer-events-none bg-brand-tint text-brand-on-tint inset-ring inset-ring-brand-edge " +
+  "forced-colors:text-[GrayText] forced-colors:border-2 forced-colors:border-[Highlight]";
+
+/**
+ * The counter's four branches. It flips polarity on the active pill — a
+ * recessed grey chip becomes a bright shield with a brand digit — and a zero
+ * count becomes an outline instead of a filled chip, so "no matches" reads as
+ * an empty slot rather than as a solid badge saying 0.
+ *
+ * The active shield is `--pill-count-on` (white in both themes), NOT `--card`:
+ * the plate paints it `--card` and the plate is light-only, where the two are
+ * the same colour. In the night `--card` is #201a30 and the brand digit on it
+ * measures 3.33:1.
+ */
+export function pillCountClass(active: boolean, zero: boolean): string {
+  if (active) {
+    // The zero outline on the active pill is the label colour (the
+    // primary-foreground white) as a ring, a token rather than a literal
+    // white; forced colours invert it with the pill. No fill inside the
+    // ring: a 15 % white shield lightened the ground under the digit to
+    // 4.18:1. On the bare fill the digit reads like the label beside
+    // it, which the theme contrast gate pins at both gradient stops.
+    return zero
+      ? "bg-transparent text-primary-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary-foreground)_72%,transparent)] forced-colors:text-[HighlightText]"
+      : "bg-(--pill-count-on) text-(--pill-count-on-ink) forced-colors:bg-[HighlightText] forced-colors:text-[Highlight]";
+  }
+  return zero
+    ? "bg-transparent text-ink-500 shadow-(--pill-edge-ring)"
+    : "bg-(--pill-count) text-ink-700";
+}

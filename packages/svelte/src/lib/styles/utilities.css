@@ -1,0 +1,146 @@
+/*
+ * Aurora core: the kit's own utilities (moved from the app's app.css).
+ *
+ * The composite utilities Tailwind has no namespace for (the wash, the brand
+ * gradients, glass), the focus ring, identifiers, icon sizes and the scroll
+ * strips, plus the role utilities that are always generated. Part of
+ * `@aurora/svelte/css` (styles/index.css).
+ */
+
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The role utilities, always generated: they are the kit's vocabulary
+   (type, elevation, radius, spacing and icon roles), and the Handbuch's
+   Foundations pages render every role, including one no component uses
+   yet. An inline source is not a path, so no consumer's `@source not` can
+   drop them. */
+@source inline("text-{micro,meta,body,lead,title-s,title,display,figure-s,figure,figure-xl,id,kpi-label}");
+@source inline("shadow-elev-{0,1,2,3,4} rounded-{inner,control,surface,stage,nested}");
+@source inline("{gap,p,px,py}-{stack-tight,stack,stack-loose,section,inset-card,gutter}");
+@source inline("size-icon-{sm,md,lg} icon-{sm,md,lg} focus-ring focus-ring-inset");
+
+/* ── Aurora composite utilities ──────────────────────────────────────────
+   Gradients/wash/glass are not Tailwind color namespaces — exposed as
+   custom utilities so components never touch raw var() or hexes.
+   Gradient budget: full-strength bg-gradient-brand is rationed
+   (one hero text + one rank-1 spine + the mobile ⊕ per viewport);
+   bg-gradient-brand-soft is the sanctioned treatment for active nav pills,
+   sheet tile chips, and task rails. */
+@utility bg-wash {
+  background: var(--bg-wash);
+}
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+/* The same ramp one step darker — the one that holds a white label at AA.
+`bg-gradient-brand` stays for surfaces with nothing painted on
+   them; anything that puts a word, a digit or a glyph on the brand takes
+   this. Both names exist so a callsite has to SAY which of the two it is. */
+@utility bg-gradient-brand-strong {
+  background-image: var(--gradient-brand-strong);
+}
+@utility bg-gradient-brand-soft {
+  background-image: var(--gradient-brand-soft);
+}
+@utility surface-glass {
+  background-color: var(--surface-glass);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* ── Focus (the one focus ring) ─────────────────────────────────────
+   A 2px outline in --ring with a 2px gap: drawn OUTSIDE the element's own
+   border, so focus never reads as a border-colour change (invalid is a red
+   border; focus is a ring beside it). Outlines survive forced colours, box
+   shadows do not. `focus-ring-inset` for elements clipped by a scroller. */
+@utility focus-ring {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@utility focus-ring-inset {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* ── Identifiers ──────────────────────────────────────────────────
+   AUS numbers, invoice numbers, IBAN groups in the UI: Inter, not a mono
+   costume. Tabular figures, the slashed zero (zero), the l with a tail
+   (cv05) and the serifed capital I (cv08) tell 0/O and 1/l/I apart.
+   font-feature-settings does not merge with <html>'s, so cv11 and calt are
+   restated. An identifier never breaks: not after a hyphen, not between
+   IBAN groups. (The figure-width hyphen that Inter's tnum ships is cut from
+   the subset, scripts/subset-inter.py, so a tabular "AUS-2026" stays tight.) */
+@utility text-id {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero", "cv05", "cv08", "cv11", "calt";
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Icon sizes: Lucide icons at --icon-sm / -md / -lg. */
+@utility icon-sm {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+@utility icon-md {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+@utility icon-lg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+/* scroll-hint-x — the house "there is more to the right" affordance, promoted
+   from the copies in chip-row-class + SavedViewsBar + MemberShell to ONE
+   utility. The last 8 % of a horizontally scrollable strip fades out, so a cut
+   label reads as "scroll me" instead of as a rendering bug. Above `sm` the
+   strip usually fits and the mask lifts — a permanent fade on a complete row
+   is a lie. Scrollbars stay hidden: the fade IS the affordance. */
+@utility scroll-hint-x {
+  overflow-x: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, black 92%, transparent);
+  mask-image: linear-gradient(to right, black 92%, transparent);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (width >= 40rem) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* scroll-x-quiet — the same scroll mechanics as `scroll-hint-x`, only WITHOUT
+   the gradient mask. For a strip that already has a visible edge of its own:
+   the mask fades the element as a whole, so border, background and radius fade
+   with it. On the recessed pill track (`Tabs` variant pill) `scroll-hint-x`
+   would have dissolved the track's own right edge — and there the edge IS the
+   affordance. Scrollbars stay hidden either way. */
+@utility scroll-x-quiet {
+  overflow-x: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* search-bare — a `type=search` field without the browser's own clear cross.
+   WebKit draws a 13px ✕ inside the padding box: it is under the 44px touch
+   floor, it sits where our own clear button has to go, and it does not fire
+   `input` on every engine, so a term cleared with it leaves `?q=` behind. The
+   list head replaces it with a 44px button of its own; this utility is what
+   makes that the ONLY cross in the field. */
+@utility search-bare {
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}

@@ -1,0 +1,93 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./RowActionsMenu.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+
+## 03 When to use
+
+**Yes** — for the actions of ONE row, from two entries up.
+
+**No** — for a single action. That belongs as a button in the trailing slot, or
+it is the row itself.
+
+**Instead** — `InlineConfirm` for a delete that is confirmed right in the row;
+`ConfirmDialog` when the consequence is big enough for a dialog
+(see <a href="?path=/docs/start-do-and-don-t--docs">Workshop › Do / Don't</a>).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+| When | then | Source |
+| --- | --- | --- |
+| an action does not exist for this row | it is NOT rendered — no greyed-out entry, no inline reason | `RowActionsMenu.svelte:61-67` |
+| an action exists but is locked (Festschreibung) | it stays visible, `disabled`, and says so in LockChip language | `RowActionsMenu.svelte:65-67` |
+| an entry acts without navigating | it gets `close` from the `items` snippet and closes the menu itself | `RowActionsMenu.svelte:28-29`, `80-82` |
+| the menu opens | focus trap, arrow keys, Escape and focus return belong to bits-ui, not to this component | `RowActionsMenu.svelte:141-153` |
+| it stands in a row | the trigger is the only element above the stretched link (`z-20`) | `EntityRow.svelte:246-250` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+
+## 07 Accessibility
+
+**Sets** — `aria-label` on the trigger, always with the row's name.
+
+**Expects** — the caller names the row: „Aktionen für Anna Huber“, never a
+bare „Aktionen“. Otherwise a list of twenty rows says the same thing twenty
+times, and keyboard navigation becomes useless.
+
+The hit area is 44 px on touch. Before, five hand-rolled copies drew the same
+three dots in two sizes (32 and 36 px) — the first misses the touch floor by
+12 px.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Entries are verbs: „Bearbeiten“, „Beitrag buchen“, „Erinnerung senden“. An
+entry that opens a dialog gets an ellipsis; one that acts at once does not.
+
+A locked entry states the reason in the entry itself: „Bearbeiten – 2025 ist
+festgeschrieben“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

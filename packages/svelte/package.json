@@ -1,0 +1,860 @@
+{
+  "name": "@griase94/aurora-svelte",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Aurora for Svelte 5: the components, engines and helpers of the Aurora design system.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/griase94/aurora.git",
+    "directory": "packages/svelte"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.spec.*",
+    "!dist/**/*.stories.*",
+    "!dist/**/*.showcase.*",
+    "!dist/**/*.demo.*",
+    "!dist/**/*.mdx",
+    "!dist/**/*.test.fixtures.*",
+    "!dist/**/*.test.helpers.*",
+    "!dist/**/*-demo.*",
+    "!dist/**/demo-*",
+    "AGENTS.md",
+    "CHARTER.md",
+    "llms.txt",
+    "kit.json"
+  ],
+  "scripts": {
+    "build": "svelte-package --input src/lib --output dist"
+  },
+  "exports": {
+    "./a11y": {
+      "types": "./src/lib/a11y/index.ts",
+      "svelte": "./src/lib/a11y/index.ts",
+      "default": "./src/lib/a11y/index.ts"
+    },
+    "./actions": {
+      "types": "./src/lib/actions/index.ts",
+      "svelte": "./src/lib/actions/index.ts",
+      "default": "./src/lib/actions/index.ts"
+    },
+    "./badge": {
+      "types": "./src/lib/components/ui/badge/index.ts",
+      "svelte": "./src/lib/components/ui/badge/index.ts",
+      "default": "./src/lib/components/ui/badge/index.ts"
+    },
+    "./bottom-sheet": {
+      "types": "./src/lib/components/ui/bottom-sheet/index.ts",
+      "svelte": "./src/lib/components/ui/bottom-sheet/index.ts",
+      "default": "./src/lib/components/ui/bottom-sheet/index.ts"
+    },
+    "./button": {
+      "types": "./src/lib/components/ui/button/index.ts",
+      "svelte": "./src/lib/components/ui/button/index.ts",
+      "default": "./src/lib/components/ui/button/index.ts"
+    },
+    "./callout": {
+      "types": "./src/lib/components/ui/callout/index.ts",
+      "svelte": "./src/lib/components/ui/callout/index.ts",
+      "default": "./src/lib/components/ui/callout/index.ts"
+    },
+    "./checkbox": {
+      "types": "./src/lib/components/ui/checkbox/index.ts",
+      "svelte": "./src/lib/components/ui/checkbox/index.ts",
+      "default": "./src/lib/components/ui/checkbox/index.ts"
+    },
+    "./checklist": {
+      "types": "./src/lib/components/ui/checklist/index.ts",
+      "svelte": "./src/lib/components/ui/checklist/index.ts",
+      "default": "./src/lib/components/ui/checklist/index.ts"
+    },
+    "./chevron-slide": {
+      "types": "./src/lib/components/ui/chevron-slide/index.ts",
+      "svelte": "./src/lib/components/ui/chevron-slide/index.ts",
+      "default": "./src/lib/components/ui/chevron-slide/index.ts"
+    },
+    "./classes": {
+      "types": "./src/lib/components/ui/classes/index.ts",
+      "svelte": "./src/lib/components/ui/classes/index.ts",
+      "default": "./src/lib/components/ui/classes/index.ts"
+    },
+    "./close-button": {
+      "types": "./src/lib/components/ui/close-button/index.ts",
+      "svelte": "./src/lib/components/ui/close-button/index.ts",
+      "default": "./src/lib/components/ui/close-button/index.ts"
+    },
+    "./combobox": {
+      "types": "./src/lib/components/ui/combobox/index.ts",
+      "svelte": "./src/lib/components/ui/combobox/index.ts",
+      "default": "./src/lib/components/ui/combobox/index.ts"
+    },
+    "./confirm-dialog": {
+      "types": "./src/lib/components/ui/confirm-dialog/index.ts",
+      "svelte": "./src/lib/components/ui/confirm-dialog/index.ts",
+      "default": "./src/lib/components/ui/confirm-dialog/index.ts"
+    },
+    "./connection-status": {
+      "types": "./src/lib/components/ui/connection-status/index.ts",
+      "svelte": "./src/lib/components/ui/connection-status/index.ts",
+      "default": "./src/lib/components/ui/connection-status/index.ts"
+    },
+    "./context": {
+      "types": "./src/lib/components/ui/context/index.ts",
+      "svelte": "./src/lib/components/ui/context/index.ts",
+      "default": "./src/lib/components/ui/context/index.ts"
+    },
+    "./copy-field": {
+      "types": "./src/lib/components/ui/copy-field/index.ts",
+      "svelte": "./src/lib/components/ui/copy-field/index.ts",
+      "default": "./src/lib/components/ui/copy-field/index.ts"
+    },
+    "./count-badge": {
+      "types": "./src/lib/components/ui/count-badge/index.ts",
+      "svelte": "./src/lib/components/ui/count-badge/index.ts",
+      "default": "./src/lib/components/ui/count-badge/index.ts"
+    },
+    "./date": {
+      "types": "./src/lib/engines/date/index.ts",
+      "svelte": "./src/lib/engines/date/index.ts",
+      "default": "./src/lib/engines/date/index.ts"
+    },
+    "./date-field": {
+      "types": "./src/lib/components/ui/date-field/index.ts",
+      "svelte": "./src/lib/components/ui/date-field/index.ts",
+      "default": "./src/lib/components/ui/date-field/index.ts"
+    },
+    "./dialog": {
+      "types": "./src/lib/components/ui/dialog/index.ts",
+      "svelte": "./src/lib/components/ui/dialog/index.ts",
+      "default": "./src/lib/components/ui/dialog/index.ts"
+    },
+    "./doc-sheet": {
+      "types": "./src/lib/components/ui/doc-sheet/index.ts",
+      "svelte": "./src/lib/components/ui/doc-sheet/index.ts",
+      "default": "./src/lib/components/ui/doc-sheet/index.ts"
+    },
+    "./drill-link": {
+      "types": "./src/lib/components/ui/drill-link/index.ts",
+      "svelte": "./src/lib/components/ui/drill-link/index.ts",
+      "default": "./src/lib/components/ui/drill-link/index.ts"
+    },
+    "./dropdown-menu": {
+      "types": "./src/lib/components/ui/dropdown-menu/index.ts",
+      "svelte": "./src/lib/components/ui/dropdown-menu/index.ts",
+      "default": "./src/lib/components/ui/dropdown-menu/index.ts"
+    },
+    "./email-field": {
+      "types": "./src/lib/components/ui/email-field/index.ts",
+      "svelte": "./src/lib/components/ui/email-field/index.ts",
+      "default": "./src/lib/components/ui/email-field/index.ts"
+    },
+    "./empty-state": {
+      "types": "./src/lib/components/ui/empty-state/index.ts",
+      "svelte": "./src/lib/components/ui/empty-state/index.ts",
+      "default": "./src/lib/components/ui/empty-state/index.ts"
+    },
+    "./entity-row": {
+      "types": "./src/lib/components/ui/entity-row/index.ts",
+      "svelte": "./src/lib/components/ui/entity-row/index.ts",
+      "default": "./src/lib/components/ui/entity-row/index.ts"
+    },
+    "./facts-table": {
+      "types": "./src/lib/components/ui/facts-table/index.ts",
+      "svelte": "./src/lib/components/ui/facts-table/index.ts",
+      "default": "./src/lib/components/ui/facts-table/index.ts"
+    },
+    "./field-class": {
+      "types": "./src/lib/components/ui/field-class/index.ts",
+      "svelte": "./src/lib/components/ui/field-class/index.ts",
+      "default": "./src/lib/components/ui/field-class/index.ts"
+    },
+    "./field-group": {
+      "types": "./src/lib/components/ui/field-group/index.ts",
+      "svelte": "./src/lib/components/ui/field-group/index.ts",
+      "default": "./src/lib/components/ui/field-group/index.ts"
+    },
+    "./field-messages": {
+      "types": "./src/lib/components/ui/field-messages/index.ts",
+      "svelte": "./src/lib/components/ui/field-messages/index.ts",
+      "default": "./src/lib/components/ui/field-messages/index.ts"
+    },
+    "./filter-chips": {
+      "types": "./src/lib/components/ui/filter-chips/index.ts",
+      "svelte": "./src/lib/components/ui/filter-chips/index.ts",
+      "default": "./src/lib/components/ui/filter-chips/index.ts"
+    },
+    "./form-footer": {
+      "types": "./src/lib/components/ui/form-footer/index.ts",
+      "svelte": "./src/lib/components/ui/form-footer/index.ts",
+      "default": "./src/lib/components/ui/form-footer/index.ts"
+    },
+    "./gate-line": {
+      "types": "./src/lib/components/ui/gate-line/index.ts",
+      "svelte": "./src/lib/components/ui/gate-line/index.ts",
+      "default": "./src/lib/components/ui/gate-line/index.ts"
+    },
+    "./hero-field": {
+      "types": "./src/lib/components/ui/hero-field/index.ts",
+      "svelte": "./src/lib/components/ui/hero-field/index.ts",
+      "default": "./src/lib/components/ui/hero-field/index.ts"
+    },
+    "./iban-field": {
+      "types": "./src/lib/components/ui/iban-field/index.ts",
+      "svelte": "./src/lib/components/ui/iban-field/index.ts",
+      "default": "./src/lib/components/ui/iban-field/index.ts"
+    },
+    "./icon-swap": {
+      "types": "./src/lib/components/ui/icon-swap/index.ts",
+      "svelte": "./src/lib/components/ui/icon-swap/index.ts",
+      "default": "./src/lib/components/ui/icon-swap/index.ts"
+    },
+    "./id-chip": {
+      "types": "./src/lib/components/ui/id-chip/index.ts",
+      "svelte": "./src/lib/components/ui/id-chip/index.ts",
+      "default": "./src/lib/components/ui/id-chip/index.ts"
+    },
+    "./inline-confirm": {
+      "types": "./src/lib/components/ui/inline-confirm/index.ts",
+      "svelte": "./src/lib/components/ui/inline-confirm/index.ts",
+      "default": "./src/lib/components/ui/inline-confirm/index.ts"
+    },
+    "./input": {
+      "types": "./src/lib/components/ui/input/index.ts",
+      "svelte": "./src/lib/components/ui/input/index.ts",
+      "default": "./src/lib/components/ui/input/index.ts"
+    },
+    "./label": {
+      "types": "./src/lib/components/ui/label/index.ts",
+      "svelte": "./src/lib/components/ui/label/index.ts",
+      "default": "./src/lib/components/ui/label/index.ts"
+    },
+    "./list-query": {
+      "types": "./src/lib/components/ui/list-query/index.ts",
+      "svelte": "./src/lib/components/ui/list-query/index.ts",
+      "default": "./src/lib/components/ui/list-query/index.ts"
+    },
+    "./list-toolbar": {
+      "types": "./src/lib/components/ui/list-toolbar/index.ts",
+      "svelte": "./src/lib/components/ui/list-toolbar/index.ts",
+      "default": "./src/lib/components/ui/list-toolbar/index.ts"
+    },
+    "./money": {
+      "types": "./src/lib/engines/money/index.ts",
+      "svelte": "./src/lib/engines/money/index.ts",
+      "default": "./src/lib/engines/money/index.ts"
+    },
+    "./money-display": {
+      "types": "./src/lib/components/ui/money/index.ts",
+      "svelte": "./src/lib/components/ui/money/index.ts",
+      "default": "./src/lib/components/ui/money/index.ts"
+    },
+    "./money-field": {
+      "types": "./src/lib/components/ui/money-field/index.ts",
+      "svelte": "./src/lib/components/ui/money-field/index.ts",
+      "default": "./src/lib/components/ui/money-field/index.ts"
+    },
+    "./motion": {
+      "types": "./src/lib/motion/index.ts",
+      "svelte": "./src/lib/motion/index.ts",
+      "default": "./src/lib/motion/index.ts"
+    },
+    "./multiselect-chip": {
+      "types": "./src/lib/components/ui/multiselect-chip/index.ts",
+      "svelte": "./src/lib/components/ui/multiselect-chip/index.ts",
+      "default": "./src/lib/components/ui/multiselect-chip/index.ts"
+    },
+    "./option-grid": {
+      "types": "./src/lib/components/ui/option-grid/index.ts",
+      "svelte": "./src/lib/components/ui/option-grid/index.ts",
+      "default": "./src/lib/components/ui/option-grid/index.ts"
+    },
+    "./overlay-motion": {
+      "types": "./src/lib/components/ui/overlay-motion/index.ts",
+      "svelte": "./src/lib/components/ui/overlay-motion/index.ts",
+      "default": "./src/lib/components/ui/overlay-motion/index.ts"
+    },
+    "./pagination": {
+      "types": "./src/lib/components/ui/pagination/index.ts",
+      "svelte": "./src/lib/components/ui/pagination/index.ts",
+      "default": "./src/lib/components/ui/pagination/index.ts"
+    },
+    "./parse/iban": {
+      "types": "./src/lib/components/ui/iban-field/iban.ts",
+      "svelte": "./src/lib/components/ui/iban-field/iban.ts",
+      "default": "./src/lib/components/ui/iban-field/iban.ts"
+    },
+    "./popover": {
+      "types": "./src/lib/components/ui/popover/index.ts",
+      "svelte": "./src/lib/components/ui/popover/index.ts",
+      "default": "./src/lib/components/ui/popover/index.ts"
+    },
+    "./postcode-city": {
+      "types": "./src/lib/components/ui/postcode-city/index.ts",
+      "svelte": "./src/lib/components/ui/postcode-city/index.ts",
+      "default": "./src/lib/components/ui/postcode-city/index.ts"
+    },
+    "./problem-flag": {
+      "types": "./src/lib/components/ui/problem-flag/index.ts",
+      "svelte": "./src/lib/components/ui/problem-flag/index.ts",
+      "default": "./src/lib/components/ui/problem-flag/index.ts"
+    },
+    "./query": {
+      "types": "./src/lib/engines/query/index.ts",
+      "svelte": "./src/lib/engines/query/index.ts",
+      "default": "./src/lib/engines/query/index.ts"
+    },
+    "./quiet-action": {
+      "types": "./src/lib/components/ui/quiet-action/index.ts",
+      "svelte": "./src/lib/components/ui/quiet-action/index.ts",
+      "default": "./src/lib/components/ui/quiet-action/index.ts"
+    },
+    "./result-balance": {
+      "types": "./src/lib/components/ui/result-balance/index.ts",
+      "svelte": "./src/lib/components/ui/result-balance/index.ts",
+      "default": "./src/lib/components/ui/result-balance/index.ts"
+    },
+    "./segmented-control": {
+      "types": "./src/lib/components/ui/segmented-control/index.ts",
+      "svelte": "./src/lib/components/ui/segmented-control/index.ts",
+      "default": "./src/lib/components/ui/segmented-control/index.ts"
+    },
+    "./select": {
+      "types": "./src/lib/components/ui/select/index.ts",
+      "svelte": "./src/lib/components/ui/select/index.ts",
+      "default": "./src/lib/components/ui/select/index.ts"
+    },
+    "./selection-bar": {
+      "types": "./src/lib/components/ui/selection-bar/index.ts",
+      "svelte": "./src/lib/components/ui/selection-bar/index.ts",
+      "default": "./src/lib/components/ui/selection-bar/index.ts"
+    },
+    "./sheet": {
+      "types": "./src/lib/components/ui/sheet/index.ts",
+      "svelte": "./src/lib/components/ui/sheet/index.ts",
+      "default": "./src/lib/components/ui/sheet/index.ts"
+    },
+    "./skeleton": {
+      "types": "./src/lib/components/ui/skeleton/index.ts",
+      "svelte": "./src/lib/components/ui/skeleton/index.ts",
+      "default": "./src/lib/components/ui/skeleton/index.ts"
+    },
+    "./smart-field": {
+      "types": "./src/lib/components/ui/smart-field/index.ts",
+      "svelte": "./src/lib/components/ui/smart-field/index.ts",
+      "default": "./src/lib/components/ui/smart-field/index.ts"
+    },
+    "./sonner": {
+      "types": "./src/lib/components/ui/sonner/index.ts",
+      "svelte": "./src/lib/components/ui/sonner/index.ts",
+      "default": "./src/lib/components/ui/sonner/index.ts"
+    },
+    "./stat-card": {
+      "types": "./src/lib/components/ui/stat-card/index.ts",
+      "svelte": "./src/lib/components/ui/stat-card/index.ts",
+      "default": "./src/lib/components/ui/stat-card/index.ts"
+    },
+    "./status-pill": {
+      "types": "./src/lib/components/ui/status-pill/index.ts",
+      "svelte": "./src/lib/components/ui/status-pill/index.ts",
+      "default": "./src/lib/components/ui/status-pill/index.ts"
+    },
+    "./sticky-action-bar": {
+      "types": "./src/lib/components/ui/sticky-action-bar/index.ts",
+      "svelte": "./src/lib/components/ui/sticky-action-bar/index.ts",
+      "default": "./src/lib/components/ui/sticky-action-bar/index.ts"
+    },
+    "./studio-looks": {
+      "types": "./src/lib/studio-looks.ts",
+      "svelte": "./src/lib/studio-looks.ts",
+      "default": "./src/lib/studio-looks.ts"
+    },
+    "./sveltekit": {
+      "types": "./src/lib/sveltekit.ts",
+      "svelte": "./src/lib/sveltekit.ts",
+      "default": "./src/lib/sveltekit.ts"
+    },
+    "./tabs": {
+      "types": "./src/lib/components/ui/tabs/index.ts",
+      "svelte": "./src/lib/components/ui/tabs/index.ts",
+      "default": "./src/lib/components/ui/tabs/index.ts"
+    },
+    "./textarea": {
+      "types": "./src/lib/components/ui/textarea/index.ts",
+      "svelte": "./src/lib/components/ui/textarea/index.ts",
+      "default": "./src/lib/components/ui/textarea/index.ts"
+    },
+    "./timeline": {
+      "types": "./src/lib/components/ui/timeline/index.ts",
+      "svelte": "./src/lib/components/ui/timeline/index.ts",
+      "default": "./src/lib/components/ui/timeline/index.ts"
+    },
+    "./toggle-pill": {
+      "types": "./src/lib/components/ui/toggle-pill/index.ts",
+      "svelte": "./src/lib/components/ui/toggle-pill/index.ts",
+      "default": "./src/lib/components/ui/toggle-pill/index.ts"
+    },
+    "./tone": {
+      "types": "./src/lib/components/ui/tone/index.ts",
+      "svelte": "./src/lib/components/ui/tone/index.ts",
+      "default": "./src/lib/components/ui/tone/index.ts"
+    },
+    "./tone/vocabulary": {
+      "types": "./src/lib/styles/tone.ts",
+      "svelte": "./src/lib/styles/tone.ts",
+      "default": "./src/lib/styles/tone.ts"
+    },
+    "./utils": {
+      "types": "./src/lib/utils.ts",
+      "svelte": "./src/lib/utils.ts",
+      "default": "./src/lib/utils.ts"
+    },
+    "./locales/*": {
+      "types": "./src/lib/locales/*/index.ts",
+      "svelte": "./src/lib/locales/*/index.ts",
+      "default": "./src/lib/locales/*/index.ts"
+    },
+    "./css": "./src/lib/styles/index.css",
+    "./fonts.css": "./src/lib/styles/fonts.css",
+    "./button/button.css": "./src/lib/components/ui/button/button.css",
+    "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
+    "./overlay-motion/overlay-motion.css": "./src/lib/components/ui/overlay-motion/overlay-motion.css",
+    "./smart-field/refusable.css": "./src/lib/components/ui/smart-field/refusable.css",
+    "./smart-field/smart-field.css": "./src/lib/components/ui/smart-field/smart-field.css",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      "./a11y": {
+        "types": "./dist/a11y/index.d.ts",
+        "svelte": "./dist/a11y/index.js",
+        "default": "./dist/a11y/index.js"
+      },
+      "./actions": {
+        "types": "./dist/actions/index.d.ts",
+        "svelte": "./dist/actions/index.js",
+        "default": "./dist/actions/index.js"
+      },
+      "./badge": {
+        "types": "./dist/components/ui/badge/index.d.ts",
+        "svelte": "./dist/components/ui/badge/index.js",
+        "default": "./dist/components/ui/badge/index.js"
+      },
+      "./bottom-sheet": {
+        "types": "./dist/components/ui/bottom-sheet/index.d.ts",
+        "svelte": "./dist/components/ui/bottom-sheet/index.js",
+        "default": "./dist/components/ui/bottom-sheet/index.js"
+      },
+      "./button": {
+        "types": "./dist/components/ui/button/index.d.ts",
+        "svelte": "./dist/components/ui/button/index.js",
+        "default": "./dist/components/ui/button/index.js"
+      },
+      "./callout": {
+        "types": "./dist/components/ui/callout/index.d.ts",
+        "svelte": "./dist/components/ui/callout/index.js",
+        "default": "./dist/components/ui/callout/index.js"
+      },
+      "./checkbox": {
+        "types": "./dist/components/ui/checkbox/index.d.ts",
+        "svelte": "./dist/components/ui/checkbox/index.js",
+        "default": "./dist/components/ui/checkbox/index.js"
+      },
+      "./checklist": {
+        "types": "./dist/components/ui/checklist/index.d.ts",
+        "svelte": "./dist/components/ui/checklist/index.js",
+        "default": "./dist/components/ui/checklist/index.js"
+      },
+      "./chevron-slide": {
+        "types": "./dist/components/ui/chevron-slide/index.d.ts",
+        "svelte": "./dist/components/ui/chevron-slide/index.js",
+        "default": "./dist/components/ui/chevron-slide/index.js"
+      },
+      "./classes": {
+        "types": "./dist/components/ui/classes/index.d.ts",
+        "svelte": "./dist/components/ui/classes/index.js",
+        "default": "./dist/components/ui/classes/index.js"
+      },
+      "./close-button": {
+        "types": "./dist/components/ui/close-button/index.d.ts",
+        "svelte": "./dist/components/ui/close-button/index.js",
+        "default": "./dist/components/ui/close-button/index.js"
+      },
+      "./combobox": {
+        "types": "./dist/components/ui/combobox/index.d.ts",
+        "svelte": "./dist/components/ui/combobox/index.js",
+        "default": "./dist/components/ui/combobox/index.js"
+      },
+      "./confirm-dialog": {
+        "types": "./dist/components/ui/confirm-dialog/index.d.ts",
+        "svelte": "./dist/components/ui/confirm-dialog/index.js",
+        "default": "./dist/components/ui/confirm-dialog/index.js"
+      },
+      "./connection-status": {
+        "types": "./dist/components/ui/connection-status/index.d.ts",
+        "svelte": "./dist/components/ui/connection-status/index.js",
+        "default": "./dist/components/ui/connection-status/index.js"
+      },
+      "./context": {
+        "types": "./dist/components/ui/context/index.d.ts",
+        "svelte": "./dist/components/ui/context/index.js",
+        "default": "./dist/components/ui/context/index.js"
+      },
+      "./copy-field": {
+        "types": "./dist/components/ui/copy-field/index.d.ts",
+        "svelte": "./dist/components/ui/copy-field/index.js",
+        "default": "./dist/components/ui/copy-field/index.js"
+      },
+      "./count-badge": {
+        "types": "./dist/components/ui/count-badge/index.d.ts",
+        "svelte": "./dist/components/ui/count-badge/index.js",
+        "default": "./dist/components/ui/count-badge/index.js"
+      },
+      "./date": {
+        "types": "./dist/engines/date/index.d.ts",
+        "svelte": "./dist/engines/date/index.js",
+        "default": "./dist/engines/date/index.js"
+      },
+      "./date-field": {
+        "types": "./dist/components/ui/date-field/index.d.ts",
+        "svelte": "./dist/components/ui/date-field/index.js",
+        "default": "./dist/components/ui/date-field/index.js"
+      },
+      "./dialog": {
+        "types": "./dist/components/ui/dialog/index.d.ts",
+        "svelte": "./dist/components/ui/dialog/index.js",
+        "default": "./dist/components/ui/dialog/index.js"
+      },
+      "./doc-sheet": {
+        "types": "./dist/components/ui/doc-sheet/index.d.ts",
+        "svelte": "./dist/components/ui/doc-sheet/index.js",
+        "default": "./dist/components/ui/doc-sheet/index.js"
+      },
+      "./drill-link": {
+        "types": "./dist/components/ui/drill-link/index.d.ts",
+        "svelte": "./dist/components/ui/drill-link/index.js",
+        "default": "./dist/components/ui/drill-link/index.js"
+      },
+      "./dropdown-menu": {
+        "types": "./dist/components/ui/dropdown-menu/index.d.ts",
+        "svelte": "./dist/components/ui/dropdown-menu/index.js",
+        "default": "./dist/components/ui/dropdown-menu/index.js"
+      },
+      "./email-field": {
+        "types": "./dist/components/ui/email-field/index.d.ts",
+        "svelte": "./dist/components/ui/email-field/index.js",
+        "default": "./dist/components/ui/email-field/index.js"
+      },
+      "./empty-state": {
+        "types": "./dist/components/ui/empty-state/index.d.ts",
+        "svelte": "./dist/components/ui/empty-state/index.js",
+        "default": "./dist/components/ui/empty-state/index.js"
+      },
+      "./entity-row": {
+        "types": "./dist/components/ui/entity-row/index.d.ts",
+        "svelte": "./dist/components/ui/entity-row/index.js",
+        "default": "./dist/components/ui/entity-row/index.js"
+      },
+      "./facts-table": {
+        "types": "./dist/components/ui/facts-table/index.d.ts",
+        "svelte": "./dist/components/ui/facts-table/index.js",
+        "default": "./dist/components/ui/facts-table/index.js"
+      },
+      "./field-class": {
+        "types": "./dist/components/ui/field-class/index.d.ts",
+        "svelte": "./dist/components/ui/field-class/index.js",
+        "default": "./dist/components/ui/field-class/index.js"
+      },
+      "./field-group": {
+        "types": "./dist/components/ui/field-group/index.d.ts",
+        "svelte": "./dist/components/ui/field-group/index.js",
+        "default": "./dist/components/ui/field-group/index.js"
+      },
+      "./field-messages": {
+        "types": "./dist/components/ui/field-messages/index.d.ts",
+        "svelte": "./dist/components/ui/field-messages/index.js",
+        "default": "./dist/components/ui/field-messages/index.js"
+      },
+      "./filter-chips": {
+        "types": "./dist/components/ui/filter-chips/index.d.ts",
+        "svelte": "./dist/components/ui/filter-chips/index.js",
+        "default": "./dist/components/ui/filter-chips/index.js"
+      },
+      "./form-footer": {
+        "types": "./dist/components/ui/form-footer/index.d.ts",
+        "svelte": "./dist/components/ui/form-footer/index.js",
+        "default": "./dist/components/ui/form-footer/index.js"
+      },
+      "./gate-line": {
+        "types": "./dist/components/ui/gate-line/index.d.ts",
+        "svelte": "./dist/components/ui/gate-line/index.js",
+        "default": "./dist/components/ui/gate-line/index.js"
+      },
+      "./hero-field": {
+        "types": "./dist/components/ui/hero-field/index.d.ts",
+        "svelte": "./dist/components/ui/hero-field/index.js",
+        "default": "./dist/components/ui/hero-field/index.js"
+      },
+      "./iban-field": {
+        "types": "./dist/components/ui/iban-field/index.d.ts",
+        "svelte": "./dist/components/ui/iban-field/index.js",
+        "default": "./dist/components/ui/iban-field/index.js"
+      },
+      "./icon-swap": {
+        "types": "./dist/components/ui/icon-swap/index.d.ts",
+        "svelte": "./dist/components/ui/icon-swap/index.js",
+        "default": "./dist/components/ui/icon-swap/index.js"
+      },
+      "./id-chip": {
+        "types": "./dist/components/ui/id-chip/index.d.ts",
+        "svelte": "./dist/components/ui/id-chip/index.js",
+        "default": "./dist/components/ui/id-chip/index.js"
+      },
+      "./inline-confirm": {
+        "types": "./dist/components/ui/inline-confirm/index.d.ts",
+        "svelte": "./dist/components/ui/inline-confirm/index.js",
+        "default": "./dist/components/ui/inline-confirm/index.js"
+      },
+      "./input": {
+        "types": "./dist/components/ui/input/index.d.ts",
+        "svelte": "./dist/components/ui/input/index.js",
+        "default": "./dist/components/ui/input/index.js"
+      },
+      "./label": {
+        "types": "./dist/components/ui/label/index.d.ts",
+        "svelte": "./dist/components/ui/label/index.js",
+        "default": "./dist/components/ui/label/index.js"
+      },
+      "./list-query": {
+        "types": "./dist/components/ui/list-query/index.d.ts",
+        "svelte": "./dist/components/ui/list-query/index.js",
+        "default": "./dist/components/ui/list-query/index.js"
+      },
+      "./list-toolbar": {
+        "types": "./dist/components/ui/list-toolbar/index.d.ts",
+        "svelte": "./dist/components/ui/list-toolbar/index.js",
+        "default": "./dist/components/ui/list-toolbar/index.js"
+      },
+      "./money": {
+        "types": "./dist/engines/money/index.d.ts",
+        "svelte": "./dist/engines/money/index.js",
+        "default": "./dist/engines/money/index.js"
+      },
+      "./money-display": {
+        "types": "./dist/components/ui/money/index.d.ts",
+        "svelte": "./dist/components/ui/money/index.js",
+        "default": "./dist/components/ui/money/index.js"
+      },
+      "./money-field": {
+        "types": "./dist/components/ui/money-field/index.d.ts",
+        "svelte": "./dist/components/ui/money-field/index.js",
+        "default": "./dist/components/ui/money-field/index.js"
+      },
+      "./motion": {
+        "types": "./dist/motion/index.d.ts",
+        "svelte": "./dist/motion/index.js",
+        "default": "./dist/motion/index.js"
+      },
+      "./multiselect-chip": {
+        "types": "./dist/components/ui/multiselect-chip/index.d.ts",
+        "svelte": "./dist/components/ui/multiselect-chip/index.js",
+        "default": "./dist/components/ui/multiselect-chip/index.js"
+      },
+      "./option-grid": {
+        "types": "./dist/components/ui/option-grid/index.d.ts",
+        "svelte": "./dist/components/ui/option-grid/index.js",
+        "default": "./dist/components/ui/option-grid/index.js"
+      },
+      "./overlay-motion": {
+        "types": "./dist/components/ui/overlay-motion/index.d.ts",
+        "svelte": "./dist/components/ui/overlay-motion/index.js",
+        "default": "./dist/components/ui/overlay-motion/index.js"
+      },
+      "./pagination": {
+        "types": "./dist/components/ui/pagination/index.d.ts",
+        "svelte": "./dist/components/ui/pagination/index.js",
+        "default": "./dist/components/ui/pagination/index.js"
+      },
+      "./parse/iban": {
+        "types": "./dist/components/ui/iban-field/iban.d.ts",
+        "svelte": "./dist/components/ui/iban-field/iban.js",
+        "default": "./dist/components/ui/iban-field/iban.js"
+      },
+      "./popover": {
+        "types": "./dist/components/ui/popover/index.d.ts",
+        "svelte": "./dist/components/ui/popover/index.js",
+        "default": "./dist/components/ui/popover/index.js"
+      },
+      "./postcode-city": {
+        "types": "./dist/components/ui/postcode-city/index.d.ts",
+        "svelte": "./dist/components/ui/postcode-city/index.js",
+        "default": "./dist/components/ui/postcode-city/index.js"
+      },
+      "./problem-flag": {
+        "types": "./dist/components/ui/problem-flag/index.d.ts",
+        "svelte": "./dist/components/ui/problem-flag/index.js",
+        "default": "./dist/components/ui/problem-flag/index.js"
+      },
+      "./query": {
+        "types": "./dist/engines/query/index.d.ts",
+        "svelte": "./dist/engines/query/index.js",
+        "default": "./dist/engines/query/index.js"
+      },
+      "./quiet-action": {
+        "types": "./dist/components/ui/quiet-action/index.d.ts",
+        "svelte": "./dist/components/ui/quiet-action/index.js",
+        "default": "./dist/components/ui/quiet-action/index.js"
+      },
+      "./result-balance": {
+        "types": "./dist/components/ui/result-balance/index.d.ts",
+        "svelte": "./dist/components/ui/result-balance/index.js",
+        "default": "./dist/components/ui/result-balance/index.js"
+      },
+      "./segmented-control": {
+        "types": "./dist/components/ui/segmented-control/index.d.ts",
+        "svelte": "./dist/components/ui/segmented-control/index.js",
+        "default": "./dist/components/ui/segmented-control/index.js"
+      },
+      "./select": {
+        "types": "./dist/components/ui/select/index.d.ts",
+        "svelte": "./dist/components/ui/select/index.js",
+        "default": "./dist/components/ui/select/index.js"
+      },
+      "./selection-bar": {
+        "types": "./dist/components/ui/selection-bar/index.d.ts",
+        "svelte": "./dist/components/ui/selection-bar/index.js",
+        "default": "./dist/components/ui/selection-bar/index.js"
+      },
+      "./sheet": {
+        "types": "./dist/components/ui/sheet/index.d.ts",
+        "svelte": "./dist/components/ui/sheet/index.js",
+        "default": "./dist/components/ui/sheet/index.js"
+      },
+      "./skeleton": {
+        "types": "./dist/components/ui/skeleton/index.d.ts",
+        "svelte": "./dist/components/ui/skeleton/index.js",
+        "default": "./dist/components/ui/skeleton/index.js"
+      },
+      "./smart-field": {
+        "types": "./dist/components/ui/smart-field/index.d.ts",
+        "svelte": "./dist/components/ui/smart-field/index.js",
+        "default": "./dist/components/ui/smart-field/index.js"
+      },
+      "./sonner": {
+        "types": "./dist/components/ui/sonner/index.d.ts",
+        "svelte": "./dist/components/ui/sonner/index.js",
+        "default": "./dist/components/ui/sonner/index.js"
+      },
+      "./stat-card": {
+        "types": "./dist/components/ui/stat-card/index.d.ts",
+        "svelte": "./dist/components/ui/stat-card/index.js",
+        "default": "./dist/components/ui/stat-card/index.js"
+      },
+      "./status-pill": {
+        "types": "./dist/components/ui/status-pill/index.d.ts",
+        "svelte": "./dist/components/ui/status-pill/index.js",
+        "default": "./dist/components/ui/status-pill/index.js"
+      },
+      "./sticky-action-bar": {
+        "types": "./dist/components/ui/sticky-action-bar/index.d.ts",
+        "svelte": "./dist/components/ui/sticky-action-bar/index.js",
+        "default": "./dist/components/ui/sticky-action-bar/index.js"
+      },
+      "./studio-looks": {
+        "types": "./dist/studio-looks.d.ts",
+        "svelte": "./dist/studio-looks.js",
+        "default": "./dist/studio-looks.js"
+      },
+      "./sveltekit": {
+        "types": "./dist/sveltekit.d.ts",
+        "svelte": "./dist/sveltekit.js",
+        "default": "./dist/sveltekit.js"
+      },
+      "./tabs": {
+        "types": "./dist/components/ui/tabs/index.d.ts",
+        "svelte": "./dist/components/ui/tabs/index.js",
+        "default": "./dist/components/ui/tabs/index.js"
+      },
+      "./textarea": {
+        "types": "./dist/components/ui/textarea/index.d.ts",
+        "svelte": "./dist/components/ui/textarea/index.js",
+        "default": "./dist/components/ui/textarea/index.js"
+      },
+      "./timeline": {
+        "types": "./dist/components/ui/timeline/index.d.ts",
+        "svelte": "./dist/components/ui/timeline/index.js",
+        "default": "./dist/components/ui/timeline/index.js"
+      },
+      "./toggle-pill": {
+        "types": "./dist/components/ui/toggle-pill/index.d.ts",
+        "svelte": "./dist/components/ui/toggle-pill/index.js",
+        "default": "./dist/components/ui/toggle-pill/index.js"
+      },
+      "./tone": {
+        "types": "./dist/components/ui/tone/index.d.ts",
+        "svelte": "./dist/components/ui/tone/index.js",
+        "default": "./dist/components/ui/tone/index.js"
+      },
+      "./tone/vocabulary": {
+        "types": "./dist/styles/tone.d.ts",
+        "svelte": "./dist/styles/tone.js",
+        "default": "./dist/styles/tone.js"
+      },
+      "./utils": {
+        "types": "./dist/utils.d.ts",
+        "svelte": "./dist/utils.js",
+        "default": "./dist/utils.js"
+      },
+      "./locales/*": {
+        "types": "./dist/locales/*/index.d.ts",
+        "svelte": "./dist/locales/*/index.js",
+        "default": "./dist/locales/*/index.js"
+      },
+      "./css": "./dist/styles/index.css",
+      "./fonts.css": "./dist/styles/fonts.css",
+      "./button/button.css": "./dist/components/ui/button/button.css",
+      "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
+      "./overlay-motion/overlay-motion.css": "./dist/components/ui/overlay-motion/overlay-motion.css",
+      "./smart-field/refusable.css": "./dist/components/ui/smart-field/refusable.css",
+      "./smart-field/smart-field.css": "./dist/components/ui/smart-field/smart-field.css",
+      "./package.json": "./package.json"
+    }
+  },
+  "peerDependencies": {
+    "@lucide/svelte": "^1.16.0",
+    "@sveltejs/kit": "^2.0.0 || ^3.0.0",
+    "svelte": "^5.55.0",
+    "svelte-sonner": "^1.1.1",
+    "tailwindcss": "^4.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@sveltejs/kit": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@griase94/aurora-tokens": "workspace:*",
+    "@internationalized/date": "^3.12.1",
+    "bits-ui": "^2.18.1",
+    "clsx": "^2.1.1",
+    "esm-env": "^1.2.2",
+    "tailwind-merge": "^3.6.0",
+    "tailwind-variants": "^3.2.2"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "^1.16.0",
+    "@sveltejs/kit": "^2.60.1",
+    "@sveltejs/package": "3.0.1",
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
+    "svelte": "^5.55.2",
+    "svelte-sonner": "^1.1.1",
+    "tailwindcss": "^4.3.0",
+    "typescript": "^6.0.2",
+    "vite": "~8.1.6"
+  }
+}

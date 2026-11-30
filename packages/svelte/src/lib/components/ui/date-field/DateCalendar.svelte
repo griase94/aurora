@@ -1,0 +1,527 @@
+<!--
+	DateCalendar — THE calendar. One component, two containers.
+
+	The popover on a desktop and the bottom sheet on a phone show the SAME
+	calendar: same days, same keyboard, same sentences. Only the cell size (36 vs
+	44 px) and the frame around it change, so there is no second calendar to keep
+	in step with this one.
+
+	Two decisions worth knowing before editing:
+
+	1. Out-of-bounds days are `isDateUnavailable`, NOT `minValue`/`maxValue`.
+	   A disabled day drops out of the focus order, and a day nobody can reach is
+	   a day that cannot explain itself. Unavailable days stay focusable, carry
+	   `aria-disabled`, and put the caller's own sentence in the note line — the
+	   same sentence the field would say (one source, three places).
+
+	2. Every cell sets `background: transparent` explicitly. A `<button>` with no
+	   background renders `buttonface`, which in dark mode is a light tile with
+	   dark text — the calendar would come out of the night in patches (B11).
+-->
+<script lang="ts" module>
+	import { tick, untrack } from 'svelte';
+	import { Calendar } from 'bits-ui';
+	import { CalendarDate, endOfMonth, getDayOfWeek, parseDate, type DateValue } from '@internationalized/date';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { cn } from '../../../utils.js';
+	import type { BoundMessage } from '../../../engines/date/input.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import type { DateQuickPick } from './quick-picks.js';
+	import { quickPickIso } from './quick-picks.js';
+	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
+
+	export interface DateCalendarProps {
+		/** Selected ISO date, or "" for none. */
+		value?: string;
+		/** The earliest ISO date that can be picked; days before it are disabled. */
+		min?: string;
+		/** The latest ISO date that can be picked; days after it are disabled. */
+		max?: string;
+		minError?: BoundMessage;
+		maxError?: BoundMessage;
+		/** Inclusive year range for the year select. Default `[today-10, today+1]`. */
+		years?: [from: number, to: number];
+		/** Chips in the foot. "Leeren" is added automatically when a value is set. */
+		quick?: DateQuickPick[];
+		/** Names the grid for screen readers — the field's own label. */
+		label?: string;
+		/** 36 on a mouse, 44 under a finger. */
+		cellPx?: 36 | 44;
+		/** The date message pack (labels, bound sentences, locale). Default German. */
+		messages?: Partial<DateChromeMessages>;
+		/**
+		 * The day „today" is, ISO (default Berlin's). The ring and
+		 * the quick picks count from it, so a field with its own `today` never
+		 * marks the device's day instead.
+		 */
+		today?: string;
+		/**
+		 * The month an empty calendar opens on (ISO, default today). A birth
+		 * date opens decades back instead of on this month.
+		 */
+		openAt?: string;
+		/** Fires with the chosen ISO (or "" for Leeren) and means "close me". */
+		onselect: (iso: string) => void;
+	}
+
+
+	function toCalendarDate(iso: string | undefined): CalendarDate | undefined {
+		if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+		try {
+			return parseDate(iso);
+		} catch {
+			return undefined;
+		}
+	}
+</script>
+
+<script lang="ts">
+	let {
+		value = '',
+		min,
+		max,
+		minError,
+		maxError,
+		years,
+		quick,
+		label,
+		cellPx = 36,
+		messages: messagesProp,
+		today: todayProp,
+		openAt,
+		onselect
+	}: DateCalendarProps = $props();
+	// The chrome's words: the packs in effect, then the `messages` prop's keys.
+	const messages = useMessages(dateChromeMessages, () => messagesProp);
+
+	const aurora = useAurora();
+
+	/**
+	 * Today as the field counts it: the prop, else the app's day
+	 * (AuroraContext; the reference app counts in Europe/Berlin), never
+	 * the device's local midnight.
+	 */
+	const todayIso = $derived(todayProp ?? aurora.today());
+
+	/**
+	 * The grid's first column, from the locale (AuroraContext): Monday in
+	 * de-DE, Sunday in en-US. bits-ui counts 0 = Sunday, ISO counts 7.
+	 */
+	const weekStartsOn = (aurora.weekStart % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+	const selected = $derived(toCalendarDate(value));
+
+	// The visible month, captured ONCE on purpose: this component is mounted
+	// fresh every time the picker opens, so "seed from the value, else Berlin
+	// today" is exactly right, and after that the month belongs to whoever is
+	// navigating it. `untrack` says that out loud instead of leaving a warning.
+	let placeholder = $state<CalendarDate>(
+		untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso))
+	);
+
+	/** The sentence for a day the bounds exclude — empty until one is touched. */
+	let note = $state('');
+
+	const yearItems = $derived.by(() => {
+		const currentYear = Number(todayIso.slice(0, 4));
+		const [from, to] = years ?? [currentYear - 10, currentYear + 1];
+		// `min`/`max` clamp the list further: a year that can hold no selectable
+		// day has no business being offered.
+		const lo = Math.max(from, min ? Number(min.slice(0, 4)) : from);
+		const hi = Math.min(to, max ? Number(max.slice(0, 4)) : to);
+		const span: number[] = [];
+		for (let y = Math.min(lo, hi); y <= Math.max(lo, hi); y += 1) span.push(y);
+		// The selected year must always be reachable, even when it sits outside
+		// the caller's range — otherwise the select cannot show the current value.
+		const selectedYear = selected?.year;
+		if (selectedYear !== undefined && !span.includes(selectedYear)) {
+			span.push(selectedYear);
+			span.sort((a, b) => a - b);
+		}
+		return span;
+	});
+
+	function isUnavailable(date: { toString(): string }): boolean {
+		const iso = date.toString();
+		return Boolean((min && iso < min) || (max && iso > max));
+	}
+
+	/** The bound sentence for a rejected day — the caller's, or the default. */
+	function boundSentence(iso: string): string {
+		if (min && iso < min) {
+			return typeof minError === 'function'
+				? minError(iso)
+				: (minError ?? messages.min(min));
+		}
+		if (max && iso > max) {
+			return typeof maxError === 'function'
+				? maxError(iso)
+				: (maxError ?? messages.max({ max, today: todayIso }));
+		}
+		return '';
+	}
+
+	/**
+	 * The date's column in the grid, 0 … 6 from the grid's first weekday
+	 * (`weekStartsOn`), from the calendar date itself.
+	 *
+	 * Not via `toDate(zone).getDay()`: that yields the right instant but
+	 * `getDay()` answers in the RUNTIME's zone, so Berlin midnight reads as the
+	 * previous day for every browser west of Berlin (and for a UTC CI runner),
+	 * and the tooltip hugs the wrong board edge — the bug, back for
+	 * everyone not on Berlin time. `getDayOfWeek` never touches a JS Date.
+	 */
+	function weekdayIndex(date: DateValue): number {
+		// 'en-US' makes Sunday 0, so the shift to the grid's first day is explicit.
+		return (getDayOfWeek(date, 'en-US') - weekStartsOn + 7) % 7;
+	}
+
+	/**
+	 * Which board edge a tooltip must hug, or `null` to centre it.
+	 *
+	 * Both ends, not just one: the tooltip is far wider than a cell, so centring
+	 * it overhangs symmetrically. The right side was fixed first and the left was
+	 * left behind, which put Monday's tooltip 64px outside the board.
+	 */
+	function edgeAnchor(date: DateValue): string | null {
+		const column = weekdayIndex(date);
+		if (column <= 1) return 'left-0';
+		if (column >= 5) return 'right-0';
+		return null;
+	}
+
+	function explain(iso: string) {
+		note = boundSentence(iso);
+	}
+
+	function onValueChange(next: CalendarDate | undefined) {
+		if (!next) return;
+		note = '';
+		onselect(next.toString());
+	}
+
+	let board = $state<HTMLDivElement>();
+
+	/**
+	 * PageUp/PageDown move the focused day a month (Shift: a year), the APG
+	 * date-grid keys. bits-ui handles only the arrows; the field's own
+	 * smart engine already steps months with these keys, so the calendar now
+	 * agrees with it. `add` clamps to the month's last day (31.01 → 28.02).
+	 */
+	async function pageKey(e: KeyboardEvent, date: DateValue) {
+		const paging = e.key === 'PageUp' || e.key === 'PageDown';
+		// Home and End: the first and the last day of the focused day's week
+		// (the grid's own week: Monday to Sunday in de-DE), as the APG date grid
+		// lists them beside PageUp and PageDown (focus stayed put).
+		const weekEdge = e.key === 'Home' || e.key === 'End';
+		if (!paging && !weekEdge) return;
+		e.preventDefault();
+		const from = parseDate(date.toString());
+		let target: CalendarDate;
+		if (paging) {
+			const step = e.key === 'PageUp' ? -1 : 1;
+			target = from.add(e.shiftKey ? { years: step } : { months: step });
+		} else {
+			const intoWeek = (new Date(Date.UTC(from.year, from.month - 1, from.day)).getUTCDay() - weekStartsOn + 7) % 7;
+			target = from.add({ days: e.key === 'Home' ? -intoWeek : 6 - intoWeek });
+		}
+		placeholder = target;
+		await tick();
+		board
+			?.querySelector<HTMLElement>(`[data-testid="date-calendar-day-${target.toString()}"]`)
+			?.focus();
+	}
+
+	function chooseQuick(key: DateQuickPick) {
+		note = '';
+		onselect(quickPickIso(key, todayIso));
+	}
+
+	// Plate v2 metrics. The grid is seven equal COLUMNS with a fixed row height,
+	// not seven squares: a 448px board reads as a calendar, a 260px one reads as
+	// a keypad. `--cal-cell` is therefore a HEIGHT; the width comes from 1fr.
+	const gridFontClass = $derived(cellPx === 44 ? 'text-lead' : 'text-body');
+	const controlH = $derived(cellPx === 44 ? 'h-11' : 'h-9');
+	/**
+	 * The note line is reserved only where it can speak: in a month with a day
+	 * the bounds exclude. A birth date opened 40 years back had an empty band
+	 * of about 70 px under its last week, on the sheet and the popover.
+	 * A month that has such a day keeps the reserve, so a refused tap never
+	 * resizes the board under the finger.
+	 */
+	const monthHasBound = $derived.by(() => {
+		const first = placeholder.set({ day: 1 }).toString();
+		const last = endOfMonth(placeholder).toString();
+		return Boolean((min && first < min) || (max && last > max));
+	});
+	const noteMin = $derived(
+		cn(
+			cellPx === 44 ? 'text-body' : 'text-meta',
+			(monthHasBound || note !== '') && (cellPx === 44 ? 'min-h-6' : 'min-h-5')
+		)
+	);
+	const sizeStyle = $derived(`--cal-cell: ${cellPx}px`);
+</script>
+<div
+	class="flex w-full flex-col"
+	bind:this={board}
+	style={sizeStyle}
+	data-testid="date-calendar"
+	data-cell-size={cellPx}
+>
+	<Calendar.Root
+		type="single"
+		value={selected}
+		bind:placeholder
+		onValueChange={(v) => onValueChange(v as CalendarDate | undefined)}
+		locale={aurora.locale}
+		{weekStartsOn}
+		weekdayFormat="short"
+		fixedWeeks
+		disableDaysOutsideMonth
+		preventDeselect
+		initialFocus
+		isDateUnavailable={isUnavailable}
+		calendarLabel={label ?? messages.pickerLabel}
+		class="flex flex-col"
+	>
+		{#snippet children({ months, weekdays })}
+			<div class={cn('flex items-center gap-2', cellPx === 44 ? 'mb-3' : 'mb-2.5')}>
+				<!--
+					`child` on purpose: bits-ui sets its own English `aria-label`
+					("Previous"/"Next") on the default button and wins over ours, so a
+					German screen reader heard two English words in an otherwise German
+					dialog. Owning the element keeps the label ours.
+				-->
+				<Calendar.PrevButton>
+					{#snippet child({ props })}
+						<button
+							{...props}
+							type="button"
+							aria-label={messages.prevMonth}
+							class={cn(
+								controlH,
+								'grid aspect-square flex-none place-items-center rounded-control border border-hairline bg-card text-ink-700 transition-colors enabled:hover:bg-secondary focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+							)}
+						>
+							<ChevronLeftIcon class="size-4" />
+						</button>
+					{/snippet}
+				</Calendar.PrevButton>
+
+				<!--
+					Native selects on purpose: one tap opens the whole list,
+					the keyboard jumps by typing ("19" → the 1990s), and a screen reader
+					already knows the control. A decade grid would make 1974 five pages
+					deep. The LIST is drawn by the OS, the CALENDAR stays Kit.
+				-->
+				<!--
+					The UA arrow is drawn off (appearance-none) and the kit's Lucide
+					chevron sits in its place with room of its own (the year select
+					is as wide as "2026" needs, so the month keeps "September" whole
+					in a 292 px calendar, with a margin for the 15 px classic scrollbar
+					Windows and Linux take from a page). The year's width is four
+					digits in its own font (4ch) plus its padding and border in rem,
+					so a larger default text size or a wider fallback font widens the
+					select with its text instead of clipping the year: the native arrow
+					was a heavier glyph than the month chevrons beside it, and
+					"September" ran into it at 768 (Atlas polish).
+				-->
+				<span class="relative flex min-w-0 flex-1">
+					<Calendar.MonthSelect
+						months={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
+						monthFormat="long"
+						aria-label={messages.monthSelect}
+						data-testid="date-calendar-month"
+						class={cn(
+							controlH,
+							'w-full min-w-0 appearance-none rounded-control border border-hairline bg-card pr-6 pl-2 text-body font-bold text-ink-900 focus-visible:focus-ring'
+						)}
+					/>
+					<ChevronDownIcon
+						class="pointer-events-none absolute top-1/2 right-1.5 size-4 -translate-y-1/2 text-ink-500"
+						aria-hidden="true"
+					/>
+				</span>
+				<span class="relative flex flex-none">
+					<Calendar.YearSelect
+						years={yearItems}
+						aria-label={messages.yearSelect}
+						data-testid="date-calendar-year"
+						class={cn(
+							controlH,
+							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-hairline bg-card pr-6 pl-2 text-body font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+						)}
+					/>
+					<ChevronDownIcon
+						class="pointer-events-none absolute top-1/2 right-1.5 size-4 -translate-y-1/2 text-ink-500"
+						aria-hidden="true"
+					/>
+				</span>
+
+				<!--
+					`child` on purpose: bits-ui sets its own English `aria-label`
+					("Previous"/"Next") on the default button and wins over ours, so a
+					German screen reader heard two English words in an otherwise German
+					dialog. Owning the element keeps the label ours.
+				-->
+				<Calendar.NextButton>
+					{#snippet child({ props })}
+						<button
+							{...props}
+							type="button"
+							aria-label={messages.nextMonth}
+							class={cn(
+								controlH,
+								'grid aspect-square flex-none place-items-center rounded-control border border-hairline bg-card text-ink-700 transition-colors enabled:hover:bg-secondary focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+							)}
+						>
+							<ChevronRightIcon class="size-4" />
+						</button>
+					{/snippet}
+				</Calendar.NextButton>
+			</div>
+
+			{#each months as month (month.value.toString())}
+				<Calendar.Grid class="w-full border-collapse select-none">
+					<Calendar.GridHead>
+						<Calendar.GridRow class="grid grid-cols-7 gap-[2px]">
+							{#each weekdays as weekday (weekday)}
+								<Calendar.HeadCell
+									class="pt-1 pb-1.5 text-center text-micro font-bold tracking-[0.04em] text-ink-500"
+								>
+									{weekday.slice(0, 2)}
+								</Calendar.HeadCell>
+							{/each}
+						</Calendar.GridRow>
+					</Calendar.GridHead>
+					<Calendar.GridBody>
+						{#each month.weeks as week, weekIndex (weekIndex)}
+							<Calendar.GridRow class="grid grid-cols-7 gap-[2px]">
+								{#each week as date (date.toString())}
+									<Calendar.Cell {date} month={month.value} class="group relative p-0 text-center">
+										<Calendar.Day
+											onclick={() => explain(date.toString())}
+											onfocus={() => explain(date.toString())}
+											onkeydown={(e: KeyboardEvent) => pageKey(e, date)}
+											data-testid="date-calendar-day-{date.toString()}"
+											data-cal-today={date.toString() === todayIso ? '' : undefined}
+											aria-hidden={month.value.month !== date.month ? 'true' : undefined}
+											tabindex={month.value.month !== date.month ? -1 : undefined}
+											class={cn(
+												'grid h-[var(--cal-cell)] w-full place-items-center rounded-control font-semibold tabular-nums transition-colors',
+												'border-[1.5px] border-transparent',
+												'bg-transparent text-ink-900',
+												gridFontClass,
+												// S6: an all-outside sixth week used to render as a blank 76-88px band.
+											// `fixedWeeks` stays (the board must not change height between
+											// months), so the foreign days are SHOWN instead — quiet ink-300,
+											// unreachable, and out of the accessibility tree entirely.
+											'data-[outside-month]:pointer-events-none data-[outside-month]:text-ink-300 data-[outside-month]:font-normal',
+												'data-unavailable:cursor-default data-unavailable:font-normal data-unavailable:text-ink-500',
+												'not-data-unavailable:hover:bg-secondary',
+												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
+												'data-cal-today:not-data-selected:border-ink-500',
+												'focus-visible:focus-ring',
+												// Forced colours replace every fill and edge, and a transparent
+												// border is still painted: all 42 days became identical boxes,
+												// the selected day and today included. The day
+												// opts out of forcing and names the system pair for each state:
+												// Canvas edge at rest, CanvasText for today, Highlight for the
+												// selection, GrayText for days that cannot be picked.
+												'forced-colors:forced-color-adjust-none forced-colors:border-[Canvas] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
+												'forced-colors:not-data-unavailable:hover:border-[Highlight]',
+												'forced-colors:data-[outside-month]:text-[GrayText] forced-colors:data-unavailable:text-[GrayText]',
+												'forced-colors:data-cal-today:not-data-selected:border-[CanvasText]',
+												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]'
+											)}
+										/>
+										{#if isUnavailable(date)}
+											<span
+												role="tooltip"
+												class={cn(
+													// Two lines rather than one long strip: `nowrap` ran a full
+													// sentence off the board in the last columns and off the
+													// viewport at the right edge.
+													'pointer-events-none absolute top-full z-20 hidden w-max max-w-[200px] translate-y-1 rounded-control bg-ink-900 px-2.5 py-1.5 text-meta leading-snug font-semibold text-background shadow-[var(--shadow-card-edge-lift)]',
+													// hover / focus-VISIBLE only. `focus-within` held it open
+													// after a click, so hovering a second day showed two.
+													'[@media(pointer:fine)]:group-hover:block [@media(pointer:fine)]:group-focus-visible:block',
+													// Edge columns anchor INWARD, the rest centre. A centred
+													// tooltip is far wider than its ~46px cell, so it overhangs on
+													// BOTH sides: the right edge was caught first, and Monday hung
+													// 64px past the left board edge for exactly the same reason.
+													edgeAnchor(date) ?? 'left-1/2 -translate-x-1/2'
+												)}
+											>
+												{boundSentence(date.toString())}
+											</span>
+										{/if}
+									</Calendar.Cell>
+								{/each}
+							</Calendar.GridRow>
+						{/each}
+					</Calendar.GridBody>
+				</Calendar.Grid>
+			{/each}
+		{/snippet}
+	</Calendar.Root>
+
+	<!--
+		The note line. Its height is RESERVED, so speaking does not resize the
+		calendar under the reader's finger. Empty until someone touches a day the
+		bounds exclude, then it says exactly what the field would have said.
+		`aria-live` because the day stays focusable — a keyboard user lands on it
+		and hears the reason. On a mouse the same sentence also appears as a
+		tooltip; on touch, where there is no hover, this line is the whole of it.
+	-->
+	<p
+		class={cn(
+			'flex items-start gap-1.5 font-semibold text-severity-critical-text',
+			(monthHasBound || note !== '') && 'mt-2',
+			noteMin
+		)}
+		data-testid="date-calendar-note"
+		aria-live="polite"
+	>
+		{#if note !== ''}
+			<CircleAlertIcon class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
+			<span>{note}</span>
+		{/if}
+	</p>
+
+	<!-- No chips and nothing to clear: no foot, so no empty band under the weeks. -->
+	{#if (quick?.length ?? 0) > 0 || value !== ''}
+	<div class="mt-2.5 flex flex-wrap items-center gap-2" data-slot="date-calendar-foot">
+		{#each quick ?? [] as key (key)}
+			<button
+				type="button"
+				onclick={() => chooseQuick(key)}
+				data-testid="date-calendar-quick-{key}"
+				class={cn(
+					controlH,
+					'flex items-center rounded-full border border-hairline bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+				)}
+			>
+				{messages.quickLabel(key === 'heute' ? 'today' : 'yesterday')}
+			</button>
+		{/each}
+		{#if value !== ''}
+			<button
+				type="button"
+				onclick={() => onselect('')}
+				data-testid="date-calendar-clear"
+				class={cn(
+					controlH,
+					'flex items-center rounded-full border border-hairline bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+				)}
+			>
+				{messages.clearDate}
+			</button>
+		{/if}
+	</div>
+	{/if}
+</div>

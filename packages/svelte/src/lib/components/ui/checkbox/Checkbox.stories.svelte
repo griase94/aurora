@@ -1,0 +1,215 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { Checkbox } from "./index.js";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const SIZES = ["sm", "md"] as const;
+
+	const IMPORT_LINE = 'import { Checkbox } from "@aurora/svelte/checkbox";';
+
+	const kit: KitParameters = {
+		folder: "packages/svelte/src/lib/components/ui/checkbox",
+		importLine: IMPORT_LINE,
+		status: "unverified",
+		purpose: "Select rows and sets: native behaviour under a kit surface.",
+		lineage: "kit-original",
+		// Checkbox emits no data-slot and wraps no kit component, so there is
+		// nothing to point a numbered overlay at. Said on the page rather than
+		// solved by adding an attribute for the site.
+		anatomy: [],
+		keymap: [
+			{ keys: "Space", effect: "Toggles. Comes from the native <input>, not from us.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Reaches the input: it is sr-only, not display:none.", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "sm", classes: "size-4, tick size-3", guard: "—" },
+			{ size: "md", classes: "size-5, tick size-3.5", guard: "—" },
+		],
+		tokens: ["--control-border", "--card", "--primary", "--primary-foreground", "--ring"],
+		related: ["Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts",
+			"tests/unit/aurora-theme-contrast.test.ts",
+		],
+		knownIssues: [
+			{
+				kind: "note",
+				date: "2026-09-15",
+				what: "No data-slot and no data-testid. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page.",
+				where: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte",
+			},
+			{
+				date: "2026-09-29",
+				what: "Single yes/no settings outside the forms still bypass the component: a raw <input type=\"checkbox\"> with accent-primary draws the UA box, so the --control-border reasoning in 07 does not reach them. The Auslage form and BelegUpload use it since the October form pass; the customer archive confirmation and the transaction fields remain, planned with the admin forms.",
+				where: "the reference app's customer dialog",
+			},
+		],
+		history: [
+			{
+				date: "2026-09-08",
+				ruling:
+					"The unchecked box is drawn with --control-border instead of --input. An unchecked checkbox is nothing but its border, so WCAG 1.4.11's 3:1 applies.",
+			},
+			{
+				date: "2026-09-15",
+				ruling:
+					"contentClass gets a name, because the level below had none. Row classes on labelClass wrapped the box AND the body, and the Mitglieder card broke into three bands on a phone.",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Choice/Checkbox",
+		component: Checkbox,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: {
+			size: { control: "inline-radio", options: SIZES },
+			disabled: { control: "boolean" },
+			label: { control: "text", description: "Accessible name, when NO visible children text stands next to the box." },
+		},
+		args: { size: "md", disabled: false, label: "Marlene Haberl auswählen" },
+	});
+</script>
+
+<script lang="ts">
+	// Checkbox binds `checked`; one flag per story so two specimens on the docs
+	// page cannot toggle each other.
+	let playground = $state(false);
+	let keyboard = $state(false);
+	let stage = $state(true);
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}<Checkbox {...args} bind:checked={playground} />{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<Checkbox bind:checked={stage}>
+					<span class="text-sm text-ink-900">Marlene Haberl</span>
+				</Checkbox>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template()}
+		<!--
+			No numbered overlay: the component emits no data-slot, and the kit forbids
+			adding one for the site. The parts are named in prose instead, which is
+			the honest fallback.
+		-->
+		<div class="flex flex-col gap-3 text-body text-ink-700">
+			<Checkbox checked>
+				<span class="text-sm text-ink-900">Marlene Haberl</span>
+			</Checkbox>
+			<ul class="m-0 list-none p-0">
+				<li><strong>label</strong> — the wrapper; carries the cursor and the disabled opacity</li>
+				<li><strong>input.peer.sr-only</strong> — semantics, keyboard, form</li>
+				<li><strong>span</strong> — the drawn box, aria-hidden</li>
+				<li><strong>span[contentClass]</strong> — the label BODY, named by `contentClass`</li>
+			</ul>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<VariantMatrix variants={["without text", "with text"]} sizes={[...SIZES]}>
+			{#snippet cell(variant, size)}
+				<!-- Each cell is a 44px row and a label with text is 44 tall, as in
+				     ListHead and SelectionBar, so every tap target holds 44 at 390.
+				     The name is a first name: beside the matrix's name column a full
+				     name broke onto two lines at 390. -->
+				<div class="flex min-h-11 items-center">
+					{#if variant === "with text"}
+						<Checkbox checked size={size as never} labelClass="min-h-11">
+							<span class="text-sm text-ink-900">Marlene</span>
+						</Checkbox>
+					{:else}
+						<Checkbox checked size={size as never} label="Marlene Haberl auswählen" />
+					{/if}
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<StatesRow
+			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
+			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
+			ruleSource="Checkbox.svelte:151-160"
+		>
+			{#snippet specimen(state)}
+				{#if state === "ungueltig" || state === "fokus-ungueltig"}
+					<!-- Invalid marks only the open question: a checked box has
+					     answered it, so it keeps the checked look. The same flex
+					     wrapper as the other cells: a bare inline-flex box sat on a
+					     text line's strut, 11px lower. -->
+					<span class="flex items-center gap-4">
+						<Checkbox checked={false} aria-invalid="true" label="Nicht bestätigt" />
+					</span>
+				{:else}
+					<span class="flex items-center gap-4">
+						<Checkbox checked={false} disabled={state === "gesperrt"} label="Nicht ausgewählt" />
+						<Checkbox checked={false} indeterminate disabled={state === "gesperrt"} label="Teilweise ausgewählt" />
+						<Checkbox checked disabled={state === "gesperrt"} label="Ausgewählt" />
+					</span>
+				{/if}
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
+	const input = canvas.getByRole("checkbox", { name: "Marlene Haberl auswählen" });
+	await userEvent.tab();
+	if (document.activeElement !== input) {
+		throw new Error("The visually hidden input must still be a tab stop — sr-only, not display:none");
+	}
+	const before = (input as HTMLInputElement).checked;
+	await userEvent.keyboard(" ");
+	if ((input as HTMLInputElement).checked === before) {
+		throw new Error("Space must toggle the checkbox");
+	}
+}}>
+	{#snippet template()}
+		<Checkbox bind:checked={keyboard} label="Marlene Haberl auswählen" />
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="A composite label gets its row classes on contentClass, the label BODY. Box and body then sit side by side, and the row stays a row."
+			badWhy="The same classes on labelClass wrap the box AND the body. The body never becomes a flex row: on a phone the row breaks into bands, with the checkbox floating against the middle of a stack."
+		>
+			{#snippet good()}
+				<div class="w-60">
+					<Checkbox checked contentClass="flex flex-1 items-center justify-between gap-2">
+						<span class="text-sm font-medium text-ink-900">Marlene Haberl</span>
+						<span class="text-xs tabular-nums text-ink-500">60,00 €</span>
+					</Checkbox>
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="w-60">
+					<Checkbox checked labelClass="flex flex-1 items-center justify-between gap-2">
+						<span class="text-sm font-medium text-ink-900">Marlene Haberl</span>
+						<span class="text-xs tabular-nums text-ink-500">60,00 €</span>
+					</Checkbox>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

@@ -1,0 +1,3 @@
+# Atlas coverage allowlist: targets with no *.showcase.svelte yet.
+# This list may only SHRINK. Adding an entry means deleting its line here;
+# kit-showcase-coverage.test.ts is red while a covered target is still listed.

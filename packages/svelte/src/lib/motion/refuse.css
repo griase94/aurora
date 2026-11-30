@@ -1,0 +1,53 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   refuse — consumer CSS of `use:refuse` (packages/svelte/src/lib/motion/refuse.ts).
+
+   Tint: the host's colour turns to --refuse-tint for as long as the action
+   keeps [data-refusing] (650 ms). Shake: a 2 px micro-shake while
+   [data-refuse-shake] (280 ms), motion-safe only. Tokens with fallbacks;
+   nothing on :root, so a themed island resolves its own accent.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The cascade-layer contract (packages/svelte/src/lib/styles/layers.ts): this file can reach
+   the page before app.css, so it names the whole order first. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The fade and the shake: a host's own transition-* or animate-* utility
+   wins over them. */
+@layer aurora.components {
+  :where(.refuse-host) {
+    transition: color var(--dur-refuse-fade, 200ms) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .refuse-host[data-refuse-shake] {
+      animation: refuse-shake var(--dur-refuse-shake, 280ms) var(--ease-out);
+    }
+  }
+}
+
+/* The refusal itself is the information (the keystroke did not land), so a
+   caller's text-* utility cannot undo the tint; reduced motion drops the
+   shake whatever a host asks for. */
+@layer aurora-states {
+  .refuse-host[data-refusing] {
+    color: var(--refuse-tint, var(--smart-accent, var(--primary-text)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .refuse-host[data-refuse-shake] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes refuse-shake {
+  25% {
+    translate: -2px 0;
+  }
+  50% {
+    translate: 2px 0;
+  }
+  75% {
+    translate: -1px 0;
+  }
+}

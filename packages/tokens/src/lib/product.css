@@ -1,0 +1,229 @@
+/*
+ * Product tokens the package still carries, deprecated.
+ *
+ * Money types, the fee ladder, the spheres and the paper belong to the
+ * first consuming app. They stay until no kit component, story or
+ * specimen reads one, and are not part of core.css.
+ *
+ * GENERATED from the token list (packages/tokens/src/lib/tokens) by `pnpm tokens:gen`. Do not edit.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    /* ── Money types ── */
+    /* share of a money tone in its tint (Light 10 %, Dark 18 %) */
+    --tint-mix-money: 10%;
+    /* the expense mark and chart series */
+    --money-expense: light-dark(#b1407b, #e87bba);
+    /* expense amounts as text */
+    --money-expense-text: light-dark(
+      color-mix(in oklch, var(--money-expense), #000 12%),
+      var(--money-expense)
+    );
+    /* expense tint */
+    --money-expense-tint: color-mix(
+      in oklab,
+      var(--money-expense) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* white-label expense fill, both modes */
+    --money-expense-fill: #a64d79;
+    /* @deprecated alias of --money-expense */
+    --type-ausgabe: var(--money-expense);
+    /* @deprecated alias of --money-expense-tint */
+    --type-ausgabe-tint: var(--money-expense-tint);
+    /* @deprecated alias of --money-expense-text */
+    --ausgabe-text: var(--money-expense-text);
+    /* @deprecated alias of --money-expense-fill */
+    --cta-ausgabe: var(--money-expense-fill);
+    /* the income mark and chart series: a step lighter than the status green */
+    --type-einnahme: light-dark(#1f9e76, #4dd3a5);
+    /* income tint */
+    --type-einnahme-tint: color-mix(
+      in oklab,
+      var(--type-einnahme) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* income amounts as text */
+    --einnahme-text: light-dark(
+      color-mix(in oklch, var(--type-einnahme), #000 22%),
+      var(--type-einnahme)
+    );
+    /* the donation mark and chart series */
+    --type-spende: light-dark(#7c3aed, #a78bfa);
+    /* donation tint */
+    --type-spende-tint: color-mix(
+      in oklab,
+      var(--type-spende) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* donation amounts as text */
+    --spende-text: light-dark(
+      color-mix(in oklch, var(--type-spende), #000 8%),
+      var(--type-spende)
+    );
+    /* white-label donation fill, both modes */
+    --cta-spende: #7c3aed;
+    /* old helper name */
+    --color-type-ausgabe: var(--money-expense);
+    /* old helper name */
+    --color-type-ausgabe-tint: var(--money-expense-tint);
+    /* old helper name */
+    --color-type-einnahme: var(--type-einnahme);
+    /* old helper name */
+    --color-type-einnahme-tint: var(--type-einnahme-tint);
+    /* old helper name */
+    --color-type-spende: var(--type-spende);
+    /* old helper name */
+    --color-type-spende-tint: var(--type-spende-tint);
+
+    /* ── Fee status ── */
+    /* paid fee mark */
+    --st-paid: var(--type-einnahme);
+    /* @deprecated alias of --positive-text */
+    --st-paid-ink: var(--au-success-text);
+    /* open fee mark */
+    --st-open: var(--au-open-mark);
+    /* open fee text */
+    --st-open-ink: var(--au-ink-3);
+    /* overdue fee mark */
+    --st-over: var(--au-critical-fill);
+    /* overdue fee text */
+    --st-over-ink: var(--au-critical-text);
+    /* exempt fee mark */
+    --st-exempt: var(--au-ink-4);
+    /* exempt fee text */
+    --st-exempt-ink: var(--au-ink-3);
+    /* paid share of a progress bar (>= 3:1 on card and hover ground) */
+    --dataviz-paid: light-dark(#9b7fbe, #b9a3e0);
+    /* old helper name */
+    --color-dataviz-paid: var(--dataviz-paid);
+
+    /* ── Spheres ── */
+    /* the ideeller series, petrol */
+    --dataviz-series-ideeller: light-dark(#0092b1, #72dee8);
+    /* the zweckbetrieb series, indigo */
+    --dataviz-series-zweckbetrieb: light-dark(#383b8e, #666fce);
+    /* the vermoegen series, terracotta */
+    --dataviz-series-vermoegen: light-dark(#c07250, #feb38d);
+    /* the wirtschaftlich series, olive */
+    --dataviz-series-wirtschaftlich: light-dark(#615e01, #95a238);
+    /* ideeller tint */
+    --dataviz-series-ideeller-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-ideeller) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* zweckbetrieb tint */
+    --dataviz-series-zweckbetrieb-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-zweckbetrieb) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* vermoegen tint */
+    --dataviz-series-vermoegen-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-vermoegen) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* a brighter olive the wirtschaftlich tint mixes from, so it does not read as grey beige; Dark keeps the series */
+    --dataviz-series-wirtschaftlich-tint-source: oklch(0.66 0.16 120);
+    /* wirtschaftlich tint */
+    --dataviz-series-wirtschaftlich-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* the ideeller sphere */
+    --sphere-ideeller: var(--dataviz-series-ideeller);
+    /* the ideeller sphere tint */
+    --sphere-ideeller-tint: var(--dataviz-series-ideeller-tint);
+    /* the zweckbetrieb sphere */
+    --sphere-zweckbetrieb: var(--dataviz-series-zweckbetrieb);
+    /* the zweckbetrieb sphere tint */
+    --sphere-zweckbetrieb-tint: var(--dataviz-series-zweckbetrieb-tint);
+    /* the vermoegen sphere */
+    --sphere-vermoegen: var(--dataviz-series-vermoegen);
+    /* the vermoegen sphere tint */
+    --sphere-vermoegen-tint: var(--dataviz-series-vermoegen-tint);
+    /* the wirtschaftlich sphere */
+    --sphere-wirtschaftlich: var(--dataviz-series-wirtschaftlich);
+    /* the wirtschaftlich sphere tint */
+    --sphere-wirtschaftlich-tint: var(--dataviz-series-wirtschaftlich-tint);
+    /* badge text on the ideeller tint and running-text accent (4.5:1) */
+    --sphere-ideeller-ink: light-dark(
+      color-mix(in oklch, var(--sphere-ideeller), #000 24%),
+      color-mix(in oklch, var(--sphere-ideeller), #fff 20%)
+    );
+    /* badge text on the zweckbetrieb tint and running-text accent (4.5:1) */
+    --sphere-zweckbetrieb-ink: light-dark(
+      color-mix(in oklch, var(--sphere-zweckbetrieb), #000 24%),
+      color-mix(in oklch, var(--sphere-zweckbetrieb), #fff 20%)
+    );
+    /* badge text on the vermoegen tint and running-text accent (4.5:1) */
+    --sphere-vermoegen-ink: light-dark(
+      color-mix(in oklch, var(--sphere-vermoegen), #000 24%),
+      color-mix(in oklch, var(--sphere-vermoegen), #fff 20%)
+    );
+    /* badge text on the wirtschaftlich tint and running-text accent (4.5:1) */
+    --sphere-wirtschaftlich-ink: light-dark(
+      color-mix(in oklch, var(--sphere-wirtschaftlich), #000 24%),
+      color-mix(in oklch, var(--sphere-wirtschaftlich), #fff 20%)
+    );
+
+    /* ── Paper ── */
+    /* A4 preview ground, white in both modes */
+    --paper: #ffffff;
+    /* paper: primary text */
+    --paper-ink-900: #1a1126;
+    /* paper: secondary text */
+    --paper-ink-700: #3a3050;
+    /* paper: meta text */
+    --paper-ink-500: #6d6481;
+    /* paper: soft rule */
+    --paper-rule-soft: color-mix(
+      in oklch,
+      var(--paper-ink-900) 7%,
+      var(--paper)
+    );
+    /* paper: rule */
+    --paper-rule: color-mix(in oklch, var(--paper-ink-900) 14%, var(--paper));
+    /* paper: strong rule */
+    --paper-rule-strong: color-mix(
+      in oklch,
+      var(--paper-ink-900) 26%,
+      var(--paper)
+    );
+    /* paper: donation receipt accent */
+    --paper-accent: #7c3aed;
+    /* paper: accent tint */
+    --paper-accent-tint: #efeafb;
+
+    /* ── Shape ── */
+    /* @deprecated: use --radius-stage / rounded-stage */
+    --r-stage: 24px;
+  }
+
+  /* Dark: the values this mode restates. */
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    --tint-mix-money: 18%;
+    --dataviz-series-wirtschaftlich-tint-source: var(
+      --dataviz-series-wirtschaftlich
+    );
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-brand], [data-theme]):where(
+      [data-aurora-mode="system"]
+    ) {
+      --tint-mix-money: 18%;
+      --dataviz-series-wirtschaftlich-tint-source: var(
+        --dataviz-series-wirtschaftlich
+      );
+    }
+  }
+}

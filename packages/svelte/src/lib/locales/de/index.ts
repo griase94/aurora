@@ -1,0 +1,97 @@
+/**
+ * `@aurora/svelte/locales/de`: the German message packs.
+ *
+ *   import { de } from "@aurora/svelte/locales/de";
+ *   provideAurora({ locale: "de-DE", messages: de });
+ *
+ * `de` holds every family; the per-family packs are exported too, for an
+ * app that wants German for a few families only, and for the pure functions
+ * that take a pack as an argument (`ibanMask`, `gateReadout`, ...).
+ */
+import type { AuroraContextInput } from "../../components/ui/_shared/aurora-context.js";
+import type { CompletePack } from "../types.js";
+import {
+  checklistMessagesDe,
+  confirmMessagesDe,
+  copyMessagesDe,
+  entityRowMessagesDe,
+  formMessagesDe,
+  overlayMessagesDe,
+  paginationMessagesDe,
+  pickerMessagesDe,
+  signCaptionMessagesDe,
+  statusMessagesDe,
+  toastMessagesDe,
+} from "./chrome.js";
+import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
+import { emailMessagesDe } from "./email.js";
+import { fieldMessagesDe } from "./field-messages.js";
+import { ibanMessagesDe } from "./iban.js";
+import { listMessagesDe } from "./list.js";
+import { moneyMessagesDe } from "./money.js";
+import { postcodeMessagesDe } from "./postcode.js";
+import { selectionBarMessagesDe } from "./selection-bar.js";
+import { smartFieldMessagesDe } from "./smart-field.js";
+
+export * from "./chrome.js";
+export {
+  charactersLeftOutDe,
+  refusalGrammarDe,
+  smartFieldMessagesDe,
+  smartMessagesDe,
+} from "./smart-field.js";
+export { dateChromeDe, dateChromeMessagesDe, dateMessagesDe } from "./date.js";
+export { dateEngineMessagesDe } from "./date-engine.js";
+export { DATE_PHRASES_DE } from "./date-phrases.js";
+export { emailMessagesDe } from "./email.js";
+export { fieldMessagesDe } from "./field-messages.js";
+export { GATE_WORDS_DE } from "./gate.js";
+export { ibanMessagesDe } from "./iban.js";
+export { listMessagesDe } from "./list.js";
+export { moneyMessagesDe } from "./money.js";
+export { postcodeMessagesDe } from "./postcode.js";
+export { selectionBarMessagesDe } from "./selection-bar.js";
+
+/**
+ * Names: a family's pack is `<family>MessagesDe`, after its key in `de`
+ * (`listMessagesDe` is `de.list`). Data a pack is built from is
+ * SCREAMING_CASE (`DATE_PHRASES_DE`, `GATE_WORDS_DE`).
+ */
+
+/** Every family in German. */
+export const de: CompletePack = {
+  checklist: checklistMessagesDe,
+  confirm: confirmMessagesDe,
+  copy: copyMessagesDe,
+  date: dateMessagesDe,
+  dateChrome: dateChromeMessagesDe,
+  email: emailMessagesDe,
+  entityRow: entityRowMessagesDe,
+  field: fieldMessagesDe,
+  form: formMessagesDe,
+  iban: ibanMessagesDe,
+  list: listMessagesDe,
+  money: moneyMessagesDe,
+  overlay: overlayMessagesDe,
+  pagination: paginationMessagesDe,
+  picker: pickerMessagesDe,
+  postcode: postcodeMessagesDe,
+  selectionBar: selectionBarMessagesDe,
+  signCaption: signCaptionMessagesDe,
+  smartField: smartFieldMessagesDe,
+  status: statusMessagesDe,
+  toast: toastMessagesDe,
+};
+
+/**
+ * German with euros and Berlin time, for hosts without a root component to
+ * provide from (`setAuroraFallback(deFallback)`): the Storybook preview's
+ * German toolbar entry, sandboxes, test setups that pin German copy. An app
+ * provides the same values at its root with `provideAurora`.
+ */
+export const deFallback: AuroraContextInput = {
+  locale: "de-DE",
+  currency: "EUR",
+  timeZone: "Europe/Berlin",
+  messages: de,
+};

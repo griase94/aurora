@@ -5,52 +5,162 @@
  * that apps run (scripts/consumer/aurora-pin.mjs): only the top-level
  * packages (the ones no other package depends on) are dependencies, and every
  * package gets an override, so a sibling that pnpm would otherwise ask the
- * npm registry for fails the install here first. Then it imports every
- * JavaScript entry of every installed package in Node.
+ * npm registry for fails the install here first.
  *
  *   node scripts/consumer-smoke.mjs <dir-with-tarballs>
  *
- * Entries Node cannot load on its own (Svelte components, stylesheets) are
- * skipped here; the example apps build them through a bundler.
+ * Then, for every installed package (a top-level one under its `@aurora/<name>`
+ * key from the project, a sibling under its own name from the package that
+ * depends on it):
+ *  1. every entry of its exports map resolves in Node to a file that exists
+ *     inside the installed package, under each condition set a consumer uses:
+ *     `types`, `svelte` and the plain `import`/`default` (stylesheets, JSON
+ *     and every file a wildcard entry matches included);
+ *  2. every entry whose module graph inside the package reaches no Svelte
+ *     component, stylesheet or SvelteKit `$app` module is imported in Node and
+ *     must export something. The rest need a bundler; the example apps build
+ *     them.
+ * A package with no entry besides `./package.json`, an entry that does not
+ * resolve or resolves to a missing file, and a failing import each fail the
+ * smoke.
  */
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
+  realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pin, pnpmProblem } from "./consumer/aurora-pin.mjs";
 import { parseName, topLevel } from "./lib/packages.mjs";
 
 export { topLevel };
 
+/** The condition sets a consumer resolves with: the flag Node gets for each. */
+export const CONDITION_SETS = /** @type {const} */ ([
+  ["types", ["--conditions=types"]],
+  ["svelte", ["--conditions=svelte"]],
+  ["default", []],
+]);
+
 /**
- * The subpaths of an exports map that Node can import without a bundler.
+ * The target of an exports entry under Node's plain conditions (`import`,
+ * then `default`), or null.
+ * @param {unknown} target
+ * @returns {string | null}
+ */
+function plainTarget(target) {
+  if (typeof target === "string") return target;
+  if (!target || typeof target !== "object") return null;
+  const t = /** @type {Record<string, unknown>} */ (target);
+  return plainTarget(t["import"] ?? t["default"] ?? null);
+}
+
+/**
+ * The subpaths of an exports map a consumer imports: every `.`-key except
+ * `./package.json`, with the target Node picks under its plain conditions.
+ * A string map is the one entry `.`.
  * @param {unknown} exports
+ * @returns {{ key: string, target: string | null }[]}
+ */
+export function exportEntries(exports) {
+  if (typeof exports === "string") return [{ key: ".", target: exports }];
+  if (!exports || typeof exports !== "object") return [];
+  const keys = Object.keys(exports);
+  // A conditions-only map (`{ import, default }`) is the entry `.`.
+  if (keys.length && !keys.some((k) => k.startsWith(".")))
+    return [{ key: ".", target: plainTarget(exports) }];
+  return keys
+    .filter((k) => k.startsWith(".") && k !== "./package.json")
+    .map((key) => ({
+      key,
+      target: plainTarget(
+        /** @type {Record<string, unknown>} */ (exports)[key],
+      ),
+    }));
+}
+
+/**
+ * The concrete subpaths of a wildcard entry: one per file of the installed
+ * package its target pattern matches. A plain entry is itself.
+ * @param {string} key e.g. `./locales/*`
+ * @param {string | null} target e.g. `./dist/locales/*.js`
+ * @param {string} dir the installed package
  * @returns {string[]}
  */
-export function nodeEntries(exports) {
-  if (typeof exports === "string") return ["."];
-  if (!exports || typeof exports !== "object") return [];
+export function expandEntry(key, target, dir) {
+  if (!key.includes("*")) return [key];
+  if (!target || !target.includes("*")) return [];
+  const [head = "", tail = ""] = target.replace(/^\.\//, "").split("*");
+  /** @type {string[]} */
   const out = [];
-  for (const [key, target] of Object.entries(exports)) {
-    if (!key.startsWith(".") || key.includes("*") || key === "./package.json")
-      continue;
-    const file =
-      typeof target === "string" ? target : (target?.import ?? target?.default);
-    if (
-      typeof file === "string" &&
-      /\.(m?js)$/.test(file) &&
-      !("svelte" in Object(target))
-    )
-      out.push(key);
-  }
+  const walk = (/** @type {string} */ d) => {
+    if (!existsSync(d)) return;
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else {
+        const rel = relative(dir, p).split(sep).join("/");
+        if (
+          rel.startsWith(head) &&
+          rel.endsWith(tail) &&
+          rel.length > head.length + tail.length
+        )
+          out.push(
+            key.replace("*", rel.slice(head.length, rel.length - tail.length)),
+          );
+      }
+    }
+  };
+  walk(join(dir, dirname(`${head}x`)));
+  return out.sort();
+}
+
+/** The specifiers a JavaScript module imports or re-exports. */
+export function importSpecifiers(/** @type {string} */ code) {
+  const text = code
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+  /** @type {string[]} */
+  const out = [];
+  const re =
+    /(?:^|[;\s}])(?:import|export)\s*(?:[\w*${}\s,]+?\s*from\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/gm;
+  for (const m of text.matchAll(re))
+    out.push(/** @type {string} */ (m[1] ?? m[2]));
   return out;
+}
+
+/**
+ * Whether Node can load a module of an installed package on its own: its
+ * graph of relative imports stays in JavaScript files and reaches no Svelte
+ * component, stylesheet or SvelteKit `$` module. Bare imports of other
+ * packages are left to Node.
+ * @param {string} file absolute path of the entry's module
+ * @returns {boolean}
+ */
+export function nodeLoadable(file) {
+  const seen = new Set();
+  const todo = [file];
+  while (todo.length) {
+    const f = /** @type {string} */ (todo.pop());
+    if (seen.has(f)) continue;
+    seen.add(f);
+    if (!/\.m?js$/.test(f) || !existsSync(f)) return false;
+    for (const spec of importSpecifiers(readFileSync(f, "utf8"))) {
+      if (spec.startsWith("$")) return false;
+      if (spec.startsWith("./") || spec.startsWith("../"))
+        todo.push(resolve(dirname(f), spec));
+    }
+  }
+  return true;
 }
 
 /**
@@ -93,6 +203,146 @@ export function consumerManifest(manifests, base = "file:.") {
   );
 }
 
+/**
+ * Where each package is installed and the name it is imported by: a
+ * top-level package from the project under `@aurora/<name>`, any other from
+ * the first located package that depends on it, under its own name.
+ * @param {PackedManifest[]} manifests
+ * @param {string} app the consumer project
+ * @returns {{ manifest: PackedManifest, base: string, name: string, dir: string }[]}
+ */
+function locate(manifests, app) {
+  /** @type {Map<string, { manifest: PackedManifest, base: string, name: string, dir: string }>} */
+  const found = new Map();
+  const place = (
+    /** @type {PackedManifest} */ m,
+    /** @type {string} */ base,
+    /** @type {string} */ name,
+  ) => {
+    // Node's lookup: the nearest node_modules/<name> from base upwards.
+    let dir = null;
+    for (let d = base; ; d = dirname(d)) {
+      const candidate = join(d, "node_modules", name);
+      if (existsSync(join(candidate, "package.json"))) {
+        dir = realpathSync(candidate);
+        break;
+      }
+      if (dirname(d) === d) break;
+    }
+    if (!dir)
+      throw new Error(`${m.name} is not installed where ${base} finds it`);
+    found.set(m.name, { manifest: m, base, name, dir });
+  };
+  for (const m of topLevel(manifests))
+    place(m, app, `@aurora/${parseName(m.name)?.name}`);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const m of manifests) {
+      if (found.has(m.name)) continue;
+      const parent = [...found.values()].find((p) =>
+        ["dependencies", "peerDependencies", "optionalDependencies"].some(
+          (s) =>
+            m.name in
+            /** @type {Record<string, unknown>} */ (
+              p.manifest[/** @type {"dependencies"} */ (s)] ?? {}
+            ),
+        ),
+      );
+      if (!parent) continue;
+      place(m, parent.dir, m.name);
+      changed = true;
+    }
+  }
+  const missing = manifests.filter((m) => !found.has(m.name));
+  if (missing.length)
+    throw new Error(
+      `no installed package depends on ${missing.map((m) => m.name).join(", ")}`,
+    );
+  return [...found.values()];
+}
+
+/**
+ * Resolves specifiers from a directory in a Node process with extra flags.
+ * @param {string} cwd
+ * @param {string[]} specs
+ * @param {readonly string[]} flags
+ * @returns {{ spec: string, ok: boolean, url: string }[]}
+ */
+function resolveAll(cwd, specs, flags) {
+  const code = `const out = []; for (const spec of ${JSON.stringify(specs)}) { try { out.push({ spec, ok: true, url: import.meta.resolve(spec) }); } catch (e) { out.push({ spec, ok: false, url: String(e && e.message).split("\\n")[0] }); } } console.log(JSON.stringify(out));`;
+  return JSON.parse(
+    execFileSync("node", [...flags, "--input-type=module", "-e", code], {
+      cwd,
+      encoding: "utf8",
+    }),
+  );
+}
+
+/**
+ * Checks one installed package; returns its problems and counts.
+ * @param {{ manifest: PackedManifest, base: string, name: string, dir: string }} pkg
+ */
+function checkPackage(pkg) {
+  const { manifest, base, name, dir } = pkg;
+  /** @type {string[]} */
+  const problems = [];
+  const entries = exportEntries(manifest.exports);
+  if (!entries.length)
+    return {
+      problems: [`${manifest.name}: has no entry besides ./package.json`],
+      resolved: 0,
+      imported: 0,
+    };
+  /** @type {string[]} */
+  const subpaths = [];
+  for (const { key, target } of entries) {
+    const expanded = expandEntry(key, target, dir);
+    if (!expanded.length)
+      problems.push(`${manifest.name}: ${key} matches no installed file`);
+    subpaths.push(...expanded);
+  }
+  const specs = subpaths.map((s) =>
+    s === "." ? name : `${name}/${s.slice(2)}`,
+  );
+  /** @type {Map<string, string>} the file each spec resolves to by default */
+  const plain = new Map();
+  let resolved = 0;
+  for (const [label, flags] of CONDITION_SETS) {
+    for (const r of resolveAll(base, specs, flags)) {
+      if (!r.ok) {
+        problems.push(`${r.spec} (${label}): does not resolve: ${r.url}`);
+        continue;
+      }
+      const file = r.url.startsWith("file:") ? fileURLToPath(r.url) : null;
+      if (!file || !existsSync(file) || !statSync(file).isFile())
+        problems.push(
+          `${r.spec} (${label}): resolves to ${r.url}, which is missing`,
+        );
+      else if (!realpathSync(file).startsWith(dir + sep))
+        problems.push(
+          `${r.spec} (${label}): resolves outside the package: ${file}`,
+        );
+      else {
+        resolved += 1;
+        if (label === "default") plain.set(r.spec, realpathSync(file));
+      }
+    }
+  }
+  let imported = 0;
+  for (const [spec, file] of plain) {
+    if (!nodeLoadable(file)) continue;
+    const code = `const m = await import(${JSON.stringify(spec)}); if (!Object.keys(m).length) throw new Error("no exports"); console.log(${JSON.stringify(spec)} + ": " + Object.keys(m).join(", "));`;
+    try {
+      run("node", ["--input-type=module", "-e", code], base);
+      imported += 1;
+    } catch (e) {
+      problems.push(`${spec}: ${/** @type {Error} */ (e).message}`);
+    }
+  }
+  if (!resolved) problems.push(`${manifest.name}: no entry resolves`);
+  return { problems, resolved, imported };
+}
+
 function main() {
   const dir = process.argv[2];
   if (!dir) {
@@ -129,19 +379,19 @@ function main() {
       ["install", "--ignore-workspace", "--config.engine-strict=false"],
       app,
     );
-    let imported = 0;
-    for (const m of topLevel(manifests)) {
-      const key = `@aurora/${parseName(m.name)?.name}`;
-      for (const entry of nodeEntries(m.exports)) {
-        const spec = entry === "." ? key : `${key}/${entry.slice(2)}`;
-        const code = `const m = await import(${JSON.stringify(spec)}); if (!Object.keys(m).length) throw new Error("no exports"); console.log(${JSON.stringify(spec)} + ": " + Object.keys(m).join(", "));`;
-        run("node", ["--input-type=module", "-e", code], app);
-        imported += 1;
-      }
+    /** @type {string[]} */
+    const problems = [];
+    for (const pkg of locate(manifests, app)) {
+      const r = checkPackage(pkg);
+      problems.push(...r.problems);
+      console.log(
+        `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node`,
+      );
     }
-    if (!imported) throw new Error("no entry Node could import");
+    for (const p of problems) console.error(`consumer-smoke: ${p}`);
+    if (problems.length) throw new Error(`${problems.length} problem(s)`);
     console.log(
-      `consumer-smoke: ${imported} entr${imported === 1 ? "y" : "ies"} import from the packed tarballs`,
+      `consumer-smoke: ${manifests.length} package(s) install from the packed tarballs and every entry resolves`,
     );
   } finally {
     rmSync(app, { recursive: true, force: true });

@@ -1,0 +1,92 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DropdownMenu.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 px under touch; the highlight is a nested-radius well inside the menu; the destructive item wears critical ink and highlights on the critical tint.
+
+| You want to … | Use |
+| --- | --- |
+| offer the actions of one row or object | DropdownMenu |
+| pick one value from a list | Select |
+| explain something in place | Popover |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Label each item with a verb and its object.
+- Put the destructive item last, behind a separator, `variant="destructive"`.
+- Show a locked action as disabled only when it exists but is locked now.
+
+```svelte
+<DropdownMenu.Item variant="destructive">Rechnung stornieren</DropdownMenu.Item>
+```
+
+## 02 Anatomy
+
+Surface, items and a separator. The label row names the object the actions apply to.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- The actions of one row or object: a row's kebab menu, a toolbar's overflow.
+
+**No**
+
+- Picking a value: that is a Select or a SegmentedControl.
+
+**Instead**
+
+- One value from a list → Select.
+- A short explanation → Popover.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+It fades and scales from .97 out of its trigger: 150 ms in on `--ease-out-expo`, 90 ms out on `--ease-exit`. It is at least 10 rem wide, as wide as its trigger otherwise, and never wider or taller than the screen allows. On a phone it stays anchored.
+
+## 05 States
+
+Open, with a label, a disabled item and the destructive item.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and focus return. A disabled item is ink-500 and skipped, never faded.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Verb plus object: „Rechnung stornieren“, not „Stornieren“ alone when the menu serves several objects.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`DropdownMenu.Root`, `.Trigger`, `.Content` (`align` default `start`, `sideOffset` default 4), `.Item` (`variant`: `default`, `destructive`; `inset`), `.Label`, `.Separator`, `.RadioGroup`, `.RadioItem`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

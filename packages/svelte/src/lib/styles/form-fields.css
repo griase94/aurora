@@ -1,0 +1,142 @@
+/*
+ * form-fields.css — the field-anatomy tokens of the Aurora core
+ * (toolkit family form-fields, 2026-09-29).
+ *
+ * WIRING: imported once from src/app.css, after the token layer (@aurora/tokens).
+ * It holds only the opt-in presets; the defaults live in the theme.
+ *
+ * CUSTOM PROPERTIES ONLY. No selector here reaches into a component: a preset
+ * is a set of role values that FIELD_CLASS (ui/field-class) and FormSection
+ * read. A brand theme overrides the same roles in its own layer.
+ *
+ * ── Field roles ───────────────────────────────────────────────────────────
+ *   --field-edge        border at rest; FIELD_CLASS reads it (border-field-edge)
+ *   --field-edge-hover  border under a pointer (hover:border-field-edge-hover)
+ *   --field-radius      corner, follows --radius (default var(--radius-lg)),
+ *                       read by FormGateLine
+ *
+ * ── Section roles (read by FormSection) ───────────────────────────────────
+ *   --section-chip-bg     default var(--secondary)         the number chip
+ *   --section-chip-done   default var(--sev-success-tint)  the chip once complete
+ *
+ * The brand declares the edge roles on every brand scope, so a `.dark`
+ * island resolves its own; the presets below override them per subtree.
+ */
+
+/*
+ * crisp — the control edge that checkbox and radio already
+ * wear (--control-border, 3.3:1 Tag / 4.4:1 Nacht against the card), one step
+ * darker under a mouse. Card fill, no shadow, no new surface. Opt-in on any
+ * ancestor: <form data-field-style="crisp">. The hover step is a mix toward
+ * the foreground, so it follows any brand's ink: in the reference app it lands on
+ * rgb(36 24 48 / .62) in Tag and rgb(255 255 255 / .58) in Nacht.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  [data-field-style="crisp"] {
+    --au-field-edge: var(--au-control-edge);
+    --au-field-edge-hover: color-mix(
+      in srgb,
+      var(--au-control-edge) 76%,
+      var(--au-ink-1)
+    );
+    /* Read-only stays a step under the editable edge:
+     the crisp edge at about half its strength. */
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-control-edge) 55%,
+      transparent
+    );
+    /* The old names, restated here: an alias resolves on the element that
+     declares it, so a subtree that moves a token restates its alias for
+     the readers that still spell the old name. */
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
+  }
+
+  /*
+ * flat — today's look, stated explicitly so a subtree can return to it inside
+ * a crisp ancestor.
+ */
+  [data-field-style="flat"] {
+    --au-field-edge: var(--au-edge-hairline);
+    --au-field-edge-hover: var(--au-edge-hairline);
+    /* Never firmer than the editable edge it sits beside: the hairline too. */
+    --au-field-edge-readonly: var(--au-edge-hairline);
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
+  }
+
+  /*
+ * --field-invalid-icon — the CircleAlert (Lucide, stroke 2) that FIELD_CLASS
+ * paints at the trailing edge of an `aria-invalid` field (red edge + icon + message). A background image, because FIELD_CLASS is a class
+ * string worn by raw inputs, selects and triggers; no wrapper reaches them all.
+ *
+ * A data URI cannot read `currentColor` or a custom property, so the stroke is
+ * the literal `--sev-critical-accent` of each mode (Light #dc2626, Dark
+ * #ff7777): the same mark role as the invalid edge beside it and the hero's
+ * icon, so one field shows one red (never the Light icon in the
+ * darker text red). tests/unit/field-invalid-icon.test.ts fails when
+ * aurora.css moves that token and this file does not follow. Declared on every theme root,
+ * like the edge roles, so a Light or Dark island resolves its own.
+ */
+  :root,
+  [data-theme] {
+    --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+  }
+  .dark,
+  [data-theme].dark {
+    --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+  }
+
+  /*
+ * --segment-track — the recessed well of a SegmentedControl or a segmented
+ * Tabs track (ui/segmented-control/segment-class.ts). The selected chip is the
+ * card with elev-1, so the well has to sit BELOW the card in both modes: the
+ * quiet fill in Light, the page ground in Dark (where --secondary is lighter
+ * than the card and a card chip on it read as a hole). A role on the theme
+ * roots rather than a `dark:` utility, so a Light island inside a Dark page
+ * (the Handbuch panels) resolves its own.
+ */
+  :root,
+  [data-theme] {
+    --segment-track: var(--secondary);
+  }
+  .dark,
+  [data-theme].dark {
+    --segment-track: var(--background);
+  }
+
+  /*
+ * --segment-track-edge — the well's own 1px border. In Light the hairline is
+ * enough: the quiet fill already separates the well from the white card. In
+ * Dark the well is the page ground one step below the card (L .165 on .21),
+ * and the 7% white hairline left it near-black on near-black at 390, so the
+ * labels read unboxed. 12% white draws the well's outline
+ * without turning it into a field (the field edge is 34%).
+ */
+  :root,
+  [data-theme] {
+    --segment-track-edge: var(--hairline);
+  }
+  .dark,
+  [data-theme].dark {
+    --segment-track-edge: rgb(255 255 255 / 0.12);
+  }
+
+  /*
+ * --segment-chip-edge — the 1px edge of the selected chip (owner decision
+ * segment-edge). The chip against its well measures about
+ * 1.1:1 in both modes, and the selected ink differs from the unselected one by
+ * about 1.2:1, so under achromatopsia the selection read through the shadow
+ * alone. The field edge (>= 3:1 on the card) gives the
+ * chip a boundary of its own. `transparent` is the shadow-only look.
+ */
+  :root,
+  [data-theme] {
+    --segment-chip-edge: var(--field-edge);
+  }
+}

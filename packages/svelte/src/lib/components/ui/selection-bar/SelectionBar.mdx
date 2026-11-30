@@ -1,0 +1,141 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./SelectionBar.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Select first, commit once. The bar says how many rows are selected, offers an
+exit and, optionally, select-all, makes room for the page's own controls
+(`extra`) and carries exactly one commit. The page words the commit and picks
+its colour (`commitVariant`).
+
+| You want to …                                  | Use                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| act on several rows of a list in one commit    | `<SelectionBar>` with `count`, `commitLabel` and `oncommit`  |
+| replace the list head while rows are selected  | `placement="inline"` (the default)                           |
+| keep the commit in reach on a long list        | `placement="dock"`                                           |
+| say why the commit is not available yet        | the `gate` snippet; at `count` 0 it takes the count's place  |
+| word the bar in another language               | `setSelectionBarMessages()` or `<SelectionBarMessagesProvider>` |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give the bar exactly one commit, worded by the page: „2 als erstattet markieren“, not „OK“.
+- At zero, keep the commit disabled and say what is missing in `gate`.
+- Put page-owned controls (a date, a reason) in `extra`; the bar never grows a second commit.
+- Let Escape leave selection mode; set `escape={false}` only where the page already owns the key.
+
+```svelte
+<SelectionBar count={sel.size} commitLabel="{sel.size} als erstattet markieren" oncommit={commit} onexit={() => sel.clear()} {gate} />
+```
+
+## 02 Anatomy
+
+The root is a labelled `role="group"`, not a toolbar: plain Tab order, no
+roving focus. The exit (✕) and Escape leave selection mode; Escape is left
+alone inside a dialog, menu, listbox, combobox, any editable field or another
+SelectionBar, and while submitting the ✕ is disabled too. The count sits in a
+polite status region. The gate takes the count's place in the same grid cell,
+so the cell is as wide as the wider of the two in every state and the first
+tap never re-wraps the bar.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a list lets the person select rows and then act on all of them at once.
+
+**No**
+
+- For an action on one row: use the row's own menu (`RowActionsMenu`).
+- For several different commits at once: the bar has exactly one; compose the rest into `extra`.
+
+**Instead**
+
+- A bulk bar with a date picker, reminders and exemption (Mitglieder) → compose it over this bar in your app.
+- A one-row confirm inside the list → InlineConfirm.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`placement="inline"` sits in the flow, for example in place of a list head.
+`placement="dock"` is a sticky foot on a phone and a floating bar from `md`.
+Below `md` the commit is a full-width 44 px row in both placements.
+`commitVariant` is the page's colour for the commit: `default`, `safe` or `danger`.
+
+<Canvas of={Stories.Dock} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+- **Gated at zero:** the commit is disabled and `gate` says what is missing, linked by `aria-describedby`.
+- **Mixed select-all:** the select-all box shows the mixed state while some rows are selected.
+- **Submitting:** `submitting` makes the commit busy and disabled (Button `loading`).
+
+<Canvas of={Stories.GatedAtZero} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.MixedSelectAll} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Submitting} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Gate0To1AtOneWidthStableHeight} sourceState="none" withToolbar={false} />
+
+Live: tick rows, watch the count and the gate follow, then commit; the busy
+state clears the selection after a moment.
+
+<Canvas of={Stories.LiveSelectThenCommit} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Nothing to size: the commit is a `cta` Button, 44 px at every width.
+
+<KitCanon />
+
+## 07 Accessibility
+
+<KitKeymap />
+
+**Reduced motion:** with `prefers-reduced-motion: reduce` the bar appears without its 8px rise and fade.
+
+<Canvas of={Stories.ReducedMotion} sourceState="none" withToolbar={false} />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The core defaults are English („Selection“, „3 selected“, „Exit selection“).
+A product provides its pack once, with `setSelectionBarMessages()` or
+`<SelectionBarMessagesProvider>` (the reference app: `$lib/locales/de/selection-bar`),
+and a prop (`label`, `countLabel`, `exitLabel`) still overrides one string.
+
+<Canvas of={Stories.GermanPackProductLayer} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.OneStringByProp} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+Two optional hooks are not Aurora tokens: a page sets them to restyle the bar.
+`--selection-bar-bg` is the bar's surface (default: `--card` at 92 %) and
+`--selection-bar-text` its secondary text size (default 0.8125rem). They are
+documented with the family partial, `styles/rows-selection.css`.
+
+<KitMaintainer />

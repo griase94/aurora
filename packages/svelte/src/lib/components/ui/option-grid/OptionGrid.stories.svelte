@@ -1,0 +1,225 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { OptionGrid } from "./index.js";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const GRUENDE = [
+		{ value: "beleg", label: "Beleg fehlt" },
+		{ value: "doppelt", label: "Doppelt eingereicht" },
+		{ value: "privat", label: "Private Ausgabe" },
+		{ value: "frist", label: "Frist überschritten" },
+		{ value: "sonstiges", label: "Sonstiges", full: true },
+	];
+
+	const IMPORT_LINE = 'import { OptionGrid } from "@aurora/svelte/option-grid";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "unverified",
+		purpose: "Pick one preset from a few mutually exclusive ones — with the keyboard the browser brings along.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte",
+		// No data-slot: the pins point at the elements themselves and at
+		// `data-selected`, which only the chosen card carries.
+		anatomy: [
+			{ n: 1, label: "Group — fieldset", selector: "fieldset" },
+			{ n: 2, label: "The question — legend", selector: "legend" },
+			{ n: 3, label: "Chosen card — label with data-selected, border-primary", selector: "[data-selected]" },
+			{ n: 4, label: "Other card — the whole label is the hit area", selector: "label:not([data-selected])" },
+			{ n: 5, label: "Radio dot — painted by peer-checked; the real input is sr-only", selector: "[data-selected] > span" },
+		],
+		keymap: [
+			{ keys: "↑ ↓ ← →", effect: "Moves the selection. Comes from the native radio group.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "ONE stop for the whole group — the browser sets the roving tab stop.", provenBy: "Keyboard" },
+		],
+		canon: [{ size: "only", classes: "OPTION_CLASS — min-h-11 at every width (no md step), grid-cols-1 sm:grid-cols-2", guard: "tests/unit/control-height-canon.test.ts" }],
+		tokens: ["--hairline", "--card", "--secondary", "--primary", "--control-border", "--ink-700", "--ring"],
+		related: ["Components/Choice/SegmentedControl", "Components/Fields/Select", "Components/Choice/Checkbox", "Components/Choice/TogglePill"],
+		guards: ["packages/svelte/src/lib/components/ui/option-grid/option-grid.test.ts", "tests/unit/control-height-canon.test.ts"],
+		knownIssues: [],
+		history: [
+			{
+				date: "2026-10-22",
+				ruling: "The radio dot wore --input (1.23:1 Tag, 1.51:1 Nacht); it now wears --control-border like the Checkbox, 3.3:1 and 4.4:1.",
+			},
+			{
+				date: "2026-08-19",
+				ruling: "ENDGAME — native radios under the hood, so arrow keys and group semantics need not be rebuilt.",
+			},
+			{
+				date: "2026-09-28",
+				ruling: "Option rows join the flat field family through a component-free OPTION_CLASS: 44 px at every width, no md step-down, because they stand among form fields.",
+				ref: "packages/svelte/src/lib/components/ui/option-grid/option-class.ts:14",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Choice/OptionGrid",
+		component: OptionGrid,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: { legend: { control: "text" }, name: { control: "text" } },
+		args: { legend: "Grund der Ablehnung", name: "grund", options: GRUENDE },
+	});
+</script>
+
+<script lang="ts">
+	let spielwiese = $state("beleg");
+	let tastatur = $state("beleg");
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<div class="w-full max-w-md"><OptionGrid {...args} bind:value={spielwiese} /></div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<div class="w-full max-w-md">
+					<OptionGrid legend="Grund der Ablehnung" name="grund-buehne" options={GRUENDE} value="beleg" />
+				</div>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<div style:width="28rem" class="max-w-full">
+					<OptionGrid legend="Grund der Ablehnung" name="grund-anat" options={GRUENDE} value="beleg" />
+				</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- No variants. What exists is `full` PER OPTION: a trailing catch-all is
+		     not a peer of the paired options, and half a row would claim it is. -->
+		<VariantMatrix variants={["paired", "with catch-all", "with sub, one column"]} sizes={[]}>
+			{#snippet cell(v, _size, theme)}
+				<!-- The theme is part of the name: the matrix renders Light and Dark,
+				     and two grids with one name are ONE radio group (the Light panel lost its selection to the Dark one). -->
+				<!-- The legend is the real question; the matrix's row label already
+				     names the variant (round 2 printed „paired" twice). Below sm the
+				     grid is one column by design, as in the app. -->
+				<div style:width="min(24rem, 100vw - 12.5rem)">
+					{#if v === "with sub, one column"}
+						<!-- The payer choice of the manual import, a sub line
+						     per option, one per row, and the chosen one's follow-up
+						     question (`branch`) indented under it. -->
+						<OptionGrid
+							legend="Wer hat bezahlt?"
+							name="var-sub-{theme}"
+							columns={1}
+							options={[
+								{ value: "verein", label: "Nachbarschaftsgarten Wolkenstein e.\u00a0V.", sub: "Direkt aus der Vereinskasse gezahlt" },
+								{ value: "member", label: "Vereinsmitglied", sub: "Wer hat für den Verein ausgelegt?" },
+								{ value: "extern", label: "Externe Person", sub: "Name, IBAN und E-Mail nötig" },
+							]}
+							value="member"
+						>
+							{#snippet branch()}
+								<p class="text-meta text-ink-500">Hier fragt das Formular nach dem Mitglied.</p>
+							{/snippet}
+						</OptionGrid>
+					{:else}
+					<OptionGrid
+						legend="Grund der Ablehnung"
+						name="var-{v}-{theme}"
+						options={v === "paired" ? GRUENDE.slice(0, 4) : GRUENDE}
+						value="beleg"
+					/>
+					{/if}
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story
+	name="States"
+	exportName="States"
+	tags={["!dev"]}
+	play={async ({ canvasElement }) => {
+		// The Focus cell must show the ring it names (the ring is `has-[:focus-visible]`, which the preview's forced focus cannot reach).
+		const cell = [...canvasElement.querySelectorAll("figure")].find((f) => f.querySelector("figcaption")?.textContent?.trim() === "Focus");
+		const card = cell?.querySelector<HTMLElement>("label:has(:checked)");
+		if (!card || getComputedStyle(card).outlineStyle === "none") throw new Error("the Focus specimen must ring the chosen card");
+	}}
+>
+	{#snippet template()}
+		<StatesRow
+			states={["ruhe", "fokus"]}
+			rule="`has-[:checked]:border-primary has-[:checked]:bg-primary/5`: the card reacts to its own radio, not to a state in JavaScript."
+			ruleSource="OptionGrid.svelte:99"
+		>
+			{#snippet specimen(state)}
+				<!-- The radio inside the card is visually hidden and the card
+				     rings through has-[:focus-visible], which the preview's
+				     forced focus cannot reach. So the Focus cell rings the card
+				     Tab lands on, the chosen one (a native radio group's one tab
+				     stop), with the card's own focus-ring. -->
+				<div class={["w-full max-w-sm", state === "fokus" && "[&_label:has(:checked)]:focus-ring"]}>
+					<OptionGrid legend="Grund" name="zustand" options={GRUENDE.slice(0, 2)} value="beleg" />
+				</div>
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
+	const erstes = canvas.getByRole("radio", { name: "Beleg fehlt" });
+	const zweites = canvas.getByRole("radio", { name: "Doppelt eingereicht" });
+	await userEvent.tab();
+	if (document.activeElement !== erstes) {
+		throw new Error("Tab must land on the CHECKED radio — one stop for the whole group");
+	}
+	await userEvent.keyboard("{ArrowDown}");
+	if (!(zweites as HTMLInputElement).checked) {
+		throw new Error("ArrowDown must move the selection — this is the browser's own roving stop");
+	}
+}}>
+	{#snippet template()}
+		<div class="w-full max-w-md">
+			<OptionGrid legend="Grund der Ablehnung" name="grund-tastatur" options={GRUENDE} bind:value={tastatur} />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="„Sonstiges“ gets full: true and spans the whole row. It is the catch-all, not a peer of the four concrete reasons."
+			badWhy="As half a row, „Sonstiges“ claims to be an option like „Beleg fehlt“ — and the grid ends with a visual hole beside it."
+		>
+			{#snippet good()}
+				<div class="w-full max-w-sm">
+					<OptionGrid legend="Grund" name="gut" options={GRUENDE} value="beleg" />
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="w-full max-w-sm">
+					<OptionGrid
+						legend="Grund"
+						name="schlecht"
+						options={GRUENDE.map((o) => ({ ...o, full: false }))}
+						value="beleg"
+					/>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

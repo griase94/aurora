@@ -1,0 +1,342 @@
+/**
+ * The role contracts that a pair table cannot express: every tone part in
+ * both themes, edge hues, the field edge, the one green and the elevation
+ * ladder. Each guard here was a round-1 review finding that slipped past the
+ * pair table (a Nacht edge mixed in oklch turned plum, a field edge at 1.5:1,
+ * a Nacht elevation ladder whose five levels measured the same).
+ */
+import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { readStripped } from "./helpers/source";
+import { MODES, px, type Tokens } from "./helpers/aurora-tokens";
+import {
+  deltaEok,
+  deltaHue,
+  hexToOklch,
+  hexToRgb,
+  overSurface,
+  rgbToOklab,
+  wcag,
+} from "./helpers/color";
+import { TONES, toneTokens } from "@aurora/svelte/tone";
+import { REPO, sourceRootsAbs } from "./helpers/scan-roots";
+
+const ratio = (fg: string, bg: string) => Number(wcag(fg, bg).toFixed(2));
+
+describe.each(MODES)("tone parts (%s)", (mode, tokens) => {
+  const card = px("--card", tokens);
+
+  it.each(TONES)("%s: every part is a declared token", (tone) => {
+    for (const name of Object.values(toneTokens[tone])) {
+      expect(() => px(name, tokens), `${mode} ${tone} ${name}`).not.toThrow();
+    }
+  });
+
+  it.each(TONES)("%s: dot >= 3:1 and text >= 4.5:1 on the card", (tone) => {
+    const t = toneTokens[tone];
+    expect(
+      ratio(px(t.dot, tokens), card),
+      `${mode} ${tone} dot`,
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      ratio(px(t.text, tokens), card),
+      `${mode} ${tone} text`,
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TONES)("%s: on-tint text >= 4.5:1 on its tint", (tone) => {
+    const t = toneTokens[tone];
+    expect(
+      ratio(px(t.onTint, tokens), px(t.tint, tokens)),
+      `${mode} ${tone} on-tint`,
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TONES)(
+    "%s: dot, text and edge share one hue (within 25 degrees)",
+    (tone) => {
+      const t = toneTokens[tone];
+      const dot = hexToOklch(px(t.dot, tokens));
+      // A grey has no hue worth guarding.
+      if (dot.C < 0.03) return;
+      for (const part of [t.text, t.edge, t.tint] as const) {
+        const h = hexToOklch(px(part, tokens));
+        if (h.C < 0.02) continue;
+        expect(
+          Math.abs(deltaHue(dot.H, h.H)),
+          `${mode} ${tone}: ${part} sits at hue ${h.H.toFixed(0)}, the dot at ${dot.H.toFixed(0)}`,
+        ).toBeLessThanOrEqual(25);
+      }
+    },
+  );
+});
+
+describe.each(MODES)(
+  "every -edge token keeps its mark's hue (%s)",
+  (mode, tokens) => {
+    const EDGES: Array<[string, string]> = [
+      ["--au-critical-edge", "--au-critical-fill"],
+      ["--au-warn-edge", "--au-warn-fill"],
+      ["--au-info-edge", "--au-info-mark"],
+      ["--au-success-edge", "--au-success-mark"],
+      ["--au-primary-edge", "--au-identity"],
+    ];
+    it("covers every declared -edge token with a hue", () => {
+      // The --au-* names; each old name is the same token again.
+      const declared = Object.keys(tokens).filter(
+        (k) =>
+          /^--au-[\w-]+-edge$/.test(k) &&
+          !/^--au-(neutral|field|pill|disabled|control)-edge$/.test(k),
+      );
+      expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
+    });
+    it.each(EDGES)("%s stays within 25 degrees of %s", (edge, mark) => {
+      const e = hexToOklch(px(edge, tokens));
+      const m = hexToOklch(px(mark, tokens));
+      if (m.C < 0.03) return;
+      expect(
+        Math.abs(deltaHue(m.H, e.H)),
+        `${mode}: ${edge} at hue ${e.H.toFixed(0)}, ${mark} at ${m.H.toFixed(0)}`,
+      ).toBeLessThanOrEqual(25);
+    });
+  },
+);
+
+describe.each(MODES)("field edge (%s)", (mode, tokens) => {
+  it("rest and hover are a 3:1 boundary on the card (1.4.11), hover stronger", () => {
+    const card = px("--card", tokens);
+    const rest = ratio(overSurface(tokens["--field-edge"]!, card), card);
+    const hover = ratio(overSurface(tokens["--field-edge-hover"]!, card), card);
+    expect(rest, `${mode} --field-edge`).toBeGreaterThanOrEqual(3);
+    expect(hover, `${mode} --field-edge-hover`).toBeGreaterThan(rest);
+  });
+
+  it("the read-only edge sits between the hairline and the field edge", () => {
+    const card = px("--card", tokens);
+    const edge = (t: string) => ratio(overSurface(tokens[t]!, card), card);
+    const readonly = edge("--field-edge-readonly");
+    // Visible on the card (the hairline is ~1.1:1 and read as no edge at
+    // all), and clearly quieter than an editable field's 3:1.
+    expect(readonly, `${mode} --field-edge-readonly`).toBeGreaterThan(
+      edge("--hairline") + 0.25,
+    );
+    expect(readonly, `${mode} --field-edge-readonly`).toBeLessThan(
+      edge("--field-edge") - 1,
+    );
+  });
+});
+
+describe("field-style presets carry the read-only edge with them", () => {
+  // `flat` and `crisp` moved --field-edge but not the
+  // read-only edge, so under `flat` a read-only field (0.20 alpha) wore a
+  // FIRMER edge than an editable one (the hairline), inverting the ladder.
+  it("every preset that sets --field-edge sets --field-edge-readonly too", () => {
+    const css = readFileSync(
+      resolve(
+        __dirname,
+        "..",
+        "..",
+        "packages",
+        "svelte",
+        "src",
+        "lib",
+        "styles",
+        "form-fields.css",
+      ),
+      "utf8",
+    );
+    const blocks = [
+      ...css.matchAll(/\[data-field-style="(\w+)"\]\s*\{([^}]*)\}/g),
+    ];
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    for (const [, name, body] of blocks) {
+      if (!/--field-edge:/.test(body!)) continue;
+      expect(body, `${name} preset`).toMatch(/--field-edge-readonly:/);
+    }
+  });
+});
+
+describe.each(MODES)("the one green (%s)", (mode, tokens) => {
+  it("the success mark, green text and the safe-action fill share one hue", () => {
+    const hues = [
+      "--sev-success",
+      "--positive-text",
+      "--positive",
+      "--cta-success",
+    ].map((n) => [n, hexToOklch(px(n, tokens)).H] as const);
+    for (const [name, h] of hues) {
+      expect(
+        Math.abs(deltaHue(hues[0]![1], h)),
+        `${mode} ${name}`,
+      ).toBeLessThanOrEqual(6);
+    }
+  });
+  it("white holds 4.5:1 on the safe-action fill and its hover", () => {
+    for (const n of ["--cta-success", "--cta-success-hover", "--positive"]) {
+      expect(
+        ratio("#ffffff", px(n, tokens)),
+        `${mode} ${n}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+/** Split a shadow list on its top-level commas (color-mix nests them). */
+function splitTop(value: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+/** The numbers of each outset shadow layer: [x, y, blur, spread?] in px. */
+function layers(value: string): number[][] {
+  return splitTop(value)
+    .filter((l) => !l.startsWith("inset"))
+    .map((l) =>
+      l
+        .split(/\s+(?=color-mix|rgb|#|var)/)[0]!
+        .split(/\s+/)
+        .map((n) => parseFloat(n)),
+    );
+}
+
+describe("elevation ladder", () => {
+  const [, LIGHT] = MODES[0]!;
+  const [, DARK] = MODES[1]!;
+
+  it("Tag: each level's key shadow is at least as far and as soft as the one below", () => {
+    const key = (n: number) => layers(LIGHT[`--elev-${n}-drop`]!).at(-1)!;
+    for (let n = 2; n <= 4; n++) {
+      const [, y0, b0] = key(n - 1);
+      const [, y1, b1] = key(n);
+      expect(y1, `elev-${n} offset`).toBeGreaterThanOrEqual(y0!);
+      expect(b1, `elev-${n} blur`).toBeGreaterThanOrEqual(b0!);
+    }
+  });
+
+  it("Nacht: each level lifts its surface by >= 0.02 oklab L over the one below", () => {
+    const card = px("--card", DARK);
+    const L = (n: number) => {
+      const raw = DARK[`--elev-${n}-surface`]!;
+      const fill = raw.match(/rgb\([^)]*\)/)?.[0];
+      const hex = fill ? overSurface(fill, card) : card;
+      return rgbToOklab(hexToRgb(hex))[0];
+    };
+    for (let n = 2; n <= 4; n++) {
+      expect(
+        L(n) - L(n - 1),
+        `elev-${n} over elev-${n - 1}`,
+      ).toBeGreaterThanOrEqual(0.02);
+    }
+  });
+
+  it("Nacht: the hover lift (elev-1 to elev-2) is the largest step, >= 0.03 L", () => {
+    const card = px("--card", DARK);
+    const fill = DARK["--elev-2-surface"]!.match(/rgb\([^)]*\)/)![0];
+    const lift =
+      rgbToOklab(hexToRgb(overSurface(fill, card)))[0] -
+      rgbToOklab(hexToRgb(card))[0];
+    expect(lift).toBeGreaterThanOrEqual(0.03);
+  });
+
+  /*
+   * A lifted Nacht surface is a white wash over its ground, so every mark and
+   * text on it loses contrast. The live combinations: a card at each level,
+   * and the popover at elev-2 (menus and popovers today) and elev-3 (its
+   * documented role). Each tone dot (the neutral one is --ink-300) keeps 3:1,
+   * each tone text and --ink-500 keep 4.5:1.
+   */
+  it("Nacht: marks and text keep their floors on every lifted surface", () => {
+    const wash = (n: number, ground: string) => {
+      const raw = DARK[`--elev-${n}-surface`];
+      const fill = raw?.match(/rgb\([^)]*\)/)?.[0];
+      return fill ? overSurface(fill, px(ground, DARK)) : px(ground, DARK);
+    };
+    const grounds = [
+      ...[1, 2, 3, 4].map(
+        (n) => [`card+elev-${n}`, wash(n, "--card")] as const,
+      ),
+      ["popover+elev-2", wash(2, "--popover")] as const,
+      ["popover+elev-3", wash(3, "--popover")] as const,
+    ];
+    const marks = ["--ink-300", ...TONES.map((t) => toneTokens[t].dot)];
+    const texts = ["--ink-500", ...TONES.map((t) => toneTokens[t].text)];
+    const misses: string[] = [];
+    for (const [label, bg] of grounds) {
+      for (const m of new Set(marks)) {
+        const r = ratio(px(m, DARK), bg);
+        if (r < 3) misses.push(`${m} on ${label}: ${r}`);
+      }
+      for (const t of new Set(texts)) {
+        const r = ratio(px(t, DARK), bg);
+        if (r < 4.5) misses.push(`${t} on ${label}: ${r}`);
+      }
+    }
+    expect(misses).toEqual([]);
+  });
+
+  it("every level has the same shadow shape in both themes, so hover animates", () => {
+    const shape = (m: Tokens, n: number) =>
+      splitTop(m[`--elev-${n}`]!).map((p) => p.replace(/-\d+-/, "-N-"));
+    for (const m of [LIGHT, DARK]) {
+      for (let n = 2; n <= 4; n++) expect(shape(m, n)).toEqual(shape(m, 1));
+    }
+  });
+});
+
+describe.each(MODES)("brand and failure stay apart (%s)", (mode, tokens) => {
+  // "Neu" and "Abgelehnt" sat on nearly one ground (ΔEok 0.015 in Tag). The
+  // brand tint now mixes from a plum-leaning pink. At a 13 % tint every pale
+  // ground sits close to every other, so the floor is what that mix allows,
+  // not a full perceptual step; the chip's on-tint ink and icon carry the rest.
+  it("the brand tint keeps >= 0.022 ΔEok from the critical tint", () => {
+    expect(
+      deltaEok(px("--brand-tint", tokens), px("--sev-critical-tint", tokens)),
+      mode,
+    ).toBeGreaterThanOrEqual(0.022);
+  });
+});
+
+describe("--primary is a fill, never text", () => {
+  // An owner decision made --primary the AA fill behind white (#d6116f in both themes).
+  // As TEXT that fill measures 3.53:1 on the Dark card, so every bare
+  // `text-primary` failed AA the day it landed. Text wears --primary-text
+  // (the text role, AA in both themes); a bare `text-primary` class, with
+  // or without a variant prefix, is a regression.
+  // The application's src/ where there is one, and Aurora's package sources.
+  const ROOTS = sourceRootsAbs();
+  const BARE = /(^|[\s"'`{:])text-primary(?:\/\d+)?(?=[\s"'`}]|$)/m;
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(svelte|ts)$/.test(entry) && !/\.test\.ts$/.test(entry))
+        files.push(full);
+    }
+  };
+  for (const root of ROOTS) walk(root);
+
+  it("no source file uses a bare text-primary class", () => {
+    const hits = files
+      .filter((f) => BARE.test(readStripped(f)))
+      .map((f) => relative(REPO, f));
+    expect(hits).toEqual([]);
+  });
+
+  it("… and the pattern would see one (counter-check)", () => {
+    expect(BARE.test('class="text-sm hover:text-primary"')).toBe(true);
+    expect(BARE.test('class="text-primary-text"')).toBe(false);
+  });
+});

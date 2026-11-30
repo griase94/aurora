@@ -1,0 +1,6 @@
+Begründung Anna sieht diesen Satz in ihrer Mail. Begründung Anna sieht diesen Satz in ihrer Mail.
+--
+placeholder=Warum wurde die Auslage abgelehnt?
+aria-label=Begründung
+aria-label=Begründung
+placeholder=Warum wurde die Auslage abgelehnt?

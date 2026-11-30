@@ -1,0 +1,183 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FilterChips.stories.svelte";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+This row reads the URL and navigates through the AuroraContext router
+(`useAurora().router`), never through `$app/*`. The app provides the SvelteKit
+adapter at its root; this preview hands the same adapter to Aurora over the
+mocks from `@storybook/sveltekit`, and without any provider the History API
+router is in effect. A router-bound component works outside the app.
+
+## 02 Anatomy
+
+This component carries no `data-slot` markers, so the anatomy points at the
+roles instead. That is a gap, not an oversight — and it is not closed by giving
+the production code an attribute for the sake of this page.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a list is narrowed along **one** dimension and the result should be
+  shareable — the filter lives in the URL.
+- When there is at most a handful of values and their names are short.
+- For a second dimension on the same page: then with its own `testIdPrefix`
+  (`FilterChips.svelte:28-40`).
+
+**No**
+
+- For multiple selection — that is MultiselectChip.
+- For an on/off switch — that is TogglePill, and it carries `aria-pressed`
+  because it is not a choice out of a set (`FilterChips.svelte:210-212`).
+- For more than a handful of values or long names — then a Combobox or Select.
+
+**Instead**
+
+- Peer views rather than filters → SegmentedControl.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+The frozen contract. This table is the place where a rebuild
+is meant to fail:
+
+| When                               | Then                                                                                                 | Evidence                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
+| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:305`     |
+| any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:307-308` |
+| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:305`     |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:573`     |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:618-626` |
+| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:627`     |
+| `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:292-297` |
+| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:415-448` |
+| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:300-303` |
+
+<Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
+
+### Multiple: independent on/off chips
+
+`mode="multiple"` is the absorbed TogglePill: each chip is a toggle
+(`aria-pressed`), the value is `value` + `onValueChange` (bindable), and
+„Alle zurücksetzen“ appears as soon as one chip is on. Its click hands focus to
+the first chip, because the reset itself disappears. `layout="grid"` with
+`columns` lays the same chips out as the month picker. A `disabled` option
+shows a lock; one that is on takes the brand tint with a 1px brand edge, so
+„locked on“ and „locked off“ read apart, and a screen reader hears the lock
+once, from `aria-disabled`.
+
+<Canvas of={Stories.Multiple} sourceState="none" withToolbar={false} />
+
+### Removable: the active filters
+
+`mode="removable"` is the absorbed MultiselectChip: one „Label · Wert ×“ chip
+per active filter. Delete or Backspace on a chip's × removes it, and focus moves
+to the chip that takes its place, never to the page. „Alle zurücksetzen“ shows
+from two chips on (with one, its own × already clears everything) and needs an
+`onReset`. Focus waits until the row has really shrunk, so a parent that
+removes later (a `goto`) still hands it on. Once the last chip is gone, focus
+goes to `emptyFocus` (the filter trigger or the search field, an element or a
+selector); without one, the row keeps it and says `emptyLabel` („Keine Filter
+aktiv“).
+
+<Canvas of={Stories.Removable} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The hull is `min-h-11 md:min-h-10` (`PILL_HULL`, `pill-class.ts:50-51`) — 44 px
+on a phone, 40 from `md` up, like every other row control. The Stage above
+measures it: 44 in the 390 frame, 40 in the free one.
+
+## 07 Accessibility
+
+The group is **one** tab stop. Five chips as five tab stops would mean pressing
+Tab five times to get past the list — hence the roving `tabindex`, and hence the
+keyboard handler sits on the radios rather than on the group: a group that
+listens for keys itself would need its own tabindex and would take the row back
+to two tab stops (`FilterChips.svelte:320-324`).
+
+Selection follows focus. That is the norm for a radio group, and it means every
+arrow key press really filters.
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The empty option is called **„Alle“**, always. By law it is the same in every
+  row.
+- Labels in the plural and in the language of the Verein's administration:
+  „Fördermitglieder“, not „Typ F“.
+- The counter is a bare number with no unit. When it is 0, the chip stays
+  visible and is muted (an outlined counter, an ink-500 label, `PILL_OFF_ZERO`)
+  but stays operable — a vanished filter is a vanished explanation.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+<Canvas of={Stories.WithoutCounts} sourceState="none" withToolbar={false} />
+
+## 10 API
+
+`mode` picks the job: `single` (default), `multiple` or `removable`.
+
+- **single:** `options`, `active` and `paramName` are frozen. `testIdPrefix`,
+  `ariaLabel`, `countsFrom`, `bleed` and `allowFive` are additive. Nothing is
+  bindable; the row writes its state into the URL, not into a variable.
+- **multiple:** `options` (with optional `count` and `disabled`), `value`
+  (bindable) + `onValueChange`, `layout` (`wrap`, `grid` or `scroll`: one line
+  that scrolls with the edge fade below sm, a list's quick row), `columns`.
+- **single, additive:** `onSelect(value)` instead of `paramName`, for a
+  row whose state lives in a list-query controller; an option's `selectedLook`
+  (`pink` default, `rest`, `quiet`) for „Alle“ while nothing narrows (the
+  list query's row-layout knob).
+- **removable:** `items` (`key`, `label`, `value`), `onRemove(key)`, `onReset`.
+- **both new modes:** `resetLabel` (default: the `list` family's `resetAll`, "Reset all" in English).
+
+The props are a union: a prop of another mode is a type error, so a row cannot
+carry `paramName` and `value` at once.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+None of these tokens stands in `FilterChips.svelte`. They stand in
+`pill-class.ts` and `chip-row-class.ts`, and that is exactly why the look lives
+there: a pill and a TogglePill look the same because they carry the same
+constant, not because two class strings happen to match.
+
+<KitTokens />
+
+<KitMaintainer />

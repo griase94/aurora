@@ -1,0 +1,561 @@
+<!--
+	DateFieldCore — the ONE date field. Two chromes wear it.
+
+	Do not import this directly. Use `$lib/components/ui/date-field/DateField`
+	for the compact 44px form control, or `$lib/components/ui/hero-field/DateField`
+	for the big entry-modal field that sits beside a Betrag. Both are three-line
+	wrappers around this file, so the parsing, the mask, the error contract and
+	the quick chips can never drift apart again — which they had (two
+	parser copies, two different sentences for the same mistake).
+
+	The visible control stays a text input showing `TT.MM.JJJJ`. A native
+	`<input type="date">` is banned repo-wide (`c9-date-input-lang.test.ts`) and stays banned: its display follows the OS locale,
+	its chrome cannot wear the hero anatomy, and it cannot show a raw
+	`30.02.2026` back to the person who typed it.
+
+	Form integration is unchanged: a sibling hidden `<input name={name}>` always
+	carries the canonical ISO `YYYY-MM-DD` (or "" when empty or rejected), so
+	route actions and Zod schemas keep parsing ISO with no per-form transform.
+-->
+<script lang="ts" module>
+	import type { DateChromeMessages } from './date-chrome.js';
+	import { flushSync } from 'svelte';
+	import { cn } from '../../../utils.js';
+	import { FIELD_CLASS } from '../field-class/index.js';
+	import {
+		HERO_WRAP,
+		HERO_WRAP_ERROR,
+		HERO_PREFIX,
+		HERO_INPUT,
+		HERO_INVALID_ICON
+	} from '../hero-field/hero-field-class.js';
+	import {
+		maskDateInput,
+		parseDateInput,
+		isoToDisplay,
+		type BoundMessage
+	} from '../../../engines/date/input.js';
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import DatePicker from './DatePicker.svelte';
+	import {
+		QUICK_PICK_BUTTON,
+		QUICK_PICK_CHIP,
+		quickPickIso,
+		type DateQuickPick
+	} from './quick-picks.js';
+	import { dateChromeMessages } from './date-chrome.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+
+	export interface DateFieldCoreProps {
+		/** Overrides of this instance's words (the dateChrome family). */
+		messages?: Partial<DateChromeMessages>;
+		/** Name of the hidden ISO input submitted with the form. */
+		name: string;
+		/** An ISO date (`2026-09-28`); an empty string means no value. */
+		value?: string;
+		required?: boolean;
+		disabled?: boolean;
+		/**
+		 * Shows the date as a value to read and copy: the text stays selectable,
+		 * the calendar and the quick picks are off, the field drops to the
+		 * read-only look of `FIELD_CLASS` (hairline, card, ink).
+		 */
+		readonly?: boolean;
+		id?: string;
+		/** The earliest date, an ISO date; a date outside the bounds is rejected with a sentence, not silence. */
+		min?: string;
+		/** The latest date, an ISO date; the same rule as `min`. */
+		max?: string;
+		/** The caller's own wording for a bound violation. Gets the typed ISO. */
+		minError?: BoundMessage;
+		/** The caller's own wording for a date after `max`. Gets the typed ISO. */
+		maxError?: BoundMessage;
+		/** Quick-pick chips under the field. Cash dates only — never Eintritt/Geburt. */
+		quick?: DateQuickPick[];
+		/** Inclusive year range for the calendar's year select. Default `[J−10, J+1]`. */
+		years?: [from: number, to: number];
+		/** Names the calendar grid and titles the sheet. Falls back to aria-label. */
+		label?: string;
+		/**
+		 * `field` = the 44px form canon, `row` = the toolbar canon, `pair` = the
+		 * field grammar at the hero shell's 56px, for a date that shares a row
+		 * with a Betrag (compact only).
+		 */
+		size?: 'field' | 'row' | 'pair';
+		'aria-invalid'?: boolean;
+		'aria-describedby'?: string;
+		/** For callers with no visible <label> (bulk bars, sheets). */
+		'aria-label'?: string;
+		class?: string;
+		/** Fires with the canonical ISO value whenever it changes. */
+		onchange?: (iso: string) => void;
+
+		// --- chrome, set by the two wrappers only -------------------------------
+		variant?: 'compact' | 'hero';
+		/** Pinned by existing specs: `datefield-input` / `date-field-input`. */
+		inputTestId?: string;
+		/**
+		 * Wrapper testid. ONLY the hero sets one (`date-field`). Giving the compact
+		 * chrome the same testid would put two of them on the reference app's expense fields, which
+		 * has both chromes on one surface, and `getByTestId` is strict.
+		 */
+		wrapperTestId?: string;
+		/** Prefix for the chip testids, so existing pins like `{testId}-heute` hold. */
+		quickTestIdPrefix?: string;
+	}
+</script>
+
+<script lang="ts">
+	let {
+		name,
+		value = '',
+		required = false,
+		disabled = false,
+		readonly = false,
+		id,
+		min,
+		max,
+		minError,
+		maxError,
+		quick,
+		years,
+		label,
+		size = 'field',
+		'aria-invalid': ariaInvalidProp,
+		'aria-describedby': ariaDescribedBy,
+		'aria-label': ariaLabel,
+		class: className,
+		onchange,
+		variant = 'compact',
+		inputTestId = 'datefield-input',
+		wrapperTestId,
+		quickTestIdPrefix = 'date-field-quick',
+		messages: ownMessages,
+	}: DateFieldCoreProps = $props();
+	const chrome = useMessages(dateChromeMessages, () => ownMessages);
+
+	const uid = $props.id();
+	/**
+	 * Today, read fresh at every use (AuroraContext; the reference app counts in
+	 * Europe/Berlin): two-digit years, the max bound's „heute" and
+	 * the quick picks all count from it.
+	 */
+	const aurora = useAurora();
+	const formatHintId = `${uid}-date-format`;
+	const errorId = `${uid}-date-error`;
+
+	const normalisedProp = $derived(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '');
+
+	let display = $state('');
+	let iso = $state('');
+	/** The sentence under the field, or null. Non-null IS the invalid state. */
+	let errorMessage = $state<string | null>(null);
+	let lastSynced = $state<string | null>(null);
+	let inputEl: HTMLInputElement | undefined = $state();
+	let triggerEl = $state<HTMLButtonElement | null>(null);
+
+	function commit(next: string) {
+		if (next !== iso) {
+			iso = next;
+			onchange?.(next);
+		}
+	}
+
+	/**
+	 * Keep native validity in sync with the typed text on every keystroke: a
+	 * non-empty but rejected date must block submission with a message instead of
+	 * silently posting an empty hidden value. An empty field is left to `required`.
+	 */
+	function revalidate() {
+		if (!inputEl) return;
+		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome });
+		inputEl.setCustomValidity(
+			result.ok || result.kind === 'empty' ? '' : result.message
+		);
+	}
+
+	/**
+	 * Mask as the human types. The dot is never asked of anyone again.
+	 *
+	 * Backspace needs the extra branch: deleting the auto-inserted dot from `15.`
+	 * leaves `15`, which the mask would dutifully turn back into `15.` — the
+	 * cursor would be stuck forever. When a deletion produces no change, the
+	 * digit before the caret goes instead, which is what the person meant.
+	 */
+	function onInput(event: Event & { currentTarget: HTMLInputElement }) {
+		const el = event.currentTarget;
+		const raw = el.value;
+		const caret = el.selectionStart ?? raw.length;
+		// `inputType` is an InputEvent field; jsdom's fireEvent.input omits it, and
+		// a plain Event carries nothing — so it is read defensively rather than cast.
+		const inputType = (event as Event & { inputType?: string }).inputType;
+		let masked = maskDateInput(raw, caret);
+
+		if (
+			typeof inputType === 'string' &&
+			inputType.startsWith('delete') &&
+			masked.display === display
+		) {
+			const head = raw.slice(0, caret).replace(/\d(?=\D*$)/, '');
+			masked = maskDateInput(head + raw.slice(caret), head.length);
+		}
+
+		display = masked.display;
+		el.value = masked.display;
+		el.setSelectionRange(masked.caret, masked.caret);
+		// A fresh keystroke retires the previous verdict — the field judges on
+		// blur, not while someone is still mid-date.
+		errorMessage = null;
+		revalidate();
+	}
+
+	/**
+	 * Parse what was typed and commit it to the hidden mirror. Called on blur —
+	 * and on Enter, because Enter in a text input is an implicit form submit
+	 * that never blurs the field first: with the commit on blur alone, a
+	 * person who typed "11.03.2026" and pressed Enter submitted whatever the
+	 * mirror held BEFORE they typed (today's date on the invoice payment form,
+	 * measured in the go-live rehearsal, 19.09.2026) with no message anywhere.
+	 * A mouse click on the submit button blurs first, which is why the bug only
+	 * lived on the keyboard path.
+	 */
+	function commitTyped() {
+		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome });
+		if (result.ok) {
+			errorMessage = null;
+			display = result.display;
+			commit(result.iso);
+		} else if (result.kind === 'empty') {
+			errorMessage = null;
+			display = '';
+			commit('');
+		} else {
+			// The raw text STAYS. "30.02.2026" is never wiped back to the
+			// placeholder — the person has to be able to see and fix what they typed.
+			errorMessage = result.message;
+			commit('');
+		}
+		revalidate();
+	}
+
+	function onBlur() {
+		commitTyped();
+	}
+
+	function pick(key: DateQuickPick) {
+		setFromPicker(quickPickIso(key, aurora.today()));
+	}
+
+	/**
+	 * A value arriving from a chip or the calendar. It goes into the FIELD, never
+	 * only into the hidden mirror — the person must always see the date they now
+	 * have — and focus returns to the input so a screen reader reads it out.
+	 */
+	function setFromPicker(next: string) {
+		errorMessage = null;
+		display = isoToDisplay(next);
+		commit(next);
+		revalidate();
+		inputEl?.focus();
+	}
+
+	/** Alt+↓ opens the calendar from the text field — the combobox convention. */
+	function onKeydown(event: KeyboardEvent) {
+		if (event.altKey && event.key === 'ArrowDown') {
+			event.preventDefault();
+			triggerEl?.click();
+			return;
+		}
+		if (event.key === 'Enter') {
+			// The browser submits the form as this event's default action, so
+			// the hidden mirror has to be current BEFORE the handler returns:
+			// commit, then flush Svelte's batched DOM update synchronously.
+			commitTyped();
+			flushSync();
+		}
+	}
+
+	/**
+	 * Sync external prop changes (parent reset, controlled binding). Guarded on
+	 * "no error showing": a controlled parent that mirrors our onchange sets
+	 * `value=""` when we commit a REJECTED date — without the guard that empty
+	 * prop would re-run the sync and wipe the raw text the person must fix.
+	 */
+	$effect(() => {
+		if (normalisedProp !== lastSynced && errorMessage === null) {
+			lastSynced = normalisedProp;
+			iso = normalisedProp;
+			display = isoToDisplay(normalisedProp);
+			inputEl?.setCustomValidity('');
+		}
+	});
+
+	const ariaInvalid = $derived(errorMessage !== null || ariaInvalidProp === true);
+
+	// While the field shows its own error, that error replaces the caller's
+	// hint (FieldGroup hides the hint line; showing both stacked them), so
+	// the field stops pointing at it too: a screen reader would otherwise read
+	// the hint it can no longer see after the reason it was rejected.
+	const describedBy = $derived(
+		(errorMessage !== null
+			? [errorId, formatHintId]
+			: [ariaDescribedBy, formatHintId]
+		)
+			.filter(Boolean)
+			.join(' ') || undefined
+	);
+
+	// A paired date sits in half a phone column: 152px at 390, 137 at 360,
+	// 117 at 320 (400 % zoom). „27.10.2026" at 16px needs 92px of text, so
+	// the field answers to its own width (the wrapper is the container), the
+	// way the figure steps down (HERO_INPUT): first the insets and the
+	// calendar zone narrow (44 → 36 → 32px, still past the 24px target
+	// floor), then the value steps 16 → 15 → 13px. A refused value also makes
+	// room for the alert icon, so it steps earlier. Measured to fit valid at
+	// 320 and refused from a 136px half (fix2-sweep.mjs); below that HeroPair
+	// stacks the row, so a refused date never clips.
+	// Each step is a closed range (`@min-[a]:@max-[b]:`), so no two steps
+	// ever match at once and the result never depends on rule order.
+	const PAIR_INPUT = [
+		'h-14 min-h-14',
+		// insets and the trigger's room: 12/44 → 10/36 below 11rem → 8/32 below 9rem
+		'@min-[9rem]:@max-[11rem]:pl-2.5 @min-[9rem]:@max-[11rem]:pr-9 @max-[9rem]:pl-2 @max-[9rem]:pr-8',
+		'@min-[9rem]:@max-[11rem]:aria-invalid:pr-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center]',
+		'@max-[9rem]:aria-invalid:pr-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center]',
+		// the value: 16 → 15 below 8.75rem → 13 below 8.25rem; refused one step earlier
+		'@min-[8.25rem]:@max-[8.75rem]:text-lead @max-[8.25rem]:text-body',
+		'@min-[9.75rem]:@max-[10rem]:aria-invalid:text-lead @max-[9.75rem]:aria-invalid:text-body',
+		// the placeholder: „TT.MM.JJJJ" is letters, not tabular digits, and runs
+		// about 8 % wider than a date, so in a half it is set one role below the
+		// value (13 below 11.5rem, 12 below 9.75rem). A refused empty half at a 360
+		// phone needed 77px in 74 at 13px (fix2-placeholder.mjs).
+		'@min-[9.75rem]:@max-[11.5rem]:placeholder:text-body @max-[9.75rem]:placeholder:text-meta'
+	].join(' ');
+	/**
+	 * Room for a year typed one or two digits too long (`01.03.20266`): the
+	 * reader names it on leave („Das Jahr hat eine Ziffer zu viel.") instead
+	 * of the tenth character silently swallowing the key, as the smart
+	 * engine does (it has no cap at all).
+	 */
+	const MASK_MAX = 12;
+	/** The calendar zone of a paired date narrows with the field (see `PAIR_INPUT`). */
+	const PAIR_TRIGGER = '@min-[9rem]:@max-[11rem]:w-9 @max-[9rem]:w-8';
+
+	const compactInput = $derived(
+		cn(
+			FIELD_CLASS,
+			// pr-11 keeps the digits clear of the trailing calendar trigger; an
+			// invalid field moves FIELD_CLASS's alert icon just inside it. A
+			// read-only field has no trigger, so it keeps FIELD_CLASS's own inset.
+			'tabular-nums',
+			!readonly && 'pr-11 aria-invalid:pr-17 aria-invalid:bg-position-[right_2.875rem_center]',
+			// The toolbar canon: a row control may step down to 40px from md,
+			// a form field never does. This replaces the `class="h-9 …"` hacks that
+			// two callsites had grown.
+			size === 'row' && 'md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11',
+			// The paired date: the same field, as tall as the
+			// Betrag's hero shell beside it, so the row shares one top and one
+			// bottom edge without the date wearing a second display figure.
+			size === 'pair' && PAIR_INPUT,
+			className
+		)
+	);
+
+	const heroInput = $derived(
+		cn(HERO_INPUT, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4')
+	);
+
+	// The hero's calendar trigger: the 24px prefix box is its visible target,
+	// and its hit area grows to exactly the prefix ZONE — from the shell's inner
+	// edge to where the text input starts (6+24+2 = 32px on a phone, 14+24+8 =
+	// 46px from sm) and the shell's full 56px height. The picker's default
+	// extension was a centred 44px, which reached 8px into the input on a phone
+	// and stole taps meant for the value. On a phone 44px of width is not there
+	// to give without clipping a full date at 375px (see HERO_PREFIX), so the
+	// zone is the honest maximum; it still clears the 24px minimum by a margin.
+	const heroTrigger = cn(
+		HERO_PREFIX,
+		'before:left-[-6px] before:w-8 before:translate-x-0 sm:before:left-[-14px] sm:before:w-[46px]'
+	);
+
+	// The calendar needs a name for its grid and its sheet title. A caller with a
+	// FieldGroup has a visible <label>, which `aria-label` mirrors only when there
+	// is none — so this falls back rather than inventing a second source.
+	const pickerLabel = $derived(label ?? ariaLabel ?? chrome.pickerLabel);
+</script>
+
+<!-- Inside a FieldGroup the root dissolves (`display: contents`), so its
+     parts become the group's own rows: the group's error line can then sit
+     directly under the control and the quick chips move after it (`order`),
+     instead of the message landing below the chips. Outside a
+     group it stays a column of its own. -->
+<div
+	class="flex flex-col gap-1.5 [[data-slot=field-group]>&]:contents"
+	data-slot="date-field-root"
+>
+	{#if variant === 'hero'}
+		<div
+			class={cn(HERO_WRAP, ariaInvalid && HERO_WRAP_ERROR, className)}
+			style="--hero-accent: var(--ink-500)"
+			data-slot="date-field"
+			data-hero-shell
+			data-testid={wrapperTestId}
+		>
+			{#if readonly}
+				<!-- Read-only has no calendar to open: the trigger goes (a
+				     disabled button, whose :disabled dimmed the label as if
+				     the whole field were off), and the glyph stays as a static mark
+				     in the hero's anatomy, at full accent like the Betrag's sign. -->
+				<span class={HERO_PREFIX} aria-hidden="true" data-slot="date-field-glyph"
+					><CalendarIcon class="size-5" /></span
+				>
+			{:else}
+				<DatePicker
+					bind:triggerEl
+					{value}
+					{min}
+					{max}
+					{minError}
+					{maxError}
+					{years}
+					{quick}
+					{disabled}
+					label={pickerLabel}
+					pickerId={uid}
+					variant="hero"
+					class={heroTrigger}
+					onselect={setFromPicker}
+				/>
+			{/if}
+			<input
+				{id}
+				type="text"
+				inputmode="numeric"
+				autocomplete="off"
+				placeholder={chrome.placeholder}
+				maxlength={MASK_MAX}
+				bind:this={inputEl}
+				value={display}
+				oninput={onInput}
+				onblur={onBlur}
+				onkeydown={onKeydown}
+				{required}
+				{disabled}
+				{readonly}
+				aria-invalid={ariaInvalid ? 'true' : undefined}
+				aria-describedby={describedBy}
+				aria-label={ariaLabel}
+				data-testid={inputTestId}
+				data-component="date-field"
+				class={heroInput}
+			/>
+			{#if ariaInvalid}
+				<CircleAlertIcon
+					class={cn(HERO_INVALID_ICON, 'mr-2.5 sm:mr-4')}
+					aria-hidden="true"
+					data-slot="hero-invalid-icon"
+				/>
+			{/if}
+			<input type="hidden" {name} value={iso} />
+		</div>
+	{:else}
+		<!-- The pair's wrapper is the container its steps answer to. Inline-size
+		     containment drops the content from the wrapper's intrinsic width, so
+		     it is declared (the 138px a full date needs at 16px), as HERO_WRAP
+		     does: in a shrink-to-fit parent the field must not collapse. -->
+		<div
+			class={['relative', size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]']}
+			data-slot="date-field"
+			data-testid={wrapperTestId}
+		>
+			<input
+				{id}
+				type="text"
+				inputmode="numeric"
+				autocomplete="off"
+				placeholder={chrome.placeholder}
+				maxlength={MASK_MAX}
+				bind:this={inputEl}
+				value={display}
+				oninput={onInput}
+				onblur={onBlur}
+				onkeydown={onKeydown}
+				{required}
+				{disabled}
+				{readonly}
+				aria-invalid={ariaInvalid ? 'true' : undefined}
+				aria-describedby={describedBy}
+				aria-label={ariaLabel}
+				data-testid={inputTestId}
+				data-component="date-field"
+				class={compactInput}
+			/>
+			<input type="hidden" {name} value={iso} />
+			{#if !readonly}
+				<DatePicker
+					bind:triggerEl
+					{value}
+					{min}
+					{max}
+					{minError}
+					{maxError}
+					{years}
+					{quick}
+					{disabled}
+					label={pickerLabel}
+					pickerId={uid}
+					variant="compact"
+					class={size === 'pair' ? PAIR_TRIGGER : undefined}
+					onselect={setFromPicker}
+				/>
+			{/if}
+		</div>
+	{/if}
+
+	<!--
+		The format, once, for screen readers only. A sighted person reads it off
+		the placeholder; a screen-reader user was told the label and then left to
+		guess whether dots were required. They are not, and now the field says so.
+	-->
+	<span id={formatHintId} class="sr-only">
+		{chrome.digitsHint}
+	</span>
+
+	<!--
+		`--sev-critical-text`, not `--sev-critical`: the fill token measures
+		3.37:1 against the card in dark mode, under the 4.5:1 an error sentence
+		needs, while the text token measures 6.5:1 in both themes. No icon on
+		this line: the field draws it (FIELD_CLASS inside the compact field,
+		HERO_INVALID_ICON at the hero's ruler), and one error shows one icon.
+		The live region is always there, so the sentence is announced when a
+		blur check makes it appear; empty, `empty:-mt-1.5` gives back the gap.
+	-->
+	<div aria-live="polite" data-slot="date-field-error-live" class="empty:-mt-1.5">{#if errorMessage !== null}<span
+				id={errorId}
+				class="block text-meta font-medium text-balance text-severity-critical-text"
+				data-slot="date-field-error"
+				data-testid="date-field-error">{errorMessage}</span
+			>{/if}</div>
+
+	{#if quick && quick.length > 0 && !readonly}
+		<div
+			class="flex flex-wrap items-center gap-2 [[data-slot=field-group]>[data-slot=date-field-root]>&]:order-1"
+			data-slot="date-field-quick"
+		>
+			{#each quick as key (key)}
+				<button
+					type="button"
+					{disabled}
+					onclick={() => pick(key)}
+					data-testid="{quickTestIdPrefix}-{key}"
+					class={QUICK_PICK_BUTTON}
+				>
+					<span class={QUICK_PICK_CHIP}
+						>{chrome.quickLabel(key === 'heute' ? 'today' : 'yesterday')}</span
+					>
+				</button>
+			{/each}
+		</div>
+	{/if}
+</div>

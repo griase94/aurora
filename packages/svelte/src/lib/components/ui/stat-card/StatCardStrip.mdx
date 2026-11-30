@@ -1,0 +1,103 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./StatCardStrip.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+
+## 03 When to use
+
+**Yes** — above a list or a report, when three to five figures together
+describe a situation.
+
+**No** — for a single figure. A strip with one tile is a tile with overhead.
+
+**Instead** — the dataviz `StatTile` row, when each tile carries its own mini
+visualisation (Charts › StatTiles, a page of the app's product workshop, `pnpm workshop`).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+| When | then | Source |
+| --- | --- | --- |
+| `density="compact"` | it is ONE box with hairlines below md and N cards again from md — a breakpoint switch in one DOM, not two strips | `StatCardStrip.svelte:15-27` |
+| an odd number of tiles | the last takes the whole row: a last child at an odd position is by definition alone in its row; its figure still sizes from one column, so it matches its neighbours | `StatCardStrip.svelte:90-108` |
+| `collapsible` and folded | the cells are `visibility: hidden`, not merely folded to `0fr` — they are links and would otherwise run through the tab ring | `StatCardStrip.svelte:193-211` |
+| from md | CSS opens the fold, because the button that would reopen it is not rendered there | `StatCardStrip.svelte:189-191` |
+| `orientation="rail"` | from 2240 px the strip becomes a 320 px column beside the list — the same children, the same DOM | `StatCardStrip.svelte:5-12` |
+| a `meter` is passed | it stands above the cells and decides its own inset: full-bleed, the first segment vanishes into the corner radius | `StatCardStrip.svelte:150-154` |
+| `label` is set | the strip gets `role="group"` with that name; no label, no role | `StatCardStrip.svelte:142-143` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+<KitCanon />
+Four framed cards cost a 375 px phone 168 px before the first list row. The same
+four figures cost 56 as compact cells. A KPI strip that pushes the work below
+the fold is one nobody scrolls back up to.
+
+## 07 Accessibility
+
+**Sets** — the summary button carries `aria-expanded` and `aria-controls` onto
+the cells panel; folded, the content really is not there (WCAG 2.4.3, 2.4.7).
+
+**Expects** — `label`, where the strip is a meaningful group.
+
+`visibility` instead of `inert`, and that is the whole care here: `inert` is an
+attribute and cannot carry a breakpoint, while `open` is state, not a width.
+From md CSS opens the fold while `open` is still false — so `inert={!open}`
+would have made every figure on a desktop unfocusable, on a page nobody had
+clicked (`StatCardStrip.svelte:200-207`).
+
+The keyboard row below is a known gap: the summary button is `md:hidden`, so
+the preview's desktop width has nothing to focus, and no `play()` proves it.
+The toggle itself is proven by a click in `stat-card-strip-compact.test.ts`.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The grammar of a strip: the value
+is the number alone; sub-lines are all-or-none; money in one strip shares ONE
+decimal discipline; the dot column is always occupied.
+
+Mixing formats is explicitly allowed and ratified — the Spenden strip is money +
+count + ratio. What must not drift is how a number is written, not which kind of
+number it is.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

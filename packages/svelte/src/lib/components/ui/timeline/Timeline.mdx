@@ -1,0 +1,124 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Timeline.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+An `<ol>` of items. Every item has **one column for dot and seam**, and that is
+the whole point of this component (the dot-and-rail column in `TimelineItem.svelte`).
+
+Five copies drew the rail before, with five different seams — and the version
+the guidelines had ratified was **measurably wrong**: against a 20 px dot,
+`left-[19px]` puts the rail's centre 9.5 px to the right, so the seam ran along
+the dots' right edge instead of through them (`Timeline.svelte:13-28`).
+
+That is the argument against magic numbers, not one about 9.5 pixels: here the
+seam is a flex sibling of the dot, so it is centred **by construction** — and
+stays centred when the dot size changes.
+
+The seam ends at the last item by itself, through
+`group-last/timeline-item:hidden` (`TimelineItem.svelte:169`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a history with a time axis: audit trail, project history, status flow.
+- `md` for history rails with text, `sm` for the compact status flow.
+- With `dot` when a glyph in a ring says more than a dot.
+
+**No**
+
+- With brand pink in the dots. **Dots carry state, never brand**.
+- For an unordered list. A timeline claims an order.
+- For required information before an action.
+
+**Instead**
+
+- Required information → `ui/checklist`.
+- The Auslage status flow (the path of an expense claim) with its fixed states →
+  `ui/status-timeline`, which is built on this component.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+The core tones times two sizes. Settled ends (`success`, `critical`)
+are filled dots (a check, a cross), everything still in motion a ring: `info`
+around a bare i, `warn` around a bare !, `neutral` a quiet empty ring, so no two
+states differ by hue alone. `open`, the step the record waits at, is the open
+tone's own mark (`OpenRing`, the four dashes every open chip and callout wears)
+with a centre dot, a target, so "now" is found without searching. The marker
+sits on the centre of the first line of text (`--timeline-line`, `1lh` by
+default); when that line is a stamp in its own role, `line="micro"` (or `meta`,
+`body`, `lead`) centres it there, not between stamp and title. `brand` draws as
+neutral (a dot carries state, never brand), and `done` / `now` are the
+deprecated words for `success` / `open`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+No interaction states. What the row shows is a complete history: two finished
+steps, the current one, the upcoming one.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `<ol>` and `<li>` — the order is part of the statement, and an ordered
+list says so without anyone having to write it down.
+
+**Sets** `aria-hidden` on the whole dot-and-seam column
+(`TimelineItem.svelte:123`). The state therefore has to be in the item's
+**text**: „Wartet auf Überweisung“, not a hollow dot beside „Überweisung“.
+Whoever puts the state only into the colour writes a history that a screen
+reader reads as a list with no progress.
+
+The tone also stands as `data-tone` on the item — for tests, not for assistive
+technology.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Timestamp first, tabular, so the column lines up.
+- The title is the **event**, in the perfect or present tense: „Beleg
+  geprüft“, „Wartet auf Überweisung“.
+- A step not yet reached gets a dash as its time, not an invented one.
+- No time of day without a date when the history spans days.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`Timeline` takes only `children`. `TimelineItem` carries `tone`, `size`, an
+optional `dot` snippet that **replaces** the dot, and any `data-*` attributes.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

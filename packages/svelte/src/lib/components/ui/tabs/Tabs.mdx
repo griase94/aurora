@@ -1,0 +1,162 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Tabs.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `tablist` with tabs. In the `underline` track a frame sits around it and
+carries the continuous line (`Tabs.svelte:518`); the active underline is an
+absolutely positioned `<span>` with `inset-x-2`, so it sits inside the label,
+not flush with the edges (`Tabs.svelte:585-589`); once the strip is measured, a single rule slides between tabs instead. In forced colours the pink
+underline and the white pill would vanish, so both take the system `Highlight`
+colour there (`forced-color-adjust: none`). On that fill the forced focus
+outline would be `CanvasText`, which can fall under 2:1 on `Highlight`, so the
+selected pill sets `--focus-forced: HighlightText`, the fill's own pair
+(`apps/docs/tests/kit/forced-colors.spec.ts`).
+
+A detail with a history: `flex-1` spreads the track evenly — **as long
+as the labels fit**. A flex child never falls below its `min-content` width,
+and the fourth tab pushed the track past the 375 edge, whereupon the **page**
+scrolled (main scrollWidth 400 against 375). Two levers, both deliberate:
+`px-2` below `sm` takes 64 px of minimum width out of the row, and
+`scroll-x-quiet` on the track turns that into a structural promise — whatever
+the labels do, the **track** scrolls, never the page, and fades the edge it hides tabs behind (`OVERFLOW_FADE` in `segment-class.ts`). Where the strip rests is scored, not ruled (`tab-scroll.ts`): never a half word at the leading edge, a cut label at the trailing edge as the scroll cue only when about three letters of it show (`CUE_MIN`, 24px), and a fade that shortens rather than fade the active tab. A leading fragment wider than a syllable (`SLIVER_MAX`, 48px) stays a cut label under the fade; only a sliver is hidden, so the strip never opens with an empty well. A label wider than the strip can show between both chevrons ends in an ellipsis (`max-w-[calc(100cqw-4.5rem)]` against the nearest container; ViewTabs makes the strip its own), so the active tab always finds a resting place whole.
+
+**A hidden tab always has a sign.** Every edge that hides tabs carries a chevron that scrolls by one tab, on any pointer: with a mouse there is no swipe and no visible scrollbar, so without it a desktop could reach a hidden tab only by shift-wheel or the arrow keys, and one rule for every pointer means two strips never disagree about the same state (a touch-only cut-label cue left „Meine P…" with no chevron beside a strip that had one). The chevron is a 24px glyph over the fade's transparent part, which widens to 1.75rem under it; it is `aria-hidden` and has no tab stop, because the arrow keys already reach every tab: each arrow rests the strip on the focused tab, clear of the fades and chevrons, as a chevron press does. On a coarse pointer its touch hull is 44px, and the strip clips that hull on x, so a strip bled to the screen edge (`-mx-4`, the Jahresabschluss tabs) never makes the page wider than the phone.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When switching between **contents**: the four views onto a Mitglied (a
+  member of the Verein).
+- `underline` under a page title, `segmented` for a small, fixed set of sections in a
+  card.
+- With an `href` per tab when each view deserves its own URL — then middle-click
+  and the back button work.
+
+**No**
+
+- In a form. The sentence that draws the line is in the source: "a segmented
+  control belongs in a form, a tab never does" (`Tabs.svelte:29-30`).
+- For a filter on the same content.
+- With `aria-pressed`. The Projekte strip did that and so announced six toggle
+  buttons instead of a `tablist`.
+
+**Instead**
+
+- A value choice in a form → `ui/segmented-control`.
+- A filter that writes to the URL → `ui/FilterChips`.
+- Two lenses on the same data → `ui/segmented-control` with `variant="lens"`,
+  which sets `role="tablist"`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two. `underline` is the workspace — a strip under a page title, one pink rule
+under the active label. `segmented` is the recessed track for a few views
+inside a card: the SegmentedControl track, as a tablist (the old `pill`
+is a deprecated alias of it, and SegmentedControl's `lens` moves here).
+
+In both, the selection **slides**: the pink rule or the raised chip moves to
+the new tab on `translate` (`--dur-fast`, `--ease-out`), and swaps at once
+under reduced motion. A strip that is wider than its box scrolls inside itself
+and fades the edge it hides tabs behind, so a phone never shows „Auslag|"
+without a cue; the active tab glides into view when it changes, and a
+chevron's tab glides in the same way.
+
+`indicator="selection"` draws the underline in the selection hue instead of
+pink (`Tabs.svelte:107`): ViewTabs uses it, so a saved view never spends the
+brand colour.
+
+For which selector a job needs, see the "Choosing a selector" table on the
+SegmentedControl page.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The state that matters here is not a visual one: **button tabs and link tabs
+behave differently on arrow keys.** Button tabs activate along the way
+(automatic activation, the default of the WAI-ARIA pattern); link tabs **only**
+move focus — otherwise you would navigate away five times on the way to the
+fourth tab (`Tabs.svelte:378-387`).
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`min-h-11 md:min-h-10` for underline tabs (`ITEM_BASE`), back to 44 under a coarse
+pointer at any width (`pointer-coarse:min-h-11`, a touch tablet); the segmented track is
+the SegmentedControl `md` well as a frame (44, 40 from md with a fine pointer) around a scrolling strip of `hit-area` chips (`Tabs.svelte:459-460`).
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `role="tablist"` with `role="tab"` per tab, `aria-selected`, the roving
+tab stop and `aria-controls` onto the panel — for link tabs
+`aria-current="page"` instead, because there the route decides and no panel is
+switched.
+
+**Expects** two things from the caller, and both are easy to forget. First, a
+telling `ariaLabel`: „Mitglied-Reiter“, not „Reiter“ — otherwise a landmark
+list shows the same word three times. Second, a panel with
+`id={tabPanelId(id)}` and `role="tabpanel"`; the exported helpers `tabId` and
+`tabPanelId` exist so both sides build the same id.
+
+The counter is **not** a `CountBadge`: it stands as a plain `<span>` inside the
+tab and so becomes part of the accessible name — „Beiträge 4“. A decorative
+`CountBadge` would be `aria-hidden`, and the number would vanish for a screen
+reader user (`Tabs.svelte:39`, `TabItem.count`).
+
+Of the six anatomies, exactly **one** had the full keyboard; four
+wore `role="tab"` with none at all.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Plural nouns where they are collections: „Beiträge“, „Auslagen“.
+- One word where possible. The track shares its width.
+- The count stands **inside** the tab, not beside it.
+- No verbs. A tab does not go anywhere; it shows something.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`tabs` and `value` (bindable) with an `aria-label`; `onValueChange` only for
+button tabs, because link tabs navigate. `active`, `ariaLabel` and `onSelect`
+are deprecated aliases until the next major version.
+
+Also exported: `tabId(id)` and `tabPanelId(id)` — the caller uses them on the
+panel, so that `aria-controls` and `aria-labelledby` build the same id on both
+sides.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

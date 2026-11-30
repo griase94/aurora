@@ -1,7 +1,8 @@
 # AGENTS.md: Aurora
 
 Aurora is a Svelte 5 design system (tokens, components, Atlas showcase, Handbook) in a pnpm
-workspace. This file is for coding agents; humans read README.md and CONTRIBUTING.md.
+workspace. This file is for coding agents; humans read README.md and CONTRIBUTING.md. The package's
+own notes for agents that use Aurora in an app are `packages/svelte/AGENTS.md`.
 
 ## Commands
 
@@ -18,19 +19,54 @@ pnpm scope:set <scope>    # move all packages to another npm scope
 node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
 ```
 
-`pnpm pack` is pnpm's built-in command and packs the private root: use `pnpm aurora:pack`. `*.tgz` is
-git-ignored.
+The kit (Handbook, Atlas, examples):
+
+```sh
+pnpm kit:gen              # the generated data (tokens, usage, status, contrast, kit.json, llms.txt)
+pnpm kit:api              # the component API report against CHARTER.md
+pnpm kit:dev              # Handbook (Storybook) dev server, port $PORT or 6006
+pnpm kit:build            # kit:gen + the Handbook into apps/docs/storybook-static
+pnpm kit:handbook:check   # delivery rules and size budgets of that build
+pnpm kit:test [specs]     # kit specs against the build: name spec files, or --full for all;
+                          # with neither it runs a tenth of the suite as a sample
+pnpm kit:visual           # screenshots in the pinned Playwright container (linux/amd64 only)
+pnpm kit:showcase:dev     # Atlas dev server, port $PORT or 6110
+pnpm kit:showcase:build   # Atlas into apps/docs/storybook-static/showcase
+pnpm test:atlas           # Atlas specs against that build
+pnpm test:atlas:unit      # the specimen unit files that need a Vite server
+pnpm kit:showcase:single && pnpm kit:showcase:budgets
+                          # the single-file Atlas and its size budgets
+pnpm -C apps/docs site:atlas
+                          # the documentation site exactly as it deploys
+pnpm aurora:exports       # rewrite both exports maps from scripts/aurora-entries.mjs
+pnpm examples:from-pack && pnpm examples:build && pnpm test:examples
+                          # the example apps on the packed tarballs
+pnpm slot status          # the machine-wide CPU budget the test and build scripts queue for
+```
+
+Run `pnpm kit:build` before `pnpm kit:test` and `pnpm kit:showcase:build` before `pnpm test:atlas`:
+the specs read the build, not the sources. `pnpm pack` is pnpm's built-in command and packs the
+private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 
 ## Layout
 
 - `packages/<name>/`: released packages, all `@<scope>/aurora-<name>`, one lockstep version. In the
   repo `exports` point at `src/`; `publishConfig.exports` (applied by `pnpm pack`) at `dist/`.
-  `packages/canary` is a throwaway pipeline proof and goes when the kit arrives.
-- `apps/*` (Atlas and the Handbook) and `examples/*` (consumer apps that install the packed
-  tarballs) arrive with the kit import; the workspace already lists them.
+- `apps/docs/`: the Handbook (Storybook, `.storybook/`, stories and MDX beside the components) and
+  Aurora Atlas (`src/lib/kit/showcase/`), their build scripts, data and Playwright suites
+  (`tests/kit/`, `tests/atlas/`).
+- `examples/<name>/`: consumer apps that install the packed tarballs, the way an app does.
 - `scripts/`: repo tooling with tests beside each script; `scripts/consumer/aurora-pin.mjs` is copied
-  into apps and must stay dependency-free.
+  into apps and must stay dependency-free. `tests/unit/` holds the kit's unit tests that span
+  packages, `tests/examples/` the example suites, `tests/_helpers/` what the suites share.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
+
+**Keep the relative layout.** Paths between these folders are relative and written out in many
+places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
+`../../scripts/atlas-ignore-build.sh`, tests resolve the repository root two levels up, and
+specimens import from `apps/docs` several levels up. Do not move a folder or rename one of these
+top-level paths in passing. A reorganisation is its own pull request that moves every reference
+with it, and CI's full kit run (label `ci:full`) is its proof.
 
 ## Skills
 
@@ -44,10 +80,45 @@ that matches your task before you start:
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
 
-These skills describe `apps/docs` and `packages/svelte`. Until the kit import brings those
-into this repository, their paths and commands do not resolve here; the skills guard starts
-checking them once `apps/docs` exists.
-A pull request that changes a convention updates its skill in the same pull request.
+The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
+names against this repository, and this list to exactly the skills that exist. A pull request that
+changes a convention updates its skill in the same pull request.
+
+## What belongs here
+
+This repository holds Aurora and only Aurora: the packages, the Handbook and Atlas, the example apps,
+their tests and tooling, and the documents that explain them.
+
+- **In:** components, engines, tokens and their CSS; stories, specimens and docs pages; fabricated
+  sample data (plainly made up, never copied from a real system); example apps that consume the
+  packed tarballs; migration notes and codemods that tell an app how to move to a new version.
+- **Never in:** an application's own code, screens, business rules or product copy; data of real
+  people or organisations; names of the applications that use Aurora, of their operators or of
+  anyone involved; a bare `#<n>` for an issue or pull request of another repository (it would link
+  to this repository's: such a reference keeps its prefix, `app#<n>`); local absolute paths;
+  secrets; third-party material whose licence does not allow redistribution (shipped third-party
+  material is listed in `THIRD_PARTY_NOTICES.md`).
+- **Changes reach apps through releases.** Never edit an app from here, and never make a component
+  depend on one app. A change an app must follow goes into the pull request's `## Changelog` as a
+  migration note; the app adopts it when it bumps its pinned version.
+
+## Append files
+
+Some files collect one entry per component or feature, and parallel pull requests touch them all:
+`scripts/aurora-entries.mjs` (the entry table), the `exports` maps and the rest of each
+`package.json`, `pnpm-lock.yaml`, `apps/docs/kit-api.exceptions.json`,
+`tests/unit/helpers/aurora-contrast-pairs.ts` and the golden texts in
+`packages/svelte/src/lib/locales/__golden__/`. When one conflicts:
+
+1. Merge `main` into your branch; never rebase a shared branch or resolve by taking one side.
+2. Keep both sides' entries.
+3. Regenerate instead of hand-merging what a tool writes: `pnpm aurora:exports` for the exports maps,
+   `pnpm install` for the lockfile, `pnpm kit:gen` for generated data.
+4. Take out your own temporary entries again (an exception or baseline key you added to get green):
+   `kit-api.exceptions.json` only shrinks; never raise a count there.
+
+`packages/svelte/CHARTER.md` and `apps/docs/scripts/kit-api.ts` set the rules every component is
+checked against: change them in a pull request of their own, not beside a component change.
 
 ## Rules
 
@@ -57,21 +128,30 @@ A pull request that changes a convention updates its skill in the same pull requ
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
-- **Public repo, forever:** no secrets, no names of private apps, organisations or people, no
-  private issue or PR numbers, no local absolute paths, no links to private repositories, in code,
-  commits or PR text. Fabricated sample data only. English only.
+- **Public repo, forever:** every commit, commit message and pull request text is published, and
+  history cannot be taken back. What never belongs here is listed under "What belongs here". English
+  only.
 - **Derived, not hard-coded:** owner from `git remote` or `github.repository_owner`, scope from
   `package.json`.
-- **Workflows:** `pull_request` only, read-only token, actions pinned by commit SHA, untrusted PR
-  text only through `env:`. After editing a workflow run actionlint as CI does:
-  `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed `actionlint`).
+- **Workflows:** pull request checks on `pull_request` only, read-only token, actions pinned by
+  commit SHA, untrusted PR text only through `env:`. A job that needs to write (an issue, a commit)
+  gets that one permission and installs no dependencies. After editing a workflow run actionlint as
+  CI does: `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed
+  `actionlint`).
+- **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
+  (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
+  shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
+  `atlas` and `site` on a pull request; adding it re-runs CI. `kit-nightly.yml` runs the whole kit on
+  `main` every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  baselines.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.
 
 ## Machine limits and cleanup
 
 - Run only the tests your change touches; the PR's CI runs the rest. Vitest uses at most two
-  workers; Playwright at most two workers.
+  workers; Playwright at most two workers. The build and test scripts queue for a share of the
+  machine (`scripts/slot.mjs`); do not start several suites side by side.
 - No mutation testing or fuzzing in parallel with other work.
 - Reuse a running dev server for the same checkout; stop the ones you start by port:
   `lsof -ti tcp:<port> -sTCP:LISTEN | xargs kill`. Never `pkill node`.

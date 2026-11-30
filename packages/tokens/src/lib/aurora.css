@@ -1,0 +1,1040 @@
+/*
+ * Aurora's tokens in one file: core, the default brand, the deprecated names and the product tier.
+ *
+ * Light and Dark are one block: a colour that differs is written as
+ * light-dark(light, dark) and follows color-scheme, which `.dark` or
+ * data-aurora-mode="dark" switches (data-aurora-mode="system" follows the
+ * operating system). Values that are not colours have a Dark block.
+ *
+ * Declared on every element that carries data-aurora-brand or the legacy
+ * data-theme, so a nested scope resolves every formula against its own
+ * values. A consumer overrides a token from a brand file, from any later
+ * layer or from unlayered CSS.
+ *
+ * GENERATED from the token list (packages/tokens/src/lib/tokens) by `pnpm tokens:gen`. Do not edit.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    color-scheme: light;
+
+    /* ── Primitives ── */
+    /* white: text on a fill, the counter shield */
+    --au-ref-white: #ffffff;
+    /* black: the partner a fill is darkened with */
+    --au-ref-black: #000000;
+    /* critical, solid: the fill behind white */
+    --au-ref-critical-9: light-dark(#dc2626, #d32f2f);
+    /* critical, solid hover */
+    --au-ref-critical-10: light-dark(#b91c1c, #be2a2a);
+    /* critical, text */
+    --au-ref-critical-11: light-dark(#b91c1c, #ff7777);
+    /* critical, the stronger chart series */
+    --au-ref-critical-chart: light-dark(#be123c, #ff6b8f);
+    /* warn, solid: the amber fill */
+    --au-ref-warn-9: #f59e0b;
+    /* warn, the mark on a light ground (>= 3:1 on card, hover ground and wash) */
+    --au-ref-warn-10: #ba7c16;
+    /* warn, text */
+    --au-ref-warn-11: light-dark(#b45309, #fbbf24);
+    /* warn, the dark ink on the amber fill */
+    --au-ref-warn-12: #451a03;
+    /* info, the deeper blue a Dark tint mixes from */
+    --au-ref-info-8: oklch(0.6 0.15 250);
+    /* info, mark and text */
+    --au-ref-info-9: oklch(0.52 0.13 250);
+    /* info, solid: the fill behind white, the same in both modes */
+    --au-ref-info-10: oklch(0.52 0.13 250);
+    /* success, solid: the one green */
+    --au-ref-success-9: #0d7654;
+    /* success, text */
+    --au-ref-success-11: light-dark(#0d7654, #4dd3a5);
+
+    /* ── Fields ── */
+    /* input placeholder (>= 4.5:1 on card and amount surface) */
+    --au-field-placeholder: var(--au-ink-3);
+
+    /* ── Surfaces ── */
+    /* blur behind a glass surface */
+    --au-blur-glass: 14px;
+
+    /* ── Primary ── */
+    /* brand tint: the ground of a brand-toned surface */
+    --au-primary-tint: color-mix(
+      in oklab,
+      var(--au-primary-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the brand tint */
+    --au-primary-on-tint: var(--au-primary-text);
+    /* hover of a brand-tint control: a step deeper instead of grey */
+    --au-primary-tint-hover: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 15%,
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 28%,
+        var(--au-tint-ground)
+      )
+    );
+    /* edge of a brand-toned surface */
+    --au-primary-edge: color-mix(
+      in oklab,
+      var(--au-primary-mix-source) 40%,
+      var(--au-surface-raised)
+    );
+    /* ::selection */
+    --au-highlight: light-dark(
+      color-mix(in oklch, var(--au-primary-mix-source) 22%, transparent),
+      color-mix(in oklch, var(--au-primary-mix-source) 35%, transparent)
+    );
+
+    /* ── Button ── */
+    /* primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill) */
+    --au-button-primary-fill: linear-gradient(
+      100deg,
+      var(--au-primary-partner) 0%,
+      var(--au-primary-fill) 50%,
+      var(--au-primary-partner) 100%
+    );
+    /* hover moves the primary fill by this much */
+    --au-button-primary-shift: 50%;
+    /* disabled fill, neutral */
+    --au-disabled-fill: light-dark(
+      color-mix(in oklch, var(--au-ink-3) 9%, var(--au-surface-raised)),
+      color-mix(in oklch, var(--au-ink-3) 10%, var(--au-surface-raised))
+    );
+    /* disabled edge */
+    --au-disabled-edge: light-dark(
+      color-mix(in oklch, var(--au-ink-3) 32%, var(--au-surface-raised)),
+      color-mix(in oklch, var(--au-ink-3) 34%, var(--au-surface-raised))
+    );
+    /* disabled edge as an inset ring */
+    --au-disabled-ring: inset 0 0 0 1px var(--au-disabled-edge);
+
+    /* ── Pill ── */
+    /* pill border at rest */
+    --au-pill-edge: color-mix(in srgb, var(--au-ink-1) 22%, transparent);
+    /* pill border as an inset ring */
+    --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
+    /* pill under a pointer */
+    --au-pill-fill-hover: color-mix(
+      in srgb,
+      var(--au-ink-1) 4%,
+      var(--au-surface-raised)
+    );
+    /* pill while pressed */
+    --au-pill-fill-press: color-mix(
+      in srgb,
+      var(--au-ink-1) 8%,
+      var(--au-surface-raised)
+    );
+    /* counter shield on a pill at rest */
+    --au-pill-count: color-mix(
+      in srgb,
+      var(--au-ink-1) 7%,
+      var(--au-surface-raised)
+    );
+    /* counter shield on the active pill: the fill's on-colour, both modes */
+    --au-pill-count-on: var(--au-primary-on);
+    /* counter text on the active pill */
+    --au-pill-count-on-ink: var(--au-primary-fill);
+
+    /* ── Tint ── */
+    /* share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1 */
+    --au-tint-mix: 13%;
+
+    /* ── Critical ── */
+    /* failure fill behind white, and the tone the critical tint mixes from */
+    --au-critical-fill: var(--au-ref-critical-9);
+    /* the failure mark (a dot, an icon); Dark takes the text red, so it keeps 3:1 on a lifted surface */
+    --au-critical-mark: light-dark(
+      var(--au-critical-fill),
+      var(--au-critical-text)
+    );
+    /* critical text */
+    --au-critical-text: var(--au-ref-critical-11);
+    /* hover of a filled critical surface */
+    --au-critical-fill-hover: var(--au-ref-critical-10);
+    /* text on the critical fill */
+    --au-critical-on-fill: var(--au-ref-white);
+    /* critical tint */
+    --au-critical-tint: color-mix(
+      in oklab,
+      var(--au-critical-fill) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the critical tint */
+    --au-critical-on-tint: var(--au-critical-text);
+    /* edge of a critical surface */
+    --au-critical-edge: color-mix(
+      in oklab,
+      var(--au-critical-fill) 40%,
+      var(--au-surface-raised)
+    );
+    /* hover of the critical tint; the critical text holds 4.5:1 on it */
+    --au-critical-tint-hover: light-dark(
+      color-mix(in oklab, var(--au-critical-fill) 20%, var(--au-tint-ground)),
+      color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))
+    );
+    /* critical icon tile, one step deeper than its ground */
+    --au-critical-tile: color-mix(
+      in oklab,
+      var(--au-critical-fill) 15%,
+      transparent
+    );
+
+    /* ── Warn ── */
+    /* needs-a-human fill (surfaces only) */
+    --au-warn-fill: var(--au-ref-warn-9);
+    /* text on the amber fill: dark ink, since white measures under 2.2:1 on it */
+    --au-warn-on-fill: var(--au-ref-warn-12);
+    /* warn text */
+    --au-warn-text: var(--au-ref-warn-11);
+    /* warn mark; in Dark the plain amber already clears 3:1 */
+    --au-warn-mark: light-dark(var(--au-ref-warn-10), var(--au-warn-fill));
+    /* warn tint */
+    --au-warn-tint: color-mix(
+      in oklab,
+      var(--au-warn-fill) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the warn tint */
+    --au-warn-on-tint: var(--au-warn-text);
+    /* edge of a warn surface */
+    --au-warn-edge: color-mix(
+      in oklab,
+      var(--au-warn-fill) 45%,
+      var(--au-surface-raised)
+    );
+    /* warn icon tile, one step deeper than its ground */
+    --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
+
+    /* ── Info ── */
+    /* the info mark: a real blue */
+    --au-info-mark: var(--au-ref-info-9);
+    /* a filled info surface behind white (a solid badge, an info button) */
+    --au-info-fill: var(--au-ref-info-10);
+    /* hover of the info fill */
+    --au-info-fill-hover: color-mix(
+      in oklab,
+      var(--au-info-fill),
+      var(--au-ref-black) 18%
+    );
+    /* text on the info fill */
+    --au-info-on-fill: var(--au-ref-white);
+    /* info text */
+    --au-info-text: var(--au-info-mark);
+    /* the colour the info tint mixes from; Dark takes a deeper blue than its pale mark, so the ground still reads blue */
+    --au-info-tint-source: light-dark(
+      var(--au-info-mark),
+      var(--au-ref-info-8)
+    );
+    /* info tint */
+    --au-info-tint: color-mix(
+      in oklab,
+      var(--au-info-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the info tint */
+    --au-info-on-tint: var(--au-info-text);
+    /* edge of an info surface */
+    --au-info-edge: color-mix(
+      in oklab,
+      var(--au-info-mark) 40%,
+      var(--au-surface-raised)
+    );
+    /* info icon tile, one step deeper than its ground */
+    --au-info-tile: color-mix(in oklab, var(--au-info-mark) 15%, transparent);
+
+    /* ── Success ── */
+    /* settled-good fill behind white: the one green */
+    --au-success-fill: var(--au-ref-success-9);
+    /* text on the success fill */
+    --au-success-on-fill: var(--au-ref-white);
+    /* hover of the success fill */
+    --au-success-fill-hover: color-mix(
+      in oklab,
+      var(--au-success-fill),
+      var(--au-ref-black) 18%
+    );
+    /* green text on card and hover ground */
+    --au-success-text: var(--au-ref-success-11);
+    /* settled-good mark, so dot and word share a hue; Dark takes the text green */
+    --au-success-mark: light-dark(
+      var(--au-success-fill),
+      var(--au-success-text)
+    );
+    /* success tint, mixed from the mark, so the Dark tint takes the bright green */
+    --au-success-tint: color-mix(
+      in oklab,
+      var(--au-success-mark) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the success tint */
+    --au-success-on-tint: var(--au-success-text);
+    /* edge of a success surface */
+    --au-success-edge: color-mix(
+      in oklab,
+      var(--au-success-mark) 40%,
+      var(--au-surface-raised)
+    );
+    /* success icon tile, one step deeper than its ground */
+    --au-success-tile: color-mix(
+      in oklab,
+      var(--au-success-mark) 15%,
+      transparent
+    );
+
+    /* ── Neutral ── */
+    /* neutral icon tile: ink at alpha, the same one-step-deeper rule */
+    --au-neutral-tile: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
+    /* neutral tint */
+    --au-neutral-tint: color-mix(
+      in oklab,
+      var(--au-ink-3) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the neutral tint */
+    --au-neutral-on-tint: var(--au-ink-2);
+    /* edge of a neutral surface */
+    --au-neutral-edge: color-mix(
+      in oklab,
+      var(--au-ink-3) 32%,
+      var(--au-surface-raised)
+    );
+
+    /* ── Open ── */
+    /* tint of something merely open */
+    --au-open-tint: color-mix(
+      in oklab,
+      var(--au-open-mark) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the open tint */
+    --au-open-on-tint: var(--au-ink-3);
+
+    /* ── Charts ── */
+    /* the ring that lifts a dot off its line */
+    --au-chart-halo: light-dark(var(--au-ref-white), var(--au-surface-raised));
+    /* the stronger negative series (a loss, a shortfall) */
+    --au-chart-negative-strong: var(--au-ref-critical-chart);
+
+    /* ── Loading ── */
+    /* loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on */
+    --au-skeleton: color-mix(
+      in oklab,
+      var(--au-ink-1) var(--au-skeleton-mix),
+      transparent
+    );
+    /* the ink share in the skeleton */
+    --au-skeleton-mix: 7%;
+
+    /* ── Elevation ── */
+    /* flat: hairline only */
+    --au-elev-0: inset 0 0 0 1px var(--au-edge-hairline);
+    /* card at rest */
+    --au-elev-1:
+      var(--au-elev-1-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-1-surface), var(--au-elev-1-drop);
+    /* card on hover, raised row */
+    --au-elev-2:
+      var(--au-elev-2-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-2-surface), var(--au-elev-2-drop);
+    /* popover, menu, toast */
+    --au-elev-3:
+      var(--au-elev-3-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-3-surface), var(--au-elev-3-drop);
+    /* modal, sheet */
+    --au-elev-4:
+      var(--au-elev-4-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-4-surface), var(--au-elev-4-drop);
+
+    /* ── Shape ── */
+    /* the base radius: a generated brand sets its control radius here; the default brand keeps 0.625rem (10px at a 16px root, and it scales with the root font size) */
+    --au-radius: 0.625rem;
+    /* chips, tags, a well inside a control */
+    --au-radius-inner: 6px;
+    /* buttons, fields, pills, interactive rows */
+    --au-radius-control: 10px;
+    /* cards, sheets, popovers, dialogs */
+    --au-radius-surface: 14px;
+    /* the one stage card of a public page */
+    --au-radius-stage: 24px;
+
+    /* ── Type ── */
+    /* the typeface of the interface; loading a face is the app's job */
+    --au-font-sans:
+      "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+
+    /* ── Surfaces ── */
+    /* page ground under the wash */
+    --au-surface: #ffffff;
+    /* card, sheet: the ground every pair is measured on */
+    --au-surface-raised: #ffffff;
+    /* menus, popovers, dialogs */
+    --au-surface-overlay: #ffffff;
+    /* quiet fill: secondary buttons, wells */
+    --au-surface-sunken: #f5f2f7;
+    /* hover ground of rows and ghost controls */
+    --au-surface-hover: #f5f2f7;
+    /* the hero amount field */
+    --au-surface-hero: light-dark(#faf7fb, var(--au-surface-sunken));
+    /* glass behind overlays */
+    --au-surface-glass: light-dark(
+      rgb(255 255 255 / 0.7),
+      rgb(20 16 32 / 0.72)
+    );
+    /* sticky list head with text scrolling under it */
+    --au-surface-glass-bar: light-dark(
+      rgb(255 255 255 / 0.88),
+      rgb(20 16 32 / 0.9)
+    );
+    /* the one scrim behind every overlay */
+    --au-scrim: light-dark(rgb(26 20 40 / 0.55), rgb(0 0 0 / 0.66));
+    /* app shell ground: a wash, or one flat surface */
+    --au-shell-ground: linear-gradient(
+      135deg,
+      light-dark(#fff1f6, #100315) 0%,
+      light-dark(#f4eeff, #090619) 52%,
+      light-dark(#ecf3ff, #01081b) 100%
+    );
+
+    /* ── Ink ── */
+    /* headings, values, primary text */
+    --au-ink-1: light-dark(#181320, #f5f1fb);
+    /* secondary text, labels */
+    --au-ink-2: #383442;
+    /* the floor for text: meta, captions (>= 4.5:1) */
+    --au-ink-3: #6b6776;
+    /* non-text only: icons, chevrons, hairline marks (>= 3:1 on card and hover ground) */
+    --au-ink-4: #8e8899;
+
+    /* ── Edges ── */
+    /* default border colour */
+    --au-edge: light-dark(rgb(36 24 48 / 0.08), rgb(255 255 255 / 0.1));
+    /* input border of plain controls */
+    --au-edge-input: light-dark(rgb(36 24 48 / 0.1), rgb(255 255 255 / 0.14));
+    /* card ring, dividers */
+    --au-edge-hairline: light-dark(
+      rgb(36 24 48 / 0.06),
+      rgb(255 255 255 / 0.07)
+    );
+
+    /* ── Fields ── */
+    /* field border at rest: the only edge of a card-on-card field (>= 3:1) */
+    --au-field-edge: light-dark(rgb(36 24 48 / 0.48), rgb(255 255 255 / 0.34));
+    /* field border under a pointer */
+    --au-field-edge-hover: light-dark(
+      rgb(36 24 48 / 0.64),
+      rgb(255 255 255 / 0.46)
+    );
+    /* read-only field edge: quieter than the field, firmer than the hairline */
+    --au-field-edge-readonly: light-dark(
+      rgb(36 24 48 / 0.2),
+      rgb(255 255 255 / 0.17)
+    );
+    /* checkbox and radio edge (>= 3:1) */
+    --au-control-edge: light-dark(rgb(36 24 48 / 0.5), rgb(255 255 255 / 0.45));
+
+    /* ── Primary ── */
+    /* the brand's identity colour: rails, marks, the logo; never text */
+    --au-identity: #ff1e8c;
+    /* buttons and selected states: the fill behind white, or whatever the brand's on-colour is (>= 4.5:1) */
+    --au-primary-fill: #d6116f;
+    /* text on the primary fill */
+    --au-primary-on: #ffffff;
+    /* links, active labels, brand text */
+    --au-primary-text: light-dark(#c71e6e, #ff70b0);
+    /* the fill's partner in the primary button duo, isoluminant with the fill */
+    --au-primary-partner: #c411b5;
+    /* the colour the brand tint mixes from */
+    --au-primary-tint-source: color-mix(
+      in oklab,
+      var(--au-identity) 30%,
+      var(--au-primary-partner)
+    );
+    /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
+    --au-primary-mix-source: var(--au-identity);
+    /* the focus outline (>= 3:1 on every surface) */
+    --au-focus-ring: var(--au-primary-text);
+    /* ink of a selected control (a checked box, the active segment) */
+    --au-selection: light-dark(#5b54c9, #a99cff);
+    /* bare brand ramp: spines, dots */
+    --au-gradient-brand: linear-gradient(92deg, #ff1e8c, #a855f7 55%, #3b82f6);
+    /* the ramp that carries a white label */
+    --au-gradient-brand-strong: linear-gradient(
+      92deg,
+      #de0077,
+      #9a44e7 55%,
+      #266de0
+    );
+    /* active nav pill */
+    --au-gradient-brand-soft: linear-gradient(
+      92deg,
+      light-dark(rgb(255 30 140 / 0.1), rgb(255 30 140 / 0.18)),
+      light-dark(rgb(168 85 247 / 0.1), rgb(168 85 247 / 0.18)),
+      light-dark(rgb(59 130 246 / 0.1), rgb(59 130 246 / 0.18))
+    );
+    /* the brand glow */
+    --au-glow-brand: 0 3px 10px rgb(255 30 140 / 0.3);
+
+    /* ── Button ── */
+    /* top light on a primary button */
+    --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.26);
+    /* primary button glow at rest */
+    --au-button-primary-elev:
+      var(--au-button-primary-lip), 0 1px 2px rgb(214 17 111 / 0.28),
+      0 6px 16px -6px rgb(196 17 181 / 0.34);
+    /* primary button glow on hover */
+    --au-button-primary-elev-hover:
+      var(--au-button-primary-lip), 0 2px 4px rgb(214 17 111 / 0.32),
+      0 12px 26px -8px rgb(196 17 181 / 0.46);
+    /* primary button pressed */
+    --au-button-primary-press:
+      0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(58 4 44 / 0.34);
+
+    /* ── Pill ── */
+    /* active pill, white label >= 4.5:1 */
+    --au-pill-fill-on: linear-gradient(180deg, #e01580 0%, #c2136a 100%);
+
+    /* ── Tint ── */
+    /* the ground a tint is mixed into; Dark takes the card's lightness without its hue, so a tint keeps its own */
+    --au-tint-ground: var(--au-surface-raised);
+
+    /* ── Open ── */
+    /* mark of something merely open, not overdue (>= 3:1 on card and hover ground) */
+    --au-open-mark: light-dark(#9187a3, #8f85a8);
+
+    /* ── Charts ── */
+    /* bar track */
+    --au-chart-track: light-dark(rgb(36 24 48 / 0.06), rgb(255 255 255 / 0.08));
+    /* zero line */
+    --au-chart-baseline: light-dark(
+      rgb(36 24 48 / 0.14),
+      rgb(255 255 255 / 0.14)
+    );
+    /* crosshair */
+    --au-chart-crosshair: light-dark(#c7c0d2, #6f6685);
+
+    /* ── Elevation ── */
+    /* top highlight of level 1 */
+    --au-elev-1-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 2 */
+    --au-elev-2-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 3 */
+    --au-elev-3-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 4 */
+    --au-elev-4-lip: inset 0 0 0 0 transparent;
+    /* surface step of level 1: an inset fill that paints over the background, under the content */
+    --au-elev-1-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 2: an inset fill that paints over the background, under the content */
+    --au-elev-2-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 3: an inset fill that paints over the background, under the content */
+    --au-elev-3-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 4: an inset fill that paints over the background, under the content */
+    --au-elev-4-surface: inset 0 0 0 100vmax transparent;
+    /* drop shadow of level 1 */
+    --au-elev-1-drop:
+      0 1px 2px color-mix(in srgb, var(--au-ink-1) 5%, transparent),
+      0 10px 28px -10px color-mix(in srgb, var(--au-ink-1) 12%, transparent);
+    /* drop shadow of level 2 */
+    --au-elev-2-drop:
+      0 2px 4px color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+      0 18px 40px -14px color-mix(in srgb, var(--au-ink-1) 18%, transparent);
+    /* drop shadow of level 3 */
+    --au-elev-3-drop:
+      0 2px 6px color-mix(in srgb, var(--au-ink-1) 8%, transparent),
+      0 22px 48px -14px color-mix(in srgb, var(--au-ink-1) 24%, transparent);
+    /* drop shadow of level 4 */
+    --au-elev-4-drop:
+      0 3px 8px color-mix(in srgb, var(--au-ink-1) 9%, transparent),
+      0 28px 64px -12px color-mix(in srgb, var(--au-ink-1) 30%, transparent);
+
+    /* ── Deprecated names (aliases of the tokens above), @deprecated since 0.1, remove in 0.2 ── */
+    --placeholder: var(--au-field-placeholder);
+    --blur-glass: var(--au-blur-glass);
+    --brand-tint: var(--au-primary-tint);
+    --brand-on-tint: var(--au-primary-on-tint);
+    --brand-tint-hover: var(--au-primary-tint-hover);
+    --brand-edge: var(--au-primary-edge);
+    --highlight: var(--au-highlight);
+    --c-duo: var(--au-button-primary-fill);
+    --c-duo-shift: var(--au-button-primary-shift);
+    --c-off: var(--au-disabled-fill);
+    --c-off-edge: var(--au-disabled-edge);
+    --c-off-ring: var(--au-disabled-ring);
+    --pill-edge: var(--au-pill-edge);
+    --pill-edge-ring: var(--au-pill-edge-ring);
+    --pill-fill-hover: var(--au-pill-fill-hover);
+    --pill-fill-press: var(--au-pill-fill-press);
+    --pill-count: var(--au-pill-count);
+    --pill-count-on: var(--au-pill-count-on);
+    --pill-count-on-ink: var(--au-pill-count-on-ink);
+    --tint-mix: var(--au-tint-mix);
+    --sev-critical: var(--au-critical-fill);
+    --destructive: var(--au-critical-fill);
+    --dataviz-deficit: var(--au-critical-fill);
+    --color-severity-critical: var(--au-critical-fill);
+    --sev-critical-accent: var(--au-critical-mark);
+    --sev-critical-text: var(--au-critical-text);
+    --destructive-text: var(--au-critical-text);
+    --crit-text: var(--au-critical-text);
+    --color-severity-critical-text: var(--au-critical-text);
+    --sev-critical-hover: var(--au-critical-fill-hover);
+    --sev-critical-foreground: var(--au-critical-on-fill);
+    --destructive-foreground: var(--au-critical-on-fill);
+    --color-severity-critical-foreground: var(--au-critical-on-fill);
+    --sev-critical-tint: var(--au-critical-tint);
+    --destructive-tint: var(--au-critical-tint);
+    --dataviz-deficit-tint: var(--au-critical-tint);
+    --sev-critical-on-tint: var(--au-critical-on-tint);
+    --sev-critical-edge: var(--au-critical-edge);
+    --destructive-tint-hover: var(--au-critical-tint-hover);
+    --sev-critical-tile: var(--au-critical-tile);
+    --sev-warn: var(--au-warn-fill);
+    --color-severity-warn: var(--au-warn-fill);
+    --sev-warn-text: var(--au-warn-text);
+    --warn-text: var(--au-warn-text);
+    --color-severity-warn-text: var(--au-warn-text);
+    --sev-warn-accent: var(--au-warn-mark);
+    --color-severity-warn-accent: var(--au-warn-mark);
+    --sev-warn-tint: var(--au-warn-tint);
+    --sev-warn-on-tint: var(--au-warn-on-tint);
+    --sev-warn-edge: var(--au-warn-edge);
+    --sev-warn-tile: var(--au-warn-tile);
+    --sev-info: var(--au-info-mark);
+    --color-severity-info: var(--au-info-mark);
+    --sev-info-text: var(--au-info-text);
+    --sev-info-tint-source: var(--au-info-tint-source);
+    --sev-info-tint: var(--au-info-tint);
+    --sev-info-on-tint: var(--au-info-on-tint);
+    --sev-info-edge: var(--au-info-edge);
+    --sev-info-tile: var(--au-info-tile);
+    --positive: var(--au-success-fill);
+    --cta-success: var(--au-success-fill);
+    --cta-einnahme: var(--au-success-fill);
+    --positive-foreground: var(--au-success-on-fill);
+    --cta-success-hover: var(--au-success-fill-hover);
+    --positive-text: var(--au-success-text);
+    --sev-success-text: var(--au-success-text);
+    --einnahme-ink-aa: var(--au-success-text);
+    --einnahme-strong: var(--au-success-text);
+    --sev-success: var(--au-success-mark);
+    --positive-tint: var(--au-success-tint);
+    --sev-success-tint: var(--au-success-tint);
+    --sev-success-on-tint: var(--au-success-on-tint);
+    --sev-success-edge: var(--au-success-edge);
+    --sev-success-tile: var(--au-success-tile);
+    --neutral-tile: var(--au-neutral-tile);
+    --neutral-tint: var(--au-neutral-tint);
+    --neutral-on-tint: var(--au-neutral-on-tint);
+    --neutral-edge: var(--au-neutral-edge);
+    --open-tint: var(--au-open-tint);
+    --open-on-tint: var(--au-open-on-tint);
+    --dataviz-halo: var(--au-chart-halo);
+    --dataviz-deficit-strong: var(--au-chart-negative-strong);
+    --skeleton: var(--au-skeleton);
+    --skeleton-mix: var(--au-skeleton-mix);
+    --elev-0: var(--au-elev-0);
+    --elev-1: var(--au-elev-1);
+    --shadow-card-edge: var(--au-elev-1);
+    --elev-2: var(--au-elev-2);
+    --shadow-card-edge-lift: var(--au-elev-2);
+    --elev-3: var(--au-elev-3);
+    --elev-4: var(--au-elev-4);
+    --radius: var(--au-radius);
+    --radius-inner: var(--au-radius-inner);
+    --radius-control: var(--au-radius-control);
+    --radius-surface: var(--au-radius-surface);
+    --radius-stage: var(--au-radius-stage);
+    --background: var(--au-surface);
+    --card: var(--au-surface-raised);
+    --popover: var(--au-surface-overlay);
+    --secondary: var(--au-surface-sunken);
+    --muted: var(--au-surface-hover);
+    --accent: var(--au-surface-hover);
+    --amount-surface: var(--au-surface-hero);
+    --surface-glass: var(--au-surface-glass);
+    --glass-bar: var(--au-surface-glass-bar);
+    --overlay-scrim: var(--au-scrim);
+    --bg-wash: var(--au-shell-ground);
+    --ink-900: var(--au-ink-1);
+    --foreground: var(--au-ink-1);
+    --card-foreground: var(--au-ink-1);
+    --popover-foreground: var(--au-ink-1);
+    --ink-700: var(--au-ink-2);
+    --secondary-foreground: var(--au-ink-2);
+    --accent-foreground: var(--au-ink-2);
+    --ink-500: var(--au-ink-3);
+    --muted-foreground: var(--au-ink-3);
+    --open-ink: var(--au-ink-3);
+    --ink-300: var(--au-ink-4);
+    --border: var(--au-edge);
+    --input: var(--au-edge-input);
+    --hairline: var(--au-edge-hairline);
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
+    --control-border: var(--au-control-edge);
+    --brand-vivid: var(--au-identity);
+    --primary-strong: var(--au-primary-fill);
+    --primary: var(--au-primary-fill);
+    --primary-foreground: var(--au-primary-on);
+    --primary-text: var(--au-primary-text);
+    --c-plum: var(--au-primary-partner);
+    --brand-tint-source: var(--au-primary-tint-source);
+    --ring: var(--au-focus-ring);
+    --selection: var(--au-selection);
+    --control: var(--au-selection);
+    --gradient-brand: var(--au-gradient-brand);
+    --gradient-brand-strong: var(--au-gradient-brand-strong);
+    --gradient-brand-soft: var(--au-gradient-brand-soft);
+    --glow-brand: var(--au-glow-brand);
+    --c-lip: var(--au-button-primary-lip);
+    --c-elev: var(--au-button-primary-elev);
+    --c-elev-hi: var(--au-button-primary-elev-hover);
+    --c-press: var(--au-button-primary-press);
+    --pill-fill-on: var(--au-pill-fill-on);
+    --tint-ground: var(--au-tint-ground);
+    --neutral-open: var(--au-open-mark);
+    --dataviz-track: var(--au-chart-track);
+    --color-dataviz-track: var(--au-chart-track);
+    --dataviz-baseline: var(--au-chart-baseline);
+    --dataviz-crosshair: var(--au-chart-crosshair);
+    --elev-1-lip: var(--au-elev-1-lip);
+    --elev-2-lip: var(--au-elev-2-lip);
+    --elev-3-lip: var(--au-elev-3-lip);
+    --elev-4-lip: var(--au-elev-4-lip);
+    --elev-1-surface: var(--au-elev-1-surface);
+    --elev-2-surface: var(--au-elev-2-surface);
+    --elev-3-surface: var(--au-elev-3-surface);
+    --elev-4-surface: var(--au-elev-4-surface);
+    --elev-1-drop: var(--au-elev-1-drop);
+    --shadow-card: var(--au-elev-1-drop);
+    --elev-2-drop: var(--au-elev-2-drop);
+    --shadow-lift: var(--au-elev-2-drop);
+    --elev-3-drop: var(--au-elev-3-drop);
+    --elev-4-drop: var(--au-elev-4-drop);
+
+    /* ── Product tier (deprecated, old names) ── */
+
+    /* ── Money types ── */
+    /* share of a money tone in its tint (Light 10 %, Dark 18 %) */
+    --tint-mix-money: 10%;
+    /* the expense mark and chart series */
+    --money-expense: light-dark(#b1407b, #e87bba);
+    /* expense amounts as text */
+    --money-expense-text: light-dark(
+      color-mix(in oklch, var(--money-expense), #000 12%),
+      var(--money-expense)
+    );
+    /* expense tint */
+    --money-expense-tint: color-mix(
+      in oklab,
+      var(--money-expense) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* white-label expense fill, both modes */
+    --money-expense-fill: #a64d79;
+    /* @deprecated alias of --money-expense */
+    --type-ausgabe: var(--money-expense);
+    /* @deprecated alias of --money-expense-tint */
+    --type-ausgabe-tint: var(--money-expense-tint);
+    /* @deprecated alias of --money-expense-text */
+    --ausgabe-text: var(--money-expense-text);
+    /* @deprecated alias of --money-expense-fill */
+    --cta-ausgabe: var(--money-expense-fill);
+    /* the income mark and chart series: a step lighter than the status green */
+    --type-einnahme: light-dark(#1f9e76, #4dd3a5);
+    /* income tint */
+    --type-einnahme-tint: color-mix(
+      in oklab,
+      var(--type-einnahme) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* income amounts as text */
+    --einnahme-text: light-dark(
+      color-mix(in oklch, var(--type-einnahme), #000 22%),
+      var(--type-einnahme)
+    );
+    /* the donation mark and chart series */
+    --type-spende: light-dark(#7c3aed, #a78bfa);
+    /* donation tint */
+    --type-spende-tint: color-mix(
+      in oklab,
+      var(--type-spende) var(--tint-mix-money),
+      var(--au-tint-ground)
+    );
+    /* donation amounts as text */
+    --spende-text: light-dark(
+      color-mix(in oklch, var(--type-spende), #000 8%),
+      var(--type-spende)
+    );
+    /* white-label donation fill, both modes */
+    --cta-spende: #7c3aed;
+    /* old helper name */
+    --color-type-ausgabe: var(--money-expense);
+    /* old helper name */
+    --color-type-ausgabe-tint: var(--money-expense-tint);
+    /* old helper name */
+    --color-type-einnahme: var(--type-einnahme);
+    /* old helper name */
+    --color-type-einnahme-tint: var(--type-einnahme-tint);
+    /* old helper name */
+    --color-type-spende: var(--type-spende);
+    /* old helper name */
+    --color-type-spende-tint: var(--type-spende-tint);
+
+    /* ── Fee status ── */
+    /* paid fee mark */
+    --st-paid: var(--type-einnahme);
+    /* @deprecated alias of --positive-text */
+    --st-paid-ink: var(--au-success-text);
+    /* open fee mark */
+    --st-open: var(--au-open-mark);
+    /* open fee text */
+    --st-open-ink: var(--au-ink-3);
+    /* overdue fee mark */
+    --st-over: var(--au-critical-fill);
+    /* overdue fee text */
+    --st-over-ink: var(--au-critical-text);
+    /* exempt fee mark */
+    --st-exempt: var(--au-ink-4);
+    /* exempt fee text */
+    --st-exempt-ink: var(--au-ink-3);
+    /* paid share of a progress bar (>= 3:1 on card and hover ground) */
+    --dataviz-paid: light-dark(#9b7fbe, #b9a3e0);
+    /* old helper name */
+    --color-dataviz-paid: var(--dataviz-paid);
+
+    /* ── Spheres ── */
+    /* the ideeller series, petrol */
+    --dataviz-series-ideeller: light-dark(#0092b1, #72dee8);
+    /* the zweckbetrieb series, indigo */
+    --dataviz-series-zweckbetrieb: light-dark(#383b8e, #666fce);
+    /* the vermoegen series, terracotta */
+    --dataviz-series-vermoegen: light-dark(#c07250, #feb38d);
+    /* the wirtschaftlich series, olive */
+    --dataviz-series-wirtschaftlich: light-dark(#615e01, #95a238);
+    /* ideeller tint */
+    --dataviz-series-ideeller-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-ideeller) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* zweckbetrieb tint */
+    --dataviz-series-zweckbetrieb-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-zweckbetrieb) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* vermoegen tint */
+    --dataviz-series-vermoegen-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-vermoegen) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* a brighter olive the wirtschaftlich tint mixes from, so it does not read as grey beige; Dark keeps the series */
+    --dataviz-series-wirtschaftlich-tint-source: oklch(0.66 0.16 120);
+    /* wirtschaftlich tint */
+    --dataviz-series-wirtschaftlich-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* the ideeller sphere */
+    --sphere-ideeller: var(--dataviz-series-ideeller);
+    /* the ideeller sphere tint */
+    --sphere-ideeller-tint: var(--dataviz-series-ideeller-tint);
+    /* the zweckbetrieb sphere */
+    --sphere-zweckbetrieb: var(--dataviz-series-zweckbetrieb);
+    /* the zweckbetrieb sphere tint */
+    --sphere-zweckbetrieb-tint: var(--dataviz-series-zweckbetrieb-tint);
+    /* the vermoegen sphere */
+    --sphere-vermoegen: var(--dataviz-series-vermoegen);
+    /* the vermoegen sphere tint */
+    --sphere-vermoegen-tint: var(--dataviz-series-vermoegen-tint);
+    /* the wirtschaftlich sphere */
+    --sphere-wirtschaftlich: var(--dataviz-series-wirtschaftlich);
+    /* the wirtschaftlich sphere tint */
+    --sphere-wirtschaftlich-tint: var(--dataviz-series-wirtschaftlich-tint);
+    /* badge text on the ideeller tint and running-text accent (4.5:1) */
+    --sphere-ideeller-ink: light-dark(
+      color-mix(in oklch, var(--sphere-ideeller), #000 24%),
+      color-mix(in oklch, var(--sphere-ideeller), #fff 20%)
+    );
+    /* badge text on the zweckbetrieb tint and running-text accent (4.5:1) */
+    --sphere-zweckbetrieb-ink: light-dark(
+      color-mix(in oklch, var(--sphere-zweckbetrieb), #000 24%),
+      color-mix(in oklch, var(--sphere-zweckbetrieb), #fff 20%)
+    );
+    /* badge text on the vermoegen tint and running-text accent (4.5:1) */
+    --sphere-vermoegen-ink: light-dark(
+      color-mix(in oklch, var(--sphere-vermoegen), #000 24%),
+      color-mix(in oklch, var(--sphere-vermoegen), #fff 20%)
+    );
+    /* badge text on the wirtschaftlich tint and running-text accent (4.5:1) */
+    --sphere-wirtschaftlich-ink: light-dark(
+      color-mix(in oklch, var(--sphere-wirtschaftlich), #000 24%),
+      color-mix(in oklch, var(--sphere-wirtschaftlich), #fff 20%)
+    );
+
+    /* ── Paper ── */
+    /* A4 preview ground, white in both modes */
+    --paper: #ffffff;
+    /* paper: primary text */
+    --paper-ink-900: #1a1126;
+    /* paper: secondary text */
+    --paper-ink-700: #3a3050;
+    /* paper: meta text */
+    --paper-ink-500: #6d6481;
+    /* paper: soft rule */
+    --paper-rule-soft: color-mix(
+      in oklch,
+      var(--paper-ink-900) 7%,
+      var(--paper)
+    );
+    /* paper: rule */
+    --paper-rule: color-mix(in oklch, var(--paper-ink-900) 14%, var(--paper));
+    /* paper: strong rule */
+    --paper-rule-strong: color-mix(
+      in oklch,
+      var(--paper-ink-900) 26%,
+      var(--paper)
+    );
+    /* paper: donation receipt accent */
+    --paper-accent: #7c3aed;
+    /* paper: accent tint */
+    --paper-accent-tint: #efeafb;
+
+    /* ── Shape ── */
+    /* @deprecated: use --radius-stage / rounded-stage */
+    --r-stage: 24px;
+  }
+
+  :where([data-aurora-brand], [data-theme]):where([data-aurora-mode="system"]) {
+    color-scheme: light dark;
+  }
+
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    color-scheme: dark;
+  }
+
+  /* Display-P3 headroom for bare brand surfaces only: a fill that carries
+     text stays sRGB, so its measured contrast holds on every screen. */
+  @media (color-gamut: p3) {
+    :where([data-aurora-brand], [data-theme]) {
+      --au-identity: oklch(0.656 0.273 359.5);
+      --au-gradient-brand: linear-gradient(
+        92deg,
+        oklch(0.656 0.273 359.5),
+        oklch(0.627 0.249 303.9) 55%,
+        oklch(0.623 0.201 259.8)
+      );
+    }
+  }
+
+  /* Dark: the values this mode restates. */
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    --au-ref-info-9: oklch(0.78 0.1 250);
+    --au-tint-mix: 18%;
+    --au-skeleton-mix: 8%;
+    --au-surface: oklch(0.165 0.022 295);
+    --au-surface-raised: oklch(0.21 0.026 295);
+    --au-surface-overlay: oklch(0.255 0.03 295);
+    --au-surface-sunken: oklch(0.245 0.035 295);
+    --au-surface-hover: oklch(0.245 0.035 295);
+    --au-ink-2: oklch(0.84 0.03 300);
+    --au-ink-3: oklch(0.69 0.04 298);
+    --au-ink-4: oklch(0.58 0.04 298);
+    --au-glow-brand: 0 3px 14px rgb(255 30 140 / 0.42);
+    --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
+    --au-button-primary-elev:
+      var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
+      0 8px 20px -6px rgb(214 17 111 / 0.44);
+    --au-button-primary-elev-hover:
+      var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
+      0 14px 30px -8px rgb(214 17 111 / 0.58);
+    --au-button-primary-press:
+      0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(26 0 18 / 0.5);
+    --au-tint-ground: oklch(0.21 0 0);
+    --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --au-elev-2-lip: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    --au-elev-3-lip: inset 0 1px 0 rgb(255 255 255 / 0.1);
+    --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
+    --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
+    --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-1-drop:
+      0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
+    --au-elev-2-drop:
+      0 2px 4px rgb(4 2 10 / 0.55), 0 20px 44px -16px rgb(4 2 10 / 0.78);
+    --au-elev-3-drop:
+      0 2px 6px rgb(4 2 10 / 0.6), 0 22px 48px -14px rgb(4 2 10 / 0.8);
+    --au-elev-4-drop:
+      0 3px 8px rgb(4 2 10 / 0.6), 0 28px 64px -12px rgb(4 2 10 / 0.85);
+    --tint-mix-money: 18%;
+    --dataviz-series-wirtschaftlich-tint-source: var(
+      --dataviz-series-wirtschaftlich
+    );
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-brand], [data-theme]):where(
+      [data-aurora-mode="system"]
+    ) {
+      --au-ref-info-9: oklch(0.78 0.1 250);
+      --au-tint-mix: 18%;
+      --au-skeleton-mix: 8%;
+      --au-surface: oklch(0.165 0.022 295);
+      --au-surface-raised: oklch(0.21 0.026 295);
+      --au-surface-overlay: oklch(0.255 0.03 295);
+      --au-surface-sunken: oklch(0.245 0.035 295);
+      --au-surface-hover: oklch(0.245 0.035 295);
+      --au-ink-2: oklch(0.84 0.03 300);
+      --au-ink-3: oklch(0.69 0.04 298);
+      --au-ink-4: oklch(0.58 0.04 298);
+      --au-glow-brand: 0 3px 14px rgb(255 30 140 / 0.42);
+      --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
+      --au-button-primary-elev:
+        var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
+        0 8px 20px -6px rgb(214 17 111 / 0.44);
+      --au-button-primary-elev-hover:
+        var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
+        0 14px 30px -8px rgb(214 17 111 / 0.58);
+      --au-button-primary-press:
+        0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(26 0 18 / 0.5);
+      --au-tint-ground: oklch(0.21 0 0);
+      --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);
+      --au-elev-2-lip: inset 0 1px 0 rgb(255 255 255 / 0.08);
+      --au-elev-3-lip: inset 0 1px 0 rgb(255 255 255 / 0.1);
+      --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
+      --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
+      --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
+      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+      --au-elev-1-drop:
+        0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
+      --au-elev-2-drop:
+        0 2px 4px rgb(4 2 10 / 0.55), 0 20px 44px -16px rgb(4 2 10 / 0.78);
+      --au-elev-3-drop:
+        0 2px 6px rgb(4 2 10 / 0.6), 0 22px 48px -14px rgb(4 2 10 / 0.8);
+      --au-elev-4-drop:
+        0 3px 8px rgb(4 2 10 / 0.6), 0 28px 64px -12px rgb(4 2 10 / 0.85);
+      --tint-mix-money: 18%;
+      --dataviz-series-wirtschaftlich-tint-source: var(
+        --dataviz-series-wirtschaftlich
+      );
+    }
+  }
+}

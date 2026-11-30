@@ -1,0 +1,668 @@
+<script lang="ts" module>
+	import type { ListMessages } from "./list-query/messages.js";
+	/** `disabled` is read by `mode="multiple"` only (a locked on/off chip). */
+	export type FilterChipOption = {
+		value: string;
+		label: string;
+		count?: number;
+		disabled?: boolean;
+		/**
+		 * Single rows: how this option looks while it is the selected one.
+		 * `'pink'` (default) is a pick. For „Alle“, which is on while nothing
+		 * narrows the list: `'rest'` keeps it at rest, so no lit chip means
+		 * „nothing narrows“, as on a multiple row, and pink stays a real pick;
+		 * `'quiet'` is the ink ring (`PILL_ON_QUIET`). The radio stays
+		 * `aria-checked` in every look. The list query's row-layout knob picks one.
+		 */
+		selectedLook?: 'pink' | 'rest' | 'quiet';
+	};
+	/** `value` absent: a statement that is its own value (a flag, „Beleg fehlt“). */
+	export type FilterChipItem = { key: string; label: string; value?: string };
+
+	interface Common {
+		/** Overrides of this instance's words (the list family). */
+		messages?: Partial<ListMessages>;
+		/** Accessible name of the row; default: the list family's `filters` ("Filters" in English). */
+		ariaLabel?: string;
+		/**
+		 * Testid namespace, defaulting to `filter-chip`, the value the app's tests were written against, so
+		 * every existing caller keeps the testids it has.
+		 *
+		 * It exists because the contract assumed ONE chip row per page and a later screen
+		 * puts a second one beside the first (Beitragsstatus and Mitgliedsart are
+		 * two dimensions). The variable half of the testid is the option VALUE —
+		 * unique inside a group but not across groups — and the "Alle" chip is the
+		 * same in EVERY group by law, because the empty value is what deletes the
+		 * param. Two rows on one page therefore render two `filter-chip-alle`
+		 * nodes, which is not a cosmetic clash: `getByTestId` is strict, so the
+		 * SECOND row silently breaks the FIRST row's locators (measured:
+		 * `aurora-impl-c-portal.spec.ts` failed with "resolved to 2 elements"
+		 * without that file being touched). A second dimension names its own space.
+		 */
+		testIdPrefix?: string;
+		/** The reset's label (multiple and removable); default: the list family's `resetAll` ("Reset all" in English). */
+		resetLabel?: string;
+	}
+	/** One active value out of a set, written to `?{paramName}=`. */
+	interface SingleBase extends Common {
+		mode?: 'single';
+		/** `count`, when present, renders the counter badge after the label. */
+		options: FilterChipOption[];
+		/** The option that is on, read from the URL by the page. */
+		active: string;
+		/**
+		 * `'md'` hides the counters below md — the escape hatch for a row of
+		 * four options that would otherwise overflow a 375px screen. Measured:
+		 * the Rechnungen row is 415px wide with its counters and 295.2 without,
+		 * against 343px of usable width. It hides the PADDING with them
+		 * (`pr-1.5` becomes `pr-[13px]`), otherwise the capsule keeps a
+		 * lopsided right edge where the badge used to be.
+		 */
+		countsFrom?: 'md';
+		/** Run the row to the pane's edges — see `CHIP_ROW_BLEED`. */
+		bleed?: boolean;
+		/**
+		 * A row that is allowed to be longer than its box. Adds the fade, snap
+		 * points, and a one-off scroll of the active chip into view so a deep
+		 * link to the last option does not land on a row scrolled to the start.
+		 *
+		 * Named for the shape that FIRST needed it — five counted options is
+		 * where a row of short labels stops fitting a 375px screen — but what it
+		 * means is "this row may be longer than its box", and that is a
+		 * measurement rather than a count. Set by the transaction feed's Typ
+		 * chips, the Jahresabschluss Buchungsliste's Art chips, and the
+		 * Mitglieder Mitgliedsart row, which overflows on FOUR (456 of 343 at
+		 * 375: the role plurals are long words). Every other row in the app
+		 * fits, and a row that fits must not fade (`chip-row-class.ts`).
+		 *
+		 * `overflow` or `scrolls` is the honester name now that two of the three
+		 * callsites are not about five of anything. Renaming it is polish rather
+		 * than a condition, and A1 rebuilds these callsites regardless.
+		 */
+		allowFive?: boolean;
+		value?: never;
+		onValueChange?: never;
+		layout?: never;
+		showReset?: never;
+		columns?: never;
+		items?: never;
+		onRemove?: never;
+		onReset?: never;
+		emptyFocus?: never;
+		emptyLabel?: never;
+	}
+	/**
+	 * A single row either writes the URL itself or hands the value over, and
+	 * the type holds it to exactly one: with neither, a row would write `?=`.
+	 */
+	type SingleProps = SingleBase &
+		(
+			| {
+					/** The URL param the row writes. */
+					paramName: string;
+					onSelect?: never;
+			  }
+			| {
+					/**
+					 * Hands the chosen value to the caller instead of writing
+					 * `?{paramName}=` (the list query layer's quick row: its
+					 * controller owns the URL, so a second writer would drop a
+					 * pending search). The empty value still means „Alle“.
+					 */
+					onSelect: (value: string) => void;
+					paramName?: never;
+			  }
+		);
+	/** Independent on/off chips (aria-pressed): the absorbed TogglePill. */
+	interface MultipleProps extends Common {
+		/** Independent on/off chips. */
+		mode: 'multiple';
+		/** `layout="scroll"` only: run the row to the pane's right edge (`CHIP_ROW_BLEED`). */
+		bleed?: boolean;
+		options: FilterChipOption[];
+		/** The pressed values; bindable. */
+		value?: string[];
+		/** Called with the selected values when they change. */
+		onValueChange?: (value: string[]) => void;
+		/**
+		 * `wrap` (a filter row), `grid` (the month picker, `columns` wide) or
+		 * `scroll` (a list's quick row: one line that scrolls with the edge
+		 * fade below sm, as a single row with `allowFive` does).
+		 */
+		layout?: 'wrap' | 'grid' | 'scroll';
+		/** With `layout="grid"`: how many chips per row (the month picker's 4 or 6). */
+		columns?: number;
+		/**
+		 * The row's own reset. Off where the host draws one reset for the
+		 * whole facet (a facet body's „Kategorie zurücksetzen“ footer).
+		 * Default true.
+		 */
+		showReset?: boolean;
+		active?: never;
+		paramName?: never;
+		onSelect?: never;
+		countsFrom?: never;
+		allowFive?: never;
+		items?: never;
+		onRemove?: never;
+		onReset?: never;
+		emptyFocus?: never;
+		emptyLabel?: never;
+	}
+	/** The active filters as removable chips: the absorbed MultiselectChip. */
+	interface RemovableProps extends Common {
+		/** The active filters, each with its ×. */
+		mode: 'removable';
+		bleed?: never;
+		/** The active filters: `key` for `onRemove`, the chip reads `label` and `value` („Kategorie: Saatgut"). */
+		items: FilterChipItem[];
+		/** Called with a chip's key when its × is pressed. */
+		onRemove: (key: string) => void;
+		/** Clears every filter at once; the reset shows from two chips on. */
+		onReset?: () => void;
+		/**
+		 * Where focus goes once the last chip is gone (the filter trigger or
+		 * the search field): an element, or a selector for one. Without it,
+		 * focus stays on the row, which then says `emptyLabel` instead of
+		 * holding focus as an empty, zero-height group.
+		 */
+		emptyFocus?: HTMLElement | string | null;
+		/** What an empty row says; default: the list family's `noFilters` ("No filters active" in English). */
+		emptyLabel?: string;
+		options?: never;
+		active?: never;
+		paramName?: never;
+		onSelect?: never;
+		countsFrom?: never;
+		allowFive?: never;
+		value?: never;
+		onValueChange?: never;
+		layout?: never;
+		showReset?: never;
+		columns?: never;
+	}
+	export type FilterChipsProps = SingleProps | MultipleProps | RemovableProps;
+</script>
+
+<script lang="ts">
+	import { listMessages } from './list-query/messages.js';
+	/**
+	 * FilterChips — Aurora filter chip row, a FROZEN contract. The behaviour API is frozen and stays so:
+	 * `options`/`active`/`paramName`, the testids `filter-chip-<value>`, and
+	 * writing `?{paramName}=` through `goto keepFocus`.
+	 *
+	 * (Parts of this doc block predate the switch to English repo artifacts and
+	 * are translated as they are touched; text added since is English.)
+	 *
+	 * `testIdPrefix` is additive and changes none of that: the default IS
+	 * `filter-chip`, and only a SECOND row on the same page names its own space —
+	 * see the prop doc below.
+	 *
+	 * Behavioral law: the empty-value chip ("Alle") DELETES
+	 * the param instead of setting it empty, and ANY chip change deletes
+	 * ?page= — the result set changes, so pagination resets.
+	 *
+	 * ── SEMANTICS (CHARAKTER, owner decision, 26.08) ──────────────────────────────────
+	 * Before: a `<div role="group">` of buttons carrying `aria-current`.
+	 * `aria-current` is a NAVIGATION role ("the page you are currently on");
+	 * this is a single-select. Now: a `radiogroup` of `role="radio"` +
+	 * `aria-checked`, a roving tabindex (the group is ONE tab stop, not five)
+	 * and arrow keys where the selection follows the focus — what a radio
+	 * group is expected to do. Its twin `TogglePill` keeps `aria-pressed`: it
+	 * is an independent on/off switch, not a choice out of a set.
+	 *
+	 * ── LOOK: not here any more ─────────────────────────────────────
+	 * Three paragraphs used to stand at this spot arguing the edge, the
+	 * counter and the focus ring of THIS component. The look is now one
+	 * primitive shared with `TogglePill` — see `ui/pill-class.ts` for the
+	 * anatomy and for why the hairline is ornament while the label and the
+	 * fill carry 1.4.11. Anything about how a pill LOOKS belongs there; this
+	 * file owns the URL contract and the keyboard.
+	 *
+	 * ── ONE COMPONENT FOR MULTI-FILTER ──────────────────────
+	 * FilterChips absorbs TogglePill and MultiselectChip; both remain as thin
+	 * deprecated wrappers over the same parts until the next major version. Three modes, one look:
+	 *  - `single` (default): the frozen URL radiogroup above.
+	 *  - `multiple`: independent on/off chips (`aria-pressed`) with the one
+	 *    value API, `value` + `onValueChange`; `layout="grid"` for the month
+	 *    picker. „Alle zurücksetzen" appears once a chip is on.
+	 *  - `removable`: the active filters as „Label · Wert ×" chips; Backspace
+	 *    or Delete removes the focused one, focus then moves to its neighbour
+	 *    (never to <body>); „Alle zurücksetzen" from two chips on, where one
+	 *    × no longer clears everything.
+	 */
+	import { tick, untrack } from 'svelte';
+	import { useAurora, useMessages } from './_shared/aurora-context.js';
+	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
+	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
+	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
+	import { overflowFade } from './segmented-control/sliding-indicator.js';
+	import { CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
+	import {
+		PILL_CAP,
+		PILL_COUNT,
+		PILL_HULL,
+		PILL_OFF,
+		PILL_OFF_ZERO,
+		PILL_ON,
+		PILL_ON_QUIET,
+		pillCountClass
+	} from './pill-class.js';
+
+	let {
+		mode = 'single',
+		options = [],
+		active = '',
+		paramName = '',
+		onSelect,
+		testIdPrefix = 'filter-chip',
+		ariaLabel: ariaLabelProp,
+		countsFrom,
+		bleed = false,
+		allowFive = false,
+		value = $bindable([]),
+		onValueChange,
+		layout = 'wrap',
+		columns = 4,
+		items = [],
+		onRemove,
+		onReset,
+		emptyFocus = null,
+		emptyLabel: emptyLabelProp,
+		resetLabel: resetLabelProp,
+		showReset = true,
+		messages: ownMessages,
+	}: FilterChipsProps = $props();
+	const t = useMessages(listMessages, () => ownMessages);
+	const emptyLabel = $derived(emptyLabelProp ?? t.noFilters);
+	const ariaLabel = $derived(ariaLabelProp ?? t.filters);
+	const resetLabel = $derived(resetLabelProp ?? t.resetAll);
+
+	/** The URL and navigation of the app (AuroraContext router). */
+	const aurora = useAurora();
+	const { router } = aurora;
+
+	let buttons: HTMLButtonElement[] = $state([]);
+
+	/**
+	 * The roving tabindex. When `active` matches no option (a deep link to a
+	 * value this row does not carry), the first option takes the tab stop;
+	 * otherwise the group could not be reached by keyboard at all.
+	 */
+	const focusIndex = $derived(
+		Math.max(
+			0,
+			options.findIndex((o) => o.value === active)
+		)
+	);
+
+	function select(value: string): void {
+		if (onSelect) {
+			onSelect(value);
+			return;
+		}
+		const u = new URL(router.url);
+		if (value === '') u.searchParams.delete(paramName);
+		else u.searchParams.set(paramName, value);
+		// The result set changes → pagination resets.
+		u.searchParams.delete('page');
+		void router.goto(u.pathname + u.search, { keepFocus: true, noScroll: true });
+	}
+
+	/** Selection follows focus: the norm for a radio group. */
+	function moveTo(index: number): void {
+		const opt = options[index];
+		if (!opt) return;
+		buttons[index]?.focus();
+		select(opt.value);
+	}
+
+	/**
+	 * The handler sits on the radios, not on the group: a `radiogroup` that
+	 * listens to keys itself would need a tabindex of its own, and the row
+	 * would then have two tab stops instead of one.
+	 */
+	function onKeydown(event: KeyboardEvent, current: number): void {
+		const last = options.length - 1;
+		switch (event.key) {
+			case 'ArrowRight':
+			case 'ArrowDown':
+				event.preventDefault();
+				moveTo(current === last ? 0 : current + 1);
+				break;
+			case 'ArrowLeft':
+			case 'ArrowUp':
+				event.preventDefault();
+				moveTo(current === 0 ? last : current - 1);
+				break;
+			case 'Home':
+				event.preventDefault();
+				moveTo(0);
+				break;
+			case 'End':
+				event.preventDefault();
+				moveTo(last);
+				break;
+		}
+	}
+
+	/**
+	 * A chip row WRAPS at 390 unless it is explicitly a scroller,
+	 * and a scroller says so at the edge it hides content behind. Once
+	 * both were broken: the plain row scrolled with no cue and cut the last
+	 * capsule flat, and the `allowFive` row's static right-hand mask
+	 * (`scroll-hint-x`) left „Ordentliche Mitglieder" cut at the LEFT with no
+	 * fade once it had scrolled. So the plain row wraps, and the scroller
+	 * swaps that static mask for the measured one (`overflowFade`, the Tabs
+	 * strip's fade), which fades whichever edge hides a chip and nothing when
+	 * the row fits. `px-1 -mx-1` is room for the 2px-gap focus outline and the
+	 * capsule's glow, which a scroller clips at its own edge.
+	 *
+	 * The scroller's right padding IS the fade width (2.5rem, OVERFLOW_FADE's
+	 * own number): the active chip is scrolled clear of it, and round 2's
+	 * 24px clearance left the end of the chip, its count „31", inside the
+	 * 40px fade. Composed from CHIP_ROW, never by editing another constant's
+	 * string (a rename there silently kept the old mask).
+	 */
+	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pr-10 max-sm:scroll-pr-10 max-sm:pl-1 max-sm:-ml-1 ${OVERFLOW_FADE}`;
+	/**
+	 * A scrolling multiple row that bleeds: it runs on under the page gutter
+	 * to the screen's edge, where the measured fade (not the gutter) ends it.
+	 * The 2.5rem right padding stays the fade's, so the active chip still
+	 * scrolls clear of it. The fade was missing on this row before: the
+	 * action measured the single row only („Abge|“).
+	 */
+	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-mr-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
+	const rowClass = $derived(
+		[
+			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
+			bleed ? CHIP_ROW_BLEED : '',
+			// A scroll comes to rest on a chip's start, so its word is whole.
+			allowFive && 'max-sm:[&>*]:snap-start'
+		]
+			.filter(Boolean)
+			.join(' ')
+			.trim()
+	);
+
+	/** Below md the counter and the padding it occupies go together. */
+	const countHidden = $derived(countsFrom === 'md');
+
+	/**
+	 * Bring the selected chip into view — ONCE per selection, on the rows that
+	 * can overflow. A deep link to `?typ=beitraege` otherwise lands on a row
+	 * scrolled to "Alle" with the active chip off-screen.
+	 *
+	 * IT MOVES THE ROW'S OWN SCROLLER AND NOTHING ELSE. This used to be
+	 * `scrollIntoView({ block: 'nearest' })`, argued as "the chip is vertically
+	 * in view already, so only the horizontal scroller moves" — which is a
+	 * premise about the CALLSITE, not a property of the API. `block: 'nearest'`
+	 * still scrolls every ancestor when the element is NOT in view, and the
+	 * Mitgliedsart row sits below the fold at 375: measured, adding this
+	 * behaviour to it pushed `#main-content` to `scrollTop` 150 on EVERY visit,
+	 * deep link or not, because the effect runs for the default selection too
+	 * (M2). The page opened halfway down its own list.
+	 *
+	 * Writing `scrollLeft` cannot do that. The clearance comes from the row's
+	 * own computed `padding-right` — CHIP_ROW_SCROLL's `max-sm:pr-10`, the fade
+	 * width — read rather than repeated here, so the number lives in one place
+	 * and is 0 above `sm`, where there is no mask and no scroller. The same
+	 * clearance holds at the left edge, which fades too once the row scrolled.
+	 *
+	 * Still no observer: the effect reads `active` through `focusIndex` plus the
+	 * button refs, and writes no reactive state.
+	 */
+	$effect(() => {
+		if (mode !== 'single' || !allowFive) return;
+		const target = buttons[focusIndex];
+		const row = target?.parentElement;
+		if (!target || !row) return;
+		const chip = target.getBoundingClientRect();
+		const box = row.getBoundingClientRect();
+		const clearance = parseFloat(getComputedStyle(row).paddingRight) || 0;
+		const overRight = chip.right + clearance - box.right;
+		const overLeft = box.left + (row.scrollLeft > 0 ? clearance : 0) - chip.left;
+		if (overRight > 0) row.scrollLeft += overRight + wholeChipAtStart(box, chip, overRight, clearance);
+		else if (overLeft > 0) row.scrollLeft -= overLeft;
+	});
+
+	/**
+	 * The row rests on whole chips at its start (TF2 r2, „745" at 390): the
+	 * scroll that brings the chosen chip clear of the end fade could leave the
+	 * chip before it cut down to its count, and a numeral without its label
+	 * reads as a wrong number. When one would be cut, scroll on until it sits
+	 * in the fade's transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem),
+	 * as long as the chosen chip stays clear of the start fade.
+	 */
+	function wholeChipAtStart(box: DOMRect, chosen: DOMRect, shift: number, clearance: number): number {
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		const edge = box.left + 0.75 * rem;
+		for (const b of buttons) {
+			if (!b) continue;
+			const r = b.getBoundingClientRect();
+			if (r.left - shift >= edge || r.right - shift <= edge) continue;
+			const extra = r.right - shift - edge;
+			return chosen.left - shift - extra >= box.left + clearance ? extra : 0;
+		}
+		return 0;
+	}
+
+	// ── multiple and removable ─────────────────────────────────────────────
+	let groupEl = $state<HTMLElement | null>(null);
+
+	function setValue(next: string[]): void {
+		value = next;
+		onValueChange?.(next);
+	}
+
+	function toggleValue(v: string): void {
+		setValue(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+	}
+
+	/**
+	 * What „Alle zurücksetzen" may clear: the chips a person can toggle. A
+	 * locked chip (disabled) keeps its state, on or off, because the person
+	 * could not have set it and cannot set it back.
+	 */
+	const lockedOn = $derived(
+		value.filter((v) => options.find((o) => o.value === v)?.disabled)
+	);
+	const resettable = $derived(showReset && value.length > lockedOn.length);
+
+	/** The reset disappears with its own click: focus goes to the row, not <body>. */
+	async function resetMultiple(): Promise<void> {
+		setValue(lockedOn);
+		await tick();
+		groupEl?.querySelector<HTMLElement>('button')?.focus();
+	}
+
+	/**
+	 * Where focus goes after a removal or a reset, resolved once the row has
+	 * actually shrunk. A parent may drop the chip later than the click (a
+	 * `goto` that rewrites the URL): reading the row right after `tick()`
+	 * still found the removed button, which kept focus until it unmounted
+	 * and dropped it on <body>. So the request waits for
+	 * `items` to get shorter than it was, then reads the live row.
+	 */
+	let pendingFocus = $state<{ index: number; from: number } | null>(null);
+	$effect(() => {
+		const count = items.length;
+		untrack(() => {
+			const p = pendingFocus;
+			if (!p || count >= p.from) return;
+			pendingFocus = null;
+			// Only where focus is still the row's to place: on <body> (the
+			// removed button unmounted) or inside the row. A shrink that comes
+			// after the person moved on must not pull focus back.
+			const now = document.activeElement;
+			if (now && now !== document.body && !groupEl?.contains(now)) return;
+			const left = groupEl?.querySelectorAll<HTMLButtonElement>(
+				'[data-slot="filter-chip-remove"]'
+			);
+			if (left && left.length > 0) left[Math.min(p.index, left.length - 1)]?.focus();
+			else focusEmpty();
+		});
+	});
+
+	/**
+	 * The row is empty: focus goes to `emptyFocus` (the trigger that adds a
+	 * filter) when the caller named one, else to the row, which then says
+	 * `emptyLabel` (a focused empty group drew its ring as a 2px pink bar and announced nothing).
+	 */
+	function focusEmpty(): void {
+		const target =
+			typeof emptyFocus === 'string'
+				? document.querySelector<HTMLElement>(emptyFocus)
+				: emptyFocus;
+		(target ?? groupEl)?.focus();
+	}
+
+	function resetRemovable(): void {
+		pendingFocus = { index: 0, from: items.length };
+		onReset?.();
+	}
+
+	/**
+	 * A removed chip takes its button with it: focus moves to the chip that
+	 * now holds its place (the next one), else the one before, else (an empty
+	 * row) `emptyFocus` or the row. The buttons are read from the live DOM
+	 * once the parent re-rendered: an index-bound ref array inside a keyed
+	 * each kept the destroyed button in the removed slot.
+	 */
+	/** A press or key outside the row ends a pending focus request. */
+	function dropStaleFocus(e: Event): void {
+		if (pendingFocus && !(e.target instanceof Node && groupEl?.contains(e.target)))
+			pendingFocus = null;
+	}
+
+	function removeItem(index: number): void {
+		const key = items[index]?.key;
+		if (key === undefined) return;
+		pendingFocus = { index, from: items.length };
+		onRemove?.(key);
+	}
+</script>
+
+<svelte:window onpointerdown={dropStaleFocus} onkeydown={dropStaleFocus} />
+
+{#if mode === 'multiple'}
+	<div
+		class={['flex flex-col gap-1', layout === 'scroll' ? 'min-w-0 items-stretch' : 'items-start']}
+		data-slot="filter-chips"
+		data-mode="multiple"
+	>
+		<div
+			bind:this={groupEl}
+			role="group"
+			aria-label={ariaLabel}
+			class={layout === 'grid'
+				? 'grid w-full gap-2'
+				: layout === 'scroll'
+					? `${CHIP_ROW_SCROLL} ${bleed ? CHIP_ROW_BLEED_SCROLL : 'max-w-full'}`
+					: `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`}
+			style:grid-template-columns={layout === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined}
+			use:overflowFade={{ whole: true }}
+		>
+			{#each options as opt (opt.value)}
+				<FilterChipToggle
+					label={opt.label}
+					count={opt.count}
+					pressed={value.includes(opt.value)}
+					disabled={opt.disabled}
+					onToggle={() => toggleValue(opt.value)}
+					data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
+				/>
+			{/each}
+			{#if layout !== 'grid' && resettable}
+				{@render reset(resetMultiple)}
+			{/if}
+		</div>
+		{#if layout === 'grid' && resettable}
+			<!-- Under a grid the link starts flush with the chips: its padding is
+			     hit area, so it is spent outside the column. -->
+			{@render reset(resetMultiple, '-ms-2')}
+		{/if}
+	</div>
+{:else if mode === 'removable'}
+	<div
+		bind:this={groupEl}
+		role="group"
+		aria-label={ariaLabel}
+		tabindex="-1"
+		class="flex flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
+		data-slot="filter-chips"
+		data-mode="removable"
+	>
+		{#each items as item, i (item.key)}
+			<FilterChipRemovable
+				label={item.label}
+				value={item.value}
+				onRemove={() => removeItem(i)}
+				data-testid={`${testIdPrefix}-${item.key}`}
+			/>
+		{:else}
+			<!-- An empty row is never a bare focused group: it says so, at the
+			     chips' height, so the ring frames words instead of a 2px bar. -->
+			<span
+				class="inline-flex h-[34px] items-center px-1 text-body text-ink-500 md:h-[30px]"
+				data-slot="filter-chips-empty">{emptyLabel}</span
+			>
+		{/each}
+		{#if items.length > 1 && onReset}
+			<!-- Its padding is hit area, spent outside the chip column: wrapped
+			     onto a line of its own, the word starts on the chips' edge. -->
+			{@render reset(resetRemovable, '-ms-2')}
+		{/if}
+	</div>
+{:else}
+	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} use:overflowFade={{ whole: true }}>
+		{#each options as opt, i (opt.value)}
+			{@const isActive = opt.value === active}
+			{@const isZero = opt.count === 0}
+			<button
+				bind:this={buttons[i]}
+				type="button"
+				role="radio"
+				aria-checked={isActive}
+				tabindex={i === focusIndex ? 0 : -1}
+				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
+				onclick={() => select(opt.value)}
+				onkeydown={(event) => onKeydown(event, i)}
+				class={PILL_HULL}
+			>
+				<span
+					class={[
+						PILL_CAP,
+						isActive && opt.selectedLook !== 'rest'
+							? opt.selectedLook === 'quiet'
+								? PILL_ON_QUIET
+								: PILL_ON
+							: isZero
+								? PILL_OFF_ZERO
+								: PILL_OFF,
+						opt.count === undefined ? 'pr-[13px]' : 'pr-1.5',
+						opt.count !== undefined && countHidden && 'max-md:pr-[13px]'
+					]}
+					>{opt.label}{#if opt.count !== undefined}<span
+							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
+							>{opt.count.toLocaleString(aurora.locale)}</span
+						>{/if}</span
+				>
+			</button>
+		{/each}
+	</div>
+{/if}
+
+{#snippet reset(onclick: () => void, extra: string = '')}
+	<!-- Quiet, not a chip: it acts on the row instead of being one of its
+	     values. 34/30 tall like the chips beside it, a 44px touch target. -->
+	<button
+		type="button"
+		{onclick}
+		data-slot="filter-chips-reset"
+		data-testid={`${testIdPrefix}-reset`}
+		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring md:h-[30px] {extra}"
+	>
+		{resetLabel}
+	</button>
+{/snippet}

@@ -1,0 +1,240 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Button.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A bare `<Button>` is already right: 44 px on a phone, 40 px
+from `md`, the height of the field and the toolbar control beside it.
+
+| You want to …                                     | Use                                         |
+| ------------------------------------------------- | ------------------------------------------- |
+| act from a page head, list head, toolbar or row   | `<Button>` (size `md`, the default)         |
+| commit the one action of a form, dialog or sheet  | `size="cta"`                                |
+| put a small action inside a dense row or chip row | `size="sm"` (44 px hit area under touch)    |
+| commit something that waits for a selection       | `gated` plus a GateReason                   |
+| confirm something that cannot be undone           | `variant="critical"` inside a ConfirmDialog |
+| offer a destructive action on the page itself     | `variant="critical-subtle"`, which opens it |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give a form, dialog or sheet exactly one `size="cta"` button.
+- Keep a commit that waits focusable: `gated`, never `disabled`, with its reason in a GateReason.
+- Start the label with the verb and name the object: „Beitrag buchen“, „Mitglied löschen“.
+- Put one filled red on a screen at most, and only on the commit that destroys.
+- Let the gradient carry white: every stop of the duo clears 4.5:1 under the label.
+- Never dim a button with opacity yourself; disabled, gated and busy each have their own surface
+  (the gated one fades on purpose, see States).
+
+```svelte
+<Button size="cta" type="submit" loading={saving} bind:done doneLabel="Gebucht">Beitrag buchen</Button>
+```
+
+## 02 Anatomy
+
+The spinner costs nothing at rest: `loading={false}` and no prop render the
+same geometry. While busy it takes the first icon's place, or, on a button
+without one, sits in the middle while the label steps out; the width stays the
+rest width either way. Every Button stamps `data-button-size` and
+`data-variant` with its canonical names after the rest props, so a render pass
+can count the sizes on a screen whatever names the call site used.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a click does something: book, save, send, delete.
+- When the action has a destination but must look like a button: pass `href`
+  and the Button renders an `<a>`.
+- For a commit that waits on a selection or a missing field: `gated`.
+
+**No**
+
+- For navigation inside running text: `variant="link"` or a plain link.
+- For a confirmation inside a row: InlineConfirm.
+- For a commit that is merely not ready yet: never `disabled`, which leaves the
+  tab order and cannot say why.
+
+**Instead**
+
+- Several equal options side by side → SegmentedControl.
+- A filter that changes the URL → FilterChips.
+- A secondary way out of a row or card → QuietAction.
+- Dismissing an overlay → CloseButton.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Every canonical variant times every word size, read from `buttonVariants`.
+`primary` is the pink duo with its lip and glow at every size: the
+gradient carries white, and every stop under the label clears 4.5:1, guarded in
+the token contrast test. `secondary` is the card ground behind the field edge,
+with an opaque 6 % ink hover. `ghost` has no ground until hovered; `link` is
+Rose Ink text.
+
+The intents carry meaning, never decoration. `critical` is the solid red of the
+commit that destroys, inside the confirm. `critical-subtle` is the same action
+while it still sits on the page: the critical tint with its on-tint ink, at
+least 4.5:1 in Light and Dark, behind the critical edge. `warn-subtle` is the
+act of a recoverable confirm („Alle Geräte abmelden“): the warn tint, its
+on-tint ink (at least 4.5:1) and the warn edge, so the act wears its badge's
+tone and red stays for what cannot be undone. `success` is a confirm whose
+outcome is good and final („bezahlt“, „erstattet“), on `--cta-success`, never
+the Einnahme green.
+
+`fill` is the slot for an app's identity act: a solid fill the caller names
+through `--button-fill`, behind the primary foreground. Core ships no identity
+hue; the caller owns the label's 4.5:1 on its fill. Without `--button-fill` the
+act falls back to the primary's `--primary-strong`, so the white label never
+sits on a transparent ground. A booking button is the typical user: the
+act of a form that books money wears the solid fill of the booking type it
+creates (the entry sheets' „Ausgabe anlegen“, the Rechnung form's „Rechnung
+erstellen & PDF“). A hand-off that books nothing, such as the Spende's „Zur
+Bescheinigung“, stays `primary`, and a confirm stays `success`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Three ways of not acting, three surfaces, each with words:
+
+- **Disabled** (not possible): the neutral `--c-off` slab with `ink-500`, out of
+  the tab order. Use it only when nothing the person can do will change it.
+- **Gated** (not yet): the act stays recognisable but quieter: the primary and a `fill` act fade their
+  fill to 70 % behind the white label, success turns to the secondary fill
+  with an ink-500 label, critical fades its red to 50 % behind the white
+  label, a bordered or ghost button keeps its ground with an ink-500 label
+  (own colour, quieter). No glow, hover or press, and never a faded whole
+  button, so the focus ring keeps full strength. It is focusable and
+  announced (`aria-disabled`, `data-gate`); the click runs your handler and
+  refuses the default action. In Light the white label measures 3.0 to 3.4:1
+  on the faded fills and 2.3:1 on the faded critical, which only an inactive
+  control may (WCAG 1.4.3), so the GateReason beside it (under it on a
+  phone) is not optional: it says what is missing at full contrast.
+- **Busy** (running): keeps its colour, its width (measured as it starts) and
+  its focus: it is `aria-busy` and `aria-disabled`, never natively disabled,
+  and refuses a second press. The spinner pulses instead of spinning under
+  reduced motion.
+
+**Done** confirms in place: the label steps out, a check draws itself and
+`doneLabel` reads for 1.6 s (`doneMs`), then the label returns. It is announced once,
+politely, and never disables the button.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### Press and the completion moment
+
+One press for every variant: the Button shrinks to `--press-scale` (0.98) while
+held, in on `--dur-instant`, and only when motion is welcome. A gated or
+disabled button never presses. One completion moment: the drawn check. The two knobs `--done-moment` and
+`--done-moment-mark` in `motion.css` add a host gesture if B (Dawn bloom) or C
+(Cloud puff) is picked. A charge that reaches full plays the same knobs, so the
+pick changes every completion in the app. Reduced motion keeps the cross-fade
+and draws the check instantly.
+
+<Canvas of={Stories.PressAndDone} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Padding steps 12, 16 and 20 px; one control radius. `md` is `cta` plus the
+`md` step and the 16 px padding step, nothing else, and the canon test holds
+that. `sm` and `icon-sm` draw 32 px and grow their hit area to 44 px under a
+coarse pointer. `sm` sets the rows' 13 px body type at medium weight, one step
+under `md` and `cta`: semibold at 13 px would make a row's action darker than
+the row it acts on.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+German labels are long. `md` and `cta` are minimum heights, not heights: in a
+narrow column or at 200 % text the label wraps between words, balanced, and
+the button grows (WCAG 1.4.4). Only a compound longer than the line hyphenates
+(`hyphenate-limit-chars: 10 4 4`, so „Buchen“ never splits), and a word breaks
+only when it alone is wider than the button (`overflow-wrap: break-word`).
+Never `anywhere`: it lowers the button's min-content width to one glyph, and a
+table cell or an auto grid track then squeezes the label to a letter per line.
+`sm` and the icon sizes stay on one line. A wrapped label with an icon lays
+out as one centred line flow (`data-wrapped`): the icon leads the first line
+and every line centres, so the button lines up with its one-line siblings.
+
+Kit rules find a Button by `[data-button-size]`, never by `[data-slot=button]`:
+a caller may rename the slot (Dialog.Close's child props do), the size marker
+it cannot.
+
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+Focus is the `focus-ring` outline for every variant: 2 px full-alpha `--ring`
+with a transparent 2 px gap, so it stands clear of the pink fill on any ground
+and survives forced colours (pinned by `apps/docs/tests/kit/forced-colors.spec.ts`). The
+primary's glow steps aside while focused, so two lights never compete for one
+edge. Under a coarse pointer every size is at least 44 px to the touch.
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Verb first, then the object: „Beitrag buchen“, „Mitglied löschen“, not „Buchung“ or „OK“.
+- Say what happens: „Als bezahlt markieren“, not „Absenden“.
+- An ellipsis on a trigger means one more step follows, attached to the word:
+  „Pseudonymisieren…“ opens a confirm. A busy label is a sentence in progress
+  and keeps its space: „Wird gespeichert …“ (guarded in `ellipsis.test.ts`).
+- `doneLabel` names the result in the past: „Gebucht“, „Freigegeben“, „Gespeichert“.
+- A GateReason names what is missing in du-form: „Wähl erst ein Mitglied aus.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+{/* The knobs only; the full prop table is the API chapter's. */}
+
+<KitControls
+  of={Stories.Playground}
+  include={["variant", "size", "disabled", "gated", "loading", "href"]}
+/>
+
+## 10 API
+
+`variant`, `size`, `loading`, `gated`, `done` and `doneLabel` are the Aurora
+props; everything else is `HTMLButtonAttributes` or `HTMLAnchorAttributes`, and
+`ref` is bindable. The old names in the last fold still render, as their
+canonical target, until a later release removes them; new code uses the
+right-hand names.
+
+<KitProps of={Stories.Playground} />
+
+### Charge (`charge` only; `chargeFor` is experimental)
+
+A button that waits for one decisive value can fill with it: pass `charge`,
+0 to 1, from your own progress. While charging it wears a pink outline on the
+card (a `--primary-text` edge and label, so the empty button never reads as
+the grey disabled one) and a wash of the duo
+slides in, capped at 90 % (20 % strong in Light, 42 % in Dark so it reads as the
+same pink); at 1 it becomes the variant's own fill and plays
+the completion moment once: the same `--done-moment` knobs as `done`, so it
+blooms like a done button. The charge is decoration, never a
+gate: the button stays clickable. `chargeFor` (binding a smart field by id) is
+experimental and ships with the smart fields.
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

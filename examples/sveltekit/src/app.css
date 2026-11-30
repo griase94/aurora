@@ -1,0 +1,23 @@
+/* A SvelteKit consumer: Aurora's entry first, so its layer order
+   stands before Tailwind names a layer, then the webfont, then the app's
+   own Tailwind. The theme is Aurora's own (data-theme="aurora" in
+   app.html). No `@source` for Aurora: the package scans itself. */
+@import "@aurora/svelte/css";
+@import "@aurora/svelte/fonts.css";
+@import "tailwindcss";
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+[data-specimens] {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+[data-specimen-row] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

@@ -1,0 +1,6 @@
+# What `pnpm llm:check` still lets through, one line each: `<slug> <rule>: <reason>`.
+# A line whose problem is gone fails the run, so this list only shrinks.
+chevron-slide dodont: a one-prop motion wrapper; its one rule (give it a host that is a link or a row) is in "When to use"
+icon-swap dodont: a one-prop motion wrapper; its one rule (swap two glyphs of one size) is in "When to use"
+drill-link dodont: argued, not written: the page's "When to use" and "Instead" carry its rule (a link that leads one level deeper, never a button)
+connection-status dodont: a status line with one state prop; its rule is in "When to use"

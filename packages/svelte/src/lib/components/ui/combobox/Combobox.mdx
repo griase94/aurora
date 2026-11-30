@@ -1,0 +1,105 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Combobox.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A choice from a list too long to scan: a member, a category. The trigger is
+shaped and labelled like every other field; it opens a popover with a search
+input and a listbox. Type to narrow, arrow to move, Enter to pick.
+
+One value API, as on every selection control in Aurora: `value` (an array, so
+single and multiple share one shape) with `onValueChange`, and `open` with
+`onOpenChange`.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+- **Trigger**: a button wearing `FIELD_CLASS`. It shows the pick (or the
+  placeholder), wraps to two lines below `sm` and ellipsizes from `sm`, with the
+  full selection as its `title`.
+- **List**: the popover at `elev-3`, the anchored-surface level, as wide as the
+  trigger and at least 18rem.
+- **Option**: clamps to two lines; the full label is its accessible name and
+  its `title`, so nothing is lost to the clamp.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- More options than a phone shows at once (roughly eight and up), or a list
+  people search by name rather than scan.
+- Inside a `FieldGroup`: pass `id`, `aria-describedby` and `aria-invalid`, and
+  the trigger takes the label, the hint or error, and the invalid edge.
+
+**No**
+
+- Two to five options: SegmentedControl (one of a few) or OptionGrid (a form
+  choice that needs a word per option) show them without a tap.
+- Several filters on a list: FilterChips.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The trigger's states. Invalid: the red edge, the alert icon just
+inside the chevron, and the sentence under the field; focus is the pink
+outline outside the edge.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Names** the trigger from `aria-label` plus the pick („Kategorie: Pacht
+Gartengrundstück“), so the field keeps its purpose after a selection; the
+search input and the listbox take the same name.
+
+**Drives** the list with `aria-activedescendant` from the search input, so focus
+stays where you type while the active option moves; the list scrolls with it.
+
+**Escape** closes the list and stops there: a combobox inside a sheet or a
+dialog does not close its surface too.
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The placeholder says what to do („Kategorie wählen“); the empty line says what
+happened („Keine Treffer“). Both are props, so a product speaks its own words.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

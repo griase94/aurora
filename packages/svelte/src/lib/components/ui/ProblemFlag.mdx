@@ -1,0 +1,143 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ProblemFlag.stories.svelte";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node: the tone's glyph (an octagon for `critical`, a triangle for
+`warn`), the text, the capsule in the tone's tint and edge. Whether it becomes
+an `<a>` or a `<span>` is decided by `href` alone, and that is not a formality
+but the core statement of the component (the markup of `ProblemFlag.svelte`).
+
+There is no `data-slot`, and the `problem-flag` testid is a prop default rather
+than a literal attribute, so the overlay has nothing it can pin from the
+source. The anatomy stays in prose; no attribute is added for this page.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When something is missing that **holds someone up**: no IBAN, no Beleg, no
+  address.
+- With `href`, as soon as there is a place where the gap gets closed: the
+  Ausgabe for an external payer, the Mitglied for a member.
+- `crit` for the hard block (no IBAN, no reimbursement), `warn` for
+  something that needs attention but does not stop the flow.
+
+**No**
+
+- In neutral grey. Grey reads as „inactive“, not as „you cannot get past this“.
+- For a state. „In Prüfung“ is not a problem.
+- For several gaps at once.
+
+**Instead**
+
+- A state → `ui/status-pill`, `ui/ListStatusPill` in a list, or
+  `ui/AuslageStatusChip` on the member's screens.
+- Several gaps → `ui/checklist`, which names and links each row on its own.
+- A notice with running text and actions → `ui/callout`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two tones, and the difference is a statement about the **flow**, not about
+volume: `crit` stops it, `warn` does not.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+With `href` the flag is a link: hover underlines it, focus draws a ring.
+Without `href` it is a statement and has neither.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+A StatusPill `md`: 28 px tall with the `text-body` label (13 px), so a flag
+stands as tall as the chips beside it at every width and speaks at their type
+step. As a link it grows only its TARGET: the `hit-area`
+utility adds an invisible 44 px region on a coarse pointer, so a phone tap lands
+without the drawing growing into a third chip height. The static span (no
+`href`) has neither. `control-height-canon.test.ts` and
+`problem-flag-focus.spec.ts` hold the drawn height and the target.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `aria-hidden` on the warning triangle. The text carries the statement;
+the symbol only doubles it for the eye.
+
+**Expects** the text to name the gap completely. Read as a link it becomes
+„Keine IBAN hinterlegt, link“, which works. „Fehlt“ alone does not.
+
+Colour is **never** the only channel: triangle and text carry the statement
+without it. That is why the triangle may not be dropped, even though it looks
+redundant.
+
+The focus ring on the link is the kit's `focus-visible:focus-ring`: a 2px
+`--ring` outline with a 2px gap. An outline survives forced colours,
+where a box-shadow ring would vanish, and it sits behind `focus-visible:`, so
+the flag wears no frame at rest.
+
+Tone and contrast: `--sev-critical-text` on `--sev-critical-tint` and
+`--sev-warn-text` on `--sev-warn-tint`, both pinned in
+`aurora-theme-contrast.test.ts`.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The flag names what is **missing**, in the Vorstand's words: „Keine IBAN
+  hinterlegt“, not „IBAN-Feld leer“.
+- No reproach and no exclamation mark.
+- Short enough to stand in a row beside other things; the long explanation
+  belongs at the link's destination.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Five props: `children` (a snippet), `tone` (default `crit`), `href` (accepts
+`null` as an explicit „no destination“), `class` and `data-testid` (default
+`problem-flag`).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+The reference app's reimbursement test renders the flag: with `href` it is an `<a>`
+pointing there, without one a `<span>`, and it is never neutral grey.
+
+</KitMaintainer>

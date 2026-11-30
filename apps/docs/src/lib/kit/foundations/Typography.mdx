@@ -1,0 +1,45 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Typography.stories.svelte";
+
+<Meta of={Stories} />
+
+# Typography
+
+One typeface: **Inter 4 Variable** with its optical-size axis, self-hosted
+with its character variants (`packages/svelte/src/lib/styles/fonts.css`; the fontsource cut
+dropped them), `font-optical-sizing: auto`, and the single-storey a (`cv11`). A metric-matched `Inter Fallback` on Arial keeps the
+swap from reflowing the page. `--font-mono` is for code only.
+
+## The roles
+
+{/* The card ends where the rows do (72ch of samples plus the 15rem caption column). */}
+
+<div style={{ maxWidth: "calc(72ch + 4rem)" }}>
+  <Canvas of={Stories.Scale} sourceState="none" withToolbar={false} />
+</div>
+
+Ten roles in the tokens package's `@theme`
+(`packages/tokens/src/lib/tailwind.css`), each with its own line height and, for
+the large ones, tracking. 11 px is the floor. A figure never truncates: an
+amount cut to `12.480,0…` is a wrong amount. The hero role scales with the
+viewport instead, from 48 px down to 40 px on a phone; sizing it from its card,
+so it never needs to wrap, comes with its first consumer. Four weights only: 400, 500,
+600, 700. Form fields keep 16 px on phones so iOS never zooms (`FIELD_CLASS`).
+
+## Labels and identifiers
+
+<Canvas of={Stories.Labels} sourceState="none" withToolbar={false} />
+
+## Digits that line up
+
+<Canvas of={Stories.Numerals} sourceState="none" withToolbar={false} />
+
+Table cells, `time`, `[data-num]` and `[data-slot=money]` are tabular by
+default. The hyphen keeps its own width under tabular figures (the subset
+drops Inter's figure-wide hyphen), so a date range or an identifier in a cell
+stays tight. Money is never formatted by hand: `formatMoney` takes whole cents and
+returns `1.234,56 €`; an Ausgabe wears a real minus (U+2212).
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Typography" />

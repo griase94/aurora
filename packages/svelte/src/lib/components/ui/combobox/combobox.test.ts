@@ -1,0 +1,156 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
+import { describe, it, expect, vi } from "vitest";
+import Combobox from "./combobox.svelte";
+
+const options = [
+  { value: "a", label: "Alpha" },
+  { value: "b", label: "Beta" },
+  { value: "c", label: "Gamma" },
+];
+
+describe("ui/combobox", () => {
+  it("filters by query and selects with keyboard (multiple)", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, {
+      props: {
+        options,
+        value: [],
+        multiple: true,
+        onValueChange,
+        placeholder: "Suchen…",
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+    await fireEvent.input(input, { target: { value: "be" } });
+
+    // "Alpha" + "Gamma" filtered out, only "Beta" matches.
+    expect(screen.queryByText("Alpha")).toBeNull();
+    expect(screen.queryByText("Gamma")).toBeNull();
+    expect(screen.getByText("Beta")).toBeTruthy();
+
+    await fireEvent.keyDown(input, { key: "ArrowDown" });
+    await fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onValueChange).toHaveBeenCalledWith(["b"]);
+  });
+
+  it("toggles selections and keeps the popover open in multiple mode", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, {
+      props: { options, value: ["a"], multiple: true, onValueChange },
+    });
+
+    await fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("combobox")).toBeTruthy();
+
+    // Selecting "Beta" adds it while keeping "a".
+    await fireEvent.click(screen.getByRole("option", { name: /Beta/ }));
+    expect(onValueChange).toHaveBeenLastCalledWith(["a", "b"]);
+
+    // Popover stays open: the listbox is still in the DOM.
+    expect(screen.getByRole("listbox")).toBeTruthy();
+
+    // Clicking an already-selected option toggles it off.
+    await fireEvent.click(screen.getByRole("option", { name: /Alpha/ }));
+    expect(onValueChange).toHaveBeenLastCalledWith(["b"]);
+  });
+
+  it("single mode selects one value and closes the popover", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, {
+      props: { options, value: [], onValueChange, ariaLabel: "Kategorie" },
+    });
+
+    await fireEvent.click(screen.getByRole("button"));
+    await fireEvent.click(screen.getByRole("option", { name: /Gamma/ }));
+
+    expect(onValueChange).toHaveBeenCalledWith(["c"]);
+    // Single mode closes on select.
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  it("navigates with Home/End and selects with Enter", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, { props: { options, value: [], onValueChange } });
+
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+
+    await fireEvent.keyDown(input, { key: "End" });
+    await fireEvent.keyDown(input, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith(["c"]);
+  });
+
+  it("closes on Escape", async () => {
+    render(Combobox, { props: { options, value: [], onValueChange: vi.fn() } });
+
+    await fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  it("joins a FieldGroup: id, invalid, describedby and disabled reach the trigger", () => {
+    render(Combobox, {
+      props: {
+        options,
+        value: [],
+        id: "kat",
+        "aria-invalid": true,
+        "aria-describedby": "kat-error",
+        disabled: true,
+      },
+    });
+    const trigger = document.getElementById("kat")!;
+    expect(trigger.dataset.slot).toBe("combobox-trigger");
+    expect(trigger.getAttribute("aria-invalid")).toBe("true");
+    expect(trigger.getAttribute("aria-describedby")).toBe("kat-error");
+    expect(trigger.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("inside a <label for>, a picked value joins the name: labelled by the trigger itself plus the value", () => {
+    const { container } = render(Combobox, {
+      props: { options, value: ["b"], id: "kat" },
+    });
+    const trigger = container.querySelector<HTMLElement>("#kat")!;
+    const [self, valueRef] = (trigger.getAttribute("aria-labelledby") ?? "").split(" ");
+    expect(self).toBe("kat");
+    expect(document.getElementById(valueRef!)?.textContent?.trim()).toBe("Beta");
+  });
+
+  it("names nothing extra while nothing is picked, or when aria-label already carries the pick", () => {
+    const empty = render(Combobox, { props: { options, value: [], id: "kat-a" } });
+    expect(empty.container.querySelector("#kat-a")!.hasAttribute("aria-labelledby")).toBe(false);
+    const named = render(Combobox, {
+      props: { options, value: ["b"], id: "kat-b", "aria-label": "Kategorie" },
+    });
+    const trigger = named.container.querySelector("#kat-b")!;
+    expect(trigger.hasAttribute("aria-labelledby")).toBe(false);
+    expect(trigger.getAttribute("aria-label")).toBe("Kategorie: Beta");
+  });
+
+  it('treats aria-invalid="false" as valid: no attribute, no room for an icon', () => {
+    const { container } = render(Combobox, {
+      props: { options, value: [], id: "kat-ok", "aria-invalid": "false" },
+    });
+    const trigger = document.getElementById("kat-ok")!;
+    expect(trigger.hasAttribute("aria-invalid")).toBe(false);
+    const chevron = container.querySelector("[data-slot=combobox-trigger] svg")!;
+    expect(chevron.getAttribute("class")).not.toContain("ml-6");
+  });
+
+  it("gives the active row the system selection pair and the list an edge in forced colours", async () => {
+    render(Combobox, { props: { options, value: [] } });
+    await fireEvent.click(screen.getByRole("button"));
+    const active = await waitFor(() => document.querySelector("[data-slot=combobox-item][data-active]")!);
+    expect(active.className).toContain("forced-colors:data-active:bg-[Highlight]");
+    expect(active.className).toContain("forced-colors:data-active:text-[HighlightText]");
+    // The keyboard's cursor wears the focus ring, not only the well.
+    expect(active.getAttribute("data-active")).toBe("key");
+    expect(active.className).toContain("data-[active=key]:outline-(--ring)");
+    const content = document.querySelector("[data-slot=combobox-content]")!;
+    expect(content.className).toContain("forced-colors:border-[CanvasText]");
+  });
+});

@@ -1,0 +1,6 @@
+Filter Filter Details zu AUS-2026-0042 12 Buchungen zeigen Anwenden Filter Welche Buchungen willst du sehen? Ideeller BereichZweckbetriebVermögensverwaltungWirtschaftlich Alle zurücksetzen 12 Buchungen zeigen Filter Welche Buchungen willst du sehen? Sphäre Ideeller BereichZweckbetriebVermögensverwaltungWirtschaftlich Alle zurücksetzen 12 Buchungen zeigen
+--
+aria-label=Sphäre
+aria-label=Schließen
+aria-label=Sphäre
+aria-label=Schließen

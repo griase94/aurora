@@ -1,0 +1,123 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./CascadeLayers.stories.svelte";
+
+<Meta of={Stories} />
+
+# Cascade layers
+
+Every kit rule sits in a named cascade layer, so an app that adopts Aurora
+knows in advance who wins: its own utilities beat the kit, the kit beats its
+legacy base CSS, and a short list of correctness states beats everything
+layered. The contract is one file, `packages/svelte/src/lib/styles/layers.ts`.
+
+## The order
+
+Weakest first. Every layered kit stylesheet (the motion actions' CSS
+included), and every `<style>` block under `ui/`, `charts/` and `layout/`,
+starts with this exact statement:
+
+```css
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+```
+
+| Layer               | What sits there                                                                                                                                                                                                                                                                                                                                                                                                                           | Who writes it    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `properties`        | Tailwind's `@property` fallbacks for older Safari                                                                                                                                                                                                                                                                                                                                                                                         | Tailwind         |
+| `theme`             | Tailwind's `@theme` variables                                                                                                                                                                                                                                                                                                                                                                                                             | Tailwind         |
+| `base`              | Tailwind's preflight, and your own base CSS                                                                                                                                                                                                                                                                                                                                                                                               | Tailwind, you    |
+| `aurora.tokens`     | colour, radius, spacing, motion and field tokens (`aurora.css`, `foundations.css`, `motion.css`, `form-fields.css`)                                                                                                                                                                                                                                                                                                                       | Aurora           |
+| `aurora.base`       | the kit fence, then the document base: the focus outline, selection, caret, body ground, tabular figures, view transitions                                                                                                                                                                                                                                                                                                                | Aurora           |
+| `aurora.components` | every component rule (`button.css`, `smart-field.css`, `rows-selection.css`, ...) and every scoped `<style>` block                                                                                                                                                                                                                                                                                                                        | Aurora           |
+| `components`        | your own component classes                                                                                                                                                                                                                                                                                                                                                                                                                | you              |
+| `utilities`         | Tailwind utilities, the kit's and yours; and the few kit rules that must beat the kit's own utilities on the same element, each with a selector heavier than one class: Callout's action row over the Buttons it hosts, FactsTable's IBAN over `text-id`, the smart field's pair and hero sizes over the shell's base height and text, the fields that restyle the parts they host (MoneyField, the smart DateField, IbanField, HeroPair) | Tailwind, Aurora |
+| `aurora-states`     | the correctness states, plus the reduced-motion and forced-colours branches                                                                                                                                                                                                                                                                                                                                                               | Aurora           |
+
+Why the order is declared in every file: a layer takes its place where its
+name first appears. A component's CSS chunk can reach the page before
+the consumer's stylesheet; had it named only `aurora.components`, Aurora would sit below
+Tailwind's preflight. With the full statement in every file, whichever file
+comes first fixes the same order.
+
+Why `aurora-states` and not `aurora.states`: a sublayer lives inside its
+parent's slot. `aurora.states` would sit below the utilities with the rest of
+`aurora`, whatever the statement lists after it.
+
+## What a consumer can rely on
+
+- **Your utilities win.** A `p-2`, `rounded-none` or `bg-*` on a kit
+  component beats the kit's own rules, the scoped `<style>` blocks included.
+- **Your base CSS cannot reach in.** Element rules for `button`, `input`,
+  headings, text, lists, links or tables in your `base` layer lose to
+  everything the kit declares, and to the kit fence: inside any `[data-slot]`
+  element, `aurora.base` states Tailwind's preflight again for exactly those
+  elements (margins, padding, edges, the inherited font, no shadow, no
+  transform of the letters). The fence also covers markup you pass into a
+  kit component's slot; style that with utilities. A global you mean to
+  apply to kit components belongs in `components` or later.
+- **The states keep winning.** A state the look must show stays visible under
+  any plain utility: gated (`data-gate`), busy (`aria-busy`), done
+  (`data-done`), charging (`data-charge`), a wrapped label (`data-wrapped`),
+  invalid (`aria-invalid`), a refused keystroke (`data-refusing`) and
+  disabled. The list is `AURORA_STATE_HOOKS`;
+  the contract test refuses an `aurora-states` rule that selects anything
+  else.
+- **Unlayered CSS is the escape hatch.** It beats every layer, the states
+  included. Use it only to override a state on purpose.
+- **`!important` turns the layers around.** An important declaration in an
+  earlier layer beats one in a later layer. That is why the forced-colours
+  focus outline keeps its `!important` in `aurora.base`: no utility can drop
+  it.
+
+The kit inherits two things from the page by design: `font-family` and the
+root text colour come from `html` (`aurora.base` sets Inter and the ink), so
+an app that sets a different body face changes the kit's face with it.
+
+## The hostile consumer
+
+The fixture is `apps/docs/src/lib/kit/foundations/hostile-consumer.css`: the stylesheet
+of an app with years of its own CSS, scoped to the right-hand column. Its
+`base` layer restyles every button, field, heading, paragraph, list and table
+(Georgia, a 2px outset edge, square corners, uppercase), and its `components`
+layer paints every generic class name (`.btn`, `.card`, `.badge` ...) yellow.
+The plain button and paragraph at the top of the column are not kit: they
+show the stylesheet is live. Every kit component beside them keeps its look.
+
+<Canvas of={Stories.HostileConsumer} sourceState="none" withToolbar={false} />
+
+The same stylesheet's `utilities` layer, on kit components. The Button and the
+DocSheet take the consumer's colour, padding and corners; a descendant
+utility (`[&_mark]:font-normal`) reaches the match a Highlight draws itself;
+the gated and the disabled Button and the invalid field keep their state; the
+last Button carries an unlayered rule, which beats even the gated look.
+
+<Canvas
+  of={Stories.UtilitiesAndStates}
+  sourceState="none"
+  withToolbar={false}
+/>
+
+## How it is held
+
+- `tests/unit/kit-cascade-layers.test.ts` reads every kit stylesheet: no rule
+  outside an Aurora layer (or `utilities` for a kit utility), every file
+  that names a layer starts with the order statement and names no second
+  one, `aurora-states` selects only the
+  documented hooks, and the CSS Tailwind builds from a consumer's stylesheet
+  (the reference app's, which imports the kit entry `@aurora/svelte/css`)
+  fixes the layers in the contract's order.
+- `apps/docs/tests/kit/hostile-consumer.spec.ts` renders this page in the built
+  Handbuch and compares every element of each kit specimen between the two
+  columns, property by property, then checks that the consumer's utilities
+  win and the states do not move.
+- One named exception stays in the unit test: the Toaster's rules override
+  svelte-sonner's own stylesheet, which the library injects unlayered, and a
+  layered rule can never beat unlayered CSS. The test also fails an
+  exception whose file has no unlayered rule left, so the list only shrinks.
+
+The core imports no outside stylesheet: the `data-open:` family of variants
+is inlined from shadcn-svelte in `packages/svelte/src/lib/styles/data-variants.css`, and
+tw-animate-css is gone (the overlays run on `overlay-motion.css`).
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Cascade layers" />

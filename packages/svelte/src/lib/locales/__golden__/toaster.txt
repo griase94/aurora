@@ -1,0 +1,4 @@
+Beitrag buchen Die IBAN fehlt Trag sie bei Anna Huber ein, dann klappt die Erstattung. Die IBAN fehlt Auszahlung nicht möglich.
+--
+aria-label=Benachrichtigungen, anhalten mit alt+T
+aria-label=Benachrichtigungen, anhalten mit alt+T

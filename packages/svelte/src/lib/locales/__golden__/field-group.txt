@@ -1,0 +1,5 @@
+Verwendungszweck Steht später auf dem Kontoauszug. IBAN Die IBAN hat 22 Zeichen, hier sind es 21. Notizoptional Notiz (optional) IBAN Die IBAN hat 22 Zeichen, hier sind es 21.
+--
+placeholder=z. B. Beitrag 2026
+placeholder=DE00 0000 0000 0000 0000 00
+placeholder=DE00 0000 0000 0000 0000 00

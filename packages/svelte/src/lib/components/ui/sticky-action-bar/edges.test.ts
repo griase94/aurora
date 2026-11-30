@@ -1,0 +1,282 @@
+/**
+ * aboveKeyboard reads the iOS keyboard from the visual viewport. The viewport
+ * is mocked: happy-dom has no software keyboard and no pinch-zoom.
+ */
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { aboveKeyboard, coveredBottom, restOverhang, scrollEdge } from "./edges";
+
+type Listener = () => void;
+
+function mockViewport(init: {
+  height: number;
+  offsetTop?: number;
+  scale?: number;
+}) {
+  const listeners: Record<string, Listener[]> = {};
+  const vv = {
+    height: init.height,
+    offsetTop: init.offsetTop ?? 0,
+    scale: init.scale ?? 1,
+    addEventListener: (t: string, l: Listener) => (listeners[t] ??= []).push(l),
+    removeEventListener: (t: string, l: Listener) => {
+      listeners[t] = (listeners[t] ?? []).filter((x) => x !== l);
+    },
+    fire(t = "resize") {
+      for (const l of listeners[t] ?? []) l();
+    },
+  };
+  vi.stubGlobal("visualViewport", vv);
+  return vv;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("aboveKeyboard", () => {
+  const INNER = 844;
+
+  function setup(vv: { height: number; offsetTop?: number; scale?: number }) {
+    vi.stubGlobal("innerHeight", INNER);
+    const v = mockViewport(vv);
+    const node = document.createElement("div");
+    const action = aboveKeyboard(node) as { destroy?: () => void };
+    return { v, node, action };
+  }
+
+  it("stays down without a keyboard and ignores a collapsing URL bar", () => {
+    const { v, node } = setup({ height: INNER });
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+    v.height = INNER - 80;
+    v.fire();
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+    expect(node.style.getPropertyValue("--kb-inset")).toBe("0px");
+  });
+
+  it("lifts by the keyboard and caps the height to the visible part", () => {
+    const { v, node } = setup({ height: INNER });
+    v.height = INNER - 340;
+    v.fire();
+    expect(node.hasAttribute("data-keyboard")).toBe(true);
+    expect(node.style.getPropertyValue("--kb-inset")).toBe("340px");
+    expect(node.style.getPropertyValue("--vv-h")).toBe(`${INNER - 340}px`);
+  });
+
+  it("does not read a pinch-zoom as a keyboard", () => {
+    const { v, node } = setup({ height: INNER });
+    // 2x zoom: the visual viewport is half the layout viewport, panned down.
+    v.scale = 2;
+    v.height = INNER / 2;
+    v.offsetTop = 200;
+    v.fire();
+    v.fire("scroll");
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+    expect(node.style.getPropertyValue("--kb-inset")).toBe("0px");
+    // Zoomed back out with the keyboard open: read again.
+    v.scale = 1;
+    v.offsetTop = 0;
+    v.height = INNER - 300;
+    v.fire();
+    expect(node.style.getPropertyValue("--kb-inset")).toBe("300px");
+  });
+
+  it("stops listening on destroy", () => {
+    const { v, node, action } = setup({ height: INNER });
+    action.destroy?.();
+    v.height = INNER - 340;
+    v.fire();
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+  });
+});
+
+describe("footer clearance (WCAG 2.4.11)", () => {
+  function pinned(position: string, top: number, height: number) {
+    const node = document.createElement("div");
+    node.style.position = position;
+    node.getBoundingClientRect = () =>
+      ({ top, height, bottom: top + height, left: 0, right: 390, width: 390, x: 0, y: top }) as DOMRect;
+    document.body.append(node);
+    return node;
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("style");
+  });
+
+  it("a fixed bar covers the window from its top edge down", () => {
+    vi.stubGlobal("innerHeight", 844);
+    expect(coveredBottom(pinned("fixed", 744, 100), null)).toBe(100);
+  });
+
+  it("a static or hidden surface covers nothing", () => {
+    vi.stubGlobal("innerHeight", 844);
+    expect(coveredBottom(pinned("static", 100, 60), null)).toBe(0);
+    expect(coveredBottom(pinned("fixed", 0, 0), null)).toBe(0);
+  });
+
+  it("a surface standing mid-screen is capped at half the visible height", () => {
+    vi.stubGlobal("innerHeight", 800);
+    expect(coveredBottom(pinned("fixed", 100, 60), null)).toBe(400);
+  });
+
+  it("a sticky footer resting in the flow covers nothing and lies flat", () => {
+    vi.stubGlobal("innerHeight", 844);
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 3000,
+    });
+    // Stuck at the bottom edge: pinned, raised, clearance from its top.
+    const stuck = pinned("sticky", 764, 80);
+    const a = scrollEdge(stuck);
+    expect(stuck.hasAttribute("data-scrolled")).toBe(true);
+    expect(coveredBottom(stuck, null)).toBe(80);
+    a.destroy?.();
+    // Resting above its inset (in its card, the shell's padding below it).
+    const resting = pinned("sticky", 600, 80);
+    const b = scrollEdge(resting);
+    expect(resting.hasAttribute("data-scrolled")).toBe(false);
+    expect(coveredBottom(resting, null)).toBe(0);
+    b.destroy?.();
+    delete (document.documentElement as unknown as { scrollHeight?: number }).scrollHeight;
+  });
+
+  it("scrollEdge sets the scroll padding and restores it on destroy", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const node = pinned("fixed", 764, 80);
+    const edge = scrollEdge(node);
+    const html = document.documentElement;
+    expect(html.style.scrollPaddingBottom).toBe("88px");
+    edge.destroy?.();
+    expect(html.style.scrollPaddingBottom).toBe("");
+  });
+
+  it("two surfaces on one scroller keep the larger clearance until both leave", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const html = document.documentElement;
+    html.style.scrollPaddingBottom = "12px";
+    const bar = scrollEdge(pinned("fixed", 764, 80));
+    const footer = scrollEdge(pinned("sticky", 724, 120));
+    expect(html.style.scrollPaddingBottom).toBe("128px");
+    footer.destroy?.();
+    // The bar's claim stands; the footer leaving does not clear it.
+    expect(html.style.scrollPaddingBottom).toBe("88px");
+    bar.destroy?.();
+    expect(html.style.scrollPaddingBottom).toBe("12px");
+  });
+
+  it("a static surface never raises its edge, even with content below", () => {
+    vi.stubGlobal("innerHeight", 844);
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 3000,
+    });
+    const flat = pinned("static", 100, 60);
+    const raised = pinned("fixed", 764, 80);
+    const a = scrollEdge(flat);
+    const b = scrollEdge(raised);
+    expect(flat.hasAttribute("data-scrolled")).toBe(false);
+    expect(raised.hasAttribute("data-scrolled")).toBe(true);
+    a.destroy?.();
+    b.destroy?.();
+    delete (document.documentElement as unknown as { scrollHeight?: number }).scrollHeight;
+  });
+
+  it("a child added to the scroller re-reads the edge without a scroll", async () => {
+    const scroller = document.createElement("div");
+    scroller.style.overflowY = "auto";
+    let height = 400;
+    Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 400 });
+    Object.defineProperty(scroller, "scrollHeight", { configurable: true, get: () => height });
+    scroller.getBoundingClientRect = () =>
+      ({ top: 0, height: 400, bottom: 400, left: 0, right: 390, width: 390, x: 0, y: 0 }) as DOMRect;
+    const node = document.createElement("div");
+    node.style.position = "sticky";
+    // Stuck at the scroller's bottom edge.
+    node.getBoundingClientRect = () =>
+      ({ top: 340, height: 60, bottom: 400, left: 0, right: 390, width: 390, x: 0, y: 340 }) as DOMRect;
+    scroller.append(node);
+    document.body.append(scroller);
+    const edge = scrollEdge(node);
+    expect(node.hasAttribute("data-scrolled")).toBe(false);
+    height = 1600;
+    scroller.append(document.createElement("div"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(node.hasAttribute("data-scrolled")).toBe(true);
+    edge.destroy?.();
+  });
+
+  it("finds the scroll region of a fixed shell, never the page behind it", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const shell = document.createElement("div");
+    shell.style.position = "fixed";
+    const form = document.createElement("form");
+    const region = document.createElement("div");
+    region.setAttribute("data-scroll-region", "");
+    region.style.overflowY = "auto";
+    Object.defineProperty(region, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(region, "scrollHeight", { configurable: true, value: 1400 });
+    const footer = document.createElement("footer");
+    footer.style.position = "sticky";
+    form.append(region, footer);
+    shell.append(form);
+    document.body.append(shell);
+    const edge = scrollEdge(footer);
+    // The region continues under the footer: raised; the page got no padding.
+    expect(footer.hasAttribute("data-scrolled")).toBe(true);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
+    Object.defineProperty(region, "scrollTop", { configurable: true, value: 800 });
+    region.dispatchEvent(new Event("scroll"));
+    expect(footer.hasAttribute("data-scrolled")).toBe(false);
+    edge.destroy?.();
+  });
+});
+
+describe("restOverhang (the strip between a sticky footer and the tab bar)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function shell(padBottom: string, tabbarTop: number | null) {
+    const main = document.createElement("main");
+    main.style.overflowY = "auto";
+    main.style.paddingBottom = padBottom;
+    Object.defineProperty(main, "clientHeight", { configurable: true, value: 844 });
+    main.getBoundingClientRect = () =>
+      ({ top: 0, height: 844, bottom: 844, left: 0, right: 390, width: 390, x: 0, y: 0 }) as DOMRect;
+    const footer = document.createElement("div");
+    footer.getBoundingClientRect = () =>
+      ({ top: 680, height: 84, bottom: 764, left: 16, right: 374, width: 358, x: 16, y: 680 }) as DOMRect;
+    main.append(footer);
+    document.body.append(main);
+    const bar = document.createElement("nav");
+    bar.style.position = "fixed";
+    bar.getBoundingClientRect = () =>
+      ({ top: tabbarTop ?? 844, height: 57, bottom: 844, left: 0, right: 390, width: 390, x: 0, y: tabbarTop ?? 844 }) as DOMRect;
+    document.body.append(bar);
+    // A full-screen fixed layer (a toast host) over the same point never counts.
+    const layer = document.createElement("div");
+    layer.style.position = "fixed";
+    layer.getBoundingClientRect = () =>
+      ({ top: 0, height: 844, bottom: 844, left: 0, right: 390, width: 390, x: 0, y: 0 }) as DOMRect;
+    document.body.append(layer);
+    document.elementsFromPoint = () => (tabbarTop === null ? [layer, main] : [layer, bar, main]);
+    return { main, footer };
+  }
+
+  it("bridges the shell padding the tab bar does not cover", () => {
+    const { main, footer } = shell("80px", 787);
+    expect(restOverhang(footer, main)).toBe(23);
+  });
+
+  it("is 0 without padding, or for a footer outside its scroller", () => {
+    const { main, footer } = shell("0px", 787);
+    expect(restOverhang(footer, main)).toBe(0);
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    expect(restOverhang(outside, main)).toBe(0);
+  });
+
+  it("with no chrome below, reaches the scroller's edge", () => {
+    const { main, footer } = shell("24px", null);
+    expect(restOverhang(footer, main)).toBe(24);
+  });
+});

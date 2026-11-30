@@ -1,0 +1,49 @@
+name: Playwright Chromium
+description: >-
+  Chromium for Playwright, restored from the Actions cache entry of the
+  Playwright version pnpm-lock.yaml pins, then installed with its system
+  packages. Every ci.yml job that drives a browser uses this one place, so the
+  cache key cannot drift between jobs.
+
+# The browser download is ~30 s per job without the cache and 11-19 s with it,
+# in each browser job of a full run. One
+# entry per Playwright version: the browsers change with that version and
+# with nothing else. A pull request
+# restores the entry of main's scope, which the Nightly keeps fresh; when the
+# version moves, the first job of the pull request saves it in the pull
+# request's scope and the next Nightly saves it for main.
+inputs:
+  working-directory:
+    description: >-
+      The checkout whose pnpm-lock.yaml pins the version and whose Playwright
+      installs the browser. A job that re-runs tests in a second checkout of
+      another commit may pin another version there.
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Playwright version the lockfile pins
+      id: version
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        version="$(grep -m1 -oE '(^|[^-/a-z])playwright@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+        [ -n "$version" ] || { echo "::error::no playwright version found in pnpm-lock.yaml"; exit 1; }
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "Playwright $version"
+
+    - name: Cache the Playwright browsers
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ms-playwright-${{ runner.os }}-${{ steps.version.outputs.version }}
+
+    - name: Install Playwright browsers
+      # `--with-deps` stays even on a cache hit: the apt packages Chromium
+      # links against live in /usr/lib, not in ~/.cache. On a hit this only
+      # verifies the browser and installs those packages.
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npx playwright install --with-deps chromium

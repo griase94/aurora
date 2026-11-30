@@ -1,0 +1,1207 @@
+/**
+ * rowFit: the list-level measure behind the ledger band.
+ *
+ * Every EntityRow and TransactionRow is its own grid, so CSS alone can size
+ * a column only from fixed numbers: a meta track of `clamp(…, 26%, …)`
+ * truncated a Kategorie beside an empty name column on one list and broke a
+ * customer name mid-word beside an empty meta column on the next. A list
+ * knows what its rows hold, so the list sizes its columns from its content,
+ * the way a table would, and every row of the list still starts its meta on
+ * one edge.
+ *
+ * Each row registers its grid with the list it belongs to (its host, below).
+ * The host measures each row ONCE, in a layout-independent state (every
+ * name and fact on one line, `data-row-fit-measure`, rows-selection.css),
+ * and keeps the result until that row's own content changes, the root font
+ * size changes, a web font finishes loading, or a breakpoint or the row's
+ * width class shows other responsive children. A row in a month the
+ * browser skips (`content-visibility: auto`) is not laid out to be
+ * measured: its widths are estimated from its text with the fonts the
+ * laid-out rows use, so a 1 000-row feed costs what its visible months
+ * cost. Once such a month
+ * comes near the viewport its rows are measured for real and the list
+ * re-decides (an IntersectionObserver per host).
+ *
+ * From the measured widths the host decides (`decideRowFit`, pure):
+ * - `data-row-band="on" | "off"`: the one-line band (from 48rem). In the
+ *   default mode (`wrap`) the band holds as long as at most a third of the
+ *   rows need a second line (and always for one row, so a one- or two-row
+ *   list is never stacked for a single outlier): an outlier row (one long
+ *   Kategorie, one provenance chip) wraps its meta inside the meta column
+ *   and grows to two lines, and every other row stays one 52–56px line on
+ *   shared columns. A pill that takes the line under its name counts that
+ *   row as two-line too. Otherwise the rows stay stacked (name over meta),
+ *   where the meta wraps whole facts onto further lines instead of cutting
+ *   any.
+ * - `--row-title-fit`, `--row-title-floor`, `--row-meta-track`: the band's
+ *   columns. The name column is as wide as the configuration that leaves
+ *   the fewest rows on two lines needs; the meta column starts right after
+ *   it and takes the rest, so the slack sits before the money, not inside
+ *   the sentence.
+ * - `data-sphere-names="full" | "short"`: ONE naming per list, at every
+ *   width (a phone row included). The short name („Wirtsch. GB") only where
+ *   it keeps more rows on one line, or where the full one would not fit on
+ *   a line of its own (the explicit-sphere rule: the Sphäre itself is never dropped).
+ * - `data-title-extra="beside" | "below"`: where a pill beside the name
+ *   (Projekte's Saldo) goes when a name and its pill do not fit one line.
+ *   Once per list: beside in every row (the name wraps beside it) when every
+ *   name's longest word still fits there, else below in every row. Only a
+ *   phone row may break a compound at its own hyphen to keep the pill
+ *   beside it; in the band and the 30–48rem stack a compound stays whole.
+ * - `--row-col-<name>`: a trail column marked `data-row-col="<name>"`
+ *   (Projekte's Aktivität) is as wide as the widest content the list's rows
+ *   put in it, so a column reserved for a 152px button does not take 40px
+ *   from the facts of a list that shows none.
+ * - `--row-c`: the centre of a band row's first line, so a row whose meta
+ *   wraps keeps its name, status, amount and kebab on that first line.
+ *
+ * The mode is a design knob, one custom property on the list or any
+ * ancestor (`--row-fit-mode`, default `wrap`):
+ * `stack` keeps a list stacked unless every meta fits on one line beside
+ * a 16rem name column (the round-2 rule), and `narrow` does the same with a
+ * 12rem name floor (long names wrap).
+ *
+ * After the first decision a change in the rows (a filter, a new row) is
+ * re-decided once the rows have settled (150ms), so the columns do not
+ * slide on every keystroke; a resize is re-decided in the next frame.
+ *
+ * A host with `data-row-fit-scope="<key>"` keeps its decision while its
+ * rows change under the same key (a search narrowing one status), and
+ * decides again when the key or the width changes, or when the rows grow
+ * past the ones it decided on (a cleared search after a narrowed first
+ * load, the next page). A new host under a key decided before, at the same
+ * width, takes that decision over when it starts with fewer rows: Back
+ * from a review restores the search, and the answer keeps the layout it
+ * had when it was typed.
+ *
+ * Hosts: an explicit `[data-row-fit-host]` (sibling lists that share one
+ * measure), else the EntityList, else the element holding a list's
+ * MonthGroups (so every month shares one set of columns), else the
+ * `data-ledger` box. A row outside any host (a story's lone row) keeps the
+ * CSS defaults. A host it has decided carries `data-row-fit`; until then
+ * its rows are held invisible from 30rem (rows-selection.css), so a first
+ * load does not paint the CSS defaults and then re-column the list.
+ *
+ * Measured lengths are written in rem, so a larger root font (text zoom)
+ * scales them with the type they were measured from.
+ */
+
+/**
+ * The name column's floor (rem), per mode. `wrap`: a name may wrap between
+ * its words where that keeps a row on fewer lines, but the column is never
+ * narrower than its longest word (no name breaks inside a word) nor than
+ * 10rem. `stack`: a name up to 16rem never wraps. `narrow`: 12rem, and never
+ * narrower than the longest word.
+ */
+export const TITLE_FLOOR_REM = { wrap: 10, stack: 16, narrow: 12 } as const;
+/** The band's gutter between the name column and the meta (rows-selection.css). */
+export const BAND_GUTTER_REM = 1.5;
+/** The band starts at this row width (rows-selection.css, `@container`). */
+export const BAND_FROM_REM = 48;
+/** Below this row width a row is a phone row (rows-selection.css). */
+export const STACKED_FROM_REM = 30;
+/**
+ * The share of a list's rows that may take a second line in the band, and
+ * at least one row: stacking a one- or two-row list to spare one row a
+ * second line would put every row on two.
+ */
+export const WRAP_SHARE = 1 / 3;
+/** A band row's meta takes at most this many lines; more and the list stacks. */
+export const BAND_MAX_META_LINES = 2;
+/** At most this many name-column widths are tried per decision. */
+const MAX_CANDIDATES = 32;
+/** The name column's slack over its widest name (px, sub-pixel layout). */
+const SLACK = 1;
+/** What a written length may lose to rounding (0.01rem steps, px). */
+const ROUNDING = 0.5;
+/** Rows settle this long after a change before the list re-decides (ms). */
+const SETTLE_MS = 150;
+
+export type RowFitMode = "wrap" | "stack" | "narrow";
+type Naming = "full" | "short";
+
+/** One fact of a meta line, without its separator strip (px). */
+export interface FitFact {
+  full: number;
+  /** The same fact with the Sphäre's short name; equal to `full` elsewhere. */
+  short: number;
+  sphere: boolean;
+}
+
+/** What one row holds, each at its natural one-line width (px). */
+export interface FitRow {
+  /** The name and any pill beside it, with the gap between them. */
+  title: number;
+  /** The pills beside the name, with their gaps (0: none). */
+  extras: number;
+  /** The name's longest word (no band name column is narrower). */
+  segment: number;
+  /**
+   * The longest piece the name cannot break inside, a compound split at its
+   * hyphen (a phone row may break „Vereinsheim-/Renovierung" there).
+   */
+  piece?: number;
+  /** The meta's inline facts, in order. */
+  facts: FitFact[];
+  /** Full-width meta lines (an activity line), each its own line. */
+  lines: number[];
+}
+
+export interface FitInput {
+  rows: FitRow[];
+  /** The width a row gives its name and meta together (the narrowest row). */
+  avail: number;
+  /** The row's own width (the size container). */
+  rowWidth: number;
+  /** The root font size (px). */
+  root: number;
+  /** The separator strip each fact carries at its start (px). */
+  sep: number;
+  mode: RowFitMode;
+}
+
+export interface FitDecision {
+  band: "on" | "off";
+  names: Naming;
+  /** The band's name column (px); null when stacked. */
+  titleFit: number | null;
+  /** The name's floor (px). */
+  titleFloor: number;
+  extra: "beside" | "below" | null;
+}
+
+/**
+ * How many lines a meta line takes in a box this wide (greedy, like
+ * flex-wrap). The caller's box already carries its rounding margin.
+ */
+export function metaLines(
+  row: FitRow,
+  naming: Naming,
+  box: number,
+  sep: number,
+): number {
+  let lines = row.facts.length ? 1 : 0;
+  let x = 0;
+  for (const f of row.facts) {
+    const w = sep + f[naming];
+    if (x > 0 && x + w > box) {
+      lines++;
+      x = w;
+    } else {
+      x += w;
+    }
+    // A fact wider than the whole line wraps inside itself.
+    if (w > box) lines += Math.ceil(w / box) - 1;
+  }
+  for (const l of row.lines) lines += Math.max(1, Math.ceil((sep + l) / box));
+  return lines;
+}
+
+/** The widest single fact of a naming (in the band it must fit a line whole). */
+function widestFact(rows: FitRow[], naming: Naming, spheresOnly = false) {
+  let w = 0;
+  for (const r of rows) {
+    for (const f of r.facts) {
+      if (!spheresOnly || f.sphere) w = Math.max(w, f[naming]);
+    }
+  }
+  return w;
+}
+
+/**
+ * Where the pills beside the names go, once for the whole list. `pieces`:
+ * a phone row, where a compound may break at its own hyphen („Vereinsheim-/
+ * Renovierung") to keep its pill beside it; elsewhere a word stays whole.
+ */
+function decideExtra(
+  rows: FitRow[],
+  titleWidth: number,
+  pieces: boolean,
+): FitDecision["extra"] {
+  const withExtras = rows.filter((r) => r.extras > 0);
+  if (withExtras.every((r) => r.title <= titleWidth - ROUNDING)) return null;
+  // The name wraps beside its pill only where its longest word still fits
+  // there; otherwise every pill takes the line under its name.
+  const beside = withExtras.every(
+    (r) =>
+      (pieces ? (r.piece ?? r.segment) : r.segment) + r.extras <=
+      titleWidth - ROUNDING,
+  );
+  return beside ? "beside" : "below";
+}
+
+/** The lines a row's name (and the pill beside it) takes in a column this wide. */
+function titleLines(
+  r: FitRow,
+  fit: number,
+  extra: FitDecision["extra"],
+): number {
+  const over = (w: number, box: number) =>
+    w > box + ROUNDING ? Math.ceil(w / Math.max(box, 1)) : 1;
+  if (r.extras === 0 || extra === null) return over(r.title, fit);
+  const name = r.title - r.extras;
+  // Beside: the name wraps in what its pill leaves; below: the pill takes
+  // a line of its own under the name, in every row that has one.
+  return extra === "beside" ? over(name, fit - r.extras) : over(name, fit) + 1;
+}
+
+/** The width-candidates for the band's name column, ascending. */
+function candidates(rows: FitRow[], floor: number, max: number): number[] {
+  const set = new Set<number>([floor]);
+  for (const r of rows) {
+    const t = Math.ceil(r.title);
+    if (t > floor && t <= max) set.add(t);
+  }
+  const all = [...set].sort((a, b) => a - b);
+  if (all.length <= MAX_CANDIDATES) return all;
+  // Keep the floor, the widest and an even spread between them.
+  const out: number[] = [];
+  for (let i = 0; i < MAX_CANDIDATES; i++) {
+    out.push(all[Math.round((i * (all.length - 1)) / (MAX_CANDIDATES - 1))]!);
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * The list's layout from its measured rows. Pure: every input is a number,
+ * so the thresholds are pinned by a unit test (row-fit.test.ts).
+ */
+export function decideRowFit(input: FitInput): FitDecision {
+  const { rows, avail, rowWidth, root, sep, mode } = input;
+  const maxTitle = rows.reduce((m, r) => Math.max(m, r.title), 0);
+  const floor = TITLE_FLOOR_REM[mode] * root;
+  const word = rows.reduce((m, r) => Math.max(m, r.segment), 0);
+  const titleFloor = Math.min(
+    maxTitle,
+    mode === "stack" ? floor : Math.max(floor, word),
+  );
+  const gutter = BAND_GUTTER_REM * root - sep;
+
+  // A stacked row (and a phone row) gives the meta the name's whole width,
+  // and its facts wrap whole: the full Sphäre name wherever it fits on a
+  // line of its own, in every row.
+  const stacked = (): FitDecision => {
+    const box = avail + sep - ROUNDING;
+    const names: Naming =
+      sep + widestFact(rows, "full", true) <= box ? "full" : "short";
+    return {
+      band: "off",
+      names,
+      titleFit: null,
+      titleFloor,
+      extra: decideExtra(rows, avail, rowWidth < STACKED_FROM_REM * root),
+    };
+  };
+
+  if (rowWidth < BAND_FROM_REM * root) return stacked();
+
+  const allowed =
+    mode === "wrap" ? Math.max(1, Math.floor(rows.length * WRAP_SHARE)) : 0;
+  // Fewest rows on two lines, then fewest names wrapped (a name is the
+  // row's identity; a wrapped fact is not), then fewest extra lines, then
+  // the full Sphäre names, then the narrowest name column (slack before the
+  // money, not inside the sentence).
+  type Score = [number, number, number, number, number];
+  let best: {
+    score: Score;
+    names: Naming;
+    fit: number;
+    extra: FitDecision["extra"];
+  } | null = null;
+  const better = (a: Score, b: Score) => {
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return a[i]! < b[i]!;
+    }
+    return false;
+  };
+
+  for (const names of ["full", "short"] as const) {
+    const factNeed = sep + widestFact(rows, names);
+    for (const fit of candidates(rows, Math.ceil(titleFloor), avail)) {
+      const box = avail - fit - SLACK - gutter - ROUNDING;
+      // Every fact must fit the meta column whole; a wider name column only
+      // narrows it further.
+      if (box < factNeed) break;
+      // Where this column puts the pills: below puts every pill row on two
+      // lines, which the share below has to count.
+      const extraAt = decideExtra(rows, fit + SLACK, false);
+      let twoLine = 0;
+      let titleWraps = 0;
+      let extra = 0;
+      let metaWraps = 0;
+      let ok = true;
+      for (const r of rows) {
+        const ml = metaLines(r, names, box, sep);
+        const tl = titleLines(r, fit + SLACK, extraAt);
+        if (ml > BAND_MAX_META_LINES) {
+          ok = false;
+          break;
+        }
+        if (ml > 1) metaWraps++;
+        if (tl > 1) titleWraps++;
+        if (ml > 1 || tl > 1) {
+          twoLine++;
+          extra += Math.max(ml, tl) - 1;
+        }
+      }
+      if (!ok) continue;
+      // `stack` and `narrow`: the band only where every meta is one line.
+      if (mode !== "wrap" && metaWraps > 0) continue;
+      const score: Score = [
+        twoLine,
+        titleWraps,
+        extra,
+        names === "short" ? 1 : 0,
+        fit,
+      ];
+      if (!best || better(score, best.score)) {
+        best = { score, names, fit, extra: extraAt };
+      }
+    }
+  }
+
+  if (!best || (mode === "wrap" && best.score[0] > allowed)) return stacked();
+  return {
+    band: "on",
+    names: best.names,
+    titleFit: best.fit + SLACK,
+    titleFloor,
+    extra: best.extra,
+  };
+}
+
+// ── Measuring ────────────────────────────────────────────────────────────
+
+interface Cached {
+  row: FitRow;
+  /** Estimated from its text (a skipped month), not laid out. */
+  estimated: boolean;
+}
+
+interface Host {
+  el: HTMLElement;
+  rows: Set<HTMLElement>;
+  frame: number;
+  timer: ReturnType<typeof setTimeout> | 0;
+  decided: boolean;
+  lastWidth: number;
+  root: number;
+  widthClass: string;
+  resize: ResizeObserver;
+  mutation: MutationObserver;
+  /** Months whose rows were estimated: measured for real once near. */
+  near: IntersectionObserver | null;
+  /** The trail columns the host sizes (`data-row-col`), by name. */
+  cols: Set<string>;
+  /**
+   * The `data-row-fit-scope` the last real decision was made for. While the
+   * host still carries it, a change in its rows keeps that decision.
+   */
+  pinned: string | undefined;
+  /** How many rows the pinned decision was made on. */
+  pinnedRows: number;
+}
+
+interface ScopeDecision {
+  rowWidth: number;
+  root: number;
+  rows: number;
+  decision: FitDecision;
+}
+/**
+ * The last decision per `data-row-fit-scope` key, across hosts. Back from
+ * the Inbox review mounts a new host on the restored search's one hit,
+ * which decided the one-line band where the typed search had kept the
+ * stacked rows.
+ */
+const scopeDecisions = new Map<string, ScopeDecision>();
+
+const hosts = new Map<HTMLElement, Host>();
+/** Months the near-observer has reported (watchEstimated). */
+const shownMonths = new WeakSet<Element>();
+const cache = new WeakMap<HTMLElement, Cached>();
+
+function findHost(grid: HTMLElement): HTMLElement | null {
+  const explicit = grid.closest<HTMLElement>("[data-row-fit-host]");
+  if (explicit) return explicit;
+  const list = grid.closest<HTMLElement>('[data-slot="entity-list"]');
+  if (list) return list;
+  const month = grid.closest<HTMLElement>("[data-month-group]");
+  if (month?.parentElement) return month.parentElement;
+  return grid.closest<HTMLElement>("[data-ledger]");
+}
+
+function rootPx(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
+function px(value: string): number {
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+const TITLE = ':scope > [data-slot="entity-row-title"]';
+const META = ':scope > [data-slot="entity-row-meta"]';
+/**
+ * A word, up to a space. A compound („Vereinsheim-Renovierung") counts as
+ * one: a name column narrower than it would break the name at its hyphen.
+ */
+const SEGMENT = /\S+/g;
+/** A piece of a word up to (and with) its hyphen. */
+const PIECE = /[^\s-]+-?/g;
+
+/** Displayed at all (a `display: none` responsive twin is not). */
+function shown(el: Element): boolean {
+  return el.getClientRects().length > 0;
+}
+
+/** The widest run of a text matching `pattern` (words, or their pieces). */
+function longestSegment(el: Element, pattern: RegExp = SEGMENT): number {
+  let widest = 0;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const value = n.textContent ?? "";
+    for (const m of value.matchAll(pattern)) {
+      range.setStart(n, m.index);
+      range.setEnd(n, m.index + m[0].length);
+      widest = Math.max(widest, range.getBoundingClientRect().width);
+    }
+  }
+  return widest;
+}
+
+/**
+ * A laid-out row's widths. Called while its grid carries
+ * `data-row-fit-measure`, which sets every name and fact on one line at its
+ * own width (no separator strips, both Sphäre names shown), so what is read
+ * does not depend on the row's current width or on its resize history.
+ */
+function readRow(grid: HTMLElement): FitRow {
+  let title = 0;
+  let extras = 0;
+  let segment = 0;
+  let piece = 0;
+  const t = grid.querySelector<HTMLElement>(TITLE);
+  if (t) {
+    const kids = [...t.children].filter(shown);
+    const gap = kids.length > 1 ? px(getComputedStyle(t).columnGap) : 0;
+    kids.forEach((k, i) => {
+      const w = k.getBoundingClientRect().width;
+      title += w + (i > 0 ? gap : 0);
+      if (i > 0) extras += w + gap;
+    });
+    if (kids[0]) {
+      segment = longestSegment(kids[0]);
+      if (extras > 0) piece = longestSegment(kids[0], PIECE);
+    }
+  }
+  const facts: FitFact[] = [];
+  const lines: number[] = [];
+  const m = grid.querySelector<HTMLElement>(META);
+  if (m) {
+    for (const child of m.children) {
+      if (!shown(child)) continue;
+      const w = child.getBoundingClientRect().width;
+      if (child.classList.contains("w-full")) {
+        lines.push(w);
+      } else if (child.matches("[data-meta-sphere]")) {
+        const full = child.querySelector("[data-sphere-full]");
+        const short = child.querySelector("[data-sphere-short]");
+        const fw = full?.getBoundingClientRect().width ?? w;
+        facts.push({
+          full: fw,
+          short: short?.getBoundingClientRect().width ?? fw,
+          sphere: true,
+        });
+      } else {
+        facts.push({ full: w, short: w, sphere: false });
+      }
+    }
+  }
+  return { title, extras, segment, piece, facts, lines };
+}
+
+// Estimating a row the browser has not laid out (a skipped month): its text
+// in the font of the same kind of element in a laid-out row, plus that
+// element's own chrome (padding, border, an icon) learned from it.
+
+let ctx2d: CanvasRenderingContext2D | null | undefined;
+interface Font {
+  font: string;
+  spacing: string;
+  /**
+   * `font-variant-numeric: tabular-nums` (a date, a Kennung): the canvas
+   * draws proportional digits, so every digit is drawn as the font's widest
+   * one, which a tabular digit's advance is close to.
+   */
+  tabular?: boolean;
+}
+interface Kind extends Font {
+  chrome: number;
+}
+
+let lastFont = "";
+/** Per font: its widest digit (tabular text is drawn with it). */
+const widestDigit = new Map<string, string>();
+const DIGITS = /\d/g;
+const HAS_DIGIT = /\d/;
+function canvasWidth(value: string, font: Font): number | null {
+  ctx2d ??= document.createElement("canvas").getContext("2d");
+  if (!ctx2d) return null;
+  // Parsing a font is the expensive part: set it only when it changes.
+  const key = font.font + "|" + font.spacing;
+  if (key !== lastFont) {
+    ctx2d.font = font.font;
+    if ("letterSpacing" in ctx2d) {
+      (ctx2d as { letterSpacing: string }).letterSpacing = font.spacing;
+    }
+    lastFont = key;
+  }
+  if (font.tabular && HAS_DIGIT.test(value)) {
+    let digit = widestDigit.get(key);
+    if (!digit) {
+      digit = "0";
+      let w = 0;
+      for (const d of "0123456789") {
+        const dw = ctx2d.measureText(d).width;
+        if (dw > w) [w, digit] = [dw, d];
+      }
+      widestDigit.set(key, digit);
+    }
+    value = value.replace(DIGITS, digit);
+  }
+  return ctx2d.measureText(value).width;
+}
+
+type Part = "title" | "extra" | "meta";
+
+function kindKey(el: Element, part: Part): string {
+  const slot =
+    el.getAttribute("data-slot") ??
+    el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
+    "";
+  const chip = el.getAttribute("data-meta-chip") ?? "";
+  return `${part}|${slot}|${chip}|${el.getAttribute("class") ?? ""}`;
+}
+
+/** The font of an element's text: its first text-bearing descendant's. */
+function fontOf(el: Element): Font {
+  let target: Element = el;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent?.trim() && n.parentElement) {
+      target = n.parentElement;
+      break;
+    }
+  }
+  const cs = getComputedStyle(target);
+  return {
+    font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+    spacing: cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing,
+    tabular: cs.fontVariantNumeric.includes("tabular-nums"),
+  };
+}
+
+function textOf(el: Element): string {
+  return (el.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** Learns each kind's font and chrome from a row in the measuring state. */
+function learn(kinds: Map<string, Kind>, grid: HTMLElement) {
+  const add = (el: Element, part: Part) => {
+    const key = kindKey(el, part);
+    if (kinds.has(key)) return;
+    const font = fontOf(el);
+    const cw = canvasWidth(textOf(el), font);
+    if (cw === null) return;
+    kinds.set(key, { ...font, chrome: el.getBoundingClientRect().width - cw });
+  };
+  const t = grid.querySelector<HTMLElement>(TITLE);
+  if (t) {
+    const kids = [...t.children].filter(shown);
+    kids.forEach((k, i) => add(k, i === 0 ? "title" : "extra"));
+    const gapKey = `gap|${t.getAttribute("class") ?? ""}`;
+    if (!kinds.has(gapKey)) {
+      const gap = px(getComputedStyle(t).columnGap);
+      kinds.set(gapKey, { font: "", spacing: "", chrome: gap });
+    }
+  }
+  const m = grid.querySelector<HTMLElement>(META);
+  if (m) {
+    for (const child of m.children) {
+      if (!shown(child) || child.classList.contains("w-full")) continue;
+      if (child.matches("[data-meta-sphere]")) {
+        const full = child.querySelector("[data-sphere-full]");
+        if (full) add(full, "meta");
+      } else {
+        add(child, "meta");
+      }
+    }
+  }
+}
+
+/** A skipped row's widths from its text; null where a kind is unknown. */
+function estimateRow(
+  grid: HTMLElement,
+  kinds: Map<string, Kind>,
+): FitRow | null {
+  const width = (el: Element, part: Part) => {
+    const k = kinds.get(kindKey(el, part));
+    if (!k) return null;
+    const cw = canvasWidth(textOf(el), k);
+    return cw === null ? null : cw + k.chrome;
+  };
+  // A skipped month has no computed style yet, and asking for it (even
+  // `display`) computes it row by row: a skipped row's children count as
+  // shown. Responsive twins live in EntityLists, which are never skipped.
+  const displayed = (el: Element) => !el.hasAttribute("hidden");
+  let title = 0;
+  let extras = 0;
+  let segment = 0;
+  let piece = 0;
+  const t = grid.querySelector<HTMLElement>(TITLE);
+  if (t) {
+    const kids = [...t.children].filter(displayed);
+    const gapKind = kinds.get(`gap|${t.getAttribute("class") ?? ""}`);
+    if (kids.length > 1 && !gapKind) return null;
+    const gap = kids.length > 1 ? (gapKind?.chrome ?? 0) : 0;
+    for (const [i, k] of kids.entries()) {
+      const w = width(k, i === 0 ? "title" : "extra");
+      if (w === null) return null;
+      title += w + (i > 0 ? gap : 0);
+      if (i > 0) extras += w + gap;
+    }
+    const kind = kids[0] && kinds.get(kindKey(kids[0], "title"));
+    if (kids[0] && kind) {
+      for (const word of textOf(kids[0]).match(SEGMENT) ?? []) {
+        segment = Math.max(segment, canvasWidth(word, kind) ?? 0);
+      }
+      for (const p of textOf(kids[0]).match(PIECE) ?? []) {
+        piece = Math.max(piece, canvasWidth(p, kind) ?? 0);
+      }
+    }
+  }
+  const facts: FitFact[] = [];
+  const lines: number[] = [];
+  const m = grid.querySelector<HTMLElement>(META);
+  if (m) {
+    for (const child of m.children) {
+      if (!displayed(child)) continue;
+      if (child.classList.contains("w-full")) {
+        // A full-width line wraps inside itself; it never sizes a column.
+        lines.push(0);
+      } else if (child.matches("[data-meta-sphere]")) {
+        const full = child.querySelector("[data-sphere-full]");
+        const short = child.querySelector("[data-sphere-short]");
+        const kind = full ? kinds.get(kindKey(full, "meta")) : undefined;
+        const fw = full ? width(full, "meta") : null;
+        if (fw === null || !kind) return null;
+        const sw = short ? canvasWidth(textOf(short), kind) : null;
+        facts.push({ full: fw, short: sw ?? fw, sphere: true });
+      } else {
+        const w = width(child, "meta");
+        if (w === null) return null;
+        facts.push({ full: w, short: w, sphere: false });
+      }
+    }
+  }
+  return { title, extras, segment, piece, facts, lines };
+}
+
+/**
+ * The host's rendered rows, split into laid-out and skipped ones. A month
+ * (`content-visibility: auto`) far from the viewport is skipped by the
+ * browser; its own box is laid out (its intrinsic size), so reading it
+ * costs nothing, while asking a row inside it (`checkVisibility`) lays the
+ * month out. A month within a screen of the viewport counts as laid out
+ * (measuring a row there that the browser did skip only costs that
+ * month's layout); a row outside a month is laid out unless hidden.
+ */
+function partition(rows: HTMLElement[]) {
+  const laid: HTMLElement[] = [];
+  const skipped: HTMLElement[] = [];
+  const near = new Map<Element, boolean | null>();
+  const vh = window.innerHeight || 800;
+  for (const g of rows) {
+    const month = g.closest("[data-month-group]");
+    if (!month) {
+      // `display: none` (a responsive twin of the list): not part of it.
+      if (shown(g)) laid.push(g);
+      continue;
+    }
+    let state = near.get(month);
+    if (state === undefined) {
+      const r = month.getBoundingClientRect();
+      state = r.width === 0 ? null : r.bottom > -vh && r.top < 2 * vh;
+      near.set(month, state);
+    }
+    if (state === true) laid.push(g);
+    else if (state === false) skipped.push(g);
+  }
+  // A list entirely off screen: its first row is measured for real (one
+  // month's layout), so the others have fonts to be estimated from.
+  const first = skipped.shift();
+  if (laid.length === 0 && first) laid.push(first);
+  else if (first) skipped.unshift(first);
+  return { laid, skipped };
+}
+
+const MEASURE = "data-row-fit-measure";
+
+/** What one pass did: rows laid out to be measured, rows estimated. */
+interface MeasureCount {
+  measured: number;
+  estimated: number;
+}
+
+/**
+ * Measures every row without a cached entry: the laid-out ones in one
+ * write-then-read pass, the skipped ones from their text. Returns how many
+ * rows it laid out (a skipped row of a kind no laid-out row shows is laid
+ * out too) and how many it estimated.
+ */
+function measure(laid: HTMLElement[], skipped: HTMLElement[]): MeasureCount {
+  const fresh = laid.filter((g) => cache.get(g)?.estimated !== false);
+  const pending = skipped.filter((g) => !cache.get(g));
+  // Rows the fonts are learned from (only needed for skipped rows).
+  const teachers = pending.length ? laid.slice(0, 24) : [];
+  const marked = [...new Set([...fresh, ...teachers])];
+  if (marked.length === 0) return { measured: 0, estimated: 0 };
+  for (const g of marked) g.setAttribute(MEASURE, "");
+  for (const g of fresh) cache.set(g, { row: readRow(g), estimated: false });
+  const kinds = new Map<string, Kind>();
+  for (const g of teachers) learn(kinds, g);
+  for (const g of marked) g.removeAttribute(MEASURE);
+
+  const unknown: HTMLElement[] = [];
+  for (const g of pending) {
+    const row = estimateRow(g, kinds);
+    if (row) cache.set(g, { row, estimated: true });
+    else unknown.push(g);
+  }
+  const count = {
+    measured: fresh.length + unknown.length,
+    estimated: pending.length - unknown.length,
+  };
+  // A kind no laid-out row shows: lay that row out once and measure it.
+  if (unknown.length === 0) return count;
+  for (const g of unknown) g.setAttribute(MEASURE, "");
+  for (const g of unknown) cache.set(g, { row: readRow(g), estimated: false });
+  for (const g of unknown) g.removeAttribute(MEASURE);
+  return count;
+}
+
+/**
+ * The width a row gives its name and meta together: from the name's start
+ * to the trail's (or the action's, or the grid's) inner edge. The same in
+ * the band and in the stacked row, so switching between them cannot flip
+ * the decision back.
+ */
+function available(grid: HTMLElement): number | null {
+  const title = grid.querySelector<HTMLElement>(TITLE);
+  if (!title) return null;
+  const box = title.getBoundingClientRect();
+  const start = box.left;
+  for (const slot of ["entity-row-trail", "entity-row-act"]) {
+    const el = grid.querySelector<HTMLElement>(
+      `:scope > [data-slot="${slot}"]`,
+    );
+    if (!el) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.display === "contents") continue;
+    // A phone row's trail is a line of its own under the meta: it takes
+    // nothing from the name's width.
+    if (el.getBoundingClientRect().top >= box.bottom - 1) continue;
+    return el.getBoundingClientRect().left - px(cs.marginLeft) - start;
+  }
+  const cs = getComputedStyle(grid);
+  return grid.getBoundingClientRect().right - px(cs.paddingRight) - start;
+}
+
+/** Half the height of a one-line band row's tallest cell (the kebab, 40px). */
+function lineCentre(grid: HTMLElement): number {
+  const cs = getComputedStyle(grid);
+  let h = px(cs.minHeight) - px(cs.paddingTop) - px(cs.paddingBottom);
+  for (const slot of ["entity-row-act", "entity-row-lead"]) {
+    const el = grid.querySelector<HTMLElement>(
+      `:scope > [data-slot="${slot}"]`,
+    );
+    if (el && shown(el)) h = Math.max(h, el.getBoundingClientRect().height);
+  }
+  return h / 2;
+}
+
+function readMode(el: HTMLElement): RowFitMode {
+  const v = getComputedStyle(el).getPropertyValue("--row-fit-mode").trim();
+  return v === "stack" || v === "narrow" ? v : "wrap";
+}
+
+const ATTRS = [
+  "data-row-fit",
+  "data-row-band",
+  "data-sphere-names",
+  "data-title-extra",
+] as const;
+const BAND_PROPS = ["--row-title-fit", "--row-meta-track", "--row-c"] as const;
+
+function clear(el: HTMLElement): void {
+  for (const a of ATTRS) el.removeAttribute(a);
+  for (const p of [...BAND_PROPS, "--row-title-floor"]) {
+    el.style.removeProperty(p);
+  }
+  // By index: a CSSStyleDeclaration is not iterable everywhere (happy-dom).
+  for (let i = el.style.length - 1; i >= 0; i--) {
+    const p = el.style.item(i);
+    if (p.startsWith("--row-col-")) el.style.removeProperty(p);
+  }
+}
+
+function setAttr(el: HTMLElement, name: string, value: string | null) {
+  if (value === null) el.removeAttribute(name);
+  else if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+function widthClass(rowWidth: number, root: number): string {
+  if (rowWidth < STACKED_FROM_REM * root) return "phone";
+  return rowWidth < BAND_FROM_REM * root ? "stacked" : "band";
+}
+
+function invalidate(host: Host) {
+  for (const g of host.rows) cache.delete(g);
+}
+
+function run(host: Host): void {
+  host.frame = 0;
+  const started = performance.now();
+  const el = host.el;
+  const all = [...host.rows].filter((g) => g.isConnected);
+  const { laid, skipped } = partition(all);
+  const done = () => {
+    // Decided, even with nothing to decide (a hidden twin): never hold a
+    // list's rows back.
+    setAttr(el, "data-row-fit", "");
+    host.decided = true;
+  };
+  const lead = laid[0];
+  if (!lead) {
+    clear(el);
+    if (all.length) done();
+    return;
+  }
+  const root = rootPx();
+  const rowWidth = lead.parentElement?.clientWidth ?? 0;
+  const wc = widthClass(rowWidth, root);
+  if (root !== host.root || wc !== host.widthClass) {
+    // A new text size, or a row width at which container queries show
+    // other children: what was measured no longer holds.
+    invalidate(host);
+    host.root = root;
+    host.widthClass = wc;
+  }
+
+  fitColumns(host, laid, skipped.length > 0, root);
+
+  // Read phase: the narrowest laid-out row decides (a wider amount or a
+  // rank column takes room); any laid-out row answers the same, so a
+  // sample keeps a 1 000-row list cheap.
+  let avail = Infinity;
+  for (const grid of laid.slice(0, 40)) {
+    const a = available(grid);
+    if (a !== null) avail = Math.min(avail, a);
+  }
+  if (!Number.isFinite(avail)) {
+    clear(el);
+    done();
+    return;
+  }
+  const centre = lineCentre(lead);
+  const first = lead.querySelector(META)?.firstElementChild;
+  const sep =
+    (first && px(getComputedStyle(first, "::before").width)) || 0.875 * root;
+
+  const count = measure(laid, skipped);
+  const rows: FitRow[] = [];
+  for (const g of [...laid, ...skipped]) {
+    const c = cache.get(g);
+    if (c) rows.push(c.row);
+  }
+  watchEstimated(host, skipped);
+
+  const input: FitInput = {
+    rows,
+    avail,
+    rowWidth,
+    root,
+    sep,
+    mode: readMode(el),
+  };
+  const scope = el.dataset.rowFitScope;
+  const earlier =
+    scope !== undefined && !host.decided ? scopeDecisions.get(scope) : undefined;
+  const inherit =
+    earlier !== undefined &&
+    earlier.rowWidth === rowWidth &&
+    earlier.root === root &&
+    earlier.rows > all.length;
+  const d = inherit ? earlier.decision : decideRowFit(input);
+  host.pinned = scope;
+  host.pinnedRows = inherit ? earlier.rows : all.length;
+  if (scope !== undefined && !inherit) {
+    scopeDecisions.set(scope, { rowWidth, root, rows: all.length, decision: d });
+  }
+
+  const rem = (n: number) => `${Math.ceil((n / root) * 100) / 100}rem`;
+  setAttr(el, "data-row-band", d.band);
+  setAttr(el, "data-sphere-names", d.names);
+  setAttr(el, "data-title-extra", d.extra);
+  el.style.setProperty("--row-title-floor", rem(d.titleFloor));
+  if (d.titleFit !== null) {
+    el.style.setProperty("--row-title-fit", rem(d.titleFit));
+    el.style.setProperty("--row-meta-track", "minmax(0, 1fr)");
+    el.style.setProperty("--row-c", rem(centre));
+  } else {
+    for (const p of BAND_PROPS) el.style.removeProperty(p);
+  }
+  done();
+  // User Timing, so a profile can see what one decision costs and the
+  // kit's long-feed check can see how many rows this pass laid out to be
+  // measured and how many it estimated from their text (`rows`: every row
+  // the decision read, cached ones included).
+  performance.measure?.("row-fit", {
+    start: started,
+    detail: { ...count, rows: rows.length },
+  });
+}
+
+/**
+ * Sizes each trail column marked `data-row-col="<name>"` to the widest
+ * content the list's rows put in it (`--row-col-<name>` on the host, read
+ * by the column and by its head). Only while every row is laid out: a
+ * skipped month's content is unknown, so such a list keeps the column's
+ * own width.
+ */
+function fitColumns(
+  host: Host,
+  laid: HTMLElement[],
+  anySkipped: boolean,
+  root: number,
+) {
+  const widths = new Map<string, number>();
+  if (!anySkipped) {
+    for (const g of laid) {
+      for (const col of g.querySelectorAll<HTMLElement>("[data-row-col]")) {
+        if (!shown(col)) continue;
+        const name = col.dataset.rowCol!;
+        let w = widths.get(name) ?? 0;
+        for (const child of col.children) {
+          w = Math.max(w, child.getBoundingClientRect().width);
+        }
+        widths.set(name, w);
+      }
+    }
+  }
+  for (const name of host.cols) {
+    if (!widths.has(name)) host.el.style.removeProperty(`--row-col-${name}`);
+  }
+  host.cols = new Set(widths.keys());
+  for (const [name, w] of widths) {
+    host.el.style.setProperty(
+      `--row-col-${name}`,
+      `${Math.ceil((w / root) * 100) / 100}rem`,
+    );
+  }
+}
+
+/**
+ * A month the browser skipped was estimated from its text. Once it comes
+ * within a screen of the viewport (where `partition` lays a month out) its
+ * rows are measured for real: `measure` re-reads estimated rows that are
+ * laid out, so the list only has to re-decide.
+ */
+function watchEstimated(host: Host, skipped: HTMLElement[]) {
+  if (typeof IntersectionObserver === "undefined") return;
+  if (!host.near) {
+    if (skipped.length === 0) return;
+    host.near = new IntersectionObserver(
+      (entries) => {
+        let due = false;
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          host.near!.unobserve(e.target);
+          // Once per month: should the list still find it skipped, it keeps
+          // the estimate instead of re-deciding in a loop.
+          shownMonths.add(e.target);
+          due = true;
+        }
+        if (due) schedule(host, "settle");
+      },
+      { rootMargin: "100% 0px 100% 0px" },
+    );
+  }
+  const months = new Set<Element>();
+  for (const g of skipped) {
+    const month = g.closest("[data-month-group]");
+    if (month && !shownMonths.has(month) && cache.get(g)?.estimated) {
+      months.add(month);
+    }
+  }
+  for (const m of months) host.near.observe(m);
+}
+
+/**
+ * `now`: the next frame (a resize, new fonts, a list's first rows).
+ * `settle`: once the rows have stopped changing (a filter, a new row), so a
+ * decided list does not re-column on every keystroke.
+ */
+function schedule(host: Host, when: "now" | "settle"): void {
+  // A scoped list (`data-row-fit-scope`) keeps its layout while a question
+  // narrows its rows: the Inbox flipped from stacked rows to the one-line
+  // band as a search left one hit. Another scope (a status
+  // chip) or another width decides again.
+  if (
+    when === "settle" &&
+    host.decided &&
+    host.pinned !== undefined &&
+    host.el.dataset.rowFitScope === host.pinned &&
+    host.rows.size <= host.pinnedRows
+  ) {
+    return;
+  }
+  if (when === "settle" && host.decided) {
+    if (host.timer) clearTimeout(host.timer);
+    host.timer = setTimeout(() => {
+      host.timer = 0;
+      schedule(host, "now");
+    }, SETTLE_MS);
+    return;
+  }
+  if (host.frame) return;
+  host.frame = requestAnimationFrame(() => run(host));
+}
+
+/** The row grid a mutation happened in, if it is one of this host's rows. */
+function rowOf(host: Host, node: Node): HTMLElement | null {
+  const el = node.nodeType === 1 ? (node as Element) : node.parentElement;
+  const grid = el?.closest<HTMLElement>('[data-slot="entity-row-grid"]');
+  return grid && host.rows.has(grid) ? grid : null;
+}
+
+function createHost(el: HTMLElement): Host {
+  const host: Host = {
+    el,
+    rows: new Set(),
+    frame: 0,
+    timer: 0,
+    decided: false,
+    lastWidth: -1,
+    root: 0,
+    widthClass: "",
+    near: null,
+    cols: new Set(),
+    pinned: undefined,
+    pinnedRows: 0,
+    resize: new ResizeObserver(() => {
+      // Only a width change moves a column; a row growing taller does not.
+      const w = el.clientWidth;
+      if (w === host.lastWidth) return;
+      host.lastWidth = w;
+      schedule(host, "now");
+    }),
+    mutation: new MutationObserver((records) => {
+      // Only a change inside a row re-measures (that row). Rows that come
+      // and go register themselves; a toast or a menu elsewhere in the
+      // host changes nothing.
+      let changed = false;
+      for (const r of records) {
+        const grid = rowOf(host, r.target);
+        if (grid) {
+          cache.delete(grid);
+          changed = true;
+        }
+      }
+      if (changed) schedule(host, "settle");
+    }),
+  };
+  host.resize.observe(el);
+  host.mutation.observe(el, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  document.fonts?.ready.then(() => {
+    // The host may have been disposed (and a new one made on the same
+    // element) while the fonts loaded.
+    if (hosts.get(el) !== host) return;
+    invalidate(host);
+    schedule(host, "now");
+  });
+  return host;
+}
+
+// A breakpoint shows or hides responsive children (`lg:hidden`): every
+// cached width may be stale.
+let watching = false;
+function watchBreakpoints() {
+  if (watching || typeof matchMedia !== "function") return;
+  watching = true;
+  for (const rem of [40, 48, 64, 80, 96]) {
+    matchMedia(`(min-width: ${rem}rem)`).addEventListener("change", () => {
+      for (const host of hosts.values()) {
+        invalidate(host);
+        schedule(host, "now");
+      }
+    });
+  }
+  // A web font that finishes loading after the first measure (`fonts.ready`
+  // resolves at once when nothing was loading yet) changes every width: a
+  // list measured in the fallback face kept 242.7px for a 245.2px name and
+  // wrapped it in the band.
+  document.fonts?.addEventListener?.("loadingdone", () => {
+    for (const host of hosts.values()) {
+      invalidate(host);
+      schedule(host, "now");
+    }
+  });
+}
+
+/**
+ * Registers a row's grid (`[data-slot="entity-row-grid"]`) with its list.
+ * Returns the cleanup. Call it from the row's mount effect; it does nothing
+ * outside a browser or outside a list.
+ */
+export function registerRowFit(grid: HTMLElement): () => void {
+  if (
+    typeof window === "undefined" ||
+    typeof ResizeObserver === "undefined" ||
+    typeof MutationObserver === "undefined"
+  ) {
+    return () => {};
+  }
+  const el = findHost(grid);
+  if (!el) return () => {};
+  watchBreakpoints();
+  let host = hosts.get(el);
+  if (!host) {
+    host = createHost(el);
+    hosts.set(el, host);
+  }
+  const h = host;
+  h.rows.add(grid);
+  schedule(h, "settle");
+  return () => {
+    h.rows.delete(grid);
+    cache.delete(grid);
+    if (h.rows.size === 0) {
+      if (h.frame) cancelAnimationFrame(h.frame);
+      if (h.timer) clearTimeout(h.timer);
+      h.resize.disconnect();
+      h.mutation.disconnect();
+      h.near?.disconnect();
+      hosts.delete(el);
+      clear(el);
+    } else {
+      schedule(h, "settle");
+    }
+  };
+}

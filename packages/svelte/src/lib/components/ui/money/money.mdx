@@ -1,0 +1,179 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./money.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+This module has two faces, and nobody uses one of them.
+
+`formatMoney` is the app's money canon: files across the admin, the portal and
+the public pages import the function. `<Money>` is the component beside it — and
+no file in the app renders it. If you landed here because you want to print an
+amount, you almost certainly want the function.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `<span>` with `tabular-nums` and `whitespace-nowrap`. With tabular figures the
+digits stand in columns, so a list of amounts forms a ruler at its right edge
+and the minus lines up with the plus; nowrap keeps the € on the number's line
+in the narrowest cell. Its ink is its money role (`kind`), never its sign
+alone. The kind carries the direction; the value is the amount as the record
+stores it. An Ausgabe of 60 € is `6000` (its row's `betrag_cents`), and
+`<Money kind="ausgabe" valueInCents={6000} />` prints „−60,00 €“ in Mulberry.
+A signed ledger amount (+ in, − out) is `kind="saldo"`, never `ausgabe`.
+
+What `formatMoney` does, and what nobody may rebuild: it prints through the
+money engine (`packages/svelte/src/lib/engines/money/format.ts:243-245`, framework-free, so the
+server's mail and task texts use the same function), which reads Intl's parts
+and sets its own minus:
+
+```ts
+case "minusSign":
+case "plusSign":
+  out.sign = p.type === "minusSign" ? MINUS_SIGN : "+";
+```
+
+`Intl` returns an ASCII hyphen-minus (U+002D) for negatives. The engine
+replaces it with the real **MINUS SIGN** (U+2212) — typographically right, and
+exactly as wide as the plus, which is the actual reason: a hyphen is narrower
+and breaks the column that `tabular-nums` exists for.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- `formatMoney(cents)` wherever an amount becomes text. Integer cents in,
+  `1.234,56 €` out.
+- `forceSign="always"` for totals that can be either positive or negative — a
+  monthly net without a sign is a trap.
+
+**No**
+
+- A colour from the sign. The ink comes from the **booking type**: pass
+  `kind` (einnahme, ausgabe, spende), `saldo` only for a total that is either.
+- Floating-point numbers. Money is integer cents, without exception.
+- Your own formatting with `toLocaleString`. It lacks the real minus sign.
+
+**Instead**
+
+- An amount in a row → `<Money kind>`, or `formatMoney` plus the row's type tone.
+- A total with a breakdown → `ui/MoneyStrip`.
+- Entering an amount → `ui/hero-field/AmountField`, which hands back cents.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Five kinds times three sign rules. `einnahme` reads `--positive-text`,
+`ausgabe` the Mulberry `--money-expense-text`, `spende`
+`--spende-text`, `saldo` by its sign, `neutral` and no kind ink-900. `auto`
+shows the minus only for negatives, `always` a sign on every amount but zero
+(„0,00 €“, never „+0,00 €“), `never` never. Every cell holds the same stored
+amounts, so the `ausgabe` row's 60,00 € prints „−60,00 €“ in Mulberry in the
+`auto` column, and its negative amount is a refund.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The ink follows the role, with one rule in both directions: a NEGATIVE value is
+a correction against the role and reads as what it does to the books. A
+negative Einnahme or Spende (a Storno) takes the expense ink and a minus, a
+negative Ausgabe (a refund) the positive ink and no minus, so the printed sign
+and the ink never disagree; each warns in development. A zero does nothing to the books: ink, no sign. Negative
+zero and a value that rounds to zero cents print „0,00 €“.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing. It is text.
+
+**Expects** that the amount does not stand alone. „1.234,56 €“ without context
+is a number without meaning to a screen reader; in a row that announces
+„Beitrag, Marlene Haberl, 60,00 €“ it is a Beitrag.
+
+**Colour is never the only channel.** The tone is the only thing that tells
+positive from negative once `forceSign="never"` is set. With `auto` and
+`always` the sign carries the information, and the colour is reinforcement
+rather than carrier. Whoever uses `never` has to write the direction somewhere
+else.
+
+The ink is a money role, never a palette ink (`emerald-600` measured
+3.7:1): `--positive-text`, `--money-expense-text` and
+`--spende-text` are measured in both themes in `aurora-theme-contrast.test.ts`.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- German format, always: comma as decimal separator, dot as thousands
+  separator, symbol last — `1.234,56 €`.
+- The minus is U+2212, not the hyphen. `formatMoney` takes care of that.
+- Zero is a statement. `0,00 €` stands where nothing was booked; an empty cell
+  means „not recorded“, and that is something else.
+- No abbreviations like „1,2 k“. A Verein reads exact amounts.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Two exports from one file:
+
+- `formatMoney(valueInCents, forceSign?)` — the function, the canon: de-DE
+  euros, whatever the context says.
+- `<Money>` — the component, with no caller in the app.
+
+`MoneyProps` extends `HTMLAttributes<HTMLSpanElement>`; `ref` is bindable.
+`<Money>` prints in the locale and currency of AuroraContext (the reference app
+provides de-DE and EUR at its root); `locale` and `currency` override them for
+one amount. `<Money valueInCents={-123456} locale="en-US" currency="USD" />`
+prints „−$1,234.56“: the minus stays U+2212 in every locale, and the minor
+units follow the currency (JPY none, KWD three).
+
+Outside a component (a server text, a CSV) the engine's own
+`formatMoney(cents, { locale, currency, sign })` from `$lib/engines/money`
+prints the same string. Its `Intl.NumberFormat`s are cached module-wide, one
+per locale, currency and sign rule.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+Only one token, and that is itself the finding: `--muted-foreground` for zero.
+The two interesting colours are not in this table, because they are not tokens.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The list below is keyed on `formatMoney`, not on `Money` — keyed on the
+component it would be empty, which would give a false impression of a module
+that half the app uses.
+
+`money.test.ts` pins cents, separators, `tabular-nums`, the sign rules and the
+ink of every kind. Its oldest negative case accepts a hyphen or a minus
+(`money.test.ts:34`), but the kind cases compare the whole text
+(`money.test.ts:89`), so they pin the real minus sign: drop the line that swaps
+Intl's hyphen for U+2212 and they turn red. The colour tests forbid every bare
+palette ink (`money.test.ts:50`) and pin the role classes instead.
+
+</KitMaintainer>

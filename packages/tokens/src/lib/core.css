@@ -1,0 +1,383 @@
+/*
+ * Aurora core tokens: the roles every brand shares.
+ *
+ * Status tones as primitives (--au-ref-*), and the roles a component reads
+ * (--au-*) as references and formulas over them and over the brand slots.
+ * It names no brand colour: load a brand file beside it
+ * (brands/default.css, or your own).
+ *
+ * GENERATED from the token list (packages/tokens/src/lib/tokens) by `pnpm tokens:gen`. Do not edit.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    color-scheme: light;
+
+    /* ── Primitives ── */
+    /* white: text on a fill, the counter shield */
+    --au-ref-white: #ffffff;
+    /* black: the partner a fill is darkened with */
+    --au-ref-black: #000000;
+    /* critical, solid: the fill behind white */
+    --au-ref-critical-9: light-dark(#dc2626, #d32f2f);
+    /* critical, solid hover */
+    --au-ref-critical-10: light-dark(#b91c1c, #be2a2a);
+    /* critical, text */
+    --au-ref-critical-11: light-dark(#b91c1c, #ff7777);
+    /* critical, the stronger chart series */
+    --au-ref-critical-chart: light-dark(#be123c, #ff6b8f);
+    /* warn, solid: the amber fill */
+    --au-ref-warn-9: #f59e0b;
+    /* warn, the mark on a light ground (>= 3:1 on card, hover ground and wash) */
+    --au-ref-warn-10: #ba7c16;
+    /* warn, text */
+    --au-ref-warn-11: light-dark(#b45309, #fbbf24);
+    /* warn, the dark ink on the amber fill */
+    --au-ref-warn-12: #451a03;
+    /* info, the deeper blue a Dark tint mixes from */
+    --au-ref-info-8: oklch(0.6 0.15 250);
+    /* info, mark and text */
+    --au-ref-info-9: oklch(0.52 0.13 250);
+    /* info, solid: the fill behind white, the same in both modes */
+    --au-ref-info-10: oklch(0.52 0.13 250);
+    /* success, solid: the one green */
+    --au-ref-success-9: #0d7654;
+    /* success, text */
+    --au-ref-success-11: light-dark(#0d7654, #4dd3a5);
+
+    /* ── Fields ── */
+    /* input placeholder (>= 4.5:1 on card and amount surface) */
+    --au-field-placeholder: var(--au-ink-3);
+
+    /* ── Surfaces ── */
+    /* blur behind a glass surface */
+    --au-blur-glass: 14px;
+
+    /* ── Primary ── */
+    /* brand tint: the ground of a brand-toned surface */
+    --au-primary-tint: color-mix(
+      in oklab,
+      var(--au-primary-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the brand tint */
+    --au-primary-on-tint: var(--au-primary-text);
+    /* hover of a brand-tint control: a step deeper instead of grey */
+    --au-primary-tint-hover: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 15%,
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 28%,
+        var(--au-tint-ground)
+      )
+    );
+    /* edge of a brand-toned surface */
+    --au-primary-edge: color-mix(
+      in oklab,
+      var(--au-primary-mix-source) 40%,
+      var(--au-surface-raised)
+    );
+    /* ::selection */
+    --au-highlight: light-dark(
+      color-mix(in oklch, var(--au-primary-mix-source) 22%, transparent),
+      color-mix(in oklch, var(--au-primary-mix-source) 35%, transparent)
+    );
+
+    /* ── Button ── */
+    /* primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill) */
+    --au-button-primary-fill: linear-gradient(
+      100deg,
+      var(--au-primary-partner) 0%,
+      var(--au-primary-fill) 50%,
+      var(--au-primary-partner) 100%
+    );
+    /* hover moves the primary fill by this much */
+    --au-button-primary-shift: 50%;
+    /* disabled fill, neutral */
+    --au-disabled-fill: light-dark(
+      color-mix(in oklch, var(--au-ink-3) 9%, var(--au-surface-raised)),
+      color-mix(in oklch, var(--au-ink-3) 10%, var(--au-surface-raised))
+    );
+    /* disabled edge */
+    --au-disabled-edge: light-dark(
+      color-mix(in oklch, var(--au-ink-3) 32%, var(--au-surface-raised)),
+      color-mix(in oklch, var(--au-ink-3) 34%, var(--au-surface-raised))
+    );
+    /* disabled edge as an inset ring */
+    --au-disabled-ring: inset 0 0 0 1px var(--au-disabled-edge);
+
+    /* ── Pill ── */
+    /* pill border at rest */
+    --au-pill-edge: color-mix(in srgb, var(--au-ink-1) 22%, transparent);
+    /* pill border as an inset ring */
+    --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
+    /* pill under a pointer */
+    --au-pill-fill-hover: color-mix(
+      in srgb,
+      var(--au-ink-1) 4%,
+      var(--au-surface-raised)
+    );
+    /* pill while pressed */
+    --au-pill-fill-press: color-mix(
+      in srgb,
+      var(--au-ink-1) 8%,
+      var(--au-surface-raised)
+    );
+    /* counter shield on a pill at rest */
+    --au-pill-count: color-mix(
+      in srgb,
+      var(--au-ink-1) 7%,
+      var(--au-surface-raised)
+    );
+    /* counter shield on the active pill: the fill's on-colour, both modes */
+    --au-pill-count-on: var(--au-primary-on);
+    /* counter text on the active pill */
+    --au-pill-count-on-ink: var(--au-primary-fill);
+
+    /* ── Tint ── */
+    /* share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1 */
+    --au-tint-mix: 13%;
+
+    /* ── Critical ── */
+    /* failure fill behind white, and the tone the critical tint mixes from */
+    --au-critical-fill: var(--au-ref-critical-9);
+    /* the failure mark (a dot, an icon); Dark takes the text red, so it keeps 3:1 on a lifted surface */
+    --au-critical-mark: light-dark(
+      var(--au-critical-fill),
+      var(--au-critical-text)
+    );
+    /* critical text */
+    --au-critical-text: var(--au-ref-critical-11);
+    /* hover of a filled critical surface */
+    --au-critical-fill-hover: var(--au-ref-critical-10);
+    /* text on the critical fill */
+    --au-critical-on-fill: var(--au-ref-white);
+    /* critical tint */
+    --au-critical-tint: color-mix(
+      in oklab,
+      var(--au-critical-fill) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the critical tint */
+    --au-critical-on-tint: var(--au-critical-text);
+    /* edge of a critical surface */
+    --au-critical-edge: color-mix(
+      in oklab,
+      var(--au-critical-fill) 40%,
+      var(--au-surface-raised)
+    );
+    /* hover of the critical tint; the critical text holds 4.5:1 on it */
+    --au-critical-tint-hover: light-dark(
+      color-mix(in oklab, var(--au-critical-fill) 20%, var(--au-tint-ground)),
+      color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))
+    );
+    /* critical icon tile, one step deeper than its ground */
+    --au-critical-tile: color-mix(
+      in oklab,
+      var(--au-critical-fill) 15%,
+      transparent
+    );
+
+    /* ── Warn ── */
+    /* needs-a-human fill (surfaces only) */
+    --au-warn-fill: var(--au-ref-warn-9);
+    /* text on the amber fill: dark ink, since white measures under 2.2:1 on it */
+    --au-warn-on-fill: var(--au-ref-warn-12);
+    /* warn text */
+    --au-warn-text: var(--au-ref-warn-11);
+    /* warn mark; in Dark the plain amber already clears 3:1 */
+    --au-warn-mark: light-dark(var(--au-ref-warn-10), var(--au-warn-fill));
+    /* warn tint */
+    --au-warn-tint: color-mix(
+      in oklab,
+      var(--au-warn-fill) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the warn tint */
+    --au-warn-on-tint: var(--au-warn-text);
+    /* edge of a warn surface */
+    --au-warn-edge: color-mix(
+      in oklab,
+      var(--au-warn-fill) 45%,
+      var(--au-surface-raised)
+    );
+    /* warn icon tile, one step deeper than its ground */
+    --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
+
+    /* ── Info ── */
+    /* the info mark: a real blue */
+    --au-info-mark: var(--au-ref-info-9);
+    /* a filled info surface behind white (a solid badge, an info button) */
+    --au-info-fill: var(--au-ref-info-10);
+    /* hover of the info fill */
+    --au-info-fill-hover: color-mix(
+      in oklab,
+      var(--au-info-fill),
+      var(--au-ref-black) 18%
+    );
+    /* text on the info fill */
+    --au-info-on-fill: var(--au-ref-white);
+    /* info text */
+    --au-info-text: var(--au-info-mark);
+    /* the colour the info tint mixes from; Dark takes a deeper blue than its pale mark, so the ground still reads blue */
+    --au-info-tint-source: light-dark(
+      var(--au-info-mark),
+      var(--au-ref-info-8)
+    );
+    /* info tint */
+    --au-info-tint: color-mix(
+      in oklab,
+      var(--au-info-tint-source) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the info tint */
+    --au-info-on-tint: var(--au-info-text);
+    /* edge of an info surface */
+    --au-info-edge: color-mix(
+      in oklab,
+      var(--au-info-mark) 40%,
+      var(--au-surface-raised)
+    );
+    /* info icon tile, one step deeper than its ground */
+    --au-info-tile: color-mix(in oklab, var(--au-info-mark) 15%, transparent);
+
+    /* ── Success ── */
+    /* settled-good fill behind white: the one green */
+    --au-success-fill: var(--au-ref-success-9);
+    /* text on the success fill */
+    --au-success-on-fill: var(--au-ref-white);
+    /* hover of the success fill */
+    --au-success-fill-hover: color-mix(
+      in oklab,
+      var(--au-success-fill),
+      var(--au-ref-black) 18%
+    );
+    /* green text on card and hover ground */
+    --au-success-text: var(--au-ref-success-11);
+    /* settled-good mark, so dot and word share a hue; Dark takes the text green */
+    --au-success-mark: light-dark(
+      var(--au-success-fill),
+      var(--au-success-text)
+    );
+    /* success tint, mixed from the mark, so the Dark tint takes the bright green */
+    --au-success-tint: color-mix(
+      in oklab,
+      var(--au-success-mark) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the success tint */
+    --au-success-on-tint: var(--au-success-text);
+    /* edge of a success surface */
+    --au-success-edge: color-mix(
+      in oklab,
+      var(--au-success-mark) 40%,
+      var(--au-surface-raised)
+    );
+    /* success icon tile, one step deeper than its ground */
+    --au-success-tile: color-mix(
+      in oklab,
+      var(--au-success-mark) 15%,
+      transparent
+    );
+
+    /* ── Neutral ── */
+    /* neutral icon tile: ink at alpha, the same one-step-deeper rule */
+    --au-neutral-tile: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
+    /* neutral tint */
+    --au-neutral-tint: color-mix(
+      in oklab,
+      var(--au-ink-3) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the neutral tint */
+    --au-neutral-on-tint: var(--au-ink-2);
+    /* edge of a neutral surface */
+    --au-neutral-edge: color-mix(
+      in oklab,
+      var(--au-ink-3) 32%,
+      var(--au-surface-raised)
+    );
+
+    /* ── Open ── */
+    /* tint of something merely open */
+    --au-open-tint: color-mix(
+      in oklab,
+      var(--au-open-mark) var(--au-tint-mix),
+      var(--au-tint-ground)
+    );
+    /* text on the open tint */
+    --au-open-on-tint: var(--au-ink-3);
+
+    /* ── Charts ── */
+    /* the ring that lifts a dot off its line */
+    --au-chart-halo: light-dark(var(--au-ref-white), var(--au-surface-raised));
+    /* the stronger negative series (a loss, a shortfall) */
+    --au-chart-negative-strong: var(--au-ref-critical-chart);
+
+    /* ── Loading ── */
+    /* loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on */
+    --au-skeleton: color-mix(
+      in oklab,
+      var(--au-ink-1) var(--au-skeleton-mix),
+      transparent
+    );
+    /* the ink share in the skeleton */
+    --au-skeleton-mix: 7%;
+
+    /* ── Elevation ── */
+    /* flat: hairline only */
+    --au-elev-0: inset 0 0 0 1px var(--au-edge-hairline);
+    /* card at rest */
+    --au-elev-1:
+      var(--au-elev-1-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-1-surface), var(--au-elev-1-drop);
+    /* card on hover, raised row */
+    --au-elev-2:
+      var(--au-elev-2-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-2-surface), var(--au-elev-2-drop);
+    /* popover, menu, toast */
+    --au-elev-3:
+      var(--au-elev-3-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-3-surface), var(--au-elev-3-drop);
+    /* modal, sheet */
+    --au-elev-4:
+      var(--au-elev-4-lip), inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-4-surface), var(--au-elev-4-drop);
+  }
+
+  :where([data-aurora-brand], [data-theme]):where([data-aurora-mode="system"]) {
+    color-scheme: light dark;
+  }
+
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    color-scheme: dark;
+  }
+
+  /* Dark: the values this mode restates. */
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    --au-ref-info-9: oklch(0.78 0.1 250);
+    --au-tint-mix: 18%;
+    --au-skeleton-mix: 8%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-brand], [data-theme]):where(
+      [data-aurora-mode="system"]
+    ) {
+      --au-ref-info-9: oklch(0.78 0.1 250);
+      --au-tint-mix: 18%;
+      --au-skeleton-mix: 8%;
+    }
+  }
+}

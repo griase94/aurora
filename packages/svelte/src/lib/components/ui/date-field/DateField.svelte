@@ -1,0 +1,263 @@
+<!--
+	DateField — the ONE date field. Two sizes of one control:
+
+	- `size="field"` (default) and `size="row"`: the compact 44px form control
+	  (row steps down to 40px from md in a toolbar). Everyday dates in member
+	  forms, settings, dialogs and rows. Pinned testid `datefield-input`.
+	- `size="hero"`: the date that shares a row with a Betrag in an entry
+	  form. Pinned testids `date-field` and `date-field-input`. How it looks
+	  is the `heroAnatomy` knob (owner decision):
+	  - `figure` (default, the owner's pick B): the Betrag's twin, the hero
+	    anatomy of AmountField (`ui/hero-field/hero-field-class.ts`):
+	    calendar glyph leading, the date as a bold right-aligned figure. In
+	    a HeroPair the figure takes the Betrag's size (one size, never
+	    stepped down on its own), and the pair stacks where a whole date
+	    would not fit beside the Betrag.
+	  - `field`: the field grammar every other date wears (value in the
+	    field's weight, calendar trigger at the trailing edge), at the hero
+	    shell's 56px so the row keeps one top and one bottom edge. The
+	    first shipped form.
+
+	Both are chromes over `DateFieldCore` — ONE mask, ONE parser, ONE set of
+	error sentences. `ui/hero-field`'s DateField is a deprecated shim
+	that renders this with `size="hero"`.
+
+	TWO ENGINES, ONE FIELD (smart inputs landing, 29.10.2026). `engine` picks
+	what runs inside the same anatomy:
+	  - `mask` (DateFieldCore): the field main shipped until the flip; it posts
+	    the ISO date in a hidden input under `name`.
+	  - `smart` (SmartDateField): the same contract on the smart-field
+	    foundation, plus words (`gestern`, `letzten Fr`), the year that arrives
+	    on its own, arrow steps and the one live line. It posts the ISO date
+	    through `formdata`; without JavaScript the visible text goes under
+	    `name` and the server reads it with `parseDateText`.
+	DATE_ENGINE below is the shipped default, one word, and the one place
+	the owner's decision lands: `smart` (A, the shipped engine; a consuming
+	app's server reads the posted dates with `parseDateText`, which also
+	reads a no-JS post) or `mask` (B, the engine that shipped before). Both
+	engines are imported statically: a form never swaps one for the other
+	while it loads.
+	There is no second date component: SmartDateField is this field's engine,
+	not exported on its own.
+-->
+<script lang="ts" module>
+	import { DEV } from 'esm-env';
+	import DateFieldCore, { type DateFieldCoreProps } from './DateFieldCore.svelte';
+	import { useAurora } from '../_shared/aurora-context.js';
+	import SmartDateField, { type SmartDateFieldProps } from './SmartDateField.svelte';
+
+	export type DateEngine = 'mask' | 'smart';
+
+	/**
+	 * The shipped engine: `smart` (A, shipped)
+	 * or `mask` (B, the engine). One word for the whole app.
+	 */
+	export const DATE_ENGINE: DateEngine = 'smart';
+
+	/** What only the smart engine reads; the mask engine ignores it. */
+	export type SmartDateOptionsProps = Pick<
+		SmartDateFieldProps,
+		| 'today'
+		| 'direction'
+		| 'phrases'
+		| 'yearRequired'
+		| 'plausible'
+		| 'stepKeys'
+		| 'echo'
+		| 'keyboard'
+		| 'fieldCharge'
+		| 'refusal'
+		| 'problemLook'
+		| 'statusAt'
+		| 'seededCheck'
+		| 'timing'
+		| 'hint'
+		| 'placeholder'
+		| 'error'
+		| 'messages'
+		| 'onstate'
+		| 'openAt'
+	>;
+
+	export type HeroDateAnatomy = 'field' | 'figure';
+
+	/**
+	 * The shipped look of `size="hero"` (the `heroAnatomy` default). `figure`
+	 * matches the figure of an amount field beside it; `field` uses the field
+	 * grammar at 56px.
+	 */
+	export const HERO_DATE_ANATOMY: HeroDateAnatomy = 'figure';
+
+	/**
+	 * The public contract: the whole core minus the chrome knobs, which this
+	 * file sets from `size`.
+	 */
+	export type DateFieldProps = Omit<
+		DateFieldCoreProps,
+		'variant' | 'inputTestId' | 'wrapperTestId' | 'size'
+	> & {
+		/** `field` (default, 44px), `row` (44 → 40 from md) or `hero` (the date beside a Betrag). */
+		size?: 'field' | 'row' | 'hero';
+		/**
+		 * `size="hero"` only: `figure` (the Betrag's twin) or `field` (the
+		 * field grammar at 56px). Defaults to `HERO_DATE_ANATOMY`; set it only to
+		 * show both side by side in a specimen.
+		 */
+		heroAnatomy?: HeroDateAnatomy;
+		/**
+		 * `mask` (the classic mask) or `smart` (words, year, steps, the
+		 * live line). Defaults to `DATE_ENGINE`; set it only to show both side by
+		 * side in a specimen, or in a form that has adopted the smart engine.
+		 */
+		engine?: DateEngine;
+	} & Partial<SmartDateOptionsProps>;
+</script>
+
+<script lang="ts">
+	let {
+		size = 'field',
+		heroAnatomy = HERO_DATE_ANATOMY,
+		engine = DATE_ENGINE,
+		today,
+		direction,
+		phrases,
+		yearRequired,
+		plausible,
+		stepKeys,
+		echo,
+		keyboard,
+		fieldCharge,
+		refusal,
+		problemLook,
+		statusAt,
+		seededCheck,
+		timing,
+		hint,
+		placeholder,
+		error,
+		messages,
+		onstate,
+		openAt,
+		...props
+	}: DateFieldProps = $props();
+
+	// Smart-only props on the mask engine do nothing: say so while developing,
+	// instead of a silently ignored `echo` or `keyboard`.
+	if (DEV) {
+		$effect(() => {
+			if (engine === 'smart') return;
+			const given = Object.entries({ direction, phrases, yearRequired, plausible, stepKeys, echo, keyboard, fieldCharge, refusal, problemLook, statusAt, seededCheck, timing, hint, placeholder, error, messages, onstate, openAt })
+				.filter(([, v]) => v !== undefined)
+				.map(([k]) => k);
+			if (given.length) {
+				console.warn(`DateField: ${given.join(', ')} only take effect with engine="smart"; the mask engine ignores them.`);
+			}
+		});
+	}
+
+	/**
+	 * The app's today (AuroraContext; the reference app counts in Europe/Berlin),
+	 * like the mask, the calendar and the server parser: never the
+	 * device's day, which differs around midnight and from abroad.
+	 */
+	const aurora = useAurora();
+	const smartToday = $derived(today ?? aurora.today());
+
+	/** The mask's chip pins (`date-field-quick-heute`), kept on the smart engine. */
+	const QUICK_TESTID_KEYS = { today: 'heute', yesterday: 'gestern' } as const;
+
+	// The smart engine names its quick chips in English (`today`), the core in
+	// German (`heute`): one list in, the engine's own keys out.
+	const smartQuick = $derived(
+		props.quick?.map((k) => (k === 'heute' ? ('today' as const) : ('yesterday' as const)))
+	);
+</script>
+
+{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
+	<SmartDateField
+		name={props.name}
+		value={props.value}
+		required={props.required}
+		disabled={props.disabled}
+		readonly={props.readonly}
+		id={props.id}
+		min={props.min}
+		max={props.max}
+		minError={props.minError}
+		maxError={props.maxError}
+		quick={smartQuick}
+		years={props.years}
+		label={props.label}
+		aria-invalid={props['aria-invalid']}
+		aria-describedby={props['aria-describedby']}
+		aria-label={props['aria-label']}
+		class={props.class}
+		onchange={props.onchange}
+		quickTestIdPrefix={props.quickTestIdPrefix ?? 'date-field-quick'}
+		quickTestIdKeys={QUICK_TESTID_KEYS}
+		size={smartSize}
+		{variant}
+		{inputTestId}
+		{wrapperTestId}
+		today={smartToday}
+		{direction}
+		{phrases}
+		{yearRequired}
+		{plausible}
+		{stepKeys}
+		{echo}
+		{keyboard}
+		{fieldCharge}
+		{refusal}
+		{problemLook}
+		{statusAt}
+		{seededCheck}
+		{timing}
+		{hint}
+		{placeholder}
+		{error}
+		{messages}
+		{onstate}
+		{openAt}
+	/>
+{/snippet}
+
+<!--
+	`wrapperTestId` only on the hero: `AusgabeFields` puts both sizes on one
+	surface, and a second `date-field` testid would make every strict
+	`getByTestId` on it ambiguous.
+-->
+{#snippet maskField()}
+	{#if size === 'hero' && heroAnatomy === 'figure'}
+		<DateFieldCore
+			{...props}
+			onchange={props.onchange}
+			variant="hero"
+			inputTestId="date-field-input"
+			wrapperTestId="date-field"
+		/>
+	{:else if size === 'hero'}
+		<DateFieldCore
+			{...props}
+			onchange={props.onchange}
+			size="pair"
+			variant="compact"
+			inputTestId="date-field-input"
+			wrapperTestId="date-field"
+		/>
+	{:else}
+		<DateFieldCore {...props} onchange={props.onchange} {size} variant="compact" inputTestId="datefield-input" />
+	{/if}
+{/snippet}
+
+{#if engine === 'smart'}
+	{#if size === 'hero' && heroAnatomy === 'figure'}
+		{@render smartField('hero', 'field', 'date-field-input', 'date-field')}
+	{:else if size === 'hero'}
+		{@render smartField('compact', 'pair', 'date-field-input', 'date-field')}
+	{:else}
+		{@render smartField('compact', size, 'datefield-input')}
+	{/if}
+{:else}
+	{@render maskField()}
+{/if}

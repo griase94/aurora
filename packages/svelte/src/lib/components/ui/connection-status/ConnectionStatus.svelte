@@ -1,0 +1,182 @@
+<script lang="ts" module>
+	import { tv, type VariantProps } from "tailwind-variants";
+
+	/**
+	 * The pill. Tokens only: the `--conn-offline-*` hooks default to the warn
+	 * tone's parts (mark, tint, edge, on-tint), `--conn-online-*` to success.
+	 * A brand theme can retune the hooks; nothing here names a colour. Motion
+	 * reads the ladder (--dur-base on the expo ease-out in, --dur-fast fade
+	 * under reduced motion); focus is the kit's outline ring.
+	 */
+	export const connectionPill = tv({
+		base:
+			"relative inline-flex h-7 shrink-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
+			"motion-safe:animate-[conn-pill-in_var(--dur-base)_var(--ease-out-expo)_both] motion-reduce:animate-[conn-pill-fade_var(--dur-fast)_linear_both] " +
+			"focus-visible:focus-ring " +
+			// hit-area: 44px each way on any coarse pointer; the drawn pill stays 28px.
+			"hit-area",
+		variants: {
+			state: {
+				// The warn mark for the glyph, the warn tint and edge for the pill:
+				// offline is a warning, never the brand hue.
+				offline:
+					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color] duration-(--dur-fast) hover:bg-(--conn-offline-hover,color-mix(in_oklab,var(--sev-warn)_20%,var(--card))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
+				back: "border-(--conn-online-edge,var(--sev-success-edge)) bg-(--conn-online-bg,var(--positive-tint)) text-(--conn-online-fg,var(--sev-success-on-tint))",
+			},
+		},
+		defaultVariants: { state: "offline" },
+	});
+
+	export type ConnectionPillState = NonNullable<VariantProps<typeof connectionPill>["state"]>;
+
+	/** How long „Wieder online" stays before the pill leaves (ms). */
+	export const RECONNECT_MS = 2000;
+	/** How long the browser must stay offline before the pill shows (ms). */
+	export const OFFLINE_SETTLE_MS = 1000;
+</script>
+
+<script lang="ts">
+	import type { StatusMessages } from "../skeleton/messages.js";
+	import { statusMessages } from "../skeleton/messages.js";
+	import { useMessages } from "../_shared/aurora-context.js";
+	/**
+	 * ConnectionStatus — a compact offline indicator for a header slot
+	 * (feedback family).
+	 *
+	 * Renders nothing while online. Offline, a warn-toned pill says „Offline";
+	 * tap, click or Enter opens a popover with the full sentence. When the
+	 * connection returns the pill turns into „Wieder online" for
+	 * {@link RECONNECT_MS} and leaves. Each change is spoken once through the
+	 * shared polite region (`$lib/a11y/announce`).
+	 *
+	 * It follows the browser (`./connection`) unless `online` is passed, which
+	 * makes it a controlled display for anything that knows better (a sync
+	 * engine, a test, a specimen). A flap shorter than {@link OFFLINE_SETTLE_MS}
+	 * never shows.
+	 *
+	 * SSR-safe: the server and the hydrating client both render the empty
+	 * state; the first client effect reads the real flag, so a page that loads
+	 * offline shows the pill at once (no settle delay) without a hydration
+	 * mismatch.
+	 *
+	 * Mounting it in the Topbar is product adoption (offline-navigation-
+	 * fallback.md), not part of this component.
+	 */
+	import * as Popover from "../popover/index.js";
+	import { announce } from "../../../a11y/announce.js";
+	import { connection } from "./connection.js";
+	import { cn } from "../../../utils.js";
+	import WifiOff from "@lucide/svelte/icons/wifi-off";
+	import Wifi from "@lucide/svelte/icons/wifi";
+	import { untrack } from "svelte";
+
+	let {
+		online,
+		label: labelProp,
+		message: messageProp,
+		reconnectMessage: reconnectMessageProp,
+		class: className,
+		messages: ownMessages,
+	}: {
+		/** Controlled override. Omit to follow the browser. */
+		online?: boolean;
+		/** The pill's text while offline. */
+		label?: string;
+		/** The popover sentence while offline. */
+		message?: string;
+		/** The pill's text for the moment the connection returns. */
+		reconnectMessage?: string;
+		class?: string;
+		/** Overrides of this instance's words (the status family). */
+		messages?: Partial<StatusMessages>;
+	} = $props();
+	const t = useMessages(statusMessages, () => ownMessages);
+	const label = $derived(labelProp ?? t.offline);
+	const message = $derived(messageProp ?? t.offlineMessage);
+	const reconnectMessage = $derived(reconnectMessageProp ?? t.backOnline);
+
+	const isOnline = $derived(online ?? connection.online);
+
+	// Server and hydration render "none"; the client decides in its first effect.
+	let shown = $state<"none" | ConnectionPillState>("none");
+	let firstRun = true;
+
+	$effect(() => {
+		const offline = !isOnline;
+		const current = untrack(() => shown);
+		if (firstRun) {
+			firstRun = false;
+			// Loaded offline: show at once, there is nothing to settle.
+			if (offline) shown = "offline";
+			return;
+		}
+		if (offline) {
+			if (current === "offline") return;
+			// Dropped again while „Wieder online" is still up: the pill is on
+			// screen already, so it turns straight back instead of leaving for
+			// a moment and returning a settle time later.
+			if (current === "back") {
+				shown = "offline";
+				return;
+			}
+			const t = setTimeout(() => (shown = "offline"), OFFLINE_SETTLE_MS);
+			return () => clearTimeout(t);
+		}
+		if (current === "offline") shown = "back";
+	});
+
+	$effect(() => {
+		if (shown !== "back") return;
+		const t = setTimeout(() => (shown = "none"), RECONNECT_MS);
+		return () => clearTimeout(t);
+	});
+
+	// Speak each state change once; leaving the all-clear is silent.
+	$effect(() => {
+		if (shown === "offline") announce(`${untrack(() => label)}. ${untrack(() => message)}`);
+		else if (shown === "back") announce(untrack(() => reconnectMessage));
+	});
+
+	let open = $state(false);
+	$effect(() => {
+		if (shown !== "offline") open = false;
+	});
+</script>
+
+<span class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
+	{#if shown === "offline"}
+		<Popover.Root bind:open>
+			<Popover.Trigger class={connectionPill({ state: "offline" })} aria-label="{label}, Details">
+				<WifiOff aria-hidden="true" />
+				{label}
+			</Popover.Trigger>
+			<Popover.Content class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
+				{message}
+			</Popover.Content>
+		</Popover.Root>
+	{:else if shown === "back"}
+		<span class={connectionPill({ state: "back" })} aria-hidden="true">
+			<Wifi />
+			{reconnectMessage}
+		</span>
+	{/if}
+</span>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		@keyframes -global-conn-pill-in {
+			from {
+				opacity: 0;
+				scale: 0.94;
+				filter: blur(2px);
+			}
+		}
+		@keyframes -global-conn-pill-fade {
+			from {
+				opacity: 0;
+			}
+		}
+	}
+</style>

@@ -1,0 +1,28 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Foundations/Data visualization" />
+
+# Data visualization
+
+Aurora ships no chart component yet. It ships the chart tokens (the
+`--dataviz-*` family in `packages/tokens/src/lib/aurora.css`: series, tints,
+track, baseline, crosshair, halo, deficit) and the four rules a chart built on
+them has to pass. An application's own charts live in that application, and
+their pages in its workshop.
+
+1. **Tokens only.** No colour in a chart is a literal. SVG attributes, however,
+   do not resolve `var()` — `fill="var(--x)"` has no effect. The way is
+   `style:fill` / `style:stroke`.
+2. **Mobile without hover.** A phone has no hover; a chart whose values only
+   appear on hover has no values on a phone. Every chart therefore has an
+   `sr-only` table twin, and that twin is also the answer for screen readers.
+3. **Robust at real data size.** Not pretty at three data points and
+   unreadable at three hundred.
+4. **Meaning before identity.** A deficit is not red because red is bad, but
+   because `--dataviz-deficit` is the colour of the deficit. Whether a Sphäre
+   wears the same colour in a chart as in its badge is **open** — see
+   [Foundations/Color](?path=/docs/foundations-color--docs).
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Data visualization" />

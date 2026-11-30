@@ -1,0 +1,87 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./QuietAction.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A preset of DrillLink (tone `ink`, the verb as `label`), so the kit has one label-plus-chevron implementation.
+
+| You want to … | Use |
+| --- | --- |
+| lead from a card or row to its full view | `<QuietAction href label>` |
+| navigate inside running text | a plain link |
+| act on something | Button |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Use a verb: „Alle ansehen“, „Zur Liste“.
+- Give a card at most one QuietAction.
+- Inside a row that is itself a link, render it without `href` or `onclick` (a decorative span).
+
+```svelte
+<QuietAction href="/app/auslagen" label="Alle ansehen" />
+```
+
+## 02 Anatomy
+
+One element: DrillLink's type role, chevron, focus ring and 44 px hit area.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- The way from a summary to its full view: a card's „Alle ansehen“.
+
+**No**
+
+- The card's main action: that is a Button.
+
+**Instead**
+
+- Inline navigation inside a sentence → a plain link.
+- Opening a disclosure → ChevronSlide with `open`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+`href` renders an `<a>`, `onclick` a `<button>`, neither a decorative `<span>` for use inside a host link. The chevron nudges 2 px on `--dur-fast` when it or its host is hovered or keyboard-focused. `fold` hides the verb below a 520 px container, keeping it in the accessible name.
+
+
+## 07 Accessibility
+
+The verb is always in the accessible name, folded or not. Focus is the kit's `focus-ring` outline; standalone forms reach 44 px to the touch.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- A verb, short: „Alle ansehen“, „Zur Liste“, „Details“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`label`, `tone` (`ink` default, `accent`; `primary` aliases `accent`), `fold`, `open`, and `href` or `onclick`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

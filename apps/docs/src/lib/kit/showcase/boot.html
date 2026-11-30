@@ -1,0 +1,80 @@
+<style>
+  /* Cold-start paint, before the stylesheet: the right ground at once. */
+  html {
+    background: #ffffff;
+    color: #1a1126;
+  }
+  html.dark {
+    background: #16111f;
+    color: #f5f1fb;
+    color-scheme: dark;
+  }
+</style>
+<script>
+  /* Pre-paint bootstrap: theme and language are decided before the first
+         frame, so a deep link never flashes the wrong theme or language.
+         Order: hash > localStorage > prefers-color-scheme (theme) / en (lang). */
+  (function () {
+    var h = location.hash || "";
+    var frame = h.indexOf("#frame=") === 0;
+    var q = h.indexOf("?") >= 0 ? h.slice(h.indexOf("?") + 1) : "";
+    var p = {};
+    function dec(s) {
+      try {
+        return decodeURIComponent(s);
+      } catch (e) {
+        return s;
+      }
+    }
+    q.split("&").forEach(function (kv) {
+      if (!kv) return;
+      var i = kv.indexOf("=");
+      p[dec(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? "" : dec(kv.slice(i + 1));
+    });
+    var ls = {};
+    try {
+      ls.theme = localStorage.getItem("atlas.theme");
+      ls.lang = localStorage.getItem("atlas.lang");
+    } catch (e) {}
+    var theme =
+      p.theme === "night" || p.theme === "day"
+        ? p.theme
+        : ls.theme === "night" || ls.theme === "day"
+          ? ls.theme
+          : null;
+    if (!theme) {
+      try {
+        theme = matchMedia("(prefers-color-scheme: dark)").matches
+          ? "night"
+          : "day";
+      } catch (e) {
+        theme = "day";
+      }
+    }
+    if (window.__SC_FRAME__ && window.__SC_FRAME__.theme)
+      theme = window.__SC_FRAME__.theme;
+    var lang =
+      p.lang === "de" || p.lang === "en"
+        ? p.lang
+        : ls.lang === "de"
+          ? "de"
+          : "en";
+    var brand = "aurora";
+    try {
+      brand = localStorage.getItem("atlas.brand") || "aurora";
+    } catch (e) {}
+    if (p.brand) brand = p.brand;
+    if (window.__SC_FRAME__ && window.__SC_FRAME__.brand)
+      brand = window.__SC_FRAME__.brand;
+    // The shipped brands, written in at build time (plugins/brand-css.ts).
+    var known = /*sc-brands*/ ["aurora"];
+    if (known.indexOf(brand) < 0) brand = "aurora";
+    var el = document.documentElement;
+    el.setAttribute("data-theme", "aurora");
+    el.setAttribute("data-brand", brand);
+    el.classList.toggle("dark", theme === "night");
+    el.setAttribute("lang", lang);
+    if (frame || window.__SC_FRAME__) el.setAttribute("data-frame", "");
+    window.__SC_BOOT__ = { theme: theme, lang: lang, brand: brand };
+  })();
+</script>

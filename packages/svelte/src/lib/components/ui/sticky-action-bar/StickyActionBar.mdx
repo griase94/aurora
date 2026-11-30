@@ -1,0 +1,98 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./StickyActionBar.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Its offsets come from the shell tokens the tab bar and sidebar also use, so it cannot drift from them. It wears the tab bar's glass, rides on the iOS keyboard while it is open, and rises onto `--elev-3` only while content continues under it.
+
+| You want to … | Use |
+| --- | --- |
+| keep a page's commit in thumb reach on a phone | `<StickyActionBar>` |
+| keep a form's submit pinned | FormFooter `sticky` |
+| act on a selection in a list | SelectionBar (on this bar) |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Put one commit in it, plus at most a count or a short status.
+- Pick `desktop`: `hidden` when the header has the actions, `inset` for a bar, `static` for an inline row.
+- Never hand-build a fixed bottom bar.
+- Lay the count and the commit out in a wrapping row, so they stack at 320 and at 200 % text instead of clipping the commit (a fixed bar cannot scroll); on a phone the commit grows to the bar's width:
+
+```svelte
+<StickyActionBar desktop="inset">
+  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <span class="text-meta whitespace-nowrap text-ink-700">3 ausgewählt</span>
+    <Button variant="success" class="max-w-full max-md:grow"><Check />Als bezahlt markieren</Button>
+  </div>
+</StickyActionBar>
+```
+
+## 02 Anatomy
+
+One bar. The tab bar's centre button pokes `--fab-overhang` above the tab bar; the bar stays flush and pays for the clearance in bottom padding, so no control sits under the circle.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A page's commit that must stay in thumb reach while the list scrolls.
+
+**No**
+
+- More than one primary action: the bar is one decision.
+
+**Instead**
+
+- A form's submit → FormFooter `sticky`.
+- A dialog's actions → Dialog.Footer.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. It lies flat at the end of the content and rises (hairline, `--elev-3`) while content continues under it. From `md` it hides, insets beside the sidebar, or turns into an inline row.
+
+## 05 States
+
+Raised over content (the list scrolls in its own scroller under the bar), and as the toolbar row at the top from `md`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+It is in the reading order after the page content, so Tab reaches it last. Nothing that takes focus hides behind it (WCAG 2.4.11): while it is pinned it sets its scroller's `scroll-padding-bottom` to the height it covers, so a field reached with Tab scrolls clear of the bar (with a sticky FormFooter on the same page, the larger of the two wins). With `desktop="static"` the row stands in the flow from `md`: it covers nothing and never lifts onto `--elev-3`. The page still pads its content for the bar, so the last row can scroll above it: pass `reserve` and the bar does that itself, with a spacer of its own measured height (safe area and 200 % text included) where it is drawn. Leave it off inside a shell that already pads its scroller, such as the portal.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The commit names its act: „Als bezahlt markieren“, „Speichern“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`desktop` (`hidden` default, `inset`, `static`), `reserve` (default `false`), `class`, `data-testid`. The two actions it uses, `aboveKeyboard` and `scrollEdge`, are exported for any other bottom-pinned bar.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

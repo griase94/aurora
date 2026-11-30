@@ -1,0 +1,176 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FieldGroup.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Label, control, then **either** hint **or** error — never both.
+
+The contract lives in the source and is not reinvented here
+(`FieldGroup.svelte:106-122`, the doc block):
+
+- label `text-body font-medium text-ink-700`, `ink-500` while its control is
+  disabled (from the group, so it holds with the label on top)
+- an optional `aside` at the end of a fixed 20px label row (a source chip, a
+  reset link), so paired fields keep their controls on one line
+- hint `text-meta text-ink-500`; hidden while the control shows an error of
+  its own (DateField)
+- error `text-meta text-severity-critical-text`, wired by `aria-describedby`
+  and announced politely when it appears (no `role="alert"`); inside a form
+  that holds an ErrorSummary the line is not live, because the summary
+  announces a refused submit once, with every gap
+- one icon per error: the field draws it (FIELD_CLASS, the hero shells), so
+  the message carries none; a control without its own (a checkbox) keeps the
+  message's icon
+- stack `gap-1.5`
+- `required` ⇒ nothing drawn; the control's own `required` is announced
+- `optional` ⇒ the word „optional“ beside the label, inside the `<label>`
+
+The interesting part is what the child receives. `children` is not a plain
+snippet but one with parameters (`FieldGroup.svelte:83`):
+
+```svelte
+{#snippet children({ describedBy, invalid })}
+  <Input id="vz" aria-describedby={describedBy} aria-invalid={invalid} />
+{/snippet}
+```
+
+`describedBy` points at whichever line is showing — hint or error — and
+`invalid` is `true` as soon as an error or a native refusal is showing
+(`FieldGroup.svelte:241-247`, `367`). No callsite has to rebuild the wiring, and none can forget it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Around every form field that has a label. That is practically all of them.
+- Even when there is neither a hint nor an error today — both arrive the second
+  time someone touches the field, and then the wiring is already there.
+
+**No**
+
+- Around a checkbox with visible text. It carries its own label
+  (`Checkbox.svelte`, `label` / `children`).
+- Around a group of equal options. That is a `<fieldset>` with a `<legend>`, as
+  `ui/option-grid` builds it.
+- With a typed `*` or a „(optional)“ in the label text.
+
+**Instead**
+
+- Checkbox → `ui/checkbox`.
+- Option group → `ui/option-grid` or `ui/segmented-control`.
+- Just a caption, nothing else → `ui/label`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+No variants — four **statements**, shown on the label and on the hint line:
+plain, required, optional, error.
+
+These exact four used to be drawn seven different ways. A form could show two
+different reds for the same problem on one screen.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Two, and the rule between them is why there are not three: the error
+**replaces** the hint rather than stacking under it. Two lines of small print
+under a red-bordered field is where people stop reading
+(`FieldGroup.svelte:124-125`, `106-123`).
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+This component exists almost entirely for a11y reasons, so this chapter is its
+real description.
+
+**Sets** `aria-describedby` on the line that is showing — and only on that one.
+Without it a screen reader reads the field and never the reason it was
+rejected.
+
+**Points** the control at the error through `aria-describedby`, so a screen
+reader reads the sentence with the field, and **announces** it when it appears
+(a blur check, a returned form action) through a polite live line beside it.
+Polite, not an alert: a failed submit with four errors queues four short
+sentences instead of interrupting four times. An error already there when the
+form renders is not announced; focus on the first invalid field reads it.
+
+**Draws no asterisk.** The requirement is announced through the control's own
+`required`; the one optional field is the news, so it carries the word
+„optional“ beside its label, inside the `<label>` so it is heard with the name
+(`FieldGroup.svelte:353`).
+
+**Expects** the child to actually apply `describedBy` and `invalid`. The group
+hands them over; the snippet has to wire them.
+
+**Which red**: `--sev-critical` is the **fill** — it sits behind white
+on buttons and badges and is tuned for that job. As 12 px ink on the card it
+measured 4.83:1 light and 3.37:1 dark, i.e. under AA, in every form in the
+app. `--sev-critical-text` is the reading tone of the same family
+(6.47:1 / 6.52:1). The pairing is pinned in `aurora-theme-contrast.test.ts`,
+and a source guard there refuses `text-severity-critical` as a text utility
+anywhere.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label is a noun without a colon.
+- The hint says what the value will be used for later: „Steht später auf dem
+  Kontoauszug.“ — not how to operate the field.
+- The error says what is missing and **why it matters**: „Ohne
+  Verwendungszweck findet der Vorstand die Buchung nicht wieder.“ Not
+  „Pflichtfeld“.
+- No „Ungültige Eingabe“. That is a machine talking, not a Verein.
+- The hint carries `text-pretty hyphens-auto`, because German compounds
+  („Verwendungszweck“, „Beitragsjahr-Zuordnung“) otherwise tear ugly gaps
+  into a 320 px column, and `hyphenate-limit-chars: 10 4 4`, so only a word
+  of ten letters or more breaks, never „di-rekt“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`children` is a `Snippet<[{ describedBy, invalid }]>` — the one prop people
+misread on first sight; chapter 02 explains why it looks like this.
+
+`for` is called `for` in the interface and renamed to `forId` inside
+(`FieldGroup.svelte:143`), because `for` is a reserved word.
+
+`lineRows` is for a plain control that stands in for a smart field loaded
+later, behind a lazy import: the group keeps the smart line and the rows it
+reserves from the first render, and says the hint and the error in it, so
+nothing below moves when the field lands. Pass the rows the field reserves
+(SmartField `lineRows`, default 1); a claiming field's own rows win. The public
+Auslage form's e-mail and IBAN use it.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

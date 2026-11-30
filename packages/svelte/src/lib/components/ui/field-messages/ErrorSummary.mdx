@@ -1,0 +1,119 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ErrorSummary.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+After a refused submit, every gap at once: one list of links at the top of
+the form, each row the field's name as the form shows it and the sentence
+that says what is wrong and how to fix it. A row puts focus on its field.
+The submit row's line (`ErrorSummaryEcho`) repeats the count in the same
+critical Tone, so the dock and the list never disagree.
+
+Before a submit, the gate line under the form names what is still missing;
+the summary appears only once a submit was refused.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+- **Box**: the critical tint with its edge and on-tint ink, the alert icon
+  once, at the heading. It is a focus target (`tabindex="-1"`) for a page
+  that comes back from a full-page post (`focusOnMount`).
+- **Row**: one block link per gap. Only the field name is underlined, so
+  eight rows do not read as a wall of red rules; the underline keeps the row
+  a link in forced colours.
+- **Status line**: a visually hidden `role="status"`, always mounted, written
+  when the list appears and on every new refusal (`announceKey`), never while
+  a gap closes under someone's typing.
+- **Echo**: the submit row's line, the gate line's anatomy in the critical
+  Tone: the count, or a sentence of the caller's own for a refusal the list
+  cannot hold (a failed send, a form-level answer).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Any form that can refuse a submit with gaps in more than one place. Put it
+  first in the form, before the first field, and move focus to the first gap
+  yourself; the summary announces the refusal, the fields stay quiet.
+
+**No**
+
+- A single field's verdict while typing: that is FieldGroup's `error`.
+- Instead of the gate line: before a submit, the gate says what is missing.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+A row is 24px tall for a mouse, 4px from the next, and 44px under a coarse
+pointer.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Speaks once per refusal.** A polite live region around a list that is
+derived live re-read the heading every time a gap closed („Noch 3 Sachen…“,
+„Noch 2 Sachen…“). The status line is written when the list appears and when
+`announceKey` changes, so a form passes its submit counter.
+
+**Quiet fields.** A field inside a form that holds a summary keeps its error
+line but drops its own live region (FieldGroup, BelegUpload), so a refusal is
+announced once, here.
+
+**Jumps without a flight.** A row focuses its target and scrolls it to the
+centre, smoothly unless the person asked for reduced motion. `onjump`
+replaces the default for a target that has to be revealed first (a
+collapsed block).
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The heading and the echo come from the FieldMessages pack (`summaryTitle`,
+`summaryEcho`); the German pack is cute, not scolding: „Noch 3 Sachen, dann
+passt’s“. Each row's label is the field's name on screen, never a column name,
+and its sentence names the recovery („Gib einen Betrag über 0,00 € ein.“).
+A row says exactly what its field says, in the field's tone: while an edit
+forgives a smart field's problem (neutral edge, a countdown on its line), the
+row says that countdown in neutral ink (`quiet`) and keeps its place, so the
+summary never flags what the field does not and the form never moves under
+the caret.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

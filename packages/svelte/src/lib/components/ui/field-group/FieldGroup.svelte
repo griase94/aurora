@@ -1,0 +1,479 @@
+<script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import type { LineOverflow } from './field-line.js';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+
+	export interface FieldGroupProps {
+		/** Label text. No asterisk: optional fields are the ones that get marked. */
+		label: string;
+		/** The id of the control this labels. */
+		for: string;
+		/**
+		 * Mirrors the control's own `required`. Draws nothing: in a
+		 * form where most fields are required, seven asterisks are noise and the
+		 * one optional field is the news (see `optional`).
+		 */
+		required?: boolean;
+		/**
+		 * Marks the field optional with a quiet word beside the label
+		 * (FieldMessages `optional`, default "optional"), inside the label so a
+		 * screen reader hears it with the name.
+		 */
+		optional?: boolean;
+		/**
+		 * Quiet help under the control. Replaced by `error` while one is present,
+		 * and hidden while the control shows an error of its own (DateField).
+		 *
+		 * A snippet when the help carries markup (a money role's dot and a bold
+		 * word: „Wird als **Ausgabe** mit Minus gebucht."). It is the SAME slot
+		 * as a string hint: under a smart field it is the line's resting voice
+		 * (no second reserved row beside the line), and the control's
+		 * `describedBy` reads its text. Keep it phrasing content, one or two
+		 * short lines.
+		 */
+		hint?: string | Snippet;
+		/**
+		 * Validation message; replaces the hint. Read with the field through
+		 * `aria-describedby`, and announced politely when it APPEARS (a blur
+		 * check, a returned form action): round 1 dropped every announcement on
+		 * the promise of a submit summary, which left a screen-reader user unaware
+		 * that a field had just been rejected. An error already present when the
+		 * form renders is not announced; focus on the first invalid field reads it.
+		 *
+		 * Inside a form that holds an ErrorSummary the field stays quiet: the
+		 * summary announces a refused submit once, with every gap, and N field
+		 * regions speaking over it would be noise.
+		 */
+		error?: string;
+		/**
+		 * The identity of the server's answer that carries `error` (with
+		 * `use:enhance`, pass `page.form`). With it, a dismissed error comes
+		 * back when a NEW answer arrives, even with the same sentence, and a
+		 * submit no longer re-arms it while the request is still out (the old
+		 * sentence flashed back on every submit). Without it, every
+		 * submit that reaches the server re-arms the error.
+		 */
+		errorKey?: unknown;
+		/**
+		 * What a smart line does when its sentence does not fit even in its short form. Default `LINE_OVERFLOW`.
+		 * @studio
+		 */
+		lineOverflow?: LineOverflow;
+		/**
+		 * Keep the smart line, and the rows it reserves, from the first render,
+		 * before any smart field claims it. For a plain control that stands in
+		 * for a smart field loaded later (a lazy import): the stand-in takes the
+		 * room the field will take, and speaks its hint and error in the same
+		 * line, so nothing moves when the field lands. Pass the rows the
+		 * field reserves (SmartField `lineRows`, default 1). A claiming smart
+		 * field's own rows win.
+		 */
+		lineRows?: number;
+		/**
+		 * Trailing content of the label row (a source chip like „aus Umgebung", a
+		 * reset link). The row keeps one height with or without it, so paired
+		 * fields in a grid start their controls on one line.
+		 */
+		aside?: Snippet;
+		/**
+		 * The control. Receives the a11y wiring it needs so no callsite has to
+		 * rebuild it: `describedBy` (id of the hint/error, or undefined) and
+		 * `invalid` (mirror onto aria-invalid).
+		 */
+		children: Snippet<[{ describedBy: string | undefined; invalid: true | undefined }]>;
+		/**
+		 * Right after the line (quick chips that belong to the field): they
+		 * follow the line in tab order, never between the field and the
+		 * sentence that describes it. A smart field may pass its own
+		 * `afterLine` instead; the field's wins.
+		 */
+		afterLine?: Snippet;
+		class?: string;
+	}
+</script>
+
+<script lang="ts">
+	/**
+	 * FieldGroup — label + control + hint/error in ONE anatomy.
+	 *
+	 * Before the field consolidation the app had 37 distinct label class chains, 8+ error
+	 * chains across THREE colour families (`severity-critical`,
+	 * `destructive`, raw `text-red-600`) and 7 ways of drawing a required
+	 * asterisk — including a bare `*` typed into the label text and one that
+	 * said „(erforderlich)" in prose. A form could show two different reds for
+	 * the same kind of problem on one screen.
+	 *
+	 * The contract, fixed here so no callsite decides it again:
+	 *  - label `text-body` 500 `ink-700`; the value under it is 15/16px, so the
+	 *    value leads and the label orients
+	 *  - optional ⇒ the word „optional" beside the label in `text-meta`
+	 *    `ink-500`; required draws nothing (the control's `required` is what a
+	 *    screen reader announces). It used to sit in the hint line, which the
+	 *    error replaces, so a field lost its "optional" exactly when it failed.
+	 *  - hint  `text-meta` `ink-500` (the text floor; Aurora has no ink-600)
+	 *  - error `text-meta` `--sev-critical-text`, wired by `aria-describedby`
+	 *    and announced politely when it appears, unless the form's
+	 *    ErrorSummary speaks for every field. ONE icon per error: `FIELD_CLASS`
+	 *    and the hero shells draw the CircleAlert inside the field, so the
+	 *    message drops its own while the control carries one; a control that
+	 *    draws none (a checkbox, an option grid) keeps it on the message
+	 *  - disabled control ⇒ the label in `ink-500` (from the group, so it holds
+	 *    with the label above the control, where `peer-disabled` cannot reach)
+	 *  - stack `gap-1.5`
+	 *
+	 * The error REPLACES the hint rather than stacking under it: two lines of
+	 * small print under a red-bordered field is where people stop reading.
+	 *
+	 * WHICH RED: `--sev-critical` is the FILL — it sits behind white on
+	 * buttons and badges and is tuned for that job. As 12 px ink on the card it
+	 * measured 4.83:1 light and 3.37:1 in the night, i.e. under AA, in every
+	 * form in the app. `--sev-critical-text` is the reading tone of the same
+	 * family (6.47:1 / 6.52:1) and exists for exactly this. The pairing is
+	 * pinned in `tests/unit/aurora-theme-contrast.test.ts`, and a source guard
+	 * there refuses `text-severity-critical` as a text utility anywhere in src.
+	 */
+	import { untrack } from 'svelte';
+	import { formHasSummary, getFieldMessages } from '../field-messages/index.js';
+	import FieldLine from './FieldLine.svelte';
+	import { setFieldLineHost, type FieldLineContent } from './field-line.js';
+	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
+
+	let {
+		label,
+		for: forId,
+		optional = false,
+		hint,
+		error,
+		errorKey,
+		lineOverflow,
+		lineRows,
+		aside,
+		children,
+		afterLine,
+		class: className
+	}: FieldGroupProps = $props();
+
+	const messages = getFieldMessages();
+	const optionalWord = messages.optional ?? 'optional';
+	const hintText = $derived(typeof hint === 'string' ? hint : undefined);
+	const hintSnippet = $derived(typeof hint === 'function' ? hint : undefined);
+
+	// The control must POINT at whichever line is showing, or a screen reader
+	// reads the field and never the reason it was rejected.
+	const errorId = $derived(`${forId}-error`);
+	const hintId = $derived(`${forId}-hint`);
+
+	// THE LINE PROVIDER: a smart field inside claims the
+	// one line under the control and speaks through it (a refusal reason, a
+	// chip, a problem, a confirmation). Additive: without a claim, and without
+	// a `use:refusable` control, the group renders exactly the anatomy above.
+	let smartClaims = $state(0);
+	let smartLine = $state<FieldLineContent | null>(null);
+	let smartHold = $state(false);
+	let smartReserve = $state(true);
+	let smartRows = $state(1);
+	let smartAfter = $state<Snippet | null>(null);
+	const after = $derived(smartAfter ?? afterLine ?? null);
+	// The server's word about the old value steps back on the next edit,
+	// but only for a smart field, which says so through the host.
+	let dismissedError = $state<string | undefined>(undefined);
+	// The dismissal is about ONE showing of the server's word: it lapses when
+	// the error changes (also through undefined) and on every submit that
+	// reaches the server, so an action that fails again with the same
+	// sentence shows it again.
+	// svelte-ignore state_referenced_locally
+	let lastError = error;
+	$effect(() => {
+		const e = error;
+		untrack(() => {
+			if (e === lastError) return;
+			lastError = e;
+			dismissedError = undefined;
+		});
+	});
+	// svelte-ignore state_referenced_locally
+	let lastKey = errorKey;
+	$effect(() => {
+		const k = errorKey;
+		untrack(() => {
+			if (k === lastKey) return;
+			lastKey = k;
+			dismissedError = undefined;
+		});
+	});
+	const errorShown = $derived(
+		smartClaims > 0 && error !== undefined && error === dismissedError ? undefined : error
+	);
+
+	// A plain control with `use:refusable` refused a character: its reason
+	// takes the hint's place until the next keystroke (or 3 s), like a smart
+	// field's. A native control the submit guard stopped: its sentence stands
+	// in the line until the person changes it.
+	let refusalText = $state<string | null>(null);
+	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
+	let nativeProblem = $state<string | null>(null);
+	// A plain control with a refusal registered: the group reserves the line's
+	// row from the start and describes the control by it, so a refused key
+	// never moves the layout and is always in the description.
+	let plainRefusal = $state(false);
+	function onFieldRefuse(e: Event) {
+		if (smartClaims > 0) return; // a smart field says it in its own line
+		plainRefusal = true;
+		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
+		clearTimeout(refusalTimer);
+		refusalTimer = setTimeout(() => (refusalText = null), 3000);
+	}
+	function onFieldInput() {
+		if (refusalText) refusalText = null;
+		if (nativeProblem) nativeProblem = null;
+	}
+	function onFieldProblem(e: Event) {
+		if (smartClaims > 0) return;
+		nativeProblem = (e as CustomEvent<{ message: string }>).detail?.message ?? null;
+	}
+	const onRefusalReady = () => (plainRefusal = true);
+
+	const lineOwned = $derived(smartClaims > 0 || plainRefusal || lineRows !== undefined);
+	// A native control the guard stopped carries no aria-invalid of its own, so
+	// the line keeps the icon; its tone follows `PROBLEM_LOOK` (a submit is
+	// always a moment the field is invalid).
+	const nativeTone = problemTone(PROBLEM_LOOK, true);
+	const describedBy = $derived(
+		errorShown
+			? errorId
+			: hintText || hintSnippet || lineOwned || nativeProblem
+				? hintId
+				: undefined
+	);
+
+	setFieldLineHost({
+		get forId() {
+			return forId;
+		},
+		get hintId() {
+			return hintId;
+		},
+		get errorId() {
+			return errorId;
+		},
+		claim() {
+			smartClaims++;
+			return () => {
+				smartClaims--;
+				if (!smartClaims) {
+					smartLine = null;
+					smartAfter = null;
+				}
+			};
+		},
+		set(content) {
+			smartLine = content;
+		},
+		hold(on) {
+			smartHold = on;
+		},
+		dismissError() {
+			dismissedError = error;
+		},
+		reserve(on) {
+			smartReserve = on;
+		},
+		rows(n) {
+			smartRows = n;
+		},
+		after(content) {
+			smartAfter = content;
+		}
+	});
+
+	// One voice per refusal: a form with an ErrorSummary (its live wrapper is
+	// always mounted) announces through the summary, so this field's line is
+	// not a live region there. Read once the element is bound, when the whole
+	// form's markup exists.
+	let groupEl = $state<HTMLElement | null>(null);
+
+	/** Up to this many characters a hint is one or two lines, and balances. */
+	const SHORT_HINT = 100;
+	const summaryOwned = $derived(formHasSummary(groupEl));
+
+	$effect(() => {
+		const el = groupEl;
+		if (!el) return;
+		el.addEventListener('fieldrefuse', onFieldRefuse);
+		el.addEventListener('fieldrefuse-ready', onRefusalReady);
+		el.addEventListener('fieldproblem', onFieldProblem);
+		el.addEventListener('change', onFieldInput);
+		if (el.querySelector('[data-refusable]')) plainRefusal = true;
+		// Bubble phase: a submit the smart guard holds (capture, stopped) never
+		// reaches the server and re-arms nothing.
+		const form = el.closest('form');
+		const rearm = () => {
+			if (errorKey === undefined) dismissedError = undefined;
+		};
+		form?.addEventListener('submit', rearm);
+		return () => {
+			form?.removeEventListener('submit', rearm);
+			el.removeEventListener('fieldrefuse', onFieldRefuse);
+			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
+			el.removeEventListener('fieldproblem', onFieldProblem);
+			el.removeEventListener('change', onFieldInput);
+			clearTimeout(refusalTimer);
+		};
+	});
+</script>
+
+<div
+	bind:this={groupEl}
+	data-slot="field-group"
+	class={[
+		'group/field flex flex-col gap-1.5',
+		// What the control inside says about the field, handed down as custom
+		// properties: each `has-` is on the group itself (a subject :has()).
+		// A `group-has-*` on the descendants was `:has() *` and made every DOM
+		// insert anywhere on the page restyle the whole document. The values
+		// inherit, so a nested group reads the same answer as before.
+		'has-[:is(input:not([type=hidden]),select,textarea,[data-slot=combobox-trigger]):disabled]:[--field-label:var(--ink-500)]',
+		'has-[[data-slot=date-field-error]]:[--field-verdict-owned:none]',
+		'has-[:is(input:not([type=checkbox]):not([type=radio]),select,textarea,[data-slot=combobox-trigger])[aria-invalid=true]]:[--field-icon-owned:none]',
+		// A field brought into view by focus (a guard's jump, Tab) keeps its
+		// label row above it: the label (1.25rem) and the gap (0.375rem). Under
+		// a sticky top bar the label was cut off while the input showed.
+		'[&_:is(input:not([type=hidden]),textarea)]:scroll-mt-[1.625rem]',
+		className
+	]}
+	oninput={onFieldInput}
+>
+	<!-- The label row is a fixed 20px with or without an aside, so two fields
+	     side by side start their controls on one line (a 23px chip in one label row pushed its field 5px below its neighbour). -->
+	<div class="flex min-h-5 items-center justify-between gap-x-3">
+		<label
+			for={forId}
+			class="flex flex-wrap items-baseline gap-x-1.5 text-body font-medium [color:var(--field-label,var(--ink-700))]"
+		>
+			<span>{label}</span>{#if optional}<span data-slot="field-optional" class="text-meta font-normal text-ink-500"
+					>{optionalWord}</span
+				>{/if}
+		</label>
+		{#if aside}
+			<div data-slot="field-aside" class="flex h-5 flex-none items-center leading-none">
+				{@render aside()}
+			</div>
+		{/if}
+	</div>
+
+	<!-- A native control the submit guard stopped is invalid too: it then
+	     draws the in-field alert (FIELD_CLASS) like a smart field, and the line
+	     drops its own, so a refused submit shows ONE icon placement. -->
+	{@render children({ describedBy, invalid: errorShown || nativeProblem ? true : undefined })}
+
+	{#if lineOwned}
+		<!-- A smart field (or a refusable plain control) speaks here, in ONE
+		     line with one stable id: the hint id for every voice, the error id
+		     for the server's word. Not a live region: the smart field announces
+		     through its own status region, and a submit guard moves focus
+		     to the first problem field, so aria-describedby reads it. -->
+		<FieldLine
+			overflow={lineOverflow}
+			id={errorShown ? errorId : hintId}
+			{forId}
+			slot={errorShown ? 'field-error' : 'field-hint'}
+			content={errorShown
+				? // The control draws the alert itself (the smart shell's status slot,
+					// FIELD_CLASS's in-field icon), so the sentence carries none.
+					{ key: 'error', tone: 'critical', text: errorShown, grow: true, fieldMark: true }
+				: smartClaims > 0
+					? smartLine
+					: nativeProblem
+						? { key: 'problem', tone: nativeTone, text: nativeProblem, grow: true, fieldMark: true }
+						: refusalText
+							? { key: 'refusal', tone: 'nudge', text: refusalText }
+							: null}
+			hint={hintText}
+			{hintSnippet}
+			hold={smartClaims > 0 && smartHold}
+			reserve={smartClaims > 0 ? smartReserve && smartRows : (lineRows ?? true)}
+		/>
+	{:else}
+
+	<!-- The error line sits inside a live region that is always there, so the
+	     sentence is announced (politely) the moment it APPEARS; a region that
+	     is mounted together with its text is often not read. Empty, it takes
+	     no room: `empty:-mt-1.5` gives back the stack gap in front of it. One
+	     copy of the text only, so a test or a locator finds it once.
+	     Invalid is a red border, an icon and the sentence; never colour
+	     alone, and never a halo that a focus outline would fight. The icon
+	     here hides while the control draws its own (FIELD_CLASS, the hero
+	     shells), so every error shows exactly one. text-balance: an error is
+	     one or two short lines, and balanced lines leave no lone word at a
+	     line end. While a DateField shows its own verdict (a date it just
+	     refused), that sentence is the current one: this line hides, as the
+	     hint does, and the field already points only at its own (round 2
+	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:-mt-1.5">{#if error}<p
+				id={errorId}
+				data-slot="field-error"
+				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"
+			><CircleAlertIcon
+					data-slot="field-error-icon"
+					class="mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]"
+					aria-hidden="true"
+				/><span class="text-balance">{error}</span></p>{/if}</div>
+
+	{#if !error && nativeProblem}
+		<!-- A native control the submit guard stopped, with no refusal
+		     registered: its sentence is the field's problem until it changes. -->
+		<p
+			id={hintId}
+			data-slot="field-hint"
+			data-tone={nativeTone}
+			class={[
+				'flex max-w-[70ch] items-start gap-1.5 text-meta',
+				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
+			]}
+		><CircleAlertIcon
+				class={[
+					'mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]',
+					nativeTone === 'warn' && 'text-severity-warn-text'
+				]}
+				aria-hidden="true"
+			/><span class="text-balance">{nativeProblem}</span></p>
+	{:else if !error && hintSnippet}
+		<!-- A hint with markup: the same slot, the same id, the same quiet type. -->
+		<div
+			id={hintId}
+			data-slot="field-hint"
+			class="text-meta text-balance text-ink-500 [display:var(--field-verdict-owned,block)]"
+		>
+			{@render hintSnippet()}
+		</div>
+	{:else if !error && hintText}
+		<!-- text-pretty + hyphens-auto: hints are the only running text in a
+		     form, and German compounds („Verwendungszweck",
+		     „Beitragsjahr-Zuordnung") tear ugly gaps into a 320px column.
+		     lang="de" is set in app.html, so hyphenation applies. Only words
+		     of 10+ letters break, with 4 on each side („di-rekt" and
+		     „Bu-chungsjahr" broke short words); Safari reads the -webkit
+		     pair, the rest `hyphenate-limit-chars`. Hidden while
+		     the control shows an error of its own (DateField), because an
+		     error replaces the hint (round 1 stacked both). A short hint (up
+		     to two lines in a field column) balances instead: `pretty` only
+		     keeps a single word off the last line, so „… erstattet dir / den
+		     Betrag." still broke with two. Both lines stop at
+		     70ch: a full-width column at 1440 ran the Beleg hint to 100 letters
+		     a line (polish). A short hint takes the field's width instead: under
+		     the 70ch cap a 95-letter hint balanced into two 290px lines beneath a
+		     735px field; at most 100 letters is still one readable
+		     line. -->
+		<p
+			id={hintId}
+			data-slot="field-hint"
+			class="text-meta {hintText.length <= SHORT_HINT ? 'text-balance' : 'max-w-[70ch] text-pretty'} hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] text-ink-500 [display:var(--field-verdict-owned,block)]"
+		>
+			{hintText}
+		</p>
+	{/if}
+	{/if}
+
+	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
+	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
+</div>

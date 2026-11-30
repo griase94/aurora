@@ -1,0 +1,135 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./CountBadge.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node, and its geometry is the whole argument: `min-w-*` with a symmetric
+`px-1` instead of a fixed width. A single digit stays a circle; three digits
+grow into a lozenge instead of clipping.
+
+That was the failure this component came out of: the tab-bar counter was
+pinned to `h-4 min-w-4` with no growth path. The geometry is
+StatusPill's `count` intent (`COUNT_SIZE` in `StatusPill.svelte`): 16 or 20
+tall, at least as wide, `text-micro` at 600, tabular.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A number that belongs to a word standing next to it: „Offene Auslagen 12“.
+- `solid` for the counter that must be found without looking for it — the
+  unread number on the mobile tab bar, the active-filter count on a filter
+  button's corner.
+- `tint` for the counter that rides inside a control that already has the
+  eye: a tab label, a filter, a toolbar action.
+
+**No**
+
+- Both flavours for the same kind of count on one surface. The source rules
+  this out explicitly (`CountBadge.svelte:2-7`, the doc block above
+  `CountBadgeVariant`), because the reader would otherwise hunt for a
+  difference that does not exist.
+- For an amount of money. The counter counts rows; money goes through
+  `formatMoney`.
+- As a stand-in for a label. A number with no word beside it says nothing.
+
+**Instead**
+
+- A property → `ui/badge`.
+- A state → `ui/status-pill`.
+- The result of an action that ran, over several lines → `ui/result-balance`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two tones times two sizes. Both unions are hand-written on `CountBadgeProps`
+(`CountBadge.svelte:8-9`) — there is no `tv()` here, so the list is quoted,
+not derived.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A CountBadge has no interaction state of its own. It is a `<span>` inside a
+control, and that control carries focus and hover.
+
+Its one real state is `active`: the surrounding element is selected, and the
+`tint` counter then borrows the brand — so it reads as part of the active tab
+rather than as a second, competing accent (`tone` in `CountBadge.svelte`).
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets**: `aria-hidden="true"` as long as `decorative` stays at its default.
+
+**Expects**: the surrounding control to spell the number out in its accessible
+name — „Offene Auslagen, 12“.
+
+That is the one decision on this page that really matters. Decorative counters
+must not pollute the accessible name of the control they sit in; the default
+is `true` because that is the common case (`CountBadge.svelte:27-32`, the doc
+block above `decorative`). Whoever turns it to `false` must first check that
+the number is not already in the name — otherwise it is heard twice.
+
+No focus, no motion, no key.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- A number is grouped in the context's locale (“1,701”; de-DE „1.701“,
+  `CountBadge.svelte:13-16`); a
+  string is rendered verbatim. If you want „99+“, cap it at the call site and
+  pass the string. The ⋯ trigger shows no figure at all: it names the counts
+  in its accessible name and wears a dot only while a counted action marks it
+  (an action with `marksOverflow: false`, such as a standing pool, does not;
+  `ToolbarOverflow.svelte:166-176`).
+- No unit inside the counter. „12“, not „12 St.“.
+- On a control, the badge leaves at zero. Every caller renders it only when
+  the count is above 0 (for example a filter bar's count), except an
+  action marked `steadyCount`, which keeps a „0“ so the button never changes
+  width while a search narrows the count (`ToolbarActions.svelte:54`): no badge on a filter
+  button means „no filter on“. A count that states the size of a list is
+  different — there a visible 0 is a statement, and a vanished number is a gap
+  the reader has to explain to themselves.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`CountBadgeProps` is declared as an interface and fully commented, so the table
+below comes with descriptions from the source. No bindable state, no callback.
+
+Module exports: `CountBadge`, `CountBadgeProps`, `CountBadgeSize`,
+`CountBadgeVariant` (`count-badge/index.ts`).
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

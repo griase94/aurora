@@ -1,0 +1,188 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./empty-state.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Five parts, four of them optional.
+
+**It has no ground of its own, and no dashed box.** It sits on the card it is
+in, or straight on the page when it is the page's content. Until 02.11.2026 it
+drew a muted well (Lilac Mist); that grey read as almost invisible against the card
+around it, so the picture and the sentence carry the state now. A dashed border is drop-zone
+semantics („put something here“), a different sentence from „there is nothing
+here yet“; drop zones keep their dashes.
+
+**The picture follows the question**. A first-use page wears the brand
+character; a page that a filter emptied shows a plain search glyph in `ink-500`;
+an inline state shows no picture at all. The character is one constant,
+`EMPTY_CHARACTER`: `illustration` (shipped) draws the application's own
+picture, posed per context (`start` for a fresh start, `beleg` for a receipt,
+`suche` for a search); `words` draws nothing; `tile` puts the caller's icon on
+a dawn-wash tile. The old pink disc is gone.
+
+**The illustration is the application's.** Aurora ships no picture: it hands a
+slot to the app. Set it once at the root, and every first-use EmptyState draws
+it; one EmptyState can pass its own through the `illustration` prop, which
+wins. Both receive the state they illustrate: `pose` (`suche` on a no-results
+page), `variant` and `size`. With neither, the page draws no picture and its
+layout closes the gap. The pictures on this page are the Handbook's neutral
+sample, set by the preview the same way.
+
+```svelte
+<script>
+  import { provideAurora } from "@aurora/svelte/context";
+  provideAurora(() => ({ emptyIllustration: picture }));
+</script>
+
+{#snippet picture(state)}<img src="/empty/{state.pose}.svg" alt="" />{/snippet}
+```
+
+A line drawing reads on both grounds when its stroke is `ink-500` (5.5:1 Light
+and 6.3:1 Dark on the card, at least 4.8:1 Light and 7.1:1 Dark on every wash
+stop) and its one accent is `--primary-text` (4.8:1 or more on both grounds):
+the wrapper sets `text-ink-500`, so a `currentColor` stroke gets it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Wherever a list can be empty — and that is every list.
+- `variant="empty"` when nothing exists yet; `variant="no-results"` when things
+  exist and a filter or a search hides them all (pass `onReset`, and the
+  component draws „Filter zurücksetzen“).
+- `size="page"` when the emptiness owns a whole screen; `size="inline"` in a
+  detail tab or a sub-list: words and an action, but **never** a bare `<p>`.
+
+**No**
+
+- For an error. „Konnte nicht geladen werden“ is not emptiness, it is a failure.
+- For a surface that is still loading: that is a `Skeleton`.
+- The character for „nothing found“. A smiling picture after a filter that
+  matched nothing makes light of a dead end.
+
+**Instead**
+
+- An error → `ui/callout` with `tone="critical"`, or `layout/ErrorScreen`.
+- Loading → `ui/skeleton`.
+- A blocking gap with a jump target → `ui/ProblemFlag`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Two reasons times two sizes. All four occur in the app, and the difference is
+one of meaning.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### The character
+
+<Canvas of={Stories.Characters} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+An empty surface has no interaction state. What it has is two **reasons** to be
+empty, and telling them apart is the whole point of `variant`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+### On the page ground
+
+Inside a card or panel the state sits on the card. Where it is the page's
+content it sits on the page. A state that stands alone on the page ground
+among cards (the member portal's dawn wash) takes `surface="card"`: the
+Karten-Kanon fill and resting elevation, so it reads as a card among cards.
+
+<Canvas of={Stories.Surfaces} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets** `role="status"`. When someone changes a filter and the list goes
+empty, the surface announces it. Without the role, nothing changes at all for a
+screen-reader user.
+
+**Sets** a selectable heading level. `headingLevel` exists because otherwise the
+outline skips a level. The default is 3.
+
+**Expects** the action to be the same one the full list offers. A special
+button just for the empty case is a second road to the same place.
+
+The picture is `aria-hidden`: it repeats the title, it does not add to it.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is **positive and concrete**: „Noch keine Mitglieder“, not „Keine
+  Daten vorhanden“. „Noch“ („not yet“) carries the whole attitude — it is a
+  beginning, not a lack.
+- The description is **one** sentence and says what happens next, not what is
+  missing.
+- For „no matches“, no reproach: „Kein Mitglied passt zu diesem Filter“, not
+  „Ihre Suche ergab keine Ergebnisse“.
+- The action starts with a verb: „Mitglied anlegen“, „Filter zurücksetzen“.
+- No exclamation mark, no „Ups“.
+
+More in Foundations/Voice and tone.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`title`, `description`, `size` (`page` | `inline`), `variant` (`empty` |
+`no-results`), `pose` (`start` | `beleg` | `suche` | `check` | `hoppla` |
+`gewitter`), `illustration` (a snippet that receives `{ pose, variant, size }`;
+default: the Aurora context's `emptyIllustration`), `character` (overrides
+`EMPTY_CHARACTER`), `onReset` and `resetLabel` (no-results), `headingLevel`,
+`surface` (`plain` | `card`: `plain`, the default, sits on whatever is under
+it; `card` lends a lone state on the page ground the card surface; `well` is a
+deprecated alias of `plain`).
+`icon` and `action` are snippets (`cta` is the deprecated name of `action`;
+`tone` the deprecated switch that `variant` replaces). `EmptyStateProps` extends
+`HTMLAttributes<HTMLDivElement>`, and `ref` is bindable.
+
+Module exports: `EmptyState`, `EMPTY_CHARACTER`, `NO_RESULTS_CHARACTER`,
+`EmptyCharacter`, `EmptyIllustration`, `EmptyIllustrationState`,
+`EmptyStatePose`, `EmptyStateProps`, `EmptyStateSize`, `EmptyStateSurface`,
+`EmptyStateVariant`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+An illustration's accent stroke is `--primary-text`; its outline is `--ink-500`, the ink the open mark draws in: `--ink-300` measured 3.1:1 on the Tag `--muted` and thinned out to a ghost on Nacht.
+
+<KitTokens />
+
+<KitMaintainer>
+
+One of the most widely used components in the kit; the generated list below
+names every caller.
+
+Two guards: `empty-state.test.ts` renders the surface, and
+`c9-empty-state-ctas.test.ts` holds that the four admin lists (members,
+customers, projects, invoices) use `EmptyState` and fill its `cta` snippet with
+the one obvious next step.
+
+</KitMaintainer>

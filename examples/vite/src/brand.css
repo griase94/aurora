@@ -1,0 +1,19 @@
+/* A consumer's own brand over the Aurora default: custom properties only,
+   the slots of the brand contract it refills, on the same element as
+   data-theme, in Aurora's token layer. Blue instead of the default pink, so
+   the fixture proves a brand reaches every component through the tokens.
+   Every fill under a white label holds 4.5:1. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  [data-theme="aurora"][data-brand="demo"] {
+    --au-identity: #3d5bd6;
+    --au-primary-fill: #3350c4;
+    --au-primary-text: #2f4bbb;
+    --au-primary-partner: #4338b0;
+    --au-gradient-brand: linear-gradient(92deg, #3d5bd6, #5b54c9);
+    --au-gradient-brand-strong: linear-gradient(92deg, #3350c4, #4338b0);
+    --au-glow-brand: 0 3px 10px rgb(61 91 214 / 0.3);
+    --au-shell-ground: linear-gradient(135deg, #f3f5ff 0%, #f1f0fb 100%);
+  }
+}

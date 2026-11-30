@@ -1,0 +1,163 @@
+/*
+ * A hostile consumer (app#654): the stylesheet of an app that adopts Aurora on
+ * top of years of its own CSS. It is the fixture behind the Handbuch page
+ * Foundations/Cascade layers and apps/docs/tests/kit/hostile-consumer.spec.ts, and
+ * the third package fixture of A2 (the extraction) reuses it as it is.
+ *
+ * Every rule is scoped to [data-hostile-consumer], so the page can show the
+ * same kit components beside it untouched. Scoping changes nothing about
+ * the cascade: a rule inside @scope keeps its layer and its specificity.
+ *
+ * Three parts, each in the layer such an app would write it to:
+ *
+ *   base         element globals from a legacy reset and theme: buttons,
+ *                fields, headings, text, lists, tables, links, rules.
+ *                Aurora keeps its look: its own rules sit in later layers.
+ *   components   the app's own component classes. None of them reaches a
+ *                kit element, because the kit names no generic class.
+ *   utilities    utility classes the app puts on kit components. They win
+ *                over every kit rule except the documented states
+ *                (packages/svelte/src/lib/styles/layers.ts, AURORA_STATE_HOOKS).
+ *
+ * A fourth block, unlayered, is the escape hatch: it beats every layer,
+ * the states included. Only the spec's opt-in marker reaches it.
+ *
+ * The values are deliberately loud (Georgia, 2px outset, 0 radius), so a
+ * leak would be impossible to miss on the page.
+ */
+
+@layer base {
+  @scope ([data-hostile-consumer]) {
+    button,
+    input,
+    select,
+    textarea {
+      margin: 6px;
+      padding: 14px 22px;
+      border: 2px outset #999;
+      border-radius: 0;
+      background: #e9e9e9;
+      color: #0000c8;
+      font:
+        italic 700 18px/2 Georgia,
+        serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: underline;
+      box-shadow: 3px 3px 0 #000;
+    }
+    a {
+      color: #0000ee;
+      font-weight: 700;
+      text-decoration: underline wavy;
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      margin: 1em 0;
+      color: #800000;
+      font-family: Georgia, serif;
+      font-size: 2rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    p,
+    li,
+    dt,
+    dd,
+    label,
+    figcaption {
+      margin: 1em 0;
+      color: #333;
+      font-size: 19px;
+      line-height: 2;
+      letter-spacing: 0.03em;
+    }
+    ul,
+    ol {
+      margin: 1em 0;
+      padding-left: 2.5em;
+      list-style: square;
+    }
+    table,
+    th,
+    td {
+      border: 1px solid #000;
+      padding: 9px;
+    }
+    hr {
+      border: 0;
+      border-top: 3px double #000;
+    }
+  }
+}
+
+@layer components {
+  @scope ([data-hostile-consumer]) {
+    .btn,
+    .card,
+    .badge,
+    .input,
+    .tabs,
+    .tab,
+    .alert,
+    .pill,
+    .chip,
+    .row,
+    .label,
+    .field,
+    .menu,
+    .dialog,
+    .toast,
+    .title,
+    .icon,
+    .active,
+    .selected {
+      padding: 30px;
+      background: #ff0;
+      color: #f00;
+      border: 5px solid #f0f;
+      border-radius: 0;
+      font-family: Georgia, serif;
+    }
+  }
+}
+
+@layer utilities {
+  @scope ([data-hostile-consumer]) {
+    .hostile-p-2 {
+      padding: 2px;
+    }
+    .hostile-rounded-none {
+      border-radius: 0;
+    }
+    /* Forest under a white label, mint under dark text: both pass AA, so
+       the page's axe run measures the kit, not the fixture. */
+    .hostile-bg-forest {
+      background-color: rgb(0 100 0);
+      background-image: none;
+    }
+    .hostile-bg-mint {
+      background-color: rgb(210 245 210);
+      background-image: none;
+    }
+    .hostile-border-forest {
+      border-color: rgb(0 100 0);
+    }
+    /* A descendant utility, as Tailwind writes `[&_mark]:font-normal`: it
+       reaches a part the kit component draws itself (a Highlight's match). */
+    .hostile-mark-normal mark {
+      font-weight: 400;
+    }
+  }
+}
+
+@scope ([data-hostile-consumer]) {
+  [data-hostile-unlayered] {
+    background-color: rgb(0 70 160);
+    background-image: none;
+  }
+}

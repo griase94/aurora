@@ -1,0 +1,49 @@
+[
+  {
+    "code": "accent-derived",
+    "level": "advisory",
+    "role": "--au-selection",
+    "mode": "both",
+    "message": "No accent was given; a neighbouring hue (79°, #b27e00) was derived from the primary."
+  },
+  {
+    "code": "fill-moved",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "light",
+    "message": "The button fill was darkened from lightness 0.63 to 0.59 so its label holds 4.5:1; the seed stays the identity colour.",
+    "from": "#ff0000",
+    "to": "#ec0000"
+  },
+  {
+    "code": "fill-moved",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "dark",
+    "message": "The button fill was darkened from lightness 0.63 to 0.59 so its label holds 4.5:1; the seed stays the identity colour.",
+    "from": "#ff0000",
+    "to": "#ec0000"
+  },
+  {
+    "code": "ground-moved",
+    "level": "adjusted",
+    "role": "--au-shell-ground",
+    "mode": "light",
+    "message": "The page ground's wash was lightened: --au-warn-text, which no brand may change, measured 4.48:1 on it, under 4.5:1."
+  },
+  {
+    "code": "edge-strengthened",
+    "level": "adjusted",
+    "role": "--au-field-edge",
+    "mode": "dark",
+    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.94:1 on --au-shell-ground, under 3:1.",
+    "to": "rgb(255 255 255 / 0.38)"
+  },
+  {
+    "code": "status-collision",
+    "level": "advisory",
+    "role": "--au-primary-fill",
+    "mode": "both",
+    "message": "The primary is ΔEok 0.03 from the critical tone: a primary button may read as a critical one."
+  }
+]

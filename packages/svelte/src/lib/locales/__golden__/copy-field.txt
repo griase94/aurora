@@ -1,0 +1,12 @@
+Überweisung an Anna Huber Anna Huber Kopiert DE02 7001 0080 0001 2345 67 Kopiert 23,80 Kopiert Verwendungszweck Kopiert Überweisung an Anna Huber Anna Huber Kopiert IBAN fehlt Kopiert 23,80 Kopiert Verwendungszweck Kopiert IBAN DE02 7001 0080 0001 2345 67 Betrag 23,80 EUR
+--
+aria-label=Anna Huber kopieren
+aria-label=DE02 7001 0080 0001 2345 67 kopieren
+aria-label=23,80 kopieren
+aria-label=Verwendungszweck kopieren
+aria-label=Anna Huber kopieren
+aria-label=IBAN fehlt – nichts zu kopieren
+aria-label=23,80 kopieren
+aria-label=Verwendungszweck kopieren
+aria-label=IBAN kopieren
+aria-label=Betrag kopieren

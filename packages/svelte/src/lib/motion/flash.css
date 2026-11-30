@@ -1,0 +1,68 @@
+/* ── use:flash / <Flash>: the sweep ──────────────────────────────────────
+   Ships with its only consumers (packages/svelte/src/lib/motion/flash.ts imports it), so a
+   page that flashes gets it without the motion partial.
+
+   HOST: the action adds `flash-host`; position and isolation sit at zero
+   specificity, so a host that is sticky or absolute keeps that (both anchor
+   the sweep too). Isolation keeps the blend inside the host.
+
+   ROLE: `--flash-blend` says how the tint mixes with the surface under it.
+   Unset = multiply (light surfaces). The one MODE default lives here, beside
+   its consumer: `.dark` screens. A brand theme, or an inverse card inside
+   Tag, sets the same role (`[--flash-blend:screen]`); the :where keeps any
+   such setting ahead of this default. */
+
+/* The cascade-layer contract (packages/svelte/src/lib/styles/layers.ts): this file can reach
+   the page before app.css, so it names the whole order first. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The mode default is a token: a brand theme's own setting, in the same
+   layer or later, wins over it. */
+@layer aurora.tokens {
+  :where(.dark) {
+    --flash-blend: screen;
+  }
+}
+
+/* A host's `sticky`/`absolute` utility, or its own component rule, beats the
+   :where position below. */
+@layer aurora.components {
+  :where(.flash-host) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  [data-slot="flash-sweep"] {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--flash-success, var(--sev-success-tint));
+    mix-blend-mode: var(--flash-blend, multiply);
+    pointer-events: none;
+    opacity: 0;
+    animation: aurora-flash var(--dur-flash, 900ms) var(--ease-out);
+  }
+  [data-slot="flash-sweep"][data-tone="attention"] {
+    background: var(--flash-attention, var(--sev-warn-tint));
+  }
+
+  @keyframes aurora-flash {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* Opacity only, so it stays under reduced motion; shorter, so it never
+   lingers. */
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="flash-sweep"] {
+      animation-duration: var(--dur-flash-reduced, 600ms);
+    }
+  }
+}

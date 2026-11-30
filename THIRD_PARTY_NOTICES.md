@@ -5,16 +5,106 @@ material created by others under its own licence. Each entry names the material,
 source, its licence and the notice the licence requires.
 
 Development-only dependencies (build tools, test runners) are not shipped in any package and are not
-listed here; `pnpm licenses list --prod` shows the runtime dependency tree of a package.
+listed here; `pnpm licenses list --prod` shows the runtime dependency tree of a package, and the kit
+nightly checks those licences against a list.
 
 ## Shipped material
 
-None yet. The kit import adds the entries; each one uses this form:
+### Inter (typeface)
 
-### <Name of the material>
+- **Ships in:** `@<scope>/aurora-svelte` (`dist/styles/fonts/inter-*.woff2`, with the licence text
+  in `dist/styles/fonts/LICENSE.txt`). In this repository:
+  [`packages/svelte/src/lib/styles/fonts/`](packages/svelte/src/lib/styles/fonts/).
+- **Source:** Inter 4.1 by the Inter Project Authors (<https://github.com/rsms/inter>), the variable
+  font `InterVariable.woff2` from the `inter-ui` 4.1.1 package.
+- **Licence:** OFL-1.1 (SIL Open Font License 1.1, <https://openfontlicense.org>). Inter declares no
+  Reserved Font Name.
+- **Notice:** "Copyright (c) 2016-2018 The Inter Project Authors (me@rsms.me)" and the full licence
+  text, verbatim
+  in `LICENSE.txt` beside the fonts. The licence travels with the font files: keep `LICENSE.txt` in
+  that folder.
+- **Changes:** subset into one file per script (Latin, Latin Extended, Cyrillic, Cyrillic Extended,
+  Greek, Greek Extended, Vietnamese), keeping the layout features the CSS uses, by
+  [`scripts/subset-inter.py`](scripts/subset-inter.py). The font names are unchanged.
 
-- **Ships in:** `<package>` (`<path inside the package>`)
-- **Source:** <where it comes from, with version or date>
-- **Licence:** <SPDX id> (<link to the licence text>)
-- **Notice:** <the copyright line or attribution the licence requires, verbatim>
-- **Changes:** <what Aurora changed, or "none">
+### shadcn-svelte (stylesheet variants and component scaffold)
+
+- **Ships in:** `@<scope>/aurora-svelte`:
+  - `dist/styles/data-variants.css`, the data-state variants (`data-open:`, `data-closed:` and
+    the rest), inlined from the `tailwind.css` stylesheet of the `shadcn-svelte` package 1.2.7 and
+    imported by `dist/styles/index.css`. In this repository:
+    [`packages/svelte/src/lib/styles/data-variants.css`](packages/svelte/src/lib/styles/data-variants.css).
+  - `dist/components/ui/badge/` and `dist/components/ui/label/`, which started from the components
+    the shadcn-svelte scaffold generates (their stories record this), and the `cn()` helper and the
+    `WithElementRef` and `WithoutChild…` types in `dist/utils.js`, which started from the
+    scaffold's `utils.ts`. In this repository:
+    [`packages/svelte/src/lib/components/ui/badge/`](packages/svelte/src/lib/components/ui/badge/),
+    [`packages/svelte/src/lib/components/ui/label/`](packages/svelte/src/lib/components/ui/label/)
+    and [`packages/svelte/src/lib/utils.ts`](packages/svelte/src/lib/utils.ts).
+- **Source:** shadcn-svelte by Hunter Johnston, CokaKoala and shadcn
+  (<https://github.com/huntabyte/shadcn-svelte>), release 1.2.7.
+- **Licence:** MIT.
+- **Notice:** the copyright lines and permission notice below, taken from the project's
+  `LICENSE.md` at release 1.2.7.
+- **Changes:** the stylesheet keeps the variants only (its accordion keyframes, the `no-scrollbar`
+  utility and tw-animate-css are left out); each component's story records what changed after the
+  scaffold; `cn()` merges with a tailwind-merge taught Aurora's own utilities.
+
+```text
+MIT License
+
+Copyright (c) 2023 Hunter Johnston <https://github.com/huntabyte>
+Copyright (c) 2023 CokaKoala <https://github.com/adriangonz97>
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### IBAN country registry (data derived from the SWIFT IBAN Registry)
+
+- **Ships in:** `@<scope>/aurora-svelte` (`dist/components/ui/iban-field/iban-registry.js`). In this
+  repository:
+  [`packages/svelte/src/lib/components/ui/iban-field/iban-registry.ts`](packages/svelte/src/lib/components/ui/iban-field/iban-registry.ts),
+  generated by [`scripts/gen-iban-registry.ts`](scripts/gen-iban-registry.ts).
+- **Source:** the IBAN Registry (ISO 13616) published by SWIFT, release 103 (September 2026).
+  Only facts were taken from it: per country the country code, the IBAN length, the BBAN structure,
+  the position of the bank identifier and the registry's published example IBAN. The generator read
+  those facts from two open transcriptions of the registry, the Python package `schwifty` 2026.7.3
+  and `registry.txt` of `php-iban` at commit `ad2dca24`; no text or code of either project is in
+  this repository or in the package. Registry changes newer than those transcriptions are applied
+  in the generator, each with the release that made it.
+- **Licence:** SWIFT publishes the registry under its own terms of use, not under an open licence.
+  The file holds the facts listed above, in Aurora's own format.
+- **Notice:** the registry and its release, named in the header of the generated file (with the
+  transcriptions the generator read them from).
+- **Changes:** reduced to the registry's own country codes (territories use their state's code),
+  written as a TypeScript table, every row checked (the structure adds up to the length, the example
+  matches it and passes mod-97).
+
+### IANA top-level domain list
+
+- **Ships in:** `@<scope>/aurora-svelte` (`dist/components/ui/email-field/iana-tld-list.js`). In this
+  repository:
+  [`packages/svelte/src/lib/components/ui/email-field/iana-tld-list.ts`](packages/svelte/src/lib/components/ui/email-field/iana-tld-list.ts),
+  generated by [`scripts/generate-iana-tlds.mjs`](scripts/generate-iana-tlds.mjs).
+- **Source:** the list of delegated top-level domains published by the Internet Assigned Numbers
+  Authority, <https://data.iana.org/TLD/tlds-alpha-by-domain.txt>, version 2026092900.
+- **Licence:** none named by the source; IANA publishes the list as public reference data.
+- **Notice:** the source URL and its version line, in the header of the generated file.
+- **Changes:** lower-cased and joined into one string that the email field loads on demand.

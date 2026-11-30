@@ -1,0 +1,208 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./dialog.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The surface that halts the page until a question is answered. From `sm` it is
+centred, 520 px by default; on a phone it docks to the bottom edge as a sheet,
+with the act last, nearest the thumb.
+
+| You want to …                                   | Use                                        |
+| ----------------------------------------------- | ------------------------------------------ |
+| create or edit something in a focused step      | `Dialog.Content` (size `md`)               |
+| ask a short yes or no                           | `size="sm"`                                |
+| show a table or a list before a decision        | `size="lg"`                                |
+| a command palette or a search over everything   | `placement="top"` (with `size="lg"`)       |
+| confirm something that cannot be undone         | ConfirmDialog                              |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Always give it a `Dialog.Title`; it names the surface for a screen reader.
+- Put „Abbrechen“ first and the act last in `Dialog.Footer`; never „OK“.
+  „Abbrechen“ is always `variant="ghost"` without an icon, in every dialog,
+  sheet and confirm; the act carries the only icon.
+- Pick a `size`, never a hand-written `max-w-*`.
+- Let it dock on phones; do not force a centred card below `sm`.
+- Move it with `placement`, never with `top-*` or `translate-*`. `placement="top"`
+  is for a field the reader types into first (a command palette): it floats at
+  every width, 1rem clear of the sides, hangs from 12vh and hugs its content, so
+  the field stays above a phone keyboard.
+
+```svelte
+<Dialog.Content size="md">…</Dialog.Content>
+```
+
+## 02 Anatomy
+
+Five parts are pinned; the title and the description sit inside the header. Portal and Overlay come along as soon
+as `Dialog.Content` renders, and no call site in
+the app names them, and they are still not deletion candidates.
+
+Every part is framed here, so the page is never covered by the dialog it
+explains. One class in `dialog-content.svelte` earns its own explanation,
+because it looks like tidying and is load-bearing:
+
+```
+grid-cols-[minmax(0,1fr)]
+```
+
+A grid item has `min-width: auto` by default, so the **widest child** may set
+the track — and a track wider than the box wins over `max-w-*`. Measured on the
+Pseudonymisierungs-Confirm in September 2026, whose footer label then read „Ja,
+unwiderruflich pseudonymisieren“, 434 px at min-content: the dialog stayed 460 px
+while its children rendered at 466 and painted through the rounded edge. No
+check could see it, because the markup was correct and only the TRACK was wrong.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+**The part tree.**
+
+Every part of the family, in the order it nests. A part nothing names directly
+is still exported: Portal and Overlay come along as soon as `Dialog.Content`
+renders.
+
+<Canvas of={Stories.PartTree} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When the page really should wait: create, edit, confirm for good.
+- When the decision needs a sentence that must have been read.
+
+**No**
+
+- For a list of actions. A menu needs neither a scrim nor a focus trap.
+- For a one-line check-back.
+- As a hand-built `fixed inset-0`. Of the three that existed, **none** held
+  focus: Tab walked into the page behind, Esc did nothing.
+
+**Instead**
+
+- List of actions → `ui/dropdown-menu`.
+- One-line check-back → `ui/inline-confirm`, two gestures without a surface.
+- „What happens next?“ → `ui/ConfirmDialog`, which brings the consequence
+  sentence, the lock and the separation of severity and button with it
+  (see the Confirm pattern).
+- On the phone, spatial → `ui/bottom-sheet`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+A composite has no variants-times-sizes matrix. What it has is a frozen
+contract — here as when/then with evidence.
+
+A wrapped act lands _above_ „Abbrechen“ (`sm:flex-wrap-reverse`), so it is
+never the second thing a reader reaches. On a phone the pair stacks in reading
+order with the act last, at the bottom, nearest the thumb.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Open or closed, and the motion in between; the specimen is a task dialog
+(Kund:in anlegen), because a confirm is ConfirmDialog. A dialog arrives on the one spring
+(`--ease-spring` over `--dur-overlay`, 380 ms): from `sm` it zooms in place
+from 96 %, on a phone it rises from the bottom edge. It closes in 150 ms on
+`--ease-exit`; leaving is always faster than arriving. Reduced motion fades
+only. The whole grammar is on OverlayMotion.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Three widths from `sm`: 400, 520 (default) and 640 px, always 1 rem clear of
+the edges. Padding is 24 px (the card inset, `--card-pad`), 20 px docked. Depth
+is `--elev-4`, the modal level; the corner is the overlay corner knob. ConfirmDialog's `wide` is `size="lg"`.
+
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets** everything essential through bits-ui: `role="dialog"`, `aria-modal`,
+the focus trap, focus return to the trigger, and Esc. A dialog opens at its
+top: once the initial focus has landed (and scrolled its control into view),
+the surface goes back to `scrollTop: 0`, so the title and the consequence are
+read first even at 320 or 200 % text. The close X rides in a
+sticky anchor, so it stays in the corner while a tall docked body scrolls.
+The sticky footer gives the dialog's scroller `scroll-padding-bottom` for the
+height it covers, so a field reached with Tab never ends up under it
+(WCAG 2.4.11). `dismissible={false}` (a request in flight) stops Esc and the
+scrim and disables the X. On an iPad with the docked keyboard open, a centred
+dialog moves above the keyboard and shrinks into the visible part. Title and description are
+wired automatically to `aria-labelledby` and `aria-describedby` — which is why
+`Dialog.Title` stands in all ten call sites and not in nine.
+
+**Expects** exactly that: a title. A dialog without `Dialog.Title` is, to a
+screen reader, a nameless surface that has just switched off the rest of the
+page. `dialog.test.ts` holds this repo-wide: no `.svelte` file may mount
+`Dialog.Content` without `Dialog.Title`.
+
+The scrim is a token of its own (`OVERLAY_SCRIM`, `--overlay-scrim`), not a
+hand-mixed black alpha. Before this token the app gave seven answers to „how dark
+is the backdrop“ — the kit's `bg-black/10`, the sheet's `bg-ink-900/40` and
+five hand-built chains on /40 and /50 — and nobody notices that two modals darken the page
+differently until they open them one after the other. `overlay-canon.test.ts`
+is the zero-token guard against that.
+
+The Keyboard story finds the dialog through `document`, not `canvas`: bits-ui
+portals the content to `document.body` and so out of Storybook's
+`canvasElement`.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title names the **action**, not the object: „Kund:in anlegen“, not „Neue
+  Kund:in“.
+- The description says what happens — above all when it cannot be undone.
+- The act repeats the verb with its object: „Kund:in anlegen“, „Auslage
+  ablehnen“, „2025 festschreiben“. Never „OK“, and never a „Ja“ in front.
+- One footer rule: „Abbrechen“ first, the act last, right-aligned from `sm`,
+  each button its own width (on a phone stacked, the act nearest the thumb).
+  `equal` is only for two peer acts with no Abbrechen („Freigeben“ |
+  „Ablehnen“). A confirm is ConfirmDialog, which follows the same rule.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+The family is imported as a namespace:
+
+```svelte
+import * as Dialog from "@aurora/svelte/dialog";
+```
+
+`Dialog.Root` binds `open`. Every part passes the bits-ui props through and
+puts its `data-slot` on them; `Dialog.Content` also takes `size` (`sm`, `md`,
+`lg`), `placement` (`center`, the default, or `top`), `portalProps`, `showCloseButton` (default `true`) and `dismissible`
+(default `true`). `Dialog.Footer`
+takes `equal` and `showCloseButton` (default `false`; renders a secondary
+„Schließen“ button). `motion` is a deprecated no-op.
+
+The first table is `Dialog.Root`'s, because that is this page's component;
+one table per part follows.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

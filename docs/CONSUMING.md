@@ -10,7 +10,8 @@ version to the next. `<owner>` below is the GitHub account that owns the Aurora 
   (`aurora:skip` releases nothing).
 - All packages share one version (lockstep). Install packages of the same version together.
 - While Aurora is `0.x`, a **minor** release may break your app; a patch release does not.
-- `0.0.x` releases are pipeline proofs (the `aurora-canary` package). Do not depend on them.
+- `0.0.x` releases were pipeline proofs of a throwaway package that has since been removed. Do not
+  depend on them; `0.1.0` is the first release with the kit.
 
 ## Today: release assets
 

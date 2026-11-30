@@ -1,0 +1,207 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ListHead.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+{/* The example comes before the specimen here: the specimen renders the
+    list's own <h1>, and the example's heading right after it would skip a
+    level in the page outline. */}
+
+<KitExample />
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+The class chain of the toolbar row does not belong to this file but to
+`ui/list-toolbar/toolbar-class.ts`: `TOOLBAR_CONTROL` is the one control
+geometry of a list row, `TOOLBAR_BUTTON` its clickable form, and
+`PRIMARY_COMPACT` and `PRIMARY_LABEL` shape the one CTA for the head's
+placement (`HEADER_ACTION`, below). The constants live
+in a module without components, so that importing a string costs only a string
+(`toolbar-class.ts:89-101`).
+
+The head primary is a `Button size="md"` with `PRIMARY_COMPACT` spread on it
+and its word in a span with `PRIMARY_LABEL`: 44 px on a phone, 40 px from md.
+Where it stands below md is `primaryPlacement` (default `HEADER_ACTION`): `"row"` gives it a
+full-width row with its word under the title and meta, outside the sticky bar,
+so it scrolls away and a stuck bar stays one title line; `"square"` keeps a
+44 px square with the glyph on the title line and the word for screen readers.
+From md both stand on the title line with their word. `size="cta"` is a flat 44 px meant
+for form footers and field-adjacent submits, and a head primary that wears it
+fails `kit-adoption-guard.test.ts` (rule "the header primary anatomy
+(PRIMARY_COMPACT) is a row").
+
+Five more parts stand in this anatomy without a page of their own, because they
+only occur inside this head: `SearchMode` (the title bar's search mode),
+`SortButton` (a menu at the desk, a sheet on a phone), `ToolbarActions` and
+`ToolbarOverflow` (the two halves of the action budget) and `ListStateLine`
+(row 2).
+
+## 03 When to use
+
+**Yes** — for every list screen: it owns hero, key figures, toolbar row and
+state band in one anatomy, and the order hero → KPI → tools → list is written
+once here instead of once per route (`ListHead.svelte:289`).
+
+**No** — on a detail page, in a form, in the Einstellungen. They never had a
+toolbar row; for them `PageHeader` is the half that is left
+(an application's page header).
+
+**Instead** — `PageHeader` for everything without a list. There is deliberately
+no second back line here: every list this head owns is a top-level route
+(`ListHead.svelte:300`).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Behaviour
+
+The frozen contract. Every row says what the head promises its children and its
+page — and where that stands in the source.
+
+| When | then | Source |
+| --- | --- | --- |
+| a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:289` |
+| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:225`, `1335` |
+| `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
+| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:231`, `784` |
+| `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:565-569` |
+| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:700-706`, `1121-1126` |
+| `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:214-222` |
+| `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1297-1313` |
+| `view` has exactly two options | the phone shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:688-698` |
+| `actions` holds an entry with `inlineFrom: "never"` | it gets no inline node at all, not one with `display: none` | `ToolbarActions.svelte:22-37` |
+| `rail` is set | the key-figure strip docks beside the list from 2240 px — one grid, not a wrapper the page must remember to add in the right order | `ListHead.svelte:251-256` |
+| `query` is set | the page hands in the layer's components with it (`parts: LIST_QUERY_PARTS` from `list-query/parts.js`), so ListHead imports none of them and a list without a query never loads the layer. Row 1 is the QueryRow: views, search, facets, sort, the quick row and the ResultLine; `search`, `lens`, `filter` and `state` are not rendered. Below md the search mode is the query's own field, with its suggestions and the live count. In a selection mode only line 1 gives way to the SelectionBar (from md, in the row's 44px line); the views, the quick row and the ResultLine stay. Below md the views, the line with „Filter“, the quick rows and the ResultLine step aside: the selection freezes its scope, and the phone's foot is never reached before them. The filter sheet's open state is a history entry (Back closes it). A quiet list keeps its view switch and tools, and still gets its bar | `ListHead.svelte:1144-1168` |
+| `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:370` |
+| `kpi` with `query.rail` | the key figures stand above the docked facets in the same rail column (`rail:grid-rows-[auto_1fr]`), the facets stick under them; `kpiFrom="rail"` hides the strip below 2240 px when the page shows its own key figures there (the Inbox's QueueCockpit beside the list from lg) | `ListHead.svelte:1072-1087` |
+| the filter sheet closes (X, Esc, scrim) | it leaves through `history.back()` while its own history entry is current, so one Back after it leaves the page and no stale entry stays behind | `ListHead.svelte` |
+| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:407-434`, `1399-1401` |
+
+**Deprecated aliases (until the next major version).** `search` and `ListStateLine` stay for the
+lists that have not moved to `list-query` yet. A list on `list-query` passes
+`query`; the ResultLine in its row takes over ListStateLine's count, sum and
+reset. See Components/Data display/List query/Overview. That is also why two
+reset voices stand side by side in this Handbuch: the old band's pink
+„Zurücksetzen“ and the query row's ink one. The band is kept unchanged on
+purpose, so the lists that have not moved do not change under their users for
+a component that retires; each adoption PR moves a list to the ink reset, and
+the next major version removes the band.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+The states of this head are not the interaction states of a control (hover,
+focus, pressed) — it is not one. They are the four situations a list is in: at
+rest, filtered, in search mode, empty. Two more have stories of their own:
+<a href="?path=/story/components-data-display-listhead--selection-mode">Selection mode</a>
+and <a href="?path=/story/components-data-display-listhead--lens-spill">Lens spill</a>.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+The head is a `<header>` landmark at both widths — below md `display: contents`
+takes it out of the box tree so the title bar can stick to a container as tall
+as the page; the landmark role is untouched by that (`ListHead.svelte:723-740`).
+
+**Sets** — `aria-live="polite"` and `aria-atomic` on the result reading:
+filtering is a keystroke, and „3 von 20“ is the only feedback a screen reader
+gets from it (`ListStateLine.svelte:117`, `124`, `133`). The phone's view toggle
+deliberately carries NO `aria-pressed`: its picture shows where you are not —
+„pressed“ on top of that would be two contradictions in one button
+(`ListHead.svelte:1217-1223`).
+
+**Expects** — the caller names search, filter, sort and every action
+(`search.ariaLabel`, `action.ariaLabel`); the head builds the name of the ⋯ menu
+itself from the title and the list family's `moreActions` (`ListHead.svelte:686`).
+
+Folded bands are `visibility: hidden`, not merely collapsed to `0fr`. On any
+other list that would be harmless; on Mitglieder a Kasse door lives in that
+band, and tabbing on from „Abbrechen“ landed on a link at y 160 inside an
+ancestor under 2 px tall (WCAG 2.4.7, 2.4.11 — `ListHead.svelte:1008-1025`).
+`visibility` rather than `inert`, because `inert` is an attribute and cannot
+carry a breakpoint, and the fold only exists on a phone.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+The title is the noun of the list, with nothing added: „Mitglieder“, not
+„Mitglieder-Übersicht“. The meta line counts and locates — „20 Mitglieder ·
+3 offene Beiträge · Buchungsjahr 2026“ — and wraps onto a second line on a
+phone instead of cutting off its end, because the last fact (the year) is the
+one that scopes the list (`ListHead.svelte`).
+
+„Zurücksetzen“ means exactly one thing: filters, lens AND `?q=` go. A button
+that lifts only half the narrowing leaves a list short and its reader puzzled
+(`ListHead.svelte:41`).
+
+Action labels are verbs or the thing itself, in sentence case: „Erinnern“,
+„CSV“, „Auswählen“. Money always goes through `formatMoney` — whole cents,
+`1.234,56 €`, a real minus. More on tone in
+<a href="?path=/docs/foundations-voice-and-tone--docs">Workshop › Voice and tone</a>.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+`parts` in the Playground is a story arg, not a prop: `ListHead` does not know
+it. It decides which slots the story hands over at all — off means not
+rendered, never rendered-and-hidden.
+
+Nothing is bindable. The head holds no state except two that belong to it
+alone: whether the search mode was requested, and whether the title bar is
+currently over content. Search term, filters and lens are derived by the page
+from the URL and passed in — this head is not a store (`ListHead.svelte:99`).
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+The folder exports more than `ListHead`, and its callers take different things
+from it:
+
+- **`ListHead`** — imported by name on Inbox, Kunden, Mitglieder, Projekte and
+  Rechnungen, and by the reference app's transactions filter bar, which is how Transaktionen,
+  Einnahmen, Ausgaben and Spenden get their head.
+- **`SelectionBar`** — never imported by a page; it arrives through the
+  `selection` prop, which only Mitglieder passes.
+- **`SortButton`** — Projekte and Transaktionen.
+- **`PRIMARY_COMPACT`** — the head primaries of Kunden, Mitglieder, Projekte
+  and Rechnungen, plus Dateien and Einstellungen › Beiträge, which take the
+  constant without rendering a `ListHead`.
+- **`TOOLBAR_CONTROL` / `TOOLBAR_BUTTON`** — the reference app's top-bar search field,
+  and that filter bar.
+- **`ToolbarAction`** (type only) — the Mitglieder page and the Ausgaben view.
+
+So a count keyed on the folder is larger than a count keyed on the name
+`ListHead`, and both are right about what they count. The list below is keyed
+on the name.
+
+The component's own docblock still says `view` and `selection` are "not here,
+and deliberately" (`ListHead.svelte:294-298`). That was true once; a later change
+added both, and the paragraph was not updated. This page documents the code,
+not that paragraph.
+
+</KitMaintainer>

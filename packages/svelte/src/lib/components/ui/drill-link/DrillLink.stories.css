@@ -1,0 +1,10 @@
+/* Storybook bridge for the `text-action` role. The role is an @utility in
+ * packages/svelte/src/lib/styles/surfaces-chrome.css, which src/app.css imports only at
+ * integration; until then Storybook (which loads app.css) would not generate
+ * it. This emits exactly that one utility, from the real partial, into the
+ * utilities layer, and nothing else (source(none) plus one inline source), so
+ * it cannot re-emit a base utility over the app's own. Delete it once
+ * src/app.css imports the partial. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "../../../styles/surfaces-chrome.css";
+@source inline("text-action");

@@ -1,0 +1,35 @@
+[
+  {
+    "code": "fill-moved",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "light",
+    "message": "The button fill was darkened from lightness 0.66 to 0.6 so its label holds 4.5:1; the seed stays the identity colour.",
+    "from": "#ff1e8c",
+    "to": "#e4007b"
+  },
+  {
+    "code": "fill-moved",
+    "level": "adjusted",
+    "role": "--au-primary-fill",
+    "mode": "dark",
+    "message": "The button fill was darkened from lightness 0.66 to 0.6 so its label holds 4.5:1; the seed stays the identity colour.",
+    "from": "#ff1e8c",
+    "to": "#e4007b"
+  },
+  {
+    "code": "ground-moved",
+    "level": "adjusted",
+    "role": "--au-shell-ground",
+    "mode": "light",
+    "message": "The page ground's wash was lightened: --au-warn-text, which no brand may change, measured 4.47:1 on it, under 4.5:1."
+  },
+  {
+    "code": "edge-strengthened",
+    "level": "adjusted",
+    "role": "--au-field-edge",
+    "mode": "dark",
+    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.93:1 on --au-shell-ground, under 3:1.",
+    "to": "rgb(255 255 255 / 0.38)"
+  }
+]

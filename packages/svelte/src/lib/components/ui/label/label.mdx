@@ -1,0 +1,136 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./label.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One node. The class chain (`label.svelte:50`) holds three things that are not
+obvious: `select-none`, so a double click on the label focuses the field
+instead of selecting the word; the `disabled` prop, which marks the label
+itself (`data-disabled`) and quiets it to `ink-500`; and two branches that
+react to the control around or beside it (a disabled `group`, a disabled
+`peer`) rather than to the label itself.
+
+The colour is `ink-700` at rest and `ink-500` when the control is off, never an
+opacity step, so a dead field's name stays readable.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a control needs a name and there is nothing else to wire: no hint, no
+  error, no required asterisk.
+
+**No**
+
+- For a form field. Almost every field in the app needs a hint or an error the
+  second time someone touches it, and then all of that is missing here.
+- With an „(optional)“ typed into the text. FieldGroup's `optional` draws the
+  word beside the label in its own quiet style (`FieldGroup.svelte:353`).
+- With a typed `*`. There were seven ways to draw a required asterisk,
+  including a bare `*` in the label text and one that wrote „(erforderlich)“ in
+  prose (`FieldGroup.svelte:99-104`).
+
+**Instead**
+
+- Form field → `ui/field-group`, which holds label, hint and error in **one**
+  anatomy and hands the child `describedBy` and `invalid`.
+- Label for a choice group → `<legend>` in a `<fieldset>`, as `ui/option-grid`
+  does.
+- Label for a checkbox → the checkbox itself, through `label` or `children`
+  (`Checkbox.svelte`).
+
+The FieldGroup grammar holds for a hand-built label too: no asterisk on a
+required field, and `optional` draws the quiet word „optional“ in `text-meta`
+on the label's baseline, inside the label so it is heard with the name.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. There is one label, and it looks the same everywhere. That is the part
+of the contract `FieldGroup` then takes over for everyone else.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The only real state follows the control: when the field is disabled, the label
+quiets to `ink-500` (never opacity, which fell under 4.5:1). There are three
+ways in, one per layout:
+
+- `disabled` on the label, for a label above its field, the order every form
+  uses. CSS cannot see that relation on its own: `peer-disabled` only reaches
+  a label placed AFTER its field.
+- a `group/field` wrapper that holds a disabled control. FieldGroup is that
+  wrapper, so a FieldGroup label dims without the caller doing anything.
+- `peer-disabled`, for a label after a field that carries `class="peer"`.
+
+The story shows the usual order, label on top.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing of its own. It is bits-ui's `Label.Root`, so in the end a
+`<label>`, and the link comes from `for`, or from the control sitting inside it.
+
+**Expects** exactly one thing, and it is the component's whole reason to exist:
+a `for` that points at a real `id`. Without it the label is text next to a
+field, and a screen reader reads out a control with no name.
+
+That is also why `FieldGroup` is almost always the better choice: there, the
+link is not something you can get right, it is something the component does.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- A noun, not a question: „Verwendungszweck“, not „Wofür ist das?“.
+- No colon at the end.
+- No „Bitte“ ("please"). The form does not beg, it asks.
+- The words the Verein uses: „Beitragsjahr“, „Verwendungszweck“, „Eintritt“,
+  not „Datum 1“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props are bits-ui's `LabelPrimitive.RootProps`, passed through unchanged,
+plus `disabled` and `optional` (`label.svelte:6-27`). `ref` is bindable.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+None. The class chain carries no colour utility, so the label reaches no token
+and takes the text colour of its parent.
+
+<KitTokens />
+
+<KitMaintainer>
+
+No guard. The component has no test and one caller: rebuild it and nothing
+turns red. That is the finding; the Status board draws the consequence.
+
+</KitMaintainer>

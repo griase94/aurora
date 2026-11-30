@@ -1,0 +1,135 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./DrillLink.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+
+The kit's **one "label plus chevron" primitive**: a card's drill-in ("Alle
+Ausgaben"), a section's "more", a row's quiet way out ("Ansehen"), a back link
+("Zurück zur Liste"). `QuietAction` is a preset of it (tone `ink`, a `label`
+string), so there is one implementation and one tone vocabulary.
+
+<Canvas of={Stories.InContext} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A text-sized box on the line, the label, and a ChevronSlide. The hit area of an
+interactive form extends to 44 × 44px with a `::before`.
+
+## 03 When to use
+
+**Yes**
+
+- A card's drill-in („Alle Ausgaben“), a section's „more“, a row's quiet way out („Ansehen“), a back link („Zurück zur Liste“).
+
+**No**
+
+- For the primary act of a view: that is a Button.
+
+**Instead**
+
+- A preset with a label string and tone `ink` → QuietAction.
+- The bare chevron → ChevronSlide.
+
+## 04 Variants
+
+
+- **accent** (default): the brand's link colour.
+- **ink**: ink-700. The calm default in dense lists and rows.
+- **quiet**: ink-500. Back links and a tertiary "more".
+  In the Aurora theme's Nacht, ink and quiet sit closer
+  (1.38:1 apart, against 2.21:1 in Tag; neutral and demo keep their distance):
+  the step below ink-500 is ink-300, which the theme keeps for decoration,
+  and ink-500 is the Nacht text floor. A theme that wants more distance sets
+  `--link-quiet` in its Nacht block.
+- **back**: the chevron leads and points to the inline start. It is the same
+  ChevronSlide turned round, so both directions share one weight and one motion.
+
+A difference that exists only on hover is invisible on touch, so no two tones
+look alike at rest. Hover and keyboard focus have one cue, the chevron's 2px
+nudge the way it points; the label keeps its colour (the focus ring marks
+focus). The "Pinned hover" column pins exactly that. Colours read `--link-accent`, `--link-ink` and
+`--link-quiet` with the Aurora roles as fallbacks; the fallbacks resolve at the
+element, so theme islands (a Nacht card, a brand preview) are right by
+construction. The label's type is the `text-action` role (13 / 600 / 20).
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Themes} sourceState="none" withToolbar={false} />
+
+
+## 05 States
+
+
+### Element forms
+
+`href` renders an `<a>`, `onclick` a `<button type="button">` (with
+`aria-expanded` when `open` is set), and neither a decorative `<span>` for use
+inside a row that is itself the link. Mark that row as a chevron host
+(`data-chevron-host`, or the legacy `cs-host` class): hovering or focusing it
+nudges the chevron and brings an `ink` or `quiet` label and chevron to their
+hover colour with it. `fold` hides the label visually under a
+520px container and keeps it in the accessible name.
+
+<Canvas of={Stories.Forms} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Fold} sourceState="none" withToolbar={false} />
+
+
+## 06 Sizes & canon
+
+The label's type is the `text-action` role (13 / 600 / 20). `fold` hides the label
+visually under a 520px container and keeps it in the accessible name.
+
+<KitCanon />
+
+## 07 Accessibility
+
+
+- The accessible name is the label alone; the chevron is `aria-hidden`.
+- Interactive forms keep a text-sized box on the line and extend the hit area
+  to 44 × 44px with a `::before`. Keep 44px between neighbours.
+- Focus: the kit `focus-ring`, a 2px `--ring` outline behind a 2px transparent gap.
+- The chevron is ChevronSlide: 2px nudge the way it points on hover and focus,
+  none under reduced motion, where colours also switch without a fade.
+
+<Canvas of={Stories.ReducedMotion} sourceState="none" withToolbar={false} />
+
+
+<KitKeymap />
+
+### Known gaps
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Word the label with what is behind the link („Alle Ausgaben“, „Ansehen“), never „Mehr“ alone or „Hier klicken“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`<DrillLink href | onclick | (neither) tone? back? open? fold? class?>label</DrillLink>`.
+`back` and `open` exclude each other in the types (a back link discloses
+nothing). The caller resolves its own route; the primitive renders the `href`
+it is given.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -1,0 +1,10 @@
+Bezahlt am Tag, Monat, Jahr – Ziffern reichen, die Punkte setzt das Feld. size field 14.09.2026 ? Bezahlt am Wörter wie ‚gestern‘ gehen auch. size row 14.09.2026 ? Bezahlt am Wörter wie ‚gestern‘ gehen auch. size hero Bezahlt am 14.09.2026 ? Wörter wie ‚gestern‘ gehen auch. Bezahlt am 30.12.2025 ? Bezahlt am Wörter wie ‚gestern‘ gehen auch. Geht erst ab dem 01.01.2026. Bezahlt am 14.09.2026 ? Bezahlt am Wörter wie ‚gestern‘ gehen auch. Bezahlt am
+--
+placeholder=TT.MM.JJJJ
+aria-label=Kalender öffnen
+aria-label=Kalender öffnen
+aria-label=Kalender öffnen
+aria-label=Kalender öffnen
+aria-label=Kalender öffnen
+aria-label=Kalender öffnen
+placeholder=mm/dd/yyyy

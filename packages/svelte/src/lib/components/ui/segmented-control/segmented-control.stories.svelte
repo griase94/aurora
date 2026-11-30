@@ -1,0 +1,286 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import SegmentedControl from "./segmented-control.svelte";
+	import ListIcon from "@lucide/svelte/icons/list";
+	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
+	import LockIcon from "@lucide/svelte/icons/lock";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	// One track in three sizes, plus glyph-only and stretched
+	// layouts. The old `variant` union is a deprecated alias that maps onto
+	// these (segmented-control.svelte), so the matrix shows the new knobs.
+	const LAYOUTS = ["md", "sm", "field", "md stretch", "md iconOnly"] as const;
+
+	// 2024 is festgeschrieben, so it is a REAL disabled option rather than a
+	// decorative one — the roving tab stop has to skip it, which is what the
+	// Keyboard story proves.
+	const JAHRE = [
+		{ value: "2024", label: "2024", disabled: true },
+		{ value: "2025", label: "2025" },
+		{ value: "2026", label: "2026" },
+	];
+
+	const IMPORT_LINE = 'import { SegmentedControl } from "@aurora/svelte/segmented-control";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "gap",
+		purpose: "One value out of a few mutually exclusive ones, with a real keyboard: one recessed track, a chip that slides to the choice.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte",
+		anatomy: [
+			{ n: 1, label: "Track — the recessed well, a radiogroup", selector: '[data-slot="segmented-control"]' },
+			{ n: 2, label: "Selected segment — data-state on, the one tab stop", selector: "[data-state]:last-child" },
+			{ n: 3, label: "Disabled segment — skipped by the arrows and by the tab stop", selector: "[disabled]" },
+		],
+		keymap: [
+			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end.", provenBy: "Keyboard" },
+			{ keys: "← / ↑", effect: "Previous selectable segment, with the same wrap.", provenBy: "Keyboard" },
+			{ keys: "Home", effect: "First selectable segment — focuses even when it was already selected.", provenBy: "Keyboard" },
+			{ keys: "End", effect: "Last selectable segment.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex).", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "md (default)", classes: "track min-h-11 md:min-h-10 p-1; chip min-h-9 md:min-h-8 + hit-area (44 under a coarse pointer)", guard: "segmented-control.test.ts" },
+			{ size: "sm", classes: "track min-h-9 p-0.5; chip min-h-8 + hit-area", guard: "segmented-control.test.ts" },
+			{ size: "field", classes: "track min-h-11 p-1, a flat 44 at every width like the inputs beside it; chip fills it + hit-area", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "iconOnly", classes: "square chips, label as aria-label and title", guard: "segmented-control.test.ts" },
+		],
+		tokens: [
+			"--segment-track",
+			"--segment-track-edge",
+			"--segment-chip-edge",
+			"--card",
+			"--elev-1",
+			"--primary-text",
+			"--ring",
+			"--ink-500",
+			"--ink-900",
+			"--ink-300",
+			"--dur-fast",
+			"--ease-out",
+		],
+		related: ["Components/Choice/Tabs", "Components/Choice/FilterChips", "Components/Choice/OptionGrid", "Components/Fields/Select"],
+		guards: [
+			"tests/unit/radiogroup-canon.test.ts",
+			"packages/svelte/src/lib/components/ui/segmented-control/segmented-control.test.ts",
+		],
+		knownIssues: [],
+		history: [
+			{ date: "2026-08-19", ruling: "ENDGAME — seven measured a11y defects, among them the missing focus ring." },
+			{
+				date: "2026-09-08",
+				ruling:
+					"The keyboard moves in: roving tabindex, focus BEFORE selection, the ring on the button instead of the track. The gate and field tracks arrive from hand-copied radio groups (GateLine among them). Since then this file is THE place where the arrow keys of every radio group in the app live.",
+			},
+			{ date: "2026-09-08", ruling: "The icons track arrives: the list head's view switch from md, a 40 px track of 36 × 34 glyph tiles, label as name AND tooltip." },
+			{ date: "2026-09-14", ruling: "The gate segments stand 44 px on touch, 40 from md — GateLine's measured fix, which the move had left behind at min-h-10." },
+			{ date: "2026-10-26", ruling: "Five tracks become one: `size` sm | md, `iconOnly`, `stretch`; the old variants are deprecated aliases (lens moves to Tabs segmented). The selected chip slides, rises out of the well in Dark too, and every segment answers a 44px touch. Value API: value + onValueChange." },
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Choice/SegmentedControl",
+		component: SegmentedControl,
+		tags: ["status:gap"],
+		parameters: { kit },
+		argTypes: {
+			size: { control: "inline-radio", options: ["md", "sm"], description: "md: 44/40 track (the row canon). sm: 36px, dense inline." },
+			iconOnly: { control: "boolean" },
+			stretch: { control: "boolean", description: "Segments share the full width (a form row)." },
+			"aria-label": { control: "text" },
+		},
+		args: { "aria-label": "Beitragsjahr", size: "md" },
+	});
+</script>
+
+<script lang="ts">
+	// WHY STORY-LOCAL STATE: SegmentedControl is CONTROLLED, and it computes the
+	// next option from `value`, not from what has focus. A story passing a
+	// constant looks interactive and is not — the first arrow moves, the second
+	// starts over from the same segment, and a play() written against that
+	// passes or fails for the wrong reason. One flag per story, so two specimens
+	// on one docs page cannot drag each other around.
+	let spielwieseWert = $state("2026");
+	let tastaturWert = $state("2026");
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<SegmentedControl {...args} options={JAHRE} value={spielwieseWert} onValueChange={(v) => (spielwieseWert = v)} />
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value="2026" />
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value="2026" />
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Below sm each layout's name sits ABOVE its track, as on the Tabs
+		     page: beside it, the name column left „md stretch" 210px of a phone,
+		     2px more than the hugging md track, so the row showed no stretch.
+Stacked, the stretch track takes the card. -->
+		<div class="max-sm:[&_table]:block max-sm:[&_tbody]:block max-sm:[&_tr]:flex max-sm:[&_tr]:flex-col max-sm:[&_tbody_th]:pb-1 max-sm:[&_td]:px-0 max-sm:[&_td]:pt-0">
+		<VariantMatrix variants={[...LAYOUTS]} sizes={[]}>
+			{#snippet cell(layout)}
+				{#if layout === "md iconOnly"}
+					<SegmentedControl
+						iconOnly
+						aria-label="Ansicht"
+						options={[
+							{ value: "liste", label: "Liste", icon: listGlyph },
+							{ value: "karten", label: "Karten", icon: kartenGlyph },
+						]}
+						value="liste"
+					/>
+				{:else}
+					<!-- The stretch cell has a width of its own, so the row shows what
+					     stretch does: the segments share it. From sm it is capped by the
+					     viewport less the matrix's furniture (gutters, card, row header:
+					     11.25rem), since a percentage width in a table cell caps nothing
+					     (384px in a 358px card at 390); below sm the rows stack
+					     and it takes the card's width. `field` is the form-field height,
+					     a flat 44 where md steps to 40. -->
+					<div class={["min-w-0", layout === "md stretch" && "w-full sm:w-[min(24rem,calc(100vw-11.25rem))]"]}>
+						<SegmentedControl
+							size={layout === "sm" ? "sm" : layout === "field" ? "field" : "md"}
+							stretch={layout === "md stretch"}
+							aria-label="Beitragsjahr ({layout})"
+							options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
+							value="2026"
+						/>
+					</div>
+				{/if}
+			{/snippet}
+		</VariantMatrix>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<StatesRow
+			states={["ruhe", "fokus", "gesperrt"]}
+			rule="`focusIndex` skips a disabled selected segment and a value that matches no option; otherwise the group would have no tab stop at all."
+			ruleSource="segmented-control.svelte, focusIndex"
+		>
+			{#snippet specimen()}
+				<div class="flex flex-col gap-3">
+					<SegmentedControl
+						aria-label="Beitragsjahr – 2024 ist festgeschrieben"
+						options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
+						value="2026"
+					/>
+					<SegmentedControl
+						stretch
+						aria-label="Bezahlt von – Vereinskonto gesperrt"
+						options={[
+							{ value: "verein", label: "Vereinskonto", disabled: true },
+							{ value: "privat", label: "Privat verauslagt" },
+						]}
+						value="privat"
+					/>
+				</div>
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
+	// Every row of the keymap table is proved here, in order. Failures name the
+	// contract they broke rather than a selector.
+	const y2025 = canvas.getByRole("radio", { name: "2025" });
+	const y2026 = canvas.getByRole("radio", { name: "2026" });
+
+	await userEvent.tab();
+	if (document.activeElement !== y2026) {
+		throw new Error("Tab must land on the SELECTED segment, not the first");
+	}
+
+	await userEvent.keyboard("{ArrowLeft}");
+	if (document.activeElement !== y2025) {
+		throw new Error("ArrowLeft must move focus and selection to 2025");
+	}
+
+	// Wrapping goes OVER the disabled 2024, never onto it.
+	await userEvent.keyboard("{ArrowLeft}");
+	if (document.activeElement !== y2026) {
+		throw new Error("ArrowLeft must wrap PAST the disabled 2024 to 2026");
+	}
+
+	// Home is the first SELECTABLE option, so 2025 — not the disabled 2024.
+	await userEvent.keyboard("{Home}");
+	if (document.activeElement !== y2025) {
+		throw new Error("Home must skip the disabled first option");
+	}
+
+	await userEvent.keyboard("{End}");
+	if (document.activeElement !== y2026) {
+		throw new Error("End must land on the last selectable option");
+	}
+}}>
+	{#snippet template()}
+		<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="A property of the content you are editing. It belongs in the form and is submitted with it."
+			badWhy="Two views of the same data are not a value choice but tabs. As a radiogroup the screen reader says „pick a value“ where someone is only looking around  — that is Tabs in its segmented variant: the same track as a tablist."
+		>
+			{#snippet good()}
+				<SegmentedControl
+					stretch
+					aria-label="Spendenart"
+					options={[
+						{ value: "geld", label: "Geldspende" },
+						{ value: "sach", label: "Sachspende" },
+					]}
+					value="geld"
+				/>
+			{/snippet}
+			{#snippet bad()}
+				<SegmentedControl
+					aria-label="Ansicht"
+					options={[
+						{ value: "offen", label: "Offene" },
+						{ value: "alle", label: "Alle Buchungen" },
+					]}
+					value="offen"
+				/>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>
+
+<!-- `icon` is typed Snippet<[string]> — it receives the option's value, so one
+     shared snippet can serve several options. -->
+<!-- A festgeschrieben year carries the lock, as YearSwitcher draws it: the
+     disabled ink alone (ink-300 against ink-500) was not a cue. -->
+{#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet listGlyph(value: string)}<ListIcon aria-hidden="true" data-for={value} />{/snippet}
+{#snippet kartenGlyph(value: string)}<LayoutGridIcon aria-hidden="true" data-for={value} />{/snippet}

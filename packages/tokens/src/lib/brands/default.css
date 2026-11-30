@@ -1,0 +1,310 @@
+/*
+ * Aurora's default brand: a value for every slot of the brand contract.
+ *
+ * It applies to every brand scope at zero specificity, so a brand file
+ * (`[data-aurora-brand="id"]`) refills only the slots it wants to.
+ *
+ * GENERATED from the token list (packages/tokens/src/lib/tokens) by `pnpm tokens:gen`. Do not edit.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    /* ── Shape ── */
+    /* the base radius: a generated brand sets its control radius here; the default brand keeps 0.625rem (10px at a 16px root, and it scales with the root font size) */
+    --au-radius: 0.625rem;
+    /* chips, tags, a well inside a control */
+    --au-radius-inner: 6px;
+    /* buttons, fields, pills, interactive rows */
+    --au-radius-control: 10px;
+    /* cards, sheets, popovers, dialogs */
+    --au-radius-surface: 14px;
+    /* the one stage card of a public page */
+    --au-radius-stage: 24px;
+
+    /* ── Type ── */
+    /* the typeface of the interface; loading a face is the app's job */
+    --au-font-sans:
+      "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+
+    /* ── Surfaces ── */
+    /* page ground under the wash */
+    --au-surface: #ffffff;
+    /* card, sheet: the ground every pair is measured on */
+    --au-surface-raised: #ffffff;
+    /* menus, popovers, dialogs */
+    --au-surface-overlay: #ffffff;
+    /* quiet fill: secondary buttons, wells */
+    --au-surface-sunken: #f5f2f7;
+    /* hover ground of rows and ghost controls */
+    --au-surface-hover: #f5f2f7;
+    /* the hero amount field */
+    --au-surface-hero: light-dark(#faf7fb, var(--au-surface-sunken));
+    /* glass behind overlays */
+    --au-surface-glass: light-dark(
+      rgb(255 255 255 / 0.7),
+      rgb(20 16 32 / 0.72)
+    );
+    /* sticky list head with text scrolling under it */
+    --au-surface-glass-bar: light-dark(
+      rgb(255 255 255 / 0.88),
+      rgb(20 16 32 / 0.9)
+    );
+    /* the one scrim behind every overlay */
+    --au-scrim: light-dark(rgb(26 20 40 / 0.55), rgb(0 0 0 / 0.66));
+    /* app shell ground: a wash, or one flat surface */
+    --au-shell-ground: linear-gradient(
+      135deg,
+      light-dark(#fff1f6, #100315) 0%,
+      light-dark(#f4eeff, #090619) 52%,
+      light-dark(#ecf3ff, #01081b) 100%
+    );
+
+    /* ── Ink ── */
+    /* headings, values, primary text */
+    --au-ink-1: light-dark(#181320, #f5f1fb);
+    /* secondary text, labels */
+    --au-ink-2: #383442;
+    /* the floor for text: meta, captions (>= 4.5:1) */
+    --au-ink-3: #6b6776;
+    /* non-text only: icons, chevrons, hairline marks (>= 3:1 on card and hover ground) */
+    --au-ink-4: #8e8899;
+
+    /* ── Edges ── */
+    /* default border colour */
+    --au-edge: light-dark(rgb(36 24 48 / 0.08), rgb(255 255 255 / 0.1));
+    /* input border of plain controls */
+    --au-edge-input: light-dark(rgb(36 24 48 / 0.1), rgb(255 255 255 / 0.14));
+    /* card ring, dividers */
+    --au-edge-hairline: light-dark(
+      rgb(36 24 48 / 0.06),
+      rgb(255 255 255 / 0.07)
+    );
+
+    /* ── Fields ── */
+    /* field border at rest: the only edge of a card-on-card field (>= 3:1) */
+    --au-field-edge: light-dark(rgb(36 24 48 / 0.48), rgb(255 255 255 / 0.34));
+    /* field border under a pointer */
+    --au-field-edge-hover: light-dark(
+      rgb(36 24 48 / 0.64),
+      rgb(255 255 255 / 0.46)
+    );
+    /* read-only field edge: quieter than the field, firmer than the hairline */
+    --au-field-edge-readonly: light-dark(
+      rgb(36 24 48 / 0.2),
+      rgb(255 255 255 / 0.17)
+    );
+    /* checkbox and radio edge (>= 3:1) */
+    --au-control-edge: light-dark(rgb(36 24 48 / 0.5), rgb(255 255 255 / 0.45));
+
+    /* ── Primary ── */
+    /* the brand's identity colour: rails, marks, the logo; never text */
+    --au-identity: #ff1e8c;
+    /* buttons and selected states: the fill behind white, or whatever the brand's on-colour is (>= 4.5:1) */
+    --au-primary-fill: #d6116f;
+    /* text on the primary fill */
+    --au-primary-on: #ffffff;
+    /* links, active labels, brand text */
+    --au-primary-text: light-dark(#c71e6e, #ff70b0);
+    /* the fill's partner in the primary button duo, isoluminant with the fill */
+    --au-primary-partner: #c411b5;
+    /* the colour the brand tint mixes from */
+    --au-primary-tint-source: color-mix(
+      in oklab,
+      var(--au-identity) 30%,
+      var(--au-primary-partner)
+    );
+    /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
+    --au-primary-mix-source: var(--au-identity);
+    /* the focus outline (>= 3:1 on every surface) */
+    --au-focus-ring: var(--au-primary-text);
+    /* ink of a selected control (a checked box, the active segment) */
+    --au-selection: light-dark(#5b54c9, #a99cff);
+    /* bare brand ramp: spines, dots */
+    --au-gradient-brand: linear-gradient(92deg, #ff1e8c, #a855f7 55%, #3b82f6);
+    /* the ramp that carries a white label */
+    --au-gradient-brand-strong: linear-gradient(
+      92deg,
+      #de0077,
+      #9a44e7 55%,
+      #266de0
+    );
+    /* active nav pill */
+    --au-gradient-brand-soft: linear-gradient(
+      92deg,
+      light-dark(rgb(255 30 140 / 0.1), rgb(255 30 140 / 0.18)),
+      light-dark(rgb(168 85 247 / 0.1), rgb(168 85 247 / 0.18)),
+      light-dark(rgb(59 130 246 / 0.1), rgb(59 130 246 / 0.18))
+    );
+    /* the brand glow */
+    --au-glow-brand: 0 3px 10px rgb(255 30 140 / 0.3);
+
+    /* ── Button ── */
+    /* top light on a primary button */
+    --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.26);
+    /* primary button glow at rest */
+    --au-button-primary-elev:
+      var(--au-button-primary-lip), 0 1px 2px rgb(214 17 111 / 0.28),
+      0 6px 16px -6px rgb(196 17 181 / 0.34);
+    /* primary button glow on hover */
+    --au-button-primary-elev-hover:
+      var(--au-button-primary-lip), 0 2px 4px rgb(214 17 111 / 0.32),
+      0 12px 26px -8px rgb(196 17 181 / 0.46);
+    /* primary button pressed */
+    --au-button-primary-press:
+      0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(58 4 44 / 0.34);
+
+    /* ── Pill ── */
+    /* active pill, white label >= 4.5:1 */
+    --au-pill-fill-on: linear-gradient(180deg, #e01580 0%, #c2136a 100%);
+
+    /* ── Tint ── */
+    /* the ground a tint is mixed into; Dark takes the card's lightness without its hue, so a tint keeps its own */
+    --au-tint-ground: var(--au-surface-raised);
+
+    /* ── Open ── */
+    /* mark of something merely open, not overdue (>= 3:1 on card and hover ground) */
+    --au-open-mark: light-dark(#9187a3, #8f85a8);
+
+    /* ── Charts ── */
+    /* bar track */
+    --au-chart-track: light-dark(rgb(36 24 48 / 0.06), rgb(255 255 255 / 0.08));
+    /* zero line */
+    --au-chart-baseline: light-dark(
+      rgb(36 24 48 / 0.14),
+      rgb(255 255 255 / 0.14)
+    );
+    /* crosshair */
+    --au-chart-crosshair: light-dark(#c7c0d2, #6f6685);
+
+    /* ── Elevation ── */
+    /* top highlight of level 1 */
+    --au-elev-1-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 2 */
+    --au-elev-2-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 3 */
+    --au-elev-3-lip: inset 0 0 0 0 transparent;
+    /* top highlight of level 4 */
+    --au-elev-4-lip: inset 0 0 0 0 transparent;
+    /* surface step of level 1: an inset fill that paints over the background, under the content */
+    --au-elev-1-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 2: an inset fill that paints over the background, under the content */
+    --au-elev-2-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 3: an inset fill that paints over the background, under the content */
+    --au-elev-3-surface: inset 0 0 0 100vmax transparent;
+    /* surface step of level 4: an inset fill that paints over the background, under the content */
+    --au-elev-4-surface: inset 0 0 0 100vmax transparent;
+    /* drop shadow of level 1 */
+    --au-elev-1-drop:
+      0 1px 2px color-mix(in srgb, var(--au-ink-1) 5%, transparent),
+      0 10px 28px -10px color-mix(in srgb, var(--au-ink-1) 12%, transparent);
+    /* drop shadow of level 2 */
+    --au-elev-2-drop:
+      0 2px 4px color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+      0 18px 40px -14px color-mix(in srgb, var(--au-ink-1) 18%, transparent);
+    /* drop shadow of level 3 */
+    --au-elev-3-drop:
+      0 2px 6px color-mix(in srgb, var(--au-ink-1) 8%, transparent),
+      0 22px 48px -14px color-mix(in srgb, var(--au-ink-1) 24%, transparent);
+    /* drop shadow of level 4 */
+    --au-elev-4-drop:
+      0 3px 8px color-mix(in srgb, var(--au-ink-1) 9%, transparent),
+      0 28px 64px -12px color-mix(in srgb, var(--au-ink-1) 30%, transparent);
+  }
+
+  /* Display-P3 headroom for bare brand surfaces only: a fill that carries
+     text stays sRGB, so its measured contrast holds on every screen. */
+  @media (color-gamut: p3) {
+    :where([data-aurora-brand], [data-theme]) {
+      --au-identity: oklch(0.656 0.273 359.5);
+      --au-gradient-brand: linear-gradient(
+        92deg,
+        oklch(0.656 0.273 359.5),
+        oklch(0.627 0.249 303.9) 55%,
+        oklch(0.623 0.201 259.8)
+      );
+    }
+  }
+
+  /* Dark: the values this mode restates. */
+  :where([data-aurora-brand], [data-theme]):where(
+    .dark,
+    [data-aurora-mode="dark"]
+  ) {
+    --au-surface: oklch(0.165 0.022 295);
+    --au-surface-raised: oklch(0.21 0.026 295);
+    --au-surface-overlay: oklch(0.255 0.03 295);
+    --au-surface-sunken: oklch(0.245 0.035 295);
+    --au-surface-hover: oklch(0.245 0.035 295);
+    --au-ink-2: oklch(0.84 0.03 300);
+    --au-ink-3: oklch(0.69 0.04 298);
+    --au-ink-4: oklch(0.58 0.04 298);
+    --au-glow-brand: 0 3px 14px rgb(255 30 140 / 0.42);
+    --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
+    --au-button-primary-elev:
+      var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
+      0 8px 20px -6px rgb(214 17 111 / 0.44);
+    --au-button-primary-elev-hover:
+      var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
+      0 14px 30px -8px rgb(214 17 111 / 0.58);
+    --au-button-primary-press:
+      0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(26 0 18 / 0.5);
+    --au-tint-ground: oklch(0.21 0 0);
+    --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --au-elev-2-lip: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    --au-elev-3-lip: inset 0 1px 0 rgb(255 255 255 / 0.1);
+    --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
+    --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
+    --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-1-drop:
+      0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
+    --au-elev-2-drop:
+      0 2px 4px rgb(4 2 10 / 0.55), 0 20px 44px -16px rgb(4 2 10 / 0.78);
+    --au-elev-3-drop:
+      0 2px 6px rgb(4 2 10 / 0.6), 0 22px 48px -14px rgb(4 2 10 / 0.8);
+    --au-elev-4-drop:
+      0 3px 8px rgb(4 2 10 / 0.6), 0 28px 64px -12px rgb(4 2 10 / 0.85);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-brand], [data-theme]):where(
+      [data-aurora-mode="system"]
+    ) {
+      --au-surface: oklch(0.165 0.022 295);
+      --au-surface-raised: oklch(0.21 0.026 295);
+      --au-surface-overlay: oklch(0.255 0.03 295);
+      --au-surface-sunken: oklch(0.245 0.035 295);
+      --au-surface-hover: oklch(0.245 0.035 295);
+      --au-ink-2: oklch(0.84 0.03 300);
+      --au-ink-3: oklch(0.69 0.04 298);
+      --au-ink-4: oklch(0.58 0.04 298);
+      --au-glow-brand: 0 3px 14px rgb(255 30 140 / 0.42);
+      --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
+      --au-button-primary-elev:
+        var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
+        0 8px 20px -6px rgb(214 17 111 / 0.44);
+      --au-button-primary-elev-hover:
+        var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
+        0 14px 30px -8px rgb(214 17 111 / 0.58);
+      --au-button-primary-press:
+        0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(26 0 18 / 0.5);
+      --au-tint-ground: oklch(0.21 0 0);
+      --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);
+      --au-elev-2-lip: inset 0 1px 0 rgb(255 255 255 / 0.08);
+      --au-elev-3-lip: inset 0 1px 0 rgb(255 255 255 / 0.1);
+      --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
+      --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
+      --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
+      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+      --au-elev-1-drop:
+        0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
+      --au-elev-2-drop:
+        0 2px 4px rgb(4 2 10 / 0.55), 0 20px 44px -16px rgb(4 2 10 / 0.78);
+      --au-elev-3-drop:
+        0 2px 6px rgb(4 2 10 / 0.6), 0 22px 48px -14px rgb(4 2 10 / 0.8);
+      --au-elev-4-drop:
+        0 3px 8px rgb(4 2 10 / 0.6), 0 28px 64px -12px rgb(4 2 10 / 0.85);
+    }
+  }
+}

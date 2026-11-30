@@ -1,0 +1,20 @@
+# Kit components that do NOT yet have a page — the schedule, not an exemption.
+#
+# HOW THIS FILE WORKS. `tests/unit/kit-story-coverage.test.ts` demands a
+# `<Stem>.stories.svelte` AND a `<Stem>.mdx` for every kit component. A key
+# listed here is excused. The list can only SHRINK: once a key has both files,
+# the test goes RED with "delete this line", so the list cannot outlive the work
+# it schedules.
+#
+# For a folder the pair may carry any stem (ui/list-toolbar holds ListHead and
+# SelectionBar); for a single file the stem is the file's own name.
+#
+# `*.ts`-only folders (field-class, overlay-motion) are exempt by construction,
+# not by line: they export class constants, not components.
+#
+# Each entry carries its dated reason.
+
+# 26.10.2026: OpenRing, the open tone's one glyph, lives beside the
+# Tone map it belongs to. It is documented on the StatusPill page (Tone
+# chapter, "The open mark is one glyph"), not on a page of its own.
+packages/svelte/src/lib/components/ui/_shared

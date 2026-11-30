@@ -1,0 +1,77 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ViewTabs.stories.svelte";
+import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — the Full tier's saved views („Alle · Ohne Beleg · … · + Ansicht“) above the query row, with „geändert“ once a view's facets or sort leave it (a search never does; „Alle“ is never „geändert“, its „+“ offers „Als neue Ansicht“).
+
+**Who sees a view** is saved-view-scope: shipped „b“ (everyone with admin access, kept in a server table); the kit itself keeps the browser store.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| view-tabs B (default) | link tabs with the selection underline; past its width the strip scrolls at every width, fading and showing a chevron only on an edge with more behind it; the active view rests whole (a name too long for the strip ends in an ellipsis), the arrow keys walk the strip; „+ Ansicht“, the bin and „geändert“ stay pinned outside the scroller | `ViewTabs.svelte`, `Tabs.svelte` |
+| view-tabs A | „Ansicht: Alle ▾“ menu | `ViewTabs.svelte` |
+| `homeLabel` | the home tab's name when the home is not everything (the Inbox's „Zu prüfen“); default: the `list` family's `viewHome` ("All" in English) | `ViewTabs.svelte`, `ListQueryDef.homeLabel` |
+| view-tabs C | views as the first chip row | `ViewTabs.svelte` |
+| changed | „„Ohne Beleg“ geändert“ with Speichern (own views), „Als neue Ansicht“, Verwerfen; below 48rem one „● geändert ▾“ button holding the same offers | `ViewTabs.svelte` |
+| an own view | „Löschen“, asked twice; below 48rem a bin glyph named „Ansicht „…“ löschen“, its confirm step spelled out | `ViewTabs.svelte` |
+
+<Canvas of={Stories.Placements} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Tabs} sourceState="none" withToolbar={false} />
+
+Twelve long German view names (view-tabs overflow):
+
+<Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Save} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Tabs and buttons 44px on a phone, 40px from md.
+
+## 07 Accessibility
+
+**Sets** — real links (`?ansicht=…`), so a view opens in a new tab; a plain click is handled in place. `aria-current` on the active one.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+View names are short saved questions: „Ohne Beleg“, „Neu dieses Jahr“. A status the quick row already offers is not restated as a view under another name. „Als neue Ansicht“, „Verwerfen“, „Für alle speichern“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

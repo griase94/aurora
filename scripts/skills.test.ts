@@ -12,15 +12,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { REPO } from "./lib/packages.mjs";
 import {
   BODY_MAX_LINES,
   DESCRIPTION_MAX,
+  agentsSkillNames,
   checkSkills,
   matchesGlob,
   namedFacts,
   parseSkill,
   relativeLinks,
+  vitestInclude,
 } from "./lib/skills.mjs";
 
 const SKILLS = join(REPO, ".claude", "skills");
@@ -28,6 +31,23 @@ const SKILLS = join(REPO, ".claude", "skills");
 describe("agent skills", () => {
   it("every skill in the repository passes", () => {
     expect(checkSkills(SKILLS, { repo: REPO })).toEqual([]);
+  });
+
+  it("the root vitest include runs every unit test file in the repository", () => {
+    // Playwright's suites (apps/docs/tests, tests/examples) name their files
+    // *.spec.ts and run under their own configs; every *.test.* file is
+    // Vitest's, and `pnpm test:fast <file>` finds none outside the include.
+    const include = vitestInclude(REPO);
+    expect(include).toBeDefined();
+    const missed = execFileSync("git", ["ls-files", "-z"], {
+      cwd: REPO,
+      encoding: "utf8",
+    })
+      .split("\0")
+      .filter((f) => /\.test\.[cm]?[jt]s$/.test(f))
+      .filter((f) => !f.startsWith("examples/"))
+      .filter((f) => !(include ?? []).some((glob) => matchesGlob(f, glob)));
+    expect(missed).toEqual([]);
   });
 });
 
@@ -57,6 +77,8 @@ describe("the skills check", () => {
   const index = (...names: string[]) =>
     names.map((n) => `- [${n}](${n}/SKILL.md)`).join("\n");
   const ok = "Does a thing. Use when the task is that thing.";
+  const agents = (...names: string[]) =>
+    `## Skills\n\n${names.map((n) => `- a task: \`${n}\``).join("\n")}\n`;
 
   it("passes a valid skill", () => {
     expect(
@@ -186,10 +208,47 @@ describe("the skills check", () => {
       ".claude/skills/a/SKILL.md": skill("a", ok),
       ".claude/skills/b/SKILL.md": skill("b", ok),
       ".claude/skills/README.md": index("a", "b"),
-      "AGENTS.md": "- components: `a`\n",
+      "AGENTS.md": agents("a"),
     });
     expect(checkSkills(join(repo, ".claude/skills"), { repo })).toEqual([
       "AGENTS.md: the Skills list does not name `b`",
+    ]);
+  });
+
+  it("fails an AGENTS.md that names a skill that does not exist", () => {
+    const repo = tree({
+      ".claude/skills/a/SKILL.md": skill("a", ok),
+      ".claude/skills/README.md": index("a"),
+      "AGENTS.md": agents("a", "gone"),
+    });
+    expect(checkSkills(join(repo, ".claude/skills"), { repo })).toEqual([
+      "AGENTS.md: the Skills list names `gone`, which is not a skill",
+    ]);
+  });
+
+  it("reads the skill each list item ends with, in the Skills section only", () => {
+    const text = [
+      "# Agents",
+      "",
+      "Run `pnpm lint` first.",
+      "",
+      "## Skills",
+      "",
+      "Read the one that fits:",
+      "",
+      "- props, exports, `kit:api` output:",
+      "  `building-components`",
+      "- `llms.txt`, `kit.json`: `writing-docs`",
+      "",
+      "These describe `apps/docs`.",
+      "",
+      "## Rules",
+      "",
+      "- never `pkill`",
+    ].join("\n");
+    expect(agentsSkillNames(text)).toEqual([
+      "building-components",
+      "writing-docs",
     ]);
   });
 
@@ -204,7 +263,7 @@ describe("the skills check", () => {
     const files = {
       ".claude/skills/a/SKILL.md": skill("a", ok, body),
       ".claude/skills/README.md": index("a"),
-      "AGENTS.md": "`a`\n",
+      "AGENTS.md": agents("a"),
       "package.json": JSON.stringify({ scripts: { "test:fast": "vitest" } }),
     };
     const before = tree(files);
@@ -234,7 +293,7 @@ describe("the skills check", () => {
     const files = {
       ".claude/skills/a/SKILL.md": skill("a", ok, body),
       ".claude/skills/README.md": index("a"),
-      "AGENTS.md": "`a`\n",
+      "AGENTS.md": agents("a"),
       "package.json": JSON.stringify({ scripts: { "test:fast": "vitest" } }),
       "apps/docs/package.json": "{}",
       "tests/unit/a.test.ts": "",
@@ -260,6 +319,33 @@ describe("the skills check", () => {
     expect(checkSkills(join(wide, ".claude/skills"), { repo: wide })).toEqual(
       [],
     );
+  });
+
+  it("reads the include of the top-level test, not an earlier or a project's include", () => {
+    const repo = tree({
+      "vitest.config.ts": [
+        'import { defineConfig } from "vitest/config";',
+        "export default defineConfig({",
+        '  optimizeDeps: { include: ["some-dep"] },',
+        "  test: {",
+        "    projects: [",
+        '      { test: { name: "x", include: ["scripts/**/*.test.ts"] } },',
+        "    ],",
+        '    include: ["tests/unit/**/*.test.ts", `packages/*/src/**/*.test.ts`],',
+        "  },",
+        "});",
+        "",
+      ].join("\n"),
+    });
+    expect(vitestInclude(repo)).toEqual([
+      "tests/unit/**/*.test.ts",
+      "packages/*/src/**/*.test.ts",
+    ]);
+    const none = tree({
+      "vitest.config.ts":
+        'export default { optimizeDeps: { include: ["a"] }, test: {} };\n',
+    });
+    expect(vitestInclude(none)).toBeUndefined();
   });
 
   it("matches * within a segment and ** across segments", () => {

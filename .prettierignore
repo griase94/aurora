@@ -7,3 +7,18 @@ pnpm-lock.yaml
 LICENSE
 # Svelte files keep their own indentation (tabs); prettier never formats them.
 *.svelte
+
+# The kit (written by the extraction; the lines above are the scaffold's).
+playwright-report/
+test-results/
+storybook-static/
+*.svg
+# The component sources keep their hand formatting; the Handbook's own files
+# (stories, pages) are documentation and are formatted.
+packages/svelte/src/lib/components/ui/**
+!packages/svelte/src/lib/components/ui/**/*.stories.svelte
+!packages/svelte/src/lib/components/ui/**/*.mdx
+# Design notes keep their hand-formatted tables and code blocks.
+docs/design/**
+# File snapshots of generated brand stylesheets: the generator's own text.
+packages/tokens/snapshots/

@@ -5,6 +5,7 @@
 // Used by scripts/skills.test.ts; plain JavaScript so Node runs it without a loader.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import ts from "typescript";
 import { parse as parseYaml } from "yaml";
 
 /** Frontmatter fields the Agent Skills specification defines. */
@@ -130,20 +131,79 @@ function pathExists(repo, path) {
 }
 
 /**
- * The `test.include` globs of the root vitest.config.ts, read from its text;
- * `undefined` when the file or the list is missing (vitest then includes every
- * `*.test.ts`).
+ * The `test.include` globs of the root vitest.config.ts: the `include` of the
+ * top-level `test` of the exported config, parsed as TypeScript, so an
+ * `include` elsewhere (`optimizeDeps`, a project's own `test`) is never read.
+ * Only string literals count. `undefined` when the file or the list is
+ * missing (vitest then includes every `*.test.ts`).
  * @param {string} repo
  * @returns {string[] | undefined}
  */
 export function vitestInclude(repo) {
   const file = join(repo, "vitest.config.ts");
   if (!existsSync(file)) return undefined;
-  const list = /\binclude:\s*\[([^\]]*)\]/.exec(readFileSync(file, "utf8"));
-  if (!list) return undefined;
-  return [...(list[1] ?? "").matchAll(/["'`]([^"'`]+)["'`]/g)].map(
-    (m) => m[1] ?? "",
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
   );
+  /** @type {ts.Expression | undefined} */
+  let exported;
+  for (const statement of source.statements)
+    if (ts.isExportAssignment(statement)) exported = statement.expression;
+  const config = configObject(exported);
+  const test = config && propertyValue(config, "test");
+  const include =
+    test && ts.isObjectLiteralExpression(test)
+      ? propertyValue(test, "include")
+      : undefined;
+  if (!include || !ts.isArrayLiteralExpression(include)) return undefined;
+  return include.elements
+    .filter(
+      (e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e),
+    )
+    .map((e) => /** @type {ts.StringLiteral} */ (e).text);
+}
+
+/**
+ * The object literal a config module exports: `defineConfig({…})`,
+ * `defineConfig(() => ({…}))` or a bare `{…}`, through parentheses, `as` and
+ * `satisfies`.
+ * @param {ts.Node | undefined} node
+ * @returns {ts.ObjectLiteralExpression | undefined}
+ */
+function configObject(node) {
+  if (!node) return undefined;
+  if (ts.isObjectLiteralExpression(node)) return node;
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node)
+  )
+    return configObject(node.expression);
+  if (ts.isCallExpression(node)) return configObject(node.arguments[0]);
+  if (ts.isArrowFunction(node) && !ts.isBlock(node.body))
+    return configObject(node.body);
+  return undefined;
+}
+
+/**
+ * The value of the property `name` of an object literal.
+ * @param {ts.ObjectLiteralExpression} object
+ * @param {string} name
+ * @returns {ts.Expression | undefined}
+ */
+function propertyValue(object, name) {
+  for (const p of object.properties)
+    if (
+      ts.isPropertyAssignment(p) &&
+      (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) &&
+      p.name.text === name
+    )
+      return p.initializer;
+  return undefined;
 }
 
 /**
@@ -192,8 +252,9 @@ function markdownFiles(dir) {
 
 /**
  * Every problem with the skills under `skillsDir`, one line each; empty when
- * all hold. With `repo` (the repository root) it also checks that the root
- * AGENTS.md names every skill and, once `apps/docs` exists there, that every
+ * all hold. With `repo` (the repository root) it also checks that the Skills
+ * list of the root AGENTS.md names exactly the skills that exist and, once
+ * `apps/docs` exists there, that every
  * path and package script the skills name exists, and that every test file
  * they name is one the root vitest include runs.
  * @param {string} skillsDir
@@ -299,6 +360,34 @@ export function checkSkills(skillsDir, { repo } = {}) {
 }
 
 /**
+ * The skill names the Skills list of an AGENTS.md names: in the section under
+ * `## Skills`, each list item ends with the skill to load, so the last
+ * inline-code span of every item is a name. An item may wrap onto indented
+ * lines.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function agentsSkillNames(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const start = lines.findIndex((l) => /^##\s+Skills\s*$/.test(l));
+  if (start === -1) return [];
+  /** @type {string[]} */
+  const items = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,2}\s/.test(line)) break;
+    if (/^[-*]\s/.test(line)) items.push(line);
+    else if (/^\s+\S/.test(line) && items.length)
+      items[items.length - 1] += ` ${line.trim()}`;
+    else if (line.trim() !== "") items.push("");
+  }
+  return items.flatMap((item) => {
+    const spans = [...item.matchAll(/`([^`\n]+)`/g)];
+    const last = spans.at(-1)?.[1];
+    return item && last ? [last] : [];
+  });
+}
+
+/**
  * The checks against the repository the skills describe.
  * @param {string} root the skills folder
  * @param {string} repo the repository root
@@ -307,10 +396,17 @@ export function checkSkills(skillsDir, { repo } = {}) {
 function checkRepoFacts(root, repo, skills) {
   const problems = [];
   const agents = join(repo, "AGENTS.md");
-  const agentsText = existsSync(agents) ? readFileSync(agents, "utf8") : "";
+  const named = agentsSkillNames(
+    existsSync(agents) ? readFileSync(agents, "utf8") : "",
+  );
   for (const skill of skills)
-    if (!agentsText.includes(`\`${skill}\``))
+    if (!named.includes(skill))
       problems.push(`AGENTS.md: the Skills list does not name \`${skill}\``);
+  for (const name of named)
+    if (!skills.includes(name))
+      problems.push(
+        `AGENTS.md: the Skills list names \`${name}\`, which is not a skill`,
+      );
 
   // The docs skills describe apps/docs and the packages beside it; until that
   // tree is in the repository there is nothing to hold their paths against.

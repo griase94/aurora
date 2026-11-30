@@ -1,0 +1,877 @@
+{
+  "$schema": "./adoption.schema.json",
+  "schemaVersion": 1,
+  "generated": "2026-11-30",
+  "consumers": ["app-1"],
+  "components": {
+    "packages/svelte/src/lib/components/ui/ConfirmDialog.svelte": {
+      "app-1": {
+        "callSites": 14,
+        "screens": 3,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte": {
+      "app-1": {
+        "callSites": 5,
+        "screens": 4,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/FormFooter.svelte": {
+      "app-1": {
+        "callSites": 4,
+        "screens": 1,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte": {
+      "app-1": {
+        "callSites": 3,
+        "screens": 2,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/_shared": {
+      "app-1": {
+        "callSites": 15,
+        "screens": 1,
+        "tests": 6
+      }
+    },
+    "packages/svelte/src/lib/components/ui/bottom-sheet": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/button": {
+      "app-1": {
+        "callSites": 97,
+        "screens": 37,
+        "tests": 6
+      }
+    },
+    "packages/svelte/src/lib/components/ui/callout": {
+      "app-1": {
+        "callSites": 41,
+        "screens": 27,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/checkbox": {
+      "app-1": {
+        "callSites": 10,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/checklist": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/close-button": {
+      "app-1": {
+        "callSites": 9,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/combobox": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/copy-field": {
+      "app-1": {
+        "callSites": 3,
+        "screens": 2,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/count-badge": {
+      "app-1": {
+        "callSites": 5,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/date-field": {
+      "app-1": {
+        "callSites": 19,
+        "screens": 3,
+        "tests": 2
+      }
+    },
+    "packages/svelte/src/lib/components/ui/dialog": {
+      "app-1": {
+        "callSites": 12,
+        "screens": 1,
+        "tests": 3
+      }
+    },
+    "packages/svelte/src/lib/components/ui/doc-sheet": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/dropdown-menu": {
+      "app-1": {
+        "callSites": 8,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/email-field": {
+      "app-1": {
+        "callSites": 10,
+        "screens": 2,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/empty-state": {
+      "app-1": {
+        "callSites": 35,
+        "screens": 12,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/entity-row": {
+      "app-1": {
+        "callSites": 19,
+        "screens": 3,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/facts-table": {
+      "app-1": {
+        "callSites": 18,
+        "screens": 6,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/field-group": {
+      "app-1": {
+        "callSites": 23,
+        "screens": 7,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/field-messages": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/gate-line": {
+      "app-1": {
+        "callSites": 13,
+        "screens": 3,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/hero-field": {
+      "app-1": {
+        "callSites": 9,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/iban-field": {
+      "app-1": {
+        "callSites": 8,
+        "screens": 1,
+        "tests": 2
+      }
+    },
+    "packages/svelte/src/lib/components/ui/id-chip": {
+      "app-1": {
+        "callSites": 12,
+        "screens": 3,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/inline-confirm": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/input": {
+      "app-1": {
+        "callSites": 11,
+        "screens": 5,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/list-query": {
+      "app-1": {
+        "callSites": 7,
+        "screens": 2,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/list-toolbar": {
+      "app-1": {
+        "callSites": 13,
+        "screens": 9,
+        "tests": 2
+      }
+    },
+    "packages/svelte/src/lib/components/ui/money": {
+      "app-1": {
+        "callSites": 50,
+        "screens": 9,
+        "tests": 3
+      }
+    },
+    "packages/svelte/src/lib/components/ui/money-field": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/multiselect-chip": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/option-grid": {
+      "app-1": {
+        "callSites": 3,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/overlay-motion": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/pagination": {
+      "app-1": {
+        "callSites": 5,
+        "screens": 5,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/popover": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/postcode-city": {
+      "app-1": {
+        "callSites": 2,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/quiet-action": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/result-balance": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/segmented-control": {
+      "app-1": {
+        "callSites": 9,
+        "screens": 3,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/select": {
+      "app-1": {
+        "callSites": 19,
+        "screens": 3,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/sheet": {
+      "app-1": {
+        "callSites": 4,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/smart-field": {
+      "app-1": {
+        "callSites": 7,
+        "screens": 0,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/sonner": {
+      "app-1": {
+        "callSites": 6,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/stat-card": {
+      "app-1": {
+        "callSites": 5,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/status-pill": {
+      "app-1": {
+        "callSites": 26,
+        "screens": 6,
+        "tests": 1
+      }
+    },
+    "packages/svelte/src/lib/components/ui/sticky-action-bar": {
+      "app-1": {
+        "callSites": 5,
+        "screens": 4,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/tabs": {
+      "app-1": {
+        "callSites": 4,
+        "screens": 4,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/textarea": {
+      "app-1": {
+        "callSites": 18,
+        "screens": 1,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/timeline": {
+      "app-1": {
+        "callSites": 6,
+        "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/toggle-pill": {
+      "app-1": {
+        "callSites": 1,
+        "screens": 0,
+        "tests": 0
+      }
+    }
+  },
+  "names": {
+    "AmountField": {
+      "app-1": 8
+    },
+    "BUTTON_FIT_CONTAINER": {
+      "app-1": 8
+    },
+    "BottomSheet": {
+      "app-1": 2
+    },
+    "Button": {
+      "app-1": 95
+    },
+    "ButtonProps": {
+      "app-1": 1
+    },
+    "Callout": {
+      "app-1": 41
+    },
+    "CalloutTone": {
+      "app-1": 1
+    },
+    "Checkbox": {
+      "app-1": 10
+    },
+    "Checklist": {
+      "app-1": 1
+    },
+    "ChecklistRow": {
+      "app-1": 2
+    },
+    "Close": {
+      "app-1": 14
+    },
+    "CloseButton": {
+      "app-1": 9
+    },
+    "Combobox": {
+      "app-1": 1
+    },
+    "ConfirmDialog": {
+      "app-1": 14
+    },
+    "Content": {
+      "app-1": 20
+    },
+    "CopyAnnouncer": {
+      "app-1": 2
+    },
+    "CopyField": {
+      "app-1": 2
+    },
+    "CountBadge": {
+      "app-1": 5
+    },
+    "DOCKED_CANCEL": {
+      "app-1": 12
+    },
+    "DateField": {
+      "app-1": 18
+    },
+    "DatePicker": {
+      "app-1": 1
+    },
+    "Description": {
+      "app-1": 14
+    },
+    "Dialog": {
+      "app-1": 10
+    },
+    "DialogClose": {
+      "app-1": 10
+    },
+    "DialogContent": {
+      "app-1": 10
+    },
+    "DialogDescription": {
+      "app-1": 10
+    },
+    "DialogFooter": {
+      "app-1": 10
+    },
+    "DialogHeader": {
+      "app-1": 10
+    },
+    "DialogOverlay": {
+      "app-1": 10
+    },
+    "DialogPortal": {
+      "app-1": 10
+    },
+    "DialogTitle": {
+      "app-1": 10
+    },
+    "DocSheet": {
+      "app-1": 2
+    },
+    "DropdownMenu": {
+      "app-1": 8
+    },
+    "DropdownMenuContent": {
+      "app-1": 8
+    },
+    "DropdownMenuItem": {
+      "app-1": 7
+    },
+    "DropdownMenuLabel": {
+      "app-1": 7
+    },
+    "DropdownMenuPortal": {
+      "app-1": 6
+    },
+    "DropdownMenuRadioGroup": {
+      "app-1": 7
+    },
+    "DropdownMenuRadioItem": {
+      "app-1": 7
+    },
+    "DropdownMenuSeparator": {
+      "app-1": 8
+    },
+    "DropdownMenuTrigger": {
+      "app-1": 8
+    },
+    "EmailField": {
+      "app-1": 8
+    },
+    "EmptyIllustrationState": {
+      "app-1": 1
+    },
+    "EmptyState": {
+      "app-1": 33
+    },
+    "EmptyStatePose": {
+      "app-1": 1
+    },
+    "EntityList": {
+      "app-1": 10
+    },
+    "EntityRow": {
+      "app-1": 8
+    },
+    "ErrorSummary": {
+      "app-1": 1
+    },
+    "ErrorSummaryEcho": {
+      "app-1": 1
+    },
+    "FRAMED": {
+      "app-1": 1
+    },
+    "FactPart": {
+      "app-1": 1
+    },
+    "FactRow": {
+      "app-1": 10
+    },
+    "FactsRow": {
+      "app-1": 9
+    },
+    "FactsTable": {
+      "app-1": 14
+    },
+    "FieldGroup": {
+      "app-1": 23
+    },
+    "FilterChips": {
+      "app-1": 5
+    },
+    "Footer": {
+      "app-1": 14
+    },
+    "FormGateLine": {
+      "app-1": 6
+    },
+    "GateLine": {
+      "app-1": 1
+    },
+    "GateReason": {
+      "app-1": 7
+    },
+    "HEADER_ACTION": {
+      "app-1": 1
+    },
+    "HERO_INPUT": {
+      "app-1": 1
+    },
+    "HERO_PREFIX": {
+      "app-1": 1
+    },
+    "HERO_SUFFIX": {
+      "app-1": 1
+    },
+    "HERO_WRAP": {
+      "app-1": 1
+    },
+    "HERO_WRAP_ERROR": {
+      "app-1": 1
+    },
+    "Header": {
+      "app-1": 14
+    },
+    "HeroPair": {
+      "app-1": 7
+    },
+    "IbanField": {
+      "app-1": 7
+    },
+    "IbanText": {
+      "app-1": 1
+    },
+    "IdChip": {
+      "app-1": 12
+    },
+    "InlineConfirm": {
+      "app-1": 2
+    },
+    "Input": {
+      "app-1": 11
+    },
+    "Item": {
+      "app-1": 6
+    },
+    "Label": {
+      "app-1": 6
+    },
+    "ListContinuation": {
+      "app-1": 2
+    },
+    "ListHead": {
+      "app-1": 6
+    },
+    "ListHeadSelection": {
+      "app-1": 1
+    },
+    "Money": {
+      "app-1": 1
+    },
+    "MoneyField": {
+      "app-1": 1
+    },
+    "MultiselectChip": {
+      "app-1": 1
+    },
+    "NoResults": {
+      "app-1": 2
+    },
+    "OptionGrid": {
+      "app-1": 3
+    },
+    "OptionGridItem": {
+      "app-1": 1
+    },
+    "Overlay": {
+      "app-1": 14
+    },
+    "PRIMARY_COMPACT": {
+      "app-1": 6
+    },
+    "PRIMARY_LABEL": {
+      "app-1": 6
+    },
+    "Pagination": {
+      "app-1": 5
+    },
+    "Popover": {
+      "app-1": 2
+    },
+    "PopoverContent": {
+      "app-1": 2
+    },
+    "PopoverPortal": {
+      "app-1": 2
+    },
+    "PopoverTrigger": {
+      "app-1": 2
+    },
+    "Portal": {
+      "app-1": 20
+    },
+    "PostcodeCity": {
+      "app-1": 1
+    },
+    "PostcodeResolution": {
+      "app-1": 1
+    },
+    "ProblemFlag": {
+      "app-1": 3
+    },
+    "QuietAction": {
+      "app-1": 1
+    },
+    "RadioGroup": {
+      "app-1": 6
+    },
+    "RadioItem": {
+      "app-1": 6
+    },
+    "ResolvePostcode": {
+      "app-1": 1
+    },
+    "ResultBalance": {
+      "app-1": 1
+    },
+    "ResultBalanceRow": {
+      "app-1": 1
+    },
+    "Root": {
+      "app-1": 20
+    },
+    "RowActionsMenu": {
+      "app-1": 5
+    },
+    "SUGG_LEAD_ON_INVALID": {
+      "app-1": 1
+    },
+    "SegmentedControl": {
+      "app-1": 9
+    },
+    "Select": {
+      "app-1": 19
+    },
+    "Separator": {
+      "app-1": 6
+    },
+    "Sheet": {
+      "app-1": 4
+    },
+    "SheetClose": {
+      "app-1": 4
+    },
+    "SheetContent": {
+      "app-1": 4
+    },
+    "SheetDescription": {
+      "app-1": 4
+    },
+    "SheetFooter": {
+      "app-1": 4
+    },
+    "SheetHeader": {
+      "app-1": 4
+    },
+    "SheetOverlay": {
+      "app-1": 4
+    },
+    "SheetPortal": {
+      "app-1": 4
+    },
+    "SheetTile": {
+      "app-1": 2
+    },
+    "SheetTitle": {
+      "app-1": 4
+    },
+    "SheetTrigger": {
+      "app-1": 4
+    },
+    "SignCaption": {
+      "app-1": 6
+    },
+    "SignedOutError": {
+      "app-1": 1
+    },
+    "SmartFieldState": {
+      "app-1": 1
+    },
+    "SortButton": {
+      "app-1": 4
+    },
+    "StatCard": {
+      "app-1": 5
+    },
+    "StatCardStrip": {
+      "app-1": 4
+    },
+    "StatusPill": {
+      "app-1": 26
+    },
+    "StatusPillSize": {
+      "app-1": 2
+    },
+    "StickyActionBar": {
+      "app-1": 5
+    },
+    "TOOLBAR_BUTTON": {
+      "app-1": 2
+    },
+    "TOOLBAR_CONTROL": {
+      "app-1": 2
+    },
+    "Tabs": {
+      "app-1": 4
+    },
+    "Textarea": {
+      "app-1": 18
+    },
+    "Timeline": {
+      "app-1": 6
+    },
+    "TimelineItem": {
+      "app-1": 6
+    },
+    "TimelineTone": {
+      "app-1": 1
+    },
+    "Title": {
+      "app-1": 14
+    },
+    "Toaster": {
+      "app-1": 1
+    },
+    "TogglePill": {
+      "app-1": 1
+    },
+    "ToolbarAction": {
+      "app-1": 3
+    },
+    "Trigger": {
+      "app-1": 10
+    },
+    "buttonVariants": {
+      "app-1": 3
+    },
+    "emailBreakParts": {
+      "app-1": 1
+    },
+    "emailToUnicode": {
+      "app-1": 2
+    },
+    "fetchJsonOrSignIn": {
+      "app-1": 2
+    },
+    "focusListSearch": {
+      "app-1": 1
+    },
+    "formHasSummary": {
+      "app-1": 1
+    },
+    "formatMoney": {
+      "app-1": 49
+    },
+    "framedOverlays": {
+      "app-1": 1
+    },
+    "gateGap": {
+      "app-1": 5
+    },
+    "gateReadout": {
+      "app-1": 5
+    },
+    "gateVerdict": {
+      "app-1": 5
+    },
+    "getFieldMessages": {
+      "app-1": 1
+    },
+    "jumpScrollBehavior": {
+      "app-1": 1
+    },
+    "postcodeCountryOf": {
+      "app-1": 1
+    },
+    "registerRowFit": {
+      "app-1": 1
+    },
+    "setFieldMessages": {
+      "app-1": 1
+    },
+    "signInHref": {
+      "app-1": 2
+    },
+    "smartSubmitGuard": {
+      "app-1": 1
+    },
+    "tabId": {
+      "app-1": 2
+    },
+    "tabPanelId": {
+      "app-1": 2
+    },
+    "undoToast": {
+      "app-1": 5
+    },
+    "useListFormat": {
+      "app-1": 2
+    },
+    "useNavigateFromSheet": {
+      "app-1": 1
+    }
+  }
+}

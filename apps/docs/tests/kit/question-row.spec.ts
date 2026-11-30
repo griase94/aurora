@@ -1,0 +1,109 @@
+/**
+ * A smart field's question around a chip („Meintest du [max@gmail.com]?",
+ * „Meintest du [München]?") reads as ONE sentence: the chip blends into the
+ * question, and nothing sits out of line:
+ *
+ *  - the lead words, the chip's text and the „?" are one type size;
+ *  - all three stand on one baseline;
+ *  - the „?" touches the pill (no gap past its round end).
+ *
+ * Measured on the glyphs (Range rects), so the pill's padding and the
+ * row's flex alignment cannot hide a misplaced mark.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+interface Glyphs {
+  lead: { size: number; bottom: number } | null;
+  chip: { size: number; bottom: number; right: number };
+  q: { size: number; bottom: number; left: number };
+}
+
+/** The lead words, the chip and the „?" of the question in the line `line`. */
+async function measure(page: Page, line: string): Promise<Glyphs> {
+  return page.locator(line).evaluate((root) => {
+    const textRect = (el: Element) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return r.getBoundingClientRect();
+    };
+    const glyph = (el: Element) => ({
+      size: parseFloat(getComputedStyle(el).fontSize),
+      bottom: textRect(el).bottom,
+    });
+    const chip = root.querySelector<HTMLElement>(
+      ".smart-chip:not(.smart-chip-x)",
+    )!;
+    // The „?" is the text node right after the chip's box (the kit's
+    // SmartSuggestion span, or PostcodeCity's sentence words).
+    const all = [
+      ...root.querySelectorAll<HTMLElement>(
+        ".smart-sugg-prompt, .pc-words, .pc-q",
+      ),
+    ];
+    const q = all.find((e) => e.textContent?.trim().startsWith("?"))!;
+    const lead =
+      all.find((e) => /\p{L}/u.test(e.textContent ?? "") && e !== q) ?? null;
+    const part = chip.querySelector(".smart-chip-part") ?? chip;
+    return {
+      lead: lead ? glyph(lead) : null,
+      chip: { ...glyph(part), right: chip.getBoundingClientRect().right },
+      q: { ...glyph(q), left: textRect(q).left },
+    };
+  });
+}
+
+function expectOneSentence(g: Glyphs) {
+  expect(g.q.size, "the „?“ is the chip's size").toBe(g.chip.size);
+  if (g.lead)
+    expect(g.lead.size, "the lead is the chip's size").toBe(g.chip.size);
+  // Same size and font: equal content boxes, so equal bottoms = one baseline.
+  expect(
+    Math.abs(g.q.bottom - g.chip.bottom),
+    "the „?“ on the chip's baseline",
+  ).toBeLessThanOrEqual(0.5);
+  if (g.lead)
+    expect(
+      Math.abs(g.lead.bottom - g.chip.bottom),
+      "the lead on the chip's baseline",
+    ).toBeLessThanOrEqual(0.5);
+  // The „?" touches the pill: its glyph box starts at most a hair past it.
+  expect(
+    g.q.left - g.chip.right,
+    "the „?“ touches the pill",
+  ).toBeLessThanOrEqual(1);
+}
+
+test("EmailField: „Meintest du [chip]?“ is one sentence on one baseline", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-emailfield--playground"), {
+    waitUntil: "load",
+  });
+  const input = page.locator("[data-slot='smart-input']").first();
+  await input.click();
+  await page.keyboard.type("julia.berger@gmial.con", { delay: 20 });
+  await page.keyboard.press("Tab");
+  const line = "[data-smart-line]:has(.smart-sugg[data-kind='correction'])";
+  await expect(page.locator(line)).toBeVisible();
+  await page.waitForTimeout(300);
+  expectOneSentence(await measure(page, line));
+});
+
+test("PostcodeCity: „Meintest du [München]?“ is one sentence on one baseline", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-postcodecity--playground"), {
+    waitUntil: "load",
+  });
+  await page.locator("input[id$='-city']").first().click();
+  await page.keyboard.type("Hamburg", { delay: 20 });
+  await page.locator("input[id$='-postcode']").first().click();
+  await page.keyboard.type("80331", { delay: 20 });
+  const line = "[data-smart-line]:has(.pc-sentence)";
+  await expect(page.locator(line)).toContainText("München?");
+  await page.waitForTimeout(300);
+  expectOneSentence(await measure(page, line));
+});

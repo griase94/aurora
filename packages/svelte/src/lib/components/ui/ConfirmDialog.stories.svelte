@@ -1,0 +1,271 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { fn, waitFor } from "storybook/test";
+	import ConfirmDialog from "./ConfirmDialog.svelte";
+	import { Button } from "./button/index.js";
+	import { FactsTable } from "./facts-table/index.js";
+	import { formatMoney } from "./money/money.svelte";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import OverlayFrame from "./dialog/OverlayFrame.svelte";
+	import { FRAMED } from "./overlay-motion/framed.js";
+
+	const IMPORT_LINE = 'import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "stable",
+		purpose:
+			"The one confirm: what happens, in one sentence, before anything happens, and the act as verb plus object.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/ConfirmDialog.svelte",
+		anatomy: [
+			{ n: 1, label: "The dialog: a Dialog of size md (lg with `wide`)", selector: '[data-testid="confirm-dialog"]' },
+			{ n: 2, label: "The typed phrase, only with requireTyped", selector: '[data-testid="confirm-dialog-input"]' },
+			{ n: 3, label: "The act: gated until the phrase matches", selector: '[data-testid="confirm-dialog-confirm"]' },
+		],
+		keymap: [
+			{ keys: "Esc", effect: "Cancels; focus returns to the trigger.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Reaches the gated act too, which then names what unlocks it.", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "Buttons", classes: 'size="cta": Abbrechen ghost, the act critical or success', guard: "guardrails.test.ts" },
+		],
+		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
+		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],
+		guards: ["packages/svelte/src/lib/components/ui/guardrails.test.ts"],
+		knownIssues: [],
+		history: [
+			{
+				date: "2026-10-26",
+				ruling:
+					"confirmLabel is required (verb + object). requireTyped (typedConfirm aliases it) keeps the act gated, never disabled, until the phrase matches; „Zur Bestätigung eingeben“ / „Gib „X“ genau so ein.“ The variants are critical and success; on a phone the dialog docks.",
+				ref: "ConfirmDialog.svelte",
+			},
+			{
+				date: "2026-09-15",
+				ruling: "The typed phrase fails closed: an empty phrase locks instead of removing the interlock.",
+				ref: "ConfirmDialog.svelte",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Overlays/ConfirmDialog",
+		component: ConfirmDialog,
+		tags: ["status:stable"],
+		parameters: { kit },
+	});
+</script>
+
+<script lang="ts">
+	let playgroundOpen = $state(false);
+	let keyboardOpen = $state(false);
+	let typed = $state("");
+</script>
+
+{#snippet storno(to?: HTMLElement)}
+	<ConfirmDialog
+		open
+		title="Beitrag stornieren?"
+		subtitle="Anna Huber · Buchungsjahr 2026"
+		consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
+		confirmLabel="Beitrag stornieren"
+		onConfirm={fn()}
+		portalProps={to ? { to } : undefined}
+		contentProps={to ? FRAMED : undefined}
+	/>
+{/snippet}
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template()}
+		<Button variant="critical-subtle" onclick={() => (playgroundOpen = true)}>Beitrag stornieren…</Button>
+		<ConfirmDialog
+			bind:open={playgroundOpen}
+			title="Beitrag stornieren?"
+			subtitle="Anna Huber · Buchungsjahr 2026"
+			consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
+			confirmLabel="Beitrag stornieren"
+			onConfirm={fn()}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<!-- Framed and fitted: the frame is the surface's height plus the
+				     scrim, so the whole confirm shows at every width. -->
+				<OverlayFrame fit height="12rem">
+					{#snippet children(to)}{@render storno(to)}{/snippet}
+				</OverlayFrame>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
+				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame fit height="27rem">
+					{#snippet children(to)}
+						<ConfirmDialog
+							open
+							title="Person pseudo&shy;nymi&shy;sieren?"
+							subtitle="Unwiderruflich · Art. 17 DSGVO"
+							consequence="Name, Anschrift, E-Mail und IBAN werden durch Platzhalter ersetzt."
+							requireTyped="anna.huber@example.org"
+							confirmLabel="Person pseudonymisieren"
+							onConfirm={fn()}
+							portalProps={{ to }}
+							contentProps={FRAMED}
+						/>
+					{/snippet}
+				</OverlayFrame></div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<!-- Three answers to "how grave is it": a plain critical confirm, a warn whose
+     act is still critical, and a good, final act (success). -->
+<Story name="States" exportName="States">
+	{#snippet template()}
+		<div class="grid max-w-5xl gap-6 lg:grid-cols-2">
+			<OverlayFrame label="critical · cannot be undone" height="20rem">
+				{#snippet children(to)}{@render storno(to)}{/snippet}
+			</OverlayFrame>
+			<OverlayFrame label="warn · recoverable, still worth a beat" height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						title="Überall abmelden?"
+						consequence="Alle Geräte werden abgemeldet, auch dieses. Melde dich danach einfach neu an."
+						confirmLabel="Alle Geräte abmelden"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame label="success · good and final" height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						confirmVariant="success"
+						title="Rechnung als bezahlt markieren?"
+						consequence="Die Rechnung RE-2026-031 gilt danach als beglichen und verschwindet aus den offenen Posten."
+						confirmLabel="Als bezahlt markieren"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<!-- `wide` because it carries the year's four figures, as the app's
+			     Festschreibung does (jahresabschluss/+page.svelte). -->
+			<OverlayFrame label="requireTyped · gated until the phrase matches" fit height="28rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						wide
+						title="Buchungsjahr 2025 festschreiben?"
+						consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern (GoBD)."
+						requireTyped="2025"
+						bind:typedValue={typed}
+						confirmLabel="2025 festschreiben"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					>
+						{#snippet content()}
+							<FactsTable
+								rows={[
+									{ label: "Buchungen geschützt", value: "214", variant: "num" },
+									{ label: "Einnahmen", value: formatMoney(1_842_350), variant: "amount", tone: "einnahme" },
+									{ label: "Ausgaben", value: formatMoney(1_296_040), variant: "amount", tone: "ausgabe" },
+									{ label: "Überschuss", value: formatMoney(546_310), variant: "amount" },
+								]}
+							/>
+						{/snippet}
+					</ConfirmDialog>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Keyboard"
+	exportName="Keyboard"
+	play={async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Festschreiben…" }));
+		// Wait on the dialog itself, never on the clock: open, and its initial
+		// focus landed inside (a loaded machine moves it a frame later).
+		const dialog = await waitFor(
+			() => {
+				const d = document.querySelector<HTMLElement>('[data-testid="confirm-dialog"]');
+				if (!d || d.getAttribute("data-state") !== "open") throw new Error("ConfirmDialog did not open");
+				if (!d.contains(document.activeElement)) throw new Error("Initial focus is not inside the dialog");
+				return d;
+			},
+			{ timeout: 2000 },
+		);
+		const act = await waitFor(() => {
+			const a = dialog.querySelector<HTMLElement>('[data-testid="confirm-dialog-confirm"]');
+			if (!a) throw new Error("The act is missing");
+			return a;
+		});
+		if (act.getAttribute("aria-disabled") !== "true") throw new Error("The act is not gated");
+		for (let i = 0; i < 4 && document.activeElement !== act; i++) {
+			const from = document.activeElement;
+			await userEvent.tab();
+			await waitFor(() => {
+				if (document.activeElement === from) throw new Error("Tab did not move focus");
+			});
+		}
+		if (document.activeElement !== act) throw new Error("Tab did not reach the gated act");
+		await userEvent.keyboard("{Escape}");
+	}}
+>
+	{#snippet template()}
+		<Button variant="critical-subtle" onclick={() => (keyboardOpen = true)}>Festschreiben…</Button>
+		<ConfirmDialog
+			bind:open={keyboardOpen}
+			title="Buchungsjahr 2025 festschreiben?"
+			consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern."
+			requireTyped="2025"
+			confirmLabel="2025 festschreiben"
+			onConfirm={fn()}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="The button names the act and its object; the sentence above says what is different afterwards."
+			badWhy="„Bestätigen“ confirms nothing in particular, so the reader has to reconstruct what they agree to."
+		>
+			{#snippet good()}
+				<div class="flex gap-2">
+					<Button variant="ghost" size="cta">Abbrechen</Button>
+					<Button variant="critical" size="cta">Mitglied löschen</Button>
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="flex gap-2">
+					<Button variant="ghost" size="cta">Nein</Button>
+					<Button variant="critical" size="cta">Bestätigen</Button>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

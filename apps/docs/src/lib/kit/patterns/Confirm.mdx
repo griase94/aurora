@@ -1,0 +1,117 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Confirm.stories.svelte";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 The parts
+
+| Part                           | Role                                                        |
+| ------------------------------ | ----------------------------------------------------------- |
+| `undoToast`                    | no confirm at all: act at once, offer „Rückgängig“ for 8 s  |
+| `InlineConfirm`                | the confirmation in the row, for a small act on one item    |
+| `ConfirmDialog`                | the dialog, for what you cannot undo                        |
+| `requireTyped`                 | the typed phrase, for irreversible bulk acts and DSGVO only |
+| `FactsTable`                   | the facts in the dialog: exactly what the act touches       |
+| `Button variant="critical"`    | the act, as verb plus object                                |
+| `Button variant="warn-subtle"` | the act of a recoverable confirm (`severity="warn"`)        |
+
+The anatomy overlay pins the dialog, its subtitle and the confirm button by the
+`data-testid` values `ConfirmDialog` writes.
+
+## 03 When to use
+
+**Yes**
+
+- Before something that cannot be undone: cancelling (stornieren), deleting
+  for good, pseudonymising, Festschreibung (the year-close lock).
+
+**No**
+
+- Before something you can simply change again. A dialog in front of it trains
+  people to click dialogs away.
+
+**Instead**
+
+- An act that can be taken back → undoToast: do it, then offer „Rückgängig“.
+- A small act on one row → InlineConfirm.
+- An act with no consequence → no confirm at all.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 How to build it
+
+1. Decide first: reversible → `InlineConfirm`, irreversible →
+   `ConfirmDialog`. That choice IS the pattern.
+2. In the dialog: `title` as a QUESTION, `subtitle` with the subject,
+   `consequence` as a sentence that says what is different afterwards.
+   `consequence` is required — a dialog without it leaves the reader guessing.
+3. `content` for the facts, when the subject has more than a name.
+4. `confirmLabel` is required: the act as verb plus object, „Beitrag
+   stornieren“, never „OK“ or „Bestätigen“. The cancel button is `ghost`, the
+   act `critical` for what cannot be undone, `warn-subtle` (`severity="warn"`)
+   for what can be recovered but still deserves a beat („Alle Geräte
+   abmelden“), or `success` (`confirmVariant`) when it completes something good
+   and final; every footer button is `size="cta"`.
+5. `requireTyped` only for irreversible bulk acts and DSGVO. The act stays
+   `gated` (focusable, announced, refusing) until the phrase matches; the field
+   is labelled „Zur Bestätigung eingeben“ and the hint says „Gib „X“ genau so
+   ein.“ An empty phrase locks instead of making the interlock disappear.
+6. On a phone the dialog docks to the bottom edge, the act last, nearest the
+   thumb.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### The typed confirm (DSGVO)
+
+<Canvas of={Stories.Typed} sourceState="none" withToolbar={false} />
+
+### Undo instead of confirm
+
+Removing a Beleg from an Auslage can be taken back from the Papierkorb, so it
+asks nothing: it happens, and the toast offers „Rückgängig“ for eight seconds.
+Prefer this whenever the act can be reversed; it is faster for the person who
+meant it and safe for the one who did not.
+
+<Canvas of={Stories.UndoInstead} sourceState="none" withToolbar={false} />
+
+## 06 Composition
+
+The parts here are not decoration: leaving out the facts turns a confirmation
+into a question without a subject, and adding the typed phrase turns a
+confirmation into an interlock. Both are a decision about how grave the act is.
+The example is the Festschreibung, the one act here that earns the typed phrase:
+it seals a whole Buchungsjahr at once. A Storno never asks for one.
+
+<Canvas of={Stories.Compose} />
+<KitControls of={Stories.Compose} />
+
+## 07 Accessibility & voice
+
+The title is a question: „Beitrag stornieren?“ The consequence is present tense
+and concrete: „Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im
+Verlauf sichtbar.“
+
+No „Sind Sie sicher?“ — that question is always the same and says nothing. No
+„OK“ — the button carries the act, so the reader reads it once more before
+doing it.
+
+<KitKnownGaps />
+
+<KitMaintainer />

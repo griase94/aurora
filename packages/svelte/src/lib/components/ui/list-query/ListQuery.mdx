@@ -1,0 +1,161 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { KitInternalOnly } from "$kit-blocks";
+import * as Row from "./QueryRow.stories.svelte";
+import * as Marks from "./Highlight.stories.svelte";
+
+<Meta title="Components/Data display/List query/Overview" />
+
+# List query
+
+Every list in the app asks the same question the same way: search in your own
+words, narrow by facets, read the answer, go on past the first rows, and save
+what you ask often. `list-query` is that one layer: a model (`codec`, `tokens`,
+`matcher`, `controller`), one SQL builder for server lists, and the components
+on these pages. A list declares a def (its search fields, facets, sort, views,
+sum and noun) and passes a controller to `ListHead`'s `query` prop, with the
+layer's components beside it (`parts: LIST_QUERY_PARTS`, so a list without a
+query never loads them); everything else follows from the def and the size of
+the collection.
+
+<Canvas of={Row.Filtered} sourceState="none" withToolbar={false} />
+
+## The tier rule
+
+The layer grows with the data, never per screen. The tier comes from the
+collection in scope before any filter (`totalAll`), in `tier.ts`:
+
+| Collection | Tier | What the row shows |
+| --- | --- | --- |
+| under 10 | Quiet | nothing: the list is the answer |
+| 10 to 39 | Search | the field and the quick row |
+| 40 to 199 | Facets | facet triggers, „+ Filter“ and sort |
+| 200 and more, or declared views | Full | views and the sum |
+
+A def may pin its tier (`tier`), and declared views promote any list past
+Quiet straight to Full: views are the shortcut rare board users rely on.
+
+<Canvas of={Row.Tiers} sourceState="none" withToolbar={false} />
+
+## Client or server
+
+**One rule.** Client mode is allowed only when the **whole** collection in
+scope is loaded, never a page: at most 2,000 rows and an index payload of at
+most 100 KB gzip. Above that, or when facet counts need joins, the list is a
+server list. The def flips `mode` and nothing else changes: both modes run the
+same `parse` and the same `fold_de`, and one shared match table
+(`tests/unit/list-query/match-table.ts`) runs against the TS matcher in the
+fast lane and against `buildWhere` SQL in the DB lane, so the two cannot drift.
+
+- **Client** (`mode: "client"`): the controller answers at once
+  (`compute`), facet counts are disjunctive, the phone sheet counts its draft
+  with `countFor`.
+- **Server** (`mode: "server"`): the URL is the request; a server-side `buildWhere`
+  folds and escapes every token the same way the client matcher does,
+  `facetCounts` and `sumCents` come back with the rows, and the sheet's live
+  count is `?count=1`.
+
+No list filters only its loaded page.
+
+## The URL grammar
+
+The URL is the state. `serialize` writes params in one canonical order and
+`parse(serialize(s))` equals `s`, so a link, Back and reload all land on the
+same rows.
+
+| Param | Means | Example |
+| --- | --- | --- |
+| `q` | the search, as typed | `?q=anna%20mueller` |
+| `<facet>` | an enum or entity facet, comma-separated (OR within the facet) | `?status=offen,geprueft` |
+| `<facet>Von` / `<facet>Bis` | a date range, ISO days | `?eingereichtVon=2026-01-01` |
+| `<facet>Min` / `<facet>Max` | a money range, integer cents | `?betragMin=5000` (ab 50,00 €) |
+| `<flag>=true` | a flag | `?belegFehlt=true` |
+| `sort`, `dir` | the sort, when it is not the default | `?sort=betragCents&dir=desc` |
+| `ansicht` | a saved view; changed params ride along and read „geändert“ | `?ansicht=ohne-beleg` |
+| `page` | the continuation depth, 1-based | `?page=3` |
+
+Facets combine with AND. Unknown params and legacy keys are kept or mapped
+(`legacyKeys`), never guessed at: every legacy URL resolves to the same rows.
+The search writes with `replace` after its debounce; a facet, a view or a
+reset pushes one history entry.
+
+## A shared link grants nothing
+
+A query URL carries a question, never a permission. The server checks the
+viewer's role on every load and answers the same `?status=offen` with what
+that viewer may see; a link sent from the Kassenwart to a member opens the
+member's own rows or nothing. Saved views store params only.
+
+## Folding
+
+Search is folded the same way on both sides (`fold_de`, `fold.ts`): lower
+case, ß → ss, umlauts and accents to their base letter, then the German
+digraphs `ae`, `oe`, `ue` → `a`, `o`, `u`. So „Müller“, „Mueller“ and
+„Muller“ all fold to `muller`, and typing „Mueller“ finds Frau Müller.
+
+**The over-match is accepted:** „Manuel“ folds to `manul`, so „Manul“ finds
+Manuel, and „Michael“ folds to `michal`. The other way round (no digraph
+folding) would make „Mueller“ miss Müller, which is the search people
+actually type. Highlight maps the folded match back to the visible letters.
+
+<Canvas of={Marks.Folding} sourceState="none" withToolbar={false} />
+
+<KitInternalOnly>
+
+## Decisions
+
+Each taste choice ships its recommended option behind one knob in `knobs.ts`;
+changing a pick is a one-line follow-up.
+
+| Decision | Question | Shipped |
+| --- | --- | --- |
+| facet-trigger | How does a list show its filters next to the search? | B, facets in the row |
+| facet-trigger tone | How does an active facet trigger look? | b, dawn wash with Rose Ink |
+| match-mark | How is the matched part of a row marked? | B, indigo mark |
+| result-line | What does the line under the filters say? | A, count only |
+| list-continuation | How does a long list go on? | A, Seiten with „Einträge pro Seite“ and an opt-in „Mehr anzeigen“ |
+| view-tabs | Where do saved views live? | B, tabs |
+| saved-view-scope | Who sees a saved view? | b, everyone with admin access |
+
+</KitInternalOnly>
+
+## Rules the layer holds
+
+Settled for this layer: the phone sheet batches while the quick row applies at
+once; no typed grammar in v1; OR within a facet and AND between facets; quiet
+no-results; the tier thresholds; the folding above; 1-based paging; `ansicht`
+instead of `view`. Also: a search never makes a view „geändert“ (only facets
+and sort do), and „Alle“ is never „geändert“ (its „+“ offers „Als neue
+Ansicht“); the ResultLine's „Zurücksetzen“ is the screen's one reset; the
+`/` shortcut is opt-in until Einstellungen offers its off switch (WCAG 2.1.4);
+a facet the active view set can be removed (the URL writes it empty,
+`status=`).
+
+## Pink
+
+Pink stands in four places only: the focus ring, a selected quick chip,
+an active facet trigger and the phone sheet's primary. Counts, sums, marks,
+view tabs, busy states and no-results are ink, indigo or neutral.
+
+One exception, by design and inside an open facet only: the controls of a
+facet body (a pressed chip, a checked box in the EnumFacet's list) keep the
+kit's own selected look. Aurora keeps pink for selections, so that box is the same
+pink box as every checkbox in Aurora; an indigo checkbox here alone would be a
+second checkbox in the system. At rest, with every facet closed, the four
+places above are the only pink on the screen.
+
+## The pieces
+
+| Piece | Page |
+| --- | --- |
+| The row, laid out by tier and width | QueryRow |
+| The search, its scope hint and suggestions | SearchField |
+| A facet's pill | FacetTrigger |
+| What a facet asks | Facet bodies |
+| The phone's batch | FilterSheet |
+| Every facet at 2240px | FacetRail |
+| Active filters as text | ActiveFilters |
+| Count, sum, failure | ResultLine |
+| Zero hits | NoResults |
+| Why a row matched | Highlight |
+| Saved views | ViewTabs |
+| Past the first rows | ListContinuation |

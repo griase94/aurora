@@ -1,0 +1,141 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ConfirmDialog.stories.svelte";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+It names the act on its button and brings the Dialog's focus trap, Esc, focus
+return and phone docking along.
+
+| You want to …                             | Use                                            |
+| ----------------------------------------- | ---------------------------------------------- |
+| confirm an act that cannot be undone      | `<ConfirmDialog confirmLabel="…">`             |
+| confirm an irreversible bulk act or DSGVO | `requireTyped="<phrase>"`                      |
+| confirm a good, final act („bezahlt“)     | `confirmVariant="success"`                     |
+| offer the safe way on, risk as a link     | `confirmVariant="primary"`                     |
+| show the facts the act touches            | `content` with a FactsTable, `wide` if a table |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Name the act and its object in `confirmLabel`: „Mitglied löschen“, never „OK“ or „Bestätigen“.
+- Write `consequence` as what is different afterwards, in present tense.
+- Use `requireTyped` only for irreversible bulk acts and DSGVO.
+- Prefer undo over confirm whenever the act can be reversed (Patterns/Confirm).
+
+```svelte
+<ConfirmDialog bind:open title="Beitrag stornieren?" consequence="Die Zahlung wird aus der EÜR genommen." confirmLabel="Beitrag stornieren" onConfirm={storno} />
+```
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Before an irreversible act, one that cannot be undone: stornieren, endgültig löschen, pseudonymisieren, festschreiben.
+
+**No**
+
+- Before an act that can simply be changed again.
+
+**Instead**
+
+- An act that can be taken back → undoToast with „Rückgängig“.
+- A small act inside one row → InlineConfirm.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+One rule: `severity` picks the act, `confirmVariant` overrides it, and the
+badge wears the act's tone, so badge and button never argue. Pass
+`confirmVariant` only for a good and final outcome, or `primary` when the act
+is the safe way on and the risky choice is a link in `content` (the portal's
+leave guard: „Entwurf behalten und gehen“ beside „Entwurf verwerfen und
+gehen“); then the badge keeps the severity's tone.
+
+| `severity`                      | Act (`confirmVariant` unset) | Badge          | For                                                                           |
+| ------------------------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------- |
+| `critical` (default)            | `critical`, the solid fill   | red triangle   | irreversible: stornieren, endgültig löschen, pseudonymisieren, festschreiben  |
+| `warn`                          | `warn-subtle`, the warn tint | amber triangle | recoverable but worth a beat: alle Geräte abmelden, a delete nothing hangs on |
+| any, `confirmVariant="success"` | `success`                    | green check    | good and final: als bezahlt markieren                                         |
+| any, `confirmVariant="primary"` | `primary`, the duo           | severity's     | the safe way on, with the risky choice as a link: Formular verlassen          |
+
+## 05 States
+
+The badge wears the act's tone (chapter 04), so a green confirm never sits
+under a red triangle. With `requireTyped` the act is `gated` (focusable,
+announced, refusing) until the phrase matches, and its description points at
+the hint „Gib „X“ genau so ein.“ A click on the gated act moves focus into the
+field. While `loading`, nothing dismisses the dialog: Abbrechen and the X are
+disabled and Esc and the scrim do nothing until the request settles, so the
+dialog never vanishes under its own spinner.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+| Part    | Value                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Width   | 520px (Dialog `md`); `wide` takes 640px (`lg`) for a table or a list                                                       |
+| Phone   | docks to the bottom edge below `sm`, the act last, nearest the thumb                                                       |
+| Buttons | both `cta` (44px at every width); Abbrechen is `ghost`                                                                     |
+| Footer  | Dialog.Footer's default: right-aligned from `sm`, Abbrechen first, the act last; never `equal` (that is for two peer acts) |
+| Badge   | 32px round, the tone's tint and on-tint ink                                                                                |
+
+## 07 Accessibility
+
+The surface is `role="alertdialog"` (bits-ui's alert-dialog root), labelled by
+its title and described by the consequence, so a screen reader reads what
+happens on open, not the title alone. Tab reaches the gated act too, which
+then says what unlocks it; Esc cancels and returns focus to the trigger. On a
+phone the act sits last, nearest the thumb.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Title as a question: „Beitrag stornieren?“
+- Consequence in present tense and concrete: „Die Zahlung wird aus der EÜR genommen.“
+- No „Sind Sie sicher?“: it is always the same question and says nothing.
+- The typed field: „Zur Bestätigung eingeben“, hint „Gib „X“ genau so ein.“
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+## 10 API
+
+`confirmLabel`, `title`, `consequence` and `onConfirm` are required. `severity`
+(`critical`, `warn`), `confirmVariant` (`critical`, `success`; `danger` and
+`safe` are the deprecated names), `subtitle`, `content`, `wide` (`size="lg"`),
+`requireTyped` with a bindable `typedValue`, `loading`, `closeOnConfirm`.
+`typedConfirm` is the deprecated name of `requireTyped`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

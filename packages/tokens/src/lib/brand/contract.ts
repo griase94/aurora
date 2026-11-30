@@ -1,0 +1,239 @@
+/**
+ * The contrast contract: every text and UI pair a brand must hold, in both
+ * modes. WCAG 2 AA: 4.5:1 for text, 3:1 for marks, edges and the focus ring.
+ *
+ * `createBrand` walks it while it builds a theme and again when it is done;
+ * the tests walk it for every brand the package ships. A pair names roles,
+ * never colours, so it measures whatever a brand puts into them.
+ *
+ * The app's annotated pair table (component names, APCA pins, product pairs)
+ * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
+ * measures a pair of two Aurora roles this contract does not hold.
+ */
+import { AURORA_TOKENS } from "../tokens/index.js";
+import { cssValue, splitLightDark } from "../generate.js";
+import type { BrandValues, TokenDef } from "../tokens/types.js";
+import { apca, contrast } from "./color.js";
+import {
+  flatten,
+  resolveColor,
+  substitute,
+  toHex,
+  type Mode,
+  type TokenMap,
+} from "./resolve.js";
+
+export type PairKind = "text" | "ui";
+
+export interface ContrastPair {
+  /** Foreground role, without dashes: `au-ink-3`. */
+  fg: string;
+  /** Background role. A gradient role is measured at each of its stops. */
+  bg: string;
+  kind: PairKind;
+}
+
+/** The ratio a pair must reach. */
+export const MINIMUM: Readonly<Record<PairKind, number>> = { text: 4.5, ui: 3 };
+
+const SURFACES = [
+  "au-surface",
+  "au-surface-raised",
+  "au-surface-overlay",
+  "au-surface-sunken",
+  "au-surface-hover",
+] as const;
+
+/** The page grounds a control may sit on outside a card. */
+const GROUNDS = ["au-shell-ground", "au-surface-hero"] as const;
+
+const text = (fg: string, ...bgs: string[]): ContrastPair[] =>
+  bgs.map((bg) => ({ fg, bg, kind: "text" }));
+const ui = (fg: string, ...bgs: string[]): ContrastPair[] =>
+  bgs.map((bg) => ({ fg, bg, kind: "ui" }));
+
+export const CONTRAST_PAIRS: readonly ContrastPair[] = [
+  // Ink on every surface and on the page ground.
+  ...["au-ink-1", "au-ink-2", "au-ink-3"].flatMap((ink) =>
+    text(ink, ...SURFACES, "au-surface-hero", "au-shell-ground"),
+  ),
+  ...ui("au-ink-4", "au-surface-raised", "au-surface-hover"),
+
+  // The primary: its label, its text tier, its tint.
+  ...text(
+    "au-primary-on",
+    "au-primary-fill",
+    "au-primary-partner",
+    "au-gradient-brand-strong",
+    "au-pill-fill-on",
+  ),
+  ...text("au-primary-text", ...SURFACES),
+  ...text("au-primary-on-tint", "au-primary-tint", "au-primary-tint-hover"),
+  // Ink on a selected option: OptionGrid's checked card is the primary tint
+  // with its sub-label in ink-3 (ink-2 for the label beside it).
+  ...["au-ink-2", "au-ink-3"].flatMap((ink) =>
+    text(ink, "au-primary-tint", "au-primary-tint-hover"),
+  ),
+  ...text("au-pill-count-on-ink", "au-pill-count-on"),
+  ...text("au-selection", "au-surface-raised"),
+
+  // The focus ring, wherever a control can sit. An outset ring sits on the
+  // ground around the control; `focus-ring-inset` (tabs, segments, menu
+  // rows, entity rows) sits on the control's own ground: a surface, the
+  // segment track (sunken in Light, the page surface in Dark) or a selected
+  // row's brand tint.
+  ...ui(
+    "au-focus-ring",
+    ...SURFACES,
+    "au-surface-hero",
+    "au-shell-ground",
+    "au-primary-tint",
+    "au-primary-tint-hover",
+  ),
+
+  // Edges that are a control's only boundary, on the card and on the page
+  // ground (a search field in a toolbar on the wash).
+  ...ui("au-field-edge", "au-surface-raised", ...GROUNDS),
+  ...ui("au-control-edge", "au-surface-raised"),
+  // The primary button stands off whatever it sits on, not only the card.
+  ...ui("au-primary-fill", ...GROUNDS),
+
+  // Status tones on the brand's surfaces, on the page ground and on their
+  // own tints (a severity chip writes its text tier on the tint, a Callout
+  // its on-tint ink).
+  ...["critical", "warn", "info", "success"].flatMap((tone) => [
+    ...text(`au-${tone}-text`, ...SURFACES, ...GROUNDS, `au-${tone}-tint`),
+    ...text(`au-${tone}-on-tint`, `au-${tone}-tint`),
+    ...ui(`au-${tone}-mark`, "au-surface-raised", "au-surface-hover"),
+  ]),
+  ...text("au-critical-on-tint", "au-critical-tint-hover"),
+  ...text("au-critical-text", "au-critical-tint-hover"),
+  ...text("au-critical-on-fill", "au-critical-fill", "au-critical-fill-hover"),
+  ...text("au-success-on-fill", "au-success-fill", "au-success-fill-hover"),
+  ...text("au-info-on-fill", "au-info-fill", "au-info-fill-hover"),
+  ...text("au-warn-on-fill", "au-warn-fill"),
+  ...text("au-neutral-on-tint", "au-neutral-tint"),
+  ...text("au-open-on-tint", "au-open-tint"),
+  ...text("au-ink-3", "au-open-tint"),
+  // The placeholder of the amount field on the hero ground.
+  ...text("au-field-placeholder", "au-surface-hero"),
+  ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
+];
+
+/**
+ * Pairs of the contract that today's palette (the default brand, and the
+ * first app's brand, which reproduces it) misses. Fixing them moves pixels
+ * of the reference app, so they wait for the owner (L006, "Known gaps").
+ * `createBrand` holds every pair; a hand-written brand is checked against
+ * this list and nothing else, and the list only shrinks: a gap that starts
+ * passing must leave it (the gate test fails otherwise).
+ */
+export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
+  // #b45309 on the lilac wash: 4.42:1 (a status tone on the page ground).
+  { fg: "au-warn-text", bg: "au-shell-ground", kind: "text", mode: "light" },
+  // The 34 % white field edge on the near-black wash: 2.98:1.
+  { fg: "au-field-edge", bg: "au-shell-ground", kind: "ui", mode: "dark" },
+];
+
+/** Whether a measured pair is one of today's palette's known gaps. */
+export const isPaletteGap = (r: Pick<PairResult, "fg" | "bg" | "mode">) =>
+  PALETTE_GAPS.some((g) => g.fg === r.fg && g.bg === r.bg && g.mode === r.mode);
+
+export interface PairResult extends ContrastPair {
+  mode: Mode;
+  /** The measured colours, `#rrggbb`; a translucent one is flattened first. */
+  fgHex: string;
+  bgHex: string;
+  ratio: number;
+  /** APCA lightness contrast, an advisory. */
+  lc: number;
+  min: number;
+  pass: boolean;
+}
+
+/** The token maps of both modes, a brand's values laid over the list. */
+export function brandTokenMaps(
+  values: BrandValues = {},
+  tokens: readonly TokenDef[] = AURORA_TOKENS,
+): Record<Mode, TokenMap> {
+  const light: Record<string, string> = {};
+  const dark: Record<string, string> = {};
+  for (const t of tokens) {
+    const v = values[t.name] ?? t;
+    const css = cssValue(t.type, v.light, v.dark);
+    const split = splitLightDark(css.base);
+    light[`--${t.name}`] = split.light;
+    dark[`--${t.name}`] =
+      css.dark === undefined ? split.dark : splitLightDark(css.dark).dark;
+  }
+  return { light, dark };
+}
+
+/** The colour stops of a gradient value, or the value itself as one stop. */
+export function colorStops(
+  value: string,
+  tokens: TokenMap,
+  mode: Mode,
+): string[] {
+  const flat = substitute(value, tokens, mode);
+  const open = flat.indexOf("gradient(");
+  if (open < 0) return [flat];
+  const inner = flat.slice(open + "gradient(".length, flat.lastIndexOf(")"));
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= inner.length; i++) {
+    const ch = inner[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if ((ch === "," && depth === 0) || i === inner.length) {
+      parts.push(inner.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return parts
+    .filter((p) => !/^(?:to\s|-?[\d.]+(?:deg|turn|rad)\b)/.test(p))
+    .map((p) => p.replace(/\s+-?[\d.]+%$/, ""));
+}
+
+/** Measure one pair in one mode. A gradient ground yields its weakest stop. */
+export function measurePair(
+  pair: ContrastPair,
+  tokens: TokenMap,
+  mode: Mode,
+): PairResult {
+  const raised = resolveColor("var(--au-surface-raised)", tokens, mode);
+  let worst: PairResult | undefined;
+  for (const stop of colorStops(`var(--${pair.bg})`, tokens, mode)) {
+    const bg = resolveColor(stop, tokens, mode);
+    // A translucent ground sits on the card; a translucent mark on its ground.
+    const bgHex = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const fg = resolveColor(`var(--${pair.fg})`, tokens, mode);
+    const fgHex =
+      (fg.alpha ?? 1) < 1
+        ? flatten(fg, resolveColor(bgHex, {}, mode))
+        : toHex(fg);
+    const ratio = Math.floor(contrast(fgHex, bgHex) * 100) / 100;
+    const min = MINIMUM[pair.kind];
+    const result: PairResult = {
+      ...pair,
+      mode,
+      fgHex,
+      bgHex,
+      ratio,
+      lc: Math.round(apca(fgHex, bgHex) * 10) / 10,
+      min,
+      pass: ratio >= min,
+    };
+    if (!worst || result.ratio < worst.ratio) worst = result;
+  }
+  return worst!;
+}
+
+/** Every pair of the contract in both modes, for a brand's values. */
+export function checkContrast(values: BrandValues = {}): PairResult[] {
+  const maps = brandTokenMaps(values);
+  return (["light", "dark"] as const).flatMap((mode) =>
+    CONTRAST_PAIRS.map((pair) => measurePair(pair, maps[mode], mode)),
+  );
+}

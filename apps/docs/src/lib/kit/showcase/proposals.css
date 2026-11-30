@@ -1,0 +1,52 @@
+/* Atlas: decided, not yet in the kit.
+   Each block names what it proposes. The pages that read these tokens
+   label them "Proposed"; nothing in the kit reads them yet, so the app
+   renders exactly as before. Delete a block the day the kit ships what it
+   proposes. */
+
+/* ── The density axis: the two density maps ──────────────────────────────
+   Compact is a core theme axis (owner decision, 29.09).
+   Nearest [data-density] wins. The rule: compact only holds or shrinks a
+   value, never grows one, and no coarse-pointer floor drops below 44px.
+   Re-based on the type ladder (29.10): comfortable type IS the ladder in
+   app.css @theme, so this file never restates it (a restated value here
+   would re-size every specimen in the showcase); under compact every type
+   size holds and only the meta and body line heights tighten. The space and
+   control tokens below are not in the kit yet. --card-pad's comfortable
+   value is declared by surfaces-chrome.css, so only its compact value is here. */
+:root,
+[data-density="comfortable"] {
+  --row-floor: 2.75rem;
+  --row-pad-y: 0.5rem;
+  --h-control-row: 2.5rem;
+  --h-control-sm: 2rem;
+  --h-control-cta: 2.75rem;
+  --section-gap: 1.5rem;
+}
+[data-density="comfortable"] {
+  --card-pad: 1.5rem;
+}
+[data-density="compact"] {
+  --text-meta--line-height: 0.9375rem;
+  --text-body--line-height: 1.125rem;
+  --row-floor: 2.25rem;
+  --row-pad-y: 0.375rem;
+  --h-control-row: 2rem;
+  --h-control-sm: 2rem;
+  --h-control-cta: 2.75rem;
+  --section-gap: 1rem;
+  --card-pad: 1rem;
+}
+@media (pointer: coarse) {
+  :root,
+  [data-density="comfortable"] {
+    --row-floor: 3.25rem;
+    --h-control-row: 2.75rem;
+    --h-control-sm: 2.75rem;
+  }
+  [data-density="compact"] {
+    --row-floor: 2.75rem;
+    --h-control-row: 2.75rem;
+    --h-control-sm: 2.75rem;
+  }
+}

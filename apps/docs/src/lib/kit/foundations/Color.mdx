@@ -1,0 +1,107 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Color.stories.svelte";
+
+<Meta of={Stories} />
+
+# Color
+
+Every colour is a role token of the token list
+(`packages/tokens/src/lib/tokens`), generated into
+`packages/tokens/src/lib/aurora.css`. A colour that differs in Dark is written
+once, as `light-dark(light, dark)`; formulas (tints, edges, elevation) are
+written once and resolve against the mode on their own. Each swatch below is
+two live probes, Light left and Dark right, so what you see is what the
+browser computes. This page speaks the names the components still spell
+(`--ink-500`, `--brand-tint`): each is an alias of its `--au-*` token for one
+minor; Foundations/Theming and brands lists old name beside new. <KitInternalOnly>Why each
+value is what it is: `docs/design/tokens/README.md`.</KitInternalOnly>
+
+## The ink ladder
+
+<Canvas of={Stories.Inks} sourceState="none" withToolbar={false} />
+
+`--ink-500` is the floor for text (5.5:1 on the Light card, 6.3:1 on Dark).
+`--ink-300` never carries text a person reads: icons, chevrons, separators,
+disabled marks (at least 3:1). Placeholders wear `--placeholder`, which is
+`--ink-500`, so a hint is readable on the card and on the amount surface.
+`--skeleton` (`bg-skeleton`) is the one loading ground: ink at 7 % alpha in
+Light and 8 % in Dark, so it shows on the card, a well, a popover and the amount
+field alike without reading as a field.
+
+## Brand
+
+<Canvas of={Stories.Brand} sourceState="none" withToolbar={false} />
+
+`--brand-vivid` is the identity pink and never text: white on it measures
+3.61:1. Fills behind white use `--primary-strong` (5.0:1), brand text uses
+`--primary-text`, and every ramp that carries a label uses
+`--gradient-brand-strong`. `--primary` is an alias of `--primary-strong`, so `bg-primary` under white text holds AA; the gradients,
+pink selections and the CTA glow stay as they were.
+
+## Tones
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+Six tones, one vocabulary (`packages/svelte/src/lib/components/ui/_shared/tone.ts`): neutral,
+info, success, warn, critical, brand. Each ships an icon besides its colour
+and five parts: a mark (`dot`), a text, a tint, an on-tint ink and an edge.
+A component reads the part through `toneTokens`, never a palette name.
+
+<Canvas of={Stories.Severity} sourceState="none" withToolbar={false} />
+
+## Money and charts
+
+<Canvas of={Stories.Money} sourceState="none" withToolbar={false} />
+
+One tint formula for every tinted surface: the accent at `--tint-mix` (13 %) mixed in oklab into `--tint-ground`. In Dark
+the mix is 18 % into the card's lightness without its violet, so a green tint stays green.
+The Ausgabe colour is the `--money-expense` role; its old names are aliases for
+one release.
+
+## The four Sphären
+
+<Canvas of={Stories.Spheres} sourceState="none" withToolbar={false} />
+
+One colour per sphere: badge, dot, tile and chart bar read the same
+`--sphere-*` token. Each has a mark, its tint and `-ink`, the AA-safe reading
+on its own tint. The values are an owner decision: re-spaced through the dataviz
+validator in both themes (worst pair 19.5 Light / 19.8 Dark under normal vision,
+12.2 / 12.3 under protanopia, 12.5 / 14.2 under tritanopia; the floor is 12).
+Zweckbetrieb is the darkest sphere, an indigo that keeps ΔE 12 from the info
+blue in mark and text. <KitInternalOnly>Measurements and the two accepted validator deviations:
+`docs/design/kit/dataviz.md`.</KitInternalOnly>
+
+## Elevation
+
+<Canvas of={Stories.Elevation} sourceState="none" withToolbar={false} />
+
+Five rungs: a hairline ring plus a drop whose colour derives from ink, not a
+literal violet. Light reads depth from the drop alone. On the near-black Dark
+page a drop barely shows, so each rung also grades a 1px top highlight and,
+from `--elev-2`, lifts its own surface: the card's lightness steps 0.21, 0.244,
+0.269, 0.29 (`tests/unit/aurora-token-roles.test.ts` keeps each step at 0.02 or
+more and every text and mark on it at its contrast floor). The tiles overlap
+so each rung stands on the one below. Tailwind's `shadow-sm` … `shadow-2xl`
+map onto the drops, so no black default shadow is left.
+
+## What is guarded
+
+The pairs below block the build; they come from the list the theme's contrast
+test measures (`tests/unit/helpers/aurora-contrast-pairs.ts`). The same test walks every
+`--X` / `--X-foreground` and `--X-tint` / `--X-on-tint` pair in both themes at
+4.5:1 and every UI mark at 3:1.
+
+**WCAG 2 AA blocks** (4.5:1 for text, 3:1 for graphical objects). **APCA
+ratchets**: each pair's measured Lc may rise, never fall silently.
+
+### Light
+
+<Canvas of={Stories.ContrastLight} sourceState="none" withToolbar={false} />
+
+### Dark
+
+<Canvas of={Stories.ContrastDark} sourceState="none" withToolbar={false} />
+
+import { KitAgentLinks, KitInternalOnly } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Color" />

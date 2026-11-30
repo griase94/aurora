@@ -1,0 +1,133 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./select.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A native `<select>` inside a `relative` wrapper, with our chevron drawn over it.
+
+`appearance-none` plus `pr-9` is the whole trick, and it has two reasons. On some
+platforms a native select needs room for its **own** arrow, and on all of them
+for ours; and without `appearance-none` Safari renders the field taller than the
+rest of the form row (`select.svelte`, doc block).
+
+What explicitly stays with the browser: opening the list. We draw the closed
+field, the device draws the list — as a wheel on a phone, as a menu on the
+desktop.
+
+The field is pinned as `select[data-slot]`, not `[data-slot="select"]`. The
+component does render `data-slot="select"`, but as the default of an
+overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:23`), so a
+caller may rename it; every rendered select carries _a_ `data-slot`, which is
+what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
+(`select.svelte:54-58`); an invalid select puts the alert icon just inside it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A short, fixed list that does not change: Sphäre, salutation, Beitrag year.
+- When the list must also be comfortable on a phone — the native wheel is hard
+  to beat.
+
+**No**
+
+- For more than about a dozen options. From there on people search instead of
+  choose, and a native select cannot search.
+- For two or three equal-ranking values that should all be visible.
+- For multiple selection.
+
+**Instead**
+
+- Long list → `ui/combobox`, which brings a search field and a filtered
+  listbox.
+- Two to five visible values → `ui/segmented-control`.
+- Presets with room to breathe → `ui/option-grid`.
+- Multiple selection → `ui/combobox` with `multiple`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+None. A select is a select.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Flat `h-11`, like every form field. Pinned through `FIELD_CLASS` in
+`control-height-canon.test.ts`.
+
+<KitCanon />
+
+## 07 Accessibility
+
+The strongest reason to take this component instead of building a listbox:
+**the whole keyboard and the whole semantics come from the browser.** Arrow
+keys, type-ahead, the announcement "pop-up button, 2 of 4", the behaviour under
+VoiceOver on iOS — none of it is rebuilt, so none of it can drift.
+
+The keyboard table below is therefore short, and its rows are **inherited**.
+The Keyboard story proves the field is reachable with one Tab; it does not prove
+again that arrow keys work in a `<select>`.
+
+**Expects** a name — here through `aria-label`, whenever no visible label sits
+beside it. The chevron is `aria-hidden`.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The options carry the Verein's words, not the database's:
+  „Wirtschaftlicher Geschäftsbetrieb“, not `wirtschaftlich`.
+- The first option is not a prompt („Bitte wählen“) but either a sensible
+  default or an empty option with clear text.
+- Order by frequency, not alphabetically, when one choice is obviously the
+  usual one.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`HTMLSelectAttributes` plus `ref` and an overridable `data-slot`. The options
+come in as `children` — the component has no `options` prop, because an
+`<option>` can carry attributes a prop list cannot express.
+
+`value` is bindable.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+The known gap belongs here, not at the end of a list: **many callers, no render
+test.** Of all the field primitives this is the largest uncovered surface.
+`field-primitives-guard.test.ts` names this file as a path string, to check that
+nobody puts a raw `<select>` next to it — it never renders it.
+
+</KitMaintainer>

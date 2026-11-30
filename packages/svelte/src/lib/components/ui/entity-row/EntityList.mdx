@@ -1,0 +1,102 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./EntityList.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+
+## 03 When to use
+
+**Yes** — as the wrapper around `EntityRow`, always. It gives the list its name,
+its one surface and its one spacing.
+
+**Ledger first.** A list of things of one kind (members, invoices, projects,
+bookings) is a ledger: one card, hairlines between the rows, the amounts on one
+right edge. That is the default.
+
+**Cards are the exception**, for fewer than five heterogeneous items: a
+dashboard's mixed shortcuts, three unrelated next steps. If the items are of one
+kind, or there can ever be more than five, it is a ledger.
+
+**No** — around anything other than rows. A gallery of cards is a grid, not a
+list.
+
+**Instead** — `MonthGroup` when the rows are grouped by month; `EmptyState`
+for when there is nothing to show.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| `variant="ledger"` (default) | ONE card (`rounded-surface`, `elev-1`, `overflow-clip`); each row draws a hairline from its text column to the right edge; rows inside take `flush` | `EntityList.svelte`, `rows-selection.css` (EntityRow anatomy) |
+| `variant="cards"` | rows 8px apart (`gap-2`), every row carries its own edge | `EntityList.svelte` |
+| `header` | an optional column header inside the card, `text-meta`/500 `ink-500`, sticky while the list scrolls | `EntityList.svelte` |
+| `loading` | the card holds `Skeleton shape="row"` × `loadingRows` (7) at the rows' real metrics, the action cell included, `aria-busy`; no list role until real rows arrive | `EntityList.svelte` |
+| its rows' content | the list measures each row once (`row-fit.ts`) and sizes the band's columns from what they hold: the name column leaves the fewest rows on two lines and is never narrower than the longest word; a row whose facts do not fit wraps them inside the meta column and keeps its name, status and amount on its first line; more than a third of the rows on two lines (at least one row may always wrap, so a one- or two-row list keeps its band for one outlier) and the list stacks (name over facts). A pill that takes the line under its name counts that row as two-line. One Sphäre naming and one place for a pill beside the name per list (only a phone row breaks a compound at its hyphen to keep the pill beside it). A trail column marked `data-row-col="<name>"` is as wide as the widest content the rows put in it (`--row-col-<name>`). It writes `data-row-fit`, `data-row-band`, `data-sphere-names`, `data-title-extra`, `--row-title-fit`, `--row-title-floor`, `--row-meta-track`, `--row-c` and `--row-col-<name>` on itself. A month the browser skipped is estimated from its text and measured for real once it comes near the viewport. A list re-fits to what it shows: after a filter it re-decides once the rows have settled (150ms), on resize in the next frame. Its rows wait for the first decision (one frame after hydration, under the launch overlay; never below 30rem), so a first load does not re-column. The mode is one custom property, `--row-fit-mode` (`wrap` by default) | `row-fit.ts`, `rows-selection.css` |
+| in every case | `role="list"` with `aria-label` — the name is set once, on the list | `EntityList.svelte` |
+| rows are slotted in | they take the list's variant through context (a ledger never holds nested cards); they still need `role="listitem"` from the caller | `EntityRow.svelte` |
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+Loading is the list's own state (`loading`). Empty and no-results are not:
+they belong in the body as `EmptyState` (`variant="empty"` with its action, or
+`variant="no-results"` with the reset), so it can say what is missing and what
+to do about it. Patterns/List page shows every frame.
+
+## 06 Sizes & canon
+
+<KitCanon />
+Ledger rows are 52 to 56px from a 30rem row width and content-height on a
+phone. `EntityList.test.ts` pins the ledger default, the card surface
+(`rounded-surface`, `shadow-elev-1`, `overflow-clip`), the cards spacing and the
+`role="list"` + `aria-label` pair.
+
+## 07 Accessibility
+
+**Sets** — `role="list"` with `aria-label`. With it a screen reader says
+„Mitgliederliste, 4 Einträge“ instead of just „Liste“.
+
+**Expects** — `label` is required and names WHAT kind of list this is, not
+that it is one: „Mitgliederliste“, not „Liste der Einträge“.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+`label` is a German compound noun: „Mitgliederliste“, „Rechnungsliste“,
+„Projektliste“.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+
+## 11 Tokens
+
+<KitTokens />
+
+
+<KitMaintainer />

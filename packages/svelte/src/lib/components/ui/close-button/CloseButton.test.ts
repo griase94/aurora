@@ -1,0 +1,80 @@
+/**
+ * CloseButton: the one dismiss affordance, measured at the merge.
+ *
+ * 32px drawn (`icon-sm`), 44px to the touch through the Button's
+ * `hit-area` under a coarse pointer, placed by CLOSE_PLACEMENT. The test pins
+ * the rendered outcome of the class merge with a caller's placement classes.
+ */
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
+import CloseButton from "./CloseButton.svelte";
+import { setAuroraFallback } from "../_shared/aurora-context.js";
+import { deFallback } from "../../../locales/de/index.js";
+
+// These tests pin the German copy of the reference configuration.
+beforeAll(() => setAuroraFallback(deFallback));
+afterAll(() => setAuroraFallback());
+
+afterEach(() => cleanup());
+
+/** The rendered class list of the one button this component draws. */
+function renderedClasses(container: HTMLElement): string {
+  return container.querySelector("button")!.className;
+}
+
+describe("ui/close-button — label and hit area", () => {
+  it("labels itself, and lets the caller override the label", () => {
+    const { container } = render(CloseButton);
+    expect(container.querySelector("button")!.getAttribute("aria-label")).toBe(
+      "Schließen",
+    );
+
+    cleanup();
+    const withLabel = render(CloseButton, {
+      props: { label: "Beleg schließen" },
+    });
+    expect(
+      withLabel.container.querySelector("button")!.getAttribute("aria-label"),
+    ).toBe("Beleg schließen");
+  });
+
+  it("draws 32px and keeps the 44px hit area after the merge with a placement", async () => {
+    const { CLOSE_PLACEMENT } = await import("./CloseButton.svelte");
+    const { container } = render(CloseButton, { props: { class: CLOSE_PLACEMENT } });
+    const classes = renderedClasses(container);
+    expect(classes).toContain("size-8");
+    // The hit area grows the target to --hit-min (44px) under a coarse pointer.
+    expect(classes).toContain("hit-area");
+    // The caller's placement is additive and wins over the hit area's relative.
+    for (const c of CLOSE_PLACEMENT.split(" ")) expect(classes).toContain(c);
+    expect(container.querySelector("button")!.getAttribute("data-button-size")).toBe("icon-sm");
+  });
+
+  it("carries exactly one accessible name", () => {
+    const { container } = render(CloseButton);
+    // getByRole throws on zero and on more than one match, which IS the
+    // assertion: the glyph must not contribute a second name beside the label.
+    expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+    // The rendered outcome, not the component's line. Measured: deleting
+    // `aria-hidden="true"` from CloseButton.svelte does NOT turn this red,
+    // because @lucide/svelte adds it itself for an icon with no a11y prop.
+    // So the attribute in our file is belt-and-braces, and this line pins what
+    // the accessibility tree sees rather than how it got there.
+    expect(container.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+  });
+
+  it("passes rest props through to the button", () => {
+    // Both shapes exist at real call sites: Dialog.Content passes `disabled`
+    // while it is not dismissible, EntryFormShell passes `onclick`.
+    const onclick = vi.fn();
+    const { container } = render(CloseButton, { props: { onclick } });
+    fireEvent.click(container.querySelector("button")!);
+    expect(onclick).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    const disabled = render(CloseButton, { props: { disabled: true } });
+    expect(disabled.container.querySelector("button")!.disabled).toBe(true);
+  });
+});

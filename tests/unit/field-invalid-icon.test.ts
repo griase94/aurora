@@ -1,0 +1,46 @@
+// The invalid icon inside a field is a data-URI background, and a
+// data URI cannot read a custom property. Its stroke is therefore a literal hex
+// that must equal --sev-critical-accent in each mode, the mark role the invalid
+// edge wears. This test fails when the theme moves that token and
+// styles/form-fields.css does not follow.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FIELD_CLASS } from "@aurora/svelte/field-class";
+import { DARK, LIGHT, px } from "./helpers/aurora-tokens";
+import { unlayer } from "./helpers/unlayer";
+
+const fields = unlayer(
+  readFileSync("packages/svelte/src/lib/styles/form-fields.css", "utf8"),
+);
+
+function block(css: string, selector: string): string {
+  const start = css.indexOf(`${selector} {`);
+  expect(start, `${selector} block`).toBeGreaterThan(-1);
+  return css.slice(start, css.indexOf("\n}", start));
+}
+
+function iconStroke(css: string, selector: string): string {
+  const m = block(css, selector).match(/stroke='%23([0-9a-fA-F]{6})'/);
+  expect(m, `stroke in ${selector}`).not.toBeNull();
+  return `#${(m?.[1] ?? "").toLowerCase()}`;
+}
+
+describe("--field-invalid-icon follows --sev-critical-accent", () => {
+  it("Light", () => {
+    const light = px("--sev-critical-accent", LIGHT).toLowerCase();
+    expect(iconStroke(fields, ":root,\n[data-theme]")).toBe(light);
+  });
+
+  it("Dark", () => {
+    const dark = px("--sev-critical-accent", DARK).toLowerCase();
+    expect(iconStroke(fields, ".dark,\n[data-theme].dark")).toBe(dark);
+  });
+
+  it("FIELD_CLASS paints it only on aria-invalid, at the trailing edge", () => {
+    expect(FIELD_CLASS).toContain(
+      "aria-invalid:bg-(image:--field-invalid-icon)",
+    );
+    expect(FIELD_CLASS).toContain("aria-invalid:pr-9");
+    expect(FIELD_CLASS).not.toMatch(/(^| )bg-\(image:/);
+  });
+});

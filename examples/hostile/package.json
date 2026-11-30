@@ -1,0 +1,25 @@
+{
+  "name": "@aurora-examples/hostile",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Aurora consumer fixture: a hostile consumer, a Vite + Svelte 5 app with years of its own CSS and its own Tailwind config.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "vite preview --strictPort"
+  },
+  "dependencies": {
+    "@aurora/svelte": "workspace:@griase94/aurora-svelte@*",
+    "@aurora/tokens": "workspace:@griase94/aurora-tokens@*",
+    "@lucide/svelte": "^1.16.0",
+    "svelte": "^5.55.2",
+    "svelte-sonner": "^1.1.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "tailwindcss": "^4.3.0",
+    "vite": "~8.1.6"
+  }
+}

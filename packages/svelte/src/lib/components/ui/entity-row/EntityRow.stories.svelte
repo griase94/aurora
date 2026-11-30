@@ -1,0 +1,314 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import { fn } from "storybook/test";
+	import EntityRow from "./EntityRow.svelte";
+	import EntityList from "./EntityList.svelte";
+	import RowActionsMenu from "./RowActionsMenu.svelte";
+	import { DropdownMenuItem } from "../dropdown-menu/index.js";
+	import { StatusPill } from "../status-pill/index.js";
+	import { IdChip } from "../id-chip/index.js";
+	import { Money } from "../money/index.js";
+	import { MEMBERS, OPEN_CLAIM_KIND } from "$kit/fixtures/verein.js";
+
+	// The import line the page header block copies (`kit.importLine`).
+	const IMPORT_LINE = 'import { EntityRow } from "@aurora/svelte/entity-row";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "gap",
+		purpose:
+			"The one row for things with actions: the whole row is the link, the kebab is the one exception, and the chevron says so before the pointer arrives.",
+		source: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte",
+		lineage: "kit-original",
+		anatomy: [
+			{ n: 1, label: "The row — group, relative; card with its own edge, or flush inside the ledger", selector: '[data-slot="entity-row"]' },
+			{ n: 2, label: "The stretched link — the whole row is one target, under the row's own controls", selector: '[data-slot="entity-row-link"]' },
+			{ n: 3, label: "The chevron — rests quiet, nudges on hover or focus; hover promises nothing on touch", selector: '[data-slot="entity-row-chevron"]' },
+		],
+		keymap: [
+			{ keys: "Tab", effect: "Reaches the row link first, then the kebab — exactly two stops per row.", provenBy: "States" },
+		],
+		canon: [
+			{ size: "Row", classes: "px-(--card-pad) py-3 gap-3 sm:gap-4 (16px inset on a phone, 24px from sm)", guard: "unpinned — entity-row.test.ts checks the card edge, the link and the slots, not the padding" },
+			{ size: "Title", classes: "text-lead font-medium, wraps (truncate opt-in)", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
+		],
+		tokens: [
+			"--card",
+			"--elev-1",
+			"--elev-2",
+			"--ring",
+			"--ink-900",
+			"--ink-500",
+			"--ink-300",
+			"--primary-text",
+		],
+		related: ["EntityList", "RowActionsMenu", "StatusPill", "IdChip", "ListHead"],
+		guards: ["packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts", "tests/unit/karten-kanon.test.ts"],
+		history: [
+			{
+				date: "2026-10-26",
+				ruling:
+					"A container-query row: below 30rem the name has its own line and wraps, from 30rem one band with the money column on the right. Names wrap by default (truncate is opt-in), meta stays one line and gives way tail first, muted rows step to ink-500 instead of fading, one hover cue.",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte",
+			},
+			{
+				date: "2026-09-15",
+				ruling:
+					"The Aurora generation wins because it answers „where do I click“: the whole row is the link, the kebab is the one exception, the chevron shows without hover.",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte",
+			},
+			{
+				date: "2026-09-15",
+				ruling:
+					"The title is text, not a snippet — only then can the primitive keep its truncation contract (whoever truncates sets title) at all.",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte",
+			},
+			{
+				date: "2026-09-29",
+				ruling:
+					"trailingClass is merged onto the trailing wrapper: a self-start there lines the member Auslagen panel's stacked amount-over-status cluster up with the title's first line, which a class inside the trailing snippet cannot do.",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte",
+			},
+		],
+		knownIssues: [
+			{
+				date: "2026-09-15",
+				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:96",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Data display/EntityRow",
+		component: EntityRow,
+		tags: ["status:gap"],
+		parameters: {
+			kit,
+		},
+		argTypes: {
+			variant: { control: "inline-radio", options: ["card", "flush"] },
+			muted: { control: "boolean" },
+			truncate: { control: "boolean" },
+			chevron: { control: "boolean" },
+			trailingClass: { control: "text" },
+			title: { control: "text" },
+			href: { control: "text" },
+			ariaLabel: { control: "text" },
+			meta: { control: false },
+			leading: { control: false },
+			trailing: { control: false },
+			actions: { control: false },
+			titleExtra: { control: false },
+		},
+		args: {
+			title: "Huber, Anna",
+			href: "/app/mitglieder/m-01",
+			muted: false,
+			truncate: false,
+		},
+	});
+</script>
+
+<!-- Facts as separate elements, most important first, no separators: the
+     row draws the „ · " and lets the tail step off on a narrow row. -->
+{#snippet meta()}
+	<IdChip value="M-0001" />
+	<span>Ordentliches Mitglied</span>
+	<span>seit 2024</span>
+{/snippet}
+
+{#snippet memberMeta(nummer: string, seit: number)}
+	<IdChip value={nummer} />
+	<span>Ordentliches Mitglied</span>
+	<span>seit {seit}</span>
+{/snippet}
+
+{#snippet invoiceMeta(nummer: string, datum: string)}
+	<IdChip value={nummer} />
+	<span class="tabular-nums">fällig {datum}</span>
+	<span>Standmiete Sommerfest</span>
+{/snippet}
+
+<!-- Status first, then the amount from Money (15/600 tabular, the role's
+     ink): every row story orders them the same way. -->
+{#snippet trailing()}
+	<StatusPill tone="success" dot>Bezahlt</StatusPill>
+	<Money valueInCents={6_900} kind="einnahme" class="text-lead font-semibold" />
+{/snippet}
+
+{#snippet trailingOffen()}
+	<StatusPill tone="open" dot>Offen</StatusPill>
+	<Money valueInCents={6_900} kind={OPEN_CLAIM_KIND} class="text-lead font-semibold" />
+{/snippet}
+
+{#snippet leading()}
+	<span
+		class="grid size-9 place-items-center rounded-full text-xs font-semibold text-white [background-image:var(--gradient-brand-strong)]"
+		aria-hidden="true">AH</span
+	>
+{/snippet}
+
+{#snippet titleExtra()}
+	<StatusPill tone="neutral" dot>archiviert</StatusPill>
+{/snippet}
+
+{#snippet actions()}
+	<RowActionsMenu label="Aktionen für Anna Huber" items={menuItems} />
+{/snippet}
+
+{#snippet menuItems({ close }: { close: () => void })}
+	<DropdownMenuItem onSelect={fn()}>Bearbeiten</DropdownMenuItem>
+	<DropdownMenuItem onSelect={fn()}>Beitrag buchen</DropdownMenuItem>
+	<DropdownMenuItem onSelect={close}>Erinnerung senden</DropdownMenuItem>
+{/snippet}
+
+<Story name="Playground" exportName="Playground" args={{ meta, trailing, leading, actions }} />
+
+<!-- Both variants exist on purpose: a list of 8 entities reads as objects, a
+     list of 60 invoices reads as a ledger. What must not exist is a third
+     dialect per list (EntityRow.svelte, the variant note). -->
+<Story name="All variants" exportName="AllVariants" asChild>
+	<div class="flex flex-col gap-8">
+		<div>
+			<p class="mb-2 text-meta font-medium text-ink-500">
+				In an EntityList (ledger by default): flush rows, one card, hairlines from the text column
+			</p>
+			<EntityList label="Mitgliederliste">
+				{#each MEMBERS.slice(0, 3) as member, i (member.id)}
+					<!-- Each kebab names its own row (RowActionsMenu, 07). -->
+					{#snippet memberActions()}
+						<RowActionsMenu label="Aktionen für {member.vorname} {member.nachname}" items={menuItems} />
+					{/snippet}
+					{#snippet rowMeta()}{@render memberMeta(`M-000${i + 1}`, 2021 + i)}{/snippet}
+					<EntityRow
+						role="listitem"
+						title="{member.nachname}, {member.vorname}"
+						href="/app/mitglieder/{member.id}"
+						meta={rowMeta}
+						{trailing}
+						actions={memberActions}
+					/>
+				{/each}
+			</EntityList>
+		</div>
+		<div>
+			<p class="mb-2 text-meta font-medium text-ink-500">
+				In EntityList variant="cards": each row its own card (fewer than five mixed items)
+			</p>
+			<EntityList label="Rechnungsliste" variant="cards">
+				{#each MEMBERS.slice(0, 3) as member, i (member.id)}
+					{#snippet rowMeta()}{@render invoiceMeta(`R-2026-00${i + 1}`, `${12 + i * 7}.07.2026`)}{/snippet}
+					<EntityRow
+						role="listitem"
+						title="Rechnung an {member.vorname} {member.nachname}"
+						href="/app/rechnungen/{member.id}"
+						meta={rowMeta}
+						trailing={i === 0 ? trailing : trailingOffen}
+					/>
+				{/each}
+			</EntityList>
+		</div>
+	</div>
+</Story>
+
+<Story name="States" exportName="States" asChild>
+	<EntityList label="States">
+		<EntityRow role="listitem" title="Rest — the whole area is the link" href="/app/mitglieder/m-01" {meta} {trailing} />
+		<EntityRow role="listitem" title="With kebab — two tab stops, not three" href="/app/mitglieder/m-02" {meta} {trailing} {actions} />
+		<EntityRow role="listitem" title="Open — the status sits in the trailing slot" href="/app/mitglieder/m-03" {meta} trailing={trailingOffen} />
+		<EntityRow role="listitem" title="Archived — present, quiet, still operable" href="/app/mitglieder/m-04" muted {meta} {trailing} {titleExtra} />
+		<EntityRow role="listitem" title="No door — no href, so no chevron" {meta} {trailing} />
+		<EntityRow
+			role="listitem"
+			title="Weihnachtsmarkt-Stand 2025 — the name wraps, so the year that tells it from 2024 stays"
+			href="/app/projekte/p-01"
+			{meta}
+		/>
+	</EntityList>
+</Story>
+
+<!--
+	The chapter blocks. `!dev` keeps them out of the sidebar; the MDX page pulls
+	them in with <Canvas of={…}>. They stay in index.json so the axe check
+	still sees them.
+-->
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<!-- Wrapped, because a row is never alone: `role="listitem"` without a
+				     list parent is its own axe violation. -->
+				<EntityList label="Mitgliederliste">
+					<EntityRow
+						role="listitem"
+						title="Huber, Anna"
+						href="/app/mitglieder/m-01"
+						{meta}
+						{trailing}
+						{leading}
+						{actions}
+					/>
+				</EntityList>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy}>
+			{#snippet specimen()}
+				<!-- Wrapped, because a row is never alone: `role="listitem"` without a
+				     list parent is its own axe violation. The width is stated: the
+				     row is an inline-size container, and inside Anatomy's
+				     shrink-to-fit box a container has no content width of its own,
+				     so the row collapsed to 0px and the specimen showed only its
+				     pins (polish sweep). -->
+				<div class="w-[min(40rem,calc(100vw-4rem))]">
+					<EntityList label="Mitgliederliste">
+						<EntityRow
+							role="listitem"
+							title="Huber, Anna"
+							href="/app/mitglieder/m-01"
+							{meta}
+							{trailing}
+							{leading}
+							{actions}
+						/>
+					</EntityList>
+				</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			good={dodontGood}
+			bad={dodontBad}
+			goodWhy="The name wraps (the default): „…2025“ and „…2024“ are the same line except for four characters, and both stay readable."
+			badWhy="truncate at 343px cuts exactly at the year: two different projects then look the same. Truncate only where the START carries the meaning."
+		/>
+	{/snippet}
+</Story>
+
+{#snippet dodontGood()}
+	<EntityList label="Projektliste">
+		<EntityRow role="listitem" title="Weihnachtsmarkt-Stand 2025" href="/app/projekte/p-01" {meta} />
+	</EntityList>
+{/snippet}
+
+{#snippet dodontBad()}
+	<div class="max-w-[343px]">
+		<EntityList label="Projektliste">
+			<EntityRow role="listitem" title="Weihnachtsmarkt-Stand 2025" href="/app/projekte/p-01" truncate {meta} />
+		</EntityList>
+	</div>
+{/snippet}

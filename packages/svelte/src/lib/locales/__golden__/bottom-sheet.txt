@@ -1,0 +1,4 @@
+Neu buchen Auslage Einnahme Spende Rechnung AuslageEinnahmeSpendeRechnungMitgliedProjekt Neu buchen Auslage Einnahme Spende Rechnung Neu buchen Auslage Einnahme Spende Rechnung
+--
+aria-label=Schließen
+aria-label=Schließen

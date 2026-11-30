@@ -1,0 +1,167 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { Input } from "./index.js";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
+	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import { FieldGroup } from "../field-group/index.js";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const IMPORT_LINE = 'import { Input } from "@aurora/svelte/input";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "gap",
+		purpose: "The Kit text field: the ONE field baseline, on a single line.",
+		lineage: "kit-modified",
+		source: "packages/svelte/src/lib/components/ui/input/input.svelte",
+		// Pinned on the element, not on `[data-slot="input"]`: the slot is a prop
+		// default a caller may override (input.svelte:39), so the source holds no
+		// literal `data-slot="input"` for the guard to check against.
+		anatomy: [{ n: 1, label: "Field: the one <input>, wearing FIELD_CLASS", selector: "input" }],
+		keymap: [],
+		canon: [
+			{ size: "only", classes: "h-11 min-h-11 (flat, NO md: step)", guard: "tests/unit/control-height-canon.test.ts" },
+		],
+		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ring", "--sev-critical", "--input", "--placeholder", "--foreground"],
+		related: ["Components/Fields/Textarea", "Components/Fields/Select", "Components/Fields/Combobox", "Components/Fields/FieldGroup", "Components/Fields/DateField"],
+		guards: [
+			"tests/unit/control-height-canon.test.ts",
+			"packages/svelte/src/lib/components/ui/field-class/field-class.test.ts",
+		],
+		knownIssues: [
+			{
+				date: "2026-09-15",
+				what: "No render test, and no guard reads input.svelte itself. control-height-canon.test.ts and field-class.test.ts pin FIELD_CLASS, the constant; field-primitives-guard.test.ts leaves <input> alone on purpose. Rebuild BASE (the disabled branch) and nothing turns red.",
+				where: "packages/svelte/src/lib/components/ui/input/input.svelte:46-51",
+			},
+		],
+		history: [
+			{
+				date: "2026-08-04",
+				ruling:
+					"ONE field baseline. Before it, this field inherited the shadcn default h-8 rounded-lg focus-visible:ring-3, and 33 callsites carried a 32px control that disagreed with FIELD_CLASS on height, radius, border token AND ring width.",
+			},
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Fields/Input",
+		component: Input,
+		tags: ["status:gap"],
+		parameters: { kit },
+		argTypes: {
+			type: {
+				control: "select",
+				options: ["text", "email", "tel", "url", "search", "password", "number", "file"],
+				description:
+					"`date` is missing on purpose: a native date field is banned repo-wide, and a unit test holds the ban.",
+			},
+			placeholder: { control: "text" },
+			disabled: { control: "boolean" },
+			"aria-invalid": { control: "boolean" },
+		},
+		args: { type: "text", placeholder: "Beitrag 2026, Marlene Haberl", disabled: false },
+	});
+</script>
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}<div class="w-72"><Input {...args} /></div>{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}<div class="w-64"><Input placeholder="Beitrag 2026" /></div>{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []} owningConstant="FIELD_CLASS">
+			{#snippet specimen()}<div class="w-64"><Input placeholder="Beitrag 2026" /></div>{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<!--
+			An input has no variants, it has TYPES. The difference is not cosmetic:
+			`type` decides the phone keyboard, the autofill and the browser's own
+			validation, not the appearance. So the matrix shows types, and `date` is
+			missing from it because it is banned repo-wide.
+		-->
+		<VariantMatrix variants={["text", "email", "tel", "search", "password", "file"]} sizes={[]}>
+			{#snippet cell(type)}
+				<div style:width="min(16rem, 100vw - 12rem)">
+					<Input type={type as never} placeholder={type as string} />
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<!--
+			Every state with a typed value, inside the FieldGroup a form gives it,
+			so Invalid shows what the person meets: the red edge and the icon in
+			the field, the sentence under it. Read-only keeps the card and the ink
+			on a hairline (a value to copy); Disabled is the well and ink-500.
+		-->
+		<StatesRow
+			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
+			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the card, the ink and a hairline; disabled sits in the well with `ink-500` (`FIELD_SURFACE`)."
+			ruleSource="ui/field-class/index.ts, FIELD_SURFACE"
+		>
+			{#snippet specimen(state)}
+				{@const invalid = state === "ungueltig" || state === "fokus-ungueltig"}
+				<div class="w-56 max-w-full">
+					<FieldGroup
+						label="Verwendungszweck"
+						for="input-state-{state}"
+						error={invalid ? "Sag kurz, wofür das Geld war." : undefined}
+					>
+						{#snippet children({ describedBy })}
+							<Input
+								id="input-state-{state}"
+								value={state === "ruhe" || state === "hover" ? "" : "Beitrag 2026"}
+								placeholder="z. B. Beitrag 2026"
+								disabled={state === "gesperrt"}
+								readonly={state === "lesen"}
+								aria-describedby={describedBy}
+								aria-invalid={invalid ? "true" : undefined}
+							/>
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/snippet}
+		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="Field width follows the content type: a house number is short, a Verwendungszweck (payment reference) is long."
+			badWhy="Every field the same width. It looks tidier and hides what belongs inside, and a twelve-character box for a two-digit number invites hesitation."
+		>
+			{#snippet good()}
+				<div class="flex gap-2">
+					<div class="w-16"><Input placeholder="Nr." /></div>
+					<div class="flex-1"><Input placeholder="Straße" /></div>
+				</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="flex gap-2">
+					<div class="flex-1"><Input placeholder="Nr." /></div>
+					<div class="flex-1"><Input placeholder="Straße" /></div>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

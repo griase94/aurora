@@ -1,0 +1,3 @@
+Bezahlt status BezahltOffen classification Ideeller BereichZweckbetrieb identifier AUS-2026-0042 count 312 BezahltBezahltÜberfälligOffen OffenOffenÜberfälligOffen BezahltIn PrüfungÜberfälligAbgelehntEntwurf
+--
+

@@ -1,0 +1,67 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FacetRail.stories.svelte";
+import { KitHeader, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — at 2240px and wider, in PageShell's rail column: every facet open at once, counted, applied at once. The row keeps only its search; the quick row stays.
+
+**No** — below 2240px (the row's triggers hold the facets there).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| `query.rail` on ListHead | the rail docks under the KPI strip in the rail column | `ListHead.svelte` |
+| a facet set | its body shows it; the one reset is the ResultLine's „Zurücksetzen“ (ListHead passes no `onReset`) | `FacetRail.svelte`, `ListHead.svelte` |
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The states are the variants above; each is its own frame there.
+
+## 06 Sizes & canon
+
+320px wide (PageShell's rail), the card padding of every surface.
+
+## 07 Accessibility
+
+**Sets** — an `aside` named by its heading; each section is the same body as in the sheet, with its own labels.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+„Filter“ as the heading. Docked by ListHead it sticks (top 2rem), is at most one window tall and scrolls on its own, with a fade at the bottom edge while facets wait below (and at the top once scrolled), gone once that edge is reached. A flag facet's heading is for screen readers only (its row already says it).
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

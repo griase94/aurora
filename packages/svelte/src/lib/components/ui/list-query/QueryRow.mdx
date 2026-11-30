@@ -1,0 +1,86 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./QueryRow.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+{/* The example comes first: the Overview story draws a list page with its own
+h1, and an h3 after it would break the page's heading order. */}
+
+<KitExample />
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes** — every list with more than 10 rows, through ListHead's `query` prop (or by hand outside a list head). The tier grows the layer with the data: Quiet (< 10) nothing, Search (10–39) the field and the quick row, Facets (40–199) triggers and sort, Full (≥ 200 or declared views) views and the sum.
+
+**One rule for every list**: OR within a facet, AND between facets; the URL is the state; a shared link grants nothing (the server checks the role on every load).
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+| When | then | Source |
+| --- | --- | --- |
+| facet-trigger B (default) | search plus as many primary triggers as fit (measured) and „+ Filter“. Before any trigger folds, active or not, the field gives back its growth (400 → 288px), so picking a value never pushes its neighbour into „+ Filter“ | `QueryRow.svelte`, `row-model.ts` (`fitRow`) |
+| row-layout a (default), a single quick row unfiltered | „Alle“ is the checked radio but looks at rest: no lit chip means nothing narrows, as on a multiple row, and pink is a real pick only. row-layout b pinks it, c draws the ink ring | `QueryRow.svelte`, `knobs.ts` |
+| facet-trigger A | one „Filter“ button; active filters as a band of chips | `QueryRow.svelte` |
+| facet-trigger C | tokens in the field; the „Filter“ button stays | `QueryRow.svelte` |
+| below md | the quick row with „Filter (n)“ ahead of it, the summary line, the FilterSheet | `QueryRow.svelte` |
+| ≥ 2240 with `rail` | the FacetRail holds the facets; only the search stays inline | `QueryRow.svelte`, `ListHead.svelte` |
+| from md, a one-line ResultLine | the last quick row and the ResultLine share one line, on one baseline, when both fit; when they do not, the ResultLine wraps to a band of its own and the chips keep their width. An error callout, the honesty hint or a year offer always give the ResultLine its own full-width band | `QueryRow.svelte` (`combine`) |
+| from md, an active facet folded into „+ Filter“ | the ResultLine names it after the count („· Projekt: Kinderferienprogramm“), so no active value stands nowhere | `QueryRow.svelte` (`foldedSummary`) |
+| `disabled` (a first load) or `status="offline"` | every part is inert and wears the one disabled look: the field its field-family look, every other part Button's 50 %; offline the ResultLine stays live and says why | `QueryRow.svelte` (`inertParts`) |
+| facet-trigger C, the token field on two lines | „Filter“ and sort stay on the field's first line | `QueryRow.svelte` |
+| a Quiet list opened filtered (a link, a bookmark, a view) | the tier rises to Search, so the filter shows with its count and its reset; it stays there after the reset, so the field never vanishes under the focus | `controller.ts` |
+
+<Canvas of={Stories.Anatomies} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Tiers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Filtered} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.NoResultsState} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.ErrorState} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Selection} sourceState="none" withToolbar={false} />
+Every other state is its own story in the sidebar, captured at the nine viewports in Light and Dark: Many (1.500 Auslagen), Searched, Loading (first visit), Refining (the busy dot at 400 ms, the line at 1 s), Partial (the honesty hint), Offline, Long values, Selection with every match chosen, Rail (from 2240px) and Phone sheet. A docs page that drew all of them at once would build a dozen 2,000-row screens; the sidebar draws one.
+
+## 06 Sizes & canon
+
+<KitCanon />
+The search takes up to 400px from 1440; triggers are pills (34/30px with 44px hit areas, 40px from md under a fine pointer only, so a tablet's finger keeps 44). The row never scrolls sideways: at 320 and at 200% text it wraps, then folds into „Filter (n)“.
+
+## 07 Accessibility
+
+**Sets** — the tab order is the reading order: views, search, triggers, „+ Filter“, sort, quick row, the result line's reset, the list. `/` focuses the search. Refining keeps the old rows at full opacity; skeletons only on first load.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+German du-form everywhere; nouns from the def („Mitglieder“, „Auslagen“).
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

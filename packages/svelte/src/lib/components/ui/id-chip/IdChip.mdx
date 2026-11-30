@@ -1,0 +1,129 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./IdChip.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Plain text: StatusPill's `identifier` intent, `text-id` at 12/500 in
+`ink-500`, no fill, no border, tracking 0. The pill fill and 700 weight it wore
+before outranked the amount beside it; the amount comes first. `text-id` brings
+the three properties that make a number read like a number: tabular figures
+(identifiers line up), the slashed zero and the serifed I (0/O and 1/l/I tell
+apart), and `white-space: nowrap`, so `AUS-2026-0031` never breaks mid-token.
+
+The optional glyph sits in `--ink-500` at 12 px, smaller than nothing it
+accompanies.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For an assigned identifier: `B-2026-014`, `AUS-2026-0031`, `R-2026-007`.
+- Wherever the same row has to be found again later — the identifier is what
+  people and the database have in common.
+- For „not assigned yet“: `pending` with the placeholder.
+
+**No**
+
+- In a status colour. The identifier is a **fact, never a state** (the header
+  comment of `IdChip.svelte`).
+- With an invented number while none has been assigned. That is exactly what
+  `pending` is for: dashed, muted, placeholder — visibly unfinished.
+- For a name or a title. Tabular figures and `letter-spacing: 0.02em` are made
+  for strings you read out, not strings you read.
+
+**Instead**
+
+- The row's own status next to the Kennung → `ui/status-pill`, as a pill of its own.
+- An identifier to copy → `ui/copy-field`, which puts the value on the
+  clipboard and announces it.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+There are no variants in the `tv()` sense. There is one switch: assigned or
+`pending`. The matrix below shows both, because that is this component's whole
+surface.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+No hover, no focus, no pressed — an IdChip is a `<span>` and takes no input.
+The only state there is to show is `pending`: the placeholder with a dashed
+underline in `ink-300`, never a paler grey that would fail 4.5:1.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+One size. The measures live in a `<style>` block in the component itself, not
+in utility classes — on purpose, carried over from the kit extension
+`id-chip.css`. No test pins them: `IdChip.test.ts` checks the class and the
+`pending` switch, not padding or font size.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** nothing: no role, no `aria-*`. The identifier's text is the accessible
+content.
+
+**Expects** the surroundings to say what the identifier BELONGS to.
+„B-2026-014“ on its own is a string of letters and digits to a screen reader;
+in a row announced as „Beitrag, B-2026-014, 60,00 €“ it is an identifier.
+
+An optional glyph is decorative and needs `aria-hidden` from the caller — the
+component does not set it, because it does not know the snippet's content.
+
+Contrast: `--ink-700` on `--secondary`. That exact pair has no pin of its own
+in `tests/unit/helpers/aurora-contrast-pairs.ts`; its neighbours do —
+`--ink-700` on `--card` and `--ink-500` on `--secondary`, both as body text.
+The muted `pending` tone is `--ink-500` on a transparent ground, so it reads on
+whatever surface is underneath (on the card: the `ink-500 on card` pin). It is
+the weaker of the two on purpose, because it means „nothing yet“.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The identifier verbatim, spelled the way it was assigned. No shortening, no
+  dropping the year.
+- The placeholder shows the SHAPE: `B-2026-…`, not „noch keine Nummer“.
+  Whoever sees the pattern knows what will stand there soon.
+- No prefix in the running text before it („Nr. B-2026-014“) — the prefix is
+  already part of the identifier.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`IdChipProps` is declared and commented as an interface. `icon` is a snippet,
+not a component prop — the caller picks the glyph.
+
+Module exports: `IdChip` (also as `Root`), `IdChipProps` (also as `Props`) — `id-chip/index.ts`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
