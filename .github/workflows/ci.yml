@@ -167,7 +167,7 @@ jobs:
           path: ${{ runner.temp }}/packed/*.tgz
           retention-days: 7
           if-no-files-found: error
-      - name: Consumer smoke (install the tarballs in a fresh project and import them)
+      - name: Consumer smoke (install the tarballs in a fresh project, resolve every entry, import what Node can)
         run: node scripts/consumer-smoke.mjs "$RUNNER_TEMP/packed"
 
   # The release workflow's build half (plan, version, pack, checksums, notes,

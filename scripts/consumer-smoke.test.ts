@@ -4,32 +4,116 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { consumerManifest, nodeEntries, topLevel } from "./consumer-smoke.mjs";
+import {
+  consumerManifest,
+  expandEntry,
+  exportEntries,
+  importSpecifiers,
+  nodeLoadable,
+  topLevel,
+} from "./consumer-smoke.mjs";
 
 // Built from parts, so the scope check does not read these fixtures as real names.
 const scoped = (scope: string, name: string) => `@${scope}/aurora-${name}`;
 
-describe("nodeEntries", () => {
-  it("keeps JavaScript entries and drops package.json, wildcards and stylesheets", () => {
-    expect(
-      nodeEntries({
-        ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
-        "./css": "./dist/aurora.css",
-        "./*": "./dist/*.js",
-        "./package.json": "./package.json",
-      }),
-    ).toEqual(["."]);
-  });
+/** A temporary directory, removed after `fn`. */
+function withDir<T>(fn: (dir: string) => T): T {
+  const dir = mkdtempSync(join(tmpdir(), "aurora-smoke-unit-"));
+  try {
+    return fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
-  it("drops entries that need the Svelte condition", () => {
+function write(root: string, files: Record<string, string>) {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+}
+
+describe("exportEntries", () => {
+  it("lists every subpath but package.json, with its plain target", () => {
     expect(
-      nodeEntries({
+      exportEntries({
+        ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
         "./button": {
+          types: "./dist/b/index.d.ts",
           svelte: "./dist/b/index.js",
           default: "./dist/b/index.js",
         },
+        "./css": "./dist/aurora.css",
+        "./tokens.json": "./dist/tokens.json",
+        "./*": "./dist/*.js",
+        "./package.json": "./package.json",
       }),
-    ).toEqual([]);
+    ).toEqual([
+      { key: ".", target: "./dist/index.js" },
+      { key: "./button", target: "./dist/b/index.js" },
+      { key: "./css", target: "./dist/aurora.css" },
+      { key: "./tokens.json", target: "./dist/tokens.json" },
+      { key: "./*", target: "./dist/*.js" },
+    ]);
+  });
+
+  it("reads a string or a conditions-only map as the entry `.`", () => {
+    expect(exportEntries("./index.js")).toEqual([
+      { key: ".", target: "./index.js" },
+    ]);
+    expect(exportEntries({ import: "./i.js", default: "./d.js" })).toEqual([
+      { key: ".", target: "./i.js" },
+    ]);
+  });
+
+  it("finds no entry in a map that exports only package.json, or none", () => {
+    expect(exportEntries({ "./package.json": "./package.json" })).toEqual([]);
+    expect(exportEntries(undefined)).toEqual([]);
+  });
+});
+
+describe("expandEntry", () => {
+  it("turns a wildcard into one subpath per matching file", () =>
+    withDir((dir) => {
+      write(dir, {
+        "dist/locales/de.js": "",
+        "dist/locales/en.js": "",
+        "dist/locales/en.d.ts": "",
+      });
+      expect(expandEntry("./locales/*", "./dist/locales/*.js", dir)).toEqual([
+        "./locales/de",
+        "./locales/en",
+      ]);
+      expect(expandEntry("./x/*", "./dist/x/*.js", dir)).toEqual([]);
+      expect(expandEntry("./button", "./dist/b.js", dir)).toEqual(["./button"]);
+    }));
+});
+
+describe("nodeLoadable", () => {
+  it("follows relative imports and refuses Svelte, CSS and $app modules", () =>
+    withDir((dir) => {
+      write(dir, {
+        "plain.js": 'import { x } from "./lib/x.js";\nexport * from "clsx";\n',
+        "lib/x.js": "/* import C from './C.svelte' */\nexport const x = 1;\n",
+        "comp.js": 'export { default as C } from "./lib/C.svelte";\n',
+        "deep.js": 'export * from "./lib/styled.js";\n',
+        "lib/styled.js": 'import "./s.css";\nexport const y = 1;\n',
+        "kit.js": 'import { goto } from "$app/navigation";\nexport { goto };\n',
+        "lazy.js": 'export const load = () => import("./lib/C.svelte");\n',
+      });
+      expect(nodeLoadable(join(dir, "plain.js"))).toBe(true);
+      expect(nodeLoadable(join(dir, "comp.js"))).toBe(false);
+      expect(nodeLoadable(join(dir, "deep.js"))).toBe(false);
+      expect(nodeLoadable(join(dir, "kit.js"))).toBe(false);
+      expect(nodeLoadable(join(dir, "lazy.js"))).toBe(false);
+    }));
+
+  it("reads static, re-export and dynamic specifiers", () => {
+    expect(
+      importSpecifiers(
+        'import a from "a";\nimport { b } from \'./b.js\';\nexport * from "./c.js";\nimport "./d.css";\nconst e = await import("./e.js");\n',
+      ),
+    ).toEqual(["a", "./b.js", "./c.js", "./d.css", "./e.js"]);
   });
 });
 
@@ -95,17 +179,35 @@ describe("topLevel", () => {
   });
 });
 
-describe("consumer-smoke on two packages", () => {
-  // widgets imports core under its scoped name: the install works only when
-  // the override sends that name to the core tarball, not to the npm registry.
-  it("installs a package and its sibling from tarballs and imports them", () => {
+describe("consumer-smoke on packed tarballs", () => {
+  const script = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "consumer-smoke.mjs",
+  );
+
+  /**
+   * Packs each fixture package into `<work>/example-aurora-<name>-0.1.0.tgz`
+   * and runs the smoke on that directory.
+   */
+  function smoke(
+    packages: Record<
+      string,
+      { manifest: object; files: Record<string, string> }
+    >,
+  ) {
     const work = mkdtempSync(join(tmpdir(), "aurora-smoke-fixture-"));
     try {
-      const pack = (name: string, manifest: object, code: string) => {
+      for (const [name, { manifest, files }] of Object.entries(packages)) {
         const root = join(work, "src", name, "package");
-        mkdirSync(root, { recursive: true });
-        writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
-        writeFileSync(join(root, "index.js"), code);
+        write(root, {
+          ...files,
+          "package.json": JSON.stringify({
+            name: scoped("example", name),
+            version: "0.1.0",
+            type: "module",
+            ...manifest,
+          }),
+        });
         execFileSync("tar", [
           "-czf",
           join(work, `${["example", "aurora", name, "0.1.0.tgz"].join("-")}`),
@@ -113,34 +215,106 @@ describe("consumer-smoke on two packages", () => {
           join(work, "src", name),
           "package",
         ]);
-      };
-      const base = { version: "0.1.0", type: "module", exports: "./index.js" };
-      pack(
-        "core",
-        { ...base, name: scoped("example", "core") },
-        'export const core = "core";\n',
-      );
-      pack(
-        "widgets",
-        {
-          ...base,
-          name: scoped("example", "widgets"),
-          dependencies: { [scoped("example", "core")]: "0.1.0" },
-        },
-        `export { core } from "${scoped("example", "core")}";\nexport const widgets = 1;\n`,
-      );
+      }
       rmSync(join(work, "src"), { recursive: true });
-      const script = join(
-        dirname(fileURLToPath(import.meta.url)),
-        "consumer-smoke.mjs",
-      );
-      const out = execFileSync("node", [script, work], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      expect(out).toContain("@aurora/widgets: core, widgets");
+      try {
+        const out = execFileSync("node", [script, work], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        return { status: 0, out };
+      } catch (e) {
+        const err = e as { status: number; stdout: string; stderr: string };
+        return { status: err.status, out: `${err.stdout}${err.stderr}` };
+      }
     } finally {
       rmSync(work, { recursive: true, force: true });
     }
+  }
+
+  // widgets imports core under its scoped name: the install works only when
+  // the override sends that name to the core tarball, not to the npm registry.
+  it("installs a package and its sibling, resolves and imports them", () => {
+    const r = smoke({
+      core: {
+        manifest: { exports: "./index.js" },
+        files: { "index.js": 'export const core = "core";\n' },
+      },
+      widgets: {
+        manifest: {
+          dependencies: { [scoped("example", "core")]: "0.1.0" },
+          exports: "./index.js",
+        },
+        files: {
+          "index.js": `export { core } from "${scoped("example", "core")}";\nexport const widgets = 1;\n`,
+        },
+      },
+    });
+    expect(r.out).toContain("@aurora/widgets: core, widgets");
+    expect(r.out).toContain(`${scoped("example", "core")}: core`);
+    expect(r.status).toBe(0);
+  }, 60_000);
+
+  // The shape of a Svelte component library: nothing Node can import, every
+  // entry still resolved under types, svelte and default.
+  const svelteLike = (button: string) => ({
+    ui: {
+      manifest: {
+        exports: {
+          "./button": {
+            types: "./dist/button.d.ts",
+            svelte: button,
+            default: button,
+          },
+          "./css": "./dist/ui.css",
+          "./package.json": "./package.json",
+        },
+      },
+      files: {
+        "dist/button.js":
+          'export { default as Button } from "./Button.svelte";\n',
+        "dist/Button.svelte": "<button>ok</button>\n",
+        "dist/button.d.ts": "export declare const Button: unknown;\n",
+        "dist/ui.css": ".ui {}\n",
+      },
+    },
+  });
+
+  it("passes a package Node cannot execute when every entry resolves", () => {
+    const r = smoke(svelteLike("./dist/button.js"));
+    expect(r.out).toContain(
+      "6 resolution(s) to existing files, 0 entries imported",
+    );
+    expect(r.status).toBe(0);
+  }, 60_000);
+
+  it("fails when an exports entry points at a missing file", () => {
+    const r = smoke(svelteLike("./dist/gone.js"));
+    expect(r.out).toMatch(
+      /@aurora\/ui\/button \(svelte\): (does not resolve|resolves to .*missing)/,
+    );
+    expect(r.status).toBe(1);
+  }, 60_000);
+
+  it("fails a package with no entry besides package.json", () => {
+    const r = smoke({
+      empty: {
+        manifest: { exports: { "./package.json": "./package.json" } },
+        files: { "index.js": "export const x = 1;\n" },
+      },
+    });
+    expect(r.out).toContain("has no entry besides ./package.json");
+    expect(r.status).toBe(1);
+  }, 60_000);
+
+  it("fails an entry Node can load whose import throws", () => {
+    const r = smoke({
+      broken: {
+        manifest: { exports: "./index.js" },
+        files: { "index.js": 'throw new Error("broken");\n' },
+      },
+    });
+    expect(r.out).toContain("@aurora/broken: node --input-type=module failed");
+    expect(r.status).toBe(1);
   }, 60_000);
 });
