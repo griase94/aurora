@@ -28,7 +28,8 @@ concurrency:
 jobs:
   kit:
     name: kit (${{ matrix.shard }}/10)
-    runs-on: ubuntu-latest
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     strategy:
       fail-fast: false
@@ -72,7 +73,8 @@ jobs:
 
   atlas:
     name: atlas (${{ matrix.shard }}/2)
-    runs-on: ubuntu-latest
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -130,7 +132,8 @@ jobs:
   # baselines.yml.
   visual:
     name: kit visual (advisory)
-    runs-on: ubuntu-latest
+    # 24.04, the host of ci.yml's kit job, whose shard 1 runs the same comparison; unpin together with it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       outcome: ${{ steps.visual.outcome }}
