@@ -263,7 +263,7 @@ test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({
   await expect(first).toHaveAttribute("data-mounted", "1");
 });
 
-test("after a jump the first batch is led by the tiles in view, and the viewport fills", async ({
+test("after a jump the first mounts hold the tiles in view, and the viewport fills", async ({
   page,
 }) => {
   // Structural, not a timing: the queue is ordered by distance to the
@@ -329,8 +329,13 @@ test("after a jump the first batch is led by the tiles in view, and the viewport
     .poll(async () => (await order()).flat().length, { timeout: 20_000 })
     .toBeGreaterThan(3);
   await mountsSettle();
-  // The first batch holds tiles that are in view.
-  expect((await order())[0]).toContain(true);
+  // The first frame's worth of mounts (MOUNT_BATCH in work.ts) holds a tile
+  // in view. Judged over that many tiles, not over the first batch alone: a
+  // tile joins the queue once its code has loaded, so one tile beside the
+  // viewport whose code was already there can make a batch of its own before
+  // the tiles in view arrive. A queue in document order would spend this
+  // many mounts on the margin above the viewport.
+  expect((await order()).flat().slice(0, 12)).toContain(true);
   // And the viewport ends up full.
   await expect
     .poll(() =>
