@@ -28,7 +28,7 @@ import {
   TOKENS_DIR,
   TOKENS_PKG,
 } from "../../../scripts/aurora-entries.mjs";
-import { tarballName } from "../../../scripts/lib/packages.mjs";
+import { tarballName } from "../../../scripts/lib/tarball-name.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
