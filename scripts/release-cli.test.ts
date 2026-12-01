@@ -56,10 +56,10 @@ beforeAll(() => {
   mkdirSync(join(repo, "scripts/lib"), { recursive: true });
   mkdirSync(join(repo, "packages/a"), { recursive: true });
   copyFileSync(join(here, "release.mjs"), join(repo, "scripts/release.mjs"));
-  copyFileSync(
-    join(here, "lib/packages.mjs"),
-    join(repo, "scripts/lib/packages.mjs"),
-  );
+  // Every module release.mjs loads from scripts/lib: packages.mjs and what
+  // it re-exports.
+  for (const file of ["packages.mjs", "tarball-name.mjs"])
+    copyFileSync(join(here, "lib", file), join(repo, "scripts/lib", file));
   writeFileSync(join(repo, "prs.json"), "[]\n");
   git("init", "-q", "-b", "main");
   commit("X");
