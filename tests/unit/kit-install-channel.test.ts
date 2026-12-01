@@ -81,6 +81,11 @@ describe("the install facts by channel", () => {
     try {
       process.env[NPM_PUBLISH_ENV] = "true";
       expect(packageFacts(released("0.1.1")).channel).toBe("npm");
+      // The workflow's `vars.NPM_PUBLISH == 'true'` ignores case.
+      process.env[NPM_PUBLISH_ENV] = "True";
+      expect(packageFacts(released("0.1.1")).channel).toBe("npm");
+      process.env[NPM_PUBLISH_ENV] = "1";
+      expect(packageFacts(released("0.1.1")).channel).toBe("release-assets");
       process.env[NPM_PUBLISH_ENV] = "";
       expect(packageFacts(released("0.1.1")).channel).toBe("release-assets");
       delete process.env[NPM_PUBLISH_ENV];

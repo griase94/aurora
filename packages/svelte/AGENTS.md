@@ -8,8 +8,11 @@ lockstep.
 ## Install and import
 
 Apps install both packages under the names `@aurora/svelte` and
-`@aurora/tokens` (a pnpm alias, `"@aurora/svelte": "npm:@griase94/aurora-svelte@<version>"`),
-so imports never name the registry scope.
+`@aurora/tokens`, so imports never name the registry scope. Where this
+version installs from (the tarballs of its GitHub release, or the npm
+registry once a release is published there) is stated in `llms.txt` beside
+this file, with the `package.json` entries to copy; `docs/CONSUMING.md` in
+the repository says how `aurora-pin` writes and verifies them.
 
 Import only through an entry; deep paths and `.svelte` files are not part of
 the package:

@@ -173,7 +173,11 @@ export function packageFacts(
 ): PackageFacts {
   const svelte = input.svelte ?? read(SVELTE_DIR);
   const tokens = input.tokens ?? read(TOKENS_DIR);
-  const npm = input.npm ?? process.env[NPM_PUBLISH_ENV] === "true";
+  // Compared the way the workflow's own `vars.NPM_PUBLISH == 'true'` is:
+  // GitHub expressions ignore case, so `True` runs the npm job as well.
+  const npm =
+    input.npm ??
+    (process.env[NPM_PUBLISH_ENV] ?? "").trim().toLowerCase() === "true";
   const channel: Channel =
     svelte.private || tokens.private
       ? "workspace"
