@@ -68,13 +68,7 @@ export function sharedScope(packages) {
   return /** @type {string | undefined} */ ([...scopes][0]);
 }
 
-/** The file name `pnpm pack` gives a package's tarball. */
-export function tarballName(
-  /** @type {string} */ name,
-  /** @type {string} */ version,
-) {
-  return `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
-}
+export { tarballName } from "./tarball-name.mjs";
 
 /**
  * The packages no other packed package depends on: what an app lists.

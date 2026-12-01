@@ -183,6 +183,10 @@ jobs:
 
       - name: Build, pack, publint, attw
         if: steps.plan.outputs.release == 'true'
+        env:
+          # The npm job's switch (release.yml): the packed agent index names
+          # npm only when this release goes there, release assets otherwise.
+          AURORA_NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
         run: pnpm aurora:pack --out "$RUNNER_TEMP/release/assets"
 
       - name: Checksums and notes

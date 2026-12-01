@@ -11,8 +11,13 @@
  * one-line change in a package.json and the next `kit:gen` carries it into
  * llms.txt, kit.json and every c/<slug>.md.
  *
- * Until the first npm release (`private: true`) the section says so in plain
- * words instead of printing an install command that fails.
+ * Where the packages come from is the channel. A workspace build
+ * (`private: true`) says so in plain words instead of printing an install
+ * command that fails. A release build (the release workflow removes
+ * `private`) is distributed as GitHub release assets unless the workflow
+ * also publishes it to npm: it says so by setting `AURORA_NPM_PUBLISH` to the
+ * same repository variable its npm job runs on (`vars.NPM_PUBLISH`), so the
+ * index names the registry from the day the npm job runs, and not before.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -23,6 +28,7 @@ import {
   TOKENS_DIR,
   TOKENS_PKG,
 } from "../../../scripts/aurora-entries.mjs";
+import { tarballName } from "../../../scripts/lib/tarball-name.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -36,6 +42,19 @@ interface PackageJson {
   repository?: { url?: string };
 }
 
+/**
+ * The variable the release build sets to `vars.NPM_PUBLISH`, the switch of
+ * the release workflow's npm job: "true" means this release goes to npm too.
+ */
+export const NPM_PUBLISH_ENV = "AURORA_NPM_PUBLISH";
+
+/**
+ * Where an app gets the packages from: `workspace` (a `private` build, not
+ * released), `release-assets` (the tarballs of a GitHub release, the way
+ * docs/CONSUMING.md describes) or `npm` (the registry).
+ */
+export type Channel = "workspace" | "release-assets" | "npm";
+
 const read = (dir: string): PackageJson =>
   JSON.parse(readFileSync(join(REPO, dir, "package.json"), "utf8"));
 
@@ -48,9 +67,13 @@ export interface PackageFacts {
   alias: string;
   tokensAlias: string;
   version: string;
-  /** False while a package.json says `private: true`: nothing is on the registry yet. */
+  /** Where an app installs these packages from. */
+  channel: Channel;
+  /** True only when the channel is `npm`: the packages are on the registry. */
   published: boolean;
   registry: "npmjs.com";
+  /** The GitHub repository (`owner/repo`) the releases and docs/CONSUMING.md live in, from package.json. */
+  repository: string;
   /** `@aurora/svelte/<entry>` specifiers, sorted; the only import paths there are. */
   entries: string[];
   /** The one stylesheet import, and the optional font sheet. */
@@ -67,7 +90,11 @@ export interface PackageFacts {
   brandAttr: string;
   /** The tokens package's own version: the two release on their own. */
   tokensVersion: string;
-  /** The install command, or null before the first release. */
+  /**
+   * How an app installs this version: the `pnpm add` command (`npm`), the
+   * `package.json` entries by release URL as JSON (`release-assets`), or null
+   * (`workspace`).
+   */
   install: string | null;
   /** Each peer with its range; an optional one says so (`@sveltejs/kit@^2.0.0 || ^3.0.0 (optional)`). */
   peers: string[];
@@ -110,11 +137,55 @@ function defaultTheme(): string {
   return id;
 }
 
-export function packageFacts(): PackageFacts {
-  const svelte = read(SVELTE_DIR);
-  const tokens = read(TOKENS_DIR);
-  const published = !svelte.private && !tokens.private;
+/** `owner/repo` from a package.json `repository` (`git+https://github.com/<owner>/<repo>.git`). */
+export function repositoryOf(pkg: PackageJson): string {
+  const m = /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(
+    pkg.repository?.url ?? "",
+  );
+  if (!m) throw new Error(`${pkg.name} names no GitHub repository`);
+  return m[1]!;
+}
+
+/**
+ * The `package.json` entries docs/CONSUMING.md prescribes for a release
+ * distributed as assets: each package under its alias by release URL, and an
+ * override per package so a sibling never resolves from the registry.
+ */
+export function releaseAssetEntries(
+  repository: string,
+  packages: { alias: string; name: string; version: string }[],
+): {
+  dependencies: Record<string, string>;
+  pnpm: { overrides: Record<string, string> };
+} {
+  const url = (p: { name: string; version: string }) =>
+    `https://github.com/${repository}/releases/download/v${p.version}/${tarballName(p.name, p.version)}`;
+  return {
+    dependencies: Object.fromEntries(packages.map((p) => [p.alias, url(p)])),
+    pnpm: {
+      overrides: Object.fromEntries(packages.map((p) => [p.name, url(p)])),
+    },
+  };
+}
+
+export function packageFacts(
+  input: { svelte?: PackageJson; tokens?: PackageJson; npm?: boolean } = {},
+): PackageFacts {
+  const svelte = input.svelte ?? read(SVELTE_DIR);
+  const tokens = input.tokens ?? read(TOKENS_DIR);
+  // Compared the way the workflow's own `vars.NPM_PUBLISH == 'true'` is:
+  // GitHub expressions ignore case, so `True` runs the npm job as well.
+  const npm =
+    input.npm ??
+    (process.env[NPM_PUBLISH_ENV] ?? "").trim().toLowerCase() === "true";
+  const channel: Channel =
+    svelte.private || tokens.private
+      ? "workspace"
+      : npm
+        ? "npm"
+        : "release-assets";
   const version = svelte.version;
+  const repository = repositoryOf(svelte);
   const raw = svelte.exports ?? {};
   const exportsMap = Object.keys(raw)
     .filter((k) => k !== "./package.json")
@@ -138,8 +209,10 @@ export function packageFacts(): PackageFacts {
     tokensAlias: TOKENS_PKG,
     version,
     tokensVersion: tokens.version,
-    published,
+    channel,
+    published: channel === "npm",
     registry: "npmjs.com",
+    repository,
     entries: modules.map((k) => `${SVELTE_PKG}/${k.slice(2)}`),
     helpers: modules
       .filter((k) => !isFamily(raw[k]))
@@ -152,9 +225,23 @@ export function packageFacts(): PackageFacts {
     fontsEntry: fonts,
     themeAttr: `data-theme="${defaultTheme()}"`,
     brandAttr: 'data-brand="<id>"',
-    install: published
-      ? `pnpm add ${SVELTE_PKG}@npm:${svelte.name}@${version} ${TOKENS_PKG}@npm:${tokens.name}@${tokens.version}`
-      : null,
+    install:
+      channel === "npm"
+        ? `pnpm add ${SVELTE_PKG}@npm:${svelte.name}@${version} ${TOKENS_PKG}@npm:${tokens.name}@${tokens.version}`
+        : channel === "release-assets"
+          ? JSON.stringify(
+              releaseAssetEntries(repository, [
+                { alias: SVELTE_PKG, name: svelte.name, version },
+                {
+                  alias: TOKENS_PKG,
+                  name: tokens.name,
+                  version: tokens.version,
+                },
+              ]),
+              null,
+              2,
+            )
+          : null,
     peers: peerNames.map(
       (n) =>
         `${n}@${svelte.peerDependencies![n]}${optional.includes(n) ? " (optional)" : ""}`,
@@ -173,7 +260,8 @@ export function installSection(
   heading = "## Install and set up",
 ): string[] {
   const L = [heading, ""];
-  if (p.published && p.install) {
+  const consuming = `https://github.com/${p.repository}/blob/${p.channel === "workspace" ? "main" : `v${p.version}`}/docs/CONSUMING.md`;
+  if (p.channel === "npm" && p.install) {
     L.push(
       `Packages (${p.registry}): \`${p.name}\` ${p.version} and \`${p.tokensName}\` ${p.tokensVersion}, installed under the names \`${p.alias}\` and \`${p.tokensAlias}\` (a pnpm alias, so imports never name the registry scope):`,
       "",
@@ -181,9 +269,19 @@ export function installSection(
       p.install,
       "```",
     );
+  } else if (p.channel === "release-assets" && p.install) {
+    L.push(
+      `Packages: \`${p.name}\` ${p.version} and \`${p.tokensName}\` ${p.tokensVersion}, distributed as the tarballs of the GitHub release [v${p.version}](https://github.com/${p.repository}/releases/tag/v${p.version}), not on the npm registry. An app (pnpm 10.x) lists them under the names \`${p.alias}\` and \`${p.tokensAlias}\` (a pnpm alias, so imports never name the registry scope) and overrides every package of the release to its tarball, so a sibling never resolves from the registry. In the app's \`package.json\` (list only the packages the app imports; keep every override):`,
+      "",
+      "```json",
+      p.install,
+      "```",
+      "",
+      `\`aurora-pin\` writes these entries and checks each tarball against the release's \`SHA256SUMS\`: see [CONSUMING.md](${consuming}).`,
+    );
   } else {
     L.push(
-      `Packages: \`${p.name}\` ${p.version} and \`${p.tokensName}\` ${p.tokensVersion}. They are not published to the registry yet (\`private: true\`): an app consumes them as workspace packages under the names \`${p.alias}\` and \`${p.tokensAlias}\` (\`"${p.alias}": "workspace:${p.name}@*"\`). After the first release the app installs them from ${p.registry} under the same alias (\`"${p.alias}": "npm:${p.name}@^x"\`), so no import changes.`,
+      `Packages: \`${p.name}\` ${p.version} and \`${p.tokensName}\` ${p.tokensVersion}. They are not published to the registry yet (\`private: true\`): an app consumes them as workspace packages under the names \`${p.alias}\` and \`${p.tokensAlias}\` (\`"${p.alias}": "workspace:${p.name}@*"\`). A released version installs from its GitHub release under the same alias ([CONSUMING.md](${consuming})), so no import changes.`,
     );
   }
   L.push(
