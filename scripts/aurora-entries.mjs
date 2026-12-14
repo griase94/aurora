@@ -51,6 +51,9 @@ export const FAMILY_ROOT = `${SVELTE_LIB}/components/ui`;
  * `index.ts`; a file is the entry itself.
  *
  * - `/query`, `/date`, `/money`: the framework-free engines, server-safe.
+ * - `/collection`: the item model and sort contract every list-like
+ *   component shares (types, `parseSort`), server-safe.
+ * - `/value`: the value-format vocabulary and `formatValue`, server-safe.
  * - `/money-display`: the `<Money>` family (folder `ui/money`), whose natural
  *   name the money engine holds; the component and its helpers live here.
  * - `/parse/iban`: IBAN parsing without the field, server-safe.
@@ -68,6 +71,8 @@ export const NAMED_ENTRIES = {
   [`${SVELTE_PKG}/query`]: `${SVELTE_LIB}/engines/query`,
   [`${SVELTE_PKG}/date`]: `${SVELTE_LIB}/engines/date`,
   [`${SVELTE_PKG}/money`]: `${SVELTE_LIB}/engines/money`,
+  [`${SVELTE_PKG}/collection`]: `${SVELTE_LIB}/engines/collection`,
+  [`${SVELTE_PKG}/value`]: `${SVELTE_LIB}/engines/value`,
   [`${SVELTE_PKG}/money-display`]: `${FAMILY_ROOT}/money`,
   [`${SVELTE_PKG}/parse/iban`]: `${FAMILY_ROOT}/iban-field/iban.ts`,
   [`${SVELTE_PKG}/tone/vocabulary`]: `${SVELTE_LIB}/styles/tone.ts`,
