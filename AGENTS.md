@@ -79,6 +79,7 @@ that matches your task before you start:
 - `llms.txt`, `kit.json`, per-component Markdown, example files: `writing-agent-ready-docs`
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
+- release labels, merging, release runs, rollbacks, deprecations: `release`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that

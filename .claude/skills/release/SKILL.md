@@ -1,0 +1,97 @@
+---
+name: release
+description: >-
+  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request at a time, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, and deprecations. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
+---
+
+# Releasing Aurora
+
+A merge to `main` releases by itself: `.github/workflows/release.yml` runs on every push, and
+`scripts/release.mjs` decides what it does. A human never tags, bumps a version or creates a
+release. The version, `private: false` and the repository field are set in the CI runner only
+and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
+[CONTRIBUTING.md](../../../CONTRIBUTING.md).
+
+## Rules
+
+- **Exactly one label per pull request: `aurora:major`, `aurora:minor`, `aurora:patch` or
+  `aurora:skip`.** CI checks it (`scripts/ci/label-rule.mjs`).
+- **0.x policy.** `minor` is the breaking level (0.3.4 to 0.4.0), `patch` a fix or small
+  improvement (0.3.4 to 0.3.5). `major` is refused until the maintainer declares 1.0. A new
+  feature is `minor`.
+- **`aurora:skip` only when nothing under `packages/` changed.** A change under `packages/`
+  always releases, so `skip` is refused there. Docs, Atlas, Handbook and CI changes are `skip`.
+- **What a merge releases.** The workflow takes the latest `vX.Y.Z` tag, collects the pull
+  requests merged since, takes the highest label among them (`major`, then `minor`, then
+  `patch`) and releases that version of every package (one lockstep version). Nothing under
+  `packages/` changed since the tag: no release. Packages changed but no merged pull request
+  carries a release label: the run fails loudly. Fix the label, then re-run the workflow, or
+  run it by hand from `main` with a `level`.
+- **Never tag, bump `package.json` versions or create a release by hand.** The release job
+  creates the tag with the release.
+- **Merge one pull request at a time and wait for its release run before the next merge.**
+  The workflow has one concurrency group without cancelling, so a pending run is replaced by a
+  newer one (#115): of three quick merges the second may never get its own run, and its changes
+  ship with the third's label. Check with `gh run list --workflow release.yml --limit 3`: the
+  run for your merge is green and `gh release view` shows the new tag before you merge again.
+- **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
+  merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
+none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
+  and what to do when it breaks them. A breaking change carries its migration note there.
+
+## Assets and npm
+
+- Every release has the tarball of each package and `SHA256SUMS`, built with a read-only
+  token, checked against the sums, attested for provenance and attached to the GitHub release.
+  Apps install from these assets ([docs/CONSUMING.md](../../../docs/CONSUMING.md)).
+- npm is off unless the repository variable `NPM_PUBLISH` is `true`. Then the `npm` job
+  publishes the release's tarballs, after checking them against `SHA256SUMS`. The same variable
+  reaches the build as `AURORA_NPM_PUBLISH`, so the agent index and the Atlas install page name
+  npm only while that job runs. A version published later
+  with the `npm_tag` input keeps its release-asset text. Never turn the variable on, or add a
+  secret, without the maintainer.
+
+## Rolling back a bad release
+
+- **Fix forward: merge a fix with `aurora:patch`.** Its release supersedes the bad one.
+  Apps move to the new version by pinning it.
+- **Never delete or move a tag, and never delete a release's assets.** The next release run
+  plans from the latest tag, and apps pin tarball URLs and recorded checksums. A deleted draft
+  (a failed upload left one) is the only release you remove, as the workflow's error says.
+- **Immutable releases.** Once the repository turns on GitHub's immutable releases, a published
+  release's tag and assets cannot change at all: fixing forward is the only path. Until then
+  the rule is the same; the switch only makes it enforced.
+- A release that must not be installed: say so in the fix's Changelog. A version already on
+  npm can be deprecated there by the maintainer, not removed.
+
+## Deprecations
+
+- A pull request that deprecates a public name adds the tag
+  `@deprecated since 0.x, remove in 0.(x+1): use <replacement>` (charter rule
+  `C-DEPRECATED-1` in `packages/svelte/CHARTER.md`) and keeps the old name working as an alias.
+  Deprecating is `aurora:minor` and says so in its Changelog.
+- Remove aliases only in a batched removal pull request, after the apps have adopted the new
+  names. That removal is breaking: `aurora:minor`, with every removed name listed in its
+  Changelog.
+
+## Check your work
+
+```sh
+pnpm test:fast scripts/release.test.ts          # the release logic: labels, versions, notes
+node scripts/release.mjs plan --head <sha> --prs prs.json --dry-run   # what a merge would release
+gh run list --workflow release.yml --limit 3    # the run for your merge, before the next merge
+gh release view <tag>                           # the tarballs and SHA256SUMS are attached
+```
+
+Green is the test passing, the release run succeeding for your merge and `gh release view`
+listing both tarballs and `SHA256SUMS`.
+
+## Sources
+
+- `.github/workflows/release.yml`, `.github/workflows/release-build.yml` and
+  `scripts/release.mjs`: what runs, in what order, with which permissions.
+- `CONTRIBUTING.md` "Pull requests": the label table and the merge gate.
+- `docs/CONSUMING.md`: how apps install from release assets, and why releases are immutable.
+- Semantic Versioning, major version zero: https://semver.org/#spec-item-4
+- GitHub immutable releases:
+  https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases
