@@ -40,7 +40,8 @@ describe("parseSort", () => {
       { key: "date", direction: "asc" },
       { key: "name", direction: "desc" },
     ];
-    for (const s of states) expect(parseSort(serializeSort(s), KEYS)).toEqual(s);
+    for (const s of states)
+      expect(parseSort(serializeSort(s), KEYS)).toEqual(s);
   });
 
   it("keeps the caller's key union", () => {
@@ -53,8 +54,12 @@ describe("parseSort", () => {
 describe("Accessors", () => {
   it("leaves the accessors optional for Option items only", () => {
     type Row = { id: "a" | "b"; title: string };
-    expectTypeOf<Record<never, never>>().toMatchTypeOf<Accessors<Option<"a">, "a">>();
-    expectTypeOf<Record<never, never>>().not.toMatchTypeOf<Accessors<Row, Row["id"]>>();
+    expectTypeOf<Record<never, never>>().toMatchTypeOf<
+      Accessors<Option<"a">, "a">
+    >();
+    expectTypeOf<Record<never, never>>().not.toMatchTypeOf<
+      Accessors<Row, Row["id"]>
+    >();
     expectTypeOf<{
       getKey: (r: Row) => Row["id"];
       getLabel: (r: Row) => string;

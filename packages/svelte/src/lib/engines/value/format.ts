@@ -41,7 +41,7 @@ export class MissingCurrencyError extends Error {
   constructor() {
     super(
       "formatValue: a money value needs a currency. Name it in the format " +
-        "(`{ kind: \"money\", currency: \"EUR\" }`) or pass `currency` in " +
+        '(`{ kind: "money", currency: "EUR" }`) or pass `currency` in ' +
         "the options; Aurora does not guess one.",
     );
     this.name = "MissingCurrencyError";
@@ -95,7 +95,10 @@ function numberParts(
         prev === "percentSign" ||
         prev === "currency")
     )
-      return { type: p.type, value: p.value.replace(GAP_SPACE, CHANNEL_GAP.ui) };
+      return {
+        type: p.type,
+        value: p.value.replace(GAP_SPACE, CHANNEL_GAP.ui),
+      };
     return { type: p.type, value: p.value };
   });
 }

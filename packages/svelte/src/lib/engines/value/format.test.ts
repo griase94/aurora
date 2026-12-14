@@ -35,9 +35,9 @@ describe("number and count", () => {
 describe("percent and ratio", () => {
   it("reads a share from 0 to 1, with the fraction digits asked for", () => {
     expect(formatValue(0.25, { kind: "percent" }, en)).toBe("25%");
-    expect(
-      formatValue(0.255, { kind: "percent", fractionDigits: 1 }, de),
-    ).toBe(`25,5${NBSP}%`);
+    expect(formatValue(0.255, { kind: "percent", fractionDigits: 1 }, de)).toBe(
+      `25,5${NBSP}%`,
+    );
     expect(formatValue(-0.25, { kind: "percent" }, en)).toBe(`${MINUS}25%`);
   });
 
@@ -61,9 +61,13 @@ describe("money", () => {
       `${MINUS}1.234,56${NBSP}€`,
     );
     expect(
-      formatValue(-129900, { kind: "money", currency: "JPY" }, {
-        locale: "ja-JP",
-      }),
+      formatValue(
+        -129900,
+        { kind: "money", currency: "JPY" },
+        {
+          locale: "ja-JP",
+        },
+      ),
     ).toBe(`${MINUS}￥129,900`);
     expect(formatValue(1234567, { kind: "money", currency: "KWD" }, en)).toBe(
       `KWD${NBSP}1,234.567`,
@@ -87,9 +91,7 @@ describe("money", () => {
     expect(formatValue(12345, { ...eur, sign: "always" }, de)).toBe(
       `+123,45${NBSP}€`,
     );
-    expect(formatValue(0, { ...eur, sign: "always" }, de)).toBe(
-      `0,00${NBSP}€`,
-    );
+    expect(formatValue(0, { ...eur, sign: "always" }, de)).toBe(`0,00${NBSP}€`);
     expect(formatValue(-12345, { ...eur, sign: "never" }, de)).toBe(
       `123,45${NBSP}€`,
     );
@@ -107,17 +109,21 @@ describe("money", () => {
 
   it("keeps the locale's sign position", () => {
     expect(
-      formatValue(-97240, { kind: "money", currency: "CHF" }, {
-        locale: "de-CH",
-      }),
+      formatValue(
+        -97240,
+        { kind: "money", currency: "CHF" },
+        {
+          locale: "de-CH",
+        },
+      ),
     ).toBe(`CHF${MINUS}972.40`);
   });
 
   it("prints the compact notation with the true minus", () => {
     const compact = { kind: "money", notation: "compact" } as const;
-    expect(
-      formatValue(-123456789, { ...compact, currency: "USD" }, en),
-    ).toBe(`${MINUS}$1.2M`);
+    expect(formatValue(-123456789, { ...compact, currency: "USD" }, en)).toBe(
+      `${MINUS}$1.2M`,
+    );
     expect(formatValue(123456789, { ...compact, currency: "EUR" }, de)).toBe(
       `1,2${NBSP}Mio.${NBSP}€`,
     );
@@ -150,8 +156,9 @@ describe("money", () => {
 
 describe("date", () => {
   it("formats a calendar date in the locale, never moved by a zone", () => {
-    expect(formatValue("2026-12-14", { kind: "date" }, { locale: "en-GB" }))
-      .toBe("14 Dec 2026");
+    expect(
+      formatValue("2026-12-14", { kind: "date" }, { locale: "en-GB" }),
+    ).toBe("14 Dec 2026");
     expect(
       formatValue("2026-01-01", { kind: "date", dateStyle: "long" }, de),
     ).toBe("1. Januar 2026");
