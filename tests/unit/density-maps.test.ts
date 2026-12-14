@@ -14,8 +14,8 @@ import {
   DENSITIES,
   type TokenDef,
   type TokenDensity,
-} from "../../packages/tokens/src/lib/tokens/index.js";
-import type { Density } from "../../packages/svelte/src/lib/components/ui/density/index.js";
+} from "@aurora/tokens/tokens";
+import type { Density } from "@aurora/svelte/density";
 
 const rem = (v: string): number => {
   const m = /^([\d.]+)rem$/.exec(v);

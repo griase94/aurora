@@ -36,8 +36,8 @@ size at `--au-control-h-row` inside it: 2.5rem (40 px) under a fine pointer,
 ## The four densities
 
 `comfortable` (the default), `compact`, `touch` and `kiosk`, carried by one
-attribute, `data-aurora-density`; the nearest one wins. `<AuroraRoot>` sets
-the app's density, and a scope component (a table, a sheet, a form layout)
+attribute, `data-aurora-density`; the nearest one wins. The app stamps its density on
+its root element and provides it with `provideAurora`, and a scope component (a table, a sheet, a form layout)
 takes a `density` prop and stamps it with `densityAttrs(density)`.
 `useDensity(() => density)` reads the one in effect. The generated token CSS
 restates the rows below under each scope and under `@media (pointer:

@@ -815,6 +815,16 @@ div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
       },
     ],
   ],
+  "C-DENSITY-1": [
+    [
+      {
+        markup: `<div bind:this={ref} data-slot="fixture" class={className} {...rest}><button type="button" class="h-10 pointer-coarse:min-h-11">a</button></div>`,
+      },
+      {
+        markup: `<div bind:this={ref} data-slot="fixture" class={className} {...rest}><button type="button" class="h-control-md">a</button></div>`,
+      },
+    ],
+  ],
   "C-EXPORT-1": [[{ exportedTypes: ["Props"] }, {}]],
   "C-DEPRECATED-1": [
     [

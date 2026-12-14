@@ -10,8 +10,8 @@
  *
  * One attribute carries it, `data-aurora-density`, and the nearest one wins:
  * the generated token CSS restates the size tokens under each scope, so no
- * component reads the density to size itself. `<AuroraRoot>` stamps the
- * app's density; a scope component (a table, a sheet, a kiosk shell) takes a
+ * component reads the density to size itself. The app stamps its density
+ * on its root element and provides it (`provideAurora`); a scope component (a table, a sheet, a kiosk shell) takes a
  * `density` prop, provides it to the components below and stamps the
  * attribute with `densityAttrs`.
  */
@@ -46,7 +46,7 @@ export function densityAttrs(
 /**
  * The density in effect for the calling component: its own `density` prop
  * when it names one, else the nearest scope's (a provider set by
- * `<AuroraRoot>` or a scope component), else `comfortable`. Pass the prop as
+ * the app's root or a scope component), else `comfortable`. Pass the prop as
  * a getter and read `current` in markup or `$derived`, so it follows a
  * change. Call during component initialisation.
  *
