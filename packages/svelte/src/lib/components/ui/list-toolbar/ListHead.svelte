@@ -127,8 +127,13 @@
 	export interface ListHeadProps<S extends ListHeadSelection = ListHeadSelection> {
 		/** Overrides of this instance's words (the list family). */
 		messages?: Partial<ListMessages>;
-		/** The page's h1, on the title line that sticks while the list scrolls. */
-		title: string;
+		/**
+		 * The page's h1, on the title line that sticks while the list scrolls.
+		 * Omit it when the page already has its own header and h1: the head then
+		 * renders no heading at all (the page owns its h1) and the rest of the
+		 * head lays out as before.
+		 */
+		title?: string;
 		/**
 		 * @deprecated Renders nothing. A small capitals label above the
 		 * H1 is a kicker, which the type roles ban (`text-kpi-label` never
@@ -683,7 +688,7 @@
 		!!view || !!search || !!lens || !!filter || !!sort || actions.length > 0
 	);
 	/** The phone's live count beside the term: what the search answers so far. */
-	const overflowLabel = $derived(t.moreActions(title));
+	const overflowLabel = $derived(title ? t.moreActions(title) : t.moreActionsDescription);
 
 	/**
 	 * The phone's view toggle needs another option to point AT, and that only
@@ -912,7 +917,7 @@
 			     and the h1 must not leave the page with it (axe
 			     page-has-heading-one): the name stays, for assistive tech only.
 			     From md the visible h1 below is the one. -->
-			{#if searchOpen || selection}<h1 class="sr-only md:hidden">{title}</h1>{/if}
+			{#if title && (searchOpen || selection)}<h1 class="sr-only md:hidden">{title}</h1>{/if}
 
 			<!--
 				Below md the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
@@ -932,11 +937,13 @@
 				<div class="flex min-w-0 flex-col justify-center max-md:min-h-11 max-md:flex-[1_1_auto]">
 					<!-- ONE text node: two spans behind a media query would put the
 					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
-					<h1
-						class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
-					>
-						{title}
-					</h1>
+					{#if title}
+						<h1
+							class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
+						>
+							{title}
+						</h1>
+					{/if}
 				</div>
 
 				<!-- Tools (< md) + the "square" primary, on the title line at every

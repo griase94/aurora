@@ -343,3 +343,26 @@ describe("ListHead — the selection mode", () => {
     expect(screen.getByTestId("lens-content")).toBeTruthy();
   });
 });
+
+describe("ListHead — the title is optional", () => {
+  it("renders the page's h1 when it has a title", () => {
+    const { container } = render(Harness, { props: { title: "Ausgaben" } });
+    const h1s = container.querySelectorAll("h1");
+    expect(h1s.length).toBe(1);
+    expect(h1s[0]?.textContent?.trim()).toBe("Ausgaben");
+  });
+
+  it("renders no h1 at all without a title, in every mode", () => {
+    const { container, unmount } = render(Harness, {
+      props: { withTitle: false },
+    });
+    expect(container.querySelectorAll("h1").length).toBe(0);
+    expect(screen.getByTestId("meta-content")).toBeTruthy();
+    expect(screen.getByTestId("primary-content")).toBeTruthy();
+    unmount();
+    const sel = render(Harness, {
+      props: { withTitle: false, selection: selection() },
+    });
+    expect(sel.container.querySelectorAll("h1").length).toBe(0);
+  });
+});
