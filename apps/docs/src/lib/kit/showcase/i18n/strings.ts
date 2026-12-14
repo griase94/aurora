@@ -1485,8 +1485,8 @@ export const STRINGS = {
 
   // density page
   "density.lede": {
-    en: 'Density is an axis of the core theme: any scope sets data-density="compact" and every role inside switches maps, with no component change. Compact only holds or shrinks a value, never grows one, and under a coarse pointer no floor drops below 44 px. The reference app itself stays comfortable.',
-    de: 'Dichte ist eine Achse des Kern-Themas: Jeder Bereich setzt data-density="compact", und jede Rolle darin wechselt die Tabelle, ohne dass sich eine Komponente ändert. Kompakt hält oder verkleinert einen Wert, vergrößert ihn nie, und unter einem groben Zeiger fällt keine Untergrenze unter 44 px. Die Referenz-App selbst bleibt komfortabel.',
+    en: 'Density is an axis of the core theme: any scope sets data-aurora-density="compact" and every role inside switches maps, with no component change. Compact only holds or shrinks a value, never grows one, and under a coarse pointer no floor drops below 44 px. The reference app itself stays comfortable.',
+    de: 'Dichte ist eine Achse des Kern-Themas: Jeder Bereich setzt data-aurora-density="compact", und jede Rolle darin wechselt die Tabelle, ohne dass sich eine Komponente ändert. Kompakt hält oder verkleinert einen Wert, vergrößert ihn nie, und unter einem groben Zeiger fällt keine Untergrenze unter 44 px. Die Referenz-App selbst bleibt komfortabel.',
   },
   "density.maps": { en: "The two maps", de: "Die zwei Tabellen" },
   "density.maps.table": {
@@ -1619,8 +1619,8 @@ export const STRINGS = {
     de: "Dichte ist keine Markenentscheidung",
   },
   "adopt.density.note": {
-    en: 'Density belongs to a scope, not to a brand. A brand may retune a density value but never adds a role or a third density, and coarse-pointer floors stay at 44 px in every map. A scope asks for the compact set with data-density="compact"; StatCard reads it on phones, and the maps show every value under each scope.',
-    de: 'Dichte gehört zu einem Bereich, nicht zu einer Marke. Eine Marke darf einen Dichte-Wert nachstimmen, fügt aber nie eine Rolle oder eine dritte Dichte hinzu, und Untergrenzen für groben Zeiger bleiben in jeder Tabelle bei 44 px. Ein Bereich verlangt die kompakte Stufe mit data-density="compact"; StatCard liest es am Handy, und die Tabellen zeigen jeden Wert unter jedem Bereich.',
+    en: 'Density belongs to a scope, not to a brand. A brand may retune a density value but never adds a role or a third density, and coarse-pointer floors stay at 44 px in every map. A scope asks for the compact set with data-aurora-density="compact"; StatCard reads it on phones, and the maps show every value under each scope.',
+    de: 'Dichte gehört zu einem Bereich, nicht zu einer Marke. Eine Marke darf einen Dichte-Wert nachstimmen, fügt aber nie eine Rolle oder eine dritte Dichte hinzu, und Untergrenzen für groben Zeiger bleiben in jeder Tabelle bei 44 px. Ein Bereich verlangt die kompakte Stufe mit data-aurora-density="compact"; StatCard liest es am Handy, und die Tabellen zeigen jeden Wert unter jedem Bereich.',
   },
   "adopt.density.more": { en: "The density maps", de: "Die Dichte-Tabellen" },
   "adopt.leaks": {
