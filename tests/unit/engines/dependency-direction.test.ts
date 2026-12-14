@@ -66,6 +66,34 @@ describe("engines import nothing but engines", () => {
   });
 });
 
+describe("the date engine's time, week and range modules stay inside the date engine", () => {
+  const DATE = "packages/svelte/src/lib/engines/date/";
+  const NEW = ["time", "instant", "duration", "events", "week", "ranges"];
+  const ALLOWED = new Set(
+    [...NEW, "calendar", "zone", "locale", "phrases"].map(
+      (m) => `${DATE}${m}.ts`,
+    ),
+  );
+  const files = FILES.filter((f) =>
+    NEW.some((m) => rel(f) === `${DATE}${m}.ts`),
+  );
+
+  it("has every module to check", () => {
+    expect(files.map(rel).sort()).toEqual(
+      NEW.map((m) => `${DATE}${m}.ts`).sort(),
+    );
+  });
+
+  it("imports only each other and calendar, zone, locale and phrases", () => {
+    const offenders: string[] = [];
+    for (const f of files)
+      for (const { to, edge } of EDGES.get(f)!)
+        if (to === null || !ALLOWED.has(rel(to)))
+          offenders.push(`${rel(f)} -> ${edge.specifier}`);
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("core imports the kit and the engines, never the application", () => {
   const coreFiles = FILES.filter((x) => inCore(x) && isShipped(x));
 
