@@ -19,7 +19,7 @@
   import { t, brandName } from "../i18n/strings";
   import { ui, BRANDS, HAS_BRANDS, type Brand } from "../route.svelte";
   import { INTERNAL } from "../public";
-  import { ALIAS, PACKAGES, installCommand, isPublished } from "../install";
+  import { ALIAS, PACKAGES, installCommand, releaseAssetInstall } from "../install";
 
   const CORE_PATHS = [
     "packages/tokens/src/lib/aurora.css",
@@ -37,10 +37,15 @@
     "packages/svelte/src/lib/locales/de (the German packs)",
     "the reference app's domain and server code",
   ];
-  const published = PACKAGES ? isPublished(PACKAGES) : false;
+  /** Where the packages come from: no packages known (a unit test) reads as the workspace. */
+  const channel = PACKAGES?.channel ?? "workspace";
   /** The four steps: each one command or one file, published entry points only. */
   const STEPS = [
-    { key: "adopt.step.install", code: PACKAGES ? installCommand(PACKAGES) : "", label: "terminal" },
+    {
+      key: "adopt.step.install",
+      code: !PACKAGES ? "" : channel === "release-assets" ? releaseAssetInstall(PACKAGES) : installCommand(PACKAGES),
+      label: channel === "release-assets" ? "package.json" : "terminal",
+    },
     {
       key: "adopt.step.css",
       code: [`/* app.css: Aurora first, it fixes the cascade layers */`, `@import "${ALIAS.svelte}/css";`, `@import "${ALIAS.svelte}/fonts.css"; /* optional: the self-hosted Inter */`, `@import "tailwindcss";`].join("\n"),
@@ -131,7 +136,11 @@
   <section aria-labelledby="adopt-install" class="flex flex-col gap-6" data-quick-start>
     <div class="flex max-w-3xl flex-col gap-3">
       <h2 id="adopt-install" class={h2}>{t("adopt.install")}</h2>
-      {#if !published}
+      {#if channel === "release-assets" && PACKAGES}
+        <p class="sc-prose rounded-xl bg-(--sc-chrome-sunk) px-4 py-3 text-body leading-6 text-ink-700" data-release-assets>
+          <Prose text={t("adopt.releaseAssets", { svelte: PACKAGES.svelte.name, tokens: PACKAGES.tokens.name, version: PACKAGES.svelte.version, repository: PACKAGES.repository })} />
+        </p>
+      {:else if channel === "workspace"}
         <p class="sc-prose rounded-xl bg-(--sc-chrome-sunk) px-4 py-3 text-body leading-6 text-ink-700" data-not-published>
           <Prose text={t("adopt.unpublished", { svelte: PACKAGES?.svelte.name ?? "", tokens: PACKAGES?.tokens.name ?? "" })} />
         </p>
@@ -143,7 +152,7 @@
           <span class="sc-num grid size-8 place-items-center rounded-full bg-ink-900 text-body font-semibold text-(--sc-chrome-bg)" aria-hidden="true">{i + 1}</span>
           <div class="flex flex-col gap-1.5">
             <h3 class="text-title-s font-semibold tracking-[-0.01em] text-ink-900">{t(step.key)}</h3>
-            <p class="sc-prose text-body leading-6 text-ink-700"><Prose text={t(`${step.key}.note`, { svelte: ALIAS.svelte, tokens: ALIAS.tokens })} /></p>
+            <p class="sc-prose text-body leading-6 text-ink-700"><Prose text={t(step.key === "adopt.step.install" && channel === "release-assets" ? "adopt.step.install.release.note" : `${step.key}.note`, { svelte: ALIAS.svelte, tokens: ALIAS.tokens })} /></p>
           </div>
           <div class="col-start-2 flex min-w-0 flex-col gap-3 lg:col-start-3 lg:row-start-1">
             <Snippet code={step.code} label={step.label} />
