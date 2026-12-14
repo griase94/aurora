@@ -15,14 +15,15 @@ export interface DayAccessors<T> {
   getStart: (item: T) => Instant | PlainDate;
   /**
    * The end: an Instant for a timed item, the last day (inclusive) for an
-   * all-day one. Given, and `null` for an item: the item is still running.
+   * all-day one (none: the start day alone). Given, and `null` for a timed
+   * item: the item is still running.
    */
   getEnd?: (item: T) => Instant | PlainDate | null;
 }
 
 export interface DayEntry<T> {
   item: T;
-  /** No end yet: the accessor gave `null`. */
+  /** A timed item with no end yet: the end accessor gave `null`. */
   running: boolean;
   /** A timed item that ends on a later day than it starts (an overnight shift). */
   nextDay: boolean;
@@ -87,7 +88,7 @@ export function groupByDay<T>(
         put(addDays(start, n - 1), {
           entry: {
             item,
-            running,
+            running: false,
             nextDay: false,
             continued: n > 1,
             ...(total > 1 ? { dayOf: { n, total } } : {}),

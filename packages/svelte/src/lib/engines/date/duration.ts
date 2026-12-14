@@ -100,7 +100,16 @@ function unitsParts(
 ): DurationPart[] {
   const DF = durationFormatCtor();
   if (DF) {
-    const f = cached(`df|${locale}|${width}`, () => new DF(locale, { style: width }));
+    // A zero duration shows its one unit; DurationFormat hides zero units by default.
+    const zero = fields.length === 1 && fields[0]![1] === 0 ? fields[0]![0] : "";
+    const f = cached(
+      `df|${locale}|${width}|${zero}`,
+      () =>
+        new DF(locale, {
+          style: width,
+          ...(zero ? { [`${zero}sDisplay`]: "always" } : {}),
+        }),
+    );
     const record: Record<string, number> = {};
     for (const [u, n] of fields) record[`${u}s`] = n;
     return f.formatToParts(record).map((p) => ({
