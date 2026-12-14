@@ -31,9 +31,13 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   creates the tag with the release.
 - **Merge one pull request at a time and wait for its release run before the next merge.**
   The workflow has one concurrency group without cancelling, so a pending run is replaced by a
-  newer one (#115): of three quick merges the second may never get its own run, and its changes
-  ship with the third's label. Check with `gh run list --workflow release.yml --limit 3`: the
-  run for your merge is green and `gh release view` shows the new tag before you merge again.
+  newer one (#115). The replaced run's changes are not lost: the next run gathers every pull
+  request merged since the latest tag and releases at the highest label among them, with every
+  Changelog in its notes. What is lost is the replaced pull request's own version: two or three
+  merges share one release at the highest level. One merge, one version needs one merge at a
+  time. Check with `gh run list --workflow release.yml --limit 3`: the run for your merge is
+  green (and, when the merge changed `packages/`, `gh release view` shows the new tag) before
+  you merge again.
 - **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
 none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
@@ -41,13 +45,13 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 
 ## Assets and npm
 
-- Every release has the tarball of each package and `SHA256SUMS`, built with a read-only
+- Every release has every package's tarball and `SHA256SUMS`, built with a read-only
   token, checked against the sums, attested for provenance and attached to the GitHub release.
   Apps install from these assets ([docs/CONSUMING.md](../../../docs/CONSUMING.md)).
 - npm is off unless the repository variable `NPM_PUBLISH` is `true`. Then the `npm` job
   publishes the release's tarballs, after checking them against `SHA256SUMS`. The same variable
-  reaches the build as `AURORA_NPM_PUBLISH`, so the agent index and the Atlas install page name
-  npm only while that job runs. A version published later
+  reaches the pack step as `AURORA_NPM_PUBLISH`, so the packed agent index names npm only while
+  that job runs. A version published later
   with the `npm_tag` input keeps its release-asset text. Never turn the variable on, or add a
   secret, without the maintainer.
 
@@ -67,12 +71,14 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 ## Deprecations
 
 - A pull request that deprecates a public name adds the tag
-  `@deprecated since 0.x, remove in 0.(x+1): use <replacement>` (charter rule
-  `C-DEPRECATED-1` in `packages/svelte/CHARTER.md`) and keeps the old name working as an alias.
-  Deprecating is `aurora:minor` and says so in its Changelog.
-- Remove aliases only in a batched removal pull request, after the apps have adopted the new
-  names. That removal is breaking: `aurora:minor`, with every removed name listed in its
-  Changelog.
+  `@deprecated since 0.x, remove in 0.(x+1): use <replacement>` (`C-DEPRECATED-1` and
+  `R-SEMVER-1` in `packages/svelte/CHARTER.md`) and keeps the old name working as an alias for
+  at most that one minor. Its label follows the CONTRIBUTING table: a new feature is
+  `aurora:minor`.
+- Remove the alias in the minor the tag names, in a batched removal pull request after the apps
+  have adopted the new names. Deprecated token aliases are removed together, never one by one
+  (ADR L005, quoted in the charter's token rules). The removal is breaking: `aurora:minor`, every
+  removed name listed in its Changelog as a migration note.
 
 ## Check your work
 
