@@ -73,7 +73,10 @@ function fiscalYearStartOf(
   startMonth: number,
   offset: number,
 ): PlainDate {
-  const start = addMonths(firstOfMonth(today), -monthsIntoYear(today, startMonth));
+  const start = addMonths(
+    firstOfMonth(today),
+    -monthsIntoYear(today, startMonth),
+  );
   return addMonths(start, offset * 12);
 }
 
@@ -94,7 +97,11 @@ function clampedDay(year: number, month: number, startDay: number): PlainDate {
   return toIso(year, month, Math.min(startDay, daysInMonth(year, month)));
 }
 
-function periodAt(year: number, month: number, startDay: number): ClosedDateRange {
+function periodAt(
+  year: number,
+  month: number,
+  startDay: number,
+): ClosedDateRange {
   const start = clampedDay(year, month, startDay);
   const [ny, nm] = isoParts(addMonths(toIso(year, month, 1), 1));
   return { start, end: addDays(clampedDay(ny, nm, startDay), -1) };
@@ -128,13 +135,18 @@ const preset = (
   range: RangePreset["range"],
 ): RangePreset => (label === undefined ? { id, range } : { id, label, range });
 
-function offsetId(base: string, offset: number, names: Record<number, string>): string {
+function offsetId(
+  base: string,
+  offset: number,
+  names: Record<number, string>,
+): string {
   return names[offset] ?? `${base}${offset > 0 ? "+" : ""}${offset}`;
 }
 
 /** The preset factories. Each `range` is computed from the `today` it is given. */
 export const rangePresets = {
-  today: (): RangePreset => preset("today", undefined, (t) => ({ start: t, end: t })),
+  today: (): RangePreset =>
+    preset("today", undefined, (t) => ({ start: t, end: t })),
   yesterday: (): RangePreset =>
     preset("yesterday", undefined, (t) => {
       const y = addDays(t, -1);
@@ -202,7 +214,9 @@ export const rangePresets = {
   /** The last `n` days, today included. */
   lastDays: (n: number): RangePreset => {
     if (!Number.isInteger(n) || n < 1)
-      throw new RangeError(`lastDays needs a whole number of days from 1, got ${n}`);
+      throw new RangeError(
+        `lastDays needs a whole number of days from 1, got ${n}`,
+      );
     return preset(`last-${n}-days`, undefined, (t) => ({
       start: addDays(t, -(n - 1)),
       end: t,
@@ -264,7 +278,10 @@ const rangeFormats = new Map<string, Intl.DateTimeFormat>();
 function rangeFormat(locale: string): Intl.DateTimeFormat {
   let f = rangeFormats.get(locale);
   if (!f) {
-    f = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+    f = new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
     rangeFormats.set(locale, f);
   }
   return f;

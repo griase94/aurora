@@ -184,7 +184,10 @@ export function fromInstant(
 }
 
 /** Whole minutes from `from` to `to` (negative when `to` is earlier); real minutes, a DST night included. */
-export function elapsedMinutes(from: Instant | Date, to: Instant | Date): number {
+export function elapsedMinutes(
+  from: Instant | Date,
+  to: Instant | Date,
+): number {
   return Math.trunc((msOf(to) - msOf(from)) / 60_000);
 }
 
@@ -244,7 +247,8 @@ export function resolveWall(
     if (offsetAt(candidate, timeZone) === o) found.push(candidate);
   }
   found.sort((a, b) => a - b);
-  if (found.length === 1) return { kind: "exact", instant: writeIn(found[0]!, timeZone) };
+  if (found.length === 1)
+    return { kind: "exact", instant: writeIn(found[0]!, timeZone) };
   if (found.length === 2)
     return {
       kind: "overlap",
@@ -289,7 +293,11 @@ export function toInstant(
  */
 export function startOfDayIn(date: PlainDate, timeZone: string): Instant {
   const r = resolveWall(date, "00:00", timeZone);
-  return r.kind === "exact" ? r.instant : r.kind === "gap" ? r.after : r.earlier;
+  return r.kind === "exact"
+    ? r.instant
+    : r.kind === "gap"
+      ? r.after
+      : r.earlier;
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +505,10 @@ export function formatInstantToParts(
   if (showZone(o) && timeStyle)
     parts.push(
       { type: "literal", value: " " },
-      { type: "timeZoneName", value: zoneLabel(new Date(ms), o.timeZone, o.locale) },
+      {
+        type: "timeZoneName",
+        value: zoneLabel(new Date(ms), o.timeZone, o.locale),
+      },
     );
   return parts;
 }
@@ -529,7 +540,9 @@ export function formatTimeRange(
   const b = msOf(end);
   const timeStyle = o.timeStyle ?? "short";
   const dayShift = o.dayShift ?? (o.dateStyle ? "date" : "suffix");
-  const zone = showZone(o) ? ` ${zoneLabel(new Date(b), o.timeZone, o.locale)}` : "";
+  const zone = showZone(o)
+    ? ` ${zoneLabel(new Date(b), o.timeZone, o.locale)}`
+    : "";
   const wa = fromInstant(new Date(a), o.timeZone);
   const wb = fromInstant(new Date(b), o.timeZone);
   if (dayShift === "date") {
@@ -549,9 +562,7 @@ export function formatTimeRange(
     return new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60));
   };
   const f = dateTimeFormat(o.locale, "UTC", o.hourCycle, null, timeStyle);
-  const days = Math.round(
-    (plainDateMs(wb.date) - plainDateMs(wa.date)) / DAY,
-  );
+  const days = Math.round((plainDateMs(wb.date) - plainDateMs(wa.date)) / DAY);
   const text = f.formatRange(at(wa), at(wb));
   return days === 0 ? text + zone : `${text}${zone} ${signed(days, o.locale)}`;
 }
@@ -582,9 +593,7 @@ export interface FormReadOptions {
 }
 
 function texts(form: FormData, name: string): string[] {
-  return form
-    .getAll(name)
-    .filter((v): v is string => typeof v === "string");
+  return form.getAll(name).filter((v): v is string => typeof v === "string");
 }
 
 function readDate(text: string, o: FormReadOptions): PlainDate | null {
@@ -625,7 +634,13 @@ export function readDateTimeForm(
   o: FormReadOptions & { pick?: "earlier" | "later" | "reject" },
 ): {
   value: Instant | null;
-  resolution: "exact" | "gap-shifted" | "earlier" | "later" | "invalid" | "empty";
+  resolution:
+    | "exact"
+    | "gap-shifted"
+    | "earlier"
+    | "later"
+    | "invalid"
+    | "empty";
 } {
   const values = texts(form, name);
   if (values.every((v) => v.trim() === ""))

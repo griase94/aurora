@@ -4,7 +4,13 @@
  * (`locale.ts`); every function here takes them as an argument, so a grid
  * whose week start the app overrides numbers its rows by the same rules.
  */
-import { addDays, daysBetween, isoParts, toIso, weekdayOf } from "./calendar.js";
+import {
+  addDays,
+  daysBetween,
+  isoParts,
+  toIso,
+  weekdayOf,
+} from "./calendar.js";
 import type { IsoWeekday, WeekRules } from "./locale.js";
 import type { PlainDate } from "./instant.js";
 

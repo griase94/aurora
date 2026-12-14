@@ -159,9 +159,7 @@ export function formatPlainTime(
 ): string {
   const m = plainTimeToMinutes(t);
   return timeFormat(o).format(
-    new Date(
-      Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60, secondsOf(t)),
-    ),
+    new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60, secondsOf(t))),
   );
 }
 
@@ -307,7 +305,10 @@ function vocabulary(o: TimeTextOptions): Vocabulary {
     minuteMarks: set(BUILT_IN_MINUTE_MARKS),
     noon: set(o.words.noon),
     midnight: set(o.words.midnight),
-    separator: new RegExp(`^(\\d{1,2})(?:\\s*(?:[:.,]|${marks})\\s*|\\s+)`, "u"),
+    separator: new RegExp(
+      `^(\\d{1,2})(?:\\s*(?:[:.,]|${marks})\\s*|\\s+)`,
+      "u",
+    ),
   };
 }
 
@@ -364,8 +365,7 @@ interface Groups {
 
 function splitGroups(core: string, v: Vocabulary): Groups | null {
   if (/^\d+$/.test(core)) {
-    if (core.length <= 2)
-      return { hour: core, minute: null, second: null };
+    if (core.length <= 2) return { hour: core, minute: null, second: null };
     if (core.length === 3) {
       // "930" reads 9:30; "093", a start of "0930", reads 09:3_.
       return core[0] === "0"
@@ -375,9 +375,17 @@ function splitGroups(core: string, v: Vocabulary): Groups | null {
     if (core.length === 4)
       return { hour: core.slice(0, 2), minute: core.slice(2), second: null };
     if (core.length === 5)
-      return { hour: core.slice(0, 1), minute: core.slice(1, 3), second: core.slice(3) };
+      return {
+        hour: core.slice(0, 1),
+        minute: core.slice(1, 3),
+        second: core.slice(3),
+      };
     if (core.length === 6)
-      return { hour: core.slice(0, 2), minute: core.slice(2, 4), second: core.slice(4) };
+      return {
+        hour: core.slice(0, 2),
+        minute: core.slice(2, 4),
+        second: core.slice(4),
+      };
     return null;
   }
   const head = v.separator.exec(core);
@@ -486,7 +494,8 @@ export function readTimeText(text: string, o: TimeTextOptions): TimeTextRead {
     };
   }
 
-  const minute = minuteDigits.length === 0 ? 0 : Number(minuteDigits.padEnd(2, "0"));
+  const minute =
+    minuteDigits.length === 0 ? 0 : Number(minuteDigits.padEnd(2, "0"));
   const second = g.second ? Number(g.second) : 0;
   if (hour === 24) {
     if (minute === 0 && second === 0 && words.period === null) {

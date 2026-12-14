@@ -20,7 +20,13 @@ import {
 /** Intl writes some spaces as no-break or narrow no-break spaces; their choice moves between ICU versions. */
 const plain = (s: string) => s.replace(/[\u00a0\u2009\u202f]/g, " ");
 
-const NO_WORDS: TimeWords = { noon: [], midnight: [], am: [], pm: [], hourSuffix: [] };
+const NO_WORDS: TimeWords = {
+  noon: [],
+  midnight: [],
+  am: [],
+  pm: [],
+  hourSuffix: [],
+};
 const EN_WORDS: TimeWords = {
   noon: ["noon"],
   midnight: ["midnight"],
@@ -55,7 +61,15 @@ describe("hourCycleOf", () => {
       .hourCycle;
     return c === "h11" || c === "h12" ? 12 : 24;
   };
-  const LOCALES = ["en-US", "en-GB", "de-DE", "ja-JP", "ar-EG", "hi-IN", "ko-KR"];
+  const LOCALES = [
+    "en-US",
+    "en-GB",
+    "de-DE",
+    "ja-JP",
+    "ar-EG",
+    "hi-IN",
+    "ko-KR",
+  ];
 
   it("is the locale's own cycle, as Intl in Node says", () => {
     for (const l of LOCALES) expect(hourCycleOf(l), l).toBe(expected(l));
@@ -70,15 +84,18 @@ describe("hourCycleOf", () => {
   it("reads the older accessor, then the resolved format, when getHourCycles is missing", () => {
     const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
     if ("getHourCycles" in proto)
-      vi.spyOn(proto as { getHourCycles: () => unknown }, "getHourCycles").mockReturnValue(
-        undefined,
-      );
+      vi.spyOn(
+        proto as { getHourCycles: () => unknown },
+        "getHourCycles",
+      ).mockReturnValue(undefined);
     // Unseen locales: the cache would otherwise answer.
     expect(hourCycleOf("en-CA")).toBe(expected("en-CA"));
     if (Object.getOwnPropertyDescriptor(Intl.Locale.prototype, "hourCycles"))
-      vi.spyOn(proto as { readonly hourCycles: unknown }, "hourCycles", "get").mockReturnValue(
-        undefined,
-      );
+      vi.spyOn(
+        proto as { readonly hourCycles: unknown },
+        "hourCycles",
+        "get",
+      ).mockReturnValue(undefined);
     expect(hourCycleOf("en-AU")).toBe(expected("en-AU"));
     expect(hourCycleOf("de-AT")).toBe(24);
     expect(hourCycleOf("ko")).toBe(12);
@@ -94,8 +111,9 @@ describe("dayPeriodsOf", () => {
         timeZone: "UTC",
       });
       const at = (h: number) =>
-        f.formatToParts(new Date(Date.UTC(2000, 0, 1, h))).find((p) => p.type === "dayPeriod")!
-          .value;
+        f
+          .formatToParts(new Date(Date.UTC(2000, 0, 1, h)))
+          .find((p) => p.type === "dayPeriod")!.value;
       expect(dayPeriodsOf(l)).toEqual({ am: at(9), pm: at(21) });
     });
   }
@@ -107,7 +125,8 @@ describe("dayPeriodsOf", () => {
 
 describe("wall-time arithmetic", () => {
   it("validates", () => {
-    for (const ok of ["00:00", "09:30", "23:59", "23:59:59"]) expect(isValidPlainTime(ok)).toBe(true);
+    for (const ok of ["00:00", "09:30", "23:59", "23:59:59"])
+      expect(isValidPlainTime(ok)).toBe(true);
     for (const no of ["24:00", "9:30", "12:60", "", "12:00:60", "12:00Z"])
       expect(isValidPlainTime(no)).toBe(false);
   });
@@ -117,7 +136,10 @@ describe("wall-time arithmetic", () => {
     expect(minutesToPlainTime(1500)).toEqual({ time: "01:00", dayShift: 1 });
     expect(minutesToPlainTime(-60)).toEqual({ time: "23:00", dayShift: -1 });
     expect(stepPlainTime("23:45", 30)).toEqual({ time: "00:15", dayShift: 1 });
-    expect(stepPlainTime("00:10", -15)).toEqual({ time: "23:55", dayShift: -1 });
+    expect(stepPlainTime("00:10", -15)).toEqual({
+      time: "23:55",
+      dayShift: -1,
+    });
   });
 
   it("snaps to the step marks either side, null on a step", () => {
@@ -127,21 +149,41 @@ describe("wall-time arithmetic", () => {
   });
 
   it("finds the next occurrence", () => {
-    expect(nextOccurrence("07:00", "22:00")).toEqual({ time: "07:00", nextDay: true });
-    expect(nextOccurrence("23:00", "22:00")).toEqual({ time: "23:00", nextDay: false });
+    expect(nextOccurrence("07:00", "22:00")).toEqual({
+      time: "07:00",
+      nextDay: true,
+    });
+    expect(nextOccurrence("23:00", "22:00")).toEqual({
+      time: "23:00",
+      nextDay: false,
+    });
     expect(nextOccurrence("22:00", "22:00").nextDay).toBe(true);
   });
 
   it("formats in the cycle and numbering asked for", () => {
-    expect(formatPlainTime("21:30", { locale: "de-DE", hourCycle: 24 })).toBe("21:30");
-    expect(plain(formatPlainTime("21:30", { locale: "en-US", hourCycle: 12 }))).toBe("9:30 PM");
-    expect(formatPlainTime("09:05:07", { locale: "en-GB", hourCycle: 24, granularity: "second" })).toBe(
-      "09:05:07",
+    expect(formatPlainTime("21:30", { locale: "de-DE", hourCycle: 24 })).toBe(
+      "21:30",
     );
-    expect(formatPlainTime("21:30", { locale: "ko-KR", hourCycle: 12 })).toContain("오후");
-    expect(formatPlainTime("21:30", { locale: "ar-EG", hourCycle: 24, numbering: "latn" })).toMatch(
-      /21:30/,
-    );
+    expect(
+      plain(formatPlainTime("21:30", { locale: "en-US", hourCycle: 12 })),
+    ).toBe("9:30 PM");
+    expect(
+      formatPlainTime("09:05:07", {
+        locale: "en-GB",
+        hourCycle: 24,
+        granularity: "second",
+      }),
+    ).toBe("09:05:07");
+    expect(
+      formatPlainTime("21:30", { locale: "ko-KR", hourCycle: 12 }),
+    ).toContain("오후");
+    expect(
+      formatPlainTime("21:30", {
+        locale: "ar-EG",
+        hourCycle: 24,
+        numbering: "latn",
+      }),
+    ).toMatch(/21:30/);
   });
 });
 
@@ -187,11 +229,21 @@ describe("readTimeText: the grammar", () => {
   }
 
   it("reads the locale's day periods on either side, with no words given", () => {
-    expect(value("오후 9", { locale: "ko-KR", hourCycle: 12, words: NO_WORDS })).toBe("21:00");
-    expect(value("9 오후", { locale: "ko-KR", hourCycle: 12, words: NO_WORDS })).toBe("21:00");
-    expect(value("午後9時", { locale: "ja-JP", hourCycle: 24, words: NO_WORDS })).toBe("21:00");
-    expect(value("午前9時30分", { locale: "ja-JP", hourCycle: 24, words: NO_WORDS })).toBe("09:30");
-    expect(value("٩ م", { locale: "ar-EG", hourCycle: 12, words: NO_WORDS })).toBe("21:00");
+    expect(
+      value("오후 9", { locale: "ko-KR", hourCycle: 12, words: NO_WORDS }),
+    ).toBe("21:00");
+    expect(
+      value("9 오후", { locale: "ko-KR", hourCycle: 12, words: NO_WORDS }),
+    ).toBe("21:00");
+    expect(
+      value("午後9時", { locale: "ja-JP", hourCycle: 24, words: NO_WORDS }),
+    ).toBe("21:00");
+    expect(
+      value("午前9時30分", { locale: "ja-JP", hourCycle: 24, words: NO_WORDS }),
+    ).toBe("09:30");
+    expect(
+      value("٩ م", { locale: "ar-EG", hourCycle: 12, words: NO_WORDS }),
+    ).toBe("21:00");
   });
 
   it("reads German words from the pack", () => {
@@ -204,17 +256,36 @@ describe("readTimeText: the grammar", () => {
   });
 
   it("ghosts what is still being typed", () => {
-    expect(readTimeText("9", opts())).toEqual({ kind: "partial", ghost: ":00", progress: 0.5 });
-    expect(readTimeText("9:", opts())).toMatchObject({ kind: "partial", ghost: "00" });
-    expect(readTimeText("9:3", opts())).toMatchObject({ kind: "partial", ghost: "0" });
-    expect(readTimeText("093", opts())).toMatchObject({ kind: "partial", ghost: "0" });
+    expect(readTimeText("9", opts())).toEqual({
+      kind: "partial",
+      ghost: ":00",
+      progress: 0.5,
+    });
+    expect(readTimeText("9:", opts())).toMatchObject({
+      kind: "partial",
+      ghost: "00",
+    });
+    expect(readTimeText("9:3", opts())).toMatchObject({
+      kind: "partial",
+      ghost: "0",
+    });
+    expect(readTimeText("093", opts())).toMatchObject({
+      kind: "partial",
+      ghost: "0",
+    });
     expect(readTimeText("", opts())).toEqual({ kind: "empty" });
   });
 
   it("refuses the impossible", () => {
     for (const t of ["25", "9:75", "9:7", "13am", "2500"])
-      expect(readTimeText(t, opts()), t).toMatchObject({ kind: "problem", reason: "impossible" });
-    expect(readTimeText("banana", opts())).toMatchObject({ kind: "problem", reason: "unknown" });
+      expect(readTimeText(t, opts()), t).toMatchObject({
+        kind: "problem",
+        reason: "impossible",
+      });
+    expect(readTimeText("banana", opts())).toMatchObject({
+      kind: "problem",
+      reason: "unknown",
+    });
   });
 
   it("reads 24:00 only as an end of day", () => {
@@ -242,13 +313,17 @@ describe("readTimeText: the grammar", () => {
   });
 
   it("holds min and max", () => {
-    expect(readTimeText("7", opts({ min: "08:00" }))).toMatchObject({ kind: "partial" });
+    expect(readTimeText("7", opts({ min: "08:00" }))).toMatchObject({
+      kind: "partial",
+    });
     expect(readTimeText("7:00", opts({ min: "08:00" }))).toEqual({
       kind: "problem",
       reason: "min",
       suggestions: ["08:00"],
     });
-    expect(readTimeText("23:00", opts({ max: "22:00" }))).toMatchObject({ reason: "max" });
+    expect(readTimeText("23:00", opts({ max: "22:00" }))).toMatchObject({
+      reason: "max",
+    });
   });
 
   it("reads an end relative to a start: period and next day", () => {
@@ -259,7 +334,9 @@ describe("readTimeText: the grammar", () => {
     });
     // 12 h: "5" after 13:00 means 5 PM, after 22:00 means 5 AM tomorrow.
     expect(value("5", { hourCycle: 12, relativeTo: "13:00" })).toBe("17:00");
-    expect(readTimeText("5:00", opts({ hourCycle: 12, relativeTo: "22:00" }))).toMatchObject({
+    expect(
+      readTimeText("5:00", opts({ hourCycle: 12, relativeTo: "22:00" })),
+    ).toMatchObject({
       value: "05:00",
       nextDay: true,
     });
@@ -269,22 +346,30 @@ describe("readTimeText: the grammar", () => {
   it("writes the reading in the locale's form", () => {
     const r = readTimeText("2130", opts({ hourCycle: 12 }));
     expect(r.kind === "time" && plain(r.display)).toBe("9:30 PM");
-    const k = readTimeText("2130", opts({ locale: "ko-KR", hourCycle: 12, words: NO_WORDS }));
+    const k = readTimeText(
+      "2130",
+      opts({ locale: "ko-KR", hourCycle: 12, words: NO_WORDS }),
+    );
     expect(k.kind === "time" && k.display).toContain("오후");
   });
 
   it("reads seconds only at second granularity", () => {
     expect(value("9:30:15", { granularity: "second" })).toBe("09:30:15");
     expect(value("093015", { granularity: "second" })).toBe("09:30:15");
-    expect(readTimeText("9:30:15", opts())).toMatchObject({ reason: "unknown" });
+    expect(readTimeText("9:30:15", opts())).toMatchObject({
+      reason: "unknown",
+    });
   });
 
   it("parseTimeText equals readTimeText's value for every row, completion included", () => {
     for (const [typed] of TABLE) {
       const r = readTimeText(typed, opts());
-      const full = r.kind === "partial" ? readTimeText(typed + r.ghost, opts()) : r;
+      const full =
+        r.kind === "partial" ? readTimeText(typed + r.ghost, opts()) : r;
       expect(full.kind, typed).toBe("time");
-      expect(parseTimeText(typed, opts())).toBe(full.kind === "time" ? full.value : null);
+      expect(parseTimeText(typed, opts())).toBe(
+        full.kind === "time" ? full.value : null,
+      );
     }
     expect(parseTimeText("25", opts())).toBeNull();
     expect(parseTimeText("9:07", opts({ step: 15 }))).toBeNull();

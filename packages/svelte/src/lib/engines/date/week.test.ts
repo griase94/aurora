@@ -14,15 +14,55 @@ describe("weekRulesOf", () => {
   it("knows Europe, the US and Egypt", () => {
     expect(weekRulesOf("de-DE")).toEqual(ISO);
     expect(weekRulesOf("en-US")).toEqual(US);
-    expect(weekRulesOf("ar-EG")).toEqual({ firstDay: 6, minimalDays: 1, weekend: [5, 6] });
+    expect(weekRulesOf("ar-EG")).toEqual({
+      firstDay: 6,
+      minimalDays: 1,
+      weekend: [5, 6],
+    });
     expect(weekRulesOf("not a locale")).toEqual(ISO);
   });
 
   const LOCALES = [
-    "de-DE", "de-AT", "de-CH", "en-US", "en-GB", "en-IE", "en-CA", "en-AU", "en-IN", "fr-FR",
-    "fr-CA", "es-ES", "es-MX", "pt-BR", "pt-PT", "it-IT", "nl-NL", "sv-SE", "nb-NO", "da-DK",
-    "fi-FI", "pl-PL", "cs-CZ", "hu-HU", "ru-RU", "tr-TR", "ar-EG", "ar-SA", "he-IL", "fa-IR",
-    "ja-JP", "ko-KR", "zh-CN", "zh-TW", "hi-IN", "th-TH", "id-ID", "ps-AF", "sw-UG", "dv-MV",
+    "de-DE",
+    "de-AT",
+    "de-CH",
+    "en-US",
+    "en-GB",
+    "en-IE",
+    "en-CA",
+    "en-AU",
+    "en-IN",
+    "fr-FR",
+    "fr-CA",
+    "es-ES",
+    "es-MX",
+    "pt-BR",
+    "pt-PT",
+    "it-IT",
+    "nl-NL",
+    "sv-SE",
+    "nb-NO",
+    "da-DK",
+    "fi-FI",
+    "pl-PL",
+    "cs-CZ",
+    "hu-HU",
+    "ru-RU",
+    "tr-TR",
+    "ar-EG",
+    "ar-SA",
+    "he-IL",
+    "fa-IR",
+    "ja-JP",
+    "ko-KR",
+    "zh-CN",
+    "zh-TW",
+    "hi-IN",
+    "th-TH",
+    "id-ID",
+    "ps-AF",
+    "sw-UG",
+    "dv-MV",
   ];
   it(`agrees with Node's Intl on first day and weekend for ${LOCALES.length} locales`, () => {
     for (const l of LOCALES) {
@@ -36,8 +76,10 @@ describe("weekRulesOf", () => {
   });
 
   it("counts ISO weeks where CLDR says four minimal days", () => {
-    for (const l of ["de-DE", "en-GB", "fr-FR", "sv-SE", "ru-RU"]) expect(weekRulesOf(l).minimalDays, l).toBe(4);
-    for (const l of ["en-US", "ja-JP", "pt-BR", "ar-EG"]) expect(weekRulesOf(l).minimalDays, l).toBe(1);
+    for (const l of ["de-DE", "en-GB", "fr-FR", "sv-SE", "ru-RU"])
+      expect(weekRulesOf(l).minimalDays, l).toBe(4);
+    for (const l of ["en-US", "ja-JP", "pt-BR", "ar-EG"])
+      expect(weekRulesOf(l).minimalDays, l).toBe(1);
   });
 });
 
@@ -53,22 +95,40 @@ describe("weekRulesOf without Intl's week info", () => {
       const l = new Intl.Locale(`und-${r}`) as WithWeekInfo;
       if (l.maximize().region !== r) continue;
       const info = l.getWeekInfo?.();
-      if (info) expected.set(r, { firstDay: info.firstDay, weekend: [...info.weekend] });
+      if (info)
+        expected.set(r, {
+          firstDay: info.firstDay,
+          weekend: [...info.weekend],
+        });
     }
     expect(expected.size).toBeGreaterThan(200);
 
     const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
-    vi.spyOn(proto as { getWeekInfo: () => unknown }, "getWeekInfo").mockReturnValue(undefined);
+    vi.spyOn(
+      proto as { getWeekInfo: () => unknown },
+      "getWeekInfo",
+    ).mockReturnValue(undefined);
     if (Object.getOwnPropertyDescriptor(Intl.Locale.prototype, "weekInfo"))
-      vi.spyOn(proto as { readonly weekInfo: unknown }, "weekInfo", "get").mockReturnValue(undefined);
-    expect((new Intl.Locale("en-US") as WithWeekInfo).getWeekInfo?.()).toBeUndefined();
+      vi.spyOn(
+        proto as { readonly weekInfo: unknown },
+        "weekInfo",
+        "get",
+      ).mockReturnValue(undefined);
+    expect(
+      (new Intl.Locale("en-US") as WithWeekInfo).getWeekInfo?.(),
+    ).toBeUndefined();
 
     const wrong: string[] = [];
     for (const [r, info] of expected) {
       // A private-use subtag: a tag the cache has not seen yet.
       const rules = weekRulesOf(`und-${r}-x-fallback`);
-      if (rules.firstDay !== info.firstDay || rules.weekend.join() !== info.weekend.join())
-        wrong.push(`${r}: ${rules.firstDay}/${rules.weekend} vs ${info.firstDay}/${info.weekend}`);
+      if (
+        rules.firstDay !== info.firstDay ||
+        rules.weekend.join() !== info.weekend.join()
+      )
+        wrong.push(
+          `${r}: ${rules.firstDay}/${rules.weekend} vs ${info.firstDay}/${info.weekend}`,
+        );
     }
     expect(wrong).toEqual([]);
   });
@@ -100,14 +160,24 @@ describe("week arithmetic", () => {
       const wd = t.getUTCDay() || 7;
       t.setUTCDate(t.getUTCDate() + 4 - wd);
       const y0 = t.getUTCFullYear();
-      return { week: Math.ceil(((t.getTime() - Date.UTC(y0, 0, 1)) / 86_400_000 + 1) / 7), weekYear: y0 };
+      return {
+        week: Math.ceil(
+          ((t.getTime() - Date.UTC(y0, 0, 1)) / 86_400_000 + 1) / 7,
+        ),
+        weekYear: y0,
+      };
     };
-    for (let t = Date.UTC(2000, 0, 1); t <= Date.UTC(2040, 11, 31); t += 86_400_000) {
+    for (
+      let t = Date.UTC(2000, 0, 1);
+      t <= Date.UTC(2040, 11, 31);
+      t += 86_400_000
+    ) {
       const d = new Date(t);
       const s = d.toISOString().slice(0, 10);
       const want = iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       const got = weekNumber(s, ISO);
-      if (got.week !== want.week || got.weekYear !== want.weekYear) expect(got, s).toEqual(want);
+      if (got.week !== want.week || got.weekYear !== want.weekYear)
+        expect(got, s).toEqual(want);
     }
   });
 

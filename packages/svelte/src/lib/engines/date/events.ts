@@ -6,7 +6,12 @@
  * item type of any view.
  */
 import { addDays, daysBetween } from "./calendar.js";
-import { fromInstant, instantMs, type Instant, type PlainDate } from "./instant.js";
+import {
+  fromInstant,
+  instantMs,
+  type Instant,
+  type PlainDate,
+} from "./instant.js";
 
 const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -82,8 +87,7 @@ export function groupByDay<T>(
       // Only the days inside the window, so a long span costs what it shows.
       const firstN =
         o.from && o.from > start ? daysBetween(start, o.from) + 1 : 1;
-      const lastN =
-        o.to && o.to < last ? daysBetween(start, o.to) + 1 : total;
+      const lastN = o.to && o.to < last ? daysBetween(start, o.to) + 1 : total;
       for (let n = firstN; n <= lastN; n++) {
         put(addDays(start, n - 1), {
           entry: {

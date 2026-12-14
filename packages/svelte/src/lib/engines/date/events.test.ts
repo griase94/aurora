@@ -36,7 +36,11 @@ describe("groupByDay", () => {
     const items: Item[] = [
       { key: "night", start: "2026-11-03T21:00Z", end: "2026-11-04T05:00Z" },
       { key: "late", start: "2026-11-03T15:00Z", end: "2026-11-03T23:00Z" },
-      { key: "to-midnight", start: "2026-11-04T19:00Z", end: "2026-11-04T23:00Z" },
+      {
+        key: "to-midnight",
+        start: "2026-11-04T19:00Z",
+        end: "2026-11-04T23:00Z",
+      },
     ];
     expect(shape(groupByDay(items, acc, BERLIN))).toEqual([
       { day: "2026-11-03", items: ["late", "night nextDay"] },
@@ -58,7 +62,13 @@ describe("groupByDay", () => {
       { day: "2026-11-06", items: ["trip continued 5/5"] },
     ]);
     expect(
-      shape(groupByDay(items, acc, { ...BERLIN, from: "2026-11-04", to: "2026-11-05" })),
+      shape(
+        groupByDay(items, acc, {
+          ...BERLIN,
+          from: "2026-11-04",
+          to: "2026-11-05",
+        }),
+      ),
     ).toEqual([
       { day: "2026-11-04", items: ["trip continued 3/5"] },
       { day: "2026-11-05", items: ["trip continued 4/5"] },
@@ -66,13 +76,15 @@ describe("groupByDay", () => {
   });
 
   it("marks an item with no end yet as running; an item with no end accessor is a point", () => {
-    const items: Item[] = [{ key: "shift", start: "2026-11-03T07:00Z", end: null }];
+    const items: Item[] = [
+      { key: "shift", start: "2026-11-03T07:00Z", end: null },
+    ];
     expect(shape(groupByDay(items, acc, BERLIN))).toEqual([
       { day: "2026-11-03", items: ["shift running"] },
     ]);
-    expect(shape(groupByDay(items, { getStart: acc.getStart }, BERLIN))).toEqual([
-      { day: "2026-11-03", items: ["shift"] },
-    ]);
+    expect(
+      shape(groupByDay(items, { getStart: acc.getStart }, BERLIN)),
+    ).toEqual([{ day: "2026-11-03", items: ["shift"] }]);
   });
 
   it("orders a day: all-day, then start, then the longer first, then as given", () => {
@@ -93,10 +105,18 @@ describe("groupByDay", () => {
   });
 
   it("uses the view's zone for the day, not the runtime's", () => {
-    const items: Item[] = [{ key: "x", start: "2026-11-03T23:30Z", end: "2026-11-04T00:30Z" }];
-    expect(groupByDay(items, acc, { timeZone: "UTC" })[0]!.day).toBe("2026-11-03");
-    expect(groupByDay(items, acc, { timeZone: "Europe/Berlin" })[0]!.day).toBe("2026-11-04");
-    expect(groupByDay(items, acc, { timeZone: "America/Los_Angeles" })[0]!.day).toBe("2026-11-03");
+    const items: Item[] = [
+      { key: "x", start: "2026-11-03T23:30Z", end: "2026-11-04T00:30Z" },
+    ];
+    expect(groupByDay(items, acc, { timeZone: "UTC" })[0]!.day).toBe(
+      "2026-11-03",
+    );
+    expect(groupByDay(items, acc, { timeZone: "Europe/Berlin" })[0]!.day).toBe(
+      "2026-11-04",
+    );
+    expect(
+      groupByDay(items, acc, { timeZone: "America/Los_Angeles" })[0]!.day,
+    ).toBe("2026-11-03");
   });
 
   it("groups across a DST night by the zone's wall days", () => {
@@ -116,10 +136,12 @@ describe("groupByDay", () => {
       { key: "after", start: "2011-12-30T10:00Z", end: "2011-12-30T11:00Z" },
       { key: "holiday", start: "2011-12-29", end: "2011-12-31" },
     ];
-    expect(shape(groupByDay(items, acc, { timeZone: "Pacific/Apia" }))).toEqual([
-      { day: "2011-12-29", items: ["holiday 1/3", "before"] },
-      { day: "2011-12-30", items: ["holiday continued 2/3"] },
-      { day: "2011-12-31", items: ["holiday continued 3/3", "after"] },
-    ]);
+    expect(shape(groupByDay(items, acc, { timeZone: "Pacific/Apia" }))).toEqual(
+      [
+        { day: "2011-12-29", items: ["holiday 1/3", "before"] },
+        { day: "2011-12-30", items: ["holiday continued 2/3"] },
+        { day: "2011-12-31", items: ["holiday continued 3/3", "after"] },
+      ],
+    );
   });
 });

@@ -87,7 +87,8 @@ function merge(parts: DurationPart[]): DurationPart[] {
   const out: DurationPart[] = [];
   for (const p of parts) {
     const last = out[out.length - 1];
-    if (last && last.type === p.type && p.type !== "unit") last.value += p.value;
+    if (last && last.type === p.type && p.type !== "unit")
+      last.value += p.value;
     else out.push({ ...p });
   }
   return out;
@@ -101,7 +102,8 @@ function unitsParts(
   const DF = durationFormatCtor();
   if (DF) {
     // A zero duration shows its one unit; DurationFormat hides zero units by default.
-    const zero = fields.length === 1 && fields[0]![1] === 0 ? fields[0]![0] : "";
+    const zero =
+      fields.length === 1 && fields[0]![1] === 0 ? fields[0]![0] : "";
     const f = cached(
       `df|${locale}|${width}|${zero}`,
       () =>
@@ -227,7 +229,8 @@ export function formatDurationToParts(
       fields.push([granularity === "second" ? "second" : "minute", 0]);
     body = merge(unitsParts(fields, o.locale, width));
   }
-  if (negative) return [{ type: "sign", value: signOf(o.locale, true) }, ...body];
+  if (negative)
+    return [{ type: "sign", value: signOf(o.locale, true) }, ...body];
   if (o.signDisplay === "always" && abs > 0)
     return [{ type: "sign", value: signOf(o.locale, false) }, ...body];
   return body;
