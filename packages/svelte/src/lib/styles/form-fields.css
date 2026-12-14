@@ -82,14 +82,30 @@
  * darker text red). tests/unit/field-invalid-icon.test.ts fails when
  * aurora.css moves that token and this file does not follow. Declared on every theme root,
  * like the edge roles, so a Light or Dark island resolves its own.
+ *
+ * Dark follows every switch the token sheet (aurora.css) honours: `.dark`,
+ * `data-aurora-mode="dark"`, and `data-aurora-mode="system"` while the OS
+ * prefers dark. The same three selectors carry --segment-track and
+ * --segment-track-edge below. Light is the default declared on the root and
+ * on `[data-theme]`; a `[data-theme]` island inside a Dark page (Light, or
+ * `data-aurora-mode="light"`) matches the Light rule on itself, so it does
+ * not inherit the page's Dark value.
  */
   :root,
   [data-theme] {
     --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
   }
   .dark,
-  [data-theme].dark {
+  [data-theme].dark,
+  [data-aurora-mode="dark"],
+  [data-theme][data-aurora-mode="dark"] {
     --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"],
+    [data-theme][data-aurora-mode="system"] {
+      --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+    }
   }
 
   /*
@@ -106,8 +122,16 @@
     --segment-track: var(--secondary);
   }
   .dark,
-  [data-theme].dark {
+  [data-theme].dark,
+  [data-aurora-mode="dark"],
+  [data-theme][data-aurora-mode="dark"] {
     --segment-track: var(--background);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"],
+    [data-theme][data-aurora-mode="system"] {
+      --segment-track: var(--background);
+    }
   }
 
   /*
@@ -123,8 +147,16 @@
     --segment-track-edge: var(--hairline);
   }
   .dark,
-  [data-theme].dark {
+  [data-theme].dark,
+  [data-aurora-mode="dark"],
+  [data-theme][data-aurora-mode="dark"] {
     --segment-track-edge: rgb(255 255 255 / 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"],
+    [data-theme][data-aurora-mode="system"] {
+      --segment-track-edge: rgb(255 255 255 / 0.12);
+    }
   }
 
   /*
