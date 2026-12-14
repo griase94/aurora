@@ -75,6 +75,8 @@ would vanish into it; an outline's gap is transparent, so it shows whatever
 ground the button sits on. At the same time the glow gives way to the ring, so
 that two lights do not compete around the same edge.
 
+`focus-ring` is an unconditional outline: write it `focus-visible:focus-ring` (or `peer-focus-visible:focus-ring`), never plainly, or it outlines links and buttons at rest and after a mouse click.
+
 <Canvas of={Stories.FocusRing} sourceState="none" withToolbar={false} />
 
 ## Hit area beats font size

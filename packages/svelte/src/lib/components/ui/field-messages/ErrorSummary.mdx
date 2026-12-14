@@ -51,6 +51,19 @@ the summary appears only once a submit was refused.
 - A single field's verdict while typing: that is FieldGroup's `error`.
 - Instead of the gate line: before a submit, the gate says what is missing.
 
+**Smart fields stop the submit first**
+
+A form with a smart field installs a submit guard (a capture-phase `submit`
+listener). When any smart field blocks, it calls `preventDefault` and
+`stopImmediatePropagation`, so a page-level submit handler or validator that
+feeds ErrorSummary never runs. Two ways out:
+
+- `data-guard="off"` (or `formnovalidate`) on the submit button skips the guard
+  for that press; your handler then runs and judges the form itself.
+- `smartSubmitGuard(form).gaps()` lists the fields still open (`label` and
+  `jump`) and `subscribe(cb)` fires after every guarded submit attempt, so the
+  summary can be fed from the guard instead of a handler.
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

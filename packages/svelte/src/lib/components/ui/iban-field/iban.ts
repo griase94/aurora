@@ -698,6 +698,10 @@ export function normalizeIban(text: string): string {
  * `countries`, of an allowed one)? Strict: separators, case and a leading
  * label are forgiven, anything else in the text is not. Structure, length,
  * check-digit range and mod-97.
+ *
+ * Returns false until the lazy registry is loaded: outside an IbanField
+ * (a server, your own validator) `await loadIbanRegistry()` first
+ * (idempotent); `ibanRegistryReady()` tells whether it is there.
  */
 export function validateIban(
   iban: string,
