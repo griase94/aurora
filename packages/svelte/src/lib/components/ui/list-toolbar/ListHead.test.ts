@@ -384,22 +384,22 @@ describe("ListHead — the title is optional", () => {
     ).toBe("Weitere Aktionen");
   });
 
-  it("drops the phone's empty title line when nothing else sits on it", () => {
+  it("gives the phone no 44px title line when nothing else sits on it", () => {
     const line = (c: HTMLElement) =>
       c.querySelector('[data-slot="list-head-title-line"]');
     const bare = render(Harness, {
       props: { withTitle: false, withPrimary: false },
     });
-    expect(line(bare.container)?.className).toContain("max-md:hidden");
+    expect(line(bare.container)?.className).not.toContain("max-md:min-h-11");
     expect(
       bare.container.querySelector('[data-slot="list-head-tools"]')?.className,
-    ).toContain("max-md:hidden");
+    ).not.toContain("max-md:min-h-11");
     bare.unmount();
     const titled = render(Harness, { props: { withPrimary: false } });
-    expect(line(titled.container)?.className).not.toContain("max-md:hidden");
+    expect(line(titled.container)?.className).toContain("max-md:min-h-11");
     expect(
       titled.container.querySelector('[data-slot="list-head-tools"]')?.className,
-    ).not.toContain("max-md:hidden");
+    ).toContain("max-md:min-h-11");
     titled.unmount();
     const withPrimary = render(Harness, {
       props: { withTitle: false, primaryPlacement: "square" },
@@ -407,6 +407,6 @@ describe("ListHead — the title is optional", () => {
     expect(
       withPrimary.container.querySelector('[data-slot="list-head-tools"]')
         ?.className,
-    ).not.toContain("max-md:hidden");
+    ).toContain("max-md:min-h-11");
   });
 });

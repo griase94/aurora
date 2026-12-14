@@ -937,8 +937,8 @@
 				<div
 					data-slot="list-head-title-line"
 					class={[
-						'flex min-w-0 flex-col justify-center max-md:min-h-11 max-md:flex-[1_1_auto]',
-						!title && 'max-md:hidden'
+						'flex min-w-0 flex-col justify-center max-md:flex-[1_1_auto]',
+						title && 'max-md:min-h-11'
 					]}
 				>
 					<!-- ONE text node: two spans behind a media query would put the
@@ -961,9 +961,9 @@
 				<div
 					data-slot="list-head-tools"
 					class={[
-						'flex shrink-0 items-center gap-2 max-md:ml-auto max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
+						'flex shrink-0 items-center gap-2 max-md:ml-auto max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
 						primaryRow && 'md:hidden',
-						!title && !hasTools && (!primary || primaryRow) && 'max-md:hidden'
+						(title || hasTools || (primary && !primaryRow)) && 'max-md:min-h-11'
 					]}
 				>
 					{#if hasTools}
