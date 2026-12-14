@@ -1,35 +1,112 @@
 /**
- * The control-height canon (ratified 2026-08-04).
+ * The control-height canon.
  *
- * Two families, one rule each:
+ * ONE SIZE MAP. Every control's height is a token of one ladder:
  *
- *   FORM FIELDS   flat `h-11` — 44px on every viewport, no md step-down.
- *                 Eight to eleven stacked fields in a dialog gain nothing
- *                 visible from 40px, lose touch comfort, and reflow on resize.
- *                 Option rows and the form CTA (`Button size="cta"`) belong
- *                 here too: they stand under or beside the fields.
+ *   --au-control-h-sm   2rem, 2.75rem under a coarse pointer (rows, toolbars,
+ *                       table cells; never a form column)
+ *   --au-control-h-md   2.75rem, the default: fields, form actions, standalone
+ *                       buttons
+ *   --au-control-h-lg   3.25rem
+ *   --au-control-h-xl   4rem
+ *   --au-control-h-row  2.5rem, 2.75rem under a coarse pointer: the default
+ *                       size inside a row scope
  *
- *   ROW CONTROLS  `h-11 md:h-10` — a toolbar or bulk bar is a single dense line
- *                 beside a list, where the 4px matters.
+ * ONE ROW SCOPE. A toolbar, bulk bar, filter bar, list head, pager or
+ * row-action cell stamps CONTROL_ROW_SCOPE (`data-control-scope="row"`); the
+ * generated token CSS points `md` at the row height inside it. That is the
+ * 44 / 40 split of the canon: fields hold 44, a single dense line beside a
+ * list takes 40, and a finger keeps 44 on any width.
  *
- * And the trap that made this a guard rather than a comment: a `min-h-11`
- * WITHOUT an `md:min-h-10` beside it silently outranks `md:h-10`, because
- * min-height beats height and the mobile min-height has no md counterpart. That
- * shipped in the Kit's `cta` button and rendered every CTA in the app
- * 44px at desktop, 4px taller than the controls beside it — invisible to tests
- * that only assert the height class. So this file asserts the EFFECTIVE height:
- * whatever raises a min-height at mobile size must release it at md. (The
- * 40px-from-md CTA geometry that bug was about is `size="row"` today; `cta`
- * itself is flat 44 on purpose.)
+ * Later changes move each component onto the tokens and append its row here.
+ * Until a component has moved, the class-string rules further down keep its
+ * hand-written heights honest; the trap they guard is still live: a
+ * `min-h-11` WITHOUT an `md:min-h-10` beside it outranks `md:h-10`, because
+ * min-height beats height, and renders 44 at desktop beside 40px controls.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import {
+  CONTROL_ROW_SCOPE,
+  CONTROL_SIZES,
+  resolveControlSize,
+} from "@aurora/svelte/density";
+import { CORE_TOKENS } from "../../packages/tokens/src/lib/tokens/index.js";
+import { TAILWIND_SPACING } from "../../packages/tokens/src/lib/tokens/tailwind.js";
 import { FIELD_CLASS } from "@aurora/svelte/field-class";
 import { TOOLBAR_CONTROL, TOOLBAR_BUTTON } from "@aurora/svelte/list-toolbar";
 import { buttonVariants } from "@aurora/svelte/button";
 import { PILL_HULL } from "../../packages/svelte/src/lib/components/ui/pill-class.js";
 import { OPTION_CLASS } from "../../packages/svelte/src/lib/components/ui/option-grid/option-class.js";
 import { SEGMENT_TRACK_SIZE } from "../../packages/svelte/src/lib/components/ui/segmented-control/segment-class.js";
+
+const tokenOf = (name: string) => {
+  const t = CORE_TOKENS.find((x) => x.name === name);
+  if (!t) throw new Error(`no token ${name}`);
+  return t;
+};
+
+describe("the size map", () => {
+  // [fine, coarse] per size, comfortable density
+  const MAP: Record<string, [string, string]> = {
+    sm: ["2rem", "2.75rem"],
+    md: ["2.75rem", "2.75rem"],
+    lg: ["3.25rem", "3.25rem"],
+    xl: ["4rem", "4rem"],
+    row: ["2.5rem", "2.75rem"],
+  };
+
+  it.each(Object.entries(MAP))("%s is %j (fine, coarse)", (size, [fine, coarse]) => {
+    const t = tokenOf(`au-control-h-${size}`);
+    expect(t.light).toBe(fine);
+    expect(t.coarse ?? t.light).toBe(coarse);
+  });
+
+  it("has a token for every control size, and a Tailwind height for each", () => {
+    for (const size of CONTROL_SIZES) {
+      expect(() => tokenOf(`au-control-h-${size}`)).not.toThrow();
+      expect(TAILWIND_SPACING[`control-${size}`]).toBe(`au-control-h-${size}`);
+    }
+    expect(TAILWIND_SPACING["control-row"]).toBe("au-control-h-row");
+  });
+
+  it("a field is the default size, 44px on every pointer and in every density", () => {
+    expect(tokenOf("au-field-h").light).toBe("var(--au-control-h-md)");
+    const md = tokenOf("au-control-h-md");
+    expect(md.coarse).toBeUndefined();
+    expect(md.density).toBeUndefined();
+  });
+
+  it("the default size is md; an xl a control lacks is drawn as lg", () => {
+    expect(resolveControlSize(undefined)).toBe("md");
+    expect(resolveControlSize("xl", ["sm", "md", "lg"])).toBe("lg");
+  });
+});
+
+describe("the row scope", () => {
+  const core = readFileSync("packages/tokens/src/lib/core.css", "utf8");
+
+  it("is one attribute and one generated rule mapping md to the row height", () => {
+    expect(CONTROL_ROW_SCOPE.attrs).toEqual({ "data-control-scope": "row" });
+    const rules = [...core.matchAll(/\[data-control-scope="row"\][^{]*\{([^}]*)\}/g)];
+    expect(rules).toHaveLength(1);
+    expect(rules[0]![1]!.trim()).toBe(
+      "--au-control-h-md: var(--au-control-h-row);",
+    );
+  });
+
+  it("the row height is 40 under a fine pointer and 44 under a coarse one", () => {
+    const row = tokenOf("au-control-h-row");
+    expect(row.light).toBe("2.5rem");
+    expect(row.coarse).toBe("2.75rem");
+  });
+
+  it("comes after every density block, so a scope inside a density still maps md", () => {
+    expect(core.indexOf('[data-control-scope="row"]')).toBeGreaterThan(
+      core.lastIndexOf("data-aurora-density"),
+    );
+  });
+});
 
 /** Anything that sets a min-height at mobile size must release it at md. */
 function assertMinHeightReleased(cls: string, name: string) {
@@ -41,7 +118,7 @@ function assertMinHeightReleased(cls: string, name: string) {
   }
 }
 
-describe("form fields, option rows and the form CTA — flat h-11 on every viewport", () => {
+describe("not yet on the tokens: form fields, option rows and the form CTA — flat h-11 on every viewport", () => {
   const FIELDS: Array<[string, string]> = [
     ["FIELD_CLASS", FIELD_CLASS],
     // `min-h-11` with no fixed `h-11`, on purpose: an option row grows when its
@@ -80,7 +157,7 @@ describe("form fields, option rows and the form CTA — flat h-11 on every viewp
   });
 });
 
-describe("row controls — h-11 md:h-10, with the min-height released", () => {
+describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-height released", () => {
   const ROWS: Array<[string, string]> = [
     ["TOOLBAR_CONTROL", TOOLBAR_CONTROL],
     ["TOOLBAR_BUTTON", TOOLBAR_BUTTON],
