@@ -2,7 +2,7 @@
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/components/ui/field-class/index.ts:93": "a78febc01e1a9c42",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:133": "221ac909de3fc263",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/styles/motion.css:298-299": "9233a085a94d2b8e",
-  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/styles/utilities.css:56-58": "be543f9b2bad4613",
+  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/styles/utilities.css:59-61": "be543f9b2bad4613",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:32": "1ef566880211067c",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:34": "9b4ece9c1cccfd3a",
   "apps/docs/src/lib/kit/foundations/Spacing-Radius-Canon.mdx → packages/svelte/src/lib/styles/motion.css:298-299": "9233a085a94d2b8e",

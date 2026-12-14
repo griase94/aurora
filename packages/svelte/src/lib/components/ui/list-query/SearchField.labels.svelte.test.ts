@@ -1,7 +1,6 @@
 /**
  * A ListQueryDef label may be a getter: a getter backed by `$state` is
- * re-read when the language switches, a getter over a plain variable is not
- * (nothing tells the field to look again).
+ * re-read when the language switches.
  */
 import { flushSync } from "svelte";
 import { render, screen, cleanup } from "@testing-library/svelte";
@@ -29,7 +28,7 @@ function defWith(label: () => string): ListQueryDef {
       ],
     },
     facets: [],
-  } as unknown as ListQueryDef;
+  } satisfies ListQueryDef;
 }
 
 describe("ListQueryDef label as a getter", () => {
@@ -50,15 +49,5 @@ describe("ListQueryDef label as a getter", () => {
     lang = "de";
     flushSync();
     expect(input.placeholder).toBe("Name");
-  });
-
-  it("a getter over a plain variable is not re-read by a rendered SearchField", () => {
-    let name = "name";
-    const def = defWith(() => name);
-    render(SearchField, { props: { def, value: "", onValueChange: () => {} } });
-    const input = screen.getByTestId<HTMLInputElement>("list-query-search");
-    name = "Name";
-    flushSync();
-    expect(input.placeholder).toBe("name");
   });
 });

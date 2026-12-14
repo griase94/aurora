@@ -53,8 +53,8 @@
    border, so focus never reads as a border-colour change (invalid is a red
    border; focus is a ring beside it). Outlines survive forced colours, box
    shadows do not. `focus-ring-inset` for elements clipped by a scroller.
-   `focus-ring` is an unconditional outline: use it as `focus-visible:focus-ring`
-   (or `peer-focus-visible:focus-ring`). Used plainly it outlines a link or
+   `focus-ring` is an unconditional outline: use it behind a focus-visible variant
+   (`focus-visible:`, `peer-focus-visible:`, `group-focus-visible:`, `has-focus-visible:` ...). Used plainly it outlines a link or
    button at rest, and after a mouse click. */
 @utility focus-ring {
   outline: 2px solid var(--ring);

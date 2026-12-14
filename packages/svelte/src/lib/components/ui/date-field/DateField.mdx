@@ -73,7 +73,7 @@ The three smart parts, on a field caught mid-date:
 - `quick={["heute", "gestern"]}` for cash dates, where most entries are today
   or yesterday. Never for Eintritt or Geburtsdatum.
 - `plausible={false}`, or a wide `{ from, to }`, for a date that is ordinarily in
-  the past or far ahead (a birth date, a start date). The default window is one
+  the past or far ahead (a birth date). The default window is one
   year either side of today, so any other date gets the soft "unusual" hint.
 - The default engine (smart) only in a form whose server action reads its
   dates with a form-date parser (the reference app's `isoDates`): a phrase posted
