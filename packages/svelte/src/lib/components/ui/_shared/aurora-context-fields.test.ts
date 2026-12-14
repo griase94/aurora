@@ -1,0 +1,163 @@
+/**
+ * The context's clock, keyboard family and portal slot, and the logo's
+ * intrinsic sizes: each field has a default, an input, inheritance in a
+ * nested provider, and a runtime `update()`.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  adoptDevicePlatform,
+  createAuroraContext,
+  hourCycleOf,
+  platformOf,
+  type AuroraBrand,
+} from "./aurora-context.svelte.js";
+
+const MAC =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+const WINDOWS =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("hourCycle", () => {
+  it("defaults from the locale: h11 and h12 are 12, h23 and h24 are 24", () => {
+    expect(createAuroraContext().hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "en-US" }).hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "de-DE" }).hourCycle).toBe(24);
+    expect(hourCycleOf("ja-JP-u-hc-h11")).toBe(12);
+    expect(hourCycleOf("en-US-u-hc-h23")).toBe(24);
+    expect(hourCycleOf("not a locale")).toBe(24);
+  });
+
+  it("the input wins over the locale", () => {
+    expect(createAuroraContext({ locale: "de-DE", hourCycle: 12 }).hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "en", hourCycle: 24 }).hourCycle).toBe(24);
+  });
+
+  it("a nested provider inherits it; a new locale brings its own clock unless named", () => {
+    const outer = createAuroraContext({ locale: "de-DE", hourCycle: 12 });
+    expect(createAuroraContext({}, outer).hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "en-US" }, outer).hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).hourCycle).toBe(24);
+    expect(createAuroraContext({ locale: "fr-FR", hourCycle: 12 }, outer).hourCycle).toBe(12);
+  });
+
+  it("update() switches it, update(null) drops the patch, a locale patch follows the locale", () => {
+    const ctx = createAuroraContext({ locale: "de-DE" });
+    ctx.update({ hourCycle: 12 });
+    expect(ctx.hourCycle).toBe(12);
+    ctx.update(null);
+    expect(ctx.hourCycle).toBe(24);
+    ctx.update({ locale: "en-US" });
+    expect(ctx.hourCycle).toBe(12);
+  });
+});
+
+describe("platform", () => {
+  it("reads the user agent: Apple devices are apple, everything else other", () => {
+    expect(platformOf(MAC)).toBe("apple");
+    expect(platformOf(IPHONE)).toBe("apple");
+    expect(platformOf(WINDOWS)).toBe("other");
+    expect(platformOf(undefined)).toBe("other");
+  });
+
+  it("defaults to other without a user agent", () => {
+    expect(createAuroraContext().platform).toBe("other");
+  });
+
+  it("takes the platform or the user agent from the input; the platform wins", () => {
+    expect(createAuroraContext({ userAgent: MAC }).platform).toBe("apple");
+    expect(createAuroraContext({ userAgent: WINDOWS }).platform).toBe("other");
+    expect(createAuroraContext({ platform: "apple" }).platform).toBe("apple");
+    expect(createAuroraContext({ platform: "other", userAgent: MAC }).platform).toBe("other");
+  });
+
+  it("a nested provider inherits it and can name another", () => {
+    const outer = createAuroraContext({ userAgent: MAC });
+    expect(createAuroraContext({}, outer).platform).toBe("apple");
+    expect(createAuroraContext({ platform: "other" }, outer).platform).toBe("other");
+  });
+
+  it("update() switches it", () => {
+    const ctx = createAuroraContext({ platform: "other" });
+    ctx.update({ platform: "apple" });
+    expect(ctx.platform).toBe("apple");
+    ctx.update(null);
+    expect(ctx.platform).toBe("other");
+  });
+
+  it("is corrected once after mount from the browser, unless the app names the platform", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: WINDOWS });
+    const guessed = createAuroraContext({ userAgent: WINDOWS });
+    expect(guessed.platform).toBe("other");
+    adoptDevicePlatform(guessed);
+    expect(guessed.platform).toBe("apple");
+
+    const named = createAuroraContext({ platform: "other" });
+    adoptDevicePlatform(named);
+    expect(named.platform).toBe("other");
+
+    const inheriting = createAuroraContext({}, guessed);
+    expect(inheriting.platform).toBe("apple");
+  });
+
+  it("the shared built-in default is never corrected", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: MAC });
+    const shared = createAuroraContext({}, undefined, true);
+    adoptDevicePlatform(shared);
+    expect(shared.platform).toBe("other");
+  });
+});
+
+describe("portal", () => {
+  it("is unset by default", () => {
+    expect(createAuroraContext().portal).toBeUndefined();
+  });
+
+  it("takes an element or a function from the input", () => {
+    const el = document.createElement("div");
+    const find = () => el;
+    expect(createAuroraContext({ portal: el }).portal).toBe(el);
+    expect(createAuroraContext({ portal: find }).portal).toBe(find);
+  });
+
+  it("a nested provider inherits it and can name another", () => {
+    const a = document.createElement("div");
+    const b = document.createElement("div");
+    const outer = createAuroraContext({ portal: a });
+    expect(createAuroraContext({}, outer).portal).toBe(a);
+    expect(createAuroraContext({ portal: b }, outer).portal).toBe(b);
+  });
+
+  it("update() sets it, update(null) drops it", () => {
+    const el = document.createElement("div");
+    const ctx = createAuroraContext();
+    ctx.update({ portal: el });
+    expect(ctx.portal).toBe(el);
+    ctx.update(null);
+    expect(ctx.portal).toBeUndefined();
+  });
+});
+
+describe("brand logo sizes", () => {
+  const brand: AuroraBrand = {
+    name: "Tenant",
+    logo: { light: "/l.svg", alt: "Tenant", width: 120, height: 32, markWidth: 32, markHeight: 32 },
+  };
+
+  it("pass through the input, nested providers and update()", () => {
+    const ctx = createAuroraContext({ brand });
+    expect(ctx.brand?.logo?.width).toBe(120);
+    expect(ctx.brand?.logo?.markHeight).toBe(32);
+    expect(createAuroraContext({}, ctx).brand?.logo?.height).toBe(32);
+    ctx.update({ brand: { name: "B", logo: { light: "/b.svg", alt: "B", width: 90 } } });
+    expect(ctx.brand?.logo?.width).toBe(90);
+    expect(ctx.brand?.logo?.height).toBeUndefined();
+  });
+
+  it("are optional: a logo without sizes still types", () => {
+    expect(createAuroraContext({ brand: { name: "T", logo: { light: "/l.svg", alt: "T" } } }).brand?.logo?.width).toBeUndefined();
+  });
+});

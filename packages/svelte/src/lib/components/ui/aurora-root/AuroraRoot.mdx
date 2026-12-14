@@ -1,0 +1,107 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./AuroraRoot.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+AuroraRoot is the app's one root. It provides the context (it takes the same
+input as `provideAurora`) and renders one element that carries what the page
+needs to match it: `lang` and `dir` from the locale, `data-aurora-density`,
+`data-aurora-mode` with `color-scheme`, and the brand's id as
+`data-aurora-brand`. The attributes are part of the server's HTML, so the first
+paint is right.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+One element, `data-slot="aurora-root"`. Its `class` and every other attribute
+you pass land on it, and `ref` binds to it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Once, at the root of the app or of a page, instead of calling `provideAurora`
+  and writing the attributes by hand.
+- In a subtree that needs its own language, density, mode or brand: a nested
+  AuroraRoot provides again and stamps its own element.
+
+**No**
+
+- To provide values without an element: call `provideAurora` in a component of
+  your own.
+- For the document's `<html lang dir>`: a component cannot reach `<html>`. In
+  SvelteKit, write them there from the request, as the context page describes.
+
+**Instead**
+
+- values without an element → `provideAurora` (see Start/Context and languages)
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Density is the axis the root shows: `compact`, `comfortable`, `touch`, `kiosk`.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+None. The root takes no input; it follows its props, so a function-valued
+input in `provideAurora` is replaced by props that change.
+
+## 06 Sizes & canon
+
+It has no size of its own: it is a block element that takes the `class` you
+give it.
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `lang` and `dir` from the context, so assistive technology reads the
+words in the right voice and the layout runs the right way.
+
+**Expects** the document's own `<html lang>` to be set by the app: a root
+inside the page changes the language of its subtree only.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+Nothing is written by the component. Pass the locale as a BCP 47 tag
+(`de-DE`), the brand's id as the identifier its theme uses.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+AuroraRoot takes the fields of `AuroraContextInput` (locale, currency, time
+zone, week start, clocks, router, direction, messages, brand, density, mode,
+hour cycle, platform, user agent, portal) and the attributes of a `div`, except
+`lang` and `dir`. `userAgent` is the request's user agent header: with it the
+server draws the right shortcut glyphs; without one the browser corrects
+`platform` after mount.
+
+Module exports: `AuroraRoot` (also as `Root`) and `AuroraRootProps`, from `@aurora/svelte/aurora-root` and `@aurora/svelte/context`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

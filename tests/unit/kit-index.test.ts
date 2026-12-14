@@ -288,8 +288,11 @@ describe("kit index", () => {
     // DateField forwards `messages` to its engines; FormGateLine reads the
     // field family through getFieldMessages(). An agent reading kit.json
     // learns the overridable keys only if the entry lists them.
-    const takesMessages = components.filter((c) =>
-      c.props.some((p) => p.name === "messages"),
+    // AuroraRoot is the exception: its `messages` is the whole pack it
+    // provides, not the override of one family.
+    const takesMessages = components.filter(
+      (c) =>
+        c.name !== "AuroraRoot" && c.props.some((p) => p.name === "messages"),
     );
     expect(takesMessages.length).toBeGreaterThan(20);
     const missing = takesMessages
