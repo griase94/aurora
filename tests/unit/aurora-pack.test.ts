@@ -167,11 +167,14 @@ describe("dependencyTypeLeaks", () => {
       `export type { ToasterProps } from "svelte-sonner";`,
       `declare const i: typeof import("@lucide/svelte/icons/circle").default;`,
       `import "./button.css";`,
+      `import Dialog = require("bits-ui");`,
+      `/// <reference types="@tanstack/query-core" />`,
       `import type { Snippet } from "svelte";`,
       `import type { X } from "./bits-ui-like.js";`,
     ].join("\n");
     expect(dependencyTypeLeaks(dts)).toEqual([
       "@lucide/svelte/icons/circle",
+      "@tanstack/query-core",
       "@tanstack/table-core",
       "bits-ui",
       "svelte-sonner",
@@ -220,15 +223,15 @@ describe("typeLeakProblems", () => {
 });
 
 describe("the allow list of the pack guard", () => {
-  // Lower this with the list. Raising it to excuse a new leak is the edit a
-  // reviewer refuses: a new component exports an Aurora type instead.
+  // Lower this with the list (a fix deletes its row). Raising it to excuse a
+  // new leak is the edit a reviewer refuses: a new component exports an Aurora type instead.
   const MOST_ROWS = 34;
   const rows = Object.values(readTypeLeakAllow()).flatMap((p) =>
     Object.values(p).flat(),
   );
 
-  it("holds no more rows than it did, and each names a covered dependency", () => {
-    expect(rows.length).toBeLessThanOrEqual(MOST_ROWS);
+  it("holds exactly the pinned number of rows, and each names a covered dependency", () => {
+    expect(rows.length).toBe(MOST_ROWS);
     for (const spec of rows)
       expect(dependencyTypeLeaks(`import type { A } from "${spec}";`)).toEqual([
         spec,

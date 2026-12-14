@@ -8,8 +8,9 @@
  *  - no overlap of named parts (`[data-fit-part]` or the family's selectors);
  *  - coarse-pointer targets of at least 44 px.
  *
- * A family adds one file, `fit/<family>.spec.ts`, and calls `fitFamily` with
- * its stories. The convention: a family's Handbook page carries a "Widths"
+ * A family adds one file, `fit/<family>.spec.ts`, that registers the
+ * `fitCases` of its stories (the spec file calls `test()` itself, see
+ * `fitCases`). The convention: a family's Handbook page carries a "Widths"
  * story (the specimen in a row of narrow and wide boxes) and a "Containers"
  * story (the same inside container boxes); `pickFitStories` finds them by
  * title, so adding the story adds it to the sweep. Where a family has none
@@ -19,10 +20,10 @@
  * sample of the 200 cells, at most 300 renders per spec, at most two workers,
  * at most four minutes. Run it like any kit spec:
  *
- *   pnpm kit:build && pnpm kit:test fit/<family>.spec.ts -- --workers=2
+ *   pnpm kit:build && pnpm kit:test fit/<family>.spec.ts --workers=2
  */
-import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storyUrl } from "../_helpers/story-url";
 import {
@@ -51,6 +52,8 @@ const STATIC_DIR = process.env["KIT_STATIC_DIR"] ?? "storybook-static";
  * one of those two.
  */
 export function pickFitStories(titles: string[]): string[] {
+  // No build: nothing to pick (the stories' own skip says why, `storyUrl`).
+  if (!existsSync(join(STATIC_DIR, "index.json"))) return [];
   const index = JSON.parse(
     readFileSync(join(STATIC_DIR, "index.json"), "utf8"),
   ) as { entries: Record<string, { id: string; type: string; name: string }> };
@@ -103,45 +106,83 @@ async function measureCell(
   );
 }
 
+/** One test of a family's sweep: a story, walked at the cells of one pointer kind. */
+export type FitCase = {
+  family: string;
+  id: string;
+  pointer: FitCell["pointer"];
+  options: FitOptions;
+  /** The `describe` title. */
+  group: string;
+  /** The test title. */
+  title: string;
+  /** What the spec hands to `test.use`: a touch context for a coarse pointer. */
+  use: Parameters<typeof test.use>[0];
+  /** When the family's sweep began, for the time budget. */
+  started: number;
+};
+
 /**
- * Registers the sweep of one family: per story, one test with a fine pointer
- * and one with a coarse one (a touch context, where `pointer: coarse`
- * matches), each walking its share of the sampled matrix.
+ * The cases of one family: per story, one with a fine pointer and one with a
+ * coarse one (a touch context, where `pointer: coarse` matches). The spec file
+ * registers them itself, because Playwright, `--test-list` and the shard
+ * dealer all name a test by the file that calls `test()`:
+ *
+ *   for (const c of fitCases("button", stories)) {
+ *     test.describe(c.group, () => {
+ *       test.use(c.use);
+ *       test(c.title, ({ page }, info) => runFitCase(page, info, c));
+ *     });
+ *   }
+ *
+ * Throws when the family has no story or would render over the budget.
  */
-export function fitFamily(
+export function fitCases(
   family: string,
   stories: string[],
   options: FitOptions = {},
-) {
+): FitCase[] {
   if (stories.length === 0)
     throw new Error(
       `fit/${family}: no story to sweep; add a "Widths" or "Containers" story, or list stories`,
     );
   assertFitBudget(stories.length);
   const started = Date.now();
+  return (["fine", "coarse"] as const).flatMap((pointer) =>
+    stories.map((id) => ({
+      family,
+      id,
+      pointer,
+      options,
+      group: `${family} fit, ${pointer} pointer`,
+      title: `${id} holds across the matrix`,
+      use:
+        pointer === "coarse"
+          ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
+          : {},
+      started,
+    })),
+  );
+}
 
-  for (const pointer of ["fine", "coarse"] as const) {
-    test.describe(`${family} fit, ${pointer} pointer`, () => {
-      if (pointer === "coarse")
-        test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-      for (const id of stories) {
-        test(`${id} holds across the matrix`, async ({ page }, info) => {
-          expect(
-            workersWithinBudget(info.config.workers),
-            `fit specs run on at most ${FIT_BUDGET.workers} workers; pass --workers=${FIT_BUDGET.workers}`,
-          ).toBe(true);
-          test.setTimeout(FIT_BUDGET.seconds * 1000);
-          const problems: string[] = [];
-          for (const cell of cellsFor(pointer)) {
-            if (Date.now() - started > FIT_BUDGET.seconds * 1000) {
-              problems.push(`over the ${FIT_BUDGET.seconds} s time budget`);
-              break;
-            }
-            problems.push(...(await measureCell(page, id, cell, options)));
-          }
-          expect(problems).toEqual([]);
-        });
-      }
-    });
+/** The body of one case's test: walks the cells and fails with every problem. */
+export async function runFitCase(
+  page: Page,
+  info: TestInfo,
+  c: FitCase,
+): Promise<void> {
+  expect(
+    workersWithinBudget(info.config.workers),
+    `fit specs run on at most ${FIT_BUDGET.workers} workers; pass --workers=${FIT_BUDGET.workers}`,
+  ).toBe(true);
+  test.setTimeout(FIT_BUDGET.seconds * 1000);
+  const problems: string[] = [];
+  for (const cell of cellsFor(c.pointer)) {
+    if (Date.now() - c.started > FIT_BUDGET.seconds * 1000) {
+      problems.push(`over the ${FIT_BUDGET.seconds} s time budget`);
+      break;
+    }
+    problems.push(...(await measureCell(page, c.id, cell, c.options)));
   }
+  expect(problems).toEqual([]);
 }

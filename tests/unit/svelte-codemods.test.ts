@@ -18,6 +18,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -223,10 +224,25 @@ describe("the runner", () => {
       expect(cli(root, "--check", "src").status).toBe(0);
     });
 
-    it("refuses an unknown rule and a missing path", () => {
+    it("refuses an unknown rule, a missing path and a dangling --rule with exit 2", () => {
       const root = app();
       expect(cli(root, "--rule", "nope", "src").status).toBe(2);
       expect(cli(root).status).toBe(2);
+      expect(cli(root, "src", "--rule").status).toBe(2);
+      expect(cli(root, "nowhere").status).toBe(2);
+    });
+
+    it("runs when reached through a symlinked package folder, as under pnpm", () => {
+      const root = app();
+      const link = join(mkdtempSync(join(TMP, "link-")), "aurora-svelte");
+      symlinkSync(CODEMODS, link);
+      const r = spawnSync(
+        process.execPath,
+        [join(link, "run.mjs"), "--rules-dir", rulesDir, "--check", "src"],
+        { cwd: root, encoding: "utf8" },
+      );
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain("would rewrite src/a.svelte");
     });
   });
 });

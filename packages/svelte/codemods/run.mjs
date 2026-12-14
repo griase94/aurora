@@ -26,12 +26,15 @@
  *                list of places only a person can finish. Pure and idempotent:
  *                applying a rule to its own output changes nothing.
  *
- * Manual notes print as `path: note` and never fail `--check`.
+ * Manual notes print as `path: note` and never fail `--check`. Exit codes: 0
+ * nothing to do (or done), 1 `--check` found a file to rewrite, 2 a usage error,
+ * a missing path or a rule that threw.
  */
 import {
   existsSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -75,7 +78,11 @@ export function globToRegExp(/** @type {string} */ glob) {
     } else if (c === "," && depth) re += "|";
     else re += c.replace(/[.+^$()|[\]\\]/g, "\\$&");
   }
-  return new RegExp(`^${re}$`);
+  try {
+    return new RegExp(`^${re}$`);
+  } catch {
+    throw new Error(`invalid glob "${glob}"`);
+  }
 }
 
 /** Whether a rule's `files` selects a path (posix separators). */
@@ -128,11 +135,17 @@ export function walk(
 ) {
   /** @type {string[]} */
   const out = [];
+  // Real paths of the folders being walked: a symlink back up the tree ends there.
+  const open = new Set();
   const visit = (/** @type {string} */ abs) => {
     const st = statSync(abs);
     if (st.isDirectory()) {
+      const real = realpathSync(abs);
+      if (open.has(real)) return;
+      open.add(real);
       for (const name of readdirSync(abs).sort())
         if (!SKIP.has(name)) visit(join(abs, name));
+      open.delete(real);
     } else out.push(relative(cwd, abs).split("\\").join("/"));
   };
   for (const p of paths) visit(resolve(cwd, p));
@@ -158,7 +171,15 @@ export function runRules({ rules, paths, write = false, cwd = process.cwd() }) {
     /** @type {string[]} */
     const touched = [];
     for (const rule of mine) {
-      const res = rule.apply(text, path);
+      let res;
+      try {
+        res = rule.apply(text, path);
+      } catch (e) {
+        throw new Error(
+          `rule ${rule.id} failed on ${path}: ${/** @type {Error} */ (e).message}`,
+          { cause: e },
+        );
+      }
       for (const note of res.manual ?? [])
         manual.push({ path, rule: rule.id, note });
       if (res.text !== text) touched.push(rule.id);
@@ -182,13 +203,20 @@ export function parseArgs(argv) {
     /** @type {string[]} */ ruleIds: [],
     /** @type {string[]} */ paths: [],
   };
-  for (let i = 0; i < argv.length; i++) {
+  let i = 0;
+  const value = (/** @type {string} */ flag) => {
+    const v = argv[++i];
+    if (v === undefined || v.startsWith("--"))
+      throw new Error(`${flag} needs a value`);
+    return v;
+  };
+  for (; i < argv.length; i++) {
     const a = /** @type {string} */ (argv[i]);
     if (a === "--write") o.write = true;
     else if (a === "--check") o.check = true;
     else if (a === "--list") o.list = true;
-    else if (a === "--rules-dir") o.rulesDir = resolve(String(argv[++i]));
-    else if (a === "--rule") o.ruleIds.push(...String(argv[++i]).split(","));
+    else if (a === "--rules-dir") o.rulesDir = resolve(value(a));
+    else if (a === "--rule") o.ruleIds.push(...value(a).split(","));
     else if (a.startsWith("--rule=")) o.ruleIds.push(...a.slice(7).split(","));
     else if (a.startsWith("--")) throw new Error(`unknown option ${a}`);
     else o.paths.push(a);
@@ -226,7 +254,14 @@ async function main() {
   const rules = o.ruleIds.length
     ? all.filter((r) => o.ruleIds.includes(r.id))
     : all;
-  const res = runRules({ rules, paths: o.paths, write: o.write });
+  /** @type {ReturnType<typeof runRules>} */
+  let res;
+  try {
+    res = runRules({ rules, paths: o.paths, write: o.write });
+  } catch (e) {
+    console.error(String(/** @type {Error} */ (e).message));
+    process.exit(2);
+  }
   for (const c of res.changed)
     console.log(
       `${o.write ? "rewrote" : "would rewrite"} ${c.path} (${c.rules.join(", ")})`,
@@ -238,8 +273,9 @@ async function main() {
   if (o.check && res.changed.length) process.exit(1);
 }
 
+// Compared by real path: an app reaches this file through a symlink (pnpm).
 if (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 )
   await main();

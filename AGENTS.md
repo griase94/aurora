@@ -131,7 +131,7 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
   every rule over its fixtures, idempotence included; the runner is `run.mjs [--write] [--check]`
   and ships in the package, so a rule uses plain Node and the Aurora API only.
 - **Fit spec** (a family's robustness at every width): add `apps/docs/tests/kit/fit/<family>.spec.ts`
-  that calls `fitFamily` from `fit/sweep.ts` with the family's "Widths" and "Containers" stories
+  that registers the `fitCases` of `fit/sweep.ts` (copy `fit/button.spec.ts`: the spec calls `test()` itself, or the shard dealer cannot name its tests) for the family's "Widths" and "Containers" stories
   (`pickFitStories` finds them by title). Name parts that must not overlap with
   `data-fit-part`. A spec renders at most 300 times, on two workers, in four minutes; run it with
   `pnpm kit:test fit/<family>.spec.ts --workers=2`.

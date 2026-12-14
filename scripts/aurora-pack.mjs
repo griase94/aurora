@@ -107,7 +107,8 @@ function inDeps(
 
 /**
  * The modules of `deps` a declaration file takes types from: `import … from`,
- * `export … from` and `import("…")` types. A bare side-effect import
+ * `export … from`, `import("…")` types, `import x = require("…")` and
+ * `/// <reference types="…" />`. A bare side-effect import
  * (`import "x.css"`) names no type and is not counted.
  * @param {string} dtsText
  * @param {readonly string[]} [deps]
@@ -118,6 +119,8 @@ export function dependencyTypeLeaks(dtsText, deps = NO_DEPENDENCY_TYPES) {
   const patterns = [
     /\b(?:import|export)\b[^;'"`]*?\bfrom\s*["']([^"']+)["']/g,
     /\bimport\(\s*["']([^"']+)["']\s*\)/g,
+    /\bimport\s+\w+\s*=\s*require\(\s*["']([^"']+)["']\s*\)/g,
+    /\/\/\/\s*<reference\s+types\s*=\s*["']([^"']+)["']/g,
   ];
   for (const re of patterns)
     for (const m of dtsText.matchAll(re))

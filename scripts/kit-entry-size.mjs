@@ -18,9 +18,15 @@
  * commits it. Raising a number is a review decision and goes in the pull
  * request's text.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
 import { writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { REPO, SVELTE_PKG, publicEntries } from "./aurora-entries.mjs";
@@ -158,7 +164,16 @@ async function main() {
       `${r.specifier.padEnd(48)} ${String(r.bytes).padStart(7)} B  budget ${budgets[r.name] ?? "-"}`,
     );
   if (args.includes("--check")) {
-    const problems = budgetProblems(rows, only ? {} : budgets);
+    const problems = budgetProblems(
+      rows,
+      only
+        ? Object.fromEntries(
+            Object.entries(budgets).filter(([n]) =>
+              rows.some((r) => r.name === n),
+            ),
+          )
+        : budgets,
+    );
     for (const p of problems) console.error(p);
     if (problems.length) process.exit(1);
   }
@@ -166,6 +181,6 @@ async function main() {
 
 if (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 )
   await main();

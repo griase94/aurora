@@ -6,8 +6,9 @@
  * fails here; so does a file whose entry is gone. One file per entry, so pull
  * requests that add entries never touch the same file.
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../_helpers/temp-root";
 import {
@@ -80,4 +81,17 @@ describe("the entries of the package", () => {
     const rows = await measureEntries();
     expect(budgetProblems(rows, readBudgets())).toEqual([]);
   }, 120_000);
+});
+
+describe("the script", () => {
+  it("runs when reached through a symlink, and --only checks only those entries", () => {
+    const link = join(mkdtempSync(join(TMP, "link-")), "size.mjs");
+    symlinkSync(resolve("scripts/kit-entry-size.mjs"), link);
+    const r = spawnSync(process.execPath, [link, "--check", "--only", "tone"], {
+      encoding: "utf8",
+    });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("@aurora/svelte/tone ");
+  }, 60_000);
 });

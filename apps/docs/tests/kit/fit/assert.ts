@@ -48,10 +48,11 @@ export const measureClipped = ({
     if (allowClip.some((s) => el.matches(s))) continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden") continue;
-    const hasText = [...el.childNodes].some(
-      (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
-    );
-    if (!hasText) continue;
+    // Text in a child counts: a clipping box around a span cuts it too.
+    if ((el.textContent ?? "").trim() === "") continue;
+    const box = el.getBoundingClientRect();
+    // A visually hidden box (screen-reader-only) clips by design.
+    if (box.width <= 1 || box.height <= 1) continue;
     const clamp = cs.getPropertyValue("-webkit-line-clamp");
     const intended =
       cs.textOverflow === "ellipsis" || (clamp && clamp !== "none");
@@ -125,9 +126,12 @@ export const measureTargets = ({
       continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
-    const r = el.getBoundingClientRect();
+    let r = el.getBoundingClientRect();
     if (r.width <= 1 && r.height <= 1) continue;
     if (r.width >= min && r.height >= min) continue;
+    // elementFromPoint answers null outside the viewport: bring it in view.
+    el.scrollIntoView({ block: "center", inline: "center" });
+    r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const half = min / 2;
@@ -138,7 +142,11 @@ export const measureTargets = ({
       [-half + 1, half - 1],
       [half - 1, half - 1],
     ].every(([dx, dy]) => {
-      const hit = document.elementFromPoint(cx + dx!, cy + dy!);
+      const x = cx + dx!;
+      const y = cy + dy!;
+      // A probe point off the screen (an edge, a tall control) tests nothing.
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+      const hit = document.elementFromPoint(x, y);
       return hit !== null && (hit === el || el.contains(hit));
     });
     if (!reached)

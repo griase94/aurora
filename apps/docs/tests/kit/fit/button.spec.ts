@@ -4,14 +4,22 @@
  * story yet, so two stories that carry long labels and every size stand in;
  * `pickFitStories` joins the family's own the day it gets them.
  */
-import { fitFamily, pickFitStories } from "./sweep";
+import { test } from "@playwright/test";
+import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const TITLE = "components-actions-button";
 
-fitFamily("button", [
+const stories = [
   ...new Set([
     `${TITLE}--long-labels`,
     `${TITLE}--sizes`,
     ...pickFitStories([TITLE]),
   ]),
-]);
+];
+
+for (const c of fitCases("button", stories)) {
+  test.describe(c.group, () => {
+    test.use(c.use);
+    test(c.title, ({ page }, info) => runFitCase(page, info, c));
+  });
+}
