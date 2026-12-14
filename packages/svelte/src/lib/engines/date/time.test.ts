@@ -276,6 +276,16 @@ describe("readTimeText: the grammar", () => {
     expect(readTimeText("", opts())).toEqual({ kind: "empty" });
   });
 
+  it("ghosts a two-digit start of a three-digit time", () => {
+    expect(readTimeText("93", opts())).toEqual({
+      kind: "partial",
+      ghost: "0",
+      progress: 0.75,
+    });
+    expect(value("93")).toBe("09:30");
+    expect(readTimeText("97", opts())).toMatchObject({ reason: "impossible" });
+  });
+
   it("refuses the impossible", () => {
     for (const t of ["25", "9:75", "9:7", "13am", "2500"])
       expect(readTimeText(t, opts()), t).toMatchObject({

@@ -289,7 +289,22 @@ interface Vocabulary {
   separator: RegExp;
 }
 
+const vocabularies = new Map<string, Vocabulary>();
+
+/** The words of a locale and a pack, built once per pair (a field reads on every keystroke). */
 function vocabulary(o: TimeTextOptions): Vocabulary {
+  const key = `${o.locale}\u0000${JSON.stringify(o.words)}`;
+  let v = vocabularies.get(key);
+  if (!v) {
+    // A bound, so a caller that builds new words each time cannot grow it without end.
+    if (vocabularies.size >= 64) vocabularies.clear();
+    v = buildVocabulary(o);
+    vocabularies.set(key, v);
+  }
+  return v;
+}
+
+function buildVocabulary(o: TimeTextOptions): Vocabulary {
   const periods = dayPeriodsOf(o.locale);
   const set = (...lists: string[][]) =>
     new Set(lists.flat().map(fold).filter(Boolean));
@@ -365,6 +380,10 @@ interface Groups {
 
 function splitGroups(core: string, v: Vocabulary): Groups | null {
   if (/^\d+$/.test(core)) {
+    // "93" is no hour but the start of "930": 9:3_ (a second digit above 5
+    // could start no minute, so "97" stays impossible, as "25" does).
+    if (core.length === 2 && core[0]! >= "3" && core[1]! <= "5")
+      return { hour: core[0]!, minute: core[1]!, second: null };
     if (core.length <= 2) return { hour: core, minute: null, second: null };
     if (core.length === 3) {
       // "930" reads 9:30; "093", a start of "0930", reads 09:3_.

@@ -297,8 +297,9 @@ function utc(d: PlainDate): Date {
 /**
  * A range as the locale writes it, through `formatRange` ("Nov 3 – 30,
  * 2026"). An open range uses `open`: `after` for a range with only a start
- * ("from {date}"), `before` for one with only an end ("until {date}");
- * English unless the caller passes its words. Both ends open is "".
+ * ("from {date}"), `before` for one with only an end ("until {date}").
+ * The English fallback is for tests and scripts: a component passes the
+ * words from its messages. Both ends open is "".
  */
 export function formatDateRange(
   r: DateRange,

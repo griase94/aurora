@@ -119,6 +119,7 @@ describe("instants", () => {
       after: "2026-03-29T03:30+02:00",
       skippedMinutes: 60,
       suggestion: "03:30",
+      suggestionDate: "2026-03-29",
     });
     expect(resolveWall("2026-10-25", "02:30", "Europe/Berlin")).toEqual({
       kind: "overlap",
@@ -192,6 +193,29 @@ describe("instants", () => {
     expect(total).toBeGreaterThan(30);
   });
 
+  it(
+    "narrows a change between bounds that are not whole seconds (no endless bisection)",
+    { timeout: 2000 },
+    () => {
+      expect(
+        transitionsBetween(
+          "2026-03-29T00:59:58.5Z",
+          "2026-03-29T01:00:00Z",
+          "Europe/Berlin",
+        ),
+      ).toEqual([
+        { at: "2026-03-29T03:00+02:00", fromOffset: 60, toOffset: 120 },
+      ]);
+      expect(
+        transitionsBetween(
+          "2026-03-29T00:59:59.25Z",
+          "2026-03-29T01:00:00.75Z",
+          "Europe/Berlin",
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
   it("starts a day whose midnight was skipped at the end of the gap (America/Santiago)", () => {
     const list = transitionsBetween(
       "2026-01-01T00:00Z",
@@ -218,6 +242,7 @@ describe("instants", () => {
       if (r.kind === "gap") {
         expect(r.skippedMinutes).toBe(1440);
         expect(r.suggestion).toBe(time);
+        expect(r.suggestionDate).toBe("2011-12-31");
         expect(fromInstant(r.after, "Pacific/Apia").date).toBe("2011-12-31");
       }
     }
@@ -360,6 +385,14 @@ describe("formatTimeRange", () => {
     expect(plain(formatTimeRange(s, e, o({ locale: "de-DE" })))).toBe(
       "22:00–06:00 Uhr +1",
     );
+  });
+  it("writes both times of a span whose ends show the same time", () => {
+    expect(
+      plain(formatTimeRange("2026-11-03T21:00Z", "2026-11-04T21:00Z", o())),
+    ).toBe("22:00–22:00 +1");
+    expect(
+      plain(formatTimeRange("2026-11-03T21:00Z", "2026-11-05T21:00Z", o())),
+    ).toBe("22:00–22:00 +2");
   });
   it("writes a span within a day as times", () => {
     expect(

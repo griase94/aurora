@@ -75,7 +75,12 @@ function wallMs(epochMs: number, timeZone: string): number {
   return d.getTime();
 }
 
-/** Minutes east of UTC that `timeZone` is at the moment `epochMs`: Berlin in winter 60, New York in summer -240. */
+/**
+ * Minutes east of UTC that `timeZone` is at the moment `epochMs`: Berlin in
+ * winter 60, New York in summer -240. Rounded to whole minutes: the
+ * seconds of historical local mean time (before standard time, e.g.
+ * Amsterdam's +00:19:32) are lost, and instants are written to the minute.
+ */
 export function offsetAt(epochMs: number, timeZone: string): number {
   const whole = epochMs - (((epochMs % 1000) + 1000) % 1000);
   return Math.round((wallMs(whole, timeZone) - whole) / 60_000);
@@ -205,13 +210,27 @@ export type WallResolution =
   /** The wall time does not exist: the clocks jumped over it. */
   | {
       kind: "gap";
-      /** The wall time read with the offset before the jump (shows as earlier). */
+      /**
+       * The wall time read with the offset AFTER the jump: an instant before
+       * the gap, which the clock shows as the time moved back by the skipped
+       * minutes (02:30 in Berlin's spring gap is 01:30+01:00).
+       */
       before: Instant;
-      /** The wall time read with the offset after the jump: the time moved on by the skipped minutes. */
+      /**
+       * The wall time read with the offset BEFORE the jump: an instant after
+       * the gap, which the clock shows as the time moved on by the skipped
+       * minutes (03:30+02:00).
+       */
       after: Instant;
       skippedMinutes: number;
       /** The wall time `after` shows. */
       suggestion: PlainTime;
+      /**
+       * The date `after` shows: the asked date, or a later one when the gap
+       * crosses midnight or the zone skipped the whole day (Pacific/Apia,
+       * 2011-12-30, suggests the same time on 2011-12-31).
+       */
+      suggestionDate: PlainDate;
     }
   /** The wall time happens twice: the clocks went back over it. */
   | { kind: "overlap"; earlier: Instant; later: Instant };
@@ -259,20 +278,25 @@ export function resolveWall(
   const skipped = after - before;
   const early = local - after * 60_000;
   const late = local - before * 60_000;
+  const shown = wallParts(late + offsetAt(late, timeZone) * 60_000);
   return {
     kind: "gap",
     before: writeIn(early, timeZone),
     after: writeIn(late, timeZone),
     skippedMinutes: skipped,
     suggestion: minutesToPlainTime(m + skipped).time,
+    suggestionDate: shown.date,
   };
 }
 
 /**
  * The instant of a wall time in `timeZone`. In an overlap `pick` chooses
- * (default `earlier`); in a gap `earlier` and `later` give the gap's `after`
- * (the time moved on by the skipped minutes) and `reject` gives `null`, as
- * an overlap does with `reject`.
+ * (default `earlier`); `reject` gives `null` in an overlap and in a gap.
+ *
+ * In a gap both `earlier` and `later` give the gap's `after`: the time moved
+ * on by the skipped minutes, so a wall time never lands before the jump.
+ * Temporal differs here: its `earlier` gives the instant before the gap
+ * (this module's `before`). A caller that wants that reads `resolveWall`.
  */
 export function toInstant(
   date: PlainDate,
@@ -313,7 +337,13 @@ export interface ZoneTransition {
 
 const PROBE = 6 * 3_600_000;
 
-/** Every offset change of `timeZone` after `from` and up to `to`, in order. */
+/**
+ * Every offset change of `timeZone` after `from` and up to `to`, in order.
+ * The zone is probed every six hours and each change found is narrowed to
+ * the second, so two changes inside one six-hour window that cancel out (or
+ * a second change within it) are missed; no real zone changes twice that
+ * quickly.
+ */
 export function transitionsBetween(
   from: Instant | Date,
   to: Instant | Date,
@@ -327,13 +357,16 @@ export function transitionsBetween(
     const next = Math.min(t + PROBE, end);
     const o = offsetAt(next, timeZone);
     if (o !== offset) {
-      let lo = t;
-      let hi = next;
-      while (hi - lo > 1000) {
-        const mid = lo + Math.floor((hi - lo) / 2000) * 1000;
-        if (offsetAt(mid, timeZone) === offset) lo = mid;
+      // Offsets change on whole seconds: bisect on second boundaries, from
+      // the second that holds `t` to the second at or after `next`.
+      let lo = Math.floor(t / 1000);
+      let hi = Math.ceil(next / 1000);
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (offsetAt(mid * 1000, timeZone) === offset) lo = mid;
         else hi = mid;
       }
+      hi *= 1000;
       out.push({ at: write(hi, o), fromOffset: offset, toOffset: o });
       offset = o;
     }
@@ -563,7 +596,25 @@ export function formatTimeRange(
   };
   const f = dateTimeFormat(o.locale, "UTC", o.hourCycle, null, timeStyle);
   const days = Math.round((plainDateMs(wb.date) - plainDateMs(wa.date)) / DAY);
-  const text = f.formatRange(at(wa), at(wb));
+  const from = at(wa);
+  const to = at(wb);
+  let text: string;
+  if (from.getTime() === to.getTime() && days !== 0) {
+    // Equal wall times a day or more apart: formatRange would collapse them
+    // into one time. Take the locale's range shape from a one-minute span and
+    // put the end's own text in its end part.
+    const shape = f.formatRangeToParts(from, new Date(from.getTime() + 60_000));
+    const endText = f.format(to);
+    let endDone = false;
+    text = shape
+      .map((p) => {
+        if (p.source !== "endRange") return p.value;
+        if (endDone) return "";
+        endDone = true;
+        return endText;
+      })
+      .join("");
+  } else text = f.formatRange(from, to);
   return days === 0 ? text + zone : `${text}${zone} ${signed(days, o.locale)}`;
 }
 
