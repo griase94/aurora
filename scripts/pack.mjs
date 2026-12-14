@@ -47,7 +47,7 @@ import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
 // the release passes exactly what the kit's own pack check passes.
 // Written by the import from the kit's repository.
 const KIT_PACK = "./aurora-pack.mjs";
-/** @type {{ attwCounts: (problem: Record<string, any>, stylesheets?: ReadonlySet<string>) => boolean, stylesheetSubpaths: (exports: Record<string, unknown>) => Set<string>, writeAgentIndex: (scratch: string) => string[] }} */
+/** @type {{ attwCounts: (problem: Record<string, any>, stylesheets?: ReadonlySet<string>) => boolean, stylesheetSubpaths: (exports: Record<string, unknown>) => Set<string>, writeAgentIndex: (scratch: string) => string[], packedTypeLeaks: (cwd: string, name: string) => string[] }} */
 const kitPolicy = await import(KIT_PACK);
 
 /** The licence every tarball carries at its root. */
@@ -362,6 +362,8 @@ function main() {
         run("tar", ["-xzOf", tgz, "package/package.json"], out),
       );
       const problems = contentProblems(files, manifest);
+      // A dependency's types in a packed declaration (the allow list only shrinks)
+      problems.push(...kitPolicy.packedTypeLeaks(cwd, name));
       for (const f of ROOT_FILES) {
         if (!files.includes(`package/${f}`)) continue;
         const problem = rootFileProblem(

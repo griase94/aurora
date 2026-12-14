@@ -1,0 +1,150 @@
+/**
+ * The measurements of the robustness sweep, run inside the page. Each is
+ * self-contained (no closures, no imports of values), because
+ * `page.evaluate` serialises the function. Each returns problem lines, empty
+ * when the story holds.
+ */
+
+export type FitOptions = {
+  /** Selector of the part boxes that may not overlap; `[data-fit-part]` is always included. */
+  parts?: string[];
+  /** Selectors of elements allowed to cut their text (a deliberate scroller). */
+  allowClip?: string[];
+  /** Selectors of controls the target-size rule leaves out (a link in a sentence). */
+  exemptTargets?: string[];
+};
+
+/** The smallest side of a coarse-pointer target, in px. */
+export const COARSE_TARGET = 44;
+
+/** Horizontal overflow of the page and of the story root. */
+export const measureOverflow = (): string[] => {
+  const out: string[] = [];
+  const doc = document.documentElement;
+  if (doc.scrollWidth > doc.clientWidth + 1)
+    out.push(`page scrolls sideways: ${doc.scrollWidth} > ${doc.clientWidth}`);
+  const root = document.querySelector<HTMLElement>("#storybook-root");
+  if (root && root.scrollWidth > root.clientWidth + 1)
+    out.push(`story root overflows: ${root.scrollWidth} > ${root.clientWidth}`);
+  return out;
+};
+
+/**
+ * Text cut without a trace: an element that clips its overflow (`hidden`,
+ * `clip`, a scroller) and holds text wider or taller than its box, unless it
+ * ends the text with an ellipsis or a line clamp on purpose.
+ */
+export const measureClipped = ({
+  allowClip,
+}: {
+  allowClip: string[];
+}): string[] => {
+  const out: string[] = [];
+  const clips = (v: string) => v === "hidden" || v === "clip";
+  for (const el of document.querySelectorAll<HTMLElement>(
+    "#storybook-root *",
+  )) {
+    if (el.getClientRects().length === 0) continue;
+    if (allowClip.some((s) => el.matches(s))) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden") continue;
+    const hasText = [...el.childNodes].some(
+      (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
+    );
+    if (!hasText) continue;
+    const clamp = cs.getPropertyValue("-webkit-line-clamp");
+    const intended =
+      cs.textOverflow === "ellipsis" || (clamp && clamp !== "none");
+    if (intended) continue;
+    const label = `${el.getAttribute("data-slot") ?? el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
+    if (clips(cs.overflowX) && el.scrollWidth > el.clientWidth + 1)
+      out.push(`${label} clips ${el.scrollWidth - el.clientWidth}px sideways`);
+    if (clips(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
+      out.push(
+        `${label} clips ${el.scrollHeight - el.clientHeight}px vertically`,
+      );
+  }
+  return out;
+};
+
+/**
+ * Overlap of named parts: any two matched boxes that are not nested and share
+ * more than a pixel of area.
+ */
+export const measureOverlap = ({ parts }: { parts: string[] }): string[] => {
+  const out: string[] = [];
+  const els = [
+    ...new Set(
+      parts.flatMap((s) => [...document.querySelectorAll<HTMLElement>(s)]),
+    ),
+  ].filter((el) => el.getClientRects().length > 0);
+  const name = (el: HTMLElement) =>
+    el.getAttribute("data-fit-part") ??
+    el.getAttribute("data-slot") ??
+    el.tagName.toLowerCase();
+  for (let i = 0; i < els.length; i++)
+    for (let j = i + 1; j < els.length; j++) {
+      const a = els[i]!;
+      const b = els[j]!;
+      if (a.contains(b) || b.contains(a)) continue;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 1 && h > 1)
+        out.push(
+          `${name(a)} overlaps ${name(b)} by ${Math.round(w)}x${Math.round(h)}px`,
+        );
+    }
+  return out;
+};
+
+/**
+ * Coarse-pointer targets: every enabled control is at least `min` px on both
+ * sides, or a `min` square around its centre lands on it at the centre and the
+ * four corners (a hit area its pseudo-element extends).
+ */
+export const measureTargets = ({
+  min,
+  exempt,
+}: {
+  min: number;
+  exempt: string[];
+}): string[] => {
+  const out: string[] = [];
+  const selector =
+    "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=link]";
+  for (const el of document.querySelectorAll<HTMLElement>(
+    `#storybook-root :is(${selector})`,
+  )) {
+    if (
+      el.matches(":disabled, [aria-disabled=true]") ||
+      el.closest("[inert], [aria-hidden=true]") ||
+      exempt.some((s) => el.matches(s))
+    )
+      continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 1 && r.height <= 1) continue;
+    if (r.width >= min && r.height >= min) continue;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const half = min / 2;
+    const reached = [
+      [0, 0],
+      [-half + 1, -half + 1],
+      [half - 1, -half + 1],
+      [-half + 1, half - 1],
+      [half - 1, half - 1],
+    ].every(([dx, dy]) => {
+      const hit = document.elementFromPoint(cx + dx!, cy + dy!);
+      return hit !== null && (hit === el || el.contains(hit));
+    });
+    if (!reached)
+      out.push(
+        `${el.getAttribute("data-slot") ?? el.tagName.toLowerCase()} "${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().slice(0, 30)}" is ${Math.round(r.width)}x${Math.round(r.height)}px, under ${min}`,
+      );
+  }
+  return out;
+};

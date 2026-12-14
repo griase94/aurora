@@ -120,6 +120,26 @@ Some files collect one entry per component or feature, and parallel pull request
 `packages/svelte/CHARTER.md` and `apps/docs/scripts/kit-api.ts` set the rules every component is
 checked against: change them in a pull request of their own, not beside a component change.
 
+## Codemods, fit specs and size budgets
+
+Three pieces of shared tooling; a change adds a file to each, never a framework.
+
+- **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
+  exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
+  and fixtures `packages/svelte/codemods/fixtures/<id>/<name>.<ext>.in.txt` with a matching
+  `.out.txt` (optional `.manual.txt`, one note per line). `tests/unit/svelte-codemods.test.ts` runs
+  every rule over its fixtures, idempotence included; the runner is `run.mjs [--write] [--check]`
+  and ships in the package, so a rule uses plain Node and the Aurora API only.
+- **Fit spec** (a family's robustness at every width): add `apps/docs/tests/kit/fit/<family>.spec.ts`
+  that calls `fitFamily` from `fit/sweep.ts` with the family's "Widths" and "Containers" stories
+  (`pickFitStories` finds them by title). Name parts that must not overlap with
+  `data-fit-part`. A spec renders at most 300 times, on two workers, in four minutes; run it with
+  `pnpm kit:test fit/<family>.spec.ts --workers=2`.
+- **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
+  entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
+  today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
+  without a file. Raising a number needs a reason in the pull request.
+
 ## Rules
 
 - **Pull requests only**; never push to `main`. Draft until ready. Exactly one label of
