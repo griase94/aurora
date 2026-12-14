@@ -772,9 +772,9 @@ Don't:
 vocabulary where it applies: `open | closed`, `checked | unchecked |
 indeterminate`, `active | inactive`, `on | off` (toggles only). A
 component-specific machine uses its own lowercase words
-(`idle | scanning | denied`, a step's `done | current | blocked | upcoming |
-skipped | failed | stopped`). Booleans get their own presence attribute, written as `""` when
-true and left out when false: `data-disabled`, `data-invalid`,
+(`idle | scanning | denied`; a step's `done`, `current`, `blocked`,
+`upcoming`, `skipped`, `failed` or `stopped`). Booleans get their own
+presence attribute, written as `""` when true and left out when false: `data-disabled`, `data-invalid`,
 `data-readonly`, `data-required`, `data-pending`, `data-selected`,
 `data-highlighted`; plus `data-orientation="horizontal|vertical"`.
 `data-disabled={disabled}` would render `data-disabled="false"`, which
@@ -798,24 +798,30 @@ Don't:
 ></div>
 ```
 
-**Pending and loading.** Two props name the two kinds of waiting, on every
-component. `pending` is an operation in flight on content that is shown (a
+**Pending and loading.** Two props name the two kinds of waiting, with
+these names on every component that waits. `pending` is an operation in flight on content that is shown (a
 save, a retry): the component dims, sets `aria-busy` and `data-pending`, and
 refuses to be dismissed until it ends. `loading` is content that is not
 there yet: the component shows a skeleton at the size the real content will
-have. No `busy`, `submitting`, `resolving` or `retrying` props.
+have. No `busy`, `submitting`, `resolving` or `retrying` props. Three
+components predate this vocabulary: `Button` and `ConfirmDialog` call an
+operation in flight `loading`, and `FormFooter` calls it `submitting`.
+Each moves to `pending` in a later pull request, with the old name kept as
+a deprecated alias for a minor (R-SEMVER-1); a new component uses
+`pending` from its first commit.
 
 Do:
 
 ```svelte
-<Button pending={saving} onclick={save}>Save</Button>
+<!-- a new component: SaveBar -->
+<SaveBar pending={saving} onCommit={save} />
 <DataTable loading={!rows} rows={rows ?? []} {columns} />
 ```
 
 Don't:
 
 ```svelte
-<Button submitting={saving} onclick={save}>Save</Button>
+<SaveBar submitting={saving} onCommit={save} />
 <DataTable busy={!rows} rows={rows ?? []} {columns} />
 ```
 
@@ -823,7 +829,9 @@ Don't:
 `error?: string | true` (the message, or `true` for the component's own
 words) and `onRetry`; a retry in flight is `pending`. A list that tells
 being offline apart from failing adds `offline?: boolean`. No
-`status="ok | error | offline"` prop and no `retrying` flag.
+`status="ok | error | offline"` prop and no `retrying` flag. This `error`
+is content that failed to arrive; a field's `error?: string` is something
+else, the validation message for the value the user entered (C-FORM-1).
 
 Do:
 
@@ -882,7 +890,9 @@ context's `density` (`compact | comfortable | touch | kiosk`).
 EntityList, ListHead, Card, FactsTable, StatGroup, Fieldset, FormLayout, an
 overlay's Content, AppShell, AgendaList, MonthView, WeekView and
 ShiftEditor. A leaf control (a button, a field, a picker) never takes
-`density`: it reads the scope it sits in.
+`density`: it reads the scope it sits in. `StatCardStrip` predates this
+rule: its `density` (`card | compact`) picks a layout, not a spacing
+density, and is renamed in a later pull request.
 
 Do:
 
@@ -997,17 +1007,17 @@ Don't:
 
 The same job has the same snippet name everywhere:
 
-| Name                   | Job                                                            | Arguments                        |
-| ---------------------- | -------------------------------------------------------------- | -------------------------------- |
-| `children`             | the main content                                               | none, or the part's state        |
-| `item`                 | one entry of a collection                                      | `(item: T, state: ItemState)`    |
-| `empty`                | what an empty collection shows                                 | `(query?: string)`               |
-| `leading` / `trailing` | content before / after the main content (icons, units, badges) | none                             |
-| `actions`              | the buttons of a row, card, dialog or bar                      | none, or `(item: T)` for a row   |
-| `child`                | render the part as another element (bits-ui, R-CHILD-1)        | `({ props })` to spread          |
-| `item` in a navigation | one link of a navigation tree                                  | `(item: T, state: NavItemState)` |
-| a shell's slots        | the brand, workspace, actions and account areas of a shell     | `(state: AppShellSlotState)`     |
-| `fallback`             | what a capture surface offers when it cannot capture           | `({ submit, state })`            |
+| Name                            | Job                                                            | Arguments                                                            |
+| ------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `children`                      | the main content                                               | none, or the part's state                                            |
+| `item`                          | one entry of a collection                                      | `(item: T, state: ItemState)`                                        |
+| `empty`                         | what an empty collection shows                                 | `(query?: string)`                                                   |
+| `leading` / `trailing`          | content before / after the main content (icons, units, badges) | none                                                                 |
+| `actions`                       | the buttons of a row, card, dialog, bar or shell               | none; `(item: T)` for a row; `(state: AppShellSlotState)` in a shell |
+| `child`                         | render the part as another element (bits-ui, R-CHILD-1)        | `({ props })` to spread                                              |
+| `item` in a navigation          | one link of a navigation tree                                  | `(item: T, state: NavItemState)`                                     |
+| `brand`, `workspace`, `account` | a shell's other areas                                          | `(state: AppShellSlotState)`                                         |
+| `fallback`                      | what a capture surface offers when it cannot capture           | `({ submit, state })`                                                |
 
 `ItemState` (`selected`, `disabled`, `highlighted`, `index`) comes from
 `@aurora/svelte/collection`; a component that hands out more extends it as
@@ -1106,19 +1116,24 @@ disabled?: boolean | string }`, plus optional `group`, `description` and
 `keywords`), the accessors are optional; for any other `T`, `getKey` and
 `getLabel` are required. More accessors read more of an item where a
 component shows it: `getDescription`, `getGroup`, `getHref`, `getCount`,
-`getIcon`. `@aurora/svelte/collection` exports `Option`, `ItemAccessors`
-and `Accessors`, the conditional type that says which are required; a
+`getIcon`. `@aurora/svelte/collection` exports `Option`, `ItemAccessors`,
+`OptionKey` (the default of `K`) and `Accessors`, the conditional type that
+says which are required; a
 component takes them from there and never declares its own. Not
 `itemToString`, `itemToId`, `getRowId`, `isItemDisabled`.
 
 Do:
 
 ```ts
-import type { Accessors } from "../../../engines/collection/index.js";
+import type {
+  Accessors,
+  OptionKey,
+} from "../../../engines/collection/index.js";
 
-export type ComboboxProps<T, K extends string = string> = {
-  items: T[];
-  value?: K | null;
+// K defaults to the items' key type and is never inferred from value
+export type ComboboxProps<T, K extends string = OptionKey<T>> = {
+  items: readonly T[];
+  value?: NoInfer<K> | null;
   onValueChange?: (value: K | null) => void;
 } & Accessors<T, K>;
 ```
@@ -1980,10 +1995,10 @@ the charter wins:
   it holds; the same goes for `tabs` and `options`); `current` → `value` +
   `onValueChange`, generic over the key (`StepperProps<T, K>`, `value: K`),
   so a caller's literal step ids survive; `onStepSelect` is `onValueChange`
-  when `interactive`. Each step carries
-  `data-state="done | current | blocked | upcoming | skipped | failed |
-stopped"`, not `data-status` (C-STATE-1): `failed` for a step that ended
-  in an error, `stopped` for one the user or the process ended early.
+  when `interactive`. Each step carries a `data-state` word (`done`,
+  `current`, `blocked`, `upcoming`, `skipped`, `failed`, `stopped`), not
+  `data-status` (C-STATE-1): `failed` for a step that ended in an error,
+  `stopped` for one the user or the process ended early.
 - **ResultSplash:** `open = $bindable()` with `onOpenChange`; `tone` from
   the Tone vocabulary; the glyph is `icon?: Component`, a custom glyph the
   `leading` snippet (C-SNIPPET-1).

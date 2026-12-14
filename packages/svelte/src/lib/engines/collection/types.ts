@@ -51,17 +51,29 @@ export interface ItemAccessors<T, K extends string = string> {
 }
 
 /**
+ * The key type of an item: an `Option`'s `value` type (a literal union for
+ * `as const` options), else `string`. The default of a collection's `K`.
+ */
+export type OptionKey<T> = T extends Option<infer V> ? V : string;
+
+/**
  * The accessors a collection's props take: all optional when `T` is an
- * `Option<K>`, otherwise `getKey` and `getLabel` are required.
+ * `Option`, otherwise `getKey` and `getLabel` are required.
+ *
+ * `K` defaults to the items' own key type and is never inferred from
+ * `value`: a caller's `value="a"` must not narrow `K` below what the items
+ * hold, and `readonly` items (`as const`) are accepted.
  *
  * ```ts
- * type ComboboxProps<T, K extends string = string> = {
- *   items: T[];
- *   value?: K | null;
+ * type ComboboxProps<T, K extends string = OptionKey<T>> = {
+ *   items: readonly T[];
+ *   value?: NoInfer<K> | null;
  * } & Accessors<T, K>;
  * ```
  */
-export type Accessors<T, K extends string = string> = [T] extends [Option<K>]
+export type Accessors<T, K extends string = OptionKey<T>> = [T] extends [
+  Option<string>,
+]
   ? ItemAccessors<T, K>
   : ItemAccessors<T, K> &
       Required<Pick<ItemAccessors<T, K>, "getKey" | "getLabel">>;

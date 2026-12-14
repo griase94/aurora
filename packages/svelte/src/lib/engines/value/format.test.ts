@@ -25,6 +25,24 @@ describe("number and count", () => {
     ).toBe(`${MINUS}1,234.6`);
   });
 
+  it("prints no signed zero unless the options ask for a sign", () => {
+    expect(formatValue(-0, { kind: "number" }, en)).toBe("0");
+    expect(
+      formatValue(
+        -0.0001,
+        { kind: "number", options: { maximumFractionDigits: 2 } },
+        en,
+      ),
+    ).toBe("0");
+    expect(
+      formatValue(
+        -0.0001,
+        { kind: "number", options: { signDisplay: "auto" } },
+        en,
+      ),
+    ).toBe(`${MINUS}0`);
+  });
+
   it("formats a count whole and grouped; nothing rounds to a signed zero", () => {
     expect(formatValue(1234.6, { kind: "count" }, de)).toBe("1.235");
     expect(formatValue(-12, { kind: "count" }, en)).toBe(`${MINUS}12`);
@@ -136,6 +154,19 @@ describe("money", () => {
     ).toBe(`+1,2${NBSP}Mio.${NBSP}€`);
   });
 
+  it("keeps the minor digits below the compact threshold", () => {
+    const compact = { kind: "money", notation: "compact" } as const;
+    expect(formatValue(-40, { ...compact, currency: "EUR" }, en)).toBe(
+      `${MINUS}€0.40`,
+    );
+    expect(formatValue(99999, { ...compact, currency: "USD" }, en)).toBe(
+      "$999.99",
+    );
+    expect(formatValue(100000, { ...compact, currency: "USD" }, en)).toBe(
+      "$1K",
+    );
+  });
+
   it("hands out the runs in reading order, the hairline gap on the ui channel", () => {
     expect(
       formatValueToParts(
@@ -164,6 +195,12 @@ describe("date", () => {
     ).toBe("1. Januar 2026");
   });
 
+  it("reads years before 100 as written", () => {
+    expect(
+      formatValue("0050-03-01", { kind: "date", dateStyle: "long" }, en),
+    ).toBe("March 1, 50");
+  });
+
   it("refuses a string that is not a calendar date", () => {
     for (const bad of ["2026-02-30", "2026-1-1", "14.12.2026"])
       expect(
@@ -183,6 +220,12 @@ describe("what the caller must pass", () => {
     }
     expect(error).toBeInstanceOf(ValueFormatNotWiredError);
     expect((error as ValueFormatNotWiredError).kind).toBe("duration");
+  });
+
+  it("refuses a kind the vocabulary does not name", () => {
+    expect(() =>
+      formatValue(1, { kind: "weight" } as unknown as { kind: "count" }, de),
+    ).toThrow(TypeError);
   });
 
   it("needs a locale", () => {

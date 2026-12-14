@@ -19,7 +19,10 @@ export type ValueFormat =
   | { kind: "count" }
   /** A share from 0 to 1, printed as a percentage (0.25 is 25 %). */
   | { kind: "percent"; fractionDigits?: number }
-  /** A count out of a total: 17 of 20. */
+  /**
+   * A count out of a total, printed language-neutral as `17/20`. A worded
+   * form ("17 of 20") is a component's message, not the engine's.
+   */
   | { kind: "ratio"; total: number }
   /**
    * An amount in integer minor units (cents; yen have none, dinar three).

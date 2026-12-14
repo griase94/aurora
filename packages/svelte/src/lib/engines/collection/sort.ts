@@ -5,7 +5,11 @@
 
 export type SortDirection = "asc" | "desc";
 
-/** The active sort: a key and its direction, or `null` for none. */
+/**
+ * The active sort: a key and its direction, or `null` for none. A sort key
+ * never starts with `-`: the URL form reads a leading minus as descending,
+ * so such a key would not round-trip.
+ */
 export type SortState<K extends string = string> = {
   key: K;
   direction: SortDirection;

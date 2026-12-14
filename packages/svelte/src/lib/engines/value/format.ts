@@ -158,8 +158,10 @@ function moneyValueParts(
   const amount = outflow ? -Math.abs(Math.round(minor)) : Math.round(minor);
   const sign: Sign = outflow ? "auto" : (f.sign ?? "auto");
   const channel = o.channel ?? "text";
-  if (f.notation === "compact") {
-    const major = amount / 10 ** minorDigits(currency, o.locale);
+  const major = amount / 10 ** minorDigits(currency, o.locale);
+  // Below a thousand, compact notation would drop the minor digits
+  // (−€0.4 for 40 cents): the standard form is already short there.
+  if (f.notation === "compact" && Math.abs(major) >= 1000) {
     return numberParts(
       major,
       o.locale,
@@ -183,11 +185,14 @@ function dateParts(
   locale: string,
 ): ValuePart[] {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const at = m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!) : NaN;
-  const back = new Date(at);
+  // setUTCFullYear, not Date.UTC: Date.UTC reads years 0–99 as 1900–1999.
+  const back = new Date(0);
+  if (m) back.setUTCFullYear(+m[1]!, +m[2]! - 1, +m[3]!);
+  const at = m ? back.getTime() : NaN;
   if (
     !m ||
     Number.isNaN(at) ||
+    back.getUTCFullYear() !== +m[1]! ||
     back.getUTCMonth() !== +m[2]! - 1 ||
     back.getUTCDate() !== +m[3]!
   )
@@ -210,7 +215,8 @@ function dateParts(
  *
  * Throws `MissingCurrencyError` for money without a currency,
  * `ValueFormatNotWiredError` for `duration`, and a `RangeError` for a date
- * that is not `YYYY-MM-DD`.
+ * that is not `YYYY-MM-DD`, and a `TypeError` without a locale or for a kind
+ * the vocabulary does not name.
  */
 export function formatValueToParts<F extends ValueFormat>(
   value: ValueOf<F>,
@@ -226,7 +232,13 @@ export function formatValueToParts<F extends ValueFormat>(
   const f = format as ValueFormat;
   switch (f.kind) {
     case "number":
-      return numberParts(value as number, locale, f.options ?? {}, channel);
+      // No signed zero unless the caller asks for a sign display.
+      return numberParts(
+        value as number,
+        locale,
+        { signDisplay: "negative", ...f.options },
+        channel,
+      );
     case "count":
       return numberParts(
         Math.round(value as number),
@@ -249,7 +261,10 @@ export function formatValueToParts<F extends ValueFormat>(
       );
     }
     case "ratio": {
-      const count = { maximumFractionDigits: 0, signDisplay: "negative" };
+      const count: Intl.NumberFormatOptions = {
+        maximumFractionDigits: 0,
+        signDisplay: "negative",
+      };
       return [
         ...numberParts(Math.round(value as number), locale, count, channel),
         { type: "literal", value: "/" },
@@ -262,6 +277,10 @@ export function formatValueToParts<F extends ValueFormat>(
       return dateParts(value as string, f, locale);
     case "duration":
       throw new ValueFormatNotWiredError("duration");
+    default:
+      throw new TypeError(
+        `formatValue: unknown format kind "${(f as { kind: unknown }).kind}".`,
+      );
   }
 }
 

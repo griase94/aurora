@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { parseSort, serializeSort, type SortState } from "./sort";
-import type { Accessors, Option } from "./types";
+import type { Accessors, OptionKey } from "./types";
 
 const KEYS = ["date", "name"] as const;
 
@@ -52,17 +52,49 @@ describe("parseSort", () => {
 });
 
 describe("Accessors", () => {
-  it("leaves the accessors optional for Option items only", () => {
-    type Row = { id: "a" | "b"; title: string };
-    expectTypeOf<Record<never, never>>().toMatchTypeOf<
-      Accessors<Option<"a">, "a">
+  // The shape a collection's props take (C-COLL-2).
+  type ComboProps<T, K extends string = OptionKey<T>> = {
+    items: readonly T[];
+    value?: NoInfer<K> | null;
+  } & Accessors<T, K>;
+  const combo = <T, K extends string = OptionKey<T>>(p: ComboProps<T, K>) =>
+    (p.value ?? null) as K | null;
+  type Row = { id: "a" | "b"; title: string };
+  const rows: Row[] = [{ id: "a", title: "A" }];
+
+  it("takes plain options without accessors, value included", () => {
+    expect(combo({ items: [{ value: "a", label: "A" }], value: "a" })).toBe(
+      "a",
+    );
+    expectTypeOf(
+      combo({ items: [{ value: "a", label: "A" }], value: "a" }),
+    ).toEqualTypeOf<string | null>();
+  });
+
+  it("keeps the key union of readonly options", () => {
+    const views = [
+      { value: "all", label: "All" },
+      { value: "open", label: "Open" },
+    ] as const;
+    expectTypeOf(combo({ items: views, value: "open" })).toEqualTypeOf<
+      "all" | "open" | null
     >();
+    // @ts-expect-error: not a key of these options
+    combo({ items: views, value: "done" });
+  });
+
+  it("requires getKey and getLabel for any other item", () => {
+    // @ts-expect-error: a Row is not an Option
+    combo({ items: rows });
+    const picked = combo({
+      items: rows,
+      getKey: (r) => r.id,
+      getLabel: (r) => r.title,
+      value: "b",
+    });
+    expectTypeOf(picked).toEqualTypeOf<"a" | "b" | null>();
     expectTypeOf<Record<never, never>>().not.toMatchTypeOf<
       Accessors<Row, Row["id"]>
     >();
-    expectTypeOf<{
-      getKey: (r: Row) => Row["id"];
-      getLabel: (r: Row) => string;
-    }>().toMatchTypeOf<Accessors<Row, Row["id"]>>();
   });
 });
