@@ -531,7 +531,7 @@ describe("CHARTER.md and the checker agree", () => {
     );
     const table = snippets.find((b) => b.kind === "table");
     expect(table && table.kind === "table" && table.head[0]).toBe("Name");
-    expect(table && table.kind === "table" && table.rows.length).toBe(6);
+    expect(table && table.kind === "table" && table.rows.length).toBe(9);
     const actions = charterBlocks(
       sections.find((s) => s.id === "C-CALLBACK-2")!.text,
     );

@@ -281,6 +281,23 @@ const CASES: Record<string, [Fixture, Fixture][]> = {
         markup: `<label data-slot="fixture" class={className}><input bind:this={ref} data-slot="fixture-input" {...rest} /></label>`,
       },
     ],
+    [
+      // A picker's native trigger and a hidden stand-in take their own suffix.
+      {
+        markup: `<div data-slot="fixture" class={className}><select bind:this={ref} data-slot="fixture-control" {...rest}></select></div>`,
+      },
+      {
+        markup: `<div data-slot="fixture" class={className}><select bind:this={ref} data-slot="fixture-trigger" {...rest}></select></div>`,
+      },
+    ],
+    [
+      {
+        markup: `<div data-slot="fixture" class={className}><input bind:this={ref} data-slot="fixture-hidden" {...rest} /></div>`,
+      },
+      {
+        markup: `<div data-slot="fixture" class={className}><input bind:this={ref} data-slot="fixture-stand-in" {...rest} /></div>`,
+      },
+    ],
   ],
   "C-SLOT-2": [
     [
@@ -779,6 +796,15 @@ const CASES: Record<string, [Fixture, Fixture][]> = {
     [
       { style: `div { margin-left: 4px; }` },
       { style: `div { margin-inline-start: 4px; }` },
+    ],
+    [
+      // A safe-area inset is geometry: read through a logical property and
+      // swapped under :dir(rtl), it is direction-neutral.
+      { style: `div { padding-left: env(safe-area-inset-left, 0px); }` },
+      {
+        style: `div { --_safe-start: env(safe-area-inset-left, 0px); padding-inline-start: var(--_safe-start); }
+div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
+      },
     ],
     [
       {

@@ -250,6 +250,11 @@ const ARIA_ALIASES: Record<string, string> = {
   activeDescendantId: "aria-activedescendant",
 };
 /**
+ * The `data-slot` suffixes a native control inside a component's frame may
+ * carry (C-SLOT-1): the editable input, a picker's trigger, the stand-in.
+ */
+const NATIVE_SLOT_SUFFIXES = ["input", "trigger", "stand-in"] as const;
+/**
  * Bindable DOM properties of a native control: a wrapper whose rest lands on
  * the `<input>`, `<select>` or `<textarea>` passes them on like the element.
  */
@@ -1236,18 +1241,22 @@ export function analyzeComponent(
         "C-SLOT-1",
         `the root's data-slot "${slotValue.trim()}" is not the component's name ("${[...slotNames][0]}")`,
       );
-    // A form control's native element inside the frame is "<name>-input".
+    // A form control's native element inside the frame is "<name>-input"
+    // (the editable input), "<name>-trigger" (a picker's button-like
+    // control) or "<name>-stand-in" (the hidden native control that submits).
     if (frameEl !== restEl && restEl && nativeRest) {
       const inner = slotOf(restEl);
       if (
         !inner ||
         (inner !== "{expr}" &&
           !inner.includes("{") &&
-          ![...slotNames].some((n) => inner.trim() === `${n}-input`))
+          ![...slotNames].some((n) =>
+            NATIVE_SLOT_SUFFIXES.some((s) => inner.trim() === `${n}-${s}`),
+          ))
       )
         add(
           "C-SLOT-1",
-          `the native <${restEl.name}> inside the frame needs data-slot "${[...slotNames][0]}-input"`,
+          `the native <${restEl.name}> inside the frame needs data-slot "${[...slotNames][0]}-input" (or "-trigger", "-stand-in")`,
         );
     }
   }
@@ -2104,7 +2113,10 @@ export function analyzeComponent(
     }
   }
 
-  // C-RTL-1: physical left/right utilities and declarations.
+  // C-RTL-1: physical left/right utilities and declarations. A safe-area
+  // inset (`env(safe-area-inset-left)`) names the screen's geometry, not the
+  // writing direction: a value that reads it, swapped under `:dir(rtl)` and
+  // applied through a logical property, is not a finding.
   const physical =
     /^(?:-?(?:m[lr]|p[lr]|scroll-m[lr]|scroll-p[lr]|left|right)-(?!1\/2\b)[a-z0-9[(]|border-[lr](?:-[a-z0-9[(]|$)|rounded-(?:[lr]|[tb][lr])(?:-[a-z0-9[(]|$)|(?:text|float|clear)-(?:left|right)$)/;
   for (const l of literals)
