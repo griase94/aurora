@@ -22,15 +22,110 @@ const FIRST_DAY: Readonly<Record<string, IsoWeekday>> = (() => {
   return t;
 })();
 
+// CLDR `weekData/weekendStart`/`weekendEnd` (same data) for the regions whose
+// weekend is not Saturday and Sunday, and `weekData/minDays` for the regions
+// whose first week of the year needs four days (ISO 8601) instead of one.
+// Intl's week info carries the weekend but no longer the minimal days, so the
+// minimal days always come from here; the weekend only without week info.
+const WEEKEND: Readonly<Record<string, readonly IsoWeekday[]>> = (() => {
+  const t: Record<string, readonly IsoWeekday[]> = {};
+  const friSat = "BH DZ EG IL IQ JO KW LY OM QA SA SD SY YE";
+  for (const r of friSat.split(" ")) t[r] = [5, 6];
+  t["AF"] = [4, 5];
+  t["IR"] = [5];
+  t["IN"] = [7];
+  t["UG"] = [7];
+  return t;
+})();
+
+const MIN_DAYS_4 = new Set(
+  "AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL RE RU SE SJ SK SM VA".split(
+    " ",
+  ),
+);
+
+/** How a locale counts weeks: the day they start on, how many days of a new year its first week needs, the weekend. */
+export interface WeekRules {
+  firstDay: IsoWeekday;
+  /** 4: ISO 8601 (the week with the year's first Thursday); 1: the week that holds 1 January (US). */
+  minimalDays: number;
+  weekend: IsoWeekday[];
+}
+
 interface WeekInfo {
   firstDay: number;
+  weekend?: number[];
+  minimalDays?: number;
 }
 type LocaleWithWeekInfo = Intl.Locale & {
   getWeekInfo?: () => WeekInfo;
   weekInfo?: WeekInfo;
 };
 
-const weekStarts = new Map<string, IsoWeekday>();
+/** ISO 8601: Monday, four days, Saturday and Sunday. */
+const ISO_RULES: WeekRules = Object.freeze({
+  firstDay: 1,
+  minimalDays: 4,
+  weekend: Object.freeze([6, 7]) as IsoWeekday[],
+}) as WeekRules;
+
+const weekRules = new Map<string, WeekRules>();
+
+/**
+ * The week rules of `locale`: de-DE Monday, 4 days, Sat–Sun (ISO 8601);
+ * en-US Sunday, 1 day; ar-EG Saturday, 1 day, Fri–Sat. Intl's week info
+ * first (`getWeekInfo`, else the older `weekInfo`), CLDR's tables where the
+ * runtime has none. An unknown or invalid locale counts ISO weeks.
+ */
+export function weekRulesOf(locale: string): WeekRules {
+  const known = weekRules.get(locale);
+  if (known) return known;
+  const rules = readWeekRules(locale);
+  weekRules.set(locale, rules);
+  return rules;
+}
+
+const isWeekday = (n: unknown): n is IsoWeekday =>
+  typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 7;
+
+function readWeekRules(locale: string): WeekRules {
+  let l: LocaleWithWeekInfo;
+  try {
+    l = new Intl.Locale(locale) as LocaleWithWeekInfo;
+  } catch {
+    return ISO_RULES;
+  }
+  const info = (l.getWeekInfo?.() ?? l.weekInfo) as WeekInfo | undefined;
+  let region: string | undefined;
+  try {
+    region = l.maximize().region;
+  } catch {
+    region = undefined;
+  }
+  if (!region && !info) return ISO_RULES;
+  const firstDay = isWeekday(info?.firstDay)
+    ? info.firstDay
+    : (region && FIRST_DAY[region]) || 1;
+  const weekend =
+    info?.weekend && info.weekend.length > 0 && info.weekend.every(isWeekday)
+      ? [...info.weekend]
+      : [...((region && WEEKEND[region]) || [6, 7])];
+  const minimalDays =
+    typeof info?.minimalDays === "number" &&
+    info.minimalDays >= 1 &&
+    info.minimalDays <= 7
+      ? info.minimalDays
+      : region
+        ? MIN_DAYS_4.has(region)
+          ? 4
+          : 1
+        : 4;
+  return Object.freeze({
+    firstDay,
+    minimalDays,
+    weekend: Object.freeze(weekend) as IsoWeekday[],
+  }) as WeekRules;
+}
 
 /**
  * The first day of the week in `locale`, as an ISO weekday: de-DE and en-GB
@@ -38,25 +133,7 @@ const weekStarts = new Map<string, IsoWeekday>();
  * locales start on Monday, the ISO 8601 week.
  */
 export function weekStartOf(locale: string): IsoWeekday {
-  const known = weekStarts.get(locale);
-  if (known) return known;
-  const first = readWeekStart(locale);
-  weekStarts.set(locale, first);
-  return first;
-}
-
-function readWeekStart(locale: string): IsoWeekday {
-  let l: LocaleWithWeekInfo;
-  try {
-    l = new Intl.Locale(locale) as LocaleWithWeekInfo;
-  } catch {
-    return 1;
-  }
-  const info = l.getWeekInfo?.() ?? l.weekInfo;
-  if (info && info.firstDay >= 1 && info.firstDay <= 7)
-    return info.firstDay as IsoWeekday;
-  const region = l.maximize().region;
-  return (region && FIRST_DAY[region]) || 1;
+  return weekRulesOf(locale).firstDay;
 }
 
 export type MonthNameWidth = "long" | "short" | "narrow";
