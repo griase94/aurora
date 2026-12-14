@@ -30,12 +30,18 @@ import {
   DEPRECATED_ALIASES,
   token as findToken,
 } from "./tokens/index.js";
-import { TAILWIND_COLORS, TAILWIND_SHADOWS } from "./tokens/tailwind.js";
-import type {
-  BrandValue,
-  BrandValues,
-  TokenDef,
-  TokenType,
+import {
+  TAILWIND_COLORS,
+  TAILWIND_SHADOWS,
+  TAILWIND_SPACING,
+} from "./tokens/tailwind.js";
+import {
+  DENSITIES,
+  type BrandValue,
+  type BrandValues,
+  type TokenDef,
+  type TokenDensity,
+  type TokenType,
 } from "./tokens/types.js";
 
 /** The cascade layers, in order. Every Aurora stylesheet opens with this line. */
@@ -48,6 +54,31 @@ export const BRAND_SCOPE = ":where([data-aurora-brand], [data-theme])";
 export const DARK_SWITCH = ':where(.dark, [data-aurora-mode="dark"])';
 /** The system mode: Dark follows the operating system. */
 export const SYSTEM_SWITCH = ':where([data-aurora-mode="system"])';
+/** A pointer whose target must be larger: a finger. */
+export const COARSE_POINTER = "@media (pointer: coarse)";
+
+/**
+ * A density scope: the element that carries `data-aurora-density`, and a
+ * brand scope inside it that names no density of its own (it declares every
+ * token again, so it must take the scope's values, not the default's).
+ */
+export function densityScope(density: TokenDensity): string {
+  const attr = `[data-aurora-density="${density}"]`;
+  return `:where(${attr}, ${attr} :is([data-aurora-brand], [data-theme]):not([data-aurora-density]))`;
+}
+
+/**
+ * The row scope: inside a toolbar, list head, bulk bar, pager or row-action
+ * cell (`data-control-scope="row"`), the default control height is the row
+ * height.
+ */
+export const CONTROL_ROW_RULE = [
+  "/* The row scope: toolbars, list heads, bulk bars, pagers and row actions",
+  "   (data-control-scope=\"row\") take the row height as their default size. */",
+  ':where([data-control-scope="row"]) {',
+  "  --au-control-h-md: var(--au-control-h-row);",
+  "}",
+].join("\n");
 
 /**
  * A colour function a build tool rewrites for older browsers. Lightning CSS
@@ -119,6 +150,18 @@ interface Lines {
   p3: string[];
   /** Wide-gamut values whose Dark half goes through the Dark block. */
   p3Dark: string[];
+  /** Values under a coarse pointer. */
+  coarse?: string[];
+  /** Values per density scope, fine and coarse pointer. */
+  density?: Partial<Record<TokenDensity, { base: string[]; coarse: string[] }>>;
+}
+
+function scoped(
+  lines: Lines,
+  density: TokenDensity,
+): { base: string[]; coarse: string[] } {
+  lines.density ??= {};
+  return (lines.density[density] ??= { base: [], coarse: [] });
 }
 
 function section(title: string): string {
@@ -138,6 +181,58 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
     lines.p3.push(`--${t.name}: ${p.base};`);
     if (p.dark !== undefined) lines.p3Dark.push(`--${t.name}: ${p.dark};`);
   }
+  if (t.coarse !== undefined && t.coarse !== t.light)
+    (lines.coarse ??= []).push(`--${t.name}: ${t.coarse};`);
+  if (t.density) {
+    // The comfortable scope restates the default, so a comfortable region
+    // inside a compact one gets its values back.
+    const comfortable = scoped(lines, "comfortable");
+    comfortable.base.push(`--${t.name}: ${t.light};`);
+    if (t.coarse !== undefined && t.coarse !== t.light)
+      comfortable.coarse.push(`--${t.name}: ${t.coarse};`);
+    for (const d of DENSITIES) {
+      if (d === "comfortable") continue;
+      const v = t.density[d];
+      if (!v) continue;
+      const out = scoped(lines, d);
+      out.base.push(`--${t.name}: ${v.value};`);
+      if (v.coarse !== undefined && v.coarse !== v.value)
+        out.coarse.push(`--${t.name}: ${v.coarse};`);
+    }
+  }
+}
+
+/** The pointer and density rules: after every mode block, in density order. */
+function sizeRules(scope: string, lines: Lines): string[] {
+  const out: string[] = [];
+  const coarse = (selector: string, decls: readonly string[]) => {
+    if (decls.length === 0) return;
+    out.push(
+      "",
+      `${COARSE_POINTER} {`,
+      `  ${selector} {`,
+      indent(decls, "    "),
+      "  }",
+      "}",
+    );
+  };
+  if (lines.coarse?.length) {
+    out.push("", "/* A coarse pointer: the touch floors. */");
+    coarse(scope, lines.coarse);
+  }
+  for (const d of DENSITIES) {
+    const block = lines.density?.[d];
+    if (!block) continue;
+    out.push(
+      "",
+      `/* Density ${d}: the values this scope restates. */`,
+      `${densityScope(d)} {`,
+      indent(block.base, "  "),
+      "}",
+    );
+    coarse(densityScope(d), block.coarse);
+  }
+  return out;
 }
 
 function indent(lines: readonly string[], by: string): string {
@@ -216,6 +311,7 @@ function scopeRules(
       "}",
     );
   }
+  out.push(...sizeRules(scope, lines));
   return out.join("\n");
 }
 
@@ -265,7 +361,11 @@ export function renderCoreCss(core: readonly TokenDef[]): string {
       "(brands/default.css, or your own).",
     ]) +
     "\n" +
-    layered(scopeRules(BRAND_SCOPE, collect(core), { colorScheme: true }))
+    layered(
+      scopeRules(BRAND_SCOPE, collect(core), { colorScheme: true }) +
+        "\n\n" +
+        CONTROL_ROW_RULE,
+    )
   );
 }
 
@@ -339,6 +439,8 @@ export function renderBundleCss(parts: {
     dark: [...lines.dark, ...product.dark],
     p3: [...lines.p3, ...product.p3],
     p3Dark: [...lines.p3Dark, ...product.p3Dark],
+    ...(lines.coarse ? { coarse: lines.coarse } : {}),
+    ...(lines.density ? { density: lines.density } : {}),
   };
   return (
     header(
@@ -356,7 +458,11 @@ export function renderBundleCss(parts: {
       ],
     ) +
     "\n" +
-    layered(scopeRules(BRAND_SCOPE, all, { colorScheme: true }))
+    layered(
+      scopeRules(BRAND_SCOPE, all, { colorScheme: true }) +
+        "\n\n" +
+        CONTROL_ROW_RULE,
+    )
   );
 }
 
@@ -455,13 +561,11 @@ export function renderTokensCss(options: TokensCssOptions): string {
   const lines = collect(options.tokens);
   const aliases = aliasLines(options.tokens);
   const all: Lines = {
+    ...lines,
     base:
       aliases.length > 0
         ? [...lines.base, "", section("Old names"), ...aliases]
         : lines.base,
-    dark: lines.dark,
-    p3: lines.p3,
-    p3Dark: lines.p3Dark,
   };
   const rules = scopeRules(options.selector, all);
   const banner = options.banner ? `/* ${options.banner} */\n` : "";
@@ -479,8 +583,9 @@ export const THEME_REGION_BEGIN =
 export const THEME_REGION_END = "/* tokens:gen theme end */";
 
 /**
- * The colour and shadow lines of the Tailwind `@theme` mapping: one
- * `--color-<utility>` or `--shadow-<utility>` line per utility, each pointing
+ * The colour, shadow and size lines of the Tailwind `@theme` mapping: one
+ * `--color-<utility>`, `--shadow-<utility>` or `--spacing-<utility>` line per
+ * utility, each pointing
  * at its token. Aurora's own utilities come first, the product tier's after
  * them. No line points at itself.
  */
@@ -496,6 +601,8 @@ export function renderThemeLines(): string[] {
     push(`--color-${utility}: var(--${name});`, name);
   for (const [utility, name] of Object.entries(TAILWIND_SHADOWS))
     push(`--shadow-${utility}: var(--${name});`, name);
+  for (const [utility, name] of Object.entries(TAILWIND_SPACING))
+    push(`--spacing-${utility}: var(--${name});`, name);
   return [
     THEME_REGION_BEGIN,
     "/* Stable utility names over --au-* tokens. */",

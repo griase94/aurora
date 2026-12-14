@@ -1,0 +1,88 @@
+/**
+ * The size vocabulary every control shares: one `size` prop, one height
+ * ladder, one set of field widths, one row scope.
+ *
+ * Heights are tokens (`--au-control-h-sm|md|lg|xl|row`, Tailwind
+ * `h-control-sm` …), so a coarse pointer or a density scope changes them
+ * without a component knowing. This file holds the names and the rule that
+ * picks a size; it holds no pixel value.
+ *
+ *   sm  2rem (2.75rem under a coarse pointer): rows, toolbars, table cells,
+ *       never a form column
+ *   md  2.75rem, the default: fields, form actions, standalone buttons
+ *   lg  3.25rem
+ *   xl  4rem
+ *
+ * Inside a toolbar, bulk bar, filter bar, list head, pager or row-action
+ * cell, stamp `CONTROL_ROW_SCOPE`: `md` there is the row height
+ * (`--au-control-h-row`, 2.5rem, 2.75rem under a coarse pointer). It replaces
+ * the old `size="row"`.
+ */
+
+/** The size of a control. `md` is the default. */
+export type ControlSize = "sm" | "md" | "lg" | "xl";
+
+/** Every control size, smallest first. */
+export const CONTROL_SIZES: readonly ControlSize[] = Object.freeze([
+  "sm",
+  "md",
+  "lg",
+  "xl",
+]);
+
+/**
+ * The size a control renders at: the `size` prop when the caller names one,
+ * else `md`. A control whose sizes stop at `lg` (it passes `supported`
+ * without `xl`) draws an `xl` as `lg`. Density never picks a size: it moves
+ * the heights behind the names instead.
+ *
+ *   resolveControlSize(undefined)                    // "md"
+ *   resolveControlSize("xl", ["sm", "md", "lg"])     // "lg"
+ */
+export function resolveControlSize(
+  size: ControlSize | undefined,
+  supported: readonly ControlSize[] = CONTROL_SIZES,
+): ControlSize {
+  const wanted = size ?? "md";
+  if (supported.includes(wanted)) return wanted;
+  if (wanted === "xl" && supported.includes("lg")) return "lg";
+  return "md";
+}
+
+/** The token that holds a size's height, for inline styles and CSS. */
+export function controlHeightVar(size: ControlSize): string {
+  return `var(--au-control-h-${size})`;
+}
+
+/**
+ * The width of a field that is not the column's full width: `xs` 6rem
+ * (a postcode), `sm` 10rem (a date), `md` 20rem, `lg` 28rem, `full` 100 %
+ * (the default). A content-sized field (money, time, IBAN) sets its own
+ * `--au-field-width` instead.
+ */
+export type FieldWidth = "xs" | "sm" | "md" | "lg" | "full";
+
+/** Each field width as a CSS length. */
+export const FIELD_WIDTHS: Readonly<Record<FieldWidth, string>> =
+  Object.freeze({
+    xs: "6rem",
+    sm: "10rem",
+    md: "20rem",
+    lg: "28rem",
+    full: "100%",
+  });
+
+/**
+ * The row scope: spread on a toolbar, bulk bar, filter bar, list head, pager
+ * or row-action cell. Inside it, a control at the default size `md` takes
+ * the row height. The rule lives in the generated token CSS
+ * (`[data-control-scope="row"]`), so it needs no component code.
+ *
+ *   <div class="flex gap-2 {CONTROL_ROW_SCOPE.class}" {...CONTROL_ROW_SCOPE.attrs}>
+ */
+export const CONTROL_ROW_SCOPE = Object.freeze({
+  /** A class that names the scope in the markup (no style of its own). */
+  class: "control-scope-row",
+  /** The attribute the token rule keys on. */
+  attrs: Object.freeze({ "data-control-scope": "row" } as const),
+});
