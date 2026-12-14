@@ -83,13 +83,12 @@
  * aurora.css moves that token and this file does not follow. Declared on every theme root,
  * like the edge roles, so a Light or Dark island resolves its own.
  *
- * Dark follows every switch the token sheet (aurora.css) honours: `.dark`,
+ * Dark follows the token sheet's three switches (aurora.css): `.dark`,
  * `data-aurora-mode="dark"`, and `data-aurora-mode="system"` while the OS
- * prefers dark. The same three selectors carry --segment-track and
- * --segment-track-edge below. Light is the default declared on the root and
- * on `[data-theme]`; a `[data-theme]` island inside a Dark page (Light, or
- * `data-aurora-mode="light"`) matches the Light rule on itself, so it does
- * not inherit the page's Dark value.
+ * prefers dark. --segment-track and --segment-track-edge below use the same
+ * three. The token sheet goes Dark only on an element that carries
+ * `data-aurora-brand` or `data-theme`. A Light `[data-theme]` island inside a
+ * Dark page matches the Light rule on itself and resolves its own Light value.
  */
   :root,
   [data-theme] {

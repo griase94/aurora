@@ -59,3 +59,37 @@ describe.each(ROLES)(
     });
   },
 );
+
+describe("flash.css --flash-blend: screen under every Dark switch", () => {
+  const flash = unlayer(
+    readFileSync("packages/svelte/src/lib/motion/flash.css", "utf8"),
+  );
+  const re = /(?:@media ([^{]+)\{\s*)?([^{}@]+)\{([^{}]*)\}/g;
+  const rules = [...flash.matchAll(re)]
+    .filter((m) => /--flash-blend:\s*screen/.test(m[3] ?? ""))
+    .map((m) => ({
+      at: (m[1] ?? "").trim(),
+      sel: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+    }));
+
+  it('pins screen for [data-aurora-mode="dark"] (and .dark)', () => {
+    expect(
+      rules.some(
+        (r) =>
+          !r.at &&
+          r.sel.includes('[data-aurora-mode="dark"]') &&
+          r.sel.includes(".dark"),
+      ),
+    ).toBe(true);
+  });
+
+  it('pins screen for [data-aurora-mode="system"] under prefers-color-scheme: dark', () => {
+    expect(
+      rules.some(
+        (r) =>
+          /prefers-color-scheme:\s*dark/.test(r.at) &&
+          r.sel.includes('[data-aurora-mode="system"]'),
+      ),
+    ).toBe(true);
+  });
+});
