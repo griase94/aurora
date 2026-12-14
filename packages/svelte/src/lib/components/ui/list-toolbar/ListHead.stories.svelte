@@ -553,7 +553,7 @@
 	out: the head renders no heading, the ⋯ menu is named "More actions" instead
 	of carrying a title, and everything else lays out as on a titled head.
 -->
-<Story name="Page with its own header" exportName="OwnHeader" asChild>
+<Story name="Own header" exportName="OwnHeader" asChild>
 	<div class="flex flex-col gap-4">
 		<h1 class="text-display font-semibold text-ink-900">Mitglieder</h1>
 		<ListHead
