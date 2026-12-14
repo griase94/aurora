@@ -11,8 +11,7 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 AuroraRoot is the app's one root. It provides the context (it takes the same
 input as `provideAurora`) and renders one element that carries what the page
 needs to match it: `lang` and `dir` from the locale, `data-aurora-density`,
-`data-aurora-mode` with `color-scheme`, and the brand's id as
-`data-aurora-brand`. The attributes are part of the server's HTML, so the first
+`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The attributes are part of the server's HTML, so the first
 paint is right.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />

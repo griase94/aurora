@@ -19,7 +19,7 @@
 		anatomy: [
 			{
 				n: 1,
-				label: "Root element: lang, dir, density, mode, color-scheme and brand",
+				label: "Root element: lang, dir, density, mode and brand",
 				selector: '[data-slot="aurora-root"]',
 			},
 		],

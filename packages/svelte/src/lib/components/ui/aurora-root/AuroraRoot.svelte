@@ -19,8 +19,10 @@
 	 * AuroraRoot: the app's one root. It provides the context (the same input
 	 * as `provideAurora`) and stamps what the page needs to match it on its own
 	 * element: `lang` and `dir` from the locale, `data-aurora-density`,
-	 * `data-aurora-mode` with `color-scheme`, and the brand's id as
-	 * `data-aurora-brand`.
+	 * `data-aurora-mode` and the brand's id as `data-aurora-brand`. The
+	 * colour scheme itself is the token layer's: `mode` repaints surfaces and
+	 * ink on an element that carries a brand, and an inner root restamps the
+	 * brand it inherits, so name `mode` where a brand is in effect.
 	 *
 	 * The attributes are in the server's HTML, so the first paint has the right
 	 * words, direction, scheme and density. A nested AuroraRoot provides again
@@ -72,10 +74,6 @@
 		userAgent,
 		portal,
 	}));
-
-	const scheme = $derived(
-		aurora.mode === "system" ? "light dark" : aurora.mode,
-	);
 </script>
 
 <div
@@ -86,7 +84,6 @@
 	data-aurora-density={aurora.density}
 	data-aurora-mode={aurora.mode}
 	data-aurora-brand={aurora.brand?.id}
-	style:color-scheme={scheme}
 	class={cn(className)}
 	{...rest}
 >

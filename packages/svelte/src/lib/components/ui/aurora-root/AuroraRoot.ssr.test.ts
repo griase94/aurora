@@ -8,7 +8,7 @@ import AuroraRoot from "./AuroraRoot.svelte";
 const kid = createRawSnippet(() => ({ render: () => `<p>child</p>` }));
 
 describe("AuroraRoot on the server", () => {
-  it("renders lang, dir, density, mode, color-scheme and brand into the HTML", () => {
+  it("renders lang, dir, density, mode and brand into the HTML", () => {
     const { body } = render(AuroraRoot, {
       props: {
         locale: "he-IL",
@@ -24,7 +24,6 @@ describe("AuroraRoot on the server", () => {
     expect(body).toContain('dir="rtl"');
     expect(body).toContain('data-aurora-density="kiosk"');
     expect(body).toContain('data-aurora-mode="dark"');
-    expect(body).toContain("color-scheme: dark");
     expect(body).toContain('data-aurora-brand="tenant-a"');
     expect(body).toContain('class="shell"');
     expect(body).toContain("<p>child</p>");
@@ -36,7 +35,6 @@ describe("AuroraRoot on the server", () => {
     expect(body).toContain('dir="ltr"');
     expect(body).toContain('data-aurora-density="comfortable"');
     expect(body).toContain('data-aurora-mode="system"');
-    expect(body).toContain("color-scheme: light dark");
     expect(body).not.toContain("data-aurora-brand");
   });
 });

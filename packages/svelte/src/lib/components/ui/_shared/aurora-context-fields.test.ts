@@ -90,7 +90,7 @@ describe("platform", () => {
 
   it("is corrected once after mount from the browser, unless the app names the platform", () => {
     vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: WINDOWS });
-    const guessed = createAuroraContext({ userAgent: WINDOWS });
+    const guessed = createAuroraContext();
     expect(guessed.platform).toBe("other");
     adoptDevicePlatform(guessed);
     expect(guessed.platform).toBe("apple");
@@ -99,8 +99,32 @@ describe("platform", () => {
     adoptDevicePlatform(named);
     expect(named.platform).toBe("other");
 
+    const withAgent = createAuroraContext({ userAgent: WINDOWS });
+    adoptDevicePlatform(withAgent);
+    expect(withAgent.platform).toBe("other");
+
     const inheriting = createAuroraContext({}, guessed);
     expect(inheriting.platform).toBe("apple");
+  });
+
+  it("an inherited platform is not overridden by a nested provider's own device", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: MAC });
+    const parent = createAuroraContext({ platform: "other" });
+    const child = createAuroraContext({}, parent);
+    adoptDevicePlatform(child);
+    expect(child.platform).toBe("other");
+    parent.update({ platform: "apple" });
+    expect(child.platform).toBe("apple");
+    parent.update(null);
+    expect(child.platform).toBe("other");
+  });
+
+  it("a provider over the shared default is the outermost and reads the device", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: MAC });
+    const shared = createAuroraContext({}, undefined, true);
+    const root = createAuroraContext({}, shared);
+    adoptDevicePlatform(root);
+    expect(root.platform).toBe("apple");
   });
 
   it("the shared built-in default is never corrected", () => {

@@ -97,8 +97,9 @@ export interface AuroraContext {
   readonly hourCycle: AuroraHourCycle;
   /**
    * The keyboard family shortcuts are drawn for. The server value comes from
-   * the user agent the app passes in (`other` without one); in the browser it
-   * is corrected once after mount, so hydration matches the server.
+   * the user agent the app passes in (`other` without one). Without a named
+   * platform or user agent, the outermost provider reads the browser once
+   * after mount, so hydration matches the server; nested providers inherit.
    */
   readonly platform: AuroraPlatform;
   /**
@@ -151,7 +152,7 @@ export interface AuroraContextInput {
   emptyIllustration?: EmptyIllustration;
   /** Default: the locale's own clock (`hourCycleOf`). */
   hourCycle?: AuroraHourCycle;
-  /** Default: read from `userAgent`, else `other`; the browser corrects it after mount. */
+  /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
    * The request's user agent header, for the server's value of `platform`.
@@ -235,6 +236,7 @@ function resolve(
   input: AuroraContextInput,
   base: Resolved | undefined,
   measured: AuroraPlatform | undefined,
+  inheritsPlatform: boolean,
 ): Resolved {
   const locale = input.locale ?? base?.locale ?? AURORA_DEFAULTS.locale;
   const currency = input.currency ?? base?.currency ?? AURORA_DEFAULTS.currency;
@@ -252,9 +254,9 @@ function resolve(
     input.hourCycle ?? (localeChanged ? undefined : base?.hourCycle) ?? hourCycleOf(locale);
   const platform =
     input.platform ??
-    measured ??
     (input.userAgent !== undefined ? platformOf(input.userAgent) : undefined) ??
-    base?.platform ??
+    (inheritsPlatform ? base?.platform : undefined) ??
+    measured ??
     AURORA_DEFAULTS.platform;
   const inheritedToday = input.timeZone === undefined && base ? () => base.today() : undefined;
   const today = input.today ?? inheritedToday ?? (() => todayIn(timeZone));
@@ -292,7 +294,12 @@ class AuroraContextState implements AuroraContext {
   #patch = $state<AuroraContextInput>({});
   #measured = $state<AuroraPlatform>();
   #r: Resolved = $derived.by(() =>
-    resolve(withPatch(this.#input(), this.#patch), this.#base, this.#measured),
+    resolve(
+      withPatch(this.#input(), this.#patch),
+      this.#base,
+      this.#measured,
+      this.#hasProviderAbove(),
+    ),
   );
 
   constructor(input: () => AuroraContextInput, base?: AuroraContext, shared = false) {
@@ -349,9 +356,17 @@ class AuroraContextState implements AuroraContext {
   get portal() {
     return this.#r.portal;
   }
-  /** Read the browser's platform once after mount (see `adoptDevicePlatform`). */
+  /** Whether this context was made by a provider (not the shared default or a fallback). */
+  get isProvider() {
+    return !this.#shared;
+  }
+  /** A provider above (not the shared default): its platform flows down. */
+  #hasProviderAbove() {
+    return this.#base instanceof AuroraContextState && this.#base.isProvider;
+  }
+  /** Read the browser's platform once after mount, in the outermost provider only. */
   adoptDevicePlatform() {
-    if (!this.#shared) this.#measured = devicePlatform();
+    if (!this.#shared && !this.#hasProviderAbove()) this.#measured = devicePlatform();
   }
   update(patch: AuroraContextInput | null) {
     if (this.#shared) {
@@ -370,7 +385,7 @@ class AuroraContextState implements AuroraContext {
 }
 
 /**
- * After mount, a provider reads the browser's own platform, so a page the
+ * After mount, the outermost provider reads the browser's own platform, so a page the
  * server drew for `other` (no user agent passed) shows the right shortcut
  * glyphs. It changes text only, never the size of a box. Does nothing for a
  * context that is not a provider's.

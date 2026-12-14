@@ -2,6 +2,10 @@
  * The common family: the plain words several components need and that belong
  * to none of them (close, retry, loading, ...). English defaults; packs come
  * through AuroraContext (`useMessages(commonMessages, () => messages)`).
+ *
+ * This family is for app code and for components that need these words.
+ * Existing components keep their own families until they are moved over, so a
+ * word may still exist in both places for now.
  */
 import { defineFamily } from "../../../locales/types.js";
 
