@@ -688,7 +688,7 @@
 		!!view || !!search || !!lens || !!filter || !!sort || actions.length > 0
 	);
 	/** The phone's live count beside the term: what the search answers so far. */
-	const overflowLabel = $derived(title ? t.moreActions(title) : t.moreActionsDescription);
+	const overflowLabel = $derived(title ? t.moreActions(title) : t.moreActionsUntitled);
 
 	/**
 	 * The phone's view toggle needs another option to point AT, and that only
@@ -934,7 +934,13 @@
 					(searchOpen || selection) && 'max-md:hidden'
 				]}
 			>
-				<div class="flex min-w-0 flex-col justify-center max-md:min-h-11 max-md:flex-[1_1_auto]">
+				<div
+					data-slot="list-head-title-line"
+					class={[
+						'flex min-w-0 flex-col justify-center max-md:min-h-11 max-md:flex-[1_1_auto]',
+						!title && 'max-md:hidden'
+					]}
+				>
 					<!-- ONE text node: two spans behind a media query would put the
 					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
 					{#if title}
@@ -956,7 +962,8 @@
 					data-slot="list-head-tools"
 					class={[
 						'flex shrink-0 items-center gap-2 max-md:ml-auto max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
-						primaryRow && 'md:hidden'
+						primaryRow && 'md:hidden',
+						!title && !hasTools && (!primary || primaryRow) && 'max-md:hidden'
 					]}
 				>
 					{#if hasTools}

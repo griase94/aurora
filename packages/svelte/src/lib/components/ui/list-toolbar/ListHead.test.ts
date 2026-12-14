@@ -364,5 +364,49 @@ describe("ListHead — the title is optional", () => {
       props: { withTitle: false, selection: selection() },
     });
     expect(sel.container.querySelectorAll("h1").length).toBe(0);
+    sel.unmount();
+    const searching = render(Harness, {
+      props: {
+        withTitle: false,
+        search: { value: "hub", placeholder: "Suchen", ariaLabel: "Suchen", testId: "s", onInput: () => {} },
+      },
+    });
+    expect(screen.getByTestId("list-head-search-bar")).toBeTruthy();
+    expect(searching.container.querySelectorAll("h1").length).toBe(0);
+  });
+
+  it("names the ⋯ menu with the short untitled message, not the sentence", () => {
+    render(Harness, {
+      props: { withTitle: false, actions: [action("csv", "never")] },
+    });
+    expect(
+      screen.getByTestId("list-head-overflow").getAttribute("aria-label"),
+    ).toBe("Weitere Aktionen");
+  });
+
+  it("drops the phone's empty title line when nothing else sits on it", () => {
+    const line = (c: HTMLElement) =>
+      c.querySelector('[data-slot="list-head-title-line"]');
+    const bare = render(Harness, {
+      props: { withTitle: false, withPrimary: false },
+    });
+    expect(line(bare.container)?.className).toContain("max-md:hidden");
+    expect(
+      bare.container.querySelector('[data-slot="list-head-tools"]')?.className,
+    ).toContain("max-md:hidden");
+    bare.unmount();
+    const titled = render(Harness, { props: { withPrimary: false } });
+    expect(line(titled.container)?.className).not.toContain("max-md:hidden");
+    expect(
+      titled.container.querySelector('[data-slot="list-head-tools"]')?.className,
+    ).not.toContain("max-md:hidden");
+    titled.unmount();
+    const withPrimary = render(Harness, {
+      props: { withTitle: false, primaryPlacement: "square" },
+    });
+    expect(
+      withPrimary.container.querySelector('[data-slot="list-head-tools"]')
+        ?.className,
+    ).not.toContain("max-md:hidden");
   });
 });

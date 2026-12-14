@@ -197,6 +197,7 @@ export const listMessagesDe: ListMessages = {
   endSelection: "Auswahl beenden",
   moreActions: (title) => `Weitere Aktionen – ${title}`,
   moreActionsDescription: "Weitere Aktionen für diese Liste.",
+  moreActionsUntitled: "Weitere Aktionen",
   editFiltersSuffix: "– Filter bearbeiten",
   ascending: "aufsteigend",
   descending: "absteigend",

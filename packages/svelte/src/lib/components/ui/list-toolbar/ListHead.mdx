@@ -62,7 +62,11 @@ no second back line here: every list this head owns is a top-level route
 **A page with its own header** — leave `title` out. The head then renders no
 `<h1>` at all, visible or screen-reader-only, so the page's own header keeps the
 only one; eyebrow, meta, primary, KPI and tools lay out as before, and the ⋯
-menu is named „Weitere Aktionen für diese Liste.“ instead of carrying the title.
+menu is named by the list family's `moreActionsUntitled` (English default "More
+actions") instead of carrying the title. On a phone the head then drops its empty
+title line when no tool or square primary sits on it.
+
+<Canvas of={Stories.OwnHeader} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
