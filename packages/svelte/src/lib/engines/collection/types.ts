@@ -5,8 +5,6 @@
  *
  * Types only, so the entry stays server-safe and costs nothing at run time.
  */
-import type { Component } from "svelte";
-
 /**
  * The item shape a collection reads without accessors. A caller whose items
  * already look like this passes them as they are; any other `T` names
@@ -46,8 +44,12 @@ export interface ItemAccessors<T, K extends string = string> {
   getHref?: (item: T) => string | undefined;
   /** A count shown beside the item (a facet's hits, a folder's unread). */
   getCount?: (item: T) => number | undefined;
-  /** An icon component, rendered at the collection's own size (C-DEP-1). */
-  getIcon?: (item: T) => Component | undefined;
+  /**
+   * An icon component, rendered at the collection's own size (C-DEP-1).
+   * Typed `unknown` so the engine names no framework: the component that
+   * renders it narrows the result to its own icon type.
+   */
+  getIcon?: (item: T) => unknown;
 }
 
 /**
