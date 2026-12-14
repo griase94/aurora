@@ -19,7 +19,7 @@
   import { t, brandName } from "../i18n/strings";
   import { ui, BRANDS, HAS_BRANDS, type Brand } from "../route.svelte";
   import { INTERNAL } from "../public";
-  import { ALIAS, PACKAGES, installCommand, releaseAssetInstall } from "../install";
+  import { ALIAS, PACKAGES, installCommand, peersCommand, releaseAssetInstall } from "../install";
 
   const CORE_PATHS = [
     "packages/tokens/src/lib/aurora.css",
@@ -156,6 +156,9 @@
           </div>
           <div class="col-start-2 flex min-w-0 flex-col gap-3 lg:col-start-3 lg:row-start-1">
             <Snippet code={step.code} label={step.label} />
+            {#if step.key === "adopt.step.install" && channel === "release-assets" && PACKAGES && peersCommand(PACKAGES)}
+              <Snippet code={peersCommand(PACKAGES)} label="terminal" />
+            {/if}
             {#if step.key === "adopt.step.first"}
               <!-- The step's result, live: the real kit Button. -->
               <div class="sc-ground-neutral flex items-center justify-center rounded-2xl px-6 py-8 ring-1 ring-(--sc-chrome-edge)" lang="de" data-specimen="adopt-first">

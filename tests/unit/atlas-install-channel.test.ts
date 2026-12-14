@@ -13,6 +13,7 @@ import {
   ALIAS,
   auroraPackages,
   installCommand,
+  peersCommand,
   isPublished,
   releaseAssetInstall,
 } from "../../apps/docs/src/lib/kit/showcase/install";
@@ -104,5 +105,14 @@ describe("the Atlas install page by channel", () => {
     expect(npmPublishFromEnv({ [NPM_PUBLISH_ENV]: "1" })).toBe(false);
     expect(npmPublishFromEnv({ [NPM_PUBLISH_ENV]: "" })).toBe(false);
     expect(npmPublishFromEnv({})).toBe(false);
+  });
+});
+
+describe("the Atlas page keeps the peers command on every channel", () => {
+  it("names the peers apart from the release-asset entries", () => {
+    const p = build(false);
+    expect(peersCommand(p)).toMatch(/^pnpm add /);
+    expect(releaseAssetInstall(p)).not.toContain("pnpm add");
+    expect(installCommand(build(true))).toContain(peersCommand(p));
   });
 });

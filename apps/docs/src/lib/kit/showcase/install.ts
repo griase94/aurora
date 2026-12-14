@@ -113,6 +113,14 @@ export function releaseAssetInstall(p: AuroraPackages): string {
   );
 }
 
+/** `pnpm add` for the peers the app brings itself; "" when there are none. */
+export function peersCommand(p: AuroraPackages): string {
+  const peers = p.svelte.peers.filter(
+    (n) => n !== ALIAS.svelte && n !== ALIAS.tokens,
+  );
+  return peers.length ? `pnpm add ${peers.join(" ")}` : "";
+}
+
 /**
  * `pnpm add` with the aliases onto the published names, one package per line
  * (a single 120-character line ran off the right edge of the terminal block
@@ -120,12 +128,10 @@ export function releaseAssetInstall(p: AuroraPackages): string {
  */
 export function installCommand(p: AuroraPackages): string {
   const pin = (x: PackageFacts) => (isPublished(p) ? `@^${x.version}` : "");
-  const peers = p.svelte.peers.filter(
-    (n) => n !== ALIAS.svelte && n !== ALIAS.tokens,
-  );
+  const peers = peersCommand(p);
   return [
     `pnpm add \\\n  ${ALIAS.svelte}@npm:${p.svelte.name}${pin(p.svelte)} \\\n  ${ALIAS.tokens}@npm:${p.tokens.name}${pin(p.tokens)}`,
-    ...(peers.length ? [`pnpm add ${peers.join(" ")}`] : []),
+    ...(peers ? [peers] : []),
   ].join("\n");
 }
 
