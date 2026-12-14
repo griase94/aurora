@@ -221,7 +221,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-selected-hover",
     "color-mix(in oklab, var(--au-selected) 86%, var(--au-ink-1))",
     "hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds)",
-    { dark: "color-mix(in oklab, var(--au-selected) 86%, var(--au-ref-black))" },
+    {
+      dark: "color-mix(in oklab, var(--au-selected) 86%, var(--au-ref-black))",
+    },
   ),
 
   // ── Current: where the user is ──
@@ -339,19 +341,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       },
     },
   ),
-  size(
-    "Density",
-    "au-option-h",
-    "2.25rem",
-    "a listbox option or a menu item",
-    {
-      coarse: "2.75rem",
-      density: {
-        compact: { value: "2rem", coarse: "2.75rem" },
-        touch: { value: "3rem" },
-      },
+  size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
+    coarse: "2.75rem",
+    density: {
+      compact: { value: "2rem", coarse: "2.75rem" },
+      touch: { value: "3rem" },
     },
-  ),
+  }),
   size(
     "Density",
     "au-row-floor",

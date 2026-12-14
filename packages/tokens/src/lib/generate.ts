@@ -74,7 +74,7 @@ export function densityScope(density: TokenDensity): string {
  */
 export const CONTROL_ROW_RULE = [
   "/* The row scope: toolbars, list heads, bulk bars, pagers and row actions",
-  "   (data-control-scope=\"row\") take the row height as their default size. */",
+  '   (data-control-scope="row") take the row height as their default size. */',
   ':where([data-control-scope="row"]) {',
   "  --au-control-h-md: var(--au-control-h-row);",
   "}",

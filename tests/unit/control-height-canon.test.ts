@@ -56,11 +56,14 @@ describe("the size map", () => {
     row: ["2.5rem", "2.75rem"],
   };
 
-  it.each(Object.entries(MAP))("%s is %j (fine, coarse)", (size, [fine, coarse]) => {
-    const t = tokenOf(`au-control-h-${size}`);
-    expect(t.light).toBe(fine);
-    expect(t.coarse ?? t.light).toBe(coarse);
-  });
+  it.each(Object.entries(MAP))(
+    "%s is %j (fine, coarse)",
+    (size, [fine, coarse]) => {
+      const t = tokenOf(`au-control-h-${size}`);
+      expect(t.light).toBe(fine);
+      expect(t.coarse ?? t.light).toBe(coarse);
+    },
+  );
 
   it("has a token for every control size, and a Tailwind height for each", () => {
     for (const size of CONTROL_SIZES) {
@@ -88,7 +91,9 @@ describe("the row scope", () => {
 
   it("is one attribute and one generated rule mapping md to the row height", () => {
     expect(CONTROL_ROW_SCOPE.attrs).toEqual({ "data-control-scope": "row" });
-    const rules = [...core.matchAll(/\[data-control-scope="row"\][^{]*\{([^}]*)\}/g)];
+    const rules = [
+      ...core.matchAll(/\[data-control-scope="row"\][^{]*\{([^}]*)\}/g),
+    ];
     expect(rules).toHaveLength(1);
     expect(rules[0]![1]!.trim()).toBe(
       "--au-control-h-md: var(--au-control-h-row);",
