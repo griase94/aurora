@@ -61,7 +61,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<AuroraRoot locale="de-DE" brand={{ id: "default", name: "Demo" }}>
+				<AuroraRoot locale="de-DE">
 					<p class="text-body text-ink-700">Hallo Welt</p>
 				</AuroraRoot>
 			{/snippet}
