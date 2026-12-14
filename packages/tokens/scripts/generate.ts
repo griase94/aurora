@@ -12,6 +12,8 @@
  *   tailwind.css         only its marked region: the colour and shadow
  *                        utilities of the Tailwind mapping
  *   tokens.json          the DTCG export (Light; tokens.dark.json: Dark)
+ *   deprecated.json      the deprecated names and their successors
+ *   custom-properties.json  every custom property the sheets declare
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -19,6 +21,8 @@ import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import {
   renderAliasCss,
+  renderCustomPropertiesJson,
+  renderDeprecatedJson,
   renderBundleCss,
   renderCoreCss,
   renderDefaultBrandCss,
@@ -51,13 +55,21 @@ export async function renderAll(): Promise<Record<string, string>> {
       readFileSync(resolve(LIB, "tailwind.css"), "utf8"),
     ),
     ...renderExtraFiles(),
+    "deprecated.json": renderDeprecatedJson(),
   };
   const out: Record<string, string> = {};
-  for (const [file, text] of Object.entries(raw)) {
+  const formatted = async (file: string, text: string) => {
     const path = resolve(LIB, file);
     const config = (await resolveConfig(path)) ?? {};
-    out[file] = await format(text, { ...config, filepath: path });
-  }
+    return format(text, { ...config, filepath: path });
+  };
+  for (const [file, text] of Object.entries(raw))
+    out[file] = await formatted(file, text);
+  // After the sheets: it reads their formatted text.
+  out["custom-properties.json"] = await formatted(
+    "custom-properties.json",
+    renderCustomPropertiesJson(out),
+  );
   return out;
 }
 
