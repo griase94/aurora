@@ -44,6 +44,8 @@
     "./brands/neutral.css": "./src/lib/brands/neutral.css",
     "./tokens.json": "./src/lib/tokens.json",
     "./tokens.dark.json": "./src/lib/tokens.dark.json",
+    "./deprecated.json": "./src/lib/deprecated.json",
+    "./custom-properties.json": "./src/lib/custom-properties.json",
     "./tailwind.css": "./src/lib/tailwind.css",
     ".": {
       "types": "./src/lib/index.ts",
@@ -77,6 +79,8 @@
       "./brands/neutral.css": "./dist/brands/neutral.css",
       "./tokens.json": "./dist/tokens.json",
       "./tokens.dark.json": "./dist/tokens.dark.json",
+      "./deprecated.json": "./dist/deprecated.json",
+      "./custom-properties.json": "./dist/custom-properties.json",
       "./tailwind.css": "./dist/tailwind.css",
       ".": {
         "types": "./dist/index.d.ts",

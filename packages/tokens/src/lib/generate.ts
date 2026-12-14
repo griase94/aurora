@@ -577,3 +577,57 @@ export function aliasTable(): Array<{
     ...ALIAS_WINDOW,
   }));
 }
+
+/**
+ * `deprecated.json`: the deprecated custom properties as data for tools, from
+ * the same table as `aliases.css`. `replacedBy` is the `--au-*` token that
+ * took over, or null for a name removed without successor.
+ */
+export function renderDeprecatedJson(): string {
+  const names: Record<
+    string,
+    { replacedBy: string | null; since: string; removeIn: string }
+  > = {};
+  for (const row of aliasTable().sort((a, b) => (a.old < b.old ? -1 : 1)))
+    names[row.old] = {
+      replacedBy: row.token,
+      since: row.since,
+      removeIn: row.removeIn,
+    };
+  return `${JSON.stringify({ version: 1, names }, null, 2)}\n`;
+}
+
+/**
+ * The sheets that declare custom properties, in the order that decides a
+ * name declared in several: the first one wins, so a brand slot belongs to
+ * the default brand and not to a demo brand that fills it again.
+ * `aurora.css` is left out: it only bundles the others.
+ */
+export const DECLARING_SHEETS = [
+  "core.css",
+  "brands/default.css",
+  "brands/neutral.css",
+  "aliases.css",
+  "product.css",
+  "tailwind.css",
+] as const;
+
+/**
+ * `custom-properties.json`: every custom property the sheets declare, with
+ * the first sheet (`DECLARING_SHEETS` order) that declares it. Read from the
+ * rendered sheets, because `tailwind.css` is partly hand-written.
+ */
+export function renderCustomPropertiesJson(
+  sheets: Readonly<Record<string, string>>,
+): string {
+  const found = new Map<string, string>();
+  for (const sheet of DECLARING_SHEETS) {
+    const css = (sheets[sheet] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g))
+      if (!found.has(m[1]!)) found.set(m[1]!, sheet);
+  }
+  const names: Record<string, { source: string }> = {};
+  for (const name of [...found.keys()].sort())
+    names[name] = { source: found.get(name)! };
+  return `${JSON.stringify({ version: 1, names }, null, 2)}\n`;
+}

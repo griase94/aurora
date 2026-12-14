@@ -1,0 +1,1664 @@
+{
+  "version": 1,
+  "names": {
+    "--accent": {
+      "source": "aliases.css"
+    },
+    "--accent-foreground": {
+      "source": "aliases.css"
+    },
+    "--amount-surface": {
+      "source": "aliases.css"
+    },
+    "--au-blur-glass": {
+      "source": "core.css"
+    },
+    "--au-button-primary-elev": {
+      "source": "brands/default.css"
+    },
+    "--au-button-primary-elev-hover": {
+      "source": "brands/default.css"
+    },
+    "--au-button-primary-fill": {
+      "source": "core.css"
+    },
+    "--au-button-primary-lip": {
+      "source": "brands/default.css"
+    },
+    "--au-button-primary-press": {
+      "source": "brands/default.css"
+    },
+    "--au-button-primary-shift": {
+      "source": "core.css"
+    },
+    "--au-chart-baseline": {
+      "source": "brands/default.css"
+    },
+    "--au-chart-crosshair": {
+      "source": "brands/default.css"
+    },
+    "--au-chart-halo": {
+      "source": "core.css"
+    },
+    "--au-chart-negative-strong": {
+      "source": "core.css"
+    },
+    "--au-chart-track": {
+      "source": "brands/default.css"
+    },
+    "--au-control-edge": {
+      "source": "brands/default.css"
+    },
+    "--au-critical-edge": {
+      "source": "core.css"
+    },
+    "--au-critical-fill": {
+      "source": "core.css"
+    },
+    "--au-critical-fill-hover": {
+      "source": "core.css"
+    },
+    "--au-critical-mark": {
+      "source": "core.css"
+    },
+    "--au-critical-on-fill": {
+      "source": "core.css"
+    },
+    "--au-critical-on-tint": {
+      "source": "core.css"
+    },
+    "--au-critical-text": {
+      "source": "core.css"
+    },
+    "--au-critical-tile": {
+      "source": "core.css"
+    },
+    "--au-critical-tint": {
+      "source": "core.css"
+    },
+    "--au-critical-tint-hover": {
+      "source": "core.css"
+    },
+    "--au-disabled-edge": {
+      "source": "core.css"
+    },
+    "--au-disabled-fill": {
+      "source": "core.css"
+    },
+    "--au-disabled-ring": {
+      "source": "core.css"
+    },
+    "--au-edge": {
+      "source": "brands/default.css"
+    },
+    "--au-edge-hairline": {
+      "source": "brands/default.css"
+    },
+    "--au-edge-input": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-0": {
+      "source": "core.css"
+    },
+    "--au-elev-1": {
+      "source": "core.css"
+    },
+    "--au-elev-1-drop": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-1-lip": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-1-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-2": {
+      "source": "core.css"
+    },
+    "--au-elev-2-drop": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-2-lip": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-2-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-3": {
+      "source": "core.css"
+    },
+    "--au-elev-3-drop": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-3-lip": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-3-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-4": {
+      "source": "core.css"
+    },
+    "--au-elev-4-drop": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-4-lip": {
+      "source": "brands/default.css"
+    },
+    "--au-elev-4-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-field-edge": {
+      "source": "brands/default.css"
+    },
+    "--au-field-edge-hover": {
+      "source": "brands/default.css"
+    },
+    "--au-field-edge-readonly": {
+      "source": "brands/default.css"
+    },
+    "--au-field-placeholder": {
+      "source": "core.css"
+    },
+    "--au-focus-ring": {
+      "source": "brands/default.css"
+    },
+    "--au-font-sans": {
+      "source": "brands/default.css"
+    },
+    "--au-glow-brand": {
+      "source": "brands/default.css"
+    },
+    "--au-gradient-brand": {
+      "source": "brands/default.css"
+    },
+    "--au-gradient-brand-soft": {
+      "source": "brands/default.css"
+    },
+    "--au-gradient-brand-strong": {
+      "source": "brands/default.css"
+    },
+    "--au-highlight": {
+      "source": "core.css"
+    },
+    "--au-identity": {
+      "source": "brands/default.css"
+    },
+    "--au-info-edge": {
+      "source": "core.css"
+    },
+    "--au-info-fill": {
+      "source": "core.css"
+    },
+    "--au-info-fill-hover": {
+      "source": "core.css"
+    },
+    "--au-info-mark": {
+      "source": "core.css"
+    },
+    "--au-info-on-fill": {
+      "source": "core.css"
+    },
+    "--au-info-on-tint": {
+      "source": "core.css"
+    },
+    "--au-info-text": {
+      "source": "core.css"
+    },
+    "--au-info-tile": {
+      "source": "core.css"
+    },
+    "--au-info-tint": {
+      "source": "core.css"
+    },
+    "--au-info-tint-source": {
+      "source": "core.css"
+    },
+    "--au-ink-1": {
+      "source": "brands/default.css"
+    },
+    "--au-ink-2": {
+      "source": "brands/default.css"
+    },
+    "--au-ink-3": {
+      "source": "brands/default.css"
+    },
+    "--au-ink-4": {
+      "source": "brands/default.css"
+    },
+    "--au-neutral-edge": {
+      "source": "core.css"
+    },
+    "--au-neutral-on-tint": {
+      "source": "core.css"
+    },
+    "--au-neutral-tile": {
+      "source": "core.css"
+    },
+    "--au-neutral-tint": {
+      "source": "core.css"
+    },
+    "--au-open-mark": {
+      "source": "brands/default.css"
+    },
+    "--au-open-on-tint": {
+      "source": "core.css"
+    },
+    "--au-open-tint": {
+      "source": "core.css"
+    },
+    "--au-pill-count": {
+      "source": "core.css"
+    },
+    "--au-pill-count-on": {
+      "source": "core.css"
+    },
+    "--au-pill-count-on-ink": {
+      "source": "core.css"
+    },
+    "--au-pill-edge": {
+      "source": "core.css"
+    },
+    "--au-pill-edge-ring": {
+      "source": "core.css"
+    },
+    "--au-pill-fill-hover": {
+      "source": "core.css"
+    },
+    "--au-pill-fill-on": {
+      "source": "brands/default.css"
+    },
+    "--au-pill-fill-press": {
+      "source": "core.css"
+    },
+    "--au-primary-edge": {
+      "source": "core.css"
+    },
+    "--au-primary-fill": {
+      "source": "brands/default.css"
+    },
+    "--au-primary-mix-source": {
+      "source": "brands/default.css"
+    },
+    "--au-primary-on": {
+      "source": "brands/default.css"
+    },
+    "--au-primary-on-tint": {
+      "source": "core.css"
+    },
+    "--au-primary-partner": {
+      "source": "brands/default.css"
+    },
+    "--au-primary-text": {
+      "source": "brands/default.css"
+    },
+    "--au-primary-tint": {
+      "source": "core.css"
+    },
+    "--au-primary-tint-hover": {
+      "source": "core.css"
+    },
+    "--au-primary-tint-source": {
+      "source": "brands/default.css"
+    },
+    "--au-radius": {
+      "source": "brands/default.css"
+    },
+    "--au-radius-control": {
+      "source": "brands/default.css"
+    },
+    "--au-radius-inner": {
+      "source": "brands/default.css"
+    },
+    "--au-radius-stage": {
+      "source": "brands/default.css"
+    },
+    "--au-radius-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-ref-black": {
+      "source": "core.css"
+    },
+    "--au-ref-critical-10": {
+      "source": "core.css"
+    },
+    "--au-ref-critical-11": {
+      "source": "core.css"
+    },
+    "--au-ref-critical-9": {
+      "source": "core.css"
+    },
+    "--au-ref-critical-chart": {
+      "source": "core.css"
+    },
+    "--au-ref-info-10": {
+      "source": "core.css"
+    },
+    "--au-ref-info-8": {
+      "source": "core.css"
+    },
+    "--au-ref-info-9": {
+      "source": "core.css"
+    },
+    "--au-ref-success-11": {
+      "source": "core.css"
+    },
+    "--au-ref-success-9": {
+      "source": "core.css"
+    },
+    "--au-ref-warn-10": {
+      "source": "core.css"
+    },
+    "--au-ref-warn-11": {
+      "source": "core.css"
+    },
+    "--au-ref-warn-12": {
+      "source": "core.css"
+    },
+    "--au-ref-warn-9": {
+      "source": "core.css"
+    },
+    "--au-ref-white": {
+      "source": "core.css"
+    },
+    "--au-scrim": {
+      "source": "brands/default.css"
+    },
+    "--au-selection": {
+      "source": "brands/default.css"
+    },
+    "--au-shell-ground": {
+      "source": "brands/default.css"
+    },
+    "--au-skeleton": {
+      "source": "core.css"
+    },
+    "--au-skeleton-mix": {
+      "source": "core.css"
+    },
+    "--au-success-edge": {
+      "source": "core.css"
+    },
+    "--au-success-fill": {
+      "source": "core.css"
+    },
+    "--au-success-fill-hover": {
+      "source": "core.css"
+    },
+    "--au-success-mark": {
+      "source": "core.css"
+    },
+    "--au-success-on-fill": {
+      "source": "core.css"
+    },
+    "--au-success-on-tint": {
+      "source": "core.css"
+    },
+    "--au-success-text": {
+      "source": "core.css"
+    },
+    "--au-success-tile": {
+      "source": "core.css"
+    },
+    "--au-success-tint": {
+      "source": "core.css"
+    },
+    "--au-surface": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-glass": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-glass-bar": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-hero": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-hover": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-overlay": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-raised": {
+      "source": "brands/default.css"
+    },
+    "--au-surface-sunken": {
+      "source": "brands/default.css"
+    },
+    "--au-tint-ground": {
+      "source": "brands/default.css"
+    },
+    "--au-tint-mix": {
+      "source": "core.css"
+    },
+    "--au-warn-edge": {
+      "source": "core.css"
+    },
+    "--au-warn-fill": {
+      "source": "core.css"
+    },
+    "--au-warn-mark": {
+      "source": "core.css"
+    },
+    "--au-warn-on-fill": {
+      "source": "core.css"
+    },
+    "--au-warn-on-tint": {
+      "source": "core.css"
+    },
+    "--au-warn-text": {
+      "source": "core.css"
+    },
+    "--au-warn-tile": {
+      "source": "core.css"
+    },
+    "--au-warn-tint": {
+      "source": "core.css"
+    },
+    "--ausgabe-text": {
+      "source": "product.css"
+    },
+    "--background": {
+      "source": "aliases.css"
+    },
+    "--bg-wash": {
+      "source": "aliases.css"
+    },
+    "--blur-glass": {
+      "source": "aliases.css"
+    },
+    "--border": {
+      "source": "aliases.css"
+    },
+    "--brand-edge": {
+      "source": "aliases.css"
+    },
+    "--brand-on-tint": {
+      "source": "aliases.css"
+    },
+    "--brand-tint": {
+      "source": "aliases.css"
+    },
+    "--brand-tint-hover": {
+      "source": "aliases.css"
+    },
+    "--brand-tint-source": {
+      "source": "aliases.css"
+    },
+    "--brand-vivid": {
+      "source": "aliases.css"
+    },
+    "--breakpoint-rail": {
+      "source": "tailwind.css"
+    },
+    "--c-duo": {
+      "source": "aliases.css"
+    },
+    "--c-duo-shift": {
+      "source": "aliases.css"
+    },
+    "--c-elev": {
+      "source": "aliases.css"
+    },
+    "--c-elev-hi": {
+      "source": "aliases.css"
+    },
+    "--c-lip": {
+      "source": "aliases.css"
+    },
+    "--c-off": {
+      "source": "aliases.css"
+    },
+    "--c-off-edge": {
+      "source": "aliases.css"
+    },
+    "--c-off-ring": {
+      "source": "aliases.css"
+    },
+    "--c-plum": {
+      "source": "aliases.css"
+    },
+    "--c-press": {
+      "source": "aliases.css"
+    },
+    "--card": {
+      "source": "aliases.css"
+    },
+    "--card-foreground": {
+      "source": "aliases.css"
+    },
+    "--color-accent": {
+      "source": "tailwind.css"
+    },
+    "--color-accent-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-background": {
+      "source": "tailwind.css"
+    },
+    "--color-border": {
+      "source": "tailwind.css"
+    },
+    "--color-brand-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-brand-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-brand-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-brand-tint-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-brand-vivid": {
+      "source": "tailwind.css"
+    },
+    "--color-card": {
+      "source": "tailwind.css"
+    },
+    "--color-card-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-control-border": {
+      "source": "tailwind.css"
+    },
+    "--color-cta-ausgabe": {
+      "source": "tailwind.css"
+    },
+    "--color-cta-einnahme": {
+      "source": "tailwind.css"
+    },
+    "--color-cta-spende": {
+      "source": "tailwind.css"
+    },
+    "--color-cta-success": {
+      "source": "tailwind.css"
+    },
+    "--color-cta-success-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-dataviz-deficit": {
+      "source": "tailwind.css"
+    },
+    "--color-dataviz-deficit-strong": {
+      "source": "tailwind.css"
+    },
+    "--color-dataviz-deficit-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-dataviz-paid": {
+      "source": "product.css"
+    },
+    "--color-dataviz-track": {
+      "source": "aliases.css"
+    },
+    "--color-destructive": {
+      "source": "tailwind.css"
+    },
+    "--color-destructive-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-destructive-text": {
+      "source": "tailwind.css"
+    },
+    "--color-destructive-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-destructive-tint-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-einnahme-ink-aa": {
+      "source": "tailwind.css"
+    },
+    "--color-field-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-field-edge-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-field-edge-readonly": {
+      "source": "tailwind.css"
+    },
+    "--color-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-hairline": {
+      "source": "tailwind.css"
+    },
+    "--color-ink-300": {
+      "source": "tailwind.css"
+    },
+    "--color-ink-500": {
+      "source": "tailwind.css"
+    },
+    "--color-ink-700": {
+      "source": "tailwind.css"
+    },
+    "--color-ink-900": {
+      "source": "tailwind.css"
+    },
+    "--color-input": {
+      "source": "tailwind.css"
+    },
+    "--color-money-expense": {
+      "source": "tailwind.css"
+    },
+    "--color-money-expense-fill": {
+      "source": "tailwind.css"
+    },
+    "--color-money-expense-text": {
+      "source": "tailwind.css"
+    },
+    "--color-money-expense-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-muted": {
+      "source": "tailwind.css"
+    },
+    "--color-muted-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-neutral-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-neutral-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-neutral-open": {
+      "source": "tailwind.css"
+    },
+    "--color-neutral-tile": {
+      "source": "tailwind.css"
+    },
+    "--color-neutral-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-open-ink": {
+      "source": "tailwind.css"
+    },
+    "--color-open-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-open-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-overlay-scrim": {
+      "source": "tailwind.css"
+    },
+    "--color-paper": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-accent": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-accent-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-ink-500": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-ink-700": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-ink-900": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-rule": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-rule-soft": {
+      "source": "tailwind.css"
+    },
+    "--color-paper-rule-strong": {
+      "source": "tailwind.css"
+    },
+    "--color-placeholder": {
+      "source": "tailwind.css"
+    },
+    "--color-popover": {
+      "source": "tailwind.css"
+    },
+    "--color-popover-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-positive": {
+      "source": "tailwind.css"
+    },
+    "--color-positive-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-positive-text": {
+      "source": "tailwind.css"
+    },
+    "--color-positive-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-primary": {
+      "source": "tailwind.css"
+    },
+    "--color-primary-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-primary-strong": {
+      "source": "tailwind.css"
+    },
+    "--color-primary-text": {
+      "source": "tailwind.css"
+    },
+    "--color-ring": {
+      "source": "tailwind.css"
+    },
+    "--color-secondary": {
+      "source": "tailwind.css"
+    },
+    "--color-secondary-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-selection": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical": {
+      "source": "aliases.css"
+    },
+    "--color-severity-critical-accent": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical-foreground": {
+      "source": "aliases.css"
+    },
+    "--color-severity-critical-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical-text": {
+      "source": "aliases.css"
+    },
+    "--color-severity-critical-tile": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-critical-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-info": {
+      "source": "aliases.css"
+    },
+    "--color-severity-info-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-info-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-info-text": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-info-tile": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-info-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success-text": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success-tile": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-success-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-warn": {
+      "source": "aliases.css"
+    },
+    "--color-severity-warn-accent": {
+      "source": "aliases.css"
+    },
+    "--color-severity-warn-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-warn-on-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-warn-text": {
+      "source": "aliases.css"
+    },
+    "--color-severity-warn-tile": {
+      "source": "tailwind.css"
+    },
+    "--color-severity-warn-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-skeleton": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-ideeller": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-ideeller-ink": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-ideeller-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-vermoegen": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-vermoegen-ink": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-vermoegen-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-wirtschaftlich": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-wirtschaftlich-ink": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-wirtschaftlich-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-zweckbetrieb": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-zweckbetrieb-ink": {
+      "source": "tailwind.css"
+    },
+    "--color-sphere-zweckbetrieb-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-type-ausgabe": {
+      "source": "product.css"
+    },
+    "--color-type-ausgabe-tint": {
+      "source": "product.css"
+    },
+    "--color-type-einnahme": {
+      "source": "product.css"
+    },
+    "--color-type-einnahme-tint": {
+      "source": "product.css"
+    },
+    "--color-type-spende": {
+      "source": "product.css"
+    },
+    "--color-type-spende-tint": {
+      "source": "product.css"
+    },
+    "--control": {
+      "source": "aliases.css"
+    },
+    "--control-border": {
+      "source": "aliases.css"
+    },
+    "--crit-text": {
+      "source": "aliases.css"
+    },
+    "--cta-ausgabe": {
+      "source": "product.css"
+    },
+    "--cta-einnahme": {
+      "source": "aliases.css"
+    },
+    "--cta-spende": {
+      "source": "product.css"
+    },
+    "--cta-success": {
+      "source": "aliases.css"
+    },
+    "--cta-success-hover": {
+      "source": "aliases.css"
+    },
+    "--dataviz-baseline": {
+      "source": "aliases.css"
+    },
+    "--dataviz-crosshair": {
+      "source": "aliases.css"
+    },
+    "--dataviz-deficit": {
+      "source": "aliases.css"
+    },
+    "--dataviz-deficit-strong": {
+      "source": "aliases.css"
+    },
+    "--dataviz-deficit-tint": {
+      "source": "aliases.css"
+    },
+    "--dataviz-halo": {
+      "source": "aliases.css"
+    },
+    "--dataviz-paid": {
+      "source": "product.css"
+    },
+    "--dataviz-series-ideeller": {
+      "source": "product.css"
+    },
+    "--dataviz-series-ideeller-tint": {
+      "source": "product.css"
+    },
+    "--dataviz-series-vermoegen": {
+      "source": "product.css"
+    },
+    "--dataviz-series-vermoegen-tint": {
+      "source": "product.css"
+    },
+    "--dataviz-series-wirtschaftlich": {
+      "source": "product.css"
+    },
+    "--dataviz-series-wirtschaftlich-tint": {
+      "source": "product.css"
+    },
+    "--dataviz-series-wirtschaftlich-tint-source": {
+      "source": "product.css"
+    },
+    "--dataviz-series-zweckbetrieb": {
+      "source": "product.css"
+    },
+    "--dataviz-series-zweckbetrieb-tint": {
+      "source": "product.css"
+    },
+    "--dataviz-track": {
+      "source": "aliases.css"
+    },
+    "--destructive": {
+      "source": "aliases.css"
+    },
+    "--destructive-foreground": {
+      "source": "aliases.css"
+    },
+    "--destructive-text": {
+      "source": "aliases.css"
+    },
+    "--destructive-tint": {
+      "source": "aliases.css"
+    },
+    "--destructive-tint-hover": {
+      "source": "aliases.css"
+    },
+    "--einnahme-ink-aa": {
+      "source": "aliases.css"
+    },
+    "--einnahme-strong": {
+      "source": "aliases.css"
+    },
+    "--einnahme-text": {
+      "source": "product.css"
+    },
+    "--elev-0": {
+      "source": "aliases.css"
+    },
+    "--elev-1": {
+      "source": "aliases.css"
+    },
+    "--elev-1-drop": {
+      "source": "aliases.css"
+    },
+    "--elev-1-lip": {
+      "source": "aliases.css"
+    },
+    "--elev-1-surface": {
+      "source": "aliases.css"
+    },
+    "--elev-2": {
+      "source": "aliases.css"
+    },
+    "--elev-2-drop": {
+      "source": "aliases.css"
+    },
+    "--elev-2-lip": {
+      "source": "aliases.css"
+    },
+    "--elev-2-surface": {
+      "source": "aliases.css"
+    },
+    "--elev-3": {
+      "source": "aliases.css"
+    },
+    "--elev-3-drop": {
+      "source": "aliases.css"
+    },
+    "--elev-3-lip": {
+      "source": "aliases.css"
+    },
+    "--elev-3-surface": {
+      "source": "aliases.css"
+    },
+    "--elev-4": {
+      "source": "aliases.css"
+    },
+    "--elev-4-drop": {
+      "source": "aliases.css"
+    },
+    "--elev-4-lip": {
+      "source": "aliases.css"
+    },
+    "--elev-4-surface": {
+      "source": "aliases.css"
+    },
+    "--fab-overhang": {
+      "source": "tailwind.css"
+    },
+    "--field-edge": {
+      "source": "aliases.css"
+    },
+    "--field-edge-hover": {
+      "source": "aliases.css"
+    },
+    "--field-edge-readonly": {
+      "source": "aliases.css"
+    },
+    "--font-mono": {
+      "source": "tailwind.css"
+    },
+    "--font-sans": {
+      "source": "tailwind.css"
+    },
+    "--font-weight-black": {
+      "source": "tailwind.css"
+    },
+    "--font-weight-extrabold": {
+      "source": "tailwind.css"
+    },
+    "--font-weight-extralight": {
+      "source": "tailwind.css"
+    },
+    "--font-weight-light": {
+      "source": "tailwind.css"
+    },
+    "--font-weight-thin": {
+      "source": "tailwind.css"
+    },
+    "--foreground": {
+      "source": "aliases.css"
+    },
+    "--glass-bar": {
+      "source": "aliases.css"
+    },
+    "--glow-brand": {
+      "source": "aliases.css"
+    },
+    "--gradient-brand": {
+      "source": "aliases.css"
+    },
+    "--gradient-brand-soft": {
+      "source": "aliases.css"
+    },
+    "--gradient-brand-strong": {
+      "source": "aliases.css"
+    },
+    "--hairline": {
+      "source": "aliases.css"
+    },
+    "--highlight": {
+      "source": "aliases.css"
+    },
+    "--ink-300": {
+      "source": "aliases.css"
+    },
+    "--ink-500": {
+      "source": "aliases.css"
+    },
+    "--ink-700": {
+      "source": "aliases.css"
+    },
+    "--ink-900": {
+      "source": "aliases.css"
+    },
+    "--input": {
+      "source": "aliases.css"
+    },
+    "--money-expense": {
+      "source": "product.css"
+    },
+    "--money-expense-fill": {
+      "source": "product.css"
+    },
+    "--money-expense-text": {
+      "source": "product.css"
+    },
+    "--money-expense-tint": {
+      "source": "product.css"
+    },
+    "--muted": {
+      "source": "aliases.css"
+    },
+    "--muted-foreground": {
+      "source": "aliases.css"
+    },
+    "--neutral-edge": {
+      "source": "aliases.css"
+    },
+    "--neutral-on-tint": {
+      "source": "aliases.css"
+    },
+    "--neutral-open": {
+      "source": "aliases.css"
+    },
+    "--neutral-tile": {
+      "source": "aliases.css"
+    },
+    "--neutral-tint": {
+      "source": "aliases.css"
+    },
+    "--open-ink": {
+      "source": "aliases.css"
+    },
+    "--open-on-tint": {
+      "source": "aliases.css"
+    },
+    "--open-tint": {
+      "source": "aliases.css"
+    },
+    "--overlay-scrim": {
+      "source": "aliases.css"
+    },
+    "--paper": {
+      "source": "product.css"
+    },
+    "--paper-accent": {
+      "source": "product.css"
+    },
+    "--paper-accent-tint": {
+      "source": "product.css"
+    },
+    "--paper-ink-500": {
+      "source": "product.css"
+    },
+    "--paper-ink-700": {
+      "source": "product.css"
+    },
+    "--paper-ink-900": {
+      "source": "product.css"
+    },
+    "--paper-rule": {
+      "source": "product.css"
+    },
+    "--paper-rule-soft": {
+      "source": "product.css"
+    },
+    "--paper-rule-strong": {
+      "source": "product.css"
+    },
+    "--pill-count": {
+      "source": "aliases.css"
+    },
+    "--pill-count-on": {
+      "source": "aliases.css"
+    },
+    "--pill-count-on-ink": {
+      "source": "aliases.css"
+    },
+    "--pill-edge": {
+      "source": "aliases.css"
+    },
+    "--pill-edge-ring": {
+      "source": "aliases.css"
+    },
+    "--pill-fill-hover": {
+      "source": "aliases.css"
+    },
+    "--pill-fill-on": {
+      "source": "aliases.css"
+    },
+    "--pill-fill-press": {
+      "source": "aliases.css"
+    },
+    "--placeholder": {
+      "source": "aliases.css"
+    },
+    "--popover": {
+      "source": "aliases.css"
+    },
+    "--popover-foreground": {
+      "source": "aliases.css"
+    },
+    "--positive": {
+      "source": "aliases.css"
+    },
+    "--positive-foreground": {
+      "source": "aliases.css"
+    },
+    "--positive-text": {
+      "source": "aliases.css"
+    },
+    "--positive-tint": {
+      "source": "aliases.css"
+    },
+    "--primary": {
+      "source": "aliases.css"
+    },
+    "--primary-foreground": {
+      "source": "aliases.css"
+    },
+    "--primary-strong": {
+      "source": "aliases.css"
+    },
+    "--primary-text": {
+      "source": "aliases.css"
+    },
+    "--r-stage": {
+      "source": "product.css"
+    },
+    "--radius": {
+      "source": "aliases.css"
+    },
+    "--radius-2xl": {
+      "source": "tailwind.css"
+    },
+    "--radius-3xl": {
+      "source": "tailwind.css"
+    },
+    "--radius-4xl": {
+      "source": "tailwind.css"
+    },
+    "--radius-control": {
+      "source": "aliases.css"
+    },
+    "--radius-inner": {
+      "source": "aliases.css"
+    },
+    "--radius-lg": {
+      "source": "tailwind.css"
+    },
+    "--radius-md": {
+      "source": "tailwind.css"
+    },
+    "--radius-nested": {
+      "source": "tailwind.css"
+    },
+    "--radius-sm": {
+      "source": "tailwind.css"
+    },
+    "--radius-stage": {
+      "source": "aliases.css"
+    },
+    "--radius-surface": {
+      "source": "aliases.css"
+    },
+    "--radius-xl": {
+      "source": "tailwind.css"
+    },
+    "--ring": {
+      "source": "aliases.css"
+    },
+    "--secondary": {
+      "source": "aliases.css"
+    },
+    "--secondary-foreground": {
+      "source": "aliases.css"
+    },
+    "--selection": {
+      "source": "aliases.css"
+    },
+    "--sev-critical": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-accent": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-edge": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-foreground": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-hover": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-on-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-text": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-tile": {
+      "source": "aliases.css"
+    },
+    "--sev-critical-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-info": {
+      "source": "aliases.css"
+    },
+    "--sev-info-edge": {
+      "source": "aliases.css"
+    },
+    "--sev-info-on-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-info-text": {
+      "source": "aliases.css"
+    },
+    "--sev-info-tile": {
+      "source": "aliases.css"
+    },
+    "--sev-info-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-info-tint-source": {
+      "source": "aliases.css"
+    },
+    "--sev-success": {
+      "source": "aliases.css"
+    },
+    "--sev-success-edge": {
+      "source": "aliases.css"
+    },
+    "--sev-success-on-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-success-text": {
+      "source": "aliases.css"
+    },
+    "--sev-success-tile": {
+      "source": "aliases.css"
+    },
+    "--sev-success-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-warn": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-accent": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-edge": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-on-tint": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-text": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-tile": {
+      "source": "aliases.css"
+    },
+    "--sev-warn-tint": {
+      "source": "aliases.css"
+    },
+    "--shadow-2xl": {
+      "source": "tailwind.css"
+    },
+    "--shadow-2xs": {
+      "source": "tailwind.css"
+    },
+    "--shadow-card": {
+      "source": "aliases.css"
+    },
+    "--shadow-card-edge": {
+      "source": "aliases.css"
+    },
+    "--shadow-card-edge-lift": {
+      "source": "aliases.css"
+    },
+    "--shadow-elev-0": {
+      "source": "tailwind.css"
+    },
+    "--shadow-elev-1": {
+      "source": "tailwind.css"
+    },
+    "--shadow-elev-2": {
+      "source": "tailwind.css"
+    },
+    "--shadow-elev-3": {
+      "source": "tailwind.css"
+    },
+    "--shadow-elev-4": {
+      "source": "tailwind.css"
+    },
+    "--shadow-glow-brand": {
+      "source": "tailwind.css"
+    },
+    "--shadow-lg": {
+      "source": "tailwind.css"
+    },
+    "--shadow-lift": {
+      "source": "aliases.css"
+    },
+    "--shadow-md": {
+      "source": "tailwind.css"
+    },
+    "--shadow-sm": {
+      "source": "tailwind.css"
+    },
+    "--shadow-xl": {
+      "source": "tailwind.css"
+    },
+    "--shadow-xs": {
+      "source": "tailwind.css"
+    },
+    "--sidebar-w": {
+      "source": "tailwind.css"
+    },
+    "--sidebar-w-collapsed": {
+      "source": "tailwind.css"
+    },
+    "--skeleton": {
+      "source": "aliases.css"
+    },
+    "--skeleton-mix": {
+      "source": "aliases.css"
+    },
+    "--spacing-gutter": {
+      "source": "tailwind.css"
+    },
+    "--spacing-icon-lg": {
+      "source": "tailwind.css"
+    },
+    "--spacing-icon-md": {
+      "source": "tailwind.css"
+    },
+    "--spacing-icon-sm": {
+      "source": "tailwind.css"
+    },
+    "--spacing-inset-card": {
+      "source": "tailwind.css"
+    },
+    "--spacing-section": {
+      "source": "tailwind.css"
+    },
+    "--spacing-stack": {
+      "source": "tailwind.css"
+    },
+    "--spacing-stack-loose": {
+      "source": "tailwind.css"
+    },
+    "--spacing-stack-tight": {
+      "source": "tailwind.css"
+    },
+    "--spende-text": {
+      "source": "product.css"
+    },
+    "--sphere-ideeller": {
+      "source": "product.css"
+    },
+    "--sphere-ideeller-ink": {
+      "source": "product.css"
+    },
+    "--sphere-ideeller-tint": {
+      "source": "product.css"
+    },
+    "--sphere-vermoegen": {
+      "source": "product.css"
+    },
+    "--sphere-vermoegen-ink": {
+      "source": "product.css"
+    },
+    "--sphere-vermoegen-tint": {
+      "source": "product.css"
+    },
+    "--sphere-wirtschaftlich": {
+      "source": "product.css"
+    },
+    "--sphere-wirtschaftlich-ink": {
+      "source": "product.css"
+    },
+    "--sphere-wirtschaftlich-tint": {
+      "source": "product.css"
+    },
+    "--sphere-zweckbetrieb": {
+      "source": "product.css"
+    },
+    "--sphere-zweckbetrieb-ink": {
+      "source": "product.css"
+    },
+    "--sphere-zweckbetrieb-tint": {
+      "source": "product.css"
+    },
+    "--st-exempt": {
+      "source": "product.css"
+    },
+    "--st-exempt-ink": {
+      "source": "product.css"
+    },
+    "--st-open": {
+      "source": "product.css"
+    },
+    "--st-open-ink": {
+      "source": "product.css"
+    },
+    "--st-over": {
+      "source": "product.css"
+    },
+    "--st-over-ink": {
+      "source": "product.css"
+    },
+    "--st-paid": {
+      "source": "product.css"
+    },
+    "--st-paid-ink": {
+      "source": "product.css"
+    },
+    "--surface-glass": {
+      "source": "aliases.css"
+    },
+    "--tabbar-h": {
+      "source": "tailwind.css"
+    },
+    "--text-body": {
+      "source": "tailwind.css"
+    },
+    "--text-body--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-display": {
+      "source": "tailwind.css"
+    },
+    "--text-display--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-display--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-figure": {
+      "source": "tailwind.css"
+    },
+    "--text-figure--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-figure--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-s": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-s--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-s--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-xl": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-xl--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-figure-xl--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-lead": {
+      "source": "tailwind.css"
+    },
+    "--text-lead--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-meta": {
+      "source": "tailwind.css"
+    },
+    "--text-meta--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-micro": {
+      "source": "tailwind.css"
+    },
+    "--text-micro--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-title": {
+      "source": "tailwind.css"
+    },
+    "--text-title--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-title--line-height": {
+      "source": "tailwind.css"
+    },
+    "--text-title-s": {
+      "source": "tailwind.css"
+    },
+    "--text-title-s--letter-spacing": {
+      "source": "tailwind.css"
+    },
+    "--text-title-s--line-height": {
+      "source": "tailwind.css"
+    },
+    "--tint-ground": {
+      "source": "aliases.css"
+    },
+    "--tint-mix": {
+      "source": "aliases.css"
+    },
+    "--tint-mix-money": {
+      "source": "product.css"
+    },
+    "--type-ausgabe": {
+      "source": "product.css"
+    },
+    "--type-ausgabe-tint": {
+      "source": "product.css"
+    },
+    "--type-einnahme": {
+      "source": "product.css"
+    },
+    "--type-einnahme-tint": {
+      "source": "product.css"
+    },
+    "--type-spende": {
+      "source": "product.css"
+    },
+    "--type-spende-tint": {
+      "source": "product.css"
+    },
+    "--warn-text": {
+      "source": "aliases.css"
+    }
+  }
+}
