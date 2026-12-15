@@ -93,6 +93,8 @@ const FIGURE_KINDS: ReadonlySet<ColumnKind> = new Set([
  */
 export function isEmptyCell(value: unknown, kind: ColumnKind): boolean {
   if (isEmptyValue(value)) return true;
+  // A duration has no infinite form ("∞:NaN" in clock style): empty.
+  if (kind === "duration") return !Number.isFinite(Number(value));
   if (FIGURE_KINDS.has(kind)) return Number.isNaN(Number(value));
   if (kind === "datetime")
     return Number.isNaN(

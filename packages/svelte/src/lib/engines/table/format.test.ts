@@ -7,7 +7,7 @@ import {
   type PlainDate,
 } from "../value/index.js";
 import { defineColumn } from "./define-column";
-import { CellFormatNotWiredError, formatCell } from "./format";
+import { CellFormatNotWiredError, formatCell, isEmptyCell } from "./format";
 
 type Line = {
   name: string | null;
@@ -186,6 +186,12 @@ describe("formatCell: duration display", () => {
     expect(
       text(dur({ durationStyle: "clock" }), { durationStyle: "units" }),
     ).toBe("1:30");
+  });
+
+  it("treats an infinite duration as an empty cell", () => {
+    expect(isEmptyCell(Infinity, "duration")).toBe(true);
+    expect(isEmptyCell(-Infinity, "duration")).toBe(true);
+    expect(isEmptyCell(90, "duration")).toBe(false);
   });
 
   it("reads seconds with durationUnit second", () => {
