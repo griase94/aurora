@@ -18,3 +18,4 @@ export * from "./duration.js";
 export * from "./events.js";
 export * from "./week.js";
 export * from "./ranges.js";
+export * from "./order.js";

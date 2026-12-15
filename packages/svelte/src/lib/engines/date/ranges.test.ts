@@ -342,6 +342,19 @@ describe("readDateRangeForm", () => {
     });
   });
 
+  it("reads two typed dates in the locale's order", () => {
+    expect(
+      readDateRangeForm(
+        form([
+          ["r", "03/04/2026"],
+          ["r", "03/20/2026"],
+        ]),
+        "r",
+        { ...o, locale: "en-US" },
+      ).value,
+    ).toEqual({ start: "2026-03-04", end: "2026-03-20" });
+  });
+
   it("reads two typed dates", () => {
     expect(
       readDateRangeForm(
