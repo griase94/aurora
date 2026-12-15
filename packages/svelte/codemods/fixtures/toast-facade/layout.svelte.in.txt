@@ -1,0 +1,11 @@
+<script lang="ts">
+	import { Toaster } from "@scope/aurora-svelte/sonner";
+</script>
+
+<Toaster clearTabBar visibleToasts={4} richColors />
+
+<style>
+	:global(:root) {
+		--toaster-inset: 3.5rem;
+	}
+</style>

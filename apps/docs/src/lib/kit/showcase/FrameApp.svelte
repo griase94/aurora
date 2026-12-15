@@ -16,9 +16,9 @@
   // The toast region loads once the frame is idle (13 KB gzip it would add to
   // the first paint of a frame that shows no toast); a toast fired before that
   // is a rare race a frame, which is a still picture, does not have.
-  let Toaster = $state<(typeof import("../../../../../../packages/svelte/src/lib/components/ui/sonner/index.js"))["Toaster"] | undefined>();
+  let Toaster = $state<(typeof import("../../../../../../packages/svelte/src/lib/components/ui/toast/index.js"))["Toaster"] | undefined>();
   onMount(() => {
-    const load = () => void import("../../../../../../packages/svelte/src/lib/components/ui/sonner/index.js").then((m) => (Toaster = m.Toaster));
+    const load = () => void import("../../../../../../packages/svelte/src/lib/components/ui/toast/index.js").then((m) => (Toaster = m.Toaster));
     if ("requestIdleCallback" in window) {
       const id = requestIdleCallback(load, { timeout: 1500 });
       return () => cancelIdleCallback(id);
@@ -46,4 +46,4 @@
 <!-- Unmounted, not hidden, while a ToastSpecimen is on the page (see App.svelte).
      The region gets its own name: the page around the frame has its Toaster
      too, and two regions with one name are one landmark twice. -->
-{#if Toaster && !toastSpecimen}<Toaster theme={ui.theme === "night" ? "dark" : "light"} position="bottom-right" containerAriaLabel="Benachrichtigungen im Beispiel, anhalten mit" />{/if}
+{#if Toaster && !toastSpecimen}<Toaster position="bottom-end" messages={{ region: "Benachrichtigungen im Beispiel, anhalten mit" }} />{/if}
