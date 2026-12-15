@@ -58,7 +58,11 @@
 	import { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import TableFailure from "./TableFailure.svelte";
-	import { setTableContext, type TableRootContext } from "./context.js";
+	import {
+		setBodyContext,
+		setTableContext,
+		type TableRootContext,
+	} from "./context.js";
 	import { tableMessages } from "./messages.js";
 	import type { TableBodyState, TableColumnFacts } from "./types.js";
 
@@ -187,6 +191,8 @@
 		},
 	};
 	setTableContext(ctx);
+	// A nested table's rows count toward its own bodies, not the outer one.
+	setBodyContext(undefined);
 
 	// Cleared, then set a frame later: the same sentence twice is announced twice.
 	let announceFrame = 0;
@@ -338,9 +344,13 @@
 			--au-table-rule: var(--au-edge-hairline);
 			--au-table-sum-rule: var(--au-ink-4);
 			position: relative;
-			/* Fills its box, also as a flex or grid item that would shrink it to
-			   its content; under a cap the auto margins centre it in that box. */
+			/* Fills its box less a caller's margins, also as a flex or grid item
+			   that would shrink it to its content; under a cap the auto margins
+			   centre it. `100%` is the fallback where `stretch` is unknown. */
 			inline-size: 100%;
+			inline-size: -webkit-fill-available;
+			inline-size: -moz-available;
+			inline-size: stretch;
 			max-inline-size: var(--au-table-max-width, none);
 			margin-inline: auto;
 			min-inline-size: 0;
@@ -399,10 +409,18 @@
 				100dvh - var(--au-table-sticky-top, 0px) - var(--au-table-sticky-bottom, 0px)
 			);
 		}
-		/* On the frame: the scroller's fade mask would fade its own ring. */
-		[data-slot="table-frame"]:has(> [data-slot="table-scroll"]:focus-visible) {
+		/* On a layer of the frame above the cells: the scroller's fade mask
+		   would fade a ring of its own, and pinned cells and the head would
+		   paint over one drawn by the frame itself. */
+		[data-slot="table-frame"]:has(> [data-slot="table-scroll"]:focus-visible)::after {
+			content: "";
+			position: absolute;
+			z-index: 4;
+			inset: 0;
+			border-radius: inherit;
 			outline: 2px solid var(--ring);
 			outline-offset: -2px;
+			pointer-events: none;
 		}
 		[data-slot="table-track"] {
 			position: relative;

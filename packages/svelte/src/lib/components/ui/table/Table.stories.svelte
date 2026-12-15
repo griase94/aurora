@@ -87,6 +87,7 @@
 		sort?: TableSort;
 		onAction?: (row: StaffRow) => void;
 		style?: string;
+		class?: string;
 		dir?: "rtl";
 	};
 </script>
@@ -114,6 +115,7 @@
 		stickyHead={o.stickyHead}
 		bind:sort
 		style={o.style}
+		class={o.class}
 		dir={o.dir}
 	>
 		<Table.Header>
@@ -329,6 +331,21 @@
 		<div data-testid="wide-page" class="flex w-full flex-col items-start gap-4 px-8 py-6">
 			<h2 class="m-0 text-lead font-semibold text-ink-900">Staff this week</h2>
 			{@render staff({ rows: STAFF, current: "s2", style: "--au-table-max-width: 64rem" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A caller's margins: an inset table stays inside its box, a plain one
+     bleeds over its box's padding. -->
+<Story name="Margins" exportName="Margins" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			<div data-testid="margin-box">
+				{@render staff({ label: "Inset", rows: STAFF.slice(0, 3), class: "mx-4" })}
+			</div>
+			<div data-testid="bleed-box" class="px-4">
+				{@render staff({ label: "Bleed", rows: STAFF.slice(0, 3), variant: "plain", class: "-mx-4" })}
+			</div>
 		</div>
 	{/snippet}
 </Story>

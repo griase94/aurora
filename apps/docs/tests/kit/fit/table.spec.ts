@@ -64,3 +64,52 @@ test.describe("table cap", () => {
     expect(Math.abs(m.start - m.end)).toBeLessThanOrEqual(1);
   });
 });
+
+// A caller's margins hold: `mx-4` keeps the table inside its box with no
+// sideways page scroll at 320; a plain table with `-mx-4` bleeds 2rem wider.
+test.describe("table margins", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+  test("an inset table stays in its box and a bleed widens it", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--margins`), { waitUntil: "load" });
+    await page
+      .locator('[data-testid="bleed-box"] [data-slot="table"]')
+      .waitFor();
+    const m = await page.evaluate(() => {
+      const measure = (id: string) => {
+        const box = document.querySelector<HTMLElement>(
+          `[data-testid="${id}"]`,
+        )!;
+        const t = box.querySelector<HTMLElement>('[data-slot="table"]')!;
+        const cs = getComputedStyle(box);
+        const b = box.getBoundingClientRect();
+        const r = t.getBoundingClientRect();
+        return {
+          boxLeft: b.left,
+          boxRight: b.right,
+          content:
+            b.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+          left: r.left,
+          right: r.right,
+          width: r.width,
+        };
+      };
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
+      return {
+        sideways:
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+        inset: measure("margin-box"),
+        bleed: measure("bleed-box"),
+        rem,
+      };
+    });
+    expect(m.sideways).toBe(false);
+    expect(m.inset.left).toBeGreaterThanOrEqual(m.inset.boxLeft + m.rem - 1);
+    expect(m.inset.right).toBeLessThanOrEqual(m.inset.boxRight - m.rem + 1);
+    expect(m.bleed.width).toBeCloseTo(m.bleed.content + 2 * m.rem, 0);
+  });
+});

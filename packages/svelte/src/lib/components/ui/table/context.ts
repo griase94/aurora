@@ -83,7 +83,7 @@ export interface TableBodyContext {
   addRow(): () => void;
 }
 
-export function setBodyContext(ctx: TableBodyContext): void {
+export function setBodyContext(ctx: TableBodyContext | undefined): void {
   setContext(BODY, ctx);
 }
 
