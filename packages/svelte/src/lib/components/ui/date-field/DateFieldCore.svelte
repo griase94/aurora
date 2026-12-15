@@ -57,9 +57,10 @@
 		/**
 		 * `$bindable` ISO date (`2026-09-28`); an empty string means no value.
 		 * A one-way `value={data.x}` is an initial value with a reset: when the
-		 * parent recomputes its source (an invalidate, a form enhance, polling),
+		 * parent recomputes its source (an invalidate, another form's enhance, polling),
 		 * the field shows that value again and an unsent edit is gone. A form
-		 * that keeps the person's typing binds it: `bind:value`.
+		 * that keeps the person's typing binds it to its own `$state`:
+		 * `bind:value={form.x}`, not `bind:value={data.x}`.
 		 */
 		value?: string;
 		required?: boolean;
