@@ -13,8 +13,11 @@ import type { ColumnKind, TableColumn } from "./types.js";
 
 /** What `formatCell` needs besides the cell: nothing is assumed. */
 export interface FormatCellOptions {
-  /** BCP 47 locale, from the app (the Aurora context). Required. */
-  locale: string;
+  /**
+   * BCP 47 locale, from the app (the Aurora context); `undefined` is the
+   * runtime's default locale.
+   */
+  locale: string | undefined;
   /** ISO 4217 code for `money` columns. */
   currency?: string;
 }
@@ -82,12 +85,21 @@ export function formatCell<T>(
   return { empty: false, value, text: cellText(column, value, row, options) };
 }
 
+let runtime: string | undefined;
+/** The value engine takes no undefined locale: the runtime's own, once. */
+function runtimeLocale(): string {
+  runtime ??= new Intl.NumberFormat().resolvedOptions().locale;
+  return runtime;
+}
+
 function cellText<T>(
   column: TableColumn<T, string>,
   value: unknown,
   row: T,
-  { locale, currency }: FormatCellOptions,
+  options: FormatCellOptions,
 ): string | undefined {
+  const { currency } = options;
+  const locale = options.locale ?? runtimeLocale();
   if (column.format) return column.format(value, row);
   switch (column.kind) {
     case "text":

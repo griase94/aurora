@@ -57,6 +57,13 @@ describe("formatCell", () => {
     );
   });
 
+  it("takes an undefined locale as the runtime's default", () => {
+    const qty = column({ id: "qty", header: "Q", kind: "number" });
+    expect(formatCell(qty, line, { locale: undefined }).text).toBe(
+      new Intl.NumberFormat().format(1234.5).replace("-", "−"),
+    );
+  });
+
   it("lets money without a currency throw", () => {
     const price = column({ id: "price", header: "P", kind: "money" });
     expect(() => formatCell(price, line, en)).toThrow(MissingCurrencyError);

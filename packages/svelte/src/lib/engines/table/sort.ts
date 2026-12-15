@@ -6,13 +6,13 @@ import type { SortState } from "../collection/index.js";
 import { isEmptyValue } from "./format.js";
 import type { ColumnKind, TableColumn } from "./types.js";
 
-const collators = new Map<string, Intl.Collator>();
+const collators = new Map<string | undefined, Intl.Collator>();
 
 /**
  * The text collator for a locale: numeric (`Item 2` before `Item 10`),
- * cached per locale.
+ * cached per locale. `undefined` is the runtime's default locale.
  */
-export function tableCollator(locale: string): Intl.Collator {
+export function tableCollator(locale: string | undefined): Intl.Collator {
   let c = collators.get(locale);
   if (!c) {
     c = new Intl.Collator(locale, { numeric: true });
@@ -25,6 +25,14 @@ function epoch(v: unknown): number {
   return v instanceof Date ? v.getTime() : Date.parse(String(v));
 }
 
+/** The number a figure or an instant sorts by; `NaN` when it has none. */
+function rank(value: unknown, kind: ColumnKind): number | undefined {
+  if (kind === "number" || kind === "money" || kind === "duration")
+    return Number(value);
+  if (kind === "datetime") return epoch(value);
+  return undefined;
+}
+
 function order(a: number | string, b: number | string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -33,7 +41,9 @@ function order(a: number | string, b: number | string): number {
  * Ascending order of two non-empty values of one kind: `text`, `id` and
  * `status` by the collator; `number`, `money` and `duration` numerically;
  * `date` and `time` as their ISO strings; `datetime` by the instant;
- * `boolean` `false` before `true`.
+ * `boolean` `false` before `true`. A value that is not a number (`NaN`,
+ * an Invalid Date) has no order here: `sortRows` sorts it with the empty
+ * values.
  */
 export function compareValues(
   a: unknown,
@@ -63,14 +73,19 @@ export function compareValues(
 export interface SortRowsOptions<T> {
   /** The row's key: the last tie-break, so equal values keep one order. */
   getKey: (row: T) => string;
-  /** BCP 47 locale for the text collator, from the app. Required. */
-  locale: string;
+  /**
+   * BCP 47 locale for the text collator, from the app; `undefined` is the
+   * runtime's default.
+   */
+  locale: string | undefined;
 }
 
 /**
  * The rows in the order of `sort`, as a new array; the input is untouched.
  *
- * Empty values (`null`, `undefined`, `""`) sort last in both directions.
+ * Empty values (`null`, `undefined`, `""`, and for figures and instants a
+ * value that is not a number: `NaN`, an Invalid Date, an unparsable
+ * string) sort last in both directions.
  * The column's `sortable.compare` replaces the kind's order. Ties fall to
  * the row key (ascending in both directions), then to the input order.
  * A `null` sort, or a sort on a column that is unknown or not sortable,
@@ -93,7 +108,7 @@ export function sortRows<T, C extends string>(
       row,
       index,
       value,
-      empty: isEmptyValue(value),
+      empty: isEmptyValue(value) || Number.isNaN(rank(value, column.kind)),
       key: getKey(row),
     };
   });

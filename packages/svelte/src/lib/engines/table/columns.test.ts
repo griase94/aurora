@@ -239,6 +239,19 @@ describe("resolveColumns: warnings", () => {
     ]);
   });
 
+  it("reports ids used by more than one column, once each", () => {
+    const { warnings } = resolveColumns([
+      column({ id: "title", header: "T" }),
+      column({ id: "note", header: "N" }),
+      column({ id: "note", header: "N2" }),
+      column({ id: "title", header: "T2" }),
+      column({ id: "note", header: "N3" }),
+    ]);
+    expect(warnings).toEqual([
+      { code: "duplicate-id", ids: ["note", "title"] },
+    ]);
+  });
+
   it("is quiet for a plain table", () => {
     expect(
       resolveColumns([

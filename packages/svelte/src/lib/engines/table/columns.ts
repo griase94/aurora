@@ -33,7 +33,12 @@ export type ColumnWarning<C extends string = string> =
   /** More than two columns are `trailing`; the card has room for two. */
   | { readonly code: "too-many-trailing"; readonly ids: readonly C[] }
   /** More than three columns are explicitly `labeled`. */
-  | { readonly code: "too-many-labeled"; readonly ids: readonly C[] };
+  | { readonly code: "too-many-labeled"; readonly ids: readonly C[] }
+  /**
+   * Two or more columns share an id (each listed once): sorting, hiding and
+   * keyed rendering would mix them up.
+   */
+  | { readonly code: "duplicate-id"; readonly ids: readonly C[] };
 
 export interface ColumnResolution<Col extends { readonly id: string }> {
   readonly columns: readonly ResolvedColumn<Col>[];
@@ -97,8 +102,8 @@ function defaultAlign(kind: ColumnKind): ColumnAlign {
  *   fewer than two are; `id`, `date`, `datetime` and `time` columns, then
  *   `text` columns, are `meta` while fewer than three are; the rest is
  *   `hidden`.
- * - **Warnings:** no `title`, more than two `trailing`, more than three
- *   explicitly `labeled`.
+ * - **Warnings:** two columns with one id, no `title`, more than two
+ *   `trailing`, more than three explicitly `labeled`.
  */
 export function resolveColumns<Col extends TableColumn<never, string>>(
   columns: readonly Col[],
@@ -159,6 +164,11 @@ export function resolveColumns<Col extends TableColumn<never, string>>(
   });
 
   const warnings: ColumnWarning<C>[] = [];
+  const seen = new Set<C>();
+  const duplicate = new Set<C>();
+  for (const c of columns) (seen.has(c.id) ? duplicate : seen).add(c.id as C);
+  if (duplicate.size > 0)
+    warnings.push({ code: "duplicate-id", ids: [...duplicate] });
   const idsWith = (role: ListRole) =>
     resolved.filter((c) => c.listRole === role).map((c) => c.id as C);
   if (columns.length > 0 && idsWith("title").length === 0)
