@@ -210,4 +210,14 @@ describe("ui/dialog — density", () => {
       /\[data-aurora-density="kiosk"\] \[data-overlay-scrim\][^{]*\{\s*backdrop-filter: none;/,
     );
   });
+
+  it("flashes a refusal under reduced motion with a shadow, which the pinned outline cannot hide", () => {
+    const css = readFileSync(join(__dirname, "../overlay/overlay.css"), "utf8");
+    const flash = css.match(/@keyframes au-overlay-refuse-flash \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(flash).toMatch(/box-shadow: inset 0 0 0 1px var\(--au-focus-ring\)/);
+    // Content pins `outline` with !important; an animated outline never shows.
+    expect(flash).not.toMatch(/outline/);
+    const source = readFileSync(join(__dirname, "dialog-content.svelte"), "utf8");
+    expect(source).toContain("outline-transparent!");
+  });
 });

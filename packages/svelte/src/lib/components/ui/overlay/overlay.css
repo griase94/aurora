@@ -156,14 +156,14 @@
 }
 
 /* A 1px edge in the focus-ring colour that fades out: a refusal you can see
-   without movement. */
+   without movement. An inset shadow, not an outline: the surface's outline
+   is pinned transparent with !important (its forced-colours edge), and an
+   animation never overrides an important declaration. */
 @keyframes au-overlay-refuse-flash {
   0% {
-    outline: 1px solid var(--au-focus-ring);
-    outline-offset: -1px;
+    box-shadow: inset 0 0 0 1px var(--au-focus-ring);
   }
   100% {
-    outline: 1px solid transparent;
-    outline-offset: -1px;
+    box-shadow: inset 0 0 0 1px transparent;
   }
 }
