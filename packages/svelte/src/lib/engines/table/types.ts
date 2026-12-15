@@ -75,6 +75,18 @@ export type ColumnAlign = "start" | "center" | "end";
  */
 export type ListRole = "title" | "trailing" | "meta" | "labeled" | "hidden";
 
+/**
+ * A column's width: `auto` (the widest value it knows), a fixed number of
+ * pixels, or a share of the spare room (`"2fr"`).
+ */
+export type ColumnWidth = "auto" | number | `${number}fr`;
+
+/**
+ * What a total covers: every matching row (`all`), the rows on screen
+ * (`page`), or one group's run of rows (`group`).
+ */
+export type TotalScope = "all" | "page" | "group";
+
 /** What an export writes for one cell. */
 export type ExportCell = string | number | boolean | null;
 
@@ -158,10 +170,13 @@ export interface ColumnFields<T, C extends string, V> {
   /** Reads the cell's raw value. Default: the row's field named `id`. */
   value?: (row: T) => V;
   /**
-   * The cell's text. Empty values (`null`, `undefined`, `""`) never reach
-   * it: the component draws the empty mark.
+   * The cell's text. Empty values (`null`, `undefined`, `""`, and for
+   * figures and instants `NaN` or an Invalid Date) never reach it: the
+   * component draws the empty mark. A cell passes its row; a total or a
+   * width hint has none and passes `undefined`, so a format that reads the
+   * row must check it.
    */
-  format?: (value: NonNullable<V>, row: T) => string;
+  format?: (value: NonNullable<V>, row: T | undefined) => string;
   /** `true` sorts by the kind's order; an object tunes it. Default off. */
   sortable?: boolean | ColumnSortInput<T, V>;
   /**
@@ -179,6 +194,33 @@ export interface ColumnFields<T, C extends string, V> {
   hideable?: boolean;
   /** The cell's value in an export. Default: the raw value. */
   exportValue?: (row: T) => ExportCell;
+  /** The column goes into exports and print (`tableMatrix`). Default on. */
+  printable?: boolean;
+  /** Default `auto`: the widest value the table knows (`widths.ts`). */
+  width?: ColumnWidth;
+  /** In pixels. Default 64. */
+  minWidth?: number;
+  /**
+   * In pixels, for growing into spare room. Default 512 for text kinds and
+   * the row header, none for figures.
+   */
+  maxWidth?: number;
+  /**
+   * The widest value this column may ever hold, for rows not loaded yet. A
+   * value of the column's type is formatted like a cell; a string is taken
+   * as the text (for text kinds it is the value).
+   */
+  widthHint?: NoInfer<NonNullable<V>> | string;
+  /**
+   * The column's total over `rows`: a value of the column's type (formatted
+   * like a cell), a ready text, or `null` for none. `scope` says which rows
+   * these are (`totals.ts`). Typed by `value`, not inferring from it: a
+   * number column's total may be a number or a text, never a `Date`.
+   */
+  total?: (args: {
+    rows: readonly T[];
+    scope: TotalScope;
+  }) => NoInfer<V> | string | null;
 }
 
 /** A column's sort, sealed: values are no longer typed. */
@@ -204,7 +246,7 @@ export interface TableColumn<T, C extends string = string> {
   readonly header: string;
   readonly kind: ColumnKind;
   readonly value: (row: T) => unknown;
-  readonly format: ((value: unknown, row: T) => string) | undefined;
+  readonly format: ((value: unknown, row: T | undefined) => string) | undefined;
   /** `null` when the column does not sort. */
   readonly sort: ColumnSort<T> | null;
   readonly rowHeader: boolean;
@@ -217,6 +259,18 @@ export interface TableColumn<T, C extends string = string> {
   /** As written; `resolveColumns` fills the default. */
   readonly hideable: boolean | undefined;
   readonly exportValue: ((row: T) => ExportCell) | undefined;
+  /** As written; `undefined` is on. */
+  readonly printable: boolean | undefined;
+  /** As written; `undefined` is `auto`. */
+  readonly width: ColumnWidth | undefined;
+  /** As written; `columnBounds` fills the default. */
+  readonly minWidth: number | undefined;
+  /** As written; `columnBounds` fills the default. */
+  readonly maxWidth: number | undefined;
+  readonly widthHint: unknown;
+  readonly total:
+    | ((args: { rows: readonly T[]; scope: TotalScope }) => unknown)
+    | undefined;
 }
 
 /** The id union of a list of columns. */

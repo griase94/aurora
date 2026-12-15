@@ -87,6 +87,40 @@ describe("formatCell", () => {
     });
   });
 
+  it("marks NaN figures and an Invalid Date or unparsable datetime as empty, as sortRows ranks them", () => {
+    const calls: unknown[] = [];
+    const record = (v: unknown) => (calls.push(v), "x");
+    const cols = [
+      column({ id: "qty", header: "Q", kind: "number" }),
+      column({ id: "price", header: "P", kind: "money" }),
+      column({ id: "minutes", header: "M", kind: "duration", format: record }),
+    ];
+    const nan = {
+      ...line,
+      qty: Number.NaN,
+      price: Number.NaN,
+      minutes: Number.NaN,
+    };
+    for (const c of cols) expect(formatCell(c, nan, en).empty).toBe(true);
+    const at = column({
+      id: "at",
+      header: "A",
+      kind: "datetime",
+      value: (l): Date | string => l.at,
+      format: record,
+    });
+    expect(formatCell(at, { ...line, at: "not a time" }, en).empty).toBe(true);
+    const invalid = column({
+      id: "at",
+      header: "A",
+      kind: "datetime",
+      value: () => new Date(Number.NaN),
+      format: record,
+    });
+    expect(formatCell(invalid, line, en).empty).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
   it("never calls format with an empty value", () => {
     const calls: unknown[] = [];
     const name = column({

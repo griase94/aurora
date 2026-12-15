@@ -3,7 +3,7 @@
  * rows by its `SortState`) and `nextSort` (what a header press does).
  */
 import type { SortState } from "../collection/index.js";
-import { isEmptyValue } from "./format.js";
+import { isEmptyCell } from "./format.js";
 import type { ColumnKind, TableColumn } from "./types.js";
 
 const collators = new Map<string | undefined, Intl.Collator>();
@@ -23,14 +23,6 @@ export function tableCollator(locale: string | undefined): Intl.Collator {
 
 function epoch(v: unknown): number {
   return v instanceof Date ? v.getTime() : Date.parse(String(v));
-}
-
-/** The number a figure or an instant sorts by; `NaN` when it has none. */
-function rank(value: unknown, kind: ColumnKind): number | undefined {
-  if (kind === "number" || kind === "money" || kind === "duration")
-    return Number(value);
-  if (kind === "datetime") return epoch(value);
-  return undefined;
 }
 
 function order(a: number | string, b: number | string): number {
@@ -86,7 +78,8 @@ export interface SortRowsOptions<T> {
  * Empty values (`null`, `undefined`, `""`, and for figures and instants a
  * value that is not a number: `NaN`, an Invalid Date, an unparsable
  * string) sort last in both directions.
- * The column's `sortable.compare` replaces the kind's order. Ties fall to
+ * The column's `sortable.compare` replaces the kind's order; values ranked
+ * as empty never reach it. Ties fall to
  * the row key (ascending in both directions), then to the input order.
  * A `null` sort, or a sort on a column that is unknown or not sortable,
  * returns the input order: a stale URL never breaks the table.
@@ -108,7 +101,7 @@ export function sortRows<T, C extends string>(
       row,
       index,
       value,
-      empty: isEmptyValue(value) || Number.isNaN(rank(value, column.kind)),
+      empty: isEmptyCell(value, column.kind),
       key: getKey(row),
     };
   });

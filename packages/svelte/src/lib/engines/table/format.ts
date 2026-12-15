@@ -25,7 +25,9 @@ export interface FormatCellOptions {
 /**
  * One cell, read and formatted.
  *
- * - `empty`: the value is `null`, `undefined` or `""`; there is no text.
+ * - `empty`: the value is `null`, `undefined` or `""`, or for a figure or
+ *   an instant a value that is not a number (`NaN`, an Invalid Date, an
+ *   unparsable datetime string), as `sortRows` ranks it; there is no text.
  * - `text`: the cell's text; `undefined` for a `boolean` column without
  *   `format`, whose words (yes, no, a check mark's label) are the
  *   component's messages: it reads `value`.
@@ -33,7 +35,7 @@ export interface FormatCellOptions {
 export type FormattedCell =
   | {
       readonly empty: true;
-      readonly value: null | undefined | "";
+      readonly value: unknown;
       readonly text: undefined;
     }
   | {
@@ -67,6 +69,27 @@ export function isEmptyValue(value: unknown): value is null | undefined | "" {
   return value === null || value === undefined || value === "";
 }
 
+const FIGURE_KINDS: ReadonlySet<ColumnKind> = new Set([
+  "number",
+  "money",
+  "duration",
+]);
+
+/**
+ * A cell with nothing to show: an empty value (`isEmptyValue`), or for
+ * `number`, `money` and `duration` a value that is not a number, or for
+ * `datetime` one that is no instant (an Invalid Date, an unparsable string).
+ */
+export function isEmptyCell(value: unknown, kind: ColumnKind): boolean {
+  if (isEmptyValue(value)) return true;
+  if (FIGURE_KINDS.has(kind)) return Number.isNaN(Number(value));
+  if (kind === "datetime")
+    return Number.isNaN(
+      value instanceof Date ? value.getTime() : Date.parse(String(value)),
+    );
+  return false;
+}
+
 /**
  * Reads one cell and formats it: the column's `format` when it has one,
  * else the kind's default (`number`, `money` and `date` through
@@ -80,9 +103,27 @@ export function formatCell<T>(
   row: T,
   options: FormatCellOptions,
 ): FormattedCell {
-  const value = column.value(row);
-  if (isEmptyValue(value)) return { empty: true, value, text: undefined };
-  return { empty: false, value, text: cellText(column, value, row, options) };
+  return formatColumnValue(column, column.value(row), row, options);
+}
+
+/**
+ * A value of the column formatted like its cells, without a row read: for
+ * totals and width hints, where `row` is `undefined` (the column's `format`
+ * receives it as such).
+ */
+export function formatColumnValue<T>(
+  column: TableColumn<T, string>,
+  value: unknown,
+  row: T | undefined,
+  options: FormatCellOptions,
+): FormattedCell {
+  if (isEmptyCell(value, column.kind))
+    return { empty: true, value, text: undefined };
+  return {
+    empty: false,
+    value,
+    text: cellText(column, value, row, options),
+  };
 }
 
 let runtime: string | undefined;
@@ -95,7 +136,7 @@ function runtimeLocale(): string {
 function cellText<T>(
   column: TableColumn<T, string>,
   value: unknown,
-  row: T,
+  row: T | undefined,
   options: FormatCellOptions,
 ): string | undefined {
   const { currency } = options;
