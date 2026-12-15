@@ -11,7 +11,6 @@
 	import OverlayFrame from "./OverlayFrame.svelte";
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
-	import { FRAMED } from "../overlay-motion/framed.js";
 
 	// Part usage measured on 2026-09-29 by grepping
 	// `<Dialog.Part` outside the family's own folder and outside stories; the
@@ -140,7 +139,7 @@
 				<OverlayFrame fit height="12rem">
 					{#snippet children(to)}
 				<Dialog.Root bind:open={stageOpen}>
-					<Dialog.Content portalProps={{ to }} {...FRAMED}>
+					<Dialog.Content portal={to}>
 						<Dialog.Header>
 							<Dialog.Title>Kund:in anlegen</Dialog.Title>
 							<Dialog.Description>Name und Anschrift reichen fürs Erste.</Dialog.Description>
@@ -168,7 +167,7 @@
 				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame fit height="22rem">
 					{#snippet children(to)}
 				<Dialog.Root bind:open={anatomyOpen}>
-					<Dialog.Content portalProps={{ to }} {...FRAMED}>
+					<Dialog.Content portal={to}>
 						<Dialog.Header>
 							<Dialog.Title>Auslage ablehnen</Dialog.Title>
 							<Dialog.Description>Julia bekommt eine Mail mit deiner Begründung.</Dialog.Description>
@@ -355,7 +354,7 @@
 				<OverlayFrame fit height="22rem" {label}>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={sizesOpen}>
-							<Dialog.Content size={size as "sm" | "md" | "lg"} portalProps={{ to }} {...FRAMED}>
+							<Dialog.Content size={size as "sm" | "md" | "lg"} portal={to}>
 								<Dialog.Header>
 									<Dialog.Title>Kund:in anlegen</Dialog.Title>
 									<Dialog.Description>Der Name reicht fürs Erste, Anschrift und Rechnungsdaten kommen später dazu.</Dialog.Description>
@@ -379,7 +378,7 @@
 			<OverlayFrame fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
 				{#snippet children(to)}
 					<Dialog.Root bind:open={sizesOpen}>
-						<Dialog.Content size="lg" placement="top" showCloseButton={false} portalProps={{ to }} {...FRAMED}>
+						<Dialog.Content size="lg" placement="top" showCloseButton={false} portal={to}>
 							<Dialog.Title class="sr-only">Suchen</Dialog.Title>
 							<Input aria-label="Suchen" placeholder="Komponenten, Tokens, Begriffe suchen" />
 						</Dialog.Content>

@@ -9,11 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { springCss, SPRING_SHEET } from "../../../motion/spring";
-import {
-  DEFAULT_OVERLAY_MOTION,
-  OVERLAY_CURVES,
-  overlayMotion,
-} from "./index";
+import { OVERLAY_CURVES, overlayMotion } from "./index";
 
 import Harness from "./overlay-motion.test.svelte";
 import { AURORA_LAYER_ORDER } from "../../../styles/layers";
@@ -37,7 +33,6 @@ const SURFACE = {
 
 describe("overlay motion", () => {
   it("has one curve: the spring", () => {
-    expect(DEFAULT_OVERLAY_MOTION).toBe("spring");
     expect(overlayMotion()).toBe("overlay-motion overlay-travel-zoom");
     expect(Object.keys(OVERLAY_CURVES)).not.toContain("overshoot");
   });

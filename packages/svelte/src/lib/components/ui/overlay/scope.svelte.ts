@@ -86,3 +86,26 @@ export function setScopeBox(box: ScopeBox): void {
 export function getScopeBox(): ScopeBox | undefined {
   return hasContext(KEY) ? getContext<ScopeBox>(KEY) : undefined;
 }
+
+const locks = new WeakMap<Element, number>();
+
+/**
+ * Lock the scroll of the OverlayScope `el` while a modal is open in it
+ * (`data-overlay-locked`, counted, so nested modals release in turn).
+ * Returns the release function, safe to call twice.
+ */
+export function lockScopeScroll(el: HTMLElement): () => void {
+  locks.set(el, (locks.get(el) ?? 0) + 1);
+  el.setAttribute("data-overlay-locked", "");
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    const n = (locks.get(el) ?? 1) - 1;
+    if (n > 0) locks.set(el, n);
+    else {
+      locks.delete(el);
+      el.removeAttribute("data-overlay-locked");
+    }
+  };
+}

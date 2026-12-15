@@ -6,6 +6,7 @@
      [data-nested-open]      a surface opened inside this one is open
      [data-refused]          a dismissal was refused just now (pending)
      [data-overlay-scope]    an OverlayScope (container mode)
+     [data-overlay-locked]   a modal is open in this scope: its scroll is locked
 
    LAYERS. One ladder: sticky bars 40, overlays 50, toasts 60. Every surface
    portals into the same target in DOM order, so a later surface stacks above
@@ -75,6 +76,10 @@
   }
   [data-overlay-surface] {
     z-index: var(--au-overlay-layer);
+  }
+  /* A modal open in an OverlayScope locks the scope's scroll, not the page's. */
+  [data-overlay-scope][data-overlay-locked] {
+    overflow: hidden;
   }
 
   /* ── the toaster stays pressable over a modal ─────────────────────────

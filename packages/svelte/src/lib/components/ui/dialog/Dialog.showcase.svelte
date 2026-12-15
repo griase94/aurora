@@ -4,7 +4,6 @@
   import { Input } from "../input/index.js";
   import { FieldGroup } from "../field-group/index.js";
   import OverlayFrame from "./OverlayFrame.svelte";
-  import { FRAMED } from "../overlay-motion/framed";
   import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
 
@@ -90,7 +89,7 @@
   <OverlayFrame page height="19rem">
     {#snippet children(to)}
       <Dialog.Root open>
-        <Dialog.Content size="sm" portalProps={{ to }} {...FRAMED}>
+        <Dialog.Content size="sm" portal={to}>
           <Dialog.Header>
             <Dialog.Title>Kategorie umbenennen</Dialog.Title>
             <Dialog.Description>Der neue Name gilt ab sofort in allen Buchungen.</Dialog.Description>

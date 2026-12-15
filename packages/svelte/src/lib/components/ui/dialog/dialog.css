@@ -1,0 +1,161 @@
+/* ── Dialog: placement, keyed on the resolved presentation ───────────────
+   Dialog.Content stamps `data-presentation` (centered | docked | fullscreen),
+   `data-placement` (center | top) and `data-size` (sm | md | lg); every
+   placement rule below reads those, never the viewport, so a dialog inside
+   an OverlayScope docks by the scope's width like a phone does.
+
+   Everything sits in aurora.components, so a utility on the host still wins
+   (a caller's `max-h-[90vh]`, `p-0`). The layer order is declared first:
+   this file is imported from JS and can reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="dialog-content"] {
+    /* The padding, as a variable the footer and body read to reach the edges. */
+    --dialog-pad: 1.5rem;
+    --_dialog-w: 32.5rem;
+    /* The edge a footer repeats where it covers this surface's own. */
+    --dialog-footer-edge: inset 1px 0 0 var(--hairline), inset -1px 0 0 var(--hairline),
+      inset 0 -1px 0 var(--hairline);
+    position: fixed;
+    padding: var(--dialog-pad);
+    box-shadow: var(--elev-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  [data-slot="dialog-content"][data-size="sm"] {
+    --_dialog-w: 25rem;
+  }
+  [data-slot="dialog-content"][data-size="lg"] {
+    --_dialog-w: 40rem;
+  }
+  /* A footer owns the bottom padding, so it can stick to the very edge. */
+  [data-slot="dialog-content"]:has([data-slot="dialog-footer"]) {
+    padding-bottom: 0;
+  }
+  /* With a Body only the body scrolls; header, X and footer stay pinned. */
+  [data-slot="dialog-content"]:has(> [data-slot="dialog-body"], > .contents > [data-slot="dialog-body"]) {
+    overflow: hidden;
+  }
+
+  /* ── centred: a size, every corner, 1rem clear of the edges ──────────── */
+  [data-slot="dialog-content"][data-presentation="centered"] {
+    inset: 0;
+    margin: auto;
+    width: calc(100% - 2rem);
+    max-width: var(--_dialog-w);
+    height: fit-content;
+    max-height: calc(100dvh - 4rem);
+    border-radius: var(--overlay-radius);
+  }
+  /* An iPad with its docked keyboard: 1rem above the keyboard, never taller
+     than the visible part. */
+  [data-slot="dialog-content"][data-presentation="centered"][data-keyboard] {
+    inset-block-start: auto;
+    inset-block-end: calc(var(--kb-inset) + 1rem);
+    margin-block: 0;
+    max-height: calc(var(--vv-h) - 2rem);
+  }
+  /* `top` (a command palette): hangs from 12vh at every width, hugs its
+     content, never taller than the visible part below it. */
+  [data-slot="dialog-content"][data-placement="top"] {
+    inset-block: max(1rem, 12vh) auto;
+    margin-block: 0;
+    max-height: calc(var(--vv-h, 100dvh) - max(1rem, 12vh) - 1rem);
+  }
+
+  /* ── docked: a bottom sheet, full width, top corners only ─────────────── */
+  [data-slot="dialog-content"][data-presentation="docked"] {
+    --dialog-pad: 1.25rem;
+    inset-inline: 0;
+    inset-block: auto 0;
+    /* It scrolls inside once it would reach the top: 3rem of page stays visible. */
+    max-height: calc(var(--vv-h, 100dvh) - 3rem);
+    padding-bottom: max(var(--dialog-pad), env(safe-area-inset-bottom));
+    border-radius: var(--overlay-radius-docked) var(--overlay-radius-docked) 0 0;
+    /* A 24px bleed of the surface's ground below its edge (a shadow, so it
+       adds nothing to the scroll area): the spring's 1 % past rest never
+       uncovers the screen edge. */
+    box-shadow: var(--elev-4), 0 1.5rem 0 var(--popover);
+  }
+  [data-slot="dialog-content"][data-presentation="docked"]:has([data-slot="dialog-footer"]) {
+    padding-bottom: 0;
+  }
+  /* With the iOS keyboard open the docked dialog rides on it. The keyboard
+     padding is for a dialog without a footer only: a footer adds its own. */
+  [data-slot="dialog-content"][data-presentation="docked"][data-keyboard] {
+    inset-block-end: var(--kb-inset);
+    max-height: calc(var(--vv-h) - 3rem);
+  }
+  [data-slot="dialog-content"][data-presentation="docked"][data-keyboard]:not(:has([data-slot="dialog-footer"])) {
+    padding-bottom: var(--dialog-pad);
+  }
+
+  /* ── fullscreen (compact only): fills the box, no edge to float ───────── */
+  [data-slot="dialog-content"][data-presentation="fullscreen"] {
+    --dialog-pad: 1rem;
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: max(env(safe-area-inset-top), 0.75rem);
+  }
+  [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-header"] {
+    min-height: calc(3.5rem - max(env(safe-area-inset-top), 0.75rem));
+    justify-content: center;
+  }
+  [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-footer"] {
+    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+  }
+
+  /* ── header: the hairline while a Body scrolls under it ───────────────── */
+  [data-slot="dialog-content"] [data-slot="dialog-header"] {
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="dialog-content"] [data-slot="dialog-header"][data-scrolled] {
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+
+  /* ── footer ───────────────────────────────────────────────────────────
+     Centred: one row, end-aligned, the act wraps above the rest. Docked and
+     fullscreen: stacked full width, the act at the bottom nearest the thumb. */
+  [data-slot="dialog-content"] [data-slot="dialog-footer"] {
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+  }
+  [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"] {
+    border-end-start-radius: var(--overlay-radius);
+    border-end-end-radius: var(--overlay-radius);
+  }
+  [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"][data-equal] > * {
+    flex: 1 1 10rem;
+  }
+  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+    [data-slot="dialog-footer"] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+    [data-slot="dialog-footer"]
+    > [data-button-size] {
+    width: 100%;
+  }
+  /* The docked Cancel rests on a faint neutral well, so its 44px bounds
+     show; neutral ink, never the brand's tint (a second action must not
+     wear the brand). */
+  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+    [data-slot="dialog-footer"]
+    > [data-button-size][data-variant="ghost"] {
+    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+  }
+  @media (forced-colors: active) {
+    [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+      [data-slot="dialog-footer"]
+      > [data-button-size][data-variant="ghost"] {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+    }
+  }
+}

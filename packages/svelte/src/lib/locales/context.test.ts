@@ -113,6 +113,7 @@ describe("message packs", () => {
     expect(messagesOf(ctx, overlayMessages, { cancel: undefined })).toEqual({
       close: "Close",
       cancel: "Cancel",
+      pendingRefuse: "Still working. This closes when it is done.",
     });
   });
 

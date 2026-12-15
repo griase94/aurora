@@ -31,13 +31,12 @@
     --overlay-radius: var(--radius-surface);
     --overlay-radius-docked: var(--radius-surface);
 
-    /* @deprecated aliases for one release: the spring is --ease-spring
-       (packages/svelte/src/lib/styles/motion.css), the close is --ease-exit. */
+    /* @deprecated since 0.4, remove in 0.5: the spring is --ease-spring over
+       --dur-overlay (packages/svelte/src/lib/styles/motion.css), the close
+       is --ease-exit. */
     --ease-overlay-spring: var(--ease-spring);
     --dur-overlay-spring: var(--dur-overlay);
     --ease-overlay-exit: var(--ease-exit);
-    --dur-overlay-exit: var(--dur-fast);
-    --dur-overlay-scrim: var(--dur-fast);
     /* how far a zooming dialog or an anchored menu starts below its size */
     --overlay-zoom-from: 0.96;
     --overlay-anchored-from: 0.97;
@@ -79,14 +78,12 @@
     --_ov-from-scale: var(--overlay-zoom-from);
     --_ov-from-opacity: 0;
   }
-  /* Docked below `sm`: the dialog is a bottom sheet there, so it rises from
-     the bottom edge like one. */
-  @media (width < 40rem) {
-    .overlay-travel-dock {
-      --_ov-from-translate: 0 100%;
-      --_ov-from-scale: none;
-      --_ov-from-opacity: 1;
-    }
+  /* Docked (the overlay resolved `data-presentation="docked"` or
+     `"fullscreen"`): a bottom sheet, so it rises from the bottom edge like one. */
+  .overlay-travel-dock:where([data-presentation="docked"], [data-presentation="fullscreen"]) {
+    --_ov-from-translate: 0 100%;
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
   }
 
   .overlay-motion:is([data-closed], [data-state="closed"]) {
@@ -155,7 +152,7 @@
 
   /* ── the scrim: a fade, retargetable too ───────────────────────────── */
   .overlay-scrim-motion {
-    transition: opacity var(--dur-overlay-scrim) var(--ease-out);
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .overlay-scrim-motion:is([data-closed], [data-state="closed"]) {
     opacity: 0;

@@ -4,7 +4,9 @@ import {
 } from "../overlay/framed.js";
 
 /**
- * Handbuch helper: content props that keep an overlay opened inside an
+ * @deprecated since 0.4, remove in 0.5: call `setFramedOverlays()` (from `@aurora/svelte/overlay`) in the frame; a Dialog under it is a picture by itself.
+ *
+ * Handbook helper: content props that keep an overlay opened inside an
  * OverlayFrame from taking over the docs page (no focus trap, no scroll lock,
  * no dismissal by a click elsewhere on the page or by Esc, no autofocus
  * jump). A framed overlay is a picture: an Esc meant for a real dialog on

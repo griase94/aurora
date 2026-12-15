@@ -1,15 +1,21 @@
+<script lang="ts" module>
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+
+	export type DialogDescriptionProps = WithElementRef<HTMLAttributes<HTMLParagraphElement>, HTMLElement>;
+</script>
+
+<!--
+@component
+What the dialog is about or what follows: the content's `aria-describedby` points at it.
+-->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { cn } from "../../../utils.js";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		...restProps
-	}: DialogPrimitive.DescriptionProps = $props();
+	let { ref = $bindable(null), class: className, ...restProps }: DialogDescriptionProps = $props();
 </script>
 
-<!-- bits-ui wires it to the content's aria-describedby. -->
 <DialogPrimitive.Description
 	bind:ref
 	data-slot="dialog-description"
