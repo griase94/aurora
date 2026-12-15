@@ -2,7 +2,7 @@
  * NoResults: the quiet answer to zero hits, with the way back.
  */
 import { render, screen, cleanup } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, flushSync } from "svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import NoResults from "./NoResults.svelte";
 import { KIT_MEMBERS_DEF } from "../../../../../../../apps/docs/src/lib/kit/fixtures/list-query/defs.js";
@@ -17,6 +17,7 @@ afterEach(cleanup);
 
 const base = {
   def: KIT_MEMBERS_DEF,
+  headingLevel: 3 as const,
   onRemove: () => {},
   onReset: () => {},
 };
@@ -184,5 +185,28 @@ describe("NoResults", () => {
     render(NoResults, { props: { ...base, q: "", items: [], result: { totalAll: 0 }, empty } });
     expect(screen.getByTestId("page-empty")).toBeTruthy();
     expect(screen.queryByTestId("list-query-no-results")).toBeNull();
+  });
+});
+
+describe("NoResults — the heading level is the caller's choice", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("renders the level it is given, without a warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(NoResults, { props: { ...base, headingLevel: 2, q: "", items: [], result: { totalAll: 2000 } } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 2 })).toBeTruthy();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("left out, it still renders an h3 and warns in development (until 0.22)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { headingLevel: _omit, ...rest } = base;
+    // @ts-expect-error: headingLevel is required; the fallback is what this test pins.
+    render(NoResults, { props: { ...rest, q: "", items: [], result: { totalAll: 2000 } } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 3 })).toBeTruthy();
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("NoResults");
   });
 });
