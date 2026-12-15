@@ -49,7 +49,10 @@ describe("resolveColumns: row header", () => {
       ...column({ id: "code", header: "Code" }),
       cell: "x" as const,
     };
-    const other = { ...column({ id: "title", header: "T" }), cell: "y" as const };
+    const other = {
+      ...column({ id: "title", header: "T" }),
+      cell: "y" as const,
+    };
     const r = resolveColumns([extra, other]);
     expectTypeOf(r.rowHeader).toEqualTypeOf<"code" | "title" | null>();
     expect(r.columns[0]!.cell).toBe("x");

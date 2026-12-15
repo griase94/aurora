@@ -45,9 +45,7 @@ const by = (
 ) => ids(sortRows(rows, cols, { key, direction }, { getKey, locale }));
 
 const words = (locale: string, list: string[]) =>
-  [...list].sort((a, b) =>
-    compareValues(a, b, "text", tableCollator(locale)),
-  );
+  [...list].sort((a, b) => compareValues(a, b, "text", tableCollator(locale)));
 
 describe("compareValues: text by locale", () => {
   it("sorts German umlauts with their base letter", () => {
@@ -129,10 +127,15 @@ describe("sortRows", () => {
       make("x", { name: "m", qty: 2 }),
     ];
     expect(
-      sortRows(dup, cols, { key: "qty", direction: "asc" }, {
-        getKey,
-        locale: "en",
-      }).map((r) => r.name),
+      sortRows(
+        dup,
+        cols,
+        { key: "qty", direction: "asc" },
+        {
+          getKey,
+          locale: "en",
+        },
+      ).map((r) => r.name),
     ).toEqual(["n", "m"]);
   });
 
@@ -147,9 +150,10 @@ describe("sortRows", () => {
 
   it("keeps the input order for an unsortable or unknown column", () => {
     expect(by(rows, "id")).toEqual(ids(rows));
-    const stale = { key: "gone", direction: "asc" } as unknown as SortState<
-      "name"
-    >;
+    const stale = {
+      key: "gone",
+      direction: "asc",
+    } as unknown as SortState<"name">;
     expect(ids(sortRows(rows, cols, stale, { getKey, locale: "en" }))).toEqual(
       ids(rows),
     );

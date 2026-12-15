@@ -28,8 +28,16 @@ export interface FormatCellOptions {
  *   component's messages: it reads `value`.
  */
 export type FormattedCell =
-  | { readonly empty: true; readonly value: null | undefined | ""; readonly text: undefined }
-  | { readonly empty: false; readonly value: unknown; readonly text: string | undefined };
+  | {
+      readonly empty: true;
+      readonly value: null | undefined | "";
+      readonly text: undefined;
+    }
+  | {
+      readonly empty: false;
+      readonly value: unknown;
+      readonly text: string | undefined;
+    };
 
 /**
  * A column kind with no default text in this version: `duration`,

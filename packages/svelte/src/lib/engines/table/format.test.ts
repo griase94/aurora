@@ -35,16 +35,20 @@ const en = { locale: "en" };
 
 describe("formatCell", () => {
   it("prints text kinds as they are", () => {
-    expect(formatCell(column({ id: "name", header: "N" }), line, en)).toEqual(
-      { empty: false, value: "Sample", text: "Sample" },
-    );
+    expect(formatCell(column({ id: "name", header: "N" }), line, en)).toEqual({
+      empty: false,
+      value: "Sample",
+      text: "Sample",
+    });
   });
 
   it("formats number, money and date through the value engine", () => {
     const qty = column({ id: "qty", header: "Q", kind: "number" });
     expect(formatCell(qty, line, { locale: "de" }).text).toBe("1.234,5");
     const price = column({ id: "price", header: "P", kind: "money" });
-    expect(formatCell(price, line, { locale: "en", currency: "EUR" }).text).toBe(
+    expect(
+      formatCell(price, line, { locale: "en", currency: "EUR" }).text,
+    ).toBe(
       formatValue(129900, { kind: "money" }, { locale: "en", currency: "EUR" }),
     );
     const day = column({ id: "day", header: "D", kind: "date" });
