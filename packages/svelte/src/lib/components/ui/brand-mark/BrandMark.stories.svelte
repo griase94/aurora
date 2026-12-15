@@ -14,7 +14,7 @@
 		importLine: 'import { BrandMark } from "@aurora/svelte/brand-mark";',
 		status: "unverified",
 		purpose:
-			"Show the app's brand from the Aurora context: its logo in Light or Dark, its square mark, or a monogram and the name.",
+			"Show the brand set in the Aurora context: its logo in Light or Dark, its square mark, or a monogram and the name.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/brand-mark/BrandMark.svelte",
 		anatomy: [

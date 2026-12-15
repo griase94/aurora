@@ -148,96 +148,100 @@
 </span>
 
 <style>
-	.brand-mark {
-		--_h: 1.75rem;
-		--_name: 1rem;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		vertical-align: middle;
-		min-inline-size: 0;
-		block-size: var(--_h);
-		color: var(--au-ink-1);
-	}
-	.brand-mark[data-size="sm"] {
-		--_h: 1.5rem;
-		--_name: 0.875rem;
-	}
-	.brand-mark[data-size="lg"] {
-		--_h: 2.5rem;
-		--_name: 1.25rem;
-		gap: 0.625rem;
-	}
-	.brand-mark[data-size="xl"] {
-		--_h: 6rem;
-		--_name: 2.5rem;
-		gap: 1rem;
-	}
-	[data-slot="brand-mark-image"] {
-		display: block;
-		flex: none;
-		inline-size: auto;
-		block-size: var(--_h);
-		max-inline-size: 100%;
-		object-fit: contain;
-	}
-	[data-scheme="dark"] {
-		display: none;
-	}
-	:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-paired][data-scheme="light"] {
-		display: none;
-	}
-	:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-scheme="dark"] {
-		display: block;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global([data-aurora-mode="system"]) [data-paired][data-scheme="light"] {
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		.brand-mark {
+			--_h: 1.75rem;
+			--_name: 1rem;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+			vertical-align: middle;
+			min-inline-size: 0;
+			block-size: var(--_h);
+			color: var(--au-ink-1);
+		}
+		.brand-mark[data-size="sm"] {
+			--_h: 1.5rem;
+			--_name: 0.875rem;
+		}
+		.brand-mark[data-size="lg"] {
+			--_h: 2.5rem;
+			--_name: 1.25rem;
+			gap: 0.625rem;
+		}
+		.brand-mark[data-size="xl"] {
+			--_h: 6rem;
+			--_name: 2.5rem;
+			gap: 1rem;
+		}
+		[data-slot="brand-mark-image"] {
+			display: block;
+			flex: none;
+			inline-size: auto;
+			block-size: var(--_h);
+			max-inline-size: 100%;
+			object-fit: contain;
+		}
+		[data-scheme="dark"] {
 			display: none;
 		}
-		:global([data-aurora-mode="system"]) [data-scheme="dark"] {
+		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-paired][data-scheme="light"] {
+			display: none;
+		}
+		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-scheme="dark"] {
 			display: block;
 		}
-	}
-	/* auto: the wordmark, and the mark when the slot is narrow. */
-	.brand-mark[data-variant="auto"] {
-		display: flex;
-		inline-size: 100%;
-		container-type: inline-size;
-	}
-	.brand-mark[data-variant="auto"] [data-form="mark"] {
-		display: none;
-	}
-	@container (inline-size < 8rem) {
-		.brand-mark[data-variant="auto"] [data-form="full"] {
-			display: none;
+		@media (prefers-color-scheme: dark) {
+			:global([data-aurora-mode="system"]) [data-paired][data-scheme="light"] {
+				display: none;
+			}
+			:global([data-aurora-mode="system"]) [data-scheme="dark"] {
+				display: block;
+			}
+		}
+		/* auto: the wordmark, and the mark when the slot is narrow. */
+		.brand-mark[data-variant="auto"] {
+			display: flex;
+			inline-size: 100%;
+			container-type: inline-size;
 		}
 		.brand-mark[data-variant="auto"] [data-form="mark"] {
-			display: block;
+			display: none;
 		}
-	}
-	[data-slot="brand-mark-monogram"] {
-		display: inline-grid;
-		flex: none;
-		place-items: center;
-		inline-size: var(--_h);
-		block-size: var(--_h);
-		border-radius: var(--au-radius-control);
-		background: var(--au-primary-tint);
-		color: var(--au-primary-on-tint);
-		font-size: calc(var(--_h) * 0.5);
-		font-weight: 600;
-		line-height: 1;
-	}
-	[data-slot="brand-mark-name"] {
-		min-inline-size: 0;
-		font-size: var(--_name);
-		font-weight: 600;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-	@media (forced-colors: active) {
+		@container (inline-size < 8rem) {
+			.brand-mark[data-variant="auto"] [data-form="full"] {
+				display: none;
+			}
+			.brand-mark[data-variant="auto"] [data-form="mark"] {
+				display: block;
+			}
+		}
 		[data-slot="brand-mark-monogram"] {
-			border: 1px solid CanvasText;
+			display: inline-grid;
+			flex: none;
+			place-items: center;
+			inline-size: var(--_h);
+			block-size: var(--_h);
+			border-radius: var(--au-radius-control);
+			background: var(--au-primary-tint);
+			color: var(--au-primary-on-tint);
+			font-size: calc(var(--_h) * 0.5);
+			font-weight: 600;
+			line-height: 1;
+		}
+		[data-slot="brand-mark-name"] {
+			min-inline-size: 0;
+			font-size: var(--_name);
+			font-weight: 600;
+			line-height: 1.2;
+			overflow-wrap: anywhere;
+		}
+		@media (forced-colors: active) {
+			[data-slot="brand-mark-monogram"] {
+				border: 1px solid CanvasText;
+			}
 		}
 	}
 </style>
