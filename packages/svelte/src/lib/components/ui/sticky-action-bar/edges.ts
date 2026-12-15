@@ -235,25 +235,35 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
 }
 
 /**
- * How far a sticky footer has to reach below its scroller's bottom padding
- * to sit on whatever covers the scroller's bottom. A sticky box stops at the
- * scroller's padding edge. The app shell pads its <main> on phones by the tab
- * bar PLUS 1.5rem of breathing room, so a footer stopped there left a strip
- * of the page scrolling between it and the tab bar. The overhang is that
- * padding minus what fixed chrome (the tab bar) covers; the footer moves down
- * by it and grows its own bottom padding by the same, so its controls stay
- * where they were and its ground closes the strip. 0 for a footer after its
- * scroller (a flex sibling), without padding to bridge, or with no fixed bar
- * at the scroller's bottom edge: padding without a bar is the consumer's own
- * spacing, not room for chrome, so there is nothing to bridge.
+ * Where a sticky footer inside a padded scroller comes to rest. A sticky box
+ * stops at the scroller's padding edge, so without help the page scrolls
+ * through the padding strip below the footer. Two cases:
  *
- * Layout it expects: the footer inside the scroller, the scroller's bottom
- * padding standing for a fixed bottom bar found at the scroller's bottom edge.
+ * - A fixed bottom bar (the tab bar) found at the scroller's bottom edge:
+ *   the shell pads its <main> on phones by the bar PLUS 1.5rem of breathing
+ *   room. `overhang` is that padding minus what the bar covers; the footer
+ *   moves down by it and grows its own bottom padding by the same, so its
+ *   controls stay where they were and its ground closes the strip down to
+ *   the bar. `offset` is 0.
+ * - No such bar: the padding is the consumer's own spacing. `offset` is
+ *   minus the whole padding, so the stuck footer sits flush on the
+ *   scroller's bottom edge at its own height (no band under its buttons)
+ *   and nothing scrolls below it. `overhang` is 0. At the end of the
+ *   content the footer rests in the flow, above that spacing.
+ *
+ * Both 0 for a footer after its scroller (a flex sibling) or without padding.
+ * The bar is found by hit-testing the scroller's bottom edge: a bar with
+ * `pointer-events: none`, or one taller than half the scroller, is not seen,
+ * and the footer then drops to the edge, behind such a bar.
  */
-export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): number {
-  if (!scroller || !scroller.contains(node)) return 0;
+export function restOverhang(
+  node: HTMLElement,
+  scroller: HTMLElement | null,
+): { overhang: number; offset: number } {
+  const none = { overhang: 0, offset: 0 };
+  if (!scroller || !scroller.contains(node)) return none;
   const pad = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-  if (pad <= 0) return 0;
+  if (pad <= 0) return none;
   const s = scroller.getBoundingClientRect();
   const bottom = s.top + scroller.clientTop + scroller.clientHeight;
   const r = node.getBoundingClientRect();
@@ -271,8 +281,8 @@ export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): n
       covered = Math.max(covered, bottom - c.top);
     }
   }
-  if (!bar) return 0;
-  return Math.max(0, Math.round(pad - Math.min(covered, pad)));
+  if (!bar) return { overhang: 0, offset: -Math.round(pad) };
+  return { overhang: Math.max(0, Math.round(pad - Math.min(covered, pad))), offset: 0 };
 }
 
 /**
@@ -280,8 +290,9 @@ export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): n
  * `use:stickyFooter` beside the STICKY_FOOTER classes (FormFooter.svelte).
  * The classes pin it; this lifts it onto the iOS keyboard, raises its edge
  * while the form continues under it, gives the scroller its clearance and
- * sets `--sticky-overhang` (restOverhang), which the classes read to sit the
- * footer on the tab bar. A unit test fails a STICKY_FOOTER that comes
+ * sets `--sticky-overhang` and `--sticky-bottom` (restOverhang), which the
+ * classes read to sit the footer on the tab bar, or flush on the scroller's
+ * bottom edge where no bar is. A unit test fails a STICKY_FOOTER that comes
  * without it. Pass the scroller when it is a sibling the footer cannot find.
  */
 export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
@@ -291,12 +302,41 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   const kb = aboveKeyboard(node) as { destroy?: () => void };
   let explicit = scroller;
   let frame = 0;
+  let watched: HTMLElement | null = null;
+  let scrolled = false;
+  const set = (name: string, px: number) => {
+    if (px !== 0) node.style.setProperty(name, `${px}px`);
+    else node.style.removeProperty(name);
+  };
   const overhang = () => {
     if (typeof window === "undefined") return;
     const found = explicit ?? scrollParent(node);
-    const px = restOverhang(node, found === "none" ? null : found);
-    if (px > 0) node.style.setProperty("--sticky-overhang", `${px}px`);
-    else node.style.removeProperty("--sticky-overhang");
+    const el = found === "none" ? null : found;
+    const { overhang: px, offset } = restOverhang(node, el);
+    set("--sticky-overhang", px);
+    set("--sticky-bottom", offset);
+    watch(el);
+  };
+  // Chrome that mounts late (after the one re-read below) or a shell that
+  // changes its padding is caught when the scroller resizes, or at the
+  // first scroll, the moment the footer starts to stick.
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => overhang()) : null;
+  const onScroll = () => {
+    if (scrolled) return;
+    scrolled = true;
+    overhang();
+  };
+  const watch = (el: HTMLElement | null) => {
+    if (el === watched) return;
+    if (watched) {
+      ro?.unobserve(watched);
+      watched.removeEventListener("scroll", onScroll);
+    }
+    watched = el;
+    if (el) {
+      ro?.observe(el);
+      el.addEventListener("scroll", onScroll, { passive: true });
+    }
   };
   overhang();
   // The chrome may mount in the same tick as the form: read once more after layout.
@@ -311,17 +351,21 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   return {
     update(next?: HTMLElement | null) {
       explicit = next;
+      scrolled = false;
       overhang();
       edge.update?.(next);
     },
     destroy() {
       kb.destroy?.();
       edge.destroy?.();
+      watch(null);
+      ro?.disconnect();
       if (typeof window !== "undefined") {
         cancelAnimationFrame(frame);
         window.removeEventListener("resize", overhang);
       }
       node.style.removeProperty("--sticky-overhang");
+      node.style.removeProperty("--sticky-bottom");
     },
   };
 }
