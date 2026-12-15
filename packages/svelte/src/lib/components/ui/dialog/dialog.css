@@ -198,6 +198,11 @@
     opacity: 0;
   }
 
+  /* ── focus not obscured: a field scrolled into view clears the footer ── */
+  [data-slot="dialog-content"] [data-slot="dialog-body"] {
+    scroll-padding-block-end: var(--_dialog-footer-h, 0px);
+  }
+
   /* Forced colours drop every shadow: the surface's edge is its transparent
      outline (Dialog.Content), painted CanvasText outside the box where the
      sticky footer's ground cannot cover it. A docked or fullscreen surface
