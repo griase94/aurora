@@ -9,6 +9,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const CENTRING = "components-page-frames-bottomnav--centring";
 const PLAYGROUND = "components-page-frames-bottomnav--playground";
+const RTL = "components-page-frames-bottomnav--rtl";
 const STATES = "components-page-frames-bottomnav--states";
 
 for (const width of [320, 390]) {
@@ -89,4 +90,23 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   const wide = await sizes("edges");
   expect(wide.length).toBeGreaterThan(0);
   for (const w of wide) expect(w).toBeGreaterThan(1);
+});
+
+test("under dir=rtl the indicator sits under the current cell", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
+  const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
+  await expect(indicator).toBeVisible();
+  const current = (await nav
+    .locator('[data-slot="bottom-nav-cell"][data-current]')
+    .boundingBox())!;
+  // The indicator slides in; wait until it rests under the cell.
+  await expect
+    .poll(async () => {
+      const box = (await indicator.boundingBox())!;
+      return Math.abs(box.x + box.width / 2 - (current.x + current.width / 2));
+    })
+    .toBeLessThanOrEqual(2);
 });

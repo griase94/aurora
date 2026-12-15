@@ -80,12 +80,14 @@
   }
 
   /* Safe areas are physical geometry; logical names carry them (§ safe areas). */
-  [data-slot="app-shell"]:dir(ltr) {
+  /* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+  [data-slot="app-shell"] {
     --au-app-shell-safe-start: env(safe-area-inset-left, 0px);
     --au-app-shell-safe-end: env(safe-area-inset-right, 0px);
   }
 
-  [data-slot="app-shell"]:dir(rtl) {
+  :where([dir="rtl"]) [data-slot="app-shell"],
+  [data-slot="app-shell"][dir="rtl"] {
     --au-app-shell-safe-start: env(safe-area-inset-right, 0px);
     --au-app-shell-safe-end: env(safe-area-inset-left, 0px);
   }
@@ -213,7 +215,7 @@
     block-size: 1.25rem;
   }
 
-  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-collapse-toggle"]):dir(rtl) :is(svg) {
+  :where([dir="rtl"]) :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-collapse-toggle"]) :is(svg) {
     scale: -1 1;
   }
 
@@ -359,7 +361,7 @@
       translate: -100% 0;
     }
 
-    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"]:dir(rtl) {
+    :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
       translate: 100% 0;
     }
   }
@@ -371,7 +373,7 @@
 
     @starting-style {
       [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
-      [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"]:dir(rtl) {
+      :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
         translate: none;
         opacity: 0;
       }
