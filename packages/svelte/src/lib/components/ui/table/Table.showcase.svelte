@@ -1,6 +1,6 @@
 <script module lang="ts">
   import * as Table from "./index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "table",
@@ -55,6 +55,8 @@
     { id: "a", name: "Ada Brook", area: "Floor", hours: "40:30" },
     { id: "b", name: "Ben Ito", area: "Kitchen", hours: "38:00" },
     { id: "c", name: "Cleo Marsh", area: "Floor", hours: "20:15" },
+    { id: "d", name: "Dov Laine", area: "Bar", hours: "12:45" },
+    { id: "e", name: "Finn Oduya", area: "Kitchen", hours: "30:00" },
   ];
 </script>
 
@@ -87,7 +89,7 @@
   <div class="w-[32rem] max-w-full">{@render table(a)}</div>
 {/snippet}
 {#snippet tile()}
-  <div class="w-72 max-w-full">{@render table({}, ROWS.slice(0, 2))}</div>
+  <div class="w-80 max-w-full">{@render table({}, ROWS)}</div>
 {/snippet}
 {#snippet ruleDo()}
   <div class="w-60 max-w-full">{@render table({}, ROWS.slice(0, 2))}</div>
