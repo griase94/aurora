@@ -25,7 +25,7 @@ is `FIELD_CLASS`'s own, so every field shares it.
 
 The pin points at the `<input>` element itself, not at `[data-slot="input"]`.
 The component does render `data-slot="input"`, but as a prop default a caller
-may override (`input.svelte:39`), so the source holds no literal attribute the
+may override (`input.svelte:145`), so the source holds no literal attribute the
 staleness guard could check the pin against.
 
 A detail with a history: `w-full` still sits in `FIELD_CLASS`, but it belongs
@@ -77,7 +77,7 @@ forgotten.
 ## 05 States
 
 Four, and one of them is where callsites most often get it wrong: the invalid
-state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:108`, `FIELD_SURFACE`).
+state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:110`, `FIELD_SURFACE`).
 To colour a field red, set the attribute. Then the look and the screen-reader
 announcement are one and the same event. `FieldGroup` does this on its own as
 soon as it holds an `error`.
@@ -112,7 +112,7 @@ check what belongs here.
 
 `text-base sm:text-sm` is an accessibility decision, not a typographic one:
 16 px on the phone so iOS does not zoom into the page on focus
-(`field-class/index.ts:107`).
+(`field-class/index.ts:109`).
 
 Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--field-edge` (at least 3:1 against the card); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
 

@@ -27,10 +27,10 @@ desktop.
 
 The field is pinned as `select[data-slot]`, not `[data-slot="select"]`. The
 component does render `data-slot="select"`, but as the default of an
-overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:23`), so a
+overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:24`), so a
 caller may rename it; every rendered select carries _a_ `data-slot`, which is
 what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
-(`select.svelte:54-58`); an invalid select puts the alert icon just inside it.
+(`select.svelte:60-64`); an invalid select puts the alert icon just inside it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

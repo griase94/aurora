@@ -120,13 +120,4 @@ describe("ui/pagination", () => {
     expect(tokens).toContain("min-h-control-md");
     expect(prev.closest('[data-control-scope="row"]')).not.toBeNull();
   });
-    // The trap: `min-h-11` has no md variant of its own, so without
-    // `md:min-h-10` the control stays 44px at desktop.
-    const tokens = screen
-      .getByRole("button", { name: "Zurück" })
-      .className.split(/\s+/);
-    // A minimum, not a height: the label may wrap at 200 % text.
-    expect(tokens).toContain("min-h-11");
-    expect(tokens).toContain("md:min-h-10");
-  });
 });

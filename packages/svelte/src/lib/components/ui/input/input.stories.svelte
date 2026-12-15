@@ -18,7 +18,7 @@
 		lineage: "kit-modified",
 		source: "packages/svelte/src/lib/components/ui/input/input.svelte",
 		// Pinned on the element, not on `[data-slot="input"]`: the slot is a prop
-		// default a caller may override (input.svelte:39), so the source holds no
+		// default a caller may override (input.svelte:145), so the source holds no
 		// literal `data-slot="input"` for the guard to check against.
 		anatomy: [{ n: 1, label: "Field: the one <input>, wearing FIELD_CLASS", selector: "input" }],
 		keymap: [],

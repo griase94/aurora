@@ -40,7 +40,7 @@
 			{
 				date: "2026-10-30",
 				what: "`class` lands on the <select>, while the chevron sits in a `relative w-full` wrapper: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select by its parent until the wrapper takes the width.",
-				where: "packages/svelte/src/lib/components/ui/select/select.svelte:29",
+				where: "packages/svelte/src/lib/components/ui/select/select.svelte:34",
 			},
 			{
 				date: "2026-09-15",
