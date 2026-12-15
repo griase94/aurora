@@ -275,8 +275,15 @@ describe("restOverhang (the strip between a sticky footer and the tab bar)", () 
     expect(restOverhang(outside, main)).toBe(0);
   });
 
-  it("with no chrome below, reaches the scroller's edge", () => {
+  it("with no fixed bar below, a padded scroller has no overhang", () => {
     const { main, footer } = shell("24px", null);
-    expect(restOverhang(footer, main)).toBe(24);
+    expect(restOverhang(footer, main)).toBe(0);
+  });
+
+  it("a bar covering part of the padding leaves the rest as overhang", () => {
+    const { main, footer } = shell("24px", 800);
+    expect(restOverhang(footer, main)).toBe(0);
+    const s2 = shell("80px", 800);
+    expect(restOverhang(s2.footer, s2.main)).toBe(36);
   });
 });

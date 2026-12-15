@@ -243,14 +243,12 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
  * padding minus what fixed chrome (the tab bar) covers; the footer moves down
  * by it and grows its own bottom padding by the same, so its controls stay
  * where they were and its ground closes the strip. 0 for a footer after its
- * scroller (a flex sibling), or without padding to bridge.
+ * scroller (a flex sibling), without padding to bridge, or with no fixed bar
+ * at the scroller's bottom edge: padding without a bar is the consumer's own
+ * spacing, not room for chrome, so there is nothing to bridge.
  *
  * Layout it expects: the footer inside the scroller, the scroller's bottom
- * padding standing for a fixed bottom bar found at the scroller's bottom
- * edge. With no such bar over it the whole padding is overhang, which shows
- * as an empty band under the footer (its own ground under the buttons, which
- * the footer grows by the overhang): drop that padding, or place the footer
- * after the scroller.
+ * padding standing for a fixed bottom bar found at the scroller's bottom edge.
  */
 export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): number {
   if (!scroller || !scroller.contains(node)) return 0;
@@ -260,6 +258,7 @@ export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): n
   const bottom = s.top + scroller.clientTop + scroller.clientHeight;
   const r = node.getBoundingClientRect();
   let covered = 0;
+  let bar = false;
   for (const x of [r.left + 8, (r.left + r.right) / 2, r.right - 8]) {
     for (const hit of document.elementsFromPoint(x, bottom - 1)) {
       const chrome = fixedAncestor(hit);
@@ -268,9 +267,11 @@ export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): n
       // toast host, a scrim) that happens to be fixed over the same point.
       const c = chrome.getBoundingClientRect();
       if (c.height > scroller.clientHeight / 2 || c.bottom < bottom - 1) continue;
+      bar = true;
       covered = Math.max(covered, bottom - c.top);
     }
   }
+  if (!bar) return 0;
   return Math.max(0, Math.round(pad - Math.min(covered, pad)));
 }
 
