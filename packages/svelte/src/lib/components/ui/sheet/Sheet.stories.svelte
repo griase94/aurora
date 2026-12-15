@@ -148,7 +148,7 @@
 	{#snippet template()}
 		<Sheet.Root bind:open={playgroundOpen}>
 			<Button variant="secondary" onclick={() => (playgroundOpen = true)}>Filter</Button>
-			<Sheet.Content side="right">
+			<Sheet.Content side="end">
 				<Sheet.Header>
 					<Sheet.Title>Filter</Sheet.Title>
 					<Sheet.Description>Status, Sphäre und Zeitraum der Ausgaben.</Sheet.Description>
@@ -207,7 +207,7 @@
 	{#snippet template()}
 		<Sheet.Root bind:open={keyboardOpen}>
 			<Button variant="secondary" onclick={() => (keyboardOpen = true)}>Filter</Button>
-			<Sheet.Content side="right">
+			<Sheet.Content side="end">
 				<Sheet.Header><Sheet.Title>Filter</Sheet.Title></Sheet.Header>
 				<Sheet.Footer><Button size="cta">Filter anwenden</Button></Sheet.Footer>
 			</Sheet.Content>

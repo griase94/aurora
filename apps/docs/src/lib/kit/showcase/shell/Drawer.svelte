@@ -13,7 +13,7 @@
 
 <Sheet.Root bind:open={ui.drawerOpen}>
   <Sheet.Content
-    side="left"
+    side="start"
     data-chrome
     class="w-[min(20rem,88vw)] gap-0 overflow-y-auto p-0"
     data-drawer

@@ -9,7 +9,7 @@
       <Button {...props} variant="secondary">Filter</Button>
     {/snippet}
   </Sheet.Trigger>
-  <Sheet.Content side="right">
+  <Sheet.Content side="end">
     <Sheet.Header>
       <Sheet.Title>Filter</Sheet.Title>
       <Sheet.Description>Grenze die Liste ein.</Sheet.Description>

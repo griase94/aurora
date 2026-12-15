@@ -74,7 +74,7 @@
 {#snippet tile()}
   <OverlayFrame page fit height="16rem">
     {#snippet children(to)}
-      <BottomSheet isOpen={() => true} onclose={() => {}} title="Neu buchen" portalProps={{ to }} contentProps={FRAMED}>{@render grid()}</BottomSheet>
+      <BottomSheet isOpen={() => true} onclose={() => {}} title="Neu buchen" portal={to} contentProps={FRAMED}>{@render grid()}</BottomSheet>
     {/snippet}
   </OverlayFrame>
 {/snippet}

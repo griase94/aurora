@@ -422,7 +422,7 @@
 						onclose={() => {}}
 						title={dateChromeMessagesDe.chooseDay("Belegdatum")}
 						description={dateChromeMessagesDe.selectable(undefined, `${YEAR}-10-14`, `${YEAR}-10-14`)}
-						portalProps={{ to }}
+						portal={to}
 						contentProps={FRAMED}
 					>
 						<div class="px-[18px] pt-4 pb-3">

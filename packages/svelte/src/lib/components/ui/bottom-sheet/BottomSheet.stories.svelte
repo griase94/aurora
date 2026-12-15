@@ -94,7 +94,7 @@
 	</div>
 {/snippet}
 {#snippet framed(to: HTMLElement)}
-	<BottomSheet isOpen={() => true} onclose={() => {}} title="Neu anlegen" description="Was möchtest du erfassen?" portalProps={{ to }} contentProps={FRAMED}>
+	<BottomSheet isOpen={() => true} onclose={() => {}} title="Neu anlegen" description="Was möchtest du erfassen?" portal={to} contentProps={FRAMED}>
 		{@render choices()}
 	</BottomSheet>
 {/snippet}
@@ -129,7 +129,7 @@
 			<OverlayFrame label="Open" height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
 			<OverlayFrame label="Title for screen readers only (srOnlyHeader)" height="24rem">
 				{#snippet children(to)}
-					<BottomSheet isOpen={() => true} onclose={() => {}} title="Mehr" srOnlyHeader portalProps={{ to }} contentProps={FRAMED}>
+					<BottomSheet isOpen={() => true} onclose={() => {}} title="Mehr" srOnlyHeader portal={to} contentProps={FRAMED}>
 						{@render choices()}
 					</BottomSheet>
 				{/snippet}

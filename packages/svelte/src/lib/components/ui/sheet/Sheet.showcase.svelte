@@ -97,7 +97,7 @@
   <OverlayFrame page height="30rem">
     {#snippet children(to)}
       <Sheet.Root open>
-        <Sheet.Content side="right" portalProps={{ to }} {...FRAMED}>
+        <Sheet.Content side="end" portal={to} {...FRAMED}>
           <Sheet.Header>
             <Sheet.Title>Filter</Sheet.Title>
             <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>
