@@ -45,3 +45,32 @@ test("a menu item reached by keyboard wears the focus ring, not only the well", 
   expect(ring.width).toBe(2);
   expect(ring.color).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
 });
+
+test("a dialog's X reached by keyboard wears the one focus ring", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-overlays-dialog--playground"), {
+    waitUntil: "load",
+  });
+  await page.getByRole("button", { name: "Create customer" }).click();
+  await page.locator('[data-slot="dialog-content"]').waitFor();
+  // Shift+Tab walks back from the first field to the X, the way a keyboard does.
+  for (
+    let i = 0;
+    i < 4 &&
+    !(await page.evaluate(() =>
+      document.activeElement?.matches('[data-overlay-close="dialog"]'),
+    ));
+    i++
+  )
+    await page.keyboard.press("Shift+Tab");
+  const ring = await page.evaluate(() => {
+    const cs = getComputedStyle(document.activeElement as HTMLElement);
+    return {
+      style: cs.outlineStyle,
+      width: Number.parseFloat(cs.outlineWidth),
+    };
+  });
+  expect(ring.style).toBe("solid");
+  expect(ring.width).toBeGreaterThanOrEqual(2);
+});

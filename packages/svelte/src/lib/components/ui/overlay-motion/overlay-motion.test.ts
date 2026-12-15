@@ -9,11 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { springCss, SPRING_SHEET } from "../../../motion/spring";
-import {
-  DEFAULT_OVERLAY_MOTION,
-  OVERLAY_CURVES,
-  overlayMotion,
-} from "./index";
+import { OVERLAY_CURVES, overlayMotion } from "./index";
 
 import Harness from "./overlay-motion.test.svelte";
 import { AURORA_LAYER_ORDER } from "../../../styles/layers";
@@ -37,7 +33,6 @@ const SURFACE = {
 
 describe("overlay motion", () => {
   it("has one curve: the spring", () => {
-    expect(DEFAULT_OVERLAY_MOTION).toBe("spring");
     expect(overlayMotion()).toBe("overlay-motion overlay-travel-zoom");
     expect(Object.keys(OVERLAY_CURVES)).not.toContain("overshoot");
   });
@@ -61,7 +56,7 @@ describe("overlay motion", () => {
     },
   );
 
-  it("travels from its edge (sheets), or docks on phones and zooms from sm (dialog)", () => {
+  it("travels from its edge (sheets), or docks while docked and zooms while centred (dialog)", () => {
     render(Harness, { props: { kind: "bottom-sheet" } });
     expect(
       document.querySelector(SURFACE["bottom-sheet"])!.classList,
@@ -72,7 +67,7 @@ describe("overlay motion", () => {
       "overlay-travel-dock",
     );
     expect(flat).toMatch(
-      /@media \(width < 40rem\) \{ \.overlay-travel-dock \{ --_ov-from-translate: 0 100%;/,
+      /\.overlay-travel-dock:where\(\[data-presentation="docked"\], \[data-presentation="fullscreen"\]\) \{ --_ov-from-translate: 0 100%;/,
     );
   });
 

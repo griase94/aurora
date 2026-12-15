@@ -157,10 +157,7 @@
     placement="top"
     class="gap-0 overflow-hidden p-0"
     showCloseButton={false}
-    onOpenAutoFocus={(e) => {
-      e.preventDefault();
-      document.getElementById("sc-palette-input")?.focus();
-    }}
+    initialFocus={() => document.getElementById("sc-palette-input")}
   >
     <Dialog.Title class="sc-sr">{t("search.label")}</Dialog.Title>
     <Dialog.Description class="sc-sr">{t("search.hint")}</Dialog.Description>

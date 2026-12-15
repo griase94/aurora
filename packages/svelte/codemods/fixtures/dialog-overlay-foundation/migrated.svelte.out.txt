@@ -1,0 +1,3 @@
+<Dialog.Content pending={saving} dismissible={false}>a</Dialog.Content>
+<Dialog.Content initialFocus="title" dismissible={false}>b</Dialog.Content>
+<Dialog.Content dismissible={false} initialFocus={() => field}>c</Dialog.Content>

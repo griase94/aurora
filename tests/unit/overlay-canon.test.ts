@@ -117,18 +117,19 @@ describe("a dialog is never widened by its own content", () => {
   });
 
   it("an open keyboard never stacks two bottom paddings under a footer", () => {
-    // Tailwind emits `max-sm:data-keyboard:pb-*` after `has-[footer]:pb-0`,
-    // both (0,2,0): the keyboard padding won and the footer added its own,
-    // 40px of dead ground above the iOS keyboard. The
-    // keyboard padding is for a dialog without a footer only.
-    const src = readFileSync(
-      join(KIT, "lib/components/ui/dialog/dialog-content.svelte"),
+    // The keyboard padding is for a docked dialog without a footer only: a
+    // footer adds its own, and both together left 40px of dead ground above
+    // the iOS keyboard.
+    const css = readFileSync(
+      join(KIT, "lib/components/ui/dialog/dialog.css"),
       "utf-8",
     );
-    expect(src).toContain(
-      "max-sm:data-keyboard:not-has-[[data-slot=dialog-footer]]:pb-(--dialog-pad)",
+    expect(css).toContain(
+      '[data-slot="dialog-content"][data-presentation="docked"][data-keyboard]:not(:has([data-slot="dialog-footer"])) {\n    padding-bottom: var(--dialog-pad);',
     );
-    expect(src).not.toMatch(/max-sm:data-keyboard:pb-\(--dialog-pad\)/);
+    expect(css).not.toMatch(
+      /\[data-presentation="docked"\]\[data-keyboard\] \{[^}]*padding-bottom/,
+    );
   });
 
   it("the close X rides in a sticky anchor, so it never scrolls out of a tall dialog", () => {
@@ -141,11 +142,11 @@ describe("a dialog is never widened by its own content", () => {
   });
 
   it("the dialog footer wraps rather than running past the edge", () => {
-    const src = readFileSync(
-      join(KIT, "lib/components/ui/dialog/dialog-footer.svelte"),
+    const css = readFileSync(
+      join(KIT, "lib/components/ui/dialog/dialog.css"),
       "utf-8",
     );
-    expect(src).toContain("sm:flex-wrap-reverse");
+    expect(css).toContain("flex-wrap: wrap-reverse;");
   });
 });
 
