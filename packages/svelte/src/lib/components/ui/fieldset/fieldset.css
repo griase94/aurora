@@ -1,0 +1,57 @@
+/* ── Fieldset: a group or a section without a box ───────────────────────
+   The native border and padding are reset; a section never draws a card of
+   its own (a card inside a form card). Fieldset.Root stamps `data-variant`
+   (group | section). Logical properties only.
+
+   `--au-field-label-width` set on a fieldset gives every horizontal Field
+   inside one label column edge. `--au-fieldset-scroll-margin` keeps a jumped-to
+   section clear of a sticky header (default 1rem). */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="fieldset"] {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* A floated legend is not the rendered legend: it lays out as the first
+     flex item, so the gaps below hold in every browser. */
+  [data-slot="fieldset-legend"] {
+    float: inline-start;
+    inline-size: 100%;
+    padding: 0;
+    color: var(--ink-700);
+  }
+  [data-slot="fieldset"][data-variant="section"] > [data-slot="fieldset-legend"] {
+    color: var(--ink-900);
+    scroll-margin-block-start: var(--au-fieldset-scroll-margin, 1rem);
+  }
+  [data-slot="fieldset"][data-disabled] > [data-slot="fieldset-legend"] {
+    color: var(--ink-500);
+  }
+  /* A group: 8 px from the legend to its line and controls. */
+  [data-slot="fieldset"][data-variant="group"] > [data-slot="fieldset-legend"] {
+    margin-block-end: -0.5rem;
+  }
+  [data-slot="fieldset-line"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  /* A section's description sits 4 px under the heading. */
+  [data-slot="fieldset"][data-variant="section"] > [data-slot="fieldset-line"] {
+    margin-block-start: -0.75rem;
+  }
+  /* An empty line (its live region stays mounted) gives its gap back. */
+  [data-slot="fieldset"] > [data-slot="fieldset-line"][data-empty] {
+    margin-block-start: -1rem;
+  }
+  /* Sections in a row: 48 px between them. */
+  [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-variant="section"] {
+    margin-block-start: 2rem;
+  }
+}
