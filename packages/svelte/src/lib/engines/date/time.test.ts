@@ -81,24 +81,16 @@ describe("hourCycleOf", () => {
     expect(hourCycleOf("not a locale")).toBe(24);
   });
 
-  it("reads the older accessor, then the resolved format, when getHourCycles is missing", () => {
-    const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
-    if ("getHourCycles" in proto)
-      vi.spyOn(
-        proto as { getHourCycles: () => unknown },
-        "getHourCycles",
-      ).mockReturnValue(undefined);
-    // Unseen locales: the cache would otherwise answer.
-    expect(hourCycleOf("en-CA")).toBe(expected("en-CA"));
-    if (Object.getOwnPropertyDescriptor(Intl.Locale.prototype, "hourCycles"))
-      vi.spyOn(
-        proto as { readonly hourCycles: unknown },
-        "hourCycles",
-        "get",
-      ).mockReturnValue(undefined);
-    expect(hourCycleOf("en-AU")).toBe(expected("en-AU"));
-    expect(hourCycleOf("de-AT")).toBe(24);
-    expect(hourCycleOf("ko")).toBe(12);
+  it("is 24 where the runtime resolves no cycle", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue(
+      {} as Intl.ResolvedDateTimeFormatOptions,
+    );
+    expect(hourCycleOf("fr-LU")).toBe(24);
+  });
+
+  it("follows an explicit -u-hc- extension", () => {
+    expect(hourCycleOf("de-DE-u-hc-h12")).toBe(12);
+    expect(hourCycleOf("en-US-u-hc-h23")).toBe(24);
   });
 });
 

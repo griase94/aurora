@@ -12,44 +12,9 @@
 /** `"HH:mm"` or `"HH:mm:ss"`, 00:00 to 23:59(:59). A wall time: no date, no zone. */
 export type PlainTime = string;
 
-/** 12: the day in two halves with day-period words; 24: 00 to 23. */
-export type HourCycle = 12 | 24;
+import type { HourCycle } from "./hour-cycle.js";
 
-type LocaleWithHourCycles = Intl.Locale & {
-  getHourCycles?: () => string[];
-  hourCycles?: string[];
-};
-
-const hourCycles = new Map<string, HourCycle>();
-
-/**
- * The hour cycle `locale` writes times in: en-US 12, de-DE 24, ko-KR 12,
- * ja-JP 24. Read from `Intl.Locale#getHourCycles`, else the older
- * `hourCycles` accessor, else what `Intl.DateTimeFormat` resolves for a
- * numeric hour. h11 and h12 are both 12. An invalid locale is 24.
- */
-export function hourCycleOf(locale: string): HourCycle {
-  const known = hourCycles.get(locale);
-  if (known) return known;
-  const cycle = readHourCycle(locale);
-  hourCycles.set(locale, cycle);
-  return cycle;
-}
-
-function readHourCycle(locale: string): HourCycle {
-  let l: LocaleWithHourCycles;
-  try {
-    l = new Intl.Locale(locale) as LocaleWithHourCycles;
-  } catch {
-    return 24;
-  }
-  const named =
-    l.getHourCycles?.()?.[0] ??
-    l.hourCycles?.[0] ??
-    new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions()
-      .hourCycle;
-  return named === "h11" || named === "h12" ? 12 : 24;
-}
+export { hourCycleOf, type HourCycle } from "./hour-cycle.js";
 
 const dayPeriods = new Map<string, { am: string; pm: string }>();
 
