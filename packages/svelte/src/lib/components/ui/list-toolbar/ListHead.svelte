@@ -68,8 +68,8 @@
 	 * as SortButtonProps does.
 	 */
 	export type LabelOf =
-		| { 'aria-label': string; /** @deprecated use the native `aria-label`. */ ariaLabel?: string }
-		| { 'aria-label'?: undefined; /** @deprecated use the native `aria-label`. */ ariaLabel: string };
+		| { 'aria-label': string; /** @deprecated Use the native `aria-label`. */ ariaLabel?: string }
+		| { 'aria-label'?: undefined; /** @deprecated Use the native `aria-label`. */ ariaLabel: string };
 
 	interface ListHeadViewBase {
 		options: SegmentedOption[];
@@ -85,12 +85,12 @@
 			| {
 					/** Called with the chosen view (the current name). */
 					onValueChange: (value: string) => void;
-					/** @deprecated use `onValueChange`. */
+					/** @deprecated Use `onValueChange`. */
 					onChange?: (value: string) => void;
 			  }
 			| {
 					onValueChange?: undefined;
-					/** @deprecated use `onValueChange`. */
+					/** @deprecated Use `onValueChange`. */
 					onChange: (value: string) => void;
 			  }
 		);
@@ -109,12 +109,12 @@
 			| {
 					/** Called on every keystroke with the field's value (the current name). */
 					onValueChange: (value: string) => void;
-					/** @deprecated use `onValueChange`. */
+					/** @deprecated Use `onValueChange`. */
 					onInput?: (value: string) => void;
 			  }
 			| {
 					onValueChange?: undefined;
-					/** @deprecated use `onValueChange`. */
+					/** @deprecated Use `onValueChange`. */
 					onInput: (value: string) => void;
 			  }
 		);

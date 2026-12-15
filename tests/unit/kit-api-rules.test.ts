@@ -831,18 +831,28 @@ div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
       { props: `old`, type: `/** @deprecated until later */ old?: string;` },
       {
         props: `old`,
-        type: `/** @deprecated since 0.3, remove in 0.4: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated Use \`next\`. */ old?: string;`,
       },
     ],
     [
-      // An alias lives at most one minor while 0.x.
+      // The tag carries no version: not since, not remove-in.
       {
         props: `old`,
-        type: `/** @deprecated since 0.3, remove in 0.6: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated since 0.3, remove in 0.4: use \`next\`. */ old?: string;`,
       },
       {
         props: `old`,
-        type: `/** @deprecated since 1.2, remove in 2.0: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated Use \`next\`; it also takes a function. */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\` (remove in 0.7). */ old?: string;`,
+      },
+      {
+        props: `old`,
+        type: `/** @deprecated Drop it; the spring is the only curve. */ old?: string;`,
       },
     ],
   ],

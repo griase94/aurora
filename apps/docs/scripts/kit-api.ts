@@ -117,7 +117,7 @@ export const RULES: readonly Rule[] = [
   { id: "C-SSR-1", title: "No browser globals at script top level" },
   {
     id: "C-DEPRECATED-1",
-    title: "@deprecated names since and remove-in versions",
+    title: "@deprecated names the replacement, never a version",
   },
   { id: "C-DOC-1", title: "Every declared prop has a description" },
 ];
@@ -2253,37 +2253,22 @@ export function analyzeComponent(
       );
   }
 
-  // @deprecated format, and remove-in at most one minor (0.x) after since.
+  // @deprecated names its replacement and carries no version.
   for (const m of source.matchAll(/@deprecated\b([^\n*]*)/g)) {
-    const v =
-      /since\s+(\d+)\.(\d+)(?:\.\d+)?,\s*remove in\s+(\d+)\.(\d+)/i.exec(
-        m[1] ?? "",
-      );
+    const text = (m[1] ?? "").trim();
     const line = lineOf(source, m.index!);
-    if (!v)
+    if (!/^[A-Z`]/.test(text))
       add(
         "C-DEPRECATED-1",
-        `@deprecated without "since 0.x, remove in 0.y" (line ${line})`,
+        `@deprecated without its replacement ("@deprecated Use <replacement>.") (line ${line})`,
         line,
       );
-    else {
-      const [sMaj, sMin, rMaj, rMin] = v.slice(1, 5).map(Number) as [
-        number,
-        number,
-        number,
-        number,
-      ];
-      const ok =
-        sMaj === 0
-          ? rMaj === 0 && rMin > sMin && rMin <= sMin + 1
-          : rMaj > sMaj && rMaj <= sMaj + 1;
-      if (!ok)
-        add(
-          "C-DEPRECATED-1",
-          `@deprecated since ${sMaj}.${sMin}, remove in ${rMaj}.${rMin} (line ${line}): an alias lives at most one ${sMaj === 0 ? "minor" : "major"}`,
-          line,
-        );
-    }
+    else if (/\b\d+\.\d+\b/.test(text))
+      add(
+        "C-DEPRECATED-1",
+        `@deprecated with a version (line ${line}): the tag names the replacement only; release notes and cleanup releases carry the versions`,
+        line,
+      );
   }
 
   // ---- waivers and dedupe -------------------------------------------------

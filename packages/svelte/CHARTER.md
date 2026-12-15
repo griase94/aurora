@@ -810,7 +810,7 @@ have. No `busy`, `submitting`, `resolving` or `retrying` props. Three
 components predate this vocabulary: `Button` and `ConfirmDialog` call an
 operation in flight `loading`, and `FormFooter` calls it `submitting`.
 Each moves to `pending` in a later pull request, with the old name kept as
-a deprecated alias for a minor (R-SEMVER-1); a new component uses
+a deprecated alias until a cleanup release (R-SEMVER-1); a new component uses
 `pending` from its first commit.
 
 Do:
@@ -1589,18 +1589,21 @@ Don't:
 
 ## Lifecycle and docs
 
-### C-DEPRECATED-1: @deprecated names since and remove-in versions
+### C-DEPRECATED-1: @deprecated names the replacement, never a version
 
-Every `@deprecated` tag reads
-`@deprecated since 0.x, remove in 0.y: use <replacement>`. While Aurora is
-0.x, `0.y` is the next minor (`since 0.3, remove in 0.4`); from 1.0, the
-next major (R-SEMVER-1).
+Every `@deprecated` tag reads `@deprecated Use <replacement>.`, with a short
+reason after it where it helps; a name with no successor says what to do
+instead (`@deprecated Drop it; …`). The tag carries no version: not the one
+it was deprecated in (a version written before merge is already a guess, and
+a release never commits to main) and not one it leaves in. The release notes
+say when a name was deprecated; a cleanup release (R-SEMVER-1) says when it
+goes.
 
 Do:
 
 ```ts
 type Props = {
-  /** @deprecated since 0.3, remove in 0.4: use `onValueChange`. */
+  /** @deprecated Use `onValueChange`. */
   onSelect?: (value: string) => void;
 };
 ```
@@ -1611,7 +1614,7 @@ Don't:
 type Props = {
   /** @deprecated until wave 3 */
   onSelect?: (value: string) => void;
-  /** @deprecated since 0.3, remove in 0.6 */
+  /** @deprecated since 0.3, remove in 0.4: use `onValueChange`. */
   onPick?: (value: string) => void;
 };
 ```
@@ -1760,8 +1763,8 @@ its own, a custom property in Aurora's `--au-` namespace:
 Tokens are `--au-*` (ADR L005): a component reads `--au-surface-raised`,
 never the deprecated unprefixed alias. A new knob takes the prefixed name
 from its first commit; the knobs still unprefixed move to it in one batched
-rename that keeps the old names as deprecated aliases for a minor
-(R-SEMVER-1). No raw colours, no reading another component's private
+rename that keeps the old names as deprecated aliases until a cleanup
+release (R-SEMVER-1). No raw colours, no reading another component's private
 properties. Token names and layers follow the design-token rules.
 
 Do:
@@ -1894,7 +1897,7 @@ const text = count + " " + (count === 1 ? "item" : "items") + " selected";
 A public component is **Beta** until it meets the bar and its look is
 signed off, **Stable** once it has had no breaking change for 30 days and
 has a dated keyboard and screen-reader pass, **Deprecated** with a
-replacement and a removal version (C-DEPRECATED-1). The status is in
+replacement (C-DEPRECATED-1). The status is in
 `kit.json` and on the Handbook page.
 
 Do:
@@ -1908,23 +1911,24 @@ Don't:
 
 ```text
 Stable (never tested with a keyboard)
-Deprecated (no replacement, no removal version)
+Deprecated (no replacement)
 ```
 
 ### R-SEMVER-1: Breaking changes are allowed in a minor while 0.x
 
 While Aurora is 0.x, a minor release (`0.y`) may break the API; a patch
 never does. Each break ships with a codemod or a migration note in the pull
-request's `## Changelog` section. No long-lived aliases: a renamed prop or
-component keeps its old name for at most one minor, marked
-`@deprecated since 0.x, remove in 0.(x+1)`. From 1.0, semver applies to
-exports, props, `data-*` hooks, token names and layer order.
+request's `## Changelog` section. No silent breaks: a renamed prop or
+component keeps its old name as an alias, marked `@deprecated Use <new>.`
+(C-DEPRECATED-1), until every consuming app's pinned Aurora version has the
+new name. From 1.0, semver applies to exports, props, `data-*` hooks, token
+names and layer order.
 
 Do:
 
 ```ts
 type Props = {
-  /** @deprecated since 0.3, remove in 0.4: use `onValueChange`. */
+  /** @deprecated Use `onValueChange`. */
   onSelect?: (value: string) => void;
 };
 ```
@@ -1939,17 +1943,18 @@ type Props = {
 ```
 
 **Deprecating and removing are two pull requests.** A pull request that
-renames or replaces something adds the `@deprecated since 0.x, remove in
-0.(x+1)` tag and keeps the old name working beside the new one; it never
-removes an alias. Aliases go in a batched removal pull request once the
-apps have moved. "Remove in" names the earliest version the alias may go,
-so a later removal keeps the promise.
+renames or replaces something adds the `@deprecated Use <new>.` tag and keeps
+the old name working beside the new one; it never removes an alias. Aliases
+go in batches, in a cleanup release: the maintainer decides it once each
+consuming app's pinned version has the new names, and it ships with a codemod
+or migration note (the release skill, `.claude/skills/release/SKILL.md`, has
+the steps).
 
 Do:
 
 ```ts
 type Props = {
-  /** @deprecated since 0.8, remove in 0.9: use `description`. */
+  /** @deprecated Use `description`. */
   hint?: string;
   description?: string;
 };

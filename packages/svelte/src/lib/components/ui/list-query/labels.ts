@@ -211,7 +211,7 @@ export function activeFilterItems(
   state: ListQueryState,
   options: FacetOptionsByKey = {},
   { includeSearch = false, format }: { includeSearch?: boolean; format?: ListFormat } = {},
-  /** @deprecated since 0.1, remove in 0.2: use the `format` option. */
+  /** @deprecated Use the `format` option. */
   legacyFormat?: ListFormat,
 ): ActiveFilterItem[] {
   const f = format ?? legacyFormat ?? LIST_FORMAT_EN;

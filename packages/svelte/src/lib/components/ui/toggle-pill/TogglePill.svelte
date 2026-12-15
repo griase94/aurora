@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { FilterChipToggleProps } from './FilterChipToggle.svelte';
 
-	/** @deprecated use FilterChips `mode="multiple"`. It is on its way out. */
+	/** @deprecated Use FilterChips `mode="multiple"`. It is on its way out. */
 	export type TogglePillProps = Omit<FilterChipToggleProps, 'count'>;
 </script>
 

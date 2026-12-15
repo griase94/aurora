@@ -30,7 +30,7 @@ export const UNDO_DURATION = 8000;
  * What a failed undo says in English when the server gives no reason: what happened and what to do, in the active voice. The words in
  * effect come from the toast family (`currentToastMessages().undoFailed`).
  *
- * @deprecated since 0.1, remove in 0.2: use `toastMessagesEn.undoFailed`.
+ * @deprecated Use `toastMessagesEn.undoFailed`.
  */
 export const UNDO_FAILED_MESSAGE = toastMessagesEn.undoFailed;
 

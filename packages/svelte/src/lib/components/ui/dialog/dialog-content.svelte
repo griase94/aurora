@@ -65,42 +65,42 @@
 			messages?: Partial<OverlayMessages>;
 			/**
 			 * Deprecated alias, still mapped: a no-op; every dialog arrives on the spring.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Drop it; every dialog arrives on the spring.
 			 */
 			motion?: "spring" | "overshoot";
 			/**
 			 * Deprecated alias, still mapped: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`).
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `portal`.
 			 */
 			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
 			/**
 			 * Deprecated alias, still mapped: use `initialFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `initialFocus`.
 			 */
 			onOpenAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: use `returnFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `returnFocus`.
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			trapFocus?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			preventScroll?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			interactOutsideBehavior?: string;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			escapeKeydownBehavior?: string;
 		};
@@ -201,7 +201,7 @@ through `onDismiss`), and returns focus to the trigger.
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
-				warnOnce(`Aurora: Dialog.Content \`${name}\` is deprecated (remove in 0.7): ${instead}`);
+				warnOnce(`Aurora: Dialog.Content \`${name}\` is deprecated: ${instead}`);
 			warnOverlayMotionProp("Dialog.Content", motion);
 			if (portalProps !== undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
 			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");

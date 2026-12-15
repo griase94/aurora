@@ -23,7 +23,7 @@
 	 * the label ends on it: "Notifications, pause with alt+T". The Toaster
 	 * reads the toast family of AuroraContext; this constant is its English.
 	 *
-	 * @deprecated since 0.1, remove in 0.2: use `toastMessagesEn` (or the pack in effect).
+	 * @deprecated Use `toastMessagesEn` (or the pack in effect).
 	 */
 	export const TOASTER_LABELS = {
 		containerAriaLabel: toastMessagesEn.region,
