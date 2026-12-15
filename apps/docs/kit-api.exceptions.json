@@ -805,8 +805,7 @@
       "C-ROOT-3": 1,
       "C-SIZE-1": 1,
       "C-SLOT-1": 1,
-      "C-TESTID-1": 1,
-      "C-VALUE-2": 1
+      "C-TESTID-1": 1
     },
     "smart-field/SmartSuggestion.svelte": {
       "C-CALLBACK-1": 4,

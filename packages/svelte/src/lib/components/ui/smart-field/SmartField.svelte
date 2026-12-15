@@ -152,7 +152,9 @@
 		/**
 		 * Rewrite the text as a prefill: no undo step (the history is cleared,
 		 * since the old text may mean something else now), nothing said, no
-		 * take. For a host whose format changed under the field (a locale).
+		 * take. `value` follows the new text, with no `onValueChange`. For a
+		 * host whose format changed under the field (a locale) or whose value
+		 * was set from outside.
 		 */
 		reseed(text: string): void;
 		/** Speak through the field's throttled polite channel. */
@@ -190,6 +192,14 @@
 		validate: (raw: string) => Validation<V>;
 		/** `$bindable`: canonical when valid/unusual, else the raw text; never '' while text exists. */
 		value?: string;
+		/**
+		 * Fires from the person's own edit (typing, paste, a take, the settle on
+		 * leave) after `value` is written and read back, only when it changed,
+		 * with the value read (the canonical value when valid or unusual, else
+		 * the raw text) and the engine's reading of the text. Never for a
+		 * caller's `value`, a re-seed or a re-validation.
+		 */
+		onValueChange?: (value: string, validation: Validation<V>) => void;
 		required?: boolean;
 		disabled?: boolean;
 		readonly?: boolean;
@@ -442,6 +452,7 @@
 		refusePaste,
 		validate,
 		value = $bindable(''),
+		onValueChange,
 		required = false,
 		disabled = false,
 		readonly = false,
@@ -729,7 +740,11 @@
 		// After the field's own edit only `lastEmitted` gates a re-seed: a parent
 		// that sets the first value back (a form reset) is heard.
 		lastSeed = undefined;
+		const before = value;
 		value = out;
+		// A controlled caller may refuse or change the write: report what stuck.
+		const after = value;
+		if (after !== before) onValueChange?.(after ?? '', v);
 	}
 
 	function commit(r: EditResult, meta: EditMeta) {
@@ -1776,6 +1791,15 @@
 		binding?.write(r.raw);
 		binding?.history.clear();
 		const next = validate(r.raw);
+		// The value follows the text (canonical when valid or unusual, else the
+		// raw text), unreported: the next edit compares against what is shown.
+		const out =
+			(next.verdict === 'valid' || next.verdict === 'unusual') && next.canonical != null
+				? next.canonical
+				: r.raw;
+		lastEmitted = out;
+		lastSeed = undefined;
+		value = out;
 		progress = next.progress ?? NaN;
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
