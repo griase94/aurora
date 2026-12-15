@@ -1,0 +1,9 @@
+Work Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Money Customers Invoices 3 3 overdue Reports This month This year Settings Help (öffnet in neuem Tab) Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Dashboard Open 4 4 need a technician Scheduled Done Schedule Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Customers Invoices 3 3 overdue
+--
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen
+aria-label=Hauptnavigation
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen

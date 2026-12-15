@@ -1,0 +1,99 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { render as renderServer } from "svelte/server";
+import SideNav from "./SideNav.svelte";
+import type { NavItem } from "../../../nav/index.js";
+import { ITEMS } from "./side-nav.test.fixtures.js";
+
+const at = (path: string) => new URL(path, "https://app.example.test");
+const bare = (body: string) => body.replace(/<!--.*?-->/g, "");
+const html = (props: Record<string, unknown>) =>
+  bare(renderServer(SideNav, { props: { items: ITEMS, ...props } }).body);
+
+/** The opening tag of the element whose attribute `attr` equals `value`. */
+const tagWith = (out: string, attr: string, value: string) =>
+  out.match(new RegExp(`<[a-z]+[^>]*${attr}="${value}"[^>]*>`))?.[0] ?? "";
+
+describe("SideNav on the server", () => {
+  it("renders the anatomy: nav, list, items, links, the footer list last", () => {
+    const out = html({ url: at("/") });
+    expect(out).toMatch(/^<nav[^>]*data-slot="side-nav"[^>]*data-layout="expanded"/);
+    expect(out).toContain('aria-label="Main"');
+    expect(out).toContain('data-slot="side-nav-list"');
+    expect(out).toMatch(/<ul data-slot="side-nav-foot"[^>]*>.*<\/ul><\/nav>$/s);
+  });
+
+  it("marks exactly one link current: page when exact, true when reached below it", () => {
+    let out = html({ url: at("/jobs/open") });
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    expect(tagWith(out, "href", "/jobs/open")).toContain('aria-current="page"');
+    out = html({ url: at("/jobs/open/42") });
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    expect(tagWith(out, "href", "/jobs/open")).toContain('aria-current="true"');
+  });
+
+  it("holds open the group that holds the current item, and closes the others", () => {
+    const out = html({ url: at("/jobs/done") });
+    expect(tagWith(out, "aria-label", "Show Jobs pages")).toContain('aria-expanded="true"');
+    expect(out).toMatch(/data-slot="side-nav-toggle"[^>]*data-row=""[^>]*aria-expanded="false"/);
+    expect(tagWith(out, "href", "/jobs")).toContain("data-in-trail");
+  });
+
+  it("names a linked parent's toggle by the message and keeps a link-less parent's label", () => {
+    const out = html({ url: at("/") });
+    expect(out).toContain('aria-label="Show Jobs pages"');
+    expect(out).toMatch(/<button[^>]*data-row=""[^>]*aria-controls="[^"]+-children-people"[^>]*>.*?>People</s);
+    const de = html({ url: at("/"), messages: { toggleGroup: ({ label }: { label: string }) => `${label}: Unterseiten zeigen` } });
+    expect(de).toContain('aria-label="Jobs: Unterseiten zeigen"');
+  });
+
+  it("keeps collapsible:false children open with no toggle", () => {
+    const out = html({ url: at("/") });
+    expect(out).not.toContain("Show Reports pages");
+    expect(out).toMatch(/data-slot="side-nav-panel" data-state="open"[^>]*><ul data-slot="side-nav-children" id="[^"]+-children-reports"/);
+  });
+
+  it("labels a section's list by its label", () => {
+    const out = html({ url: at("/") });
+    const id = out.match(/data-slot="side-nav-section-label" id="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(out).toContain(`aria-labelledby="${id}"`);
+  });
+
+  it("caps a badge at 99+ and speaks the exact count; a closed group shows the rollup", () => {
+    const out = html({ url: at("/") });
+    expect(out).toMatch(/data-variant="count" data-tone="critical"[^>]*aria-hidden="true"[^>]*>99\+</);
+    expect(out).toContain("140 new items");
+    // Jobs is closed: its children's 3 roll up onto it, in their tone.
+    expect(out).toMatch(/href="\/jobs".*?data-tone="warn"[^>]*>3</s);
+  });
+
+  it("speaks a badge's meaning when the item names one, and says an external link opens a tab", () => {
+    const items: NavItem[] = [
+      { id: "a", label: "Bills", href: "/bills", badge: 1, badgeLabel: "1 overdue" },
+      ...ITEMS.slice(-1),
+    ];
+    const out = html({ items, url: at("/") });
+    expect(out).toContain("1 overdue");
+    expect(out).not.toContain("1 new item");
+    expect(out).toMatch(/target="_blank" rel="noopener noreferrer"/);
+    expect(out).toContain("(opens in a new tab)");
+  });
+
+  it("draws a rail badge as a dot whose count is in the link's name", () => {
+    const out = html({ url: at("/"), layout: "rail" });
+    expect(out).toContain('data-rail-labels="always"');
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?data-variant="dot" data-tone="critical"/s);
+    expect(out).not.toMatch(/data-variant="count"[^>]*>99\+/);
+    expect(out).toContain("140 new items");
+  });
+
+  it("gives a rail parent a disclosure button for its flyout, its title a link", () => {
+    const out = html({ url: at("/jobs"), layout: "rail" });
+    expect(out).toMatch(/<button[^>]*id="[^"]+-trigger-jobs"[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+-flyout-jobs"/);
+    expect(out).toMatch(/data-slot="side-nav-flyout" id="[^"]+-flyout-jobs" hidden/);
+    expect(out).toMatch(/<a data-slot="side-nav-flyout-title" href="\/jobs" aria-current="page"/);
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+  });
+});
+

@@ -1,0 +1,175 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./SideNav.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+An app's main navigation: links, groups of links and labelled sections, with
+exactly one current page. It reads the tree of the navigation model
+(`NavItem` from `@aurora/svelte/nav`) and marks the item `matchNav` finds for
+the page. Three layouts: `expanded`, the full list; `rail`, a slim column of
+icons whose groups open a flyout; `drawer`, the full list inside a panel.
+
+| You want to …                                   | Use                                     |
+| ----------------------------------------------- | --------------------------------------- |
+| show the main navigation in a sidebar           | `<SideNav {items} />`                   |
+| show it as a column of icons beside the page    | `layout="rail"`                         |
+| show it inside a drawer on a small screen       | `layout="drawer"`                       |
+| keep a group open from your own state           | `bind:openGroups`                       |
+| draw an item's content yourself                 | the `item` snippet                      |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Keep the top level short; put related pages into a group or a section.
+- Give every top-level item an icon: the rail shows nothing else.
+- Use `badge` for a count that needs the reader; say what it counts in
+  `badgeLabel` ("3 overdue").
+- Use `placement: "footer"` for settings and help, not for main pages.
+- Set `layout` on each instance. A SideNav without `layout` is expanded, also
+  beside a rail.
+
+```svelte
+<SideNav {items} layout="rail" />
+```
+
+## 02 Anatomy
+
+A `nav` holds the main list and, last, the footer list. A section is a list
+item with a label that names its list. A link holds an icon, a label and an
+optional badge. A parent with children is a disclosure: a parent without a
+link is a toggle button; a parent with a link gets a separate toggle at the
+row's end. In the rail a parent is a button that opens a flyout, the next
+element after it, whose title links to the parent.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- An app's main navigation, in a sidebar, a rail or a drawer.
+- A page's own sub-navigation beside its content.
+
+**No**
+
+- Switching views of one page's content: tabs do that.
+- A list of records to pick from.
+
+**Instead**
+
+- Views of one page → Tabs.
+- Records to open → EntityList.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Rail
+
+The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
+`always` by default; `never` keeps the label as the accessible name only. It
+becomes `touch` (labels under a coarse pointer only) once the kit has a
+Tooltip to name an icon on hover. A badge is a dot on the icon; its count is
+in the link's name.
+
+<Canvas of={Stories.Rail} sourceState="none" withToolbar={false} />
+
+A rail item with children opens a flyout beside the rail, level with the item
+and kept inside the window. Its title is the parent's label, a link when the
+parent has one. It opens on click, on the keyboard, or after the pointer
+rests on the item for 150 ms, and closes 300 ms after the pointer leaves, on
+Escape, on navigation or when the rail scrolls. One flyout is open at a time.
+
+<Canvas of={Stories.RailFlyout} sourceState="none" withToolbar={false} />
+
+### Drawer
+
+<Canvas of={Stories.Drawer} sourceState="none" withToolbar={false} />
+
+### Beside a rail
+
+<Canvas of={Stories.LocalNav} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The current link wears the current fill, a heavier icon stroke and
+`aria-current`. Its group opens with the page; the reader may still close
+it. A closed group shows its children's badges added up, in the most severe
+of their tones.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Rows are 40 px tall (44 px under a coarse pointer), children 36 px (44 px).
+Labels wrap and are never cut. Minimum width: 12rem expanded, 4rem as a rail.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: a `nav` named "Main" unless you pass `aria-label`; lists and list
+items; `aria-current="page"` on the link of the page and `aria-current="true"`
+on the item a deeper page belongs to, on exactly one link; `aria-expanded` and
+`aria-controls` on every group toggle and rail item with children. A linked
+parent's toggle is named "Show Jobs pages". A badge is hidden and its meaning
+is read after the label; a link that leaves the app says it opens a new tab.
+
+**Expects**: a distinct `aria-label` when a page has a second SideNav.
+
+<KitKeymap />
+
+In forced colours the current item is drawn in Highlight and the focus ring
+stays visible. Under reduced motion groups and chevrons change without
+movement.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Labels are nouns in sentence case: "Invoices", "Open jobs".
+- The words the SideNav adds (its name, the toggle names, the badge and new
+  tab notes) come from the message family `sideNav`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+The colours are read through these hooks, each with a role token as its
+fallback, so an app shell can theme its navigation in one place.
+
+<KitTokens />
+
+<KitMaintainer />
