@@ -1,0 +1,145 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Overlay.stories.svelte";
+import { KitAgentLinks } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+# Overlay
+
+What every surface over the page shares, so a dialog, a sheet, a popover and a
+menu place, dismiss, layer and return focus in one way. Import the shared pieces
+from `@aurora/svelte/overlay`:
+
+```ts
+import { OverlayScope, setFramedOverlays, overlayPresentation } from "@aurora/svelte/overlay";
+```
+
+## Presentation
+
+A surface chooses its form from the box it opens in, never from a viewport class
+of its own. The box is the viewport, or the OverlayScope the surface sits in.
+Three facts are measured and stamped (`data-presentation`, `data-short`):
+
+- **compact**: the box is narrower than 40rem. A dialog docks to the bottom edge.
+- **short**: the box is lower than 30rem. A surface pins less chrome.
+- **coarse**: the primary pointer is a finger.
+
+A fourth, **sheet**, is for the anchored surfaces (a popover, a picker, a facet
+popover): by default (`touch-small`) one opens as a bottom sheet when the pointer
+is coarse and the box is compact or short. A narrow desktop window with a mouse
+keeps its anchored surface. The rule is an internal policy with three values:
+
+| Rule              | An anchored surface becomes a sheet when …                         |
+| ----------------- | ------------------------------------------------------------------ |
+| `touch-small`     | the pointer is coarse and the box is compact or short (default)    |
+| `never`           | never: it is always anchored                                       |
+| `narrow-viewport` | the box is under 768px wide, whatever the pointer                  |
+
+A per-instance `presentation` prop still overrides it. The policy lives in
+context, not in module state, so one server rendering many requests cannot leak
+a rule from one to the next.
+
+<Canvas of={Stories.SheetRule} />
+
+## Layering
+
+One ladder, and every surface portals into the same target in DOM order, so a
+later surface stacks above an earlier one at the same layer.
+
+<Canvas of={Stories.Layers} sourceState="none" withToolbar={false} />
+
+| Property             | Value | Layer                                           |
+| -------------------- | ----- | ----------------------------------------------- |
+| `--au-sticky-layer`  | 40    | sticky bars and headers                         |
+| `--au-overlay-layer` | 50    | the scrim and surface of every modal and popover |
+| `--au-toast-layer`   | 60    | toasts, above every overlay                     |
+
+No other `z-index` of 40 or more belongs in a component: a custom surface sets
+`z-index: var(--au-overlay-layer)`.
+
+## Background hiding
+
+While a modal is open, everything outside it is hidden from assistive technology
+with `aria-hidden`, and restored when it closes (counted, so nested modals each
+restore their own share; an `aria-hidden` the page set itself is never removed).
+The toast region is kept out of the hiding, so a screen reader still hears a
+toast. The hidden page still holds focusable elements on purpose: focus is
+trapped by the surface, not by making the page inert.
+
+A press on a toast does not count as a press outside: the toaster takes presses
+again while a modal locks the page, so an Undo runs and the modal stays open.
+
+## Dismissal and its reasons
+
+Every modal reports how it was dismissed, once per open cycle (the first reason
+wins, so Esc and Back arriving together dismiss once):
+
+| Reason         | Gesture                                                              |
+| -------------- | -------------------------------------------------------------------- |
+| `escape`       | the Esc key                                                          |
+| `outside`      | a press on the scrim, a press outside an anchored surface, focus leaving it |
+| `close-button` | the X or a Close part                                                |
+| `cancel`       | a Cancel act (a Close part marked `data-dialog-cancel`)              |
+| `back`         | the platform Back, or Back over a history entry the surface owns     |
+| `drag`         | a released drag past the threshold (docked and bottom surfaces)      |
+
+`onDismiss({ reason })` fires before `onOpenChange(false)`. A surface that
+refuses (a request in flight, a dialog that must be answered) refuses every
+reason alike.
+
+## Back
+
+On a phone a modal covers the screen, so the platform Back should close it.
+`closeOnBack` (default `true`) arms a CloseWatcher while the surface is open,
+where the browser has one (Chromium, with a system Back). `historyEntry="<key>"`
+makes the surface own a shallow history entry through the Aurora router
+instead: Back closes it in every browser, a dismissal pops it once, Forward
+reopens it. With `historyEntry` set no CloseWatcher is created.
+
+## Nesting by tree
+
+A modal opened over another is rendered inside the parent's Content: **render a
+confirm inside the parent's Content**. Nesting follows the component tree, not
+the order of opening, so there is one scrim (the nested one is transparent), the
+parent steps back (`data-nested-open`: scaled to 0.98 and dimmed) and Esc closes
+one layer at a time. A modal that opens over another while rendered beside it
+raises one development warning.
+
+<Canvas of={Stories.Nested} sourceState="none" withToolbar={false} />
+
+## OverlayScope
+
+`OverlayScope` is a live overlay container: overlays opened inside it portal into
+it, cover it (not the page), lock its scroll (not the page's) and measure its box
+(not the viewport), so a 20rem preview docks a dialog the way a phone does. It
+traps no focus page-wide, hides no background, answers Esc only with focus
+inside, ignores a press outside the scope and has no Back. Use it for a brand
+preview, a docs frame that should stay usable, a phone mock.
+
+<Canvas of={Stories.Scopes} sourceState="none" withToolbar={false} />
+
+## Framed specimens
+
+A docs page that shows a dialog without covering itself calls
+`setFramedOverlays()` in a frame: every overlay below becomes a picture (no
+trap, no scroll lock, no dismissal by Esc or a press elsewhere, no autofocus, no
+Back) and is shown at rest, without its arrival. It replaces spreading the old
+`FRAMED` props on each Content. Every specimen on these pages that is not a real
+trigger is framed.
+
+## Motion
+
+- **The scrim is blurred** for every modal: 6px in Light, 8px in Dark
+  (`--au-overlay-scrim-blur`), switched off under reduced transparency and in
+  forced colours, where the scrim is a plain system colour.
+- **A nested modal steps its parent back**: scale to `--au-overlay-behind-scale`
+  (0.98) and dim to `--au-overlay-behind-brightness` (0.92 Light, 0.85 Dark)
+  over `--dur-fast`.
+- **A refusal shakes**: 5px toward the inline end, 3px back, rest, over
+  `--dur-fast`, mirrored in right-to-left; the refusal is announced once.
+- **Reduced motion** keeps brightness and opacity only: no travel, no scale, no
+  shake. A refusal flashes a 1px edge in the focus-ring colour instead.
+
+The arrival and exit curves are on [Overlay motion](?path=/docs/foundations-overlay-motion--docs).
+
+<KitAgentLinks title="Foundations/Overlay" />
