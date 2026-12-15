@@ -89,6 +89,26 @@
 			 * @deprecated since 0.19, remove in 0.20
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
+			/**
+			 * Deprecated alias, still mapped: `false` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			trapFocus?: boolean;
+			/**
+			 * Deprecated alias, still mapped: `false` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			preventScroll?: boolean;
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			interactOutsideBehavior?: string;
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			escapeKeydownBehavior?: string;
 		};
 
 	const TABBABLE =
@@ -164,6 +184,10 @@ and returns focus to the trigger.
 		portalProps,
 		onOpenAutoFocus,
 		onCloseAutoFocus,
+		trapFocus,
+		preventScroll,
+		interactOutsideBehavior,
+		escapeKeydownBehavior,
 		...restProps
 	}: SheetContentProps = $props();
 
@@ -176,12 +200,18 @@ and returns focus to the trigger.
 	const resolvePortal = useOverlayPortal();
 	/** A deprecated Sheet.Portal above with `disabled`. */
 	const portalInPlace = getDialogPortalInPlace();
-	const framed = framedOverlays();
+	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
 	const { router } = useAurora();
 
 	// ── deprecated props: map the value, warn once in development ──────────
+	const legacyFramed = $derived(
+		trapFocus === false ||
+			preventScroll === false ||
+			interactOutsideBehavior === "ignore" ||
+			escapeKeydownBehavior === "ignore",
+	);
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
@@ -193,8 +223,13 @@ and returns focus to the trigger.
 			if (portalProps !== undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
 			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");
 			if (onCloseAutoFocus) warn("onCloseAutoFocus", "use `returnFocus`.");
+			if (legacyFramed)
+				warn("trapFocus/preventScroll/…Behavior", "call `setFramedOverlays()` in the frame instead of spreading FRAMED.");
 		});
 	}
+
+	/** A picture: no trap, no lock, no dismissal, no autofocus, no Back. */
+	const framed = $derived(framedByContext || legacyFramed);
 
 	const modal = $derived(!framed && !scoped);
 	const resolvedSide = $derived(resolveSheetSide(side));
@@ -264,8 +299,8 @@ and returns focus to the trigger.
 	// Read once: Back is armed per surface, not per render.
 	const back = createOverlayBack({
 		router,
-		closeOnBack: scoped || framed ? false : untrack(() => closeOnBack),
-		historyEntry: scoped || framed ? undefined : untrack(() => historyEntry),
+		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
+		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
 		onDismiss: ({ reason }) => {
 			const ok = gate(reason);
 			if (ok && reason === "back") ctx?.setOpen(false);

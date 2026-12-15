@@ -12,6 +12,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import Harness from "./sheet.test.svelte";
 import { physicalSheetEdge, resolveSheetSide } from "./side.js";
 import { SHEET_SPRING } from "./sheet-motion.js";
+import { FRAMED } from "../overlay-motion/framed.js";
 import { springCss } from "../../../motion/spring.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 import { memoryRouter } from "../_shared/aurora-router.js";
@@ -135,6 +136,14 @@ describe("ui/sheet — deprecated aliases still map", () => {
     expect(onOpenAutoFocus).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `motion` is deprecated (remove in 0.20)"));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `onOpenAutoFocus` is deprecated"));
+  });
+
+  it("a spread FRAMED still makes the sheet a picture: not modal, Esc keeps it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ content: { ...FRAMED } });
+    expect(content()!.getAttribute("aria-modal")).toBe("false");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(content()).toBeTruthy();
   });
 
   it("portalProps={{ disabled: true }} still renders in place", async () => {
