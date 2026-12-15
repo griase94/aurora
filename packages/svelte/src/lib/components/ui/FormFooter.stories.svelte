@@ -90,16 +90,17 @@
 			missing: { control: "object" },
 			submitting: { control: "boolean" },
 			sticky: { control: "boolean" },
+			withSecondary: { control: "boolean", description: "Playground only: a secondary action before the submit." },
 			secondary: { control: false },
 			nonFieldError: { control: false },
 			messages: { control: false },
 		},
-		args: { layout: "stack" },
+		args: { layout: "stack", withSecondary: true },
 	});
 </script>
 
 {#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
-{#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string }, layout?: Layout, fill = false)}
+{#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string }, layout?: Layout, fill = false, flags: { submitting?: boolean; sticky?: boolean } = {})}
 	{@const id = nextId()}
 	<form class={["flex flex-col gap-3", !fill && "max-w-md"]} onsubmit={(e) => e.preventDefault()}>
 		<!-- A filled Betrag unless it is one of the gaps, so „Complete“ and the
@@ -137,9 +138,9 @@
 			{/snippet}
 		</FieldGroup>
 		{#if layout}
-			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" {layout} secondary={cancel} />
+			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" {layout} secondary={cancel} {...flags} />
 		{:else}
-			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" />
+			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" {...flags} />
 		{/if}
 	</form>
 {/snippet}
@@ -185,7 +186,7 @@
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}{@render form(args.missing ?? ["Betrag"], undefined, args.layout ?? "stack")}{/snippet}
+	{#snippet template(args)}{@render form(args.missing ?? ["Betrag"], undefined, args.withSecondary === false ? undefined : (args.layout ?? "stack"), false, { submitting: args.submitting, sticky: args.sticky })}{/snippet}
 </Story>
 
 <!-- A secondary action before the submit, at the four widths the footer is

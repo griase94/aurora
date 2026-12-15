@@ -77,7 +77,7 @@ While `missing` is not empty the submit is gated: it stays focusable, its descri
 | `stack-reverse`   | both full width, secondary on top, submit and reason below      | the same                       |
 | `inline`          | secondary and submit side by side at every width, reason above  | the same                       |
 
-The footer never disables the secondary: `submitting` and the gate act on the submit only, so Cancel stays usable while a request runs. The DOM order is always secondary, submit, reason, so Tab follows the wide reading order; `stack` moves the submit above the secondary with CSS `order` on a phone only, where the sequence differs from Tab by design (the submit stays the thumb's first target).
+The footer never disables the secondary: `submitting` and the gate act on the submit only, so Cancel stays usable while a request runs. The DOM order is always secondary, submit, reason, so Tab follows the wide reading order; `stack` moves the submit above the secondary with CSS `order` on a phone only, where the sequence differs from Tab by design (the submit stays the thumb's first target). `stack-reverse` is the only layout where the visual and the reading order match at every width, and screen readers swipe in DOM order.
 
 <Canvas of={Stories.Widths} />
 

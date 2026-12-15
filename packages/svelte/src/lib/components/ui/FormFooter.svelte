@@ -173,15 +173,16 @@
 			>
 				<div
 					data-slot="form-footer-secondary"
-					class={cn('flex max-w-full', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
+					class={cn('flex max-w-full gap-2', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
 				>
 					{@render secondary()}
 				</div>
 				{@render submitButton(layout === 'stack' ? 'order-1 @md:order-none' : undefined)}
 				{@render reason(
 					cn(
-						// An empty (still mounted) live region must not leave a gap or a blank line.
-						'empty:-my-1 @md:order-first @md:flex-1 @md:basis-48 @md:empty:my-0 @md:empty:basis-0',
+						// An empty (still mounted) live region leaves the flex flow: no blank line, no
+						// row gap above the buttons (a negative margin cannot cancel a wrapped line's gap).
+						'empty:absolute @md:order-first @md:flex-1 @md:basis-48',
 						layout === 'inline' && 'order-first basis-full',
 						layout === 'stack' && 'order-2'
 					)
