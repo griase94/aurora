@@ -390,7 +390,8 @@
 			transition: transform var(--dur-fast) var(--ease-out);
 			pointer-events: none;
 		}
-		.bottom-nav:dir(rtl) [data-slot="bottom-nav-indicator"] {
+		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+		:global([dir="rtl"]) [data-slot="bottom-nav-indicator"] {
 			transform: translateX(calc(0.75rem - var(--_at)));
 		}
 

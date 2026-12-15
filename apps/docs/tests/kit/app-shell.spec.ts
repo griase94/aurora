@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const OVERVIEW = "components-page-frames-appshell--overview";
+const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
 
 const shell = (page: Page) => page.locator('[data-slot="app-shell"]');
@@ -87,6 +88,19 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
   await expect(panel).toBeHidden();
   await expect(more).toBeFocused();
   await expect(more).toHaveAttribute("aria-expanded", "false");
+});
+
+test("under dir=rtl on a phone the drawer enters from the right", async ({
+  page,
+}) => {
+  await open(page, RTL, 390);
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  const panel = page.locator('[data-slot="app-shell-nav-panel"]');
+  await expect(panel).toBeVisible();
+  // Wait out the slide; the open panel rests against the viewport's right edge.
+  await expect
+    .poll(async () => (await panel.boundingBox())!.x + (await panel.boundingBox())!.width)
+    .toBe(390);
 });
 
 for (const width of [390, 768, 1280]) {
