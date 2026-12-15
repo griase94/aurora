@@ -227,7 +227,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="w-full max-w-4xl">{@render staff({ current: "s2", pin: true })}</div>
+				{@render staff({ current: "s2", pin: true, style: "--au-table-max-width: 56rem" })}
 			{/snippet}
 		</Stage>
 	{/snippet}
@@ -313,11 +313,22 @@
 	{/snippet}
 </Story>
 
-<Story name="Wide" exportName="Wide" tags={["!dev"]}>
+<Story name="Overflow" exportName="Overflow" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex max-w-xl flex-col gap-6">
 			{@render staff({ label: "Pinned name", rows: STAFF.slice(0, 4), pin: true, actions: true })}
 			{@render staff({ label: "Without a pin", rows: STAFF.slice(0, 4), actions: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A wide screen: in a page column that lines its content up at the start,
+     the capped table still centres in the column. -->
+<Story name="Wide" exportName="Wide" tags={["!dev"]}>
+	{#snippet template()}
+		<div data-testid="wide-page" class="flex w-full flex-col items-start gap-4 px-8 py-6">
+			<h2 class="m-0 text-lead font-semibold text-ink-900">Staff this week</h2>
+			{@render staff({ rows: STAFF, current: "s2", style: "--au-table-max-width: 64rem" })}
 		</div>
 	{/snippet}
 </Story>

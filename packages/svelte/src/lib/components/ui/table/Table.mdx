@@ -138,7 +138,7 @@ A table wider than its box scrolls sideways inside its region, which becomes a
 named tab stop. A pinned first column (`pin="start"`) stays in view and draws
 its edge only while content passes under it; a side without a pin fades.
 
-<Canvas of={Stories.Wide} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
@@ -147,8 +147,10 @@ its edge only while content passes under it; a side without a pin fades.
 
 The table works from 320 px up without the page scrolling sideways; its own
 region scrolls. Pinned columns, insets, hairlines and fades follow the writing
-direction. `--au-table-max-width` caps a table on a very wide screen and
-centres it.
+direction. With `--au-table-max-width` the table caps and centres in its box;
+without it, it fills its box.
+
+<Canvas of={Stories.Wide} sourceState="none" withToolbar={false} />
 
 ## 07 Accessibility
 

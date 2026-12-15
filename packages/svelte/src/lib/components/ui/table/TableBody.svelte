@@ -32,7 +32,7 @@
 
 <script lang="ts">
 	/** Table.Body: a group of rows, with its loading, empty and failed states. */
-	import { onDestroy, untrack } from "svelte";
+	import { onDestroy, onMount, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
 	import TableFailure from "./TableFailure.svelte";
 	import { setBodyContext, useTable } from "./context.js";
@@ -53,7 +53,7 @@
 	// server) a ready body counts as holding rows, as it did before.
 	let rows = $state(0);
 	let mounted = $state(false);
-	$effect(() => {
+	onMount(() => {
 		mounted = true;
 	});
 	setBodyContext({
