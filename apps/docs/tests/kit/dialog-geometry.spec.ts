@@ -1,0 +1,225 @@
+/**
+ * The Dialog's geometry on phones and at short heights, against the built
+ * Handbook:
+ *
+ * - short viewport: at 320 x 256 (400 % zoom) and 844 x 390 (a phone in
+ *   landscape) the form region of the LongForm story is at least half the
+ *   viewport's height;
+ * - focus not obscured: tabbing through every field of LongForm at 390 and
+ *   1440 leaves each focused field fully above the footer;
+ * - the keyboard: at 390 with the visual viewport shrunk as a software
+ *   keyboard shrinks it, the docked footer lies inside the visual viewport;
+ * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
+ *   the dialog with reason drag, a slow 40 px pull settles it back, and the
+ *   grabber policy `none` takes the grabber away.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const LONG_FORM = "components-overlays-dialog--long-form";
+const PLAYGROUND = "components-overlays-dialog--playground";
+const DRAG = "components-overlays-dialog--drag";
+const SURFACE = '[data-slot="dialog-content"]';
+const FIELDS = 9;
+
+async function open(page: Page, url: string, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "load" });
+  await page.locator("#storybook-root").waitFor();
+}
+
+/**
+ * The height the form can use at once: the visible part of the surface's
+ * scroller (the Body while it scrolls, else the surface), less the chrome
+ * pinned over it.
+ */
+function formRegion(page: Page): Promise<number> {
+  return page.locator(SURFACE).evaluate((surface) => {
+    const body = surface.querySelector<HTMLElement>(
+      '[data-slot="dialog-body"]',
+    );
+    const bodyScrolls =
+      !!body &&
+      getComputedStyle(body).overflowY !== "visible" &&
+      body.scrollHeight > body.clientHeight + 1;
+    const scroller = bodyScrolls ? body! : (surface as HTMLElement);
+    const r = scroller.getBoundingClientRect();
+    const top = Math.max(r.top + scroller.clientTop, 0);
+    const bottom = Math.min(
+      r.top + scroller.clientTop + scroller.clientHeight,
+      window.innerHeight,
+    );
+    let pinned = 0;
+    for (const el of scroller.querySelectorAll<HTMLElement>(
+      '[data-slot="dialog-header"], [data-slot="dialog-footer"]',
+    ))
+      if (getComputedStyle(el).position === "sticky")
+        pinned += el.getBoundingClientRect().height;
+    return Math.max(0, bottom - top - pinned);
+  });
+}
+
+test.describe("Dialog short viewport", () => {
+  for (const [width, height] of [
+    [320, 256],
+    [844, 390],
+  ] as const) {
+    test(`the LongForm form region is at least half of ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(LONG_FORM), width, height);
+      const surface = page.locator(SURFACE);
+      await expect(surface).toHaveAttribute("data-short", "");
+      // Nothing is hidden: the description is still shown.
+      await expect(
+        surface.locator('[data-slot="dialog-description"]'),
+      ).toBeVisible();
+      const region = await formRegion(page);
+      expect(region, `form region ${region}px`).toBeGreaterThanOrEqual(
+        height / 2,
+      );
+    });
+  }
+});
+
+test.describe("Dialog focus not obscured", () => {
+  for (const width of [390, 1440]) {
+    test(`every LongForm field takes focus fully above the footer at ${width}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(LONG_FORM), width, 900);
+      await expect(page.locator(SURFACE)).toBeVisible();
+      await page.locator("#dialog-long-0").focus();
+      for (let i = 0; i < FIELDS; i++) {
+        const id = `dialog-long-${i}`;
+        for (let n = 0; n < 6; n++) {
+          if (
+            await page.evaluate(
+              (want) => document.activeElement?.id === want,
+              id,
+            )
+          )
+            break;
+          await page.keyboard.press("Tab");
+        }
+        await expect(page.locator(`#${id}`)).toBeFocused();
+        // The scroll into view is instant; one frame for the layout to land.
+        await page.evaluate(
+          () => new Promise((r) => requestAnimationFrame(() => r(null))),
+        );
+        const [field, footer] = await Promise.all([
+          page.locator(`#${id}`).boundingBox(),
+          page.locator(`${SURFACE} [data-slot="dialog-footer"]`).boundingBox(),
+        ]);
+        expect(
+          field!.y + field!.height,
+          `${id} ends above the footer`,
+        ).toBeLessThanOrEqual(footer!.y + 0.5);
+        const body = (await page
+          .locator(`${SURFACE} [data-slot="dialog-body"]`)
+          .boundingBox())!;
+        expect(
+          field!.y,
+          `${id} starts inside the scroll region`,
+        ).toBeGreaterThanOrEqual(body.y - 0.5);
+      }
+    });
+  }
+});
+
+test.describe("Dialog with the software keyboard up", () => {
+  test("the docked footer lies inside the visual viewport at 390", async ({
+    page,
+  }) => {
+    const KEYBOARD = 336;
+    // A visual viewport the keyboard has shrunk, as iOS Safari reports it
+    // (the layout viewport keeps its height).
+    await page.addInitScript((kb) => {
+      const fake = {
+        get height() {
+          return window.innerHeight - kb;
+        },
+        get width() {
+          return window.innerWidth;
+        },
+        offsetTop: 0,
+        offsetLeft: 0,
+        pageTop: 0,
+        pageLeft: 0,
+        scale: 1,
+        onresize: null,
+        onscroll: null,
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent: () => true,
+      };
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        get: () => fake,
+      });
+    }, KEYBOARD);
+    await open(page, storyUrl(PLAYGROUND), 390, 844);
+    await page.getByRole("button", { name: "Create customer" }).click();
+    const surface = page.locator(SURFACE);
+    await expect(surface).toHaveAttribute("data-presentation", "docked");
+    await expect(surface).toHaveAttribute("data-keyboard", "");
+    // Past the arrival.
+    await page.waitForTimeout(600);
+    const footer = (await surface
+      .locator('[data-slot="dialog-footer"]')
+      .boundingBox())!;
+    expect(footer.y).toBeGreaterThanOrEqual(0);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(844 - KEYBOARD + 0.5);
+  });
+});
+
+test.describe("Dialog drag to dismiss", () => {
+  /** Press the grabber's middle, move `px` down in `steps` moves `pause` ms apart, release. */
+  async function pull(page: Page, px: number, steps: number, pause: number) {
+    const g = (await page
+      .locator('[data-slot="dialog-grabber"]')
+      .boundingBox())!;
+    const x = g.x + g.width / 2;
+    const y = g.y + g.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(x, y + (px * i) / steps);
+      if (pause) await page.waitForTimeout(pause);
+    }
+    await page.mouse.up();
+  }
+
+  test("a 40 px pull settles back, a 120 px pull closes with reason drag", async ({
+    page,
+  }) => {
+    await open(page, storyUrl(DRAG), 390, 844);
+    await page.getByRole("button", { name: "Filter invoices" }).click();
+    const surface = page.locator(SURFACE);
+    await expect(surface).toHaveAttribute("data-has-grabber", "");
+    await page.waitForTimeout(600);
+    const rest = (await surface.boundingBox())!.y;
+
+    // Slowly (0.1 px/ms): below the threshold and no flick.
+    await pull(page, 40, 8, 50);
+    await page.waitForTimeout(600);
+    await expect(surface).toBeVisible();
+    expect(
+      Math.abs((await surface.boundingBox())!.y - rest),
+    ).toBeLessThanOrEqual(1);
+
+    await pull(page, 120, 12, 16);
+    await expect(surface).toHaveCount(0);
+    await expect(page.locator("[data-drag-dismissals]")).toHaveAttribute(
+      "data-drag-dismissals",
+      "drag",
+    );
+  });
+
+  test("the grabber policy none takes the grabber away", async ({ page }) => {
+    await open(page, `${storyUrl(DRAG)}&args=grabber:none`, 390, 844);
+    await page.getByRole("button", { name: "Filter invoices" }).click();
+    await expect(page.locator(SURFACE)).toBeVisible();
+    await expect(page.locator('[data-slot="dialog-grabber"]')).toHaveCount(0);
+  });
+});
