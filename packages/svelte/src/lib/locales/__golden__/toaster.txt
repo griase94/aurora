@@ -1,4 +1,4 @@
-Beitrag buchen Die IBAN fehlt Trag sie bei Anna Huber ein, dann klappt die Erstattung. Die IBAN fehlt Auszahlung nicht möglich.
+Book payment The IBAN is missing Add it to Anna Hill, then the payout works. The IBAN is missing The payout is not possible.
 --
 aria-label=Benachrichtigungen, anhalten mit alt+T
 aria-label=Benachrichtigungen, anhalten mit alt+T
