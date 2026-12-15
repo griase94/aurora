@@ -10,6 +10,7 @@
 		body = false,
 		trigger = false,
 		removeOpener = false,
+		disableOpener = false,
 		nested = false,
 		sibling = false,
 		alert = false,
@@ -21,6 +22,7 @@
 		body?: boolean;
 		trigger?: boolean;
 		removeOpener?: boolean;
+		disableOpener?: boolean;
 		nested?: boolean;
 		sibling?: boolean;
 		alert?: boolean;
@@ -29,6 +31,7 @@
 	let inner = $state(false);
 	let beside = $state(false);
 	let openerShown = $state(true);
+	let openerDisabled = $state(false);
 </script>
 
 <!-- No Dialog.Trigger by default: most real callers open from their own
@@ -38,9 +41,11 @@
 	<button
 		type="button"
 		data-testid="dialog-opener"
+		disabled={openerDisabled}
 		onclick={() => {
 			open = true;
 			if (removeOpener) queueMicrotask(() => (openerShown = false));
+			if (disableOpener) queueMicrotask(() => (openerDisabled = true));
 		}}>Open</button
 	>
 {/if}

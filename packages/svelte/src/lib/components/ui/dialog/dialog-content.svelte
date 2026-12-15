@@ -51,7 +51,7 @@
 			dismissible?: boolean;
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
-			/** Where focus returns on close when the trigger is gone (a deleted row); default the trigger. */
+			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
 			returnFocus?: () => HTMLElement | null;
 			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
 			onDismiss?: (details: OverlayDismissDetails) => void;
@@ -137,7 +137,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
-	import { returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import type { OverlayDismissReason } from "../overlay/types.js";
@@ -402,7 +402,9 @@ through `onDismiss`), and returns focus to the trigger.
 			if (e.defaultPrevented) return;
 			e.preventDefault();
 			if (framed) return;
-			const target = trigger?.isConnected ? trigger : (returnFocus?.() ?? trigger);
+			// The trigger when it can take focus; else the caller's target (a
+			// disabled or hidden trigger counts as gone), then the page's fallback.
+			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
 			returnFocusTo(target);
 		}}
 		onEscapeKeydown={(e) => {

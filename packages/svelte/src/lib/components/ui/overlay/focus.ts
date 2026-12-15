@@ -9,8 +9,8 @@
  * subtree that is still `aria-hidden`.
  */
 
-/** Whether `el` can take focus now: connected, not disabled, not hidden. */
-function focusable(el: Element | null | undefined): el is HTMLElement {
+/** Whether `el` can take focus now: connected, not disabled, not hidden. Internal. */
+export function focusable(el: Element | null | undefined): el is HTMLElement {
   if (!(el instanceof HTMLElement) || !el.isConnected) return false;
   if ((el as HTMLButtonElement).disabled) return false;
   if (el.closest('[aria-hidden="true"], [inert], [hidden]')) return false;

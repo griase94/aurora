@@ -237,6 +237,16 @@ describe("ui/dialog — focus", () => {
     expect(fallback.closest('[aria-hidden="true"]')).toBeNull();
   });
 
+  it("returnFocus wins when the opener is still there but disabled", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    await openWith({ disableOpener: true, content: { returnFocus: () => target } });
+    await waitFor(() => expect(screen.getByTestId("dialog-opener").hasAttribute("disabled")).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+  });
+
   it("returnFocus wins when the opener is gone", async () => {
     const target = document.createElement("button");
     target.setAttribute("data-test-fallback", "");
