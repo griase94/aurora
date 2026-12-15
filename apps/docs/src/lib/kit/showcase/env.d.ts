@@ -30,6 +30,20 @@ declare module "virtual:kit-icons" {
   })[];
   export default icons;
 }
+declare module "virtual:atlas-specimens" {
+  /** The config's `specimens`, lazy, keyed by path relative to the Atlas root. */
+  export const lazy: Record<
+    string,
+    () => Promise<{ entry: import("./contract").ShowcaseEntry }>
+  >;
+}
+declare module "virtual:atlas-specimens-eager" {
+  /** The config's `specimens`, loaded at once (build-time work and tests only). */
+  export const eager: Record<
+    string,
+    { entry: import("./contract").ShowcaseEntry }
+  >;
+}
 declare module "virtual:showcase-brands" {
   const brands: string[];
   export default brands;
