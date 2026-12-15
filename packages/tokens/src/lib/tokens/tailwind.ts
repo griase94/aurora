@@ -5,7 +5,8 @@
  * their spelling while the token behind them moved to `--au-*`, so component
  * markup did not change. The `@theme` mapping is generated from these two
  * tables (`theme.css` for Aurora's own tokens, `theme-product.css` for the
- * product tier); no colour or shadow line of the mapping is written by hand.
+ * product tier); no colour, shadow or size line of the mapping is written by
+ * hand.
  */
 
 /** `--color-<key>`: the colour utilities (`bg-`, `text-`, `border-`, `ring-` …). */
@@ -134,6 +135,40 @@ export const TAILWIND_COLORS: Readonly<Record<string, string>> = {
   "open-tint": "au-open-tint",
   "open-on-tint": "au-open-on-tint",
   "overlay-scrim": "au-scrim",
+  selected: "au-selected",
+  "on-selected": "au-on-selected",
+  "selected-tint": "au-selected-tint",
+  "selected-text": "au-selected-text",
+  "selected-edge": "au-selected-edge",
+  "selected-hover": "au-selected-hover",
+  "current-fill": "au-current-fill",
+  "current-ink": "au-current-ink",
+  "current-indicator": "au-current-indicator",
+  "state-hover": "au-state-hover",
+  "state-press": "au-state-press",
+  press: "au-press",
+};
+
+/**
+ * `--spacing-<key>`: the size and density utilities (`h-control-md`,
+ * `min-h-option`, `py-row-pad`, `p-card-pad`, `size-hit` …). Inline, so a
+ * utility reads the token where it is used: a row scope or a density scope
+ * around it changes what it resolves to.
+ */
+export const TAILWIND_SPACING: Readonly<Record<string, string>> = {
+  "control-sm": "au-control-h-sm",
+  "control-md": "au-control-h-md",
+  "control-lg": "au-control-h-lg",
+  "control-xl": "au-control-h-xl",
+  "control-row": "au-control-h-row",
+  field: "au-field-h",
+  row: "au-row-h",
+  option: "au-option-h",
+  "row-floor": "au-row-floor",
+  "row-pad": "au-row-pad-y",
+  "card-pad": "au-card-pad",
+  "section-gap": "au-section-gap",
+  hit: "au-hit-min",
 };
 
 /** `--shadow-<key>`: the shadow utilities. */

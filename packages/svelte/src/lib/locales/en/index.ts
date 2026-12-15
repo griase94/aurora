@@ -7,6 +7,7 @@
  * checked against: a pack typed `CompletePack` misses no key.
  */
 import type { CompletePack } from "../types.js";
+import { commonMessagesEn } from "../../components/ui/_shared/common-messages.js";
 import { checklistMessagesEn } from "../../components/ui/checklist/messages.js";
 import { confirmMessagesEn } from "../../components/ui/inline-confirm/messages.js";
 import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
@@ -32,6 +33,7 @@ import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
 /** Every family in English. */
 export const en: CompletePack = {
   checklist: checklistMessagesEn,
+  common: commonMessagesEn,
   confirm: confirmMessagesEn,
   copy: copyMessagesEn,
   date: dateMessagesEn,

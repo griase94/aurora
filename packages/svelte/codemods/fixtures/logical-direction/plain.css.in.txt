@@ -1,0 +1,11 @@
+.panel {
+  margin-left: auto;
+  padding-right: 8px;
+  border-right: 1px solid;
+  right: 4px;
+  float: right;
+}
+.panel:left-child,
+.right-arrow {
+  color: red;
+}

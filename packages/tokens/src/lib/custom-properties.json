@@ -31,6 +31,9 @@
     "--au-button-primary-shift": {
       "source": "core.css"
     },
+    "--au-card-pad": {
+      "source": "core.css"
+    },
     "--au-chart-baseline": {
       "source": "brands/default.css"
     },
@@ -48,6 +51,21 @@
     },
     "--au-control-edge": {
       "source": "brands/default.css"
+    },
+    "--au-control-h-lg": {
+      "source": "core.css"
+    },
+    "--au-control-h-md": {
+      "source": "core.css"
+    },
+    "--au-control-h-row": {
+      "source": "core.css"
+    },
+    "--au-control-h-sm": {
+      "source": "core.css"
+    },
+    "--au-control-h-xl": {
+      "source": "core.css"
     },
     "--au-critical-edge": {
       "source": "core.css"
@@ -77,6 +95,15 @@
       "source": "core.css"
     },
     "--au-critical-tint-hover": {
+      "source": "core.css"
+    },
+    "--au-current-fill": {
+      "source": "core.css"
+    },
+    "--au-current-indicator": {
+      "source": "core.css"
+    },
+    "--au-current-ink": {
       "source": "core.css"
     },
     "--au-disabled-edge": {
@@ -157,6 +184,9 @@
     "--au-field-edge-readonly": {
       "source": "brands/default.css"
     },
+    "--au-field-h": {
+      "source": "core.css"
+    },
     "--au-field-placeholder": {
       "source": "core.css"
     },
@@ -179,6 +209,9 @@
       "source": "brands/default.css"
     },
     "--au-highlight": {
+      "source": "core.css"
+    },
+    "--au-hit-min": {
       "source": "core.css"
     },
     "--au-identity": {
@@ -238,6 +271,9 @@
     "--au-neutral-tint": {
       "source": "core.css"
     },
+    "--au-on-selected": {
+      "source": "core.css"
+    },
     "--au-open-mark": {
       "source": "brands/default.css"
     },
@@ -245,6 +281,9 @@
       "source": "core.css"
     },
     "--au-open-tint": {
+      "source": "core.css"
+    },
+    "--au-option-h": {
       "source": "core.css"
     },
     "--au-pill-count": {
@@ -269,6 +308,9 @@
       "source": "brands/default.css"
     },
     "--au-pill-fill-press": {
+      "source": "core.css"
+    },
+    "--au-press": {
       "source": "core.css"
     },
     "--au-primary-edge": {
@@ -361,8 +403,35 @@
     "--au-ref-white": {
       "source": "core.css"
     },
+    "--au-row-floor": {
+      "source": "core.css"
+    },
+    "--au-row-h": {
+      "source": "core.css"
+    },
+    "--au-row-pad-y": {
+      "source": "core.css"
+    },
     "--au-scrim": {
       "source": "brands/default.css"
+    },
+    "--au-section-gap": {
+      "source": "core.css"
+    },
+    "--au-selected": {
+      "source": "core.css"
+    },
+    "--au-selected-edge": {
+      "source": "core.css"
+    },
+    "--au-selected-hover": {
+      "source": "core.css"
+    },
+    "--au-selected-text": {
+      "source": "core.css"
+    },
+    "--au-selected-tint": {
+      "source": "core.css"
     },
     "--au-selection": {
       "source": "brands/default.css"
@@ -374,6 +443,18 @@
       "source": "core.css"
     },
     "--au-skeleton-mix": {
+      "source": "core.css"
+    },
+    "--au-state-hover": {
+      "source": "core.css"
+    },
+    "--au-state-hover-mix": {
+      "source": "core.css"
+    },
+    "--au-state-press": {
+      "source": "core.css"
+    },
+    "--au-state-press-mix": {
       "source": "core.css"
     },
     "--au-success-edge": {
@@ -580,6 +661,15 @@
     "--color-cta-success-hover": {
       "source": "tailwind.css"
     },
+    "--color-current-fill": {
+      "source": "tailwind.css"
+    },
+    "--color-current-indicator": {
+      "source": "tailwind.css"
+    },
+    "--color-current-ink": {
+      "source": "tailwind.css"
+    },
     "--color-dataviz-deficit": {
       "source": "tailwind.css"
     },
@@ -676,6 +766,9 @@
     "--color-neutral-tint": {
       "source": "tailwind.css"
     },
+    "--color-on-selected": {
+      "source": "tailwind.css"
+    },
     "--color-open-ink": {
       "source": "tailwind.css"
     },
@@ -736,6 +829,9 @@
     "--color-positive-tint": {
       "source": "tailwind.css"
     },
+    "--color-press": {
+      "source": "tailwind.css"
+    },
     "--color-primary": {
       "source": "tailwind.css"
     },
@@ -755,6 +851,21 @@
       "source": "tailwind.css"
     },
     "--color-secondary-foreground": {
+      "source": "tailwind.css"
+    },
+    "--color-selected": {
+      "source": "tailwind.css"
+    },
+    "--color-selected-edge": {
+      "source": "tailwind.css"
+    },
+    "--color-selected-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-selected-text": {
+      "source": "tailwind.css"
+    },
+    "--color-selected-tint": {
       "source": "tailwind.css"
     },
     "--color-selection": {
@@ -881,6 +992,12 @@
       "source": "tailwind.css"
     },
     "--color-sphere-zweckbetrieb-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-state-hover": {
+      "source": "tailwind.css"
+    },
+    "--color-state-press": {
       "source": "tailwind.css"
     },
     "--color-type-ausgabe": {
@@ -1456,7 +1573,31 @@
     "--skeleton-mix": {
       "source": "aliases.css"
     },
+    "--spacing-card-pad": {
+      "source": "tailwind.css"
+    },
+    "--spacing-control-lg": {
+      "source": "tailwind.css"
+    },
+    "--spacing-control-md": {
+      "source": "tailwind.css"
+    },
+    "--spacing-control-row": {
+      "source": "tailwind.css"
+    },
+    "--spacing-control-sm": {
+      "source": "tailwind.css"
+    },
+    "--spacing-control-xl": {
+      "source": "tailwind.css"
+    },
+    "--spacing-field": {
+      "source": "tailwind.css"
+    },
     "--spacing-gutter": {
+      "source": "tailwind.css"
+    },
+    "--spacing-hit": {
       "source": "tailwind.css"
     },
     "--spacing-icon-lg": {
@@ -1471,7 +1612,22 @@
     "--spacing-inset-card": {
       "source": "tailwind.css"
     },
+    "--spacing-option": {
+      "source": "tailwind.css"
+    },
+    "--spacing-row": {
+      "source": "tailwind.css"
+    },
+    "--spacing-row-floor": {
+      "source": "tailwind.css"
+    },
+    "--spacing-row-pad": {
+      "source": "tailwind.css"
+    },
     "--spacing-section": {
+      "source": "tailwind.css"
+    },
+    "--spacing-section-gap": {
       "source": "tailwind.css"
     },
     "--spacing-stack": {

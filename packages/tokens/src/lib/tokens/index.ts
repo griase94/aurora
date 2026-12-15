@@ -18,7 +18,11 @@ export type {
   TokenOwner,
   TokenTier,
   TokenType,
+  TokenDensity,
+  ScopedDensity,
+  DensityValue,
 } from "./types.js";
+export { DENSITIES } from "./types.js";
 export { ALIAS_NOTES, BRAND_SLOTS, CORE_TOKENS, PRODUCT_TOKENS };
 
 /** Every token: core, the brand contract with the default brand's values, product. */

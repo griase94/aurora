@@ -131,4 +131,90 @@ describe("announce", () => {
       second.modal.querySelector('[data-slot="announcer"]')!.textContent,
     ).toBe("zwei");
   });
+
+  it("speaks politely by default; both kinds carry the live-region attribute", () => {
+    announce("Gespeichert");
+    vi.advanceTimersByTime(FRESH_DELAY_MS);
+    const [region] = regions();
+    expect(region!.getAttribute("aria-live")).toBe("polite");
+    expect(region!.getAttribute("data-aurora-live-region")).toBe("polite");
+  });
+
+  it("speaks an assertive message through a second shared region", () => {
+    ensureAnnouncer();
+    announce("Gespeichert");
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    announce("Verbindung verloren", { politeness: "assertive" });
+    const polite = document.querySelector('[data-aurora-live-region="polite"]');
+    // the polite text is cleared, so a virtual cursor never meets both
+    expect(polite!.textContent).toBe("");
+    vi.advanceTimersByTime(FRESH_DELAY_MS);
+    const assertive = document.querySelector<HTMLElement>(
+      '[data-aurora-live-region="assertive"]',
+    );
+    expect(assertive!.getAttribute("aria-live")).toBe("assertive");
+    expect(assertive!.parentElement).toBe(document.body);
+    expect(assertive!.textContent).toBe("Verbindung verloren");
+    expect(regions()).toHaveLength(2);
+
+    // the second one reuses it, after the short delay
+    announce("Noch immer offline", { politeness: "assertive" });
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    expect(assertive!.textContent).toBe("Noch immer offline");
+    expect(regions()).toHaveLength(2);
+  });
+
+  it("assertive then polite within 50 ms: the assertive text is written and stays", () => {
+    ensureAnnouncer();
+    ensureAnnouncer("assertive");
+    announce("Fehler", { politeness: "assertive" });
+    vi.advanceTimersByTime(10);
+    announce("Gespeichert");
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    const assertive = document.querySelector(
+      '[data-aurora-live-region="assertive"]',
+    )!;
+    const polite = document.querySelector(
+      '[data-aurora-live-region="polite"]',
+    )!;
+    expect(assertive.textContent).toBe("Fehler");
+    expect(polite.textContent).toBe("Gespeichert");
+    // a polite message while the assertive one shows does not wipe it
+    announce("Noch einmal gespeichert");
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    expect(assertive.textContent).toBe("Fehler");
+    // each clears on its own timer
+    vi.advanceTimersByTime(1500);
+    expect(assertive.textContent).toBe("");
+    expect(polite.textContent).toBe("");
+  });
+
+  it("can make the assertive region ahead of time", () => {
+    ensureAnnouncer("assertive");
+    ensureAnnouncer("assertive");
+    expect(
+      document.querySelectorAll('[data-aurora-live-region="assertive"]'),
+    ).toHaveLength(1);
+    announce("Fehler", { politeness: "assertive" });
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    expect(
+      document.querySelector('[data-aurora-live-region="assertive"]')!
+        .textContent,
+    ).toBe("Fehler");
+  });
+
+  it("keeps an assertive region of its own inside an open modal", () => {
+    const { modal, button } = modalWithButton();
+    announce("eins", { from: button });
+    announce("Fehler", { from: button, politeness: "assertive" });
+    vi.advanceTimersByTime(FRESH_DELAY_MS);
+    const inside = modal.querySelectorAll<HTMLElement>(
+      "[data-aurora-live-region]",
+    );
+    expect([...inside].map((el) => el.dataset.auroraLiveRegion)).toEqual([
+      "polite",
+      "assertive",
+    ]);
+    expect(inside[1]!.textContent).toBe("Fehler");
+  });
 });

@@ -235,6 +235,18 @@
     --color-open-tint: var(--au-open-tint);
     --color-open-on-tint: var(--au-open-on-tint);
     --color-overlay-scrim: var(--au-scrim);
+    --color-selected: var(--au-selected);
+    --color-on-selected: var(--au-on-selected);
+    --color-selected-tint: var(--au-selected-tint);
+    --color-selected-text: var(--au-selected-text);
+    --color-selected-edge: var(--au-selected-edge);
+    --color-selected-hover: var(--au-selected-hover);
+    --color-current-fill: var(--au-current-fill);
+    --color-current-ink: var(--au-current-ink);
+    --color-current-indicator: var(--au-current-indicator);
+    --color-state-hover: var(--au-state-hover);
+    --color-state-press: var(--au-state-press);
+    --color-press: var(--au-press);
     --shadow-card: var(--au-elev-1-drop);
     --shadow-glow-brand: var(--au-glow-brand);
     --shadow-2xs: var(--au-elev-1-drop);
@@ -249,6 +261,19 @@
     --shadow-elev-2: var(--au-elev-2);
     --shadow-elev-3: var(--au-elev-3);
     --shadow-elev-4: var(--au-elev-4);
+    --spacing-control-sm: var(--au-control-h-sm);
+    --spacing-control-md: var(--au-control-h-md);
+    --spacing-control-lg: var(--au-control-h-lg);
+    --spacing-control-xl: var(--au-control-h-xl);
+    --spacing-control-row: var(--au-control-h-row);
+    --spacing-field: var(--au-field-h);
+    --spacing-row: var(--au-row-h);
+    --spacing-option: var(--au-option-h);
+    --spacing-row-floor: var(--au-row-floor);
+    --spacing-row-pad: var(--au-row-pad-y);
+    --spacing-card-pad: var(--au-card-pad);
+    --spacing-section-gap: var(--au-section-gap);
+    --spacing-hit: var(--au-hit-min);
     /* The product tier (deprecated with it). */
     --color-type-ausgabe: var(--money-expense);
     --color-type-ausgabe-tint: var(--money-expense-tint);

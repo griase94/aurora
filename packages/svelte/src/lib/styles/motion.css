@@ -108,6 +108,12 @@
     --dur-slow: 320ms;
     /* the one entrance of every dialog and sheet: the time the spring settles */
     --dur-overlay: 380ms;
+    /* Two rungs past the ladder, prefixed as every new public name is.
+     The one loop: two spinner turns, a busy line, the skeleton sweep, an
+     indeterminate bar, a caret. Under reduced motion nothing loops. */
+    --au-dur-loop: 1400ms;
+    /* an ambient change a screen makes on its own while nobody touches it */
+    --au-dur-ambient: 4000ms;
     /* the default for everything */
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
     /* a long arrival that must not overshoot (a reveal, a layout change) */

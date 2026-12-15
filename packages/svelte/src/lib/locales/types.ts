@@ -15,6 +15,7 @@
  * shallowly per family (a pack that names one key of a family keeps the rest
  * of that family from the packs before it).
  */
+import type { CommonMessages } from "../components/ui/_shared/common-messages.js";
 import type { ChecklistMessages } from "../components/ui/checklist/messages.js";
 import type { ConfirmMessages } from "../components/ui/inline-confirm/messages.js";
 import type { CopyMessages } from "../components/ui/copy-field/messages.js";
@@ -40,6 +41,7 @@ import type { ToastMessages } from "../components/ui/sonner/messages.js";
 /** Every family, by name, with its shape. */
 export interface AuroraMessages {
   checklist: ChecklistMessages;
+  common: CommonMessages;
   confirm: ConfirmMessages;
   copy: CopyMessages;
   date: DateMessages;

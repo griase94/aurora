@@ -27,6 +27,7 @@ import {
   type Frame,
   type Page,
 } from "@playwright/test";
+import { excusedAbort, type FailedRequest } from "./_helpers/abort-excuse";
 import { GROUPS } from "../../src/lib/kit/showcase/groups";
 import { go, trackRequests } from "./_helpers/route";
 
@@ -125,7 +126,10 @@ async function sweepPage(
   });
   const page = await ctx.newPage();
   const problems: string[] = [];
-  const where = { at: "#/" };
+  const where: { at: string; prev: string | undefined } = {
+    at: "#/",
+    prev: undefined,
+  };
   page.on("console", (m) => {
     if (m.type() === "error") problems.push(`${where.at}: console ${m.text()}`);
   });
@@ -133,19 +137,29 @@ async function sweepPage(
   // A stage frame the page has already replaced (the reader moved on while
   // it was still loading its chunks) has its loads aborted by the browser.
   // That is the frame being discarded, not a broken request: such an abort
-  // counts only while its frame is still attached when the problems are read.
-  const aborted: { frame: Frame; text: string }[] = [];
+  // is excused only for a frame of the route the sweep just left, and only
+  // while the frame is gone when the problems are read (abort-excuse.ts).
+  const frameRoute = new WeakMap<Frame, string>();
+  page.on("frameattached", (f) => frameRoute.set(f, where.at));
+  const aborted: { frame: Frame; failed: FailedRequest; text: string }[] = [];
   page.on("requestfailed", (r) => {
     const text = `${where.at}: failed ${r.url()}`;
     // A service worker's request has no frame (Playwright throws on
     // `frame()`): it is never a stage frame's discarded load.
     const frame = r.serviceWorker() ? null : r.frame();
-    if (
-      frame &&
-      frame !== page.mainFrame() &&
-      r.failure()?.errorText === "net::ERR_ABORTED"
-    )
-      aborted.push({ frame, text });
+    if (frame && frame !== page.mainFrame())
+      aborted.push({
+        frame,
+        text,
+        failed: {
+          errorText: r.failure()?.errorText,
+          isSubframe: true,
+          frameRoute: frameRoute.get(frame),
+          currentRoute: where.at,
+          previousRoute: where.prev,
+          frameDetached: false,
+        },
+      });
     else problems.push(text);
   });
   page.on("response", (r) => {
@@ -168,10 +182,15 @@ async function sweepPage(
   });
   await page.goto(`/${theme === "night" ? "#/?theme=night" : "#/"}`);
   await page.waitForLoadState("networkidle");
-  /** Every problem, aborts included unless their frame was discarded. */
+  /** Every problem, aborts included unless excusedAbort excuses them. */
   const left = () => [
     ...problems,
-    ...aborted.filter((a) => !a.frame.isDetached()).map((a) => a.text),
+    ...aborted
+      .filter(
+        (a) =>
+          !excusedAbort({ ...a.failed, frameDetached: a.frame.isDetached() }),
+      )
+      .map((a) => a.text),
   ];
   return { ctx, page, problems, left, where, inflight };
 }
@@ -273,6 +292,7 @@ for (const vp of VIEWPORTS)
         const mine = await routesOf(sweep.page, group);
 
         for (const r of mine) {
+          sweep.where.prev = sweep.where.at;
           sweep.where.at = r;
           if (!(await go(sweep.page, r, theme, sweep.inflight))) {
             sweep.problems.push(
@@ -324,6 +344,7 @@ for (const vp of VIEWPORTS)
         theme,
       );
       // The wall: every tile loads and none sits under the text floor.
+      where.prev = where.at;
       where.at = "#/all";
       expect(await go(page, "#/all?qa=1", theme, inflight)).toBe(true);
       // A phone shows the first tiles and a button for the rest;
@@ -705,6 +726,28 @@ test("the component details open inside the page at 320 and 390", async ({
     await ctx.close();
   }
   expect(out).toEqual([]);
+});
+
+test("the density floors read a finite height for every bar, under both pointers", async ({
+  page,
+}) => {
+  const inflight = trackRequests(page);
+  await page.goto("/#/");
+  expect(await go(page, "#/f/density", "day", inflight)).toBe(true);
+  const bars = page.locator("[data-density-floors] [data-floor-px]");
+  await expect(bars.first()).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (
+          await bars.evaluateAll((els) =>
+            els.map((el) => Number(el.getAttribute("data-floor-px"))),
+          )
+        ).filter((n) => !Number.isFinite(n) || n <= 0).length,
+    )
+    .toBe(0);
+  // two pointers, three floors, comfortable and compact
+  expect(await bars.count()).toBe(12);
 });
 
 test("a boolean turned off reaches the frame (ListHead toolbar actions)", async ({

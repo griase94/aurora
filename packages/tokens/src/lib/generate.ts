@@ -20,6 +20,9 @@
  *   `data-theme`, never on `:root` alone. A custom property substitutes its
  *   `var()`s on the element that declares it, so a formula declared only on
  *   the root would hand a nested brand scope the root's finished colour.
+ * - Except the sizes a density restates: a brand scope declares them only
+ *   outside every density scope, and each density scope restates all of
+ *   them, so the nearest `data-aurora-density` wins.
  * - Core and the default brand use `:where()`: zero specificity, so any brand
  *   file (`[data-aurora-brand="id"]`) wins without caring about import order.
  */
@@ -30,12 +33,18 @@ import {
   DEPRECATED_ALIASES,
   token as findToken,
 } from "./tokens/index.js";
-import { TAILWIND_COLORS, TAILWIND_SHADOWS } from "./tokens/tailwind.js";
-import type {
-  BrandValue,
-  BrandValues,
-  TokenDef,
-  TokenType,
+import {
+  TAILWIND_COLORS,
+  TAILWIND_SHADOWS,
+  TAILWIND_SPACING,
+} from "./tokens/tailwind.js";
+import {
+  DENSITIES,
+  type BrandValue,
+  type BrandValues,
+  type TokenDef,
+  type TokenDensity,
+  type TokenType,
 } from "./tokens/types.js";
 
 /** The cascade layers, in order. Every Aurora stylesheet opens with this line. */
@@ -48,6 +57,39 @@ export const BRAND_SCOPE = ":where([data-aurora-brand], [data-theme])";
 export const DARK_SWITCH = ':where(.dark, [data-aurora-mode="dark"])';
 /** The system mode: Dark follows the operating system. */
 export const SYSTEM_SWITCH = ':where([data-aurora-mode="system"])';
+/** A pointer whose target must be larger: a finger. */
+export const COARSE_POINTER = "@media (pointer: coarse)";
+
+/**
+ * Appended to a scope's selector for the size tokens a density restates: an
+ * element of the scope that sits inside no density scope. A brand scope
+ * nested in a density scope declares every other token again, but not these:
+ * it inherits them from the nearest density scope around it.
+ */
+export const OUTSIDE_DENSITY = ":where(:not([data-aurora-density] *))";
+
+/**
+ * A density scope: the element that carries `data-aurora-density`. Every
+ * scope restates every size token a density moves, and nothing below a
+ * density scope declares them again unless it is a density scope itself, so
+ * the nearest scope wins by inheritance.
+ */
+export function densityScope(density: TokenDensity): string {
+  return `:where([data-aurora-density="${density}"])`;
+}
+
+/**
+ * The row scope: inside a toolbar, list head, bulk bar, pager or row-action
+ * cell (`data-control-scope="row"`), the default control height is the row
+ * height.
+ */
+export const CONTROL_ROW_RULE = [
+  "/* The row scope: toolbars, list heads, bulk bars, pagers and row actions",
+  '   (data-control-scope="row") take the row height as their default size. */',
+  ':where([data-control-scope="row"]) {',
+  "  --au-control-h-md: var(--au-control-h-row);",
+  "}",
+].join("\n");
 
 /**
  * A colour function a build tool rewrites for older browsers. Lightning CSS
@@ -119,6 +161,23 @@ interface Lines {
   p3: string[];
   /** Wide-gamut values whose Dark half goes through the Dark block. */
   p3Dark: string[];
+  /** Values under a coarse pointer. */
+  coarse?: string[];
+  /**
+   * The size tokens a density restates, fine and coarse pointer: declared on
+   * the scope only outside every density scope (OUTSIDE_DENSITY).
+   */
+  sized?: { base: string[]; coarse: string[] };
+  /** Values per density scope, fine and coarse pointer. */
+  density?: Partial<Record<TokenDensity, { base: string[]; coarse: string[] }>>;
+}
+
+function scoped(
+  lines: Lines,
+  density: TokenDensity,
+): { base: string[]; coarse: string[] } {
+  lines.density ??= {};
+  return (lines.density[density] ??= { base: [], coarse: [] });
 }
 
 function section(title: string): string {
@@ -131,6 +190,25 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
     groups.last = t.group;
   }
   const v = cssValue(t.type, t.light, t.dark);
+  if (t.density) {
+    // Outside every density scope, the comfortable values. Every density
+    // scope restates every value, a density the map leaves out with the
+    // comfortable one, so a scope nested in another one reads its own.
+    const sized = (lines.sized ??= { base: [], coarse: [] });
+    sized.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
+    if (t.coarse !== undefined && t.coarse !== t.light)
+      sized.coarse.push(`--${t.name}: ${t.coarse};`);
+    for (const d of DENSITIES) {
+      const own = d === "comfortable" ? undefined : t.density[d];
+      const value = own?.value ?? t.light;
+      const coarse = own ? own.coarse : t.coarse;
+      const out = scoped(lines, d);
+      out.base.push(`--${t.name}: ${value};`);
+      if (coarse !== undefined && coarse !== value)
+        out.coarse.push(`--${t.name}: ${coarse};`);
+    }
+    return;
+  }
   lines.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
   if (v.dark !== undefined) lines.dark.push(`--${t.name}: ${v.dark};`);
   if (t.p3) {
@@ -138,6 +216,53 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
     lines.p3.push(`--${t.name}: ${p.base};`);
     if (p.dark !== undefined) lines.p3Dark.push(`--${t.name}: ${p.dark};`);
   }
+  if (t.coarse !== undefined && t.coarse !== t.light)
+    (lines.coarse ??= []).push(`--${t.name}: ${t.coarse};`);
+}
+
+/** The pointer and density rules: after every mode block, in density order. */
+function sizeRules(scope: string, lines: Lines): string[] {
+  const out: string[] = [];
+  const coarse = (selector: string, decls: readonly string[]) => {
+    if (decls.length === 0) return;
+    out.push(
+      "",
+      `${COARSE_POINTER} {`,
+      `  ${selector} {`,
+      indent(decls, "    "),
+      "  }",
+      "}",
+    );
+  };
+  if (lines.coarse?.length) {
+    out.push("", "/* A coarse pointer: the touch floors. */");
+    coarse(scope, lines.coarse);
+  }
+  if (lines.sized) {
+    const outside = `${scope}${OUTSIDE_DENSITY}`;
+    out.push(
+      "",
+      "/* The sizes a density restates, outside every density scope: the",
+      "   comfortable values. Inside one, the nearest scope's values inherit. */",
+      `${outside} {`,
+      indent(lines.sized.base, "  "),
+      "}",
+    );
+    coarse(outside, lines.sized.coarse);
+  }
+  for (const d of DENSITIES) {
+    const block = lines.density?.[d];
+    if (!block) continue;
+    out.push(
+      "",
+      `/* Density ${d}: the values this scope restates. */`,
+      `${densityScope(d)} {`,
+      indent(block.base, "  "),
+      "}",
+    );
+    coarse(densityScope(d), block.coarse);
+  }
+  return out;
 }
 
 function indent(lines: readonly string[], by: string): string {
@@ -216,6 +341,7 @@ function scopeRules(
       "}",
     );
   }
+  out.push(...sizeRules(scope, lines));
   return out.join("\n");
 }
 
@@ -265,7 +391,11 @@ export function renderCoreCss(core: readonly TokenDef[]): string {
       "(brands/default.css, or your own).",
     ]) +
     "\n" +
-    layered(scopeRules(BRAND_SCOPE, collect(core), { colorScheme: true }))
+    layered(
+      scopeRules(BRAND_SCOPE, collect(core), { colorScheme: true }) +
+        "\n\n" +
+        CONTROL_ROW_RULE,
+    )
   );
 }
 
@@ -339,6 +469,9 @@ export function renderBundleCss(parts: {
     dark: [...lines.dark, ...product.dark],
     p3: [...lines.p3, ...product.p3],
     p3Dark: [...lines.p3Dark, ...product.p3Dark],
+    ...(lines.coarse ? { coarse: lines.coarse } : {}),
+    ...(lines.sized ? { sized: lines.sized } : {}),
+    ...(lines.density ? { density: lines.density } : {}),
   };
   return (
     header(
@@ -356,7 +489,11 @@ export function renderBundleCss(parts: {
       ],
     ) +
     "\n" +
-    layered(scopeRules(BRAND_SCOPE, all, { colorScheme: true }))
+    layered(
+      scopeRules(BRAND_SCOPE, all, { colorScheme: true }) +
+        "\n\n" +
+        CONTROL_ROW_RULE,
+    )
   );
 }
 
@@ -455,13 +592,11 @@ export function renderTokensCss(options: TokensCssOptions): string {
   const lines = collect(options.tokens);
   const aliases = aliasLines(options.tokens);
   const all: Lines = {
+    ...lines,
     base:
       aliases.length > 0
         ? [...lines.base, "", section("Old names"), ...aliases]
         : lines.base,
-    dark: lines.dark,
-    p3: lines.p3,
-    p3Dark: lines.p3Dark,
   };
   const rules = scopeRules(options.selector, all);
   const banner = options.banner ? `/* ${options.banner} */\n` : "";
@@ -479,8 +614,9 @@ export const THEME_REGION_BEGIN =
 export const THEME_REGION_END = "/* tokens:gen theme end */";
 
 /**
- * The colour and shadow lines of the Tailwind `@theme` mapping: one
- * `--color-<utility>` or `--shadow-<utility>` line per utility, each pointing
+ * The colour, shadow and size lines of the Tailwind `@theme` mapping: one
+ * `--color-<utility>`, `--shadow-<utility>` or `--spacing-<utility>` line per
+ * utility, each pointing
  * at its token. Aurora's own utilities come first, the product tier's after
  * them. No line points at itself.
  */
@@ -496,6 +632,8 @@ export function renderThemeLines(): string[] {
     push(`--color-${utility}: var(--${name});`, name);
   for (const [utility, name] of Object.entries(TAILWIND_SHADOWS))
     push(`--shadow-${utility}: var(--${name});`, name);
+  for (const [utility, name] of Object.entries(TAILWIND_SPACING))
+    push(`--spacing-${utility}: var(--${name});`, name);
   return [
     THEME_REGION_BEGIN,
     "/* Stable utility names over --au-* tokens. */",

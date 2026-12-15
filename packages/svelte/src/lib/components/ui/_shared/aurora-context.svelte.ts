@@ -10,7 +10,8 @@
  * Resolution, last wins: built-in default -> the provider above -> this
  * provider's input -> `update()` -> a component's own prop.
  */
-import { weekStartOf, type IsoWeekday } from "../../../engines/date/locale.js";
+import { hourCycleOf } from "../../../engines/date/hour-cycle.js";
+import { weekStartOf, type IsoWeekday } from "../../../engines/date/week-start.js";
 import { runtimeTimeZone, todayIn } from "../../../engines/date/zone.js";
 import { BROWSER, DEV } from "esm-env";
 import {
@@ -33,12 +34,31 @@ export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
  */
 export type AuroraMode = "light" | "dark" | "system";
 
-/** A tenant's logo: one source per mode, an optional square mark, and its text. */
+/** The clock a time is shown on: 12 hours with am/pm, or 24 hours. */
+export type AuroraHourCycle = 12 | 24;
+/** The keyboard family a shortcut is drawn for: `apple` shows ⌘ and ⌥, `other` Ctrl and Alt. */
+export type AuroraPlatform = "apple" | "other";
+/** Where overlays render: an element, or a function that finds it when asked. */
+export type AuroraPortal = HTMLElement | (() => HTMLElement | null);
+
+/**
+ * A tenant's logo: one source per mode, an optional square mark, and its text.
+ * The intrinsic sizes are in CSS pixels; with them a logo reserves its space
+ * before the image has loaded.
+ */
 export interface AuroraBrandLogo {
   light: string;
   dark?: string;
   mark?: string;
   alt: string;
+  /** Intrinsic width of the wordmark in pixels. */
+  width?: number;
+  /** Intrinsic height of the wordmark in pixels. */
+  height?: number;
+  /** Intrinsic width of the square mark in pixels. */
+  markWidth?: number;
+  /** Intrinsic height of the square mark in pixels. */
+  markHeight?: number;
 }
 
 /** Who the app is for: a name and a logo. Colours are the theme's, not here. */
@@ -74,6 +94,20 @@ export interface AuroraContext {
   readonly mode: AuroraMode;
   /** The picture of every first-use EmptyState that names none; none if unset. */
   readonly emptyIllustration: EmptyIllustration | undefined;
+  /** 12 or 24 hours, from the locale unless the app names one. */
+  readonly hourCycle: AuroraHourCycle;
+  /**
+   * The keyboard family shortcuts are drawn for. The server value comes from
+   * the user agent the app passes in (`other` without one). Without a named
+   * platform or user agent, the outermost provider reads the browser once
+   * after mount, so hydration matches the server; nested providers inherit.
+   */
+  readonly platform: AuroraPlatform;
+  /**
+   * The element or function overlays render into before they fall back to
+   * `document.body`; unset by default.
+   */
+  readonly portal: AuroraPortal | undefined;
   /**
    * Change values of this provider at runtime, from an event handler (a
    * kiosk's language button). A patched value wins over the provider's input
@@ -87,9 +121,11 @@ export interface AuroraContext {
 }
 
 export interface AuroraContextInput {
+  /** BCP 47 locale for numbers, money, dates and plural rules; `en` by default. */
   locale?: string;
   /** ISO 4217. Aurora names no default: a library does not guess money. */
   currency?: string;
+  /** Name of the time zone in which "today" is counted; default: the runtime's zone. */
   timeZone?: string;
   /** Default: the locale's own first day (`weekStartOf`). */
   weekStart?: IsoWeekday;
@@ -103,8 +139,11 @@ export interface AuroraContextInput {
   dir?: AuroraDir | "auto";
   /** One pack or several; later packs win, merged per family. */
   messages?: MessagePack | readonly (MessagePack | undefined | null)[];
+  /** The tenant's id, name and logo; the id is the theme's `data-aurora-brand`. */
   brand?: AuroraBrand;
+  /** Spacing scale: `compact` for dense desks, `comfortable` (default), `touch` for finger targets, `kiosk` for shared screens. */
   density?: AuroraDensity;
+  /** `light` or `dark` fixed, or `system` (default) to follow the device. */
   mode?: AuroraMode;
   /**
    * The application's illustration for a first-use EmptyState, set once at
@@ -112,6 +151,17 @@ export interface AuroraContextInput {
    * (and without the EmptyState's own `illustration`) no picture is drawn.
    */
   emptyIllustration?: EmptyIllustration;
+  /** Default: the locale's own clock (`hourCycleOf`). */
+  hourCycle?: AuroraHourCycle;
+  /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
+  platform?: AuroraPlatform;
+  /**
+   * The request's user agent header, for the server's value of `platform`.
+   * It is not a field of the context.
+   */
+  userAgent?: string;
+  /** Default: none (overlays render into `document.body`). */
+  portal?: AuroraPortal;
 }
 
 /**
@@ -123,6 +173,7 @@ export const AURORA_DEFAULTS = Object.freeze({
   currency: undefined as string | undefined,
   density: "comfortable" as AuroraDensity,
   mode: "system" as AuroraMode,
+  platform: "other" as AuroraPlatform,
 });
 
 // Languages written right to left (ISO 639 codes). Read only where the
@@ -146,6 +197,20 @@ export function dirOf(locale: string): AuroraDir {
   }
 }
 
+/** The keyboard family of a user agent string: `apple` for Mac, iPhone, iPad and iPod. */
+export function platformOf(userAgent: string | undefined | null): AuroraPlatform {
+  return userAgent && /\b(Macintosh|Mac OS X|iPhone|iPad|iPod)\b/.test(userAgent) ? "apple" : "other";
+}
+
+/** The browser's own platform, or `undefined` outside a browser. */
+function devicePlatform(): AuroraPlatform | undefined {
+  if (!BROWSER || typeof navigator === "undefined") return undefined;
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const name = nav.userAgentData?.platform ?? nav.platform ?? "";
+  // An iPad that asks for the desktop site calls itself a Mac: still Apple.
+  return /mac|iphone|ipad|ipod/i.test(name) || platformOf(nav.userAgent) === "apple" ? "apple" : "other";
+}
+
 type Resolved = Omit<AuroraContext, "update">;
 
 function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | undefined | null)[] {
@@ -158,7 +223,12 @@ function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | unde
  * out is inherited. The week start and the direction follow a new locale
  * unless named; today follows a new zone unless a clock is named.
  */
-function resolve(input: AuroraContextInput, base: Resolved | undefined): Resolved {
+function resolve(
+  input: AuroraContextInput,
+  base: Resolved | undefined,
+  measured: AuroraPlatform | undefined,
+  inheritsPlatform: boolean,
+): Resolved {
   const locale = input.locale ?? base?.locale ?? AURORA_DEFAULTS.locale;
   const currency = input.currency ?? base?.currency ?? AURORA_DEFAULTS.currency;
   const timeZone = input.timeZone ?? base?.timeZone ?? runtimeTimeZone();
@@ -171,6 +241,14 @@ function resolve(input: AuroraContextInput, base: Resolved | undefined): Resolve
       : input.dir === "auto" || localeChanged || !base
         ? dirOf(locale)
         : base.dir;
+  const hourCycle =
+    input.hourCycle ?? (localeChanged ? undefined : base?.hourCycle) ?? hourCycleOf(locale);
+  const platform =
+    input.platform ??
+    (input.userAgent !== undefined ? platformOf(input.userAgent) : undefined) ??
+    (inheritsPlatform ? base?.platform : undefined) ??
+    measured ??
+    AURORA_DEFAULTS.platform;
   const inheritedToday = input.timeZone === undefined && base ? () => base.today() : undefined;
   const today = input.today ?? inheritedToday ?? (() => todayIn(timeZone));
   const now = input.now ?? (base ? () => base.now() : () => new Date());
@@ -190,6 +268,9 @@ function resolve(input: AuroraContextInput, base: Resolved | undefined): Resolve
     density: input.density ?? base?.density ?? AURORA_DEFAULTS.density,
     mode: input.mode ?? base?.mode ?? AURORA_DEFAULTS.mode,
     emptyIllustration: input.emptyIllustration ?? base?.emptyIllustration,
+    hourCycle,
+    platform,
+    portal: input.portal ?? base?.portal,
   };
 }
 
@@ -202,7 +283,15 @@ class AuroraContextState implements AuroraContext {
   #base: AuroraContext | undefined;
   #shared: boolean;
   #patch = $state<AuroraContextInput>({});
-  #r: Resolved = $derived.by(() => resolve(withPatch(this.#input(), this.#patch), this.#base));
+  #measured = $state<AuroraPlatform>();
+  #r: Resolved = $derived.by(() =>
+    resolve(
+      withPatch(this.#input(), this.#patch),
+      this.#base,
+      this.#measured,
+      this.#hasProviderAbove(),
+    ),
+  );
 
   constructor(input: () => AuroraContextInput, base?: AuroraContext, shared = false) {
     this.#input = input;
@@ -249,6 +338,27 @@ class AuroraContextState implements AuroraContext {
   get emptyIllustration() {
     return this.#r.emptyIllustration;
   }
+  get hourCycle() {
+    return this.#r.hourCycle;
+  }
+  get platform() {
+    return this.#r.platform;
+  }
+  get portal() {
+    return this.#r.portal;
+  }
+  /** Whether this context was made by a provider (not the shared default or a fallback). */
+  get isProvider() {
+    return !this.#shared;
+  }
+  /** A provider above (not the shared default): its platform flows down. */
+  #hasProviderAbove() {
+    return this.#base instanceof AuroraContextState && this.#base.isProvider;
+  }
+  /** Read the browser's platform once after mount, in the outermost provider only. */
+  adoptDevicePlatform() {
+    if (!this.#shared && !this.#hasProviderAbove()) this.#measured = devicePlatform();
+  }
   update(patch: AuroraContextInput | null) {
     if (this.#shared) {
       if (DEV)
@@ -263,6 +373,16 @@ class AuroraContextState implements AuroraContext {
       );
     this.#patch = patch === null ? {} : assignDefined({ ...this.#patch }, patch);
   }
+}
+
+/**
+ * After mount, the outermost provider reads the browser's own platform, so a page the
+ * server drew for `other` (no user agent passed) shows the right shortcut
+ * glyphs. It changes text only, never the size of a box. Does nothing for a
+ * context that is not a provider's.
+ */
+export function adoptDevicePlatform(ctx: AuroraContext): void {
+  if (ctx instanceof AuroraContextState) ctx.adoptDevicePlatform();
 }
 
 /**
