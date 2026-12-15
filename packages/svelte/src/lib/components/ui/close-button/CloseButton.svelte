@@ -2,6 +2,7 @@
 	import type { ComponentProps } from "svelte";
 	import type { Button } from "../button/index.js";
 	import type { OverlayMessages } from "./messages.js";
+	import { resolveControlSize, type ControlSize } from "../_shared/control-size.js";
 
 	/**
 	 * The one placement of a dismiss button in a Dialog or Sheet corner. The
@@ -17,9 +18,12 @@
 	/** Drawn size: sm 24 px (toasts, chips) · md 32 px (every overlay) · lg 40 px. */
 	export type CloseButtonSize = "sm" | "md" | "lg";
 
+	/** The sizes a close button draws; the shared `xl` clamps to `lg`. */
+	const CLOSE_SIZES: readonly ControlSize[] = ["sm", "md", "lg"];
+
 	/** The drawn box and glyph classes of each size. The one place a size resolves. */
-	export function closeSize(size: CloseButtonSize): { box: string; glyph: string } {
-		switch (size) {
+	export function closeSize(size: ControlSize | undefined): { box: string; glyph: string } {
+		switch (resolveControlSize(size, CLOSE_SIZES)) {
 			case "sm":
 				return { box: "size-6", glyph: "size-3.5" };
 			case "lg":
@@ -44,7 +48,7 @@
 
 	export type CloseButtonProps = PlainButtonProps & {
 		/** Drawn size: sm 24 px · md 32 px (default) · lg 40 px; the hit area stays 44 px under a coarse pointer. */
-		size?: CloseButtonSize;
+		size?: ControlSize;
 		/** The button's accessible name; default: the overlay family's `close` ("Close" in English). Same as `aria-label`. */
 		label?: string;
 		/** Overrides of this instance's words (the overlay family). */
@@ -87,6 +91,8 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 	aria-label={label}
 	class={cn(
 		drawn.box,
+		// The touch target follows the shared floor token (44px by default).
+		"[--hit-min:var(--au-hit-min,44px)]",
 		// aria-disabled (its overlay is refusing): quiet glyph, no hover disc.
 		"aria-disabled:cursor-not-allowed aria-disabled:text-ink-300 aria-disabled:hover:bg-transparent",
 		className

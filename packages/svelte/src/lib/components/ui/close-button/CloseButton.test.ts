@@ -7,7 +7,7 @@
  */
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
-import CloseButton from "./CloseButton.svelte";
+import CloseButton, { closeSize } from "./CloseButton.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
@@ -76,5 +76,17 @@ describe("ui/close-button — label and hit area", () => {
     cleanup();
     const disabled = render(CloseButton, { props: { disabled: true } });
     expect(disabled.container.querySelector("button")!.disabled).toBe(true);
+  });
+});
+
+describe("ui/close-button — size ladder", () => {
+  it("draws xl as lg and routes the hit area through --au-hit-min", () => {
+    const { container } = render(CloseButton, { props: { size: "xl" } });
+    const classes = renderedClasses(container);
+    expect(classes).toContain("size-10");
+    expect(classes).toContain("[--hit-min:var(--au-hit-min,44px)]");
+    expect(closeSize("xl").box).toBe("size-10");
+    expect(closeSize(undefined).box).toBe("size-8");
+    expect(closeSize("sm").box).toBe("size-6");
   });
 });

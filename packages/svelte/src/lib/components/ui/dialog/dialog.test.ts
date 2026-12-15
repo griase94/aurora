@@ -176,3 +176,33 @@ describe("ui/dialog — every caller renders a title", () => {
     ).toBe(false);
   });
 });
+
+describe("ui/dialog — density", () => {
+  it("stamps data-aurora-density on the surface and the scrim, never data-density", async () => {
+    render(Harness, { props: { content: { density: "touch" } } });
+    await fireEvent.click(screen.getByTestId("dialog-opener"));
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(content()!.getAttribute("data-aurora-density")).toBe("touch");
+    expect(content()!.hasAttribute("data-density")).toBe(false);
+    expect(
+      document.querySelector("[data-overlay-scrim]")!.getAttribute("data-aurora-density"),
+    ).toBe("touch");
+  });
+
+  it("never docks under kiosk density", async () => {
+    render(Harness, { props: { content: { density: "kiosk", presentation: "docked" } } });
+    await fireEvent.click(screen.getByTestId("dialog-opener"));
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(content()!.getAttribute("data-presentation")).toBe("centered");
+  });
+
+  it("blurs no scrim under kiosk density", () => {
+    const css = readFileSync(
+      join(__dirname, "../overlay/overlay.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /\[data-aurora-density="kiosk"\] \[data-overlay-scrim\][^{]*\{\s*backdrop-filter: none;/,
+    );
+  });
+});

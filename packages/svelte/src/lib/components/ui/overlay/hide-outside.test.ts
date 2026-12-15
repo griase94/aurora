@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hideOutside, ignoreToasterPress } from "./hide-outside.js";
+import { ensureAnnouncer, resetAnnouncer } from "../../../a11y/announce.js";
 
 const hidden = (el: Element) => el.getAttribute("aria-hidden") === "true";
 
@@ -14,6 +15,7 @@ function page(html: string) {
 }
 
 afterEach(() => {
+  resetAnnouncer();
   document.body.innerHTML = "";
 });
 
@@ -131,5 +133,19 @@ describe("ignoreToasterPress", () => {
     document.getElementById("page")!.dispatchEvent(elsewhere);
     expect(seen).toBe(false);
     expect(elsewhere.defaultPrevented).toBe(false);
+  });
+});
+
+describe("hideOutside and the announcer", () => {
+  it("keeps the announcer's own live regions visible to a screen reader", () => {
+    document.body.innerHTML = `<main id="main">Page</main><div id="portal"><div role="dialog"></div></div>`;
+    ensureAnnouncer("polite");
+    ensureAnnouncer("assertive");
+    const regions = document.querySelectorAll("[data-aurora-live-region]");
+    expect(regions.length).toBeGreaterThan(0);
+    const restore = hideOutside(document.getElementById("portal")!);
+    expect(hidden(document.getElementById("main")!)).toBe(true);
+    for (const r of regions) expect(hidden(r)).toBe(false);
+    restore();
   });
 });

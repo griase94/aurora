@@ -5,6 +5,7 @@
 	import type { OverlayBackProps } from "../overlay/back.svelte.js";
 	import type { OverlayDismissDetails, OverlayInitialFocus } from "../overlay/types.js";
 	import type { OverlayMessages } from "../close-button/messages.js";
+	import type { Density } from "../density/index.js";
 
 	/** sm 25rem · md 32.5rem · lg 40rem. */
 	export type DialogSize = "sm" | "md" | "lg";
@@ -26,6 +27,11 @@
 			children: Snippet;
 			/** The width: sm 25rem · md 32.5rem (default) · lg 40rem. */
 			size?: DialogSize;
+			/**
+			 * The density of this dialog; absent, the surrounding scope's. Under
+			 * `kiosk` the dialog never docks and the scrim does not blur.
+			 */
+			density?: Density;
 			/** Where the surface sits; default `auto` (docks in a box under 40rem). */
 			presentation?: DialogPresentation;
 			/** `center` (default) or `top` (a command palette: floats at every width, hangs from 12vh). */
@@ -125,6 +131,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { CloseButton, CLOSE_PLACEMENT } from "../close-button/index.js";
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { densityAttrs, useDensity } from "../density/index.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
@@ -144,6 +151,7 @@ through `onDismiss`), and returns focus to the trigger.
 		children,
 		size = "md",
 		presentation = "auto",
+		density,
 		placement = "center",
 		showCloseButton = true,
 		pending = false,
@@ -170,6 +178,7 @@ through `onDismiss`), and returns focus to the trigger.
 
 	const ctx = getDialogContext();
 	const t = useMessages(overlayMessages, () => ownMessages);
+	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
 	const resolvePortal = useOverlayPortal();
 	const framedByContext = framedOverlays();
@@ -207,6 +216,8 @@ through `onDismiss`), and returns focus to the trigger.
 
 	const resolved = $derived.by(() => {
 		if (placement === "top") return "centered";
+		// A kiosk is a shared screen at arm's length: it never docks to an edge.
+		if (dens.current === "kiosk") return "centered";
 		if (presentation === "auto") return pres.compact ? "docked" : "centered";
 		if (presentation === "fullscreen") return pres.compact ? "fullscreen" : "centered";
 		return presentation;
@@ -356,7 +367,7 @@ through `onDismiss`), and returns focus to the trigger.
 </script>
 
 <DialogPrimitive.Portal to={portalTo} disabled={portalDisabled}>
-	<DialogOverlay />
+	<DialogOverlay {...densityAttrs(dens.current)} />
 	<DialogPrimitive.Content
 		bind:ref
 		trapFocus={modal}
@@ -431,6 +442,7 @@ through `onDismiss`), and returns focus to the trigger.
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="dialog-content"
 				data-overlay-surface=""
+				{...densityAttrs(density ?? dens.current)}
 				data-presentation={resolved}
 				data-short={pres.short ? "" : undefined}
 				data-size={size}

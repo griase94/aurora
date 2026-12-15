@@ -69,6 +69,11 @@
     background: var(--au-overlay-scrim);
     backdrop-filter: var(--au-overlay-scrim-filter);
   }
+  /* A kiosk shares one screen: the scrim dims but never blurs. */
+  [data-aurora-density="kiosk"] [data-overlay-scrim],
+  [data-overlay-scrim][data-aurora-density="kiosk"] {
+    backdrop-filter: none;
+  }
   /* One scrim: a nested modal's own scrim is transparent. */
   [data-overlay-scrim][data-nested] {
     background: transparent;
