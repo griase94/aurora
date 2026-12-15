@@ -24,11 +24,11 @@ describe("Kbd on the server", () => {
     expect(out).toContain('data-slot="kbd-joiner"');
   });
 
-  it("draws mod as Command with no joiner on Apple", () => {
+  it("draws mod as Command on Apple and keeps the joiner's box, undrawn", () => {
     const out = html({ keys: ["mod", "K"], platform: "apple" });
     expect(out).toContain("⌘");
     expect(out).toContain("Command");
-    expect(out).not.toContain("kbd-joiner");
+    expect(out).toMatch(/data-slot="kbd-joiner"[^>]*class="[^"]*invisible/);
   });
 
   it("hides every glyph and speaks its name once", () => {
@@ -97,5 +97,81 @@ describe("Kbd on the server", () => {
     const out = html({ keys: ["K"], class: "extra", "data-testid": "k" });
     expect(out).toMatch(/<kbd data-slot="kbd"[^>]*class="[^"]*extra"/);
     expect(out).toContain('data-testid="k"');
+  });
+
+  /** The text a screen reader gets: aria-hidden subtrees dropped, tags stripped. */
+  const spoken = (out: string) => {
+    let text = "";
+    const stack: boolean[] = [];
+    let hidden = 0;
+    for (const m of out.matchAll(/<(\/?)(\w+)([^>]*)>|([^<]+)/g)) {
+      if (m[4] !== undefined) {
+        if (!hidden) text += m[4];
+      } else if (m[1]) {
+        if (stack.pop()) hidden--;
+      } else {
+        const off = / aria-hidden="true"/.test(m[3] ?? "");
+        stack.push(off);
+        if (off) hidden++;
+      }
+    }
+    return text;
+  };
+
+  it("keeps the same structure when the platform changes", () => {
+    const other = html({ keys: ["mod", "K"], platform: "other" });
+    const apple = html({ keys: ["mod", "K"], platform: "apple" });
+    for (const out of [other, apple]) {
+      expect(out.match(/data-form="apple"/g)).toHaveLength(1);
+      expect(out.match(/data-form="other"/g)).toHaveLength(1);
+      expect(out.match(/data-slot="kbd-joiner"/g)).toHaveLength(1);
+      expect(out).toContain("inline-grid");
+    }
+    const shape = (out: string) =>
+      out
+        .replace(/ invisible/g, "")
+        .replace(/ aria-hidden="true"(?= data-form)/g, "")
+        .replace(/data-platform="\w+"/, "")
+        .replace(/aria-hidden="true" class/g, "class");
+    expect(shape(other).replace(/\s+/g, "")).toBe(
+      shape(apple).replace(/\s+/g, ""),
+    );
+    expect(other).not.toMatch(/data-slot="kbd-joiner"[^>]*invisible/);
+  });
+
+  it("speaks one name per platform-dependent key", () => {
+    expect(spoken(html({ keys: ["mod"], platform: "apple" })).trim()).toBe(
+      "Command",
+    );
+    expect(spoken(html({ keys: ["mod"], platform: "other" })).trim()).toBe(
+      "Control",
+    );
+  });
+
+  it("separates the spoken names with a space", () => {
+    for (const platform of ["apple", "other"]) {
+      const text = spoken(html({ keys: ["mod", "K"], platform }));
+      expect(text).toMatch(/(Command|Control)\s+K/);
+    }
+  });
+
+  describe.each([
+    ["mod", "⌘", "Ctrl", "Command", "Control"],
+    ["control", "⌃", "Ctrl", "Control", "Control"],
+    ["option", "⌥", "Alt", "Option", "Alt"],
+    ["alt", "⌥", "Alt", "Option", "Alt"],
+    ["command", "⌘", "Command", "Command", "Command"],
+  ])("%s", (key, glyph, otherShown, appleSpoken, otherSpoken) => {
+    it("shows its glyph on Apple and speaks its name", () => {
+      const out = html({ keys: [key], platform: "apple" });
+      expect(out).toContain(`<span aria-hidden="true">${glyph}</span>`);
+      expect(spoken(out).trim()).toBe(appleSpoken);
+    });
+
+    it("shows its own form off Apple and speaks its name", () => {
+      const out = html({ keys: [key], platform: "other" });
+      expect(out).toContain(`>${otherShown}<`);
+      expect(spoken(out).trim()).toBe(otherSpoken);
+    });
   });
 });

@@ -67,8 +67,10 @@
 	/**
 	 * Kbd: a keyboard shortcut, one nested `<kbd>` per key. A symbol is
 	 * hidden from assistive technology and its name is spoken once; a
-	 * printable key is its own name. `mod` is Command on Apple and Control
-	 * elsewhere, and the cap reserves room for either so nothing shifts.
+	 * printable key is its own name. `mod`, `command`, `control`, `option`
+	 * and `alt` differ by platform: both forms are stacked in one grid cell
+	 * and only the active one is visible and spoken, so the box is the same
+	 * on either platform and nothing shifts when the platform is read.
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -109,28 +111,52 @@
 		arrowRight: "→",
 	};
 
-	/** What one key draws: a symbol with a spoken name, or text that is its own name. */
-	interface Part {
-		key: string;
+	/** The visually hidden space that keeps the spoken names of two keys apart. */
+	const SPACE = " ";
+
+	/** What one key draws on one keyboard family. */
+	interface Form {
 		/** Shown and hidden from assistive technology. */
 		glyph?: string;
-		/** Spoken, visually hidden. */
+		/** Spoken, visually hidden; goes with `glyph`. */
 		name?: string;
 		/** Shown and read as it is. */
 		text?: string;
 	}
 
+	/** One key: its form on each family; `dual` when they differ. */
+	interface Part {
+		key: string;
+		apple: Form;
+		other: Form;
+		dual: boolean;
+	}
+
 	function part(key: string): Part {
-		if (key === "mod")
-			return apple
-				? { key, glyph: SYMBOL.command, name: t.command }
-				: { key, glyph: t.mod, name: t.control };
-		if (!Object.hasOwn(kbdMessages.en, key)) return { key, text: key };
-		const named = key as keyof KbdMessages;
-		const symbol = SYMBOL[named as KbdNamedKey];
-		return symbol
-			? { key, glyph: symbol, name: t[named] }
-			: { key, text: t[named] };
+		let apple: Form;
+		let other: Form;
+		if (key === "mod") {
+			apple = { glyph: SYMBOL.command, name: t.command };
+			other = { glyph: t.mod, name: t.control };
+		} else if (key === "control") {
+			apple = { glyph: SYMBOL.control, name: t.control };
+			other = { glyph: t.mod, name: t.control };
+		} else if (key === "command") {
+			apple = { glyph: SYMBOL.command, name: t.command };
+			other = { text: t.command };
+		} else if (key === "option" || key === "alt") {
+			apple = { glyph: SYMBOL.option, name: t.option };
+			other = { text: t.alt };
+		} else if (!Object.hasOwn(kbdMessages.en, key)) {
+			apple = other = { text: key };
+		} else {
+			const named = key as keyof KbdMessages;
+			const symbol = SYMBOL[named as KbdNamedKey];
+			apple = other = symbol
+				? { glyph: symbol, name: t[named] }
+				: { text: t[named] };
+		}
+		return { key, apple, other, dual: apple !== other };
 	}
 
 	const parts = $derived((keys ?? []).map(part));
@@ -149,25 +175,32 @@
 		xl: "px-2.5 rounded-inner",
 	};
 	const LOOK: Record<KbdVariant, string> = {
-		cap: "bg-secondary text-ink-700 shadow-[inset_0_0_0_1px_var(--hairline),inset_0_-1px_0_color-mix(in_oklab,var(--ink-900)_14%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
-		plain: "text-ink-500",
+		// The lip is the scrim colour, which stays dark in both modes; it is listed first so it paints over the ring.
+		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--au-scrim)_70%,transparent),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+		plain: "text-(--au-ink-3)",
 		inverse:
-			"text-[oklch(1_0_0/0.8)] shadow-[inset_0_0_0_1px_oklch(1_0_0/0.2)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+			"text-[color-mix(in_oklab,var(--au-ref-white)_80%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--au-ref-white)_20%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 	};
 
-	const keyClass = $derived(
+	const keyClass = (dual: boolean) =>
 		cn(
 			"box-border inline-flex items-center justify-center font-medium whitespace-nowrap [font-feature-settings:'case'_1,'tnum'_1]",
-			// `mod` is Ctrl or a symbol: the cap holds either, so a swap moves nothing.
-			"data-[key=mod]:min-w-[max(1.75em,var(--kbd-h,0px))]",
 			SIZE[scale],
 			variant === "plain"
 				? "gap-0.5 [--kbd-h:0px]"
 				: cn("h-(--kbd-h) min-w-(--kbd-h)", CAP[scale]),
 			LOOK[variant],
-		),
-	);
+			dual && "inline-grid",
+		);
 </script>
+
+{#snippet face(f: Form)}
+	{#if f.glyph !== undefined}
+		<span aria-hidden="true">{f.glyph}</span><span class="sr-only">{f.name}</span>
+	{:else}
+		{f.text}
+	{/if}
+{/snippet}
 
 <kbd
 	bind:this={ref}
@@ -183,25 +216,37 @@
 >
 	{#if keys}
 		{#each parts as p, i (i)}
-			{#if i > 0 && !apple}
+			{#if i > 0}
+				<span class="sr-only">{SPACE}</span>
 				<span
 					data-slot="kbd-joiner"
 					aria-hidden="true"
 					class={cn(
-						"px-0.5 text-meta text-ink-500",
-						variant === "inverse" && "text-[oklch(1_0_0/0.8)]",
+						"px-0.5 text-meta text-(--au-ink-3)",
+						variant === "inverse" &&
+							"text-[color-mix(in_oklab,var(--au-ref-white)_80%,transparent)]",
+						apple && "invisible",
 					)}>+</span
 				>
 			{/if}
-			<kbd data-slot="kbd-key" data-key={p.key} class={keyClass}>
-				{#if p.glyph !== undefined}
-					<span aria-hidden="true">{p.glyph}</span><span class="sr-only">{p.name}</span>
+			<kbd data-slot="kbd-key" data-key={p.key} class={keyClass(p.dual)}>
+				{#if p.dual}
+					{#each [["apple", p.apple], ["other", p.other]] as const as [family, form] (family)}
+						<span
+							data-form={family}
+							aria-hidden={(family === "apple") === apple ? undefined : "true"}
+							class={cn(
+								"[grid-area:1/1] justify-self-center",
+								(family === "apple") !== apple && "invisible",
+							)}>{@render face(form)}</span
+						>
+					{/each}
 				{:else}
-					{p.text}
+					{@render face(p.apple)}
 				{/if}
 			</kbd>
 		{/each}
 	{:else}
-		<kbd data-slot="kbd-key" class={keyClass}>{@render children?.()}</kbd>
+		<kbd data-slot="kbd-key" class={keyClass(false)}>{@render children?.()}</kbd>
 	{/if}
 </kbd>

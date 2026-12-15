@@ -53,9 +53,9 @@
 
 	/** A 1 px line; a border, so forced colours keep it. */
 	const LINE_H =
-		"h-0 border-t border-(--hairline) forced-colors:border-[CanvasText]";
+		"h-0 border-t border-(--au-edge-hairline) forced-colors:border-[CanvasText]";
 	const LINE_V =
-		"w-0 min-h-[1em] self-stretch border-s border-(--hairline) forced-colors:border-[CanvasText]";
+		"w-0 min-h-[1em] self-stretch border-s border-(--au-edge-hairline) forced-colors:border-[CanvasText]";
 
 	const insetClass = $derived(
 		vertical || inset === "none"
@@ -85,7 +85,7 @@
 		<span
 			id={labelId}
 			data-slot="separator-label"
-			class="min-w-0 text-center text-micro font-semibold tracking-[0.06em] text-ink-500 uppercase [overflow-wrap:anywhere]"
+			class="min-w-0 text-center text-micro font-semibold tracking-[0.06em] text-(--au-ink-3) uppercase [overflow-wrap:anywhere]"
 			>{@render children?.()}</span
 		>
 		<span

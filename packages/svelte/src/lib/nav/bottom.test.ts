@@ -312,4 +312,32 @@ describe("splitBottomNav", () => {
       tone: null,
     });
   });
+
+  it("keeps More for an action with 3 cells and says it holds nothing extra", () => {
+    const items: NavItem[] = "abc"
+      .split("")
+      .map((id) => ({ id, label: id, href: `/${id}`, icon }));
+    const split = splitBottomNav(items, {
+      bottomItems: ["a", "b", "c"],
+      action: true,
+    });
+    expect(split.more).toBe(true);
+    expect(split.start).toHaveLength(2);
+    expect(split.end).toHaveLength(2);
+    expect(
+      split.problems.some((p) =>
+        p.includes("More cell was added to keep the action centred"),
+      ),
+    ).toBe(true);
+  });
+
+  it("returns an empty row for an action with no valid cell", () => {
+    const split = splitBottomNav(appTree(), {
+      bottomItems: ["ghost"],
+      action: true,
+    });
+    expect(split.start).toEqual([]);
+    expect(split.end).toEqual([]);
+    expect(split.problems).toContain('bottom item "ghost" is not in the tree');
+  });
 });

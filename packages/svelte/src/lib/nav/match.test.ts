@@ -356,3 +356,47 @@ describe("matchNav speed", () => {
     expect(times[25]).toBeLessThan(4);
   });
 });
+
+describe("matchNav tie and encoding rules", () => {
+  it("scores a represents entry equal to the page as a prefix match", () => {
+    const items: NavItem[] = [
+      { id: "jobs", label: "Jobs", href: "/jobs", represents: ["/jobs/new"] },
+      { id: "new", label: "New", href: "/jobs/new" },
+    ];
+    const hit = matchNav(items, at("/jobs/new"));
+    expect(hit.current?.id).toBe("new");
+    expect(hit.via).toBe("exact");
+  });
+
+  it("lets the first item win a tie across unrelated branches", () => {
+    const items: NavItem[] = [
+      { id: "a", label: "A", href: "/x" },
+      { id: "g", label: "G", children: [{ id: "b", label: "B", href: "/x" }] },
+    ];
+    expect(matchNav(items, at("/x")).current?.id).toBe("a");
+  });
+
+  it("lets a child beat its own parent on the same href", () => {
+    const items: NavItem[] = [
+      {
+        id: "p",
+        label: "P",
+        href: "/x",
+        children: [{ id: "c", label: "C", href: "/x" }],
+      },
+    ];
+    expect(matchNav(items, at("/x")).current?.id).toBe("c");
+  });
+
+  it("compares percent-decoded paths in both directions", () => {
+    const raw: NavItem[] = [{ id: "u", label: "U", href: "/über" }];
+    expect(matchNav(raw, at("/%C3%BCber/1")).current?.id).toBe("u");
+    const encoded: NavItem[] = [{ id: "u", label: "U", href: "/%C3%BCber" }];
+    expect(matchNav(encoded, at("/über/1")).current?.id).toBe("u");
+  });
+
+  it("keeps a malformed escape as it is", () => {
+    const items: NavItem[] = [{ id: "m", label: "M", href: "/100%" }];
+    expect(matchNav(items, at("/100%/x")).current?.id).toBe("m");
+  });
+});

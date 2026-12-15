@@ -15,6 +15,20 @@ function clean(path: string): string {
       : path;
 }
 
+/** Decodes each segment of a path; a malformed escape keeps the segment as it is. */
+function decoded(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    })
+    .join("/");
+}
+
 /** Takes the path of an href, without query or hash. */
 function pathOf(href: string): string {
   const cut = href.search(/[?#]/);
@@ -34,11 +48,12 @@ function better(a: Score, b: Score): boolean {
  * Finds the one item of the whole tree that stands for the page.
  *
  * An exact match beats a prefix match, a longer matched path beats a shorter
- * one, a nested item beats its parent when both score the same, and the
- * first item wins any remaining tie. The entries of `represents` count as
- * prefix matches of their item; a function `match` that returns true counts
+ * one, a nested item beats its own ancestor when both score the same, and
+ * the first item in tree order wins any remaining tie. The entries of
+ * `represents` count as prefix matches of their item, also when one equals
+ * the page path, so an item whose own href is the page wins over it; a function `match` that returns true counts
  * as an exact match. Query and hash are ignored and a trailing slash is
- * dropped from the page and from every href. A prefix means the path equals
+ * dropped from the page and from every href; both are compared percent-decoded. A prefix means the path equals
  * the href or continues after a slash, so "/jobs" does not match "/jobsite".
  * An href that is the app root ("/", `base` or `base` plus a slash) matches
  * only exactly. External items and section headings never match; footer
@@ -57,15 +72,17 @@ export function matchNav(
   url: URL,
   base = "",
 ): NavMatchResult {
-  const path = clean(url.pathname);
-  const root = clean(base);
+  const path = clean(decoded(url.pathname));
+  const root = clean(decoded(base));
   let best: { score: Score; trail: NavItem[]; via: Via } | null = null;
 
   const consider = (score: Score, via: Via, trail: NavItem[]): void => {
     if (
       best === null ||
       better(score, best.score) ||
-      (!better(best.score, score) && trail.length > best.trail.length)
+      (!better(best.score, score) &&
+        trail.length > best.trail.length &&
+        trail[best.trail.length - 1] === best.trail[best.trail.length - 1])
     ) {
       best = { score, via, trail: [...trail] };
     }
@@ -85,10 +102,12 @@ export function matchNav(
           mode: "exact" | "prefix",
           extra: boolean,
         ): void => {
-          const target = clean(pathOf(href));
+          const target = clean(decoded(pathOf(href)));
           const isRoot = target === "" || target === root;
-          if (path === target)
-            take([1, target.length], extra ? "represents" : "exact");
+          if (path === target) {
+            if (extra) take([0, target.length], "represents");
+            else take([1, target.length], "exact");
+          }
           else if (
             mode === "prefix" &&
             !isRoot &&

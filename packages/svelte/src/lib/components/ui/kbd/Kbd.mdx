@@ -48,8 +48,8 @@ screen reader hears each key as a word.
 
 A combination is one `kbd` holding one `kbd` per key, which is how HTML marks
 up a combination. A symbol is hidden from assistive technology and its name is
-spoken once; a printable key is its own name. Off Apple, a plus joins the
-keys and is hidden too.
+spoken once; a printable key is its own name. A plus joins the
+keys and is hidden too; on Apple it keeps its room but is not drawn.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -106,15 +106,21 @@ A key cap has no interaction state. What varies is the key it names.
 
 A combination never wraps inside itself; in prose it wraps as one word. A
 combination keeps its key order in a right-to-left page, and arrows stay literal
-directions. The cap reserves room for `mod` as a symbol or as Ctrl, so the swap
-after mount moves nothing; on Apple the missing plus shifts following inline
-text by one glyph.
+directions. A key that differs by platform (`mod`, `command`, `control`,
+`option`, `alt`) holds both forms in one cell and shows the active one, and the
+plus joiner keeps its room on Apple, so the box is the same on either platform
+and nothing moves when the platform is read after mount.
+
+On Apple `command`, `control` and `option` (and `alt`) show ⌘, ⌃ and ⌥. Off
+Apple `control` shows "Ctrl", `option` and `alt` show "Alt", and `command` shows
+its name, "Command", because there is no such key.
 
 ## 07 Accessibility
 
 **Sets**: nested `kbd` elements. Each symbol is `aria-hidden` and followed by
 its visually hidden name, so "⌘" is heard once, as "Command". The joiner is
-hidden; the names are read with a space between them.
+hidden; the names are read with a space between them. Only the active
+platform's form is spoken, once per key.
 
 **Expects**: the action the shortcut triggers to be named next to it.
 

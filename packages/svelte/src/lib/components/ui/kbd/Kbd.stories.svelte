@@ -19,7 +19,7 @@
 		anatomy: [
 			{ n: 1, label: "Combination", selector: '[data-slot="kbd"]' },
 			{ n: 2, label: "Key", selector: '[data-slot="kbd-key"]' },
-			{ n: 3, label: "Joiner (not on Apple)", selector: '[data-slot="kbd-joiner"]' },
+			{ n: 3, label: "Joiner (drawn off Apple)", selector: '[data-slot="kbd-joiner"]' },
 		],
 		keymap: [],
 		canon: [
@@ -125,7 +125,7 @@
 
 <Story name="Platform" exportName="Platform" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- The same keys on each keyboard family: a symbol and no joiner on Apple, words and a plus elsewhere. -->
+		<!-- The same keys on each keyboard family: a symbol and an undrawn joiner on Apple, words and a drawn plus elsewhere. -->
 		<div class="grid gap-4 sm:grid-cols-2">
 			{#each ["apple", "other"] as const as platform (platform)}
 				<figure class="m-0 flex flex-col gap-2">
@@ -197,8 +197,8 @@
 		<!-- A combination never wraps inside itself; in prose it wraps as one word. -->
 		<div class="w-[320px] max-w-full">
 			<p class="m-0 text-body text-ink-900">
-				Hold <Kbd keys={["control", "alt", "K"]} platform="other" /> and then press
-				<Kbd keys={["control", "alt", "J"]} platform="other" /> to move the selected window to the next screen.
+				Hold <Kbd keys={["control", "shift", "K"]} platform="other" /> and then press
+				<Kbd keys={["control", "shift", "J"]} platform="other" /> to move the selected window to the next screen.
 			</p>
 		</div>
 	{/snippet}

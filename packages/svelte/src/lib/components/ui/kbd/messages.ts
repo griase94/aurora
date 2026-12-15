@@ -6,9 +6,9 @@
 import { defineFamily } from "../../../locales/types.js";
 
 export interface KbdMessages {
-  /** The cap of the `mod` key where the platform is not Apple's (shown). */
+  /** The cap of `mod` and `control` where the platform is not Apple's (shown). */
   mod: string;
-  /** The Command key, spoken. */
+  /** The Command key, spoken on Apple; shown and spoken as this word elsewhere. */
   command: string;
   /** The Option key, spoken. */
   option: string;
@@ -16,7 +16,7 @@ export interface KbdMessages {
   control: string;
   /** The Shift key, spoken. */
   shift: string;
-  /** The Alt key, shown and spoken. */
+  /** The Alt key, shown and spoken (the Option key elsewhere than Apple). */
   alt: string;
   /** The Enter key, spoken. */
   enter: string;

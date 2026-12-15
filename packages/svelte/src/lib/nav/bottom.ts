@@ -34,7 +34,12 @@ export interface BottomNavOptions {
   bottomItems: readonly string[];
   /** The current item, from `matchNav`. */
   current?: NavItem | null;
-  /** True when a centre action sits in the row. */
+  /**
+   * True when a centre action sits in the row. With exactly 3 cells and
+   * nothing else reachable, a More cell is still added so the row is even and
+   * the action stays centred; it holds nothing beyond the drawer's own
+   * content, and `problems` says so. With no valid cell the row is empty.
+   */
   action?: boolean;
   /** True when a workspace switcher, footer content or an account sit outside the bar: forces a More button. */
   hasExtra?: boolean;
@@ -107,6 +112,11 @@ export function splitBottomNav(
     if (k >= 5 || (k === 4 && withMore)) keep = 3;
     else if (k === 3 || k === 1) keep = k;
     else if (k === 2 && withMore) keep = 1;
+    if ((k === 3 || k === 1) && !withMore) {
+      problems.push(
+        "a More cell was added to keep the action centred and holds nothing beyond the drawer's own content",
+      );
+    }
     if (k === 3 || k === 1) forceMore = true;
     if (keep < k) {
       forceMore = true;
@@ -120,7 +130,8 @@ export function splitBottomNav(
   }
 
   const cellIds = new Set(cells.map((item) => item.id));
-  const more = forceMore || outsideOf(items, cellIds);
+  const noCells = action && cells.length === 0;
+  const more = !noCells && (forceMore || outsideOf(items, cellIds));
 
   let moreCurrent = false;
   let currentCellId: string | null = null;
