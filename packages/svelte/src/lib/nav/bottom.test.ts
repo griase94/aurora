@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { splitBottomNav } from "./bottom";
-import { appTree, icon } from "./fixtures";
+import { appTree, icon } from "./nav.test.fixtures.ts";
 import { findNavItems } from "./match";
 import type { NavItem } from "./types";
 

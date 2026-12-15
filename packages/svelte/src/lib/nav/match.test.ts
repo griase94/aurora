@@ -6,7 +6,7 @@ import {
   navBadgeTotal,
   navTrailToBreadcrumbs,
 } from "./match";
-import { appTree } from "./fixtures";
+import { appTree } from "./nav.test.fixtures.ts";
 import type { NavItem } from "./types";
 
 const at = (path: string) => new URL(path, "https://app.example");
