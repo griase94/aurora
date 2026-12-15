@@ -65,6 +65,7 @@ function sealColumn<T, C extends string, V>(
     listRole: input.listRole,
     hideable: input.hideable,
     exportValue: input.exportValue,
+    printable: input.printable,
     width: input.width,
     minWidth: input.minWidth,
     maxWidth: input.maxWidth,

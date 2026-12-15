@@ -67,9 +67,7 @@ describe("sizerValues", () => {
   });
 
   it("ignores empty cells and NaN", () => {
-    const rows: Item[] = [
-      { name: "n", code: "", qty: Number.NaN, note: "" },
-    ];
+    const rows: Item[] = [{ name: "n", code: "", qty: Number.NaN, note: "" }];
     expect(sizerValues(columns, rows, en)).toEqual({});
   });
 
@@ -88,6 +86,17 @@ describe("sizerValues", () => {
       column({ id: "qty", header: "Q", kind: "number", widthHint: "~ 99.9k" }),
     ]);
     expect(sizerValues(text, items, en)).toEqual({ qty: "~ 99.9k" });
+  });
+
+  it("types the hint by the column's value", () => {
+    column({
+      id: "qty",
+      header: "Q",
+      kind: "number",
+      // @ts-expect-error a number column's hint cannot be a boolean
+      widthHint: true,
+    });
+    expect(true).toBe(true);
   });
 });
 
@@ -112,10 +121,7 @@ describe("growSizer", () => {
   });
 });
 
-const col = (
-  id: string,
-  over: Partial<SpaceColumn> = {},
-): SpaceColumn => ({
+const col = (id: string, over: Partial<SpaceColumn> = {}): SpaceColumn => ({
   id,
   width: 100,
   sizing: "auto",

@@ -11,7 +11,7 @@ import {
   type FormatCellOptions,
   type FormattedCell,
 } from "./format.js";
-import type { TableColumn, TotalScope } from "./types.js";
+import type { TableColumn } from "./types.js";
 
 /** A total the server computed, by column id. */
 export type ServerTotals<C extends string> = Partial<
@@ -127,8 +127,10 @@ export function groupRuns<T, G extends string>(
   return runs;
 }
 
-export interface GroupTotals<G extends string, C extends string>
-  extends GroupRun<G> {
+export interface GroupTotals<
+  G extends string,
+  C extends string,
+> extends GroupRun<G> {
   readonly values: Partial<Record<C, unknown>>;
 }
 

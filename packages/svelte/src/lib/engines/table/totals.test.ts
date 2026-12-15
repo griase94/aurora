@@ -30,9 +30,7 @@ const rows: Entry[] = [
 
 describe("totalsScope", () => {
   it("client rows: every total covers all rows", () => {
-    expect(
-      totalsScope(columns, { mode: "client", allLoaded: false }),
-    ).toEqual({
+    expect(totalsScope(columns, { mode: "client", allLoaded: false })).toEqual({
       columns: {
         hours: { scope: "all", source: "rows" },
         cost: { scope: "all", source: "rows" },
@@ -115,12 +113,10 @@ describe("groupRuns and groupTotals", () => {
 
   it("totals each run, a server value by group winning", () => {
     const runs = groupRuns(rows, (r) => r.team);
-    expect(groupTotals(columns, rows, runs, { blue: { hours: 40 } })).toEqual(
-      [
-        { group: "red", start: 0, end: 2, values: { hours: 5, cost: 3500 } },
-        { group: "blue", start: 2, end: 3, values: { hours: 40, cost: 500 } },
-      ],
-    );
+    expect(groupTotals(columns, rows, runs, { blue: { hours: 40 } })).toEqual([
+      { group: "red", start: 0, end: 2, values: { hours: 5, cost: 3500 } },
+      { group: "blue", start: 2, end: 3, values: { hours: 40, cost: 500 } },
+    ]);
   });
 
   it("passes scope group", () => {
@@ -131,7 +127,11 @@ describe("groupRuns and groupTotals", () => {
       kind: "number",
       total: ({ scope }) => (scopes.push(scope), 0),
     });
-    groupTotals([c], rows, groupRuns(rows, (r) => r.team));
+    groupTotals(
+      [c],
+      rows,
+      groupRuns(rows, (r) => r.team),
+    );
     expect(scopes).toEqual(["group", "group"]);
   });
 });
@@ -141,9 +141,7 @@ describe("totalCell", () => {
 
   it("formats a value like a cell, a string as it is", () => {
     expect(totalCell(hours!, 1234.5, { locale: "en" }).text).toBe("1,234.5");
-    expect(
-      totalCell(cost!, 4000, { locale: "en", currency: "EUR" }).text,
-    ).toBe(
+    expect(totalCell(cost!, 4000, { locale: "en", currency: "EUR" }).text).toBe(
       formatValue(4000, { kind: "money" }, { locale: "en", currency: "EUR" }),
     );
     expect(totalCell(hours!, "n/a", { locale: "en" })).toEqual({

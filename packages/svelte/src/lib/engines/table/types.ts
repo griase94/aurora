@@ -193,6 +193,8 @@ export interface ColumnFields<T, C extends string, V> {
   hideable?: boolean;
   /** The cell's value in an export. Default: the raw value. */
   exportValue?: (row: T) => ExportCell;
+  /** The column goes into exports and print (`tableMatrix`). Default on. */
+  printable?: boolean;
   /** Default `auto`: the widest value the table knows (`widths.ts`). */
   width?: ColumnWidth;
   /** In pixels. Default 64. */
@@ -256,6 +258,8 @@ export interface TableColumn<T, C extends string = string> {
   /** As written; `resolveColumns` fills the default. */
   readonly hideable: boolean | undefined;
   readonly exportValue: ((row: T) => ExportCell) | undefined;
+  /** As written; `undefined` is on. */
+  readonly printable: boolean | undefined;
   /** As written; `undefined` is `auto`. */
   readonly width: ColumnWidth | undefined;
   /** As written; `columnBounds` fills the default. */

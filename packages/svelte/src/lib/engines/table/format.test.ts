@@ -95,7 +95,12 @@ describe("formatCell", () => {
       column({ id: "price", header: "P", kind: "money" }),
       column({ id: "minutes", header: "M", kind: "duration", format: record }),
     ];
-    const nan = { ...line, qty: Number.NaN, price: Number.NaN, minutes: Number.NaN };
+    const nan = {
+      ...line,
+      qty: Number.NaN,
+      price: Number.NaN,
+      minutes: Number.NaN,
+    };
     for (const c of cols) expect(formatCell(c, nan, en).empty).toBe(true);
     const at = column({
       id: "at",

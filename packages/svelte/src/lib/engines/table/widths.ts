@@ -11,10 +11,7 @@
  * - `shareSpace`: measured widths and the container's width in, pixels per
  *   column out.
  */
-import {
-  formatColumnValue,
-  type FormatCellOptions,
-} from "./format.js";
+import { formatColumnValue, type FormatCellOptions } from "./format.js";
 import type { TableColumn } from "./types.js";
 
 /** `minWidth` when a column sets none, in pixels. */
@@ -96,7 +93,8 @@ export function sizerValues<T, C extends string>(
       }
     };
     const hint = column.widthHint;
-    if (typeof hint === "string" && !TEXT_KINDS.has(column.kind)) consider(hint);
+    if (typeof hint === "string" && !TEXT_KINDS.has(column.kind))
+      consider(hint);
     else if (hint !== undefined && hint !== null)
       consider(formatColumnValue(column, hint, undefined, options).text);
     for (const row of rows)
@@ -199,7 +197,8 @@ export function shareSpace<C extends string>({
       const shares = fr.map(({ c }) => Math.max(c.fr ?? 1, 0));
       const total = sum(shares);
       fr.forEach(({ i }, k) => {
-        widths[i]! += total > 0 ? (spare * shares[k]!) / total : spare / fr.length;
+        widths[i]! +=
+          total > 0 ? (spare * shares[k]!) / total : spare / fr.length;
       });
       spare = 0;
     } else {
@@ -231,7 +230,8 @@ export function shareSpace<C extends string>({
         const auto = columns
           .map((c, i) => ({ c, i }))
           .filter(({ c }) => c.sizing === "auto");
-        const takers = auto.length > 0 ? auto.map(({ i }) => i) : columns.map((_, i) => i);
+        const takers =
+          auto.length > 0 ? auto.map(({ i }) => i) : columns.map((_, i) => i);
         for (const i of takers) widths[i]! += spare / takers.length;
       }
     }
