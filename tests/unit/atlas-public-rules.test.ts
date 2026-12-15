@@ -92,7 +92,11 @@ describe("an override of the rules", () => {
   });
 
   it("names the rules file on success, and allows a note", () => {
-    const rules = rulesFile({ note: "n", markers: ["x"], prose: [] });
+    const rules = rulesFile({
+      note: "n",
+      markers: ["Lorem marker"],
+      prose: [],
+    });
     const r = run(build("/* clean */"), rules);
     expect(r.status).toBe(0);
     expect(r.stdout + r.stderr).toContain(rules);
