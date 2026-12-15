@@ -12,6 +12,7 @@ vi.mock("../../../actions/focus-trap.js", () => ({
 }));
 
 const { default: Host } = await import("./app-shell.test.svelte");
+const { claimInsets, keyboardHeld } = await import("./shell-state.js");
 
 const at = (path: string) => new URL(path, "https://app.example.test");
 let shellWidth = 390;
@@ -144,5 +145,95 @@ describe("AppShell in the browser", () => {
     flushSync();
     expect(bar.hasAttribute("data-hidden")).toBe(false);
     vi.useRealTimers();
+  });
+
+  it("navigation=sidebar with bottomItems on a phone renders no bottom bar and no More", async () => {
+    render(Host, { props: { items: ITEMS, url: at("/"), navigation: "sidebar", bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    expect(shell().dataset.navigation).toBe("rail");
+    expect(shell().hasAttribute("data-bottom")).toBe(false);
+    expect(document.querySelector('[data-slot="app-shell-bottom-bar"]')).toBeNull();
+    expect(document.querySelector('[data-cell="more"]')).toBeNull();
+    expect(css("--au-app-shell-inset-bottom")).toBe("0px");
+  });
+
+  it("names the drawer dialog apart from the navigation inside it, and More controls the panel", async () => {
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    const more = document.querySelector<HTMLButtonElement>('[data-cell="more"]')!;
+    const panel = document.querySelector<HTMLElement>('[data-slot="app-shell-nav-panel"]')!;
+    expect(more.getAttribute("aria-controls")).toBe(panel.id);
+    more.click();
+    flushSync();
+    expect(panel.getAttribute("aria-label")).toBe("Navigation menu");
+    expect(panel.querySelector("nav")!.getAttribute("aria-label")).toBe("Main");
+  });
+
+  it("hands the slot state to the banner, the notice and the bar's action", async () => {
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    for (const id of ["banner", "notice"])
+      expect(document.querySelector(`[data-testid="${id}"]`)!.getAttribute("data-layout")).toBe("topbar");
+    expect(document.querySelector('[data-testid="action"]')!.getAttribute("data-layout")).toBe("drawer");
+  });
+
+  it("keeps the latest shell's insets when an earlier one is destroyed", () => {
+    const root = document.documentElement;
+    const a = claimInsets(root);
+    const b = claimInsets(root);
+    a.publish({ top: 10, bottom: 0, start: 0 });
+    b.publish({ top: 20, bottom: 5, start: 7 });
+    expect(css("--au-app-shell-inset-top")).toBe("20px");
+    a.release();
+    expect(css("--au-app-shell-inset-top")).toBe("20px");
+    expect(css("--au-app-shell-inset-start")).toBe("7px");
+    const c = claimInsets(root);
+    c.publish({ top: 30, bottom: 0, start: 0 });
+    b.release();
+    expect(css("--au-app-shell-inset-top")).toBe("30px");
+    c.release();
+    expect(css("--au-app-shell-inset-top")).toBe("");
+  });
+
+  it("a writer that leaves hands the properties back to the one below it", () => {
+    const root = document.documentElement;
+    const a = claimInsets(root);
+    const b = claimInsets(root);
+    a.publish({ top: 10, bottom: 1, start: 2 });
+    b.publish({ top: 20, bottom: 5, start: 7 });
+    b.release();
+    expect(css("--au-app-shell-inset-top")).toBe("10px");
+    a.release();
+    expect(css("--au-app-shell-inset-top")).toBe("");
+  });
+
+  it("recomputes whether a field in main holds the keyboard", () => {
+    const main = document.createElement("main");
+    const field = document.createElement("input");
+    const outside = document.createElement("input");
+    main.append(field);
+    document.body.append(main, outside);
+    expect(keyboardHeld(field, main)).toBe(true);
+    expect(keyboardHeld(outside, main)).toBe(false);
+    field.remove();
+    expect(keyboardHeld(document.body, main)).toBe(false);
+    expect(keyboardHeld(null, main)).toBe(false);
+    main.remove();
+    outside.remove();
+  });
+
+  it("clears the hidden bar when the focused field is removed without a focusout", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    const bar = document.querySelector<HTMLElement>('[data-slot="app-shell-bottom-bar"]')!;
+    const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')!;
+    field.focus();
+    flushSync();
+    expect(bar.hasAttribute("data-hidden")).toBe(true);
+    field.remove();
+    document.dispatchEvent(new FocusEvent("focusin"));
+    flushSync();
+    expect(bar.hasAttribute("data-hidden")).toBe(false);
   });
 });

@@ -102,6 +102,11 @@ Escape, on navigation or when the rail scrolls. One flyout is open at a time.
 
 <Canvas of={Stories.RailFlyout} sourceState="none" withToolbar={false} />
 
+A flyout can hold a group of its own. While that group is closed its links are
+inert; they take focus once it opens.
+
+<Canvas of={Stories.RailNested} sourceState="none" withToolbar={false} />
+
 ### Drawer
 
 <Canvas of={Stories.Drawer} sourceState="none" withToolbar={false} />

@@ -58,9 +58,9 @@
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
-		banner?: Snippet;
+		banner?: Snippet<[AppShellSlotState]>;
 		/** Informational bands at the top of main; they scroll away with the page. */
-		notice?: Snippet;
+		notice?: Snippet<[AppShellSlotState]>;
 		/** The brand inside the shell's home link. Default: BrandMark from the context. */
 		brand?: Snippet<[AppShellSlotState]>;
 		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
@@ -74,21 +74,13 @@
 		/** The foot of the navigation panel (sidebar, rail and drawer): preferences or an account card. */
 		navFoot?: Snippet<[AppShellSlotState]>;
 		/** The centre action of the bottom bar, for example a "New" button. */
-		action?: Snippet;
+		action?: Snippet<[AppShellSlotState]>;
 		/** The page. */
 		children: Snippet;
 	};
 
 	/** The width the server assumes: the shell renders its desktop form until it can measure. */
 	const SSR_WIDTH = 1280;
-
-	const EDITABLE =
-		'input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"],[type="reset"],[type="range"],[type="color"],[type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
-
-	/** True for a field that raises an on-screen keyboard. */
-	function editable(el: EventTarget | Element | null): el is HTMLElement {
-		return el instanceof HTMLElement && el.matches(EDITABLE);
-	}
 
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
@@ -126,6 +118,7 @@
 	import { BottomNav } from "../bottom-nav/index.js";
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
+	import { claimInsets, editable, keyboardHeld, type InsetClaim } from "./shell-state.js";
 	import { KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "./app-shell.css";
 
@@ -170,6 +163,8 @@
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
 	const hasBottom = $derived((bottomItems?.length ?? 0) > 0);
+	// The bar (and its More button) exist only where the model can take the bottom form: `sidebar` never does.
+	const barCapable = $derived(hasBottom && navigation !== "sidebar");
 	const home = $derived(homeHref ?? firstHref(items) ?? "/");
 
 	/* ── Measured geometry (null until the first ResizeObserver callback) ── */
@@ -199,7 +194,7 @@
 	const iconOnly = $derived(width !== null && width < parseFloat(NAV_WIDTHS.railWide) * rootFont);
 	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
 	const navState = $derived<AppShellSlotState>({ mode, layout: navLayout, actionsMax: maxActions });
-	const barShown = $derived(hasBottom && (mode === "bottom" || (mode === "top" && phone)));
+	const barShown = $derived(barCapable && (mode === "bottom" || (mode === "top" && phone)));
 
 	/* ── Top links (navigation="top") ── */
 	const topLinks = $derived(items.filter((it) => it.kind !== "section" && it.href));
@@ -287,11 +282,23 @@
 	function onMainFocusOut() {
 		if (!kbHidden) return;
 		clearTimeout(settle);
-		settle = setTimeout(() => {
-			const active = document.activeElement;
-			if (!editable(active) || !mainEl?.contains(active)) kbHidden = false;
-		}, KEYBOARD_SETTLE_MS);
+		settle = setTimeout(syncKeyboard, KEYBOARD_SETTLE_MS);
 	}
+	/** Clear the hidden state when no field in main holds focus any more (a removed field fires no focusout). */
+	function syncKeyboard() {
+		if (kbHidden && !keyboardHeld(document.activeElement, mainEl)) kbHidden = false;
+	}
+	$effect(() => {
+		const onVisibility = () => {
+			if (document.visibilityState === "visible") syncKeyboard();
+		};
+		document.addEventListener("focusin", syncKeyboard);
+		document.addEventListener("visibilitychange", onVisibility);
+		return () => {
+			document.removeEventListener("focusin", syncKeyboard);
+			document.removeEventListener("visibilitychange", onVisibility);
+		};
+	});
 	$effect(() => () => clearTimeout(settle));
 
 	/* ── One ResizeObserver: the width (mode) and the bars (insets) ── */
@@ -309,6 +316,7 @@
 			topH = topEl?.getBoundingClientRect().height ?? 0;
 			barH = barEl?.getBoundingClientRect().height ?? 0;
 			panelW = panel?.getBoundingClientRect().width ?? 0;
+			syncKeyboard();
 		};
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel]) if (el) ro.observe(el);
@@ -320,20 +328,25 @@
 	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
 	const insetStart = $derived(docked ? panelW : 0);
 
+	// The latest mounted shell writes the insets; an earlier one takes over again when it leaves.
+	let claim: InsetClaim | null = null;
+	$effect(() => {
+		const mine = claimInsets();
+		claim = mine;
+		return () => {
+			mine.release();
+			claim = null;
+		};
+	});
 	$effect(() => {
 		if (width === null) return;
-		const s = document.documentElement.style;
-		s.setProperty("--au-app-shell-inset-top", `${insetTop}px`);
-		s.setProperty("--au-app-shell-inset-bottom", `${insetBottom}px`);
-		s.setProperty("--au-app-shell-inset-start", `${insetStart}px`);
-	});
-	$effect(() => () => {
-		const s = document.documentElement.style;
-		s.removeProperty("--au-app-shell-inset-top");
-		s.removeProperty("--au-app-shell-inset-bottom");
-		s.removeProperty("--au-app-shell-inset-start");
+		claim?.publish({ top: insetTop, bottom: insetBottom, start: insetStart });
 	});
 </script>
+
+{#snippet barAction()}
+	{#if action}{@render action(navState)}{/if}
+{/snippet}
 
 {#snippet homeLink(state: AppShellSlotState)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
@@ -351,7 +364,7 @@
 	data-navigation={mode}
 	data-sidebar={sidebarCollapsed ? "collapsed" : "expanded"}
 	data-scroll={scroll}
-	data-bottom={hasBottom ? "" : undefined}
+	data-bottom={barCapable ? "" : undefined}
 	data-drawer={drawerOpen ? "open" : "closed"}
 	data-measured={width !== null ? "" : undefined}
 	data-rail-labels={railLabels}
@@ -366,7 +379,7 @@
 		{/if}
 
 		{#if banner}
-			<div data-slot="app-shell-banner" bind:this={bannerEl} inert={drawerOpen}>{@render banner()}</div>
+			<div data-slot="app-shell-banner" bind:this={bannerEl} inert={drawerOpen}>{@render banner(topState)}</div>
 		{/if}
 
 		{#if navigation !== "top" || hasBottom}
@@ -379,7 +392,7 @@
 				tabindex="-1"
 				role={drawerOpen ? "dialog" : undefined}
 				aria-modal={drawerOpen ? "true" : undefined}
-				aria-label={drawerOpen ? t.nav : undefined}
+				aria-label={drawerOpen ? t.drawer : undefined}
 				onkeydown={onPanelKeydown}
 				onclick={onPanelClick}
 			>
@@ -473,6 +486,8 @@
 				</div>
 			</header>
 
+			<!-- The scroll container must be keyboard-scrollable when scroll="main". -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<main
 				bind:this={mainEl}
 				id={mainId}
@@ -483,13 +498,13 @@
 				onfocusout={onMainFocusOut}
 			>
 				{#if notice}
-					<div data-slot="app-shell-notice">{@render notice()}</div>
+					<div data-slot="app-shell-notice">{@render notice(topState)}</div>
 				{/if}
 				{@render children()}
 			</main>
 		</div>
 
-		{#if hasBottom && bottomItems}
+		{#if barCapable && bottomItems}
 			<div
 				data-slot="app-shell-bottom-bar"
 				bind:this={barEl}
@@ -502,8 +517,9 @@
 					url={page}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
+					moreControls={navId}
 					onMore={() => setNavOpen(!navOpen)}
-					{action}
+					action={action ? barAction : undefined}
 					aria-label={t.bar}
 				/>
 			</div>

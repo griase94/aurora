@@ -19,6 +19,8 @@
 		onMore?: () => void;
 		/** Whether the panel the More button opens is open (its `aria-expanded`). */
 		moreOpen?: boolean;
+		/** The id of the panel the More button opens (its `aria-controls`). */
+		moreControls?: string;
 		/** The centre action, for example a "New" button, in its own cell in the middle of the bar. */
 		action?: Snippet;
 		/** Overrides the bar's own words. */
@@ -52,9 +54,10 @@
 	/** The largest count a badge shows in digits. */
 	const BADGE_CAP = 99;
 
-	/** The element whose scroll a re-tap on the current cell resets: the page's main area, else the document. */
-	function scrollTarget(): Element | null {
-		let el: Element | null = document.querySelector("main");
+	/** The element whose scroll a re-tap resets: the bar's own shell's main area, else the bar's nearest scrollable ancestor, else the document. */
+	function scrollTarget(bar: Element | null): Element | null {
+		let el: Element | null =
+			bar?.closest('[data-slot="app-shell"]')?.querySelector("main") ?? bar?.parentElement ?? null;
 		while (el) {
 			const { overflowY } = getComputedStyle(el);
 			if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight) return el;
@@ -96,6 +99,7 @@
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
+		moreControls,
 		action,
 		messages,
 		...rest
@@ -112,7 +116,7 @@
 	const summary = $derived(moreSummary(split, match.current));
 	const label = $derived(rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : t.nav));
 	const moreName = $derived(
-		t.moreWith({ current: summary.currentLabel ?? undefined, count: summary.badgeCount }),
+		t.moreWith({ label: t.more, current: summary.currentLabel ?? undefined, count: summary.badgeCount }),
 	);
 	/** Cells per half: both halves hold equally many when there is an action. */
 	const half = $derived(split.start.length);
@@ -156,7 +160,7 @@
 		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		scrollTarget()?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+		scrollTarget(ref)?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
 	// ── The sliding indicator ─────────────────────────────────────────────
@@ -234,6 +238,7 @@
 			aria-label={moreName}
 			aria-haspopup="dialog"
 			aria-expanded={moreOpen}
+			aria-controls={moreControls}
 			onclick={() => onMore?.()}
 		>
 			{@render icon(Ellipsis, dot, true)}
@@ -268,233 +273,237 @@
 </nav>
 
 <style>
-	.bottom-nav {
-		--_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
-		--_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
-		--_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
-		--_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
-		--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
-		--_height: var(--au-bottom-nav-height, 3.5rem);
-		position: relative;
-		display: block;
-		box-sizing: border-box;
-		inline-size: 100%;
-		min-inline-size: 0;
-		padding-block-end: env(safe-area-inset-bottom, 0px);
-		border-block-start: 1px solid var(--au-edge-hairline);
-		background: var(--_surface);
-		color: var(--_ink);
-		container: bottom-nav / inline-size;
-	}
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
-	[data-slot="bottom-nav-row"] {
-		display: grid;
-		align-items: stretch;
-		justify-content: center;
-		block-size: var(--_height);
-		min-block-size: 56px;
-	}
-
-	/* ── A cell: icon over label, its width from the grid, never from the label ── */
-	[data-slot="bottom-nav-cell"] {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.125rem;
-		box-sizing: border-box;
-		min-inline-size: 0;
-		min-block-size: 56px;
-		margin: 0;
-		padding-block: 0.25rem;
-		padding-inline: 0.125rem;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		text-decoration: none;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-	}
-	[data-slot="bottom-nav-cell"]:focus-visible {
-		outline: 2px solid var(--_ring);
-		outline-offset: -2px;
-	}
-	[data-slot="bottom-nav-cell"]:active {
-		background: var(--_press);
-	}
-	[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
-		scale: 0.96;
-	}
-
-	[data-slot="bottom-nav-icon"] {
-		position: relative;
-		display: inline-grid;
-		flex: none;
-		place-items: center;
-		inline-size: 1.375rem;
-		block-size: 1.375rem;
-	}
-	[data-slot="bottom-nav-icon"] > :global(svg) {
-		inline-size: 100%;
-		block-size: 100%;
-		stroke-width: 1.75;
-	}
-
-	[data-slot="bottom-nav-label"] {
-		max-inline-size: 100%;
-		overflow: hidden;
-		font-size: 0.6875rem;
-		font-weight: 500;
-		line-height: 1rem;
-		text-align: center;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	/* ── Current: heavier icon, active ink, the indicator on the top edge ── */
-	[data-slot="bottom-nav-cell"][data-current] {
-		color: var(--_active-ink);
-	}
-	[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
-		stroke-width: 2;
-	}
-	/* Before the bar is measured (server render, no script) the current cell draws its own indicator. */
-	.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
-	[data-slot="bottom-nav-indicator"] {
-		content: "";
-		position: absolute;
-		inset-block-start: -1px;
-		inline-size: 1.5rem;
-		block-size: 3px;
-		border-end-start-radius: 3px;
-		border-end-end-radius: 3px;
-		background: var(--_active-ink);
-	}
-	.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
-		inset-inline-start: calc(50% - 0.75rem);
-	}
-	[data-slot="bottom-nav-indicator"] {
-		inset-inline-start: 0;
-		transform: translateX(calc(var(--_at) - 0.75rem));
-		transition: transform var(--dur-fast) var(--ease-out);
-		pointer-events: none;
-	}
-	.bottom-nav:dir(rtl) [data-slot="bottom-nav-indicator"] {
-		transform: translateX(calc(0.75rem - var(--_at)));
-	}
-
-	/* ── Badges: a count pill on the icon's top end corner, a dot on More ── */
-	[data-slot="bottom-nav-badge"] {
-		position: absolute;
-		inset-block-start: -0.3125rem;
-		inset-inline-start: calc(100% - 0.375rem);
-		display: inline-grid;
-		place-items: center;
-		box-sizing: border-box;
-		min-inline-size: 1.125rem;
-		block-size: 1.125rem;
-		padding-inline: 0.25rem;
-		border-radius: 9999px;
-		background: var(--_badge-tint);
-		color: var(--_badge-ink);
-		box-shadow: 0 0 0 2px var(--_surface);
-		font-size: 0.6875rem;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
-	}
-	[data-slot="bottom-nav-badge"][data-variant="dot"] {
-		inset-block-start: -0.125rem;
-		inset-inline-start: calc(100% - 0.375rem);
-		min-inline-size: 0;
-		inline-size: 0.5rem;
-		block-size: 0.5rem;
-		padding: 0;
-		background: var(--_badge-mark);
-	}
-
-	/* ── The centre action: the caller's button, sized and coloured through the hooks ── */
-	[data-slot="bottom-nav-action"] {
-		display: grid;
-		place-items: center;
-		min-inline-size: 48px;
-		padding-inline: 0.5rem;
-		translate: 0 calc(-1 * var(--au-bottom-nav-action-lift, 0px));
-	}
-	[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
-		display: inline-grid;
-		place-items: center;
-		box-sizing: border-box;
-		inline-size: var(--au-bottom-nav-action-size, 2.75rem);
-		min-inline-size: var(--au-bottom-nav-action-size, 2.75rem);
-		block-size: var(--au-bottom-nav-action-size, 2.75rem);
-		min-block-size: var(--au-bottom-nav-action-size, 2.75rem);
-		padding: 0;
-		border: 0;
-		border-radius: var(--au-bottom-nav-action-radius, 9999px);
-		background: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
-		color: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
-		box-shadow: var(--au-bottom-nav-action-elevation, none);
-	}
-	[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
-		inline-size: 1.25rem;
-		block-size: 1.25rem;
-	}
-
-	/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
-	@container bottom-nav (inline-size < 19rem) {
-		[data-slot="bottom-nav-label"] {
-			position: absolute;
-			inline-size: 1px;
-			block-size: 1px;
-			margin: -1px;
-			padding: 0;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-			border: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		[data-slot="bottom-nav-indicator"] {
-			transition: none;
-		}
-		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
-			scale: none;
-		}
-	}
-
-	@media (forced-colors: active) {
+	@layer aurora.components {
 		.bottom-nav {
-			border-block-start-color: CanvasText;
+			--_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
+			--_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
+			--_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
+			--_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+			--_height: var(--au-bottom-nav-height, 3.5rem);
+			position: relative;
+			display: block;
+			box-sizing: border-box;
+			inline-size: 100%;
+			min-inline-size: 0;
+			padding-block-end: env(safe-area-inset-bottom, 0px);
+			border-block-start: 1px solid var(--au-edge-hairline);
+			background: var(--_surface);
+			color: var(--_ink);
+			container: bottom-nav / inline-size;
 		}
-		[data-slot="bottom-nav-cell"][data-current] {
-			forced-color-adjust: none;
-			background: Highlight;
-			color: HighlightText;
+
+		[data-slot="bottom-nav-row"] {
+			display: grid;
+			align-items: stretch;
+			justify-content: center;
+			block-size: var(--_height);
+			min-block-size: 56px;
+		}
+
+		/* ── A cell: icon over label, its width from the grid, never from the label ── */
+		[data-slot="bottom-nav-cell"] {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 0.125rem;
+			box-sizing: border-box;
+			min-inline-size: 0;
+			min-block-size: 56px;
+			margin: 0;
+			padding-block: 0.25rem;
+			padding-inline: 0.125rem;
+			border: 0;
+			border-radius: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			text-decoration: none;
+			cursor: pointer;
+			-webkit-tap-highlight-color: transparent;
 		}
 		[data-slot="bottom-nav-cell"]:focus-visible {
-			outline-color: CanvasText;
+			outline: 2px solid var(--_ring);
+			outline-offset: -2px;
 		}
-		[data-slot="bottom-nav-cell"][data-current]:focus-visible {
-			outline-color: HighlightText;
+		[data-slot="bottom-nav-cell"]:active {
+			background: var(--_press);
 		}
-		[data-slot="bottom-nav-indicator"],
+		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+			scale: 0.96;
+		}
+
+		[data-slot="bottom-nav-icon"] {
+			position: relative;
+			display: inline-grid;
+			flex: none;
+			place-items: center;
+			inline-size: 1.375rem;
+			block-size: 1.375rem;
+		}
+		[data-slot="bottom-nav-icon"] > :global(svg) {
+			inline-size: 100%;
+			block-size: 100%;
+			stroke-width: 1.75;
+		}
+
+		[data-slot="bottom-nav-label"] {
+			max-inline-size: 100%;
+			overflow: hidden;
+			font-size: 0.6875rem;
+			font-weight: 500;
+			line-height: 1rem;
+			text-align: center;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		/* ── Current: heavier icon, active ink, the indicator on the top edge ── */
+		[data-slot="bottom-nav-cell"][data-current] {
+			color: var(--_active-ink);
+		}
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
+			stroke-width: 2;
+		}
+		/* Before the bar is measured (server render, no script) the current cell draws its own indicator. */
+		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
+		[data-slot="bottom-nav-indicator"] {
+			content: "";
+			position: absolute;
+			inset-block-start: -1px;
+			inline-size: 1.5rem;
+			block-size: 3px;
+			border-end-start-radius: 3px;
+			border-end-end-radius: 3px;
+			background: var(--_active-ink);
+		}
 		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
-			forced-color-adjust: none;
-			background: CanvasText;
+			inset-inline-start: calc(50% - 0.75rem);
 		}
+		[data-slot="bottom-nav-indicator"] {
+			inset-inline-start: 0;
+			transform: translateX(calc(var(--_at) - 0.75rem));
+			transition: transform var(--dur-fast) var(--ease-out);
+			pointer-events: none;
+		}
+		.bottom-nav:dir(rtl) [data-slot="bottom-nav-indicator"] {
+			transform: translateX(calc(0.75rem - var(--_at)));
+		}
+
+		/* ── Badges: a count pill on the icon's top end corner, a dot on More ── */
 		[data-slot="bottom-nav-badge"] {
-			border: 1px solid CanvasText;
+			position: absolute;
+			inset-block-start: -0.3125rem;
+			inset-inline-start: calc(100% - 0.375rem);
+			display: inline-grid;
+			place-items: center;
+			box-sizing: border-box;
+			min-inline-size: 1.125rem;
+			block-size: 1.125rem;
+			padding-inline: 0.25rem;
+			border-radius: 9999px;
+			background: var(--_badge-tint);
+			color: var(--_badge-ink);
+			box-shadow: 0 0 0 2px var(--_surface);
+			font-size: 0.6875rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 1;
 		}
 		[data-slot="bottom-nav-badge"][data-variant="dot"] {
-			forced-color-adjust: none;
+			inset-block-start: -0.125rem;
+			inset-inline-start: calc(100% - 0.375rem);
+			min-inline-size: 0;
+			inline-size: 0.5rem;
+			block-size: 0.5rem;
+			padding: 0;
+			background: var(--_badge-mark);
+		}
+
+		/* ── The centre action: the caller's button, sized and coloured through the hooks ── */
+		[data-slot="bottom-nav-action"] {
+			display: grid;
+			place-items: center;
+			min-inline-size: 48px;
+			padding-inline: 0.5rem;
+			translate: 0 calc(-1 * var(--au-bottom-nav-action-lift, 0px));
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			display: inline-grid;
+			place-items: center;
+			box-sizing: border-box;
+			inline-size: var(--au-bottom-nav-action-size, 2.75rem);
+			min-inline-size: var(--au-bottom-nav-action-size, 2.75rem);
+			block-size: var(--au-bottom-nav-action-size, 2.75rem);
+			min-block-size: var(--au-bottom-nav-action-size, 2.75rem);
+			padding: 0;
 			border: 0;
-			background: CanvasText;
+			border-radius: var(--au-bottom-nav-action-radius, 9999px);
+			background: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
+			color: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
+			box-shadow: var(--au-bottom-nav-action-elevation, none);
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
+			inline-size: 1.25rem;
+			block-size: 1.25rem;
+		}
+
+		/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
+		@container bottom-nav (inline-size < 19rem) {
+			[data-slot="bottom-nav-label"] {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				margin: -1px;
+				padding: 0;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+				border: 0;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			[data-slot="bottom-nav-indicator"] {
+				transition: none;
+			}
+			[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+				scale: none;
+			}
+		}
+
+		@media (forced-colors: active) {
+			.bottom-nav {
+				border-block-start-color: CanvasText;
+			}
+			[data-slot="bottom-nav-cell"][data-current] {
+				forced-color-adjust: none;
+				background: Highlight;
+				color: HighlightText;
+			}
+			[data-slot="bottom-nav-cell"]:focus-visible {
+				outline-color: CanvasText;
+			}
+			[data-slot="bottom-nav-cell"][data-current]:focus-visible {
+				outline-color: HighlightText;
+			}
+			[data-slot="bottom-nav-indicator"],
+			.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
+				forced-color-adjust: none;
+				background: CanvasText;
+			}
+			[data-slot="bottom-nav-badge"] {
+				border: 1px solid CanvasText;
+			}
+			[data-slot="bottom-nav-badge"][data-variant="dot"] {
+				forced-color-adjust: none;
+				border: 0;
+				background: CanvasText;
+			}
 		}
 	}
 </style>

@@ -12,6 +12,8 @@ export interface AppShellMessages {
   skipToNav: string;
   /** The accessible name of the navigation (the drawer's dialog and the top links). */
   nav: string;
+  /** The accessible name of the drawer's dialog, distinct from the navigation landmark inside it. */
+  drawer: string;
   /** The accessible name of the home link around the brand. */
   home: string;
   /** The accessible name of the bottom bar, distinct from the drawer's. */
@@ -32,6 +34,7 @@ export const appShellMessagesEn: AppShellMessages = {
   skipToContent: "Skip to content",
   skipToNav: "Skip to navigation",
   nav: "Main",
+  drawer: "Navigation menu",
   home: "Home",
   bar: "Shortcuts",
   menu: "Open navigation",

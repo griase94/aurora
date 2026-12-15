@@ -5,6 +5,7 @@ export const appShellMessagesDe: AppShellMessages = {
   skipToContent: "Zum Inhalt springen",
   skipToNav: "Zur Navigation springen",
   nav: "Hauptnavigation",
+  drawer: "Navigationsmenü",
   home: "Startseite",
   bar: "Schnellzugriff",
   menu: "Navigation öffnen",

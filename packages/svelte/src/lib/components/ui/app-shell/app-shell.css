@@ -24,24 +24,26 @@
 
 @layer aurora.tokens {
   /* Static defaults before the script measures; the measured inline values
-     on html override them. */
+     on html override them. The server does not know the width, so only the
+     models that fix the form get a start default: `auto` and `drawer` publish
+     no start or bottom value (consumers fall back to 0) until measured. */
   html:has([data-slot="app-shell"]) {
     --au-app-shell-inset-top: var(--au-app-shell-topbar-height, 3.5rem);
-    --au-app-shell-inset-bottom: 0px;
+    scroll-padding-block: var(--au-app-shell-inset-top) var(--au-app-shell-inset-bottom, 0px);
+  }
+
+  html:has([data-slot="app-shell"][data-model="top"]) {
     --au-app-shell-inset-start: 0px;
-    scroll-padding-block: var(--au-app-shell-inset-top) var(--au-app-shell-inset-bottom);
+    --au-app-shell-inset-bottom: 0px;
   }
 
-  html:has([data-slot="app-shell"][data-navigation="rail"]) {
-    --au-app-shell-inset-start: var(--au-app-shell-rail-width, 4rem);
-  }
-
-  html:has([data-slot="app-shell"][data-navigation="sidebar"]) {
+  html:has([data-slot="app-shell"][data-model="sidebar"]) {
     --au-app-shell-inset-start: var(--au-app-shell-sidebar-width, 15rem);
+    --au-app-shell-inset-bottom: 0px;
   }
 
-  html:has([data-slot="app-shell"][data-navigation="bottom"][data-scroll="document"]) {
-    --au-app-shell-inset-bottom: var(--au-bottom-nav-height, 3.5rem);
+  html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"]) {
+    --au-app-shell-inset-start: var(--au-app-shell-rail-width, 4rem);
   }
 
   html:has([data-slot="app-shell"][data-scroll="document"]) {
@@ -537,7 +539,8 @@
   }
 
   @container app-shell (min-width: 40rem) {
-    /* No bottom bar from 40rem; the drawer model keeps its menu button. */
+    /* No bottom bar from 40rem; the drawer model keeps its menu button.
+       The markup renders the bar only for models that can reach it. */
     [data-slot="app-shell-bottom-bar"] {
       display: none;
     }

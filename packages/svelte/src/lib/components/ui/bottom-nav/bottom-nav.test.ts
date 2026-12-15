@@ -83,4 +83,11 @@ describe("BottomNav on the server", () => {
       new RegExp(`@container bottom-nav \\(inline-size < ${NAV_WIDTHS.barLabels}\\) \\{\\s*\\[data-slot="bottom-nav-label"\\] \\{`),
     );
   });
+
+  it("starts the More button's accessible name with its visible label, overrides included", () => {
+    const more = tagWith(html({ url: at("/"), messages: { more: "Menu" } }), "data-cell", "more");
+    expect(more).toMatch(/aria-label="Menu(,|")/);
+    expect(more).not.toContain('aria-label="More');
+    expect(tagWith(html({ url: at("/"), moreControls: "panel-1" }), "data-cell", "more")).toContain('aria-controls="panel-1"');
+  });
 });

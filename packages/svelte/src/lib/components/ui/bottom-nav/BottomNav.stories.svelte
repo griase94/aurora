@@ -248,15 +248,10 @@
 				{@render figure(`${width} px, action ${size}`, `size-${width}`, "/jobs", width, { size })}
 			{/each}
 		</div>
-	{/snippet}
-</Story>
-
-<Story name="Action sizes compared" exportName="ActionSizesCompared" tags={["!dev"]}>
-	{#snippet template()}
-		<!-- Every value of the actionSize control at one width, so the sizes can be compared side by side. -->
-		<div class="flex flex-col gap-6">
-			{#each ACTION_SIZES as size (size)}
-				{@render figure(`390 px, action ${size}`, `compare-${size}`, "/jobs", 390, { size })}
+		<!-- Every value of the actionSize control at one width, so 2.75rem, 3.25rem and 3.5rem can be compared side by side. -->
+		<div class="mt-6 flex flex-wrap items-start gap-6">
+			{#each ACTION_SIZES as value (value)}
+				{@render figure(`390 px, action ${value}`, `compare-${value}`, "/jobs", 390, { size: value })}
 			{/each}
 		</div>
 	{/snippet}

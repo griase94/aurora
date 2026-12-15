@@ -63,7 +63,7 @@
 			"--au-scrim",
 			"--au-scrim-blur",
 		],
-		related: ["Components/Page frames/SideNav", "Components/Page frames/BottomNav", "Components/Page frames/BrandMark"],
+		related: ["Components/Page frames/SideNav", "Components/Page frames/BottomNav", "Components/Status & identity/BrandMark"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/app-shell/app-shell.test.ts",
 			"packages/svelte/src/lib/components/ui/app-shell/app-shell.client.test.ts",

@@ -133,9 +133,17 @@ unmounts. Bars, toasts and anything fixed read them; they are public API.
 | `--au-app-shell-inset-bottom`  | the fixed bottom bar, 0 with `scroll="main"` or no bar      |
 | `--au-app-shell-inset-start`   | the rail or sidebar width, 0 on a phone and in `top`        |
 
-Before hydration `app-shell.css` gives defaults per `data-navigation` and
-sets `scroll-padding-block` from the insets, so a focused field is never under
-a bar. On a touch screen the bottom bar steps aside while a field in main has
+Measured values arrive after hydration. Until then the server does not know
+the width, so `app-shell.css` publishes defaults only where the model makes
+them certain: `navigation="sidebar"` starts at the sidebar's width, `top`
+at 0. With `auto` and `drawer` no start or bottom default is published and
+a consumer's `var(--au-app-shell-inset-start, 0px)` falls back to 0; the top
+inset always has a default. The css also sets `scroll-padding-block` from the
+insets, so a focused field is never under a bar. A bottom bar exists only
+where the model can reach the bottom form (`auto`, `drawer` or `top` with
+`bottomItems`); with `navigation="sidebar"` the `bottomItems` are ignored.
+Two shells on one page: the one mounted last writes the properties, and when
+it unmounts the previous one takes over again. On a touch screen the bottom bar steps aside while a field in main has
 focus and returns `KEYBOARD_SETTLE_MS` (100 ms) after it loses focus.
 Safe areas pad the bars through `--au-app-shell-safe-start` and
 `--au-app-shell-safe-end`.

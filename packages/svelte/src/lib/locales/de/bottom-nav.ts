@@ -5,9 +5,9 @@ import { plural } from "../plural.js";
 export const bottomNavMessagesDe: BottomNavMessages = {
   nav: "Hauptnavigation",
   more: "Mehr",
-  moreWith: ({ current, count }) =>
+  moreWith: ({ label, current, count }) =>
     [
-      "Mehr",
+      label,
       current ? `aktuell: ${current}` : "",
       count > 0
         ? plural("de", count, { one: "1 neu", other: (n) => `${n} neu` })
