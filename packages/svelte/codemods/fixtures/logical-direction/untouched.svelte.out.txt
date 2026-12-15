@@ -1,0 +1,6 @@
+<article class="prose print:hidden" aria-label="Turn right at the corner">
+  <p>Use ml-2 or pr-4 in prose, then margin-left: 4px or text-align: left.</p>
+  <a id="right-arrow" href="#left-column" data-side="right" title="left-0">Go right</a>
+  <input aria-labelledby="left-label" name="pl-name" value="pr-3" />
+  <span class:ml-2={on}></span>
+</article>

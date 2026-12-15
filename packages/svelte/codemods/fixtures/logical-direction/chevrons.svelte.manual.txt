@@ -1,0 +1,1 @@
+line 10: ChevronRight points left or right; when it means next or previous, add rtl:-scale-x-100 by hand

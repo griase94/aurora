@@ -1,0 +1,12 @@
+<script>
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import { ArrowLeft } from "@lucide/svelte";
+  function onKey(e) {
+    if (e.key === "ArrowLeft") prev();
+    if (e.key === 'ArrowRight') next();
+  }
+</script>
+
+<button><ChevronRight class="size-4" /></button>
+<button><ArrowLeft class="size-4 rtl:-scale-x-100" /></button>
+<span class="ms-2"></span>
