@@ -8,7 +8,8 @@
  *     (`@aurora/svelte/...` or a published `@<scope>/aurora-svelte/...`,
  *     whichever the file used; a bare `svelte-sonner` import becomes
  *     `@aurora/svelte/toast`). Every other name stays on its old source, in
- *     an import of its own;
+ *     an import of its own, and so do `ToastOptions` and `ToasterProps`
+ *     imported from `svelte-sonner` (its own types of the same names);
  *   in a file that imports the facade's `toast` (under any local name):
  *     `toast.message(` becomes `toast(`, `toast.error(` becomes
  *     `toast.critical(`, `toast.warning(` becomes `toast.warn(`;
@@ -46,6 +47,12 @@ const FACADE = new Set([
   "UndoToastOptions",
   "ToastMessages",
 ]);
+
+/**
+ * svelte-sonner types that share a name with a facade type but are not the
+ * same type: imported from `svelte-sonner`, they stay there.
+ */
+const SAME_NAME = new Set(["ToastOptions", "ToasterProps"]);
 
 /** svelte-sonner Toaster props that are no Toaster prop any more. */
 const SONNER_PROPS = [
@@ -145,14 +152,19 @@ const rule = {
         .filter(Boolean);
       const nameOf = (/** @type {string} */ part) =>
         part.replace(/^type\s+/, "").split(/\s+as\s+/)[0];
-      const keep = parts.filter((part) => !FACADE.has(nameOf(part)));
-      const move = parts.filter((part) => FACADE.has(nameOf(part)));
+      const moves = (/** @type {string} */ part) =>
+        FACADE.has(nameOf(part)) &&
+        !(source === "svelte-sonner" && SAME_NAME.has(nameOf(part)));
+      const keep = parts.filter((part) => !moves(part));
+      const move = parts.filter(moves);
       for (const part of keep)
         flag(
           m.index,
-          source === "svelte-sonner"
-            ? `${nameOf(part)} is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand`
-            : `${nameOf(part)} is not in the facade; it stays on ${source} (deprecated): replace it by hand`,
+          source !== "svelte-sonner"
+            ? `${nameOf(part)} is not in the facade; it stays on ${source} (deprecated): replace it by hand`
+            : SAME_NAME.has(nameOf(part))
+              ? `${nameOf(part)} is svelte-sonner's own type, not the facade's type of the same name, so it stays on svelte-sonner: replace it by hand`
+              : `${nameOf(part)} is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand`,
         );
       if (move.length === 0) continue;
       localToast(`{${move.join(",")}}`);

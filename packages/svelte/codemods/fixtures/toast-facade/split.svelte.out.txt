@@ -3,7 +3,7 @@
 	import { TOASTER_LABELS } from "@aurora/svelte/sonner";
 	import { toast } from "@aurora/svelte/toast";
 	import { type ExternalToast, useSonner } from "svelte-sonner";
-	import type { ToastOptions, ToasterProps as Props } from "@aurora/svelte/toast";
+	import type { ToastOptions, ToasterProps as Props } from "svelte-sonner";
 
 	toast.critical(TOASTER_LABELS.closeButtonAriaLabel);
 </script>
