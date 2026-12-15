@@ -120,9 +120,13 @@ const rule = {
         if (a.name === "motion") drop(a);
         else if (a.name === "portalProps") {
           const t = x && /^\{\s*to\s*(?::\s*([\s\S]*?))?\s*,?\s*\}$/.exec(x);
-          if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? "")) swap(a, `portal=${asProp((t[1] ?? "to").trim())}`);
+          if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? ""))
+            swap(a, `portal=${asProp((t[1] ?? "to").trim())}`);
           else
-            flag(a.start, "portalProps carries more than `to`; move it to portal={...} by hand");
+            flag(
+              a.start,
+              "portalProps carries more than `to`; move it to portal={...} by hand",
+            );
         } else if (a.name === "onOpenAutoFocus") {
           if (
             x &&
@@ -131,7 +135,10 @@ const rule = {
           )
             swap(a, 'initialFocus="title"');
           else
-            flag(a.start, "onOpenAutoFocus has no initialFocus equivalent here; choose initialFocus by hand");
+            flag(
+              a.start,
+              "onOpenAutoFocus has no initialFocus equivalent here; choose initialFocus by hand",
+            );
         } else if (a.name === "dismissible") {
           const v = a.value === null ? "true" : (x ?? a.value);
           if (v === "true") drop(a);
@@ -145,10 +152,16 @@ const rule = {
             a.start,
             "dismissible now means 'no X and no dismissal'; pending is the refusing state",
           );
-        } else if (a.name === null && /^\{\s*\.\.\.FRAMED\s*\}$/.test(a.value)) {
+        } else if (
+          a.name === null &&
+          /^\{\s*\.\.\.FRAMED\s*\}$/.test(a.value)
+        ) {
           drop(a);
           framed = true;
-          flag(a.start, "{...FRAMED} is gone; call setFramedOverlays() in the frame");
+          flag(
+            a.start,
+            "{...FRAMED} is gone; call setFramedOverlays() in the frame",
+          );
         }
       }
     }
@@ -157,7 +170,10 @@ const rule = {
     for (const e of edits.sort((p, q) => q.start - p.start))
       out = out.slice(0, e.start) + e.to + out.slice(e.end);
 
-    if (framed && !/\bFRAMED\b/.test(out.replace(/^[ \t]*import[^;]*?;?[ \t]*$/gm, ""))) {
+    if (
+      framed &&
+      !/\bFRAMED\b/.test(out.replace(/^[ \t]*import[^;]*?;?[ \t]*$/gm, ""))
+    ) {
       out = out.replace(
         /^([ \t]*import\s+(?:type\s+)?)\{([^}]*)\}(\s*from\s*["'][^"']+["'];?[ \t]*\n?)/gm,
         (all, head, list, tail) => {
@@ -173,14 +189,31 @@ const rule = {
     }
 
     for (const m of text.matchAll(/<Dialog\.Portal(?=[\s/>])/g))
-      flag(m.index, "<Dialog.Portal> is in the foundation's Content now; drop it by hand");
+      flag(
+        m.index,
+        "<Dialog.Portal> is in the foundation's Content now; drop it by hand",
+      );
     for (const m of text.matchAll(/\bonCloseAutoFocus\b/g))
-      flag(m.index, "onCloseAutoFocus has no foundation prop; check where focus returns by hand");
+      flag(
+        m.index,
+        "onCloseAutoFocus has no foundation prop; check where focus returns by hand",
+      );
     for (const m of text.matchAll(/\bDOCKED_CANCEL\b/g))
-      flag(m.index, "DOCKED_CANCEL belongs to the old docking; replace it by hand");
-    if (/from\s*["']bits-ui["']/.test(text) && /import\s+type[^;]*from\s*["']bits-ui["']|\{[^}]*\btype\s+\w+[^}]*\}\s*from\s*["']bits-ui["']/.test(text))
+      flag(
+        m.index,
+        "DOCKED_CANCEL belongs to the old docking; replace it by hand",
+      );
+    if (
+      /from\s*["']bits-ui["']/.test(text) &&
+      /import\s+type[^;]*from\s*["']bits-ui["']|\{[^}]*\btype\s+\w+[^}]*\}\s*from\s*["']bits-ui["']/.test(
+        text,
+      )
+    )
       for (const m of text.matchAll(/\bonInteractOutside\b/g))
-        flag(m.index, "onInteractOutside is typed with a bits-ui type; retype the handler by hand");
+        flag(
+          m.index,
+          "onInteractOutside is typed with a bits-ui type; retype the handler by hand",
+        );
     for (const m of text.matchAll(
       /<\/Dialog\.Root>\s*(<ConfirmDialog\b|<Dialog\.Root\b)/g,
     ))
