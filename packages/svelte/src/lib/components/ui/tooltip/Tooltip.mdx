@@ -19,7 +19,8 @@ import * as Stories from "./Tooltip.stories.svelte";
 
 A short text beside a control, on hover and on keyboard focus. It names an
 icon-only button (`type="label"`) or adds a quiet hint to a control that has a
-name already (`type="description"`). It is one line of plain text: no links, and
+name already (`type="description"`). It is one line of plain text (short
+content; it may wrap at 18 rem on a narrow screen): no links, and
 nothing a person needs to finish the task.
 
 | You want to …                                 | Use                                   |
@@ -37,7 +38,9 @@ nothing a person needs to finish the task.
 ### Rules
 
 - Name an icon button with `type="label"`: the button needs no `aria-label`.
-- Keep it to one line. Put anything longer in visible text or a Toggletip.
+- Keep it to one line: short content, a few words. On a narrow screen even
+  that may wrap at the 18 rem limit, and that is fine. Put anything longer in
+  visible text or a Toggletip.
 - Spread `props` on one focusable element, and nothing else.
 - Never put a link, a button or essential information in a tooltip.
 

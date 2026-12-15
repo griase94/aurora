@@ -81,8 +81,10 @@ toasts and any toast with an action stay until closed or acted on: a toast that
 carries a decision or an error does not time out (`toast.promise`'s failure
 state included). Pass `duration` to keep a timer. Every timer pauses on hover,
 while keyboard focus is in the stack, and while the page is hidden. The undo
-window is 8 seconds (`duration` on `undoToast`), and `countdown: "meter"` draws
-it as a 2px edge that drains and pauses with it.
+toast is the one exception: it carries an action (Undo) and still times out,
+because its timer is the undo window. That window is 8 seconds (`duration` on
+`undoToast`); when it closes, the change stands. `countdown: "meter"` draws it
+as a 2px edge that drains and pauses with it.
 
 <Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
 
