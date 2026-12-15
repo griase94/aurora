@@ -1,0 +1,5 @@
+<EmptyState headingLevel={2}><Card>{#snippet cta()}x{/snippet}</Card></EmptyState>
+<EmptyState headingLevel={2}>
+  {#snippet cta()}outer{/snippet}
+  <EmptyState headingLevel={3}>{#snippet cta()}inner{/snippet}</EmptyState>
+</EmptyState>

@@ -272,7 +272,7 @@
 
 {#snippet kpiSummary()}
 	<span class="truncate">Soll {formatMoney(138_000)}</span>
-	<span class="ml-auto shrink-0 text-ink-500">3 offen</span>
+	<span class="ms-auto shrink-0 text-ink-500">3 offen</span>
 {/snippet}
 
 {#snippet kpiCards()}

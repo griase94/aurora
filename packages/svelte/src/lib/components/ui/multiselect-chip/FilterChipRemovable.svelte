@@ -63,7 +63,7 @@
 		// height as a md filter pill beside it (round 1 rendered 34 with py-1).
 		// `max-w-full`: a long value truncates inside the row instead of
 		// wrapping the chip to two lines and squashing the remove button.
-		"inline-flex h-[30px] max-w-full min-w-0 items-center gap-1.5 rounded-full border border-hairline bg-secondary py-0.5 pl-3 pr-0.5 text-body",
+		"inline-flex h-[30px] max-w-full min-w-0 items-center gap-1.5 rounded-full border border-hairline bg-secondary py-0.5 ps-3 pe-0.5 text-body",
 		className
 	)}
 	title={value ? `${label}: ${value}` : label}

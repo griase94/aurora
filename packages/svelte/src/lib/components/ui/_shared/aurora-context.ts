@@ -2,7 +2,7 @@
  * AuroraContext: where every Aurora component reads the locale, the
  * currency, the time zone, the week start, today, the router, the writing
  * direction, the message packs, the brand, the density, the colour mode, the clock (12 or
- * 24 hours), the keyboard family and the overlay portal.
+ * 24 hours), the duration style, the keyboard family and the overlay portal.
  *
  * An app provides once near its root; a subtree can provide again to change
  * a few values; a single component can still override through its own prop.
@@ -58,6 +58,7 @@ export {
   type AuroraPlatform,
   type AuroraPortal,
 } from "./aurora-context.svelte.js";
+export type { DurationStyle } from "../../../engines/date/duration-style.js";
 export type {
   EmptyIllustration,
   EmptyIllustrationState,

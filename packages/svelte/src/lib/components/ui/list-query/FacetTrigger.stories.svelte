@@ -33,7 +33,7 @@
 			{ keys: "Tab", effect: "Walks from the trigger to its × and on to the next trigger (the popover does not trap focus)", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "hull", classes: "min-h-11 md:pointer-fine:min-h-10", guard: "FacetTrigger.test.ts" },
+			{ size: "hull", classes: "min-h-11 pointer-fine:min-h-10", guard: "FacetTrigger.test.ts" },
 			{ size: "capsule", classes: "h-[34px] md:h-[30px] rounded-full text-body font-semibold (the filter pill)", guard: "FacetTrigger.test.ts" },
 		],
 		tokens: ["--pill-edge-ring", "--pill-fill-hover", "--pill-fill-on", "--brand-tint", "--brand-on-tint", "--brand-edge", "--secondary", "--ring"],

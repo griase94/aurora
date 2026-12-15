@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { Checkbox } from "./index.js";
+  import { Checkbox, CheckboxRow } from "./index.js";
   import { CARD_SURFACE } from "../card-class";
   import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
@@ -11,6 +11,7 @@
     source: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte",
     importFrom: "@aurora/svelte/checkbox",
     importName: "Checkbox",
+    parts: ["checkbox-row"],
     line: { en: "A real checkbox under a kit surface", de: "Eine echte Checkbox unter einer Kit-Fläche" },
     keywords: ["check", "tick", "agree", "consent", "haken"],
     controls: {
@@ -32,6 +33,15 @@
           de: "Das sichtbare Label sind die children, und die ganze Zeile ist das Ziel. Die Prop label benennt nur einen Kasten ohne Text daneben, etwa in einer Rasterzelle.",
         },
         render: list,
+      },
+      {
+        id: "row",
+        title: { en: "CheckboxRow: a labelled list that holds the control height", de: "CheckboxRow: eine beschriftete Liste mit der Steuerhöhe" },
+        note: {
+          en: "CheckboxRow owns the row: box, visible label, optional description, the whole row as the target, at least 44 px tall under a coarse pointer. The disabled row keeps its label in the quiet ink.",
+          de: "CheckboxRow besitzt die Zeile: Kasten, sichtbares Label, optionale Beschreibung, die ganze Zeile als Ziel, unter einem groben Zeiger mindestens 44 px hoch. Die gesperrte Zeile behält ihr Label in der ruhigen Tinte.",
+        },
+        render: rowList,
       },
     ],
     matrix: { prop: "checked", rows: ["off", "on"], states: ["rest", "hover", "focus", "disabled"], cell },
@@ -59,5 +69,12 @@
     <Checkbox checked>Beleg liegt vor</Checkbox>
     <Checkbox checked>Betrag stimmt mit der Quittung</Checkbox>
     <Checkbox>Zuwendungsbestätigung per Mail schicken</Checkbox>
+  </div>
+{/snippet}
+{#snippet rowList()}
+  <div class="flex w-full max-w-sm flex-col {CARD_SURFACE} p-2">
+    <CheckboxRow checked label="Zuwendungsbestätigung per Mail" />
+    <CheckboxRow label="Monatsübersicht" description="Am ersten Montag des Monats, höchstens einmal." />
+    <CheckboxRow disabled label="Sicherheitsmeldungen (vom Vorstand festgelegt)" />
   </div>
 {/snippet}

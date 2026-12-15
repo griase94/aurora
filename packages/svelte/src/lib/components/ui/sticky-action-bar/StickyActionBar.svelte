@@ -92,7 +92,7 @@
 		desktop === 'hidden' && 'md:hidden',
 		desktop === 'inset' &&
 			// The sidebar's width, its 1px edge and the bar's own 1rem gutter.
-			'md:bottom-0 md:pl-[calc(var(--sidebar-w-collapsed)+1px+1rem)] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pl-[calc(var(--sidebar-w)+1px+1rem)]',
+			'md:bottom-0 md:ps-[calc(var(--sidebar-w-collapsed)+1px+1rem)] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--sidebar-w)+1px+1rem)]',
 		// Breakpoint utilities sort after data-*: restate the keyboard lift.
 		desktop === 'inset' && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
 		// `static`: every property the phone's foot sets is undone by name, or the

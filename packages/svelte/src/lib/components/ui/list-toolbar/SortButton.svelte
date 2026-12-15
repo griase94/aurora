@@ -139,7 +139,7 @@
 	<DropdownMenu.Root>
 		{#if look === 'pill'}
 			<DropdownMenu.Trigger class={PILL_HULL} data-testid={testId} aria-label={pillName} data-look="pill">
-				<span class={[PILL_CAP, PILL_OFF, 'gap-1.5 pr-3']}>
+				<span class={[PILL_CAP, PILL_OFF, 'gap-1.5 pe-3']}>
 					<!-- One glyph rule: words that say the order („Neueste zuerst“,
 					     „Name A–Z“) wear the plain sort glyph; an arrow shows the
 					     direction only where no words do. Arrows beside effect words
@@ -217,7 +217,7 @@
 						data-testid="sort-option-{option.value}-sheet"
 						aria-pressed={option.value === value}
 						onclick={() => pickFromSheet(option.value)}
-						class="flex h-12 w-full items-center gap-3 rounded-control px-2 text-left text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring"
+						class="flex h-12 w-full items-center gap-3 rounded-control px-2 text-start text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring"
 					>
 						<span class="flex size-5 items-center justify-center text-primary-text">
 							{#if option.value === value}<Check class="size-4" aria-hidden="true" />{/if}

@@ -185,6 +185,7 @@
 	} from '../field-group/field-line.js';
 	import {
 		isoToDisplay,
+		convertDateText,
 		NOT_UNDERSTOOD_QUOTE_MAX,
 		NOT_UNDERSTOOD_QUOTE_NARROW
 	} from '../../../engines/date/input.js';
@@ -193,6 +194,8 @@
 	import DatePicker from './DatePicker.svelte';
 	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
+	import { datePlaceholder } from './date-chrome.js';
+	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { dateMessages } from './date-messages.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
@@ -263,6 +266,32 @@
 
 	const aurora = useAurora();
 	const today = $derived(todayProp ?? aurora.today());
+	/** The order digits are typed and shown in: the context locale's (en-US `03/15/2026`). */
+	const order = $derived(dateOrderOf(aurora.locale));
+	/**
+	 * The locale switched under the field: the text is rewritten group for
+	 * group in the new order (`03.04.2026` → `04/03/2026`), quietly, so the
+	 * next leave reads the same day, never its mirror. A half-typed date goes
+	 * back to the committed value; words stay as typed.
+	 */
+	// svelte-ignore state_referenced_locally
+	let shownOrder = order;
+	// Before the field re-reads its text with the new mask: the rewrite has to
+	// land first, or the old order's text is read once in the new order.
+	$effect.pre(() => {
+		const next = order;
+		untrack(() => {
+			if (next === shownOrder) return;
+			const prev = shownOrder;
+			shownOrder = next;
+			const raw = field?.getRaw() ?? '';
+			// A date still being typed is dropped for the committed value: its
+			// groups mean something else in the new order.
+			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
+			// A prefill, never an edit: no undo step back to the old order's text.
+			if (rewritten !== raw) field?.reseed(rewritten);
+		});
+	});
 	/** The calendar (shared with the field) still names its chips heute / gestern. */
 	const pickerKey = (k: SmartDateQuick): DateQuickPick => (k === 'today' ? 'heute' : 'gestern');
 	/** A quick chip that says what the line's word chip already offers („Gestern" / „gestern"). */
@@ -281,7 +310,8 @@
 		yearRequired,
 		plausible,
 		years,
-		messages: m
+		messages: m,
+		order
 	});
 	/**
 	 * The line's own width. The not-understood sentence must hold one row
@@ -529,7 +559,7 @@
 	function fieldEchoFor(raw: string, r: DateReading): string | null {
 		if (echo !== 'field' || !r.iso) return '';
 		if (r.verdict !== 'valid' && r.verdict !== 'unusual') return '';
-		const display = isoToDisplay(r.iso);
+		const display = isoToDisplay(r.iso, order);
 		if (raw.trim() === display) return '';
 		const full = ` → ${display}`;
 		if (fitsInField(`${raw}${full}`)) return full;
@@ -584,7 +614,7 @@
 		const blocks = r.verdict === 'partial' || r.verdict === 'invalid' || r.verdict === 'malformed';
 		const chipFix =
 			explainedByChip && blocks
-				? (r.offer && offered ? isoToDisplay(r.offer) : (r.choices?.[0]?.value ?? `${raw}${r.ghost?.text ?? ''}`))
+				? (r.offer && offered ? isoToDisplay(r.offer, order) : (r.choices?.[0]?.value ?? `${raw}${r.ghost?.text ?? ''}`))
 				: null;
 		return {
 			verdict: r.verdict,
@@ -689,7 +719,7 @@
 	});
 	/** A bare day, or a year on its way: the date the field would take, as a question. */
 	const offerText = $derived(
-		reading?.offer && offerDismissedFor !== reading.raw ? isoToDisplay(reading.offer) : null
+		reading?.offer && offerDismissedFor !== reading.raw ? isoToDisplay(reading.offer, order) : null
 	);
 	/** What the person typed stays plain in the chip; what the field adds is marked. */
 	const offerParts = $derived.by(() => {
@@ -820,7 +850,7 @@
 
 	// ── chips and calendar put a day into the FIELD, then focus it ──────────
 	function setFromPicker(iso: string) {
-		pickedRaw = isoToDisplay(iso);
+		pickedRaw = isoToDisplay(iso, order);
 		field?.replace(pickedRaw);
 		if (coarse) {
 			// Under a finger the keypad would come back up over the echo and the
@@ -1054,7 +1084,7 @@
 		{disabled}
 		{readonly}
 		{error}
-		placeholder={placeholder ?? m.placeholder}
+		placeholder={placeholder ?? datePlaceholder(m, order)}
 		{hint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}

@@ -10,6 +10,10 @@
  * Resolution, last wins: built-in default -> the provider above -> this
  * provider's input -> `update()` -> a component's own prop.
  */
+import {
+  DEFAULT_TABLE_DURATION_STYLE,
+  type DurationStyle,
+} from "../../../engines/date/duration-style.js";
 import { hourCycleOf } from "../../../engines/date/hour-cycle.js";
 import { weekStartOf, type IsoWeekday } from "../../../engines/date/week-start.js";
 import { runtimeTimeZone, todayIn } from "../../../engines/date/zone.js";
@@ -97,6 +101,11 @@ export interface AuroraContext {
   /** 12 or 24 hours, from the locale unless the app names one. */
   readonly hourCycle: AuroraHourCycle;
   /**
+   * How a duration is written by default: `units` ("7 hr, 30 min"), `clock`
+   * ("7:30") or `decimal` ("7.5 hr"). A table or a column may name its own.
+   */
+  readonly durationStyle: DurationStyle;
+  /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
    * platform or user agent, the outermost provider reads the browser once
@@ -153,6 +162,8 @@ export interface AuroraContextInput {
   emptyIllustration?: EmptyIllustration;
   /** Default: the locale's own clock (`hourCycleOf`). */
   hourCycle?: AuroraHourCycle;
+  /** Default: `clock` (the date engine's `DEFAULT_TABLE_DURATION_STYLE`). */
+  durationStyle?: DurationStyle;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -243,6 +254,8 @@ function resolve(
         : base.dir;
   const hourCycle =
     input.hourCycle ?? (localeChanged ? undefined : base?.hourCycle) ?? hourCycleOf(locale);
+  const durationStyle =
+    input.durationStyle ?? base?.durationStyle ?? DEFAULT_TABLE_DURATION_STYLE;
   const platform =
     input.platform ??
     (input.userAgent !== undefined ? platformOf(input.userAgent) : undefined) ??
@@ -269,6 +282,7 @@ function resolve(
     mode: input.mode ?? base?.mode ?? AURORA_DEFAULTS.mode,
     emptyIllustration: input.emptyIllustration ?? base?.emptyIllustration,
     hourCycle,
+    durationStyle,
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -340,6 +354,9 @@ class AuroraContextState implements AuroraContext {
   }
   get hourCycle() {
     return this.#r.hourCycle;
+  }
+  get durationStyle() {
+    return this.#r.durationStyle;
   }
   get platform() {
     return this.#r.platform;
