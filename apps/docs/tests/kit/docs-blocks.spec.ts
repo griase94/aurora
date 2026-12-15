@@ -171,13 +171,16 @@ test.describe("Handbuch doc blocks", () => {
     await expect(openRow.first()).toContainText("false");
     await expect(openRow.first()).not.toContainText("...");
     const content = parts.locator('[data-kit-part="Dialog.Content"]');
+    // In source order: `portal` is the prop, `portalProps` its deprecated alias after it.
     await expect(content.locator("tbody tr td:first-child")).toContainText([
-      "portalProps",
       "children",
       "size",
       "placement",
       "showCloseButton",
+      "pending",
       "dismissible",
+      "portal",
+      "portalProps",
     ]);
     // The parts that only pass a primitive's props through are listed once, with their type.
     await expect(
