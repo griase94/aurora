@@ -13,12 +13,15 @@ import { provideAurora, type AuroraContext } from "./aurora-context.js";
 import { de } from "../../../locales/de/index.js";
 import { en } from "../../../locales/en/index.js";
 
+/** The zone the German demos count today in. */
+export const DEMO_TIME_ZONE = "Europe/Berlin";
+
 export type DemoLanguage = "de" | "en";
 
 export function provideDemoLanguage(lang: () => DemoLanguage): AuroraContext {
   return provideAurora(() =>
     lang() === "de"
-      ? { locale: "de-DE", messages: de, currency: "EUR", timeZone: "Europe/Berlin" }
+      ? { locale: "de-DE", messages: de, currency: "EUR", timeZone: DEMO_TIME_ZONE }
       : { locale: "en", messages: en },
   );
 }

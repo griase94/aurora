@@ -1,0 +1,2 @@
+line 2: ChevronRight points left or right; when it means next or previous, add rtl:-scale-x-100 by hand
+line 12: this block sets a physical background position; its left and right properties stay, move them by hand

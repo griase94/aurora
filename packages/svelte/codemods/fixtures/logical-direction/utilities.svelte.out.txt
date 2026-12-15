@@ -1,0 +1,7 @@
+<div class="ms-2 me-4 ps-3 pe-1 -ms-1 !me-2 start-0 end-2 -end-1">
+  <span class="border-s border-e-2 border-s-red-500 rounded-s rounded-e-lg text-start text-end"></span>
+  <span class="rounded-ss rounded-se-md rounded-es-lg rounded-ee-full scroll-ms-2 scroll-pe-4"></span>
+  <span class="hover:ms-2 sm:ps-4 pointer-fine:pe-2 group-hover:sm:text-start [&>li]:ms-1 data-[state=open]:me-2 ms-[3px] ps-(--gap)"></span>
+  <span class={cn("me-2 flex", active && "ps-3", { "text-end": wide })}></span>
+  <span class="flex {open ? 'ms-1' : 'me-1'} border-s"></span>
+</div>

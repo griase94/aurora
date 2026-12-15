@@ -1,0 +1,3 @@
+export const button = cva("ms-2", {
+  variants: { side: { "left": "ps-2", "ml-2": "pe-2" }, tone: { a: size === "pr-1" ? "me-1" : "" } },
+});

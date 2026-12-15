@@ -1,0 +1,6 @@
+import { cn } from "./cn";
+
+export const base = cn("ml-2 mr-2", `pl-3 ${size} pr-3`);
+export const variants = cva("left-0", { variants: { side: { a: "border-l", b: 'border-r' } } });
+export const props = { class: "text-left", id: "right-arrow", label: "ml-2 is a margin" };
+const label = "pr-4 and prose";

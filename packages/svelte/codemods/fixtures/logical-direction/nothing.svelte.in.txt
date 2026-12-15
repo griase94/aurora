@@ -1,0 +1,9 @@
+<div class="flex items-center gap-2 ms-2 pe-3 text-start border-s start-0">
+  <span style="margin-inline-start: 4px">Hello</span>
+</div>
+
+<style>
+  .a {
+    inset-inline-start: 0;
+  }
+</style>

@@ -1,0 +1,12 @@
+<Input class="peer pr-8 aria-invalid:pr-14" />
+<span class="absolute inset-y-0 right-3 peer-aria-invalid:right-9"></span>
+<div class="pl-2 bg-[right_center] ml-1"></div>
+<div class="pl-2 bg-position-[center_left] ml-1"></div>
+<div class="pr-2 bg-[url(left.png)] aria-invalid:text-red"></div>
+<div style:background-position="right 4px center" style:padding-right="8px"></div>
+<div style:padding-left="8px" style:margin-right={m}></div>
+
+<style>
+  .a{background:right;padding-right:1rem}
+  .b{background:url(x.svg) no-repeat left 4px center;margin-left:1px}
+</style>

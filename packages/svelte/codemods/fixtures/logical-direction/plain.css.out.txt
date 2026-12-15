@@ -1,0 +1,11 @@
+.panel {
+  margin-inline-start: auto;
+  padding-inline-end: 8px;
+  border-inline-end: 1px solid;
+  inset-inline-end: 4px;
+  float: inline-end;
+}
+.panel:left-child,
+.right-arrow {
+  color: red;
+}

@@ -1,0 +1,31 @@
+<div style="margin-inline-start: 4px; padding-inline-end: {gap}px; text-align: start" style:float="left"></div>
+<span style:margin-inline-end={gap} style:inset-inline-start="0"></span>
+
+<style>
+  .row {
+    margin-inline-start: 1rem;
+    margin-inline-end: 1rem;
+    padding-inline-start: 2px;
+    padding-inline-end: 2px;
+    border-inline-start: 1px solid red;
+    border-inline-end-width: 2px;
+    border-inline-start-color: blue;
+    border-inline-end-style: dashed;
+    position: absolute;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    text-align: end;
+    float: inline-start;
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
+    border-end-start-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+  .left:hover,
+  .right {
+    scroll-margin-left: 1px;
+  }
+  .badge {
+    @apply ms-2 pe-3 text-start;
+  }
+</style>

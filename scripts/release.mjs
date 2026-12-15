@@ -230,6 +230,15 @@ export function visibleInApps(/** @type {string} */ body) {
   return m ? /** @type {string} */ (m[1]).toLowerCase() : null;
 }
 
+/** The "Codemods: <answer>" text (template comment stripped), or null when absent or empty. */
+export function codemodsLine(/** @type {string} */ body) {
+  const m = /^[\s>*_-]*Codemods:?[ \t*_]*([^\n]*)$/im.exec(
+    (body ?? "").replace(/<!--[\s\S]*?-->/g, ""),
+  );
+  const answer = m ? /** @type {string} */ (m[1]).trim() : "";
+  return answer || null;
+}
+
 /**
  * The GitHub release notes.
  * @param {{ version: string, prs: PullRequest[], repository: string, packages: string[], top?: string[] }} input
@@ -250,14 +259,15 @@ export function releaseNotes({ version, prs, repository, packages, top }) {
   for (const pr of shown) {
     out.push(`### ${pr.title.trim()} (#${pr.number})`, "");
     // The "Visible in apps" line sits in the template's Changelog section;
-    // it is printed once, below.
+    // both are printed once, below.
     const changelog = section(pr.body, "Changelog")
       .split("\n")
-      .filter((l) => !/^[\s>*_-]*Visible in apps\b/i.test(l))
+      .filter((l) => !/^[\s>*_-]*(Visible in apps|Codemods)\b/i.test(l))
       .join("\n")
       .trim();
     out.push(changelog || "No changelog entry.", "");
     out.push(`Visible in apps: ${visibleInApps(pr.body) ?? "not stated"}`, "");
+    out.push(`Codemods: ${codemodsLine(pr.body) ?? "not stated"}`, "");
   }
   const base = `https://github.com/${repository}/releases/download/v${version}`;
   const deps = /** @type {Record<string, string>} */ ({});
