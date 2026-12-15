@@ -29,6 +29,7 @@ import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messag
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
+import { tableMessagesEn } from "../../components/ui/table/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
 import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
 import { switchMessagesEn } from "../../components/ui/switch/messages.js";
@@ -60,6 +61,7 @@ export const en: CompletePack = {
   smartField: smartFieldMessagesEn,
   status: statusMessagesEn,
   switch: switchMessagesEn,
+  table: tableMessagesEn,
   toast: toastMessagesEn,
   toggletip: toggletipMessagesEn,
 };

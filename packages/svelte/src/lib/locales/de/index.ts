@@ -36,6 +36,7 @@ import { selectionBarMessagesDe } from "./selection-bar.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
 import { switchMessagesDe } from "./switch.js";
+import { tableMessagesDe } from "./table.js";
 import { toggletipMessagesDe } from "./toggletip.js";
 
 export * from "./chrome.js";
@@ -60,6 +61,7 @@ export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { switchMessagesDe } from "./switch.js";
+export { tableMessagesDe } from "./table.js";
 export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
@@ -94,6 +96,7 @@ export const de: CompletePack = {
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
   switch: switchMessagesDe,
+  table: tableMessagesDe,
   toast: toastMessagesDe,
   toggletip: toggletipMessagesDe,
 };
