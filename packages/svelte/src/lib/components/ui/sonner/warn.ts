@@ -7,5 +7,5 @@ const warned = new Set<string>();
 export function warnOnce(name: string, instead: string): void {
   if (!DEV || warned.has(name)) return;
   warned.add(name);
-  console.warn(`Aurora: \`${name}\` from "@aurora/svelte/sonner" is deprecated (remove in 0.17): ${instead}`);
+  console.warn(`Aurora: \`${name}\` from "@aurora/svelte/sonner" is deprecated (remove in 0.18): ${instead}`);
 }
