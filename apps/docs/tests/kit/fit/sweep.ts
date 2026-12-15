@@ -29,6 +29,7 @@ import { storyUrl } from "../_helpers/story-url";
 import {
   COARSE_TARGET,
   measureClipped,
+  measureCollapsedContainers,
   measureOverflow,
   measureOverlap,
   measureTargets,
@@ -38,6 +39,7 @@ import {
   FIT_BUDGET,
   assertFitBudget,
   cellsFor,
+  sampledMatrix,
   workersWithinBudget,
   type FitCell,
 } from "./matrix";
@@ -85,6 +87,12 @@ async function measureCell(
       `#storybook-root { inline-size: ${cell.container}rem; max-inline-size: 100%; container-type: inline-size; }`,
     ].join("\n"),
   });
+  if (options.dir)
+    await page.evaluate(
+      (dir) =>
+        document.querySelector("#storybook-root")?.setAttribute("dir", dir),
+      options.dir,
+    );
   await page.evaluate(() => document.fonts.ready);
   const parts = ["[data-fit-part]", ...(options.parts ?? [])];
   const problems = [
@@ -93,6 +101,9 @@ async function measureCell(
       allowClip: options.allowClip ?? [],
     })),
     ...(await page.evaluate(measureOverlap, { parts })),
+    ...(options.collapsedContainers
+      ? await page.evaluate(measureCollapsedContainers)
+      : []),
     ...(cell.pointer === "coarse"
       ? await page.evaluate(measureTargets, {
           min: COARSE_TARGET,
@@ -102,7 +113,7 @@ async function measureCell(
   ];
   return problems.map(
     (p) =>
-      `${cell.viewport}px, ${cell.container}rem, ${cell.text}% text, ${cell.theme}, ${cell.pointer}: ${p}`,
+      `${cell.viewport}px, ${cell.container}rem, ${cell.text}% text, ${cell.theme}, ${cell.pointer}${options.dir ? ", " + options.dir : ""}: ${p}`,
   );
 }
 
@@ -146,7 +157,10 @@ export function fitCases(
     throw new Error(
       `fit/${family}: no story to sweep; add a "Widths" or "Containers" story, or list stories`,
     );
-  assertFitBudget(stories.length);
+  assertFitBudget(
+    stories.length,
+    options.cells?.length ?? sampledMatrix().length,
+  );
   const started = Date.now();
   return (["fine", "coarse"] as const).flatMap((pointer) =>
     stories.map((id) => ({
@@ -177,7 +191,10 @@ export async function runFitCase(
   ).toBe(true);
   test.setTimeout(FIT_BUDGET.seconds * 1000);
   const problems: string[] = [];
-  for (const cell of cellsFor(c.pointer)) {
+  const cells = c.options.cells
+    ? c.options.cells.filter((cell) => cell.pointer === c.pointer)
+    : cellsFor(c.pointer);
+  for (const cell of cells) {
     if (Date.now() - c.started > FIT_BUDGET.seconds * 1000) {
       problems.push(`over the ${FIT_BUDGET.seconds} s time budget`);
       break;
