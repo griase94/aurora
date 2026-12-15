@@ -319,6 +319,86 @@ describe("ui/dialog — presentation", () => {
   });
 });
 
+describe("ui/dialog — grabber and drag to dismiss", () => {
+  const grabber = () => document.querySelector<HTMLElement>('[data-slot="dialog-grabber"]');
+
+  /** Pull the grabber down `px` over 400 ms. */
+  function pull(px: number): void {
+    const el = grabber()!;
+    const at = (type: string, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientY: y });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      el.dispatchEvent(e);
+    };
+    at("pointerdown", 10, 1);
+    at("pointermove", 10 + px / 2, 200);
+    at("pointermove", 10 + px, 400);
+    at("pointerup", 10 + px, 400);
+  }
+
+  it("a docked dialog wears an aria-hidden grabber titled from the messages", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    await openWith();
+    const g = grabber();
+    expect(g).toBeTruthy();
+    expect(g!.getAttribute("aria-hidden")).toBe("true");
+    expect(g!.title).toBe("Drag down to close");
+    expect(content()!.hasAttribute("data-has-grabber")).toBe(true);
+  });
+
+  it("is absent when centred, fullscreen, kiosk, not dismissible, opted out or under another policy", async () => {
+    stubMedia({});
+    await openWith();
+    expect(grabber()).toBeNull();
+    for (const props of [
+      { content: { presentation: "fullscreen" } },
+      { content: { density: "kiosk" } },
+      { content: { dismissible: false } },
+      { content: { dragToDismiss: false } },
+      { policy: { grabber: "bottom-sheet" } },
+      { policy: { grabber: "none" } },
+    ]) {
+      cleanup();
+      stubMedia({ "(width < 40rem)": true });
+      resetPresentationQueries();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      await openWith(props);
+      expect(grabber(), JSON.stringify(props)).toBeNull();
+    }
+  });
+
+  it("a pull past the threshold dismisses once with reason drag, and an Esc racing it adds nothing", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    pull(120);
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+  });
+
+  it("a short pull settles back and keeps the dialog open", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    pull(40);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("while pending a pull refuses: the dialog stays and the refusal is announced", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss, pending: true } });
+    pull(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(announced).toHaveLength(1);
+  });
+});
+
 describe("ui/dialog — deprecated props map and warn", () => {
   it("motion='overshoot' is a no-op that warns", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

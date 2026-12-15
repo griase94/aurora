@@ -159,6 +159,45 @@
     > [data-button-size][data-variant="ghost"] {
     background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
   }
+  /* ── grabber: docked only, the drag zone across the top of the header ──
+     A 24px strip spanning the surface's top edge, the 36 x 4 pill 8px from
+     the edge. Absolute, so it takes no row and moves nothing; under the X. */
+  [data-slot="dialog-content"] [data-slot="dialog-grabber"] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    height: 1.5rem;
+    padding-block-start: 0.5rem;
+    cursor: grab;
+    touch-action: none;
+  }
+  [data-slot="dialog-content"][data-dragging] [data-slot="dialog-grabber"] {
+    cursor: grabbing;
+  }
+  [data-slot="dialog-content"] [data-slot="dialog-grabber-pill"] {
+    width: 2.25rem;
+    height: 0.25rem;
+    border-radius: 9999px;
+    background-color: var(--color-ink-300);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  /* Dark: one step deeper, so it still reads on the raised surface. */
+  :where(.dark, [data-aurora-mode="dark"]) [data-slot="dialog-grabber-pill"] {
+    background-color: var(--color-ink-500);
+  }
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-mode="system"]) [data-slot="dialog-grabber-pill"] {
+      background-color: var(--color-ink-500);
+    }
+  }
+  /* In flight the grabber hides; a pull on its strip still refuses. */
+  [data-slot="dialog-content"][data-pending] [data-slot="dialog-grabber-pill"] {
+    opacity: 0;
+  }
+
   /* Forced colours drop every shadow: the surface's edge is its transparent
      outline (Dialog.Content), painted CanvasText outside the box where the
      sticky footer's ground cannot cover it. A docked or fullscreen surface
