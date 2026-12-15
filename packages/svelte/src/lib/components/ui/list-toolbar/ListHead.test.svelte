@@ -17,6 +17,7 @@
 
 	let {
 		title = 'Ausgaben',
+		withTitle = true,
 		eyebrow,
 		withMeta = true,
 		withPrimary = true,
@@ -33,6 +34,7 @@
 		primaryPlacement
 	}: {
 		title?: string;
+		withTitle?: boolean;
 		eyebrow?: string;
 		withMeta?: boolean;
 		withPrimary?: boolean;
@@ -62,7 +64,7 @@
 {/snippet}
 
 <ListHead
-	{title}
+	title={withTitle ? title : undefined}
 	{eyebrow}
 	{search}
 	{view}

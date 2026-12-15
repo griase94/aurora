@@ -243,7 +243,14 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
  * padding minus what fixed chrome (the tab bar) covers; the footer moves down
  * by it and grows its own bottom padding by the same, so its controls stay
  * where they were and its ground closes the strip. 0 for a footer after its
- * scroller, or without padding to bridge.
+ * scroller (a flex sibling), or without padding to bridge.
+ *
+ * Layout it expects: the footer inside the scroller, the scroller's bottom
+ * padding standing for a fixed bottom bar found at the scroller's bottom
+ * edge. With no such bar over it the whole padding is overhang, which shows
+ * as an empty band under the footer (its own ground under the buttons, which
+ * the footer grows by the overhang): drop that padding, or place the footer
+ * after the scroller.
  */
 export function restOverhang(node: HTMLElement, scroller: HTMLElement | null): number {
   if (!scroller || !scroller.contains(node)) return 0;

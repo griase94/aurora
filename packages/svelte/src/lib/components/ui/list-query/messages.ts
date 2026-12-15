@@ -308,6 +308,8 @@ export interface ListMessages {
   // ListHead, toolbar
   moreActions: (title: string) => string;
   moreActionsDescription: string;
+  /** The ⋯ menu's name on a head without a title: no sentence, no period. */
+  moreActionsUntitled: string;
   /** Hidden after the phone's state line: "– edit filters". */
   editFiltersSuffix: string;
   /** SortButton: the order's words, the pill's lead and its word without a value. */
@@ -501,6 +503,7 @@ export const listMessagesEn: ListMessages = {
   endSelection: "End selection",
   moreActions: (title) => `More actions – ${title}`,
   moreActionsDescription: "More actions for this list.",
+  moreActionsUntitled: "More actions",
   editFiltersSuffix: "– edit filters",
   ascending: "ascending",
   descending: "descending",

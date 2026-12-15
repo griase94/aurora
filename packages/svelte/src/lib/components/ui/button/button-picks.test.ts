@@ -92,6 +92,20 @@ function decls(css: string, selector: string): Record<string, string> {
   return declsOf(found[0]!);
 }
 
+/** The Dark switches the token sheet honours: the class or the attribute, and system-dark. */
+const DARK = ':is(.dark, [data-aurora-mode="dark"])';
+const SYSTEM = '[data-aurora-mode="system"]';
+
+/** The declarations of the one rule with this selector inside the system-dark media query. */
+function systemDecls(css: string, selector: string): Record<string, string> {
+  const norm = selector.replace(/\s+/g, " ").trim();
+  const found = blocks(css, "@media (prefers-color-scheme: dark)").flatMap((b) =>
+    rules(b).filter((r) => r.sel === norm),
+  );
+  expect(found, `one system-dark "${norm}" rule`).toHaveLength(1);
+  return declsOf(found[0]!.body);
+}
+
 /** motion.css's :root block that holds the completion moment knobs. */
 const knobs = () => {
   const found = blocks(motion, ":root").filter((b) => b.includes("--done-moment"));
@@ -139,10 +153,13 @@ describe("Completion moment: „Dawn bloom“", () => {
 
   it("the glow is the variant's own: the primary keeps --c-elev-hi, every other variant flares its own hue", () => {
     const NOT_PRIMARY = '[data-button-size]:not([data-variant="primary"])';
-    for (const sel of [NOT_PRIMARY, `.dark ${NOT_PRIMARY}`])
+    for (const sel of [NOT_PRIMARY, `${DARK} ${NOT_PRIMARY}`])
       expect(topDecls(button, sel)["--bloom-shadow"], sel).toMatch(
         /color-mix\(in oklab, var\(--bloom-hue\) \d+%, transparent\)/,
       );
+    expect(systemDecls(button, `${SYSTEM} ${NOT_PRIMARY}`)).toEqual(
+      topDecls(button, `${DARK} ${NOT_PRIMARY}`),
+    );
     const hue = (variant: string) => {
       let out: string | undefined;
       for (const r of rules(button)) {
@@ -254,13 +271,17 @@ describe("„Primary outline“ and the Dark wash", () => {
     expect(topDecls(button, CHARGING)["color"]).toBe(
       "var( --charge-ink, color-mix(in oklch, var(--primary-text) 88%, var(--ink-900)) )",
     );
-    const dark = topDecls(button, `.dark ${CHARGING}`);
+    const dark = topDecls(button, `${DARK} ${CHARGING}`);
     expect(dark).toEqual({ color: "var(--charge-ink, var(--primary-text))" });
+    expect(systemDecls(button, `${SYSTEM} ${CHARGING}`)).toEqual(dark);
   });
 
   it("the Dark wash takes 0.42 (Light's pink, the label still 4.5:1), Light stays at 0.2", () => {
     expect(topDecls(button, "[data-button-size] .btn-charge-fill")["opacity"]).toBe("0.2");
-    expect(topDecls(button, ".dark [data-button-size] .btn-charge-fill")).toEqual({
+    expect(topDecls(button, `${DARK} [data-button-size] .btn-charge-fill`)).toEqual({
+      opacity: "0.42",
+    });
+    expect(systemDecls(button, `${SYSTEM} [data-button-size] .btn-charge-fill`)).toEqual({
       opacity: "0.42",
     });
   });

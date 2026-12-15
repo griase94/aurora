@@ -256,12 +256,24 @@ export function pin(manifest, opts) {
       : "";
 
   const next = structuredClone(manifest);
+  let added = false;
   for (const name of opts.add ?? []) {
     if (!NAME.test(name)) throw new Error(`not a package name: ${name}`);
     next.dependencies ??= {};
-    if (!SECTIONS.some((s) => next[s]?.[`@aurora/${name}`]))
+    if (!SECTIONS.some((s) => next[s]?.[`@aurora/${name}`])) {
       next.dependencies[`@aurora/${name}`] = "";
+      added = true;
+    }
   }
+  // Package managers keep `dependencies` sorted; an appended key would be
+  // reordered by the next install. Sort only when a key was added, so a file
+  // that is merely updated in place keeps its order.
+  if (added)
+    next.dependencies = Object.fromEntries(
+      Object.entries(next.dependencies).sort(([a], [b]) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      ),
+    );
   /** @type {string[]} */
   const names = [];
   for (const section of SECTIONS)
