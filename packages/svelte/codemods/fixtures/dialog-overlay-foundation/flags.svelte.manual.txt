@@ -1,0 +1,6 @@
+line 3: DOCKED_CANCEL belongs to the old docking; replace it by hand
+line 9: <Dialog.Portal> is in the foundation's Content now; drop it by hand
+line 11: onCloseAutoFocus has no foundation prop; check where focus returns by hand
+line 12: onInteractOutside is typed with a bits-ui type; retype the handler by hand
+line 13: DOCKED_CANCEL belongs to the old docking; replace it by hand
+line 19: move this inside the parent's Content so one scrim shows

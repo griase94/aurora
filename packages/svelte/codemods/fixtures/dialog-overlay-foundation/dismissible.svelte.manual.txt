@@ -1,0 +1,4 @@
+line 1: dismissible now means 'no X and no dismissal'; pending is the refusing state
+line 2: dismissible now means 'no X and no dismissal'; pending is the refusing state
+line 3: dismissible now means 'no X and no dismissal'; pending is the refusing state
+line 4: dismissible now means 'no X and no dismissal'; pending is the refusing state

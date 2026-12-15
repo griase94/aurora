@@ -161,7 +161,7 @@
 </Story>
 <Story name="Long values" exportName="LongValues">
 	{#snippet template()}
-		{#snippet body()}<QueryScreen kind="inbox" search="?projekt={encodeURIComponent(longProjekt)}&kategorie={encodeURIComponent(longKategorie)}&eingereichtVon=2026-01-01&eingereichtBis=2026-06-30" />{/snippet}
+		{#snippet body()}<QueryScreen kind="inbox" search="?projekt={encodeURIComponent(longProjekt)}&kategorie={encodeURIComponent(longKategorie)}&eingereichtFrom=2026-01-01&eingereichtTo=2026-06-30" />{/snippet}
 		{@render screen(body)}
 	{/snippet}
 </Story>

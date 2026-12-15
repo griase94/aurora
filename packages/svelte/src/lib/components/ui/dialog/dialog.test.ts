@@ -24,7 +24,6 @@ import {
 } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
 import Harness from "./dialog.test.svelte";
-import { DOCKED_CANCEL } from "./dialog-footer.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
@@ -42,7 +41,8 @@ const SRCS = [join(REPO, "packages/svelte/src")];
 async function open(
   props: { footer?: boolean; placement?: "center" | "top" } = {},
 ): Promise<HTMLElement> {
-  render(Harness, { props });
+  const { placement, ...rest } = props;
+  render(Harness, { props: { ...rest, content: placement ? { placement } : {} } });
   const opener = screen.getByTestId("dialog-opener");
   opener.focus();
   await fireEvent.click(opener);
@@ -57,27 +57,20 @@ function content(): HTMLElement | null {
 }
 
 describe("ui/dialog — placement", () => {
-  it("centres from sm and docks below it by default", async () => {
+  it("stamps the resolved presentation instead of viewport classes", async () => {
     await open();
     const c = content()!;
     expect(c.dataset.placement).toBe("center");
-    expect(c.className).toContain("sm:top-1/2");
-    expect(c.className).toContain("bottom-0");
+    // jsdom's viewport is wide: auto resolves to centred.
+    expect(c.dataset.presentation).toBe("centered");
+    expect(c.className).not.toMatch(/(^|\s)(max-)?sm:/);
   });
 
-  it("top floats at every width, hung from 12vh, and never docks", async () => {
+  it("top never docks", async () => {
     await open({ placement: "top" });
     const c = content()!;
     expect(c.dataset.placement).toBe("top");
-    expect(c.className).toContain("top-[max(1rem,12vh)]");
-    expect(c.className).toContain("mx-auto");
-    expect(c.className).toContain("max-w-[32.5rem]");
-    // None of the docked sheet's or the centred card's placement classes.
-    expect(c.className).not.toMatch(/(^|\s)bottom-0(\s|$)/);
-    expect(c.className).not.toContain("rounded-t-");
-    // Assembled, not written: this file is in the app's Tailwind scan, and the
-    // literal would put the class into the app's CSS by itself.
-    expect(c.className).not.toContain("translate-y-" + "1/2");
+    expect(c.dataset.presentation).toBe("centered");
   });
 });
 
@@ -120,26 +113,21 @@ describe("ui/dialog — the wrapper keeps bits-ui's contract", () => {
   });
 });
 
-describe("ui/dialog — an Abbrechen wrapped in Dialog.Close gets the footer rules", () => {
-  // The selector inside DOCKED_CANCEL's arbitrary variant, read from the
-  // constant itself so the test follows any change to it.
-  const target = /\[&>(.+)\]:bg-muted$/.exec(DOCKED_CANCEL)?.[1];
-
-  it("is what the docked ground and the footer rules target, whatever its data-slot", async () => {
+describe("ui/dialog — a Cancel wrapped in Dialog.Close gets the footer rules", () => {
+  it("is a direct child of the footer with the ghost markers dialog.css targets", async () => {
     await open({ footer: true });
-    const cancel = screen.getByRole("button", { name: "Abbrechen" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
     const footer = document.querySelector<HTMLElement>('[data-slot="dialog-footer"]')!;
-    expect(target, "DOCKED_CANCEL still names a child selector").toBeTruthy();
     // bits-ui's child props rename the slot; the size marker stays.
     expect(cancel.getAttribute("data-slot")).toBe("dialog-close");
     expect(cancel.getAttribute("data-button-size")).toBe("cta");
     expect(cancel.parentElement).toBe(footer);
-    expect(cancel.matches(target!), `Abbrechen matches ${target}`).toBe(true);
+    expect(cancel.matches("[data-button-size][data-variant=ghost]")).toBe(true);
   });
 
   it("still closes the dialog: bits-ui's close hook survives the slot", async () => {
     await open({ footer: true });
-    await fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(content()).toBeNull());
   });
 });
@@ -186,5 +174,50 @@ describe("ui/dialog — every caller renders a title", () => {
         "<Dialog.Content><Dialog.Title>Hi</Dialog.Title></Dialog.Content>",
       ),
     ).toBe(false);
+  });
+});
+
+describe("ui/dialog — density", () => {
+  it("stamps data-aurora-density on the surface and the scrim, never data-density", async () => {
+    render(Harness, { props: { content: { density: "touch" } } });
+    await fireEvent.click(screen.getByTestId("dialog-opener"));
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(content()!.getAttribute("data-aurora-density")).toBe("touch");
+    expect(content()!.hasAttribute("data-density")).toBe(false);
+    expect(
+      document.querySelector("[data-overlay-scrim]")!.getAttribute("data-aurora-density"),
+    ).toBe("touch");
+  });
+
+  it("never docks under kiosk density", async () => {
+    render(Harness, { props: { content: { density: "kiosk", presentation: "docked" } } });
+    await fireEvent.click(screen.getByTestId("dialog-opener"));
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(content()!.getAttribute("data-presentation")).toBe("centered");
+  });
+
+  it("loads the overlay foundation's CSS itself, so the dialog entry alone gets it", () => {
+    const source = readFileSync(join(__dirname, "dialog-content.svelte"), "utf8");
+    expect(source).toMatch(/import "\.\.\/overlay\/overlay\.css";/);
+  });
+
+  it("blurs no scrim under kiosk density", () => {
+    const css = readFileSync(
+      join(__dirname, "../overlay/overlay.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /\[data-aurora-density="kiosk"\] \[data-overlay-scrim\][^{]*\{\s*backdrop-filter: none;/,
+    );
+  });
+
+  it("flashes a refusal under reduced motion with a shadow, which the pinned outline cannot hide", () => {
+    const css = readFileSync(join(__dirname, "../overlay/overlay.css"), "utf8");
+    const flash = css.match(/@keyframes au-overlay-refuse-flash \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(flash).toMatch(/box-shadow: inset 0 0 0 1px var\(--au-focus-ring\)/);
+    // Content pins `outline` with !important; an animated outline never shows.
+    expect(flash).not.toMatch(/outline/);
+    const source = readFileSync(join(__dirname, "dialog-content.svelte"), "utf8");
+    expect(source).toContain("outline-transparent!");
   });
 });
