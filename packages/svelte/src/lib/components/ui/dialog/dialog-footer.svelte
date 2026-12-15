@@ -24,8 +24,9 @@
 The dialog's actions in reading order: Cancel first, the act last.
 -->
 <script lang="ts">
-	import { overlayMessages } from "../close-button/messages.js";
-	import { useMessages } from "../_shared/aurora-context.js";
+	import { closeWordOf } from "../close-button/messages.js";
+	import { commonMessages } from "../_shared/common-messages.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { cn } from "../../../utils.js";
 	import { Button, BUTTON_FIT_CONTAINER } from "../button/index.js";
 	import { scrollEdge } from "../sticky-action-bar/edges.js";
@@ -41,7 +42,9 @@ The dialog's actions in reading order: Cancel first, the act last.
 		messages: ownMessages,
 		...restProps
 	}: DialogFooterProps = $props();
-	const t = useMessages(overlayMessages, () => ownMessages);
+	const aurora = useAurora();
+	const common = useMessages(commonMessages);
+	const closeWord = $derived(closeWordOf(ownMessages, aurora.messages, common));
 	const ctx = getDialogContext();
 </script>
 
@@ -81,7 +84,7 @@ The dialog's actions in reading order: Cancel first, the act last.
 	{#if showCloseButton}
 		<DialogClose>
 			{#snippet child({ props })}
-				<Button variant="secondary" size="cta" {...props}>{t.close}</Button>
+				<Button variant="secondary" size="cta" {...props}>{closeWord}</Button>
 			{/snippet}
 		</DialogClose>
 	{/if}

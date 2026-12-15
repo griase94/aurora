@@ -8,7 +8,12 @@
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
 import CloseButton, { closeSize } from "./CloseButton.svelte";
-import { setAuroraFallback } from "../_shared/aurora-context.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+  setAuroraFallback,
+  type MessagePack,
+} from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -36,6 +41,25 @@ describe("ui/close-button — label and hit area", () => {
     expect(
       withLabel.container.querySelector("button")!.getAttribute("aria-label"),
     ).toBe("Beleg schließen");
+  });
+
+  it("speaks common.close; the deprecated overlay.close still wins where given", () => {
+    const withPack = (messages: MessagePack) =>
+      new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ messages })]]);
+    const name = (c: HTMLElement) => c.querySelector("button")!.getAttribute("aria-label");
+
+    expect(name(render(CloseButton, { context: withPack({ common: { close: "Dismiss" } }) }).container)).toBe(
+      "Dismiss",
+    );
+    cleanup();
+    const alias = withPack({ common: { close: "Dismiss" }, overlay: { close: "Shut" } });
+    expect(name(render(CloseButton, { context: alias }).container)).toBe("Shut");
+    cleanup();
+    const own = render(CloseButton, {
+      props: { messages: { close: "Put away" } },
+      context: withPack({ common: { close: "Dismiss" } }),
+    });
+    expect(name(own.container)).toBe("Put away");
   });
 
   it("draws 32px and keeps the 44px hit area after the merge with a placement", async () => {

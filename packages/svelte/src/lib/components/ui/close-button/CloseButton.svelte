@@ -49,7 +49,7 @@
 	export type CloseButtonProps = PlainButtonProps & {
 		/** Drawn size: sm 24 px · md 32 px (default) · lg 40 px; the hit area stays 44 px under a coarse pointer. */
 		size?: ControlSize;
-		/** The button's accessible name; default: the overlay family's `close` ("Close" in English). Same as `aria-label`. */
+		/** The button's accessible name; default: `common.close` ("Close" in English). Same as `aria-label`. */
 		label?: string;
 		/** Overrides of this instance's words (the overlay family). */
 		messages?: Partial<OverlayMessages>;
@@ -63,8 +63,9 @@ CloseButton: the one dismiss affordance of every overlay. A 16px X glyph,
 overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 -->
 <script lang="ts">
-	import { overlayMessages } from "./messages.js";
-	import { useMessages } from "../_shared/aurora-context.js";
+	import { closeWordOf } from "./messages.js";
+	import { commonMessages } from "../_shared/common-messages.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { Button as ButtonComponent } from "../button/index.js";
 	import { cn } from "../../../utils.js";
 	import XIcon from "@lucide/svelte/icons/x";
@@ -78,8 +79,9 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 		messages: ownMessages,
 		...restProps
 	}: CloseButtonProps = $props();
-	const t = useMessages(overlayMessages, () => ownMessages);
-	const label = $derived(ariaLabel ?? labelProp ?? t.close);
+	const aurora = useAurora();
+	const common = useMessages(commonMessages);
+	const label = $derived(ariaLabel ?? labelProp ?? closeWordOf(ownMessages, aurora.messages, common));
 	const drawn = $derived(closeSize(size));
 </script>
 
