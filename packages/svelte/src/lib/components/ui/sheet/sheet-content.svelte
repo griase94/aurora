@@ -155,9 +155,12 @@ and returns focus to the trigger.
 	import { getSheetPreset } from "./preset.js";
 	import { resolveSheetSide } from "./side.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
-	// first, so a page that only imports the sheet entry gets it too.
-	import "../overlay/overlay.css";
+	// first, so a page that only imports the sheet entry gets it too. The
+	// motion sheet comes before it: overlay.css's reduced-motion step-back
+	// (opacity and filter) must win over `.overlay-motion`'s opacity-only
+	// transition, and both rules weigh the same, so the later file wins.
 	import "../overlay-motion/overlay-motion.css";
+	import "../overlay/overlay.css";
 	import "./sheet.css";
 
 	let {

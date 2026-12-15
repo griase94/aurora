@@ -96,7 +96,11 @@
   }
 
   /* ── nesting: the parent steps back ──────────────────────────────────── */
-  [data-overlay-surface] {
+  /* `.overlay-motion` sets its own transition-property with the same weight,
+     and the order the two files load in differs per page (they arrive in
+     separate chunks): the compound selector wins whatever the order. */
+  [data-overlay-surface],
+  [data-overlay-surface].overlay-motion {
     transition-property: translate, scale, opacity, filter;
   }
   [data-overlay-surface][data-nested-open] {
@@ -129,7 +133,8 @@
 
   /* ── reduced motion: brightness only, and an edge flash for a refusal ── */
   @media (prefers-reduced-motion: reduce) {
-    [data-overlay-surface] {
+    [data-overlay-surface],
+    [data-overlay-surface].overlay-motion {
       transition-property: opacity, filter;
     }
     [data-overlay-surface][data-nested-open] {
@@ -139,7 +144,8 @@
       animation-name: au-overlay-refuse-flash;
     }
   }
-  :where([data-motion-reduce]) [data-overlay-surface] {
+  :where([data-motion-reduce]) [data-overlay-surface],
+  :where([data-motion-reduce]) [data-overlay-surface].overlay-motion {
     transition-property: opacity, filter;
   }
   :where([data-motion-reduce]) [data-overlay-surface][data-nested-open] {
