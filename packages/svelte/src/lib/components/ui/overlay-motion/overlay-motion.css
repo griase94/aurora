@@ -31,7 +31,7 @@
     --overlay-radius: var(--radius-surface);
     --overlay-radius-docked: var(--radius-surface);
 
-    /* @deprecated since 0.4, remove in 0.5: the spring is --ease-spring over
+    /* @deprecated since 0.6, remove in 0.7: the spring is --ease-spring over
        --dur-overlay (packages/svelte/src/lib/styles/motion.css), the close
        is --ease-exit. */
     --ease-overlay-spring: var(--ease-spring);

@@ -27,7 +27,7 @@ import "./overlay-motion.css";
  * in dev, so no caller breaks before the next major version removes it.
  */
 
-/** @deprecated since 0.4, remove in 0.5: `"overshoot"` is accepted and ignored (dev warning); drop the `motion` prop. */
+/** @deprecated since 0.6, remove in 0.7: `"overshoot"` is accepted and ignored (dev warning); drop the `motion` prop. */
 export type OverlayMotion = "spring" | "overshoot";
 
 /** Warn once per surface that a caller still passes the removed `motion` prop. */

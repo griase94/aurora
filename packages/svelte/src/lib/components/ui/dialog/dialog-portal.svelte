@@ -1,16 +1,16 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
 
-	/** @deprecated since 0.4, remove in 0.5: Dialog.Content portals itself; set its `portal` prop. */
+	/** @deprecated since 0.6, remove in 0.7: Dialog.Content portals itself; set its `portal` prop. */
 	export type DialogPortalProps = {
 		/**
 		 * Ignored: set `portal` on Dialog.Content.
-		 * @deprecated since 0.4, remove in 0.5
+		 * @deprecated since 0.6, remove in 0.7
 		 */
 		to?: string | HTMLElement | null;
 		/**
 		 * Ignored: set `portal={null}` on Dialog.Content.
-		 * @deprecated since 0.4, remove in 0.5
+		 * @deprecated since 0.6, remove in 0.7
 		 */
 		disabled?: boolean;
 		/** The content, rendered as is. */
@@ -20,7 +20,7 @@
 
 <!--
 @component
-@deprecated since 0.4, remove in 0.5: Dialog.Content portals itself. A pass-through that warns in development.
+@deprecated since 0.6, remove in 0.7: Dialog.Content portals itself. A pass-through that warns in development.
 -->
 <script lang="ts">
 	import { DEV } from "esm-env";

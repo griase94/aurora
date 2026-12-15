@@ -4,7 +4,7 @@ import {
 } from "../overlay/framed.js";
 
 /**
- * @deprecated since 0.4, remove in 0.5: call `setFramedOverlays()` (from `@aurora/svelte/overlay`) in the frame; a Dialog under it is a picture by itself.
+ * @deprecated since 0.6, remove in 0.7: call `setFramedOverlays()` (from `@aurora/svelte/overlay`) in the frame; a Dialog under it is a picture by itself.
  *
  * Handbook helper: content props that keep an overlay opened inside an
  * OverlayFrame from taking over the docs page (no focus trap, no scroll lock,
@@ -22,11 +22,11 @@ export const FRAMED = {
 } as const;
 
 /**
- * @deprecated since 0.4, remove in 0.5: use `setFramedOverlays` from `@aurora/svelte/overlay`.
+ * @deprecated since 0.6, remove in 0.7: use `setFramedOverlays` from `@aurora/svelte/overlay`.
  */
 export const setFramedOverlays: () => void = overlaySetFramedOverlays;
 
 /**
- * @deprecated since 0.4, remove in 0.5: use `framedOverlays` from `@aurora/svelte/overlay`.
+ * @deprecated since 0.6, remove in 0.7: use `framedOverlays` from `@aurora/svelte/overlay`.
  */
 export const framedOverlays: () => boolean = overlayFramedOverlays;
