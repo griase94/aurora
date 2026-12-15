@@ -77,18 +77,35 @@
 	$effect(() => {
 		if (!sink || !titleHandoff || !heading || title === undefined) return;
 		const text = title;
-		const io = new IntersectionObserver(
-			([entry]) => {
-				if (!entry) return;
-				// Out of view above the viewport: scrolled under the top bar.
-				const gone = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
-				sink(gone ? text : null);
-			},
-			{ rootMargin: `${-topInset()}px 0px 0px 0px` },
-		);
-		io.observe(heading);
+		const el = heading;
+		let io: IntersectionObserver | null = null;
+		let margin = Number.NaN;
+		// The shell writes its inset after this effect runs and again when it
+		// resizes: re-read it on every callback and resize, and watch anew
+		// when it changed. Returns whether it did.
+		const watch = (): boolean => {
+			const inset = topInset();
+			if (inset === margin) return false;
+			margin = inset;
+			io?.disconnect();
+			io = new IntersectionObserver(
+				([entry]) => {
+					if (!entry || watch()) return;
+					// Out of view above the viewport: scrolled under the top bar.
+					const gone = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
+					sink(gone ? text : null);
+				},
+				{ rootMargin: `${-inset}px 0px 0px 0px` },
+			);
+			io.observe(el);
+			return true;
+		};
+		const onResize = () => void watch();
+		watch();
+		window.addEventListener("resize", onResize);
 		return () => {
-			io.disconnect();
+			window.removeEventListener("resize", onResize);
+			io?.disconnect();
 			sink(null);
 		};
 	});
