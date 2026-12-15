@@ -21,9 +21,8 @@ navigation finds every section of a long form. The fieldset's description and er
 	let { ref = $bindable(null), class: className, children, ...rest }: FieldsetLegendProps = $props();
 
 	const fieldset = getFieldsetContext();
+	fieldset?.legend();
 	const section = $derived(fieldset?.variant === "section");
-	const description = $derived(fieldset?.description);
-	const messages = $derived(fieldset?.messages ?? []);
 </script>
 
 <legend
@@ -47,28 +46,4 @@ navigation finds every section of a long form. The fieldset's description and er
 		{@render children()}
 	{/if}
 </legend>
-{#if fieldset}
-	<!-- The group's own line, read before its parts. -->
-	<div data-slot="fieldset-line" data-empty={description || messages.length ? undefined : ""}>
-		{#if typeof description === "string"}
-			<p id={fieldset.descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {section ? 'text-body' : 'text-meta'}">
-				{description}
-			</p>
-		{:else if description}
-			<div id={fieldset.descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {section ? 'text-body' : 'text-meta'}">
-				{@render description()}
-			</div>
-		{/if}
-		<div
-			id={messages.length ? fieldset.errorId : undefined}
-			aria-live={fieldset.summaryOwned ? "off" : "polite"}
-			data-slot="fieldset-error-live"
-		>
-			{#each messages as message, i (i)}
-				<p data-slot="fieldset-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
-					<CircleAlertIcon class="mt-px size-3.5 flex-none" aria-hidden="true" /><span class="text-balance">{message}</span>
-				</p>
-			{/each}
-		</div>
-	</div>
-{/if}
+{#if fieldset}{@render fieldset.line()}{/if}

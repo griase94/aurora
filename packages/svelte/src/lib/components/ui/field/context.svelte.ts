@@ -1,6 +1,7 @@
 /**
  * The Field context: what `Field.Root` hands to the one control inside it,
- * and the hook any control (kit or app) calls to join.
+ * and the hook an app's control calls to join (kit controls call `joinField`
+ * of `join.ts`, a context lookup; the merge lives in Field.Root).
  *
  * Everything an attribute depends on is a `Field.Root` prop. Svelte writes
  * siblings in order on the server, so the label is written before the
@@ -9,10 +10,9 @@
  * client behaviour (the second-control warning, focus forwarding for a
  * control a `<label for>` cannot name, development checks).
  *
- * This module is imported by every control that joins a Field (Input,
- * Textarea, Select, Checkbox): keep it small and free of components.
+ * The kit controls import only types from here.
  */
-import { getContext, hasContext, onDestroy, setContext, untrack } from "svelte";
+import { getContext, hasContext, setContext, untrack } from "svelte";
 import { DEV } from "esm-env";
 import type { FieldWidth } from "../_shared/control-size.js";
 
@@ -26,7 +26,8 @@ export interface FieldControlAttrs {
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
-  "aria-invalid"?: "true";
+  /** "false" only when the control's own `invalid` says so. */
+  "aria-invalid"?: "true" | "false";
   "aria-describedby"?: string;
   "aria-labelledby"?: string;
   /** Set instead of `required` on a non-native control (a radiogroup). */
@@ -50,7 +51,7 @@ export interface FieldControlInput {
 
 /** What `useFieldControl` returns: the attributes to spread and the resolved state. */
 export interface FieldControlState {
-  /** Inside a Field. */
+  /** Joined: inside a Field and holding its slot (a second control there is not). */
   readonly inField: boolean;
   readonly attrs: FieldControlAttrs;
   readonly invalid: boolean;
@@ -76,17 +77,38 @@ export interface FieldDefaults {
   disabled?: boolean;
 }
 
+/** A control's own attributes, by their native names: what it hands to `joinField`. Internal. */
+export type FieldOwnAttrs = Record<string, unknown>;
+
+/** What a control gets back from joining. Internal. */
+export interface FieldJoin {
+  /** This control holds the Field's slot (the first one in, until it leaves). */
+  readonly active: boolean;
+  /** The Field's attributes with the control's own set ones over them; undefined while not active. */
+  readonly attrs: FieldControlAttrs | undefined;
+  /** Each flag: the control's own attribute when set (false too), else the Field's. */
+  readonly invalid: boolean;
+  readonly disabled: boolean;
+  readonly readonly: boolean;
+  readonly required: boolean;
+}
+
 /** What Field.Root shares with its label and its control. Internal. */
 export interface FieldContext extends FieldState {
   readonly controlId: string;
   readonly labelId: string;
   readonly labelable: boolean;
   readonly optional: boolean;
-  /** Join as the control: the function that leaves again, or null when another control already joined. */
+  /**
+   * Join as the control (call during the control's initialisation). The
+   * first control in holds the slot; a later one waits and takes it when the
+   * holder is destroyed.
+   */
   join(
-    focus: () => (() => void) | undefined,
-    labelable: boolean,
-  ): (() => void) | null;
+    own: () => FieldOwnAttrs,
+    focus?: () => (() => void) | undefined,
+    labelable?: boolean,
+  ): FieldJoin;
   /** Give focus to the joined control (a non-labelable control's label was pressed). */
   focusControl(): void;
 }
@@ -153,95 +175,55 @@ export function readDefaults(): () => FieldDefaults {
     : () => ({});
 }
 
-/** `attrs` without the keys whose value is undefined, so a spread never clears an attribute. */
-function defined(attrs: FieldControlAttrs): FieldControlAttrs {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(attrs)) if (v !== undefined) out[k] = v;
-  return out as FieldControlAttrs;
-}
-
-/** The control's own props as attributes: what a control outside a Field (or a second one) spreads. */
-function ownAttrs(o: FieldControlInput): FieldControlAttrs {
-  return defined({
-    id: o.id,
-    name: o.name,
-    required: o.required,
-    disabled: o.disabled,
-    readonly: o.readonly,
-    "aria-invalid": o.invalid ? "true" : undefined,
-    "aria-describedby": o["aria-describedby"],
-  });
-}
-
 /**
  * Join the nearest Field. Pass a getter so the control's own props stay
- * reactive; spread `attrs` after the control's own attributes. Outside a
- * Field it returns the control's own props unchanged (`inField: false`).
- * Call during component initialisation.
+ * reactive; spread `attrs` after the control's own attributes. A prop the
+ * control sets wins, `false` included; one it leaves undefined comes from the
+ * Field. Outside a Field (or while another control holds it) `attrs` are the
+ * control's own props and `inField` is false. Call during component
+ * initialisation.
  */
 export function useFieldControl(own: () => FieldControlInput): FieldControlState {
-  const ctx = getFieldContext();
-  // Outside a Field, or a second control in one: the control's own props only.
-  const release = ctx
-    ? untrack(() => {
-        const o = own();
-        if (o.id !== undefined && o.id !== ctx.controlId)
-          warnFieldOnce("Field: set the control's id on Field.Root `for`");
-        const leave = ctx.join(() => own().focus, o.labelable ?? ctx.labelable);
-        if (leave) onDestroy(leave);
-        else warnFieldOnce("Field holds two controls; use a Fieldset");
-        return leave;
-      })
-    : null;
-
-  const state = $derived.by(() => {
+  const native = (): FieldControlAttrs => {
     const o = own();
-    const field = release ? ctx : undefined;
-    const invalid = o.invalid ?? field?.invalid;
-    const disabled = o.disabled ?? field?.disabled;
-    const readonly = o.readonly ?? field?.readonly;
-    const required = o.required ?? field?.required;
-    if (!field)
-      return { attrs: ownAttrs(o), invalid, disabled, readonly, required };
-    const labelable = o.labelable ?? field.labelable;
-    return {
-      attrs: defined({
-        ...field.attrs,
-        id: o.id ?? field.controlId,
-        name: o.name ?? field.attrs.name,
-        required: labelable ? required || undefined : undefined,
-        "aria-required": !labelable && required ? "true" : undefined,
-        disabled: disabled || undefined,
-        readonly: readonly || undefined,
-        "aria-invalid": invalid ? "true" : undefined,
-        "aria-describedby":
-          [o["aria-describedby"], field.attrs["aria-describedby"]]
-            .filter(Boolean)
-            .join(" ") || undefined,
-      }),
-      invalid,
-      disabled,
-      readonly,
-      required,
-    };
-  });
-
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries({
+      id: o.id,
+      name: o.name,
+      required: o.required,
+      disabled: o.disabled,
+      readonly: o.readonly,
+      "aria-invalid": o.invalid === undefined ? undefined : o.invalid ? "true" : "false",
+      "aria-describedby": o["aria-describedby"],
+    }))
+      if (v !== undefined) out[k] = v;
+    return out as FieldControlAttrs;
+  };
+  const field = getFieldContext()?.join(
+    native,
+    () => own().focus,
+    untrack(own).labelable,
+  );
+  const flag = (k: "invalid" | "disabled" | "readonly" | "required") =>
+    field ? field[k] : !!own()[k];
   return {
-    inField: !!ctx,
+    get inField() {
+      return !!field?.active;
+    },
     get attrs() {
-      return state.attrs;
+      return field?.attrs ?? native();
     },
     get invalid() {
-      return !!state.invalid;
+      return flag("invalid");
     },
     get disabled() {
-      return !!state.disabled;
+      return flag("disabled");
     },
     get readonly() {
-      return !!state.readonly;
+      return flag("readonly");
     },
     get required() {
-      return !!state.required;
+      return flag("required");
     },
   };
 }
@@ -285,28 +267,5 @@ export function errorState(
     dismiss() {
       if (messages.length) dismissed = true;
     },
-  };
-}
-
-/** A native control's own attributes, as what it brings to `useFieldControl`. Internal. */
-export function nativeOwn(attrs: {
-  id?: string | null;
-  name?: string | null;
-  required?: boolean | null;
-  disabled?: boolean | null;
-  readonly?: boolean | null;
-  "aria-invalid"?: unknown;
-  "aria-describedby"?: string | null;
-}): FieldControlInput {
-  const invalid = attrs["aria-invalid"];
-  return {
-    id: attrs.id ?? undefined,
-    name: attrs.name ?? undefined,
-    required: attrs.required ?? undefined,
-    disabled: attrs.disabled ?? undefined,
-    readonly: attrs.readonly ?? undefined,
-    invalid:
-      invalid == null ? undefined : invalid === true || invalid === "true",
-    "aria-describedby": attrs["aria-describedby"] ?? undefined,
   };
 }

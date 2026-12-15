@@ -15,7 +15,7 @@
 	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
-	import { nativeOwn, useFieldControl } from "../field/context.svelte.js";
+	import { joinField } from "../field/join.js";
 
 	type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
@@ -42,8 +42,8 @@
 	}: Props = $props();
 
 	// Inside a Field: id, name, required, disabled and the describedby and
-	// invalid wiring come from the field; a prop set here wins.
-	const field = useFieldControl(() => nativeOwn(restProps));
+	// invalid wiring come from the field; a prop set here wins, false too.
+	const field = joinField(() => restProps);
 
 	// Placeholder, invalid (edge + icon), read-only, disabled and autofill all
 	// live in FIELD_CLASS, so a raw `<input class={FIELD_CLASS}>` gets the same
@@ -65,7 +65,7 @@
 		bind:files
 		bind:value
 		{...restProps}
-		{...field.attrs}
+		{...field?.attrs}
 	/>
 {:else}
 	<input
@@ -75,6 +75,6 @@
 		{type}
 		bind:value
 		{...restProps}
-		{...field.attrs}
+		{...field?.attrs}
 	/>
 {/if}

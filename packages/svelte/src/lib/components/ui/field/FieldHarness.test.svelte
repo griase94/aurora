@@ -14,12 +14,15 @@
 		own = {},
 		fieldset,
 		probe = false,
+		dropFirst = false,
 	}: {
 		control?: "input" | "textarea" | "select" | "checkbox" | "control" | "two" | "radio" | "nested";
 		root?: Partial<FieldRootProps>;
 		own?: Record<string, unknown>;
-		fieldset?: { disabled?: boolean; orientation?: "horizontal"; error?: string };
+		fieldset?: { disabled?: boolean; orientation?: "horizontal"; error?: string; description?: string; legend?: boolean };
 		probe?: boolean;
+		/** `two`: drop the first control, so the second can take the slot. */
+		dropFirst?: boolean;
 	} = $props();
 </script>
 
@@ -40,7 +43,7 @@
 			</Field.Control>
 		{:else if control === "two"}
 			<div>
-				<Input data-testid="control" />
+				{#if !dropFirst}<Input data-testid="control" />{/if}
 				<Input data-testid="second" />
 			</div>
 		{:else if control === "radio"}
@@ -59,8 +62,9 @@
 {/snippet}
 
 {#if fieldset}
-	<Fieldset.Root data-testid="fieldset" {...fieldset}>
-		<Fieldset.Legend>Address</Fieldset.Legend>
+	{@const { legend = true, ...fieldsetProps } = fieldset}
+	<Fieldset.Root data-testid="fieldset" {...fieldsetProps}>
+		{#if legend}<Fieldset.Legend>Address</Fieldset.Legend>{/if}
 		{@render field()}
 		{#if probe}<FieldsetProbe />{/if}
 	</Fieldset.Root>

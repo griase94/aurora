@@ -94,7 +94,8 @@ announces a message that appears after the page has loaded; inside a form with a
 ErrorSummary it stays quiet, and the summary speaks once for every field.
 
 **Expects** one control. A second one gets no ids and logs a warning in
-development. A custom id goes on `Field.Root for`, not on the control.
+development; when the first one is destroyed (an outro swap), the next one takes
+its place. A custom id goes on `Field.Root for`, not on the control.
 
 <KitKnownGaps />
 
@@ -113,8 +114,12 @@ development. A custom id goes on `Field.Root for`, not on the control.
 ## 10 API
 
 `Field.Root`, `Field.Label` and `Field.Control`. A control joins with
-`useFieldControl(() => ownProps)` and spreads `attrs` after its own attributes;
-each prop the control sets itself wins on its element. `useField()` reads the
+`useFieldControl(() => ownProps)` and spreads `attrs` after its own attributes.
+A prop the control sets itself wins on its element, `false` included
+(`<Input disabled={false}>` in a disabled Field stays enabled); a prop it leaves
+undefined comes from the Field. The same holds for Input, Textarea, Select and
+Checkbox. A disabled Fieldset is the exception: it disables every native control
+inside, so it also wins over `Field.Root disabled={false}`. `useField()` reads the
 field's state without joining; `provideFieldDefaults(() => ({ orientation, disabled }))`
 sets defaults for every Field below.
 

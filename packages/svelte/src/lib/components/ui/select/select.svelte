@@ -13,7 +13,7 @@
 	import type { HTMLSelectAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
-	import { nativeOwn, useFieldControl } from "../field/context.svelte.js";
+	import { joinField } from "../field/join.js";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
 	let {
@@ -27,8 +27,8 @@
 	}: WithElementRef<HTMLSelectAttributes> & { "data-slot"?: string } = $props();
 
 	// Inside a Field: id, name, required, disabled and the describedby and
-	// invalid wiring come from the field; a prop set here wins.
-	const field = useFieldControl(() => nativeOwn(restProps));
+	// invalid wiring come from the field; a prop set here wins, false too.
+	const field = joinField(() => restProps);
 </script>
 
 <div class="relative w-full">
@@ -51,7 +51,7 @@
 		)}
 		bind:value
 		{...restProps}
-		{...field.attrs}
+		{...field?.attrs}
 	>
 		{@render children?.()}
 	</select>

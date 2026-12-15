@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import Harness from "./FieldHarness.test.svelte";
+import Probe from "./FieldJoinProbe.test.svelte";
 import { Input } from "../input/index.js";
 import { Textarea } from "../textarea/index.js";
 import { Select } from "../select/index.js";
@@ -125,6 +126,39 @@ describe("Field wiring per joined control", () => {
     warn.mockRestore();
   });
 
+  it("the slot passes on: once the first control is gone, the next one joins", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(Harness, { props: { control: "two", root: { description: "Help." } } });
+    expect(screen.getByTestId("second").id).toBe("");
+    await rerender({ control: "two", root: { description: "Help." }, dropFirst: true });
+    flushSync();
+    const second = screen.getByTestId("second");
+    expect(second.id).toMatch(/-control$/);
+    expect(describedText(second)).toBe("Help.");
+    warn.mockRestore();
+  });
+
+  it("useFieldControl: inField is true only for the control that holds the slot", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(Probe);
+    expect(screen.getByTestId("first").textContent).toBe("true");
+    expect(screen.getByTestId("second").textContent).toBe("false");
+    expect(screen.getByTestId("outside").textContent).toBe("false");
+    warn.mockRestore();
+  });
+
+  it.each(["input", "textarea", "select", "checkbox"] as const)(
+    "%s: an own false wins over the Field; undefined falls through",
+    (kind) => {
+      render(Harness, {
+        props: { control: kind, root: { required: true, disabled: true }, own: { disabled: false } },
+      });
+      const el = native(control()) as HTMLInputElement;
+      expect(el.disabled).toBe(false);
+      expect(el.required).toBe(true);
+    },
+  );
+
   it("non-labelable: the label is a span that names the control by aria-labelledby", () => {
     render(Harness, { props: { control: "radio", root: { labelable: false, required: true } } });
     const label = screen.getByText("Purpose").closest('[data-slot="field-label"]')!;
@@ -194,6 +228,26 @@ describe("nesting", () => {
     expect(screen.getByTestId("invalid-count").textContent).toBe("1");
   });
 
+  it("a disabled Fieldset wins over Field.Root disabled={false}", () => {
+    render(Harness, { props: { fieldset: { disabled: true }, root: { disabled: false } } });
+    expect(screen.getByTestId("field").hasAttribute("data-disabled")).toBe(true);
+    expect(control().hasAttribute("disabled")).toBe(true);
+  });
+
+  it("a Fieldset without a Legend renders its line itself, so describedby names what is there", () => {
+    render(Harness, { props: { fieldset: { legend: false, description: "Where we send it.", error: "Incomplete." } } });
+    const fs = screen.getByTestId("fieldset");
+    expect(describedText(fs)).toBe("Where we send it. | Incomplete.");
+    expect(fs.querySelectorAll('[data-slot="fieldset-line"]')).toHaveLength(1);
+  });
+
+  it("a Fieldset with a Legend renders the line once, after the legend", () => {
+    render(Harness, { props: { fieldset: { description: "Where we send it." } } });
+    const fs = screen.getByTestId("fieldset");
+    expect(fs.querySelectorAll('[data-slot="fieldset-line"]')).toHaveLength(1);
+    expect(fs.querySelector("legend")?.nextElementSibling?.getAttribute("data-slot")).toBe("fieldset-line");
+  });
+
   it("a Fieldset's error describes the fieldset", () => {
     render(Harness, { props: { fieldset: { error: "Choose one." } } });
     const fs = screen.getByTestId("fieldset");
@@ -224,6 +278,12 @@ describe("outside a Field nothing changes", () => {
     expect(el.getAttribute("aria-invalid")).toBe("false");
     expect(el.hasAttribute("required")).toBe(false);
     expect(el.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("a control outside a Field adds no attribute of its own", () => {
+    const { container } = render(Input, { props: {} });
+    const el = container.querySelector("input")!;
+    expect([...el.attributes].map((a) => a.name).sort()).toEqual(["class", "data-slot"]);
   });
 
   it("checkbox keeps its own disabled and invalid", () => {

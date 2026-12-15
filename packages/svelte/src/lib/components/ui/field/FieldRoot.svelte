@@ -14,7 +14,7 @@
 		/** Form name handed to the control. */
 		name?: string;
 		required?: boolean;
-		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`. */
+		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`; a disabled one above wins over `false` here. */
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Invalid without a message of its own (the message is on the enclosing Fieldset, say). */
@@ -60,6 +60,7 @@ without the caller writing one of them. Everything an attribute depends on is a 
 the server HTML is already wired.
 -->
 <script lang="ts">
+	import { onDestroy, untrack } from "svelte";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import { FIELD_WIDTHS } from "../_shared/control-size.js";
@@ -108,7 +109,8 @@ the server HTML is already wired.
 	);
 
 	const resolvedOrientation = $derived(orientation ?? defaults().orientation ?? "vertical");
-	const resolvedDisabled = $derived(disabled ?? defaults().disabled ?? false);
+	// A disabled Fieldset disables every control natively, so it wins over `disabled={false}`.
+	const resolvedDisabled = $derived(!!(disabled || defaults().disabled));
 	const errorShown = $derived(errors.messages.length > 0);
 	const invalid = $derived(invalidProp || errorShown);
 	const descriptionShown = $derived(!!description && (!errorShown || keepDescription));
@@ -126,8 +128,9 @@ the server HTML is already wired.
 		"aria-labelledby": labelable ? undefined : labelId,
 	});
 
-	let joined = false;
-	let focusOf: (() => (() => void) | undefined) | null = null;
+	// The controls that joined, in order; the first holds the slot. A later
+	// one (an outro swap) takes it when the holder is destroyed.
+	let controls = $state.raw<{ focus?: () => (() => void) | undefined }[]>([]);
 
 	setFieldContext({
 		get controlId() {
@@ -161,19 +164,52 @@ the server HTML is already wired.
 		get width() {
 			return width ?? "full";
 		},
-		join(focus, controlLabelable) {
-			if (joined) return null;
-			joined = true;
-			focusOf = focus;
-			if (controlLabelable !== labelable)
-				warnFieldOnce("Field: the control's `labelable` differs from Field.Root `labelable`");
-			return () => {
-				joined = false;
-				focusOf = null;
+		join(own, focus, controlLabelable = labelable) {
+			const me = { focus };
+			untrack(() => {
+				if (controls.length) warnFieldOnce("Field holds two controls; use a Fieldset");
+				controls = [...controls, me];
+				const id = own().id;
+				if (id != null && id !== controlId) warnFieldOnce("Field: set the control's id on Field.Root `for`");
+				if (controlLabelable !== labelable)
+					warnFieldOnce("Field: the control's `labelable` differs from Field.Root `labelable`");
+			});
+			onDestroy(() => (controls = controls.filter((c) => c !== me)));
+			const active = () => controls[0] === me;
+			// The control's own value when it set one (false too), else the Field's.
+			const flag = (key: string, fieldValue: boolean) => {
+				const v = own()[key];
+				return v != null ? v === true || v === "true" : active() && fieldValue;
+			};
+			return {
+				get active() {
+					return active();
+				},
+				get attrs() {
+					if (!active()) return undefined;
+					const o = own();
+					const out: Record<string, unknown> = { ...attrs };
+					for (const k in out) if (o[k] != null) out[k] = o[k];
+					out["aria-describedby"] =
+						[o["aria-describedby"], attrs["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+					return out as FieldControlAttrs;
+				},
+				get invalid() {
+					return flag("aria-invalid", invalid);
+				},
+				get disabled() {
+					return flag("disabled", resolvedDisabled);
+				},
+				get readonly() {
+					return flag("readonly", readonly);
+				},
+				get required() {
+					return flag("required", required);
+				},
 			};
 		},
 		focusControl() {
-			const focus = focusOf?.();
+			const focus = controls[0]?.focus?.();
 			if (focus) focus();
 			else if (ref) ref.querySelector<HTMLElement>(`[id="${CSS.escape(controlId)}"]`)?.focus();
 		},

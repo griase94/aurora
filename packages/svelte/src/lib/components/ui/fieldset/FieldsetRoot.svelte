@@ -45,7 +45,8 @@ inside; its description and error sit under the Legend and describe the group.
 	import { densityAttrs } from "../density/density.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { errorState, provideFieldDefaults, setFieldGroup } from "../field/context.svelte.js";
-	import { setFieldsetContext } from "./context.js";
+	import { setFieldsetContext, type FieldsetContext } from "./context.js";
+	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import "./fieldset.css";
 
 	let {
@@ -88,7 +89,10 @@ inside; its description and error sit under the Legend and describe the group.
 
 	const summaryOwned = $derived(formHasSummary(ref));
 
-	setFieldsetContext({
+	// A Legend renders the line after itself; without one the root renders it
+	// after its children. On the server the Legend registers before that point.
+	let hasLegend = $state(false);
+	const ctx: FieldsetContext = {
 		get id() {
 			return id;
 		},
@@ -104,24 +108,44 @@ inside; its description and error sit under the Legend and describe the group.
 		get invalid() {
 			return invalid;
 		},
-		get description() {
-			return description;
+		line,
+		legend() {
+			untrack(() => (hasLegend = true));
 		},
-		descriptionId,
-		errorId,
-		get messages() {
-			return errors.messages;
-		},
-		get summaryOwned() {
-			return summaryOwned;
-		},
-	});
+	};
+	setFieldsetContext(ctx);
 
 	const describedBy = $derived(
 		[description && descriptionId, errorShown && errorId, rest["aria-describedby"]].filter(Boolean).join(" ") ||
 			undefined,
 	);
 </script>
+
+{#snippet line()}
+	<!-- The group's own line, read before its parts. -->
+	<div data-slot="fieldset-line" data-empty={description || errors.messages.length ? undefined : ""}>
+		{#if typeof description === "string"}
+			<p id={descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
+				{description}
+			</p>
+		{:else if description}
+			<div id={descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
+				{@render description()}
+			</div>
+		{/if}
+		<div
+			id={errorShown ? errorId : undefined}
+			aria-live={summaryOwned ? "off" : "polite"}
+			data-slot="fieldset-error-live"
+		>
+			{#each errors.messages as message, i (i)}
+				<p data-slot="fieldset-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+					<CircleAlertIcon class="mt-px size-3.5 flex-none" aria-hidden="true" /><span class="text-balance">{message}</span>
+				</p>
+			{/each}
+		</div>
+	</div>
+{/snippet}
 
 <fieldset
 	bind:this={ref}
@@ -142,4 +166,5 @@ inside; its description and error sit under the Legend and describe the group.
 	}}
 >
 	{@render children()}
+	{#if !hasLegend}{@render line()}{/if}
 </fieldset>
