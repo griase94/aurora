@@ -18,7 +18,8 @@
  * `--toaster-inset`, svelte-sonner's other Toaster props, names the facade
  * does not export, and `toast.promise` (its failure state is `critical`).
  *
- * The facade's own sources (`components/ui/toast/`) import svelte-sonner on
+ * The facade's own sources (`components/ui/toast/`, and the deprecated
+ * entry's aliases in `components/ui/sonner/index.ts`) import svelte-sonner on
  * purpose and are skipped. Every manual note counts lines in the file as it
  * was before the rewrite.
  */
@@ -76,7 +77,11 @@ const rule = {
     "Moves svelte-sonner and <aurora>/sonner imports to <aurora>/toast; renames toast.message, toast.error and toast.warning; drops clearTabBar and renames visibleToasts on <Toaster>; reports the rest by hand.",
   files: "**/*.{svelte,ts,js}",
   apply(text, path = "") {
-    if (/components\/ui\/toast\//.test(path.replaceAll("\\", "/")))
+    if (
+      /components\/ui\/(toast\/|sonner\/index\.ts$)/.test(
+        path.replaceAll("\\", "/"),
+      )
+    )
       return { text, manual: [] };
     const notes = [];
     const lineOf = (/** @type {number} */ i) =>
