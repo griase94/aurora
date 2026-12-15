@@ -68,6 +68,9 @@ export const dateMessagesDe: DateMessages = {
       ? `Das liegt nach dem ${isoToDisplay(to)} – stimmt das Jahr?`
       : "Das ist noch über ein Jahr hin – stimmt das Jahr?",
   farShort: "Stimmt das Jahr?",
+  inFuture: "Das liegt in der Zukunft – stimmt das?",
+  inPast: "Das liegt in der Vergangenheit – stimmt das?",
+  sideShort: "Stimmt das?",
   dayOnly: "Welcher Monat? Tipp ihn noch dazu.",
   yearNeeded: "Mit Jahr bitte – z. B. 15.03.1989.",
   // One line at 390 px, even for „Donnerstag … Mittwoch".
