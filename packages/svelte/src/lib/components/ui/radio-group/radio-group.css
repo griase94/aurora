@@ -71,7 +71,7 @@
     min-block-size: 2rem;
     cursor: pointer;
   }
-  @media (any-pointer: coarse) {
+  @media (pointer: coarse), (any-pointer: coarse) {
     [data-layout="list"] [data-slot="radio-group-item"] {
       min-block-size: 2.75rem;
       padding-block: calc((2.75rem - 1lh) / 2);

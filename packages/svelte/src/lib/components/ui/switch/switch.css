@@ -82,16 +82,17 @@
     inset: 0;
     z-index: 1;
     margin: 0;
-    inline-size: 100%;
-    block-size: 100%;
+    /* No size: the insets size it, so a coarse pointer can grow it. */
     appearance: none;
     opacity: 0;
     cursor: inherit;
   }
   /* A 44px target under a coarse pointer, the visible track unchanged. */
-  @media (any-pointer: coarse) {
+  @media (pointer: coarse), (any-pointer: coarse) {
     [data-slot="switch-input"] {
-      inset: min(0px, calc((var(--au-switch-h) - 2.75rem) / 2));
+      /* Grow toward the label (the start), never past the row's end. */
+      inset-block: min(0px, calc((var(--au-switch-h) - 2.75rem) / 2));
+      inset-inline-start: min(0px, calc(var(--au-switch-w) - 2.75rem));
     }
   }
 

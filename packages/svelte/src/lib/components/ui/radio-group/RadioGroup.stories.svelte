@@ -29,7 +29,7 @@
 		keymap: [
 			{ keys: "Tab", effect: "Enters the group at the answer, or at the first radio when there is none.", provenBy: "Keyboard" },
 			{ keys: "↓ ↑ → ←", effect: "Move to the next or previous radio and choose it; disabled radios are skipped.", provenBy: "Keyboard" },
-			{ keys: "Space", effect: "Chooses the focused radio when none is chosen." },
+			{ keys: "Space", effect: "Chooses the focused radio when none is chosen.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "sm", classes: "indicator 16", guard: "radio-group.test.ts" },
@@ -171,6 +171,8 @@
 	const first = canvas.getByRole("radio", { name: "Monthly" }) as HTMLInputElement;
 	await userEvent.tab();
 	await expect(document.activeElement).toBe(first);
+	await userEvent.keyboard(" ");
+	await expect(first.checked).toBe(true);
 	await userEvent.keyboard("{ArrowDown}");
 	const next = canvas.getByRole("radio", { name: "Quarterly" }) as HTMLInputElement;
 	await expect(document.activeElement).toBe(next);
