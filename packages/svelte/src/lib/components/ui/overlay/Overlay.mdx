@@ -41,6 +41,26 @@ a rule from one to the next.
 
 <Canvas of={Stories.SheetRule} />
 
+**Short mode.** A surface in a short box pins less chrome. A dialog unpins its
+header and footer so the whole surface scrolls as one, compacts the header and
+puts the footer's buttons in one row when they fit; nothing is hidden, the
+description never.
+
+**The grabber.** The policy's grabber rule says which bottom surfaces wear a
+grabber and take a pull down to dismiss (reason `drag`):
+
+| Rule           | A grabber and drag to dismiss on …                                   |
+| -------------- | -------------------------------------------------------------------- |
+| `all`          | every surface docked to the bottom edge: a docked dialog, a bottom sheet (default) |
+| `bottom-sheet` | BottomSheet only                                                     |
+| `none`         | no surface                                                           |
+
+The drag starts only from the 24 px strip across the top of the header, follows
+the finger 1:1, dismisses after 96 px or a downward flick faster than 0.6 px/ms
+over at least 24 px, and otherwise settles back without passing its rest
+position. While a request is in flight a pull refuses, as Esc does. The
+Dialog page's Drag story compares the three rules.
+
 ## Layering
 
 One ladder, and every surface portals into the same target in DOM order, so a

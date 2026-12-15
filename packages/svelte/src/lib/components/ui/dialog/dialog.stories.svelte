@@ -12,6 +12,10 @@
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
 	import { Toaster, undoToast } from "../toast/index.js";
+	import PolicyProbe from "../overlay/PolicyProbe.svelte";
+	import { GRABBER, type OverlayGrabber } from "../overlay/policy.js";
+
+	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
 
 	// Every part of the family, in nesting order. A part nothing names directly
 	// is still exported: Portal and Overlay come along as soon as Content renders.
@@ -138,6 +142,9 @@
 	let longOpen = $state(true);
 	let presentationsOpen = $state(true);
 	let kioskOpen = $state(true);
+	let shortOpen = $state(true);
+	let dragOpen = $state(false);
+	let dragDismissals = $state<string[]>([]);
 	let statesDefault = $state(false);
 	let statesPending = $state(false);
 	let statesPendingBusy = $state(false);
@@ -156,6 +163,9 @@
 			statesPending = false;
 		}, 2000);
 	}
+
+	const SHORT_FIELDS = ["Display name", "Billing email", "Phone"];
+	const ROWS = Array.from({ length: 40 }, (_, i) => `Invoice INV-2026-${String(1001 + i).padStart(4, "0")}`);
 
 	const FIELDS = ["Display name", "Street", "House number", "Postcode", "City", "Country", "Billing email", "Phone", "Notes for the team"];
 </script>
@@ -631,10 +641,11 @@
      stay pinned. -->
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
-		<OverlayFrame height="28rem" label="Dialog.Body scrolls; header, X and footer stay in place">
+		<!-- Never taller than the window, so a short window shows short mode. -->
+		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Dialog.Root bind:open={longOpen}>
-					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)]">
+					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)] data-short:max-h-[calc(100%-1rem)]">
 						<Dialog.Header>
 							<Dialog.Title>Customer details</Dialog.Title>
 							<Dialog.Description>Everything below scrolls; this header does not.</Dialog.Description>
@@ -656,6 +667,109 @@
 				</Dialog.Root>
 			{/snippet}
 		</OverlayFrame>
+	{/snippet}
+</Story>
+
+<!-- Short viewport: a box under 30rem tall (400 % zoom, a phone in landscape).
+     Nothing pinned but the X, a compact header, the footer one row at the end. -->
+<Story name="Short viewport" exportName="ShortViewport">
+	{#snippet template()}
+		<div class="flex max-w-5xl flex-col gap-6">
+			<p class="text-meta text-ink-500">Both frames are 16rem tall: under 30rem the dialog stamps <code>data-short</code> and the whole surface scrolls as one.</p>
+			{#each [
+				{ label: "22rem x 16rem box: docked, short", width: "22rem" },
+				{ label: "44rem x 16rem box: centred, short", width: "44rem" },
+			] as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame height="16rem" label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root bind:open={shortOpen}>
+								<Dialog.Content portal={to} class="max-h-[calc(100%-1rem)]">
+									<Dialog.Header>
+										<Dialog.Title>Edit customer</Dialog.Title>
+										<Dialog.Description>The description stays, however short the window.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Body>
+										{#each SHORT_FIELDS as label, i (label)}
+											<FieldGroup {label} for="dialog-short-{row.width}-{i}">
+												{#snippet children({ describedBy })}
+													<Input id="dialog-short-{row.width}-{i}" class="w-full" aria-describedby={describedBy} />
+												{/snippet}
+											</FieldGroup>
+										{/each}
+									</Dialog.Body>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Save</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Drag to dismiss: a docked dialog wears a grabber; pull it down 96 px (or
+     flick) to close. Docked here at every width, so a mouse can try it. The
+     arg compares the grabber policy's three options. -->
+<Story
+	name="Drag"
+	exportName="Drag"
+	args={{ grabber: GRABBER }}
+	argTypes={{
+		grabber: {
+			control: "radio",
+			options: GRABBERS,
+			description: "Which bottom surfaces wear a grabber and take a drag to dismiss (the overlay policy).",
+		},
+	}}
+>
+	{#snippet template(args)}
+		{@const grabber = (args["grabber"] as OverlayGrabber | undefined) ?? GRABBER}
+		<!-- The policy is read once per component: a new value mounts a new probe. -->
+		{#key grabber}
+			<PolicyProbe policy={{ grabber }}>
+				<div class="flex max-w-xl flex-col gap-3">
+					<Dialog.Root bind:open={dragOpen}>
+						<Dialog.Trigger>
+							{#snippet child({ props })}<Button {...props}>Filter invoices</Button>{/snippet}
+						</Dialog.Trigger>
+						<Dialog.Content presentation="docked" onDismiss={({ reason }) => (dragDismissals = [...dragDismissals, reason])}>
+							<Dialog.Header>
+								<Dialog.Title>Filter invoices</Dialog.Title>
+								<Dialog.Description>Pull the grabber down to close, or press Esc.</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Customer" for="dialog-drag-customer">
+								{#snippet children({ describedBy })}
+									<Input id="dialog-drag-customer" class="w-full" aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Footer>
+								<Dialog.Close data-dialog-cancel>
+									{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+								</Dialog.Close>
+								<Dialog.Close>
+									{#snippet child({ props })}<Button {...props} size="cta">Apply</Button>{/snippet}
+								</Dialog.Close>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+					<p class="text-meta m-0 text-ink-500" aria-live="polite" data-drag-dismissals={dragDismissals.join(" ")}>Dismissals so far: {dragDismissals.length ? dragDismissals.join(", ") : "none"}</p>
+					<!-- A long page under the scrim, so the drag runs over real content. -->
+					<ul class="m-0 flex list-none flex-col gap-2 p-0" data-drag-page>
+						{#each ROWS as row (row)}
+							<li class="flex items-center justify-between rounded-control bg-card px-4 py-3 shadow-elev-1">
+								<span class="text-body text-ink-900">{row}</span>
+								<span class="text-meta text-ink-500 tabular-nums">Draft</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			</PolicyProbe>
+		{/key}
 	{/snippet}
 </Story>
 
