@@ -8,6 +8,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { RadioGroup } from "./index.js";
 import Harness from "./RadioGroupHarness.test.svelte";
+import ResetHarness from "./RadioGroupResetHarness.test.svelte";
+import ItemsHarness from "./RadioGroupItemsHarness.test.svelte";
 
 afterEach(() => cleanup());
 
@@ -137,5 +139,24 @@ describe("RadioGroup", () => {
     render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });
     expect(screen.getByRole("radiogroup", { description: "Pick one" })).toBeTruthy();
     expect(radio("A").getAttribute("aria-describedby")!.split(" ")).toHaveLength(1);
+  });
+
+  it("a caller that writes in its own reset listener keeps its value, and the radios show it", async () => {
+    const { container } = render(ResetHarness);
+    container.querySelector("form")!.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(radio("B").checked).toBe(true);
+    expect(radio("A").checked).toBe(false);
+  });
+
+  it("the required message moves when an item is disabled in place", () => {
+    const { component } = render(ItemsHarness);
+    flushSync();
+    expect(radio("A").validity.customError).toBe(true);
+    component.disableFirst();
+    flushSync();
+    expect(radio("A").validity.customError).toBe(false);
+    expect(radio("B").validationMessage).toBe("Choose one option");
   });
 });

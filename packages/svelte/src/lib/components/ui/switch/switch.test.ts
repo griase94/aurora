@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { Switch } from "./index.js";
 import Harness from "./SwitchHarness.test.svelte";
+import ResetHarness from "./SwitchResetHarness.test.svelte";
 
 afterEach(() => cleanup());
 
@@ -121,5 +122,14 @@ describe("Switch", () => {
     flushSync();
     expect(input().checked).toBe(true);
     form.remove();
+  });
+
+  it("a caller that writes in its own reset listener keeps its value, and the input shows it", async () => {
+    const { container } = render(ResetHarness);
+    container.querySelector("form")!.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(input().checked).toBe(false);
+    expect(container.querySelector('[data-slot="switch"]')!.getAttribute("data-state")).toBe("unchecked");
   });
 });

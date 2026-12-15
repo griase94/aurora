@@ -166,9 +166,11 @@
 
 	// The browser's bubble and the form's summary say the same words, on the
 	// first radio that can take focus; every other one stays clear. Reading
-	// `items` and `off` re-runs it when the order or the disabled set changes.
+	// the keys and disabled flags re-runs it when the order or the disabled
+	// set changes, an in-place change of `items` included.
+	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
 	$effect(() => {
-		void [items, off];
+		void [items.length, shape, off];
 		const message = needed && value == null ? t.required : "";
 		const all = inputs();
 		for (const r of all) r.setCustomValidity("");
@@ -179,14 +181,20 @@
 		const owner = inputs()[0]?.form;
 		if (!owner) return;
 		// The reset event fires before the browser resets each radio to its
-		// default, which Svelte never sets: write the radios after it.
-		const reset = () =>
+		// default, which Svelte never sets: write the radios after it. Heard
+		// in the document's capture phase, before any listener of the caller:
+		// a caller that writes `value` in its own reset listener keeps it.
+		const doc = owner.ownerDocument;
+		const reset = (e: Event) => {
+			if (e.target !== owner) return;
+			const before = value;
 			queueMicrotask(() => {
-				value = initial;
+				if (value === before) value = initial;
 				for (const r of inputs()) r.checked = r.value === value;
 			});
-		owner.addEventListener("reset", reset);
-		return () => owner.removeEventListener("reset", reset);
+		};
+		doc.addEventListener("reset", reset, true);
+		return () => doc.removeEventListener("reset", reset, true);
 	});
 </script>
 

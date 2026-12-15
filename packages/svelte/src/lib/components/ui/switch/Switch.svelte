@@ -145,14 +145,20 @@
 		const owner = ref?.form;
 		if (!owner) return;
 		// The reset event fires before the browser resets the input to its
-		// default, which Svelte never sets: write the input after it.
-		const reset = () =>
+		// default, which Svelte never sets: write the input after it. Heard
+		// in the document's capture phase, before any listener of the caller:
+		// a caller that writes `checked` in its own reset listener keeps it.
+		const doc = owner.ownerDocument;
+		const reset = (e: Event) => {
+			if (e.target !== owner) return;
+			const before = checked;
 			queueMicrotask(() => {
-				checked = initial;
+				if (checked === before) checked = initial;
 				if (ref) ref.checked = checked;
 			});
-		owner.addEventListener("reset", reset);
-		return () => owner.removeEventListener("reset", reset);
+		};
+		doc.addEventListener("reset", reset, true);
+		return () => doc.removeEventListener("reset", reset, true);
 	});
 
 	const blocked = () => pending || locked;
