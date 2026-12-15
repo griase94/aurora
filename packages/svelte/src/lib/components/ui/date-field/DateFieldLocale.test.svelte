@@ -15,8 +15,9 @@
 
 	// svelte-ignore state_referenced_locally
 	let iso = $state(value);
-	// The first value only: a rerender (the locale) touches every prop, and a
-	// re-read `value` would be the caller setting it again, which re-seeds.
+	// The first value only. A rerender (here: the locale) re-runs every prop
+	// getter, and a one-way `value` re-run by its parent resets the field
+	// (pinned in DateFieldBind.test.ts); these tests are about the locale.
 	// svelte-ignore state_referenced_locally
 	const initial = value;
 </script>

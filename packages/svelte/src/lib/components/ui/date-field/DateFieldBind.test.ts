@@ -120,6 +120,22 @@ for (const engine of ["smart", "mask"] as const) {
       expect(input().value).toBe("03.04.2026");
     });
 
+    it("a one-way value re-run by its parent with the same date resets an unsent edit (use bind:value to keep it)", async () => {
+      const { rerender } = render(Harness, {
+        props: { engine, value: "2026-03-15", oneWay: true },
+      });
+      await settle();
+      await pasteIn(engine, "20.03.2026");
+      await leave();
+      expect(input().value).toBe("20.03.2026");
+      // The parent recomputes its source (an invalidate, a poll): same date.
+      await rerender({ engine, value: "2026-03-15", oneWay: true });
+      await tick();
+      flushSync();
+      await settle();
+      expect(input().value).toBe("15.03.2026");
+    });
+
     it("fires onchange and onValueChange together, once, with the same value", async () => {
       render(Harness, { props: { engine } });
       await settle();
