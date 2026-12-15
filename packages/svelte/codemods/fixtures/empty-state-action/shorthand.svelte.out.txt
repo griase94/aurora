@@ -1,0 +1,2 @@
+<EmptyState {headingLevel} {pose} />
+<EmptyState {...props} />

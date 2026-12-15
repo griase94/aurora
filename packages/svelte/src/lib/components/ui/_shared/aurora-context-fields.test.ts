@@ -59,6 +59,29 @@ describe("hourCycle", () => {
   });
 });
 
+describe("durationStyle", () => {
+  it("defaults to clock and takes the input", () => {
+    expect(createAuroraContext().durationStyle).toBe("clock");
+    expect(createAuroraContext({ locale: "de-DE" }).durationStyle).toBe("clock");
+    expect(createAuroraContext({ durationStyle: "units" }).durationStyle).toBe("units");
+  });
+
+  it("is inherited by a nested provider, also when it names a locale, and overridden by its own input", () => {
+    const outer = createAuroraContext({ durationStyle: "decimal" });
+    expect(createAuroraContext({}, outer).durationStyle).toBe("decimal");
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).durationStyle).toBe("decimal");
+    expect(createAuroraContext({ durationStyle: "units" }, outer).durationStyle).toBe("units");
+  });
+
+  it("update() switches it and update(null) drops the patch", () => {
+    const ctx = createAuroraContext({ durationStyle: "units" });
+    ctx.update({ durationStyle: "decimal" });
+    expect(ctx.durationStyle).toBe("decimal");
+    ctx.update(null);
+    expect(ctx.durationStyle).toBe("units");
+  });
+});
+
 describe("platform", () => {
   it("reads the user agent: Apple devices are apple, everything else other", () => {
     expect(platformOf(MAC)).toBe("apple");

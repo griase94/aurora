@@ -15,8 +15,10 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
+	import { cn } from '../../../utils.js';
 
 	let {
+		ref = $bindable(null),
 		checked = $bindable(false),
 		indeterminate = false,
 		onCheckedChange,
@@ -29,6 +31,8 @@
 		children,
 		...rest
 	}: {
+		/** The native `<input>`; bindable. */
+		ref?: HTMLInputElement | null;
 		/** Whether the box is checked; bindable. */
 		checked?: boolean;
 		/**
@@ -85,10 +89,9 @@
 	 * the contrast pass; no run produces those — 4.06 would need an alpha near 0.57.)
 	 */
 
-	let inputEl = $state<HTMLInputElement | null>(null);
 	const mixed = $derived(indeterminate && !checked);
 	$effect(() => {
-		if (inputEl) inputEl.indeterminate = mixed;
+		if (ref) ref.indeterminate = mixed;
 	});
 	/** Checked and mixed share the filled box; only the glyph differs. */
 	const filled = $derived(checked || mixed);
@@ -118,16 +121,18 @@
      (a row's lead slot) dropped 2px on checking. Middle is
      the same for every state. -->
 <label
-	class="inline-flex items-center gap-2 align-middle {disabled
-		? 'cursor-not-allowed text-ink-500'
-		: 'cursor-pointer'} {labelClass}"
+	class={cn(
+		'inline-flex items-center gap-2 align-middle',
+		disabled ? 'cursor-not-allowed text-ink-500' : 'cursor-pointer',
+		labelClass
+	)}
 	aria-label={children ? undefined : label}
 	data-slot="checkbox"
 >
 	<span class="relative grid {boxSize} shrink-0 place-items-center">
 		<input
 			type="checkbox"
-			bind:this={inputEl}
+			bind:this={ref}
 			bind:checked
 			{disabled}
 			class="peer absolute inset-0 z-10 m-0 size-full appearance-none opacity-0 {disabled

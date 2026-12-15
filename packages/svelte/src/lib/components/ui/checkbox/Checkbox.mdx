@@ -16,8 +16,8 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 Four layers, and the split is the whole idea: a **transparent native
 `<input>`** carries semantics, keyboard, focus and form participation
-(`Checkbox.svelte:127`); a drawn surrogate under it carries the look and
-reacts through `peer-*` (`Checkbox.svelte:151`): `peer-focus-visible:focus-ring`, the outline every field wears.
+(`Checkbox.svelte:132`); a drawn surrogate under it carries the look and
+reacts through `peer-*` (`Checkbox.svelte:156`): `peer-focus-visible:focus-ring`, the outline every field wears.
 
 The input is `opacity-0` on top of the box, **not** `display:none` (it would
 no longer be a tab stop, and all the inherited keyboard behaviour would be
@@ -54,6 +54,14 @@ page names the layers in prose instead and lists the gap in chapter 07.
 
 **Instead**
 
+- A labelled list that must be easy to hit on a phone → `CheckboxRow`. `Checkbox`
+  grows only the box to 44 px under a coarse pointer, so a row of box and text stays
+  as tall as its text. `CheckboxRow` owns the row: a visible `label` (or `children`),
+  an optional `description`, the whole row as the click target and a row at least
+  `min-h-control-md` (the control height token, 44 px) tall. `touchHeight="coarse"`
+  (default) applies that minimum under a coarse pointer only, `"always"` on every
+  pointer. Use plain `Checkbox` for a box inside a custom row (a table cell, a list
+  head) that sets its own height.
 - Mutually exclusive → `ui/option-grid` (native radios) or
   `ui/segmented-control`.
 - Multi-select filter that takes effect at once → `ui/toggle-pill`.
@@ -68,6 +76,21 @@ or `label` when nothing stands next to the box. The matrix shows both axes,
 because choosing between them is an accessibility decision, not a visual one.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### CheckboxRow
+
+The row variant, with `touchHeight` as a control: compare `coarse` and `always`
+in the playground, in the four-row list (one with a description, one disabled,
+one mixed) and at 320, 390, 768 and 1280 px wide. `id`, `form`, `aria-*`,
+`data-testid` and `ref` reach the native input, so an outside `<label for>` works;
+`class` styles the row frame. A consumer's `aria-describedby` and
+`aria-labelledby` are added after the row's own label and description ids.
+
+<Canvas of={Stories.RowPlayground} />
+
+<Canvas of={Stories.RowList} />
+
+<Canvas of={Stories.RowWidths} />
 
 ## 05 States
 
@@ -85,7 +108,7 @@ The unchecked box is the interesting case; see chapter 07.
 ## 06 Sizes & canon
 
 `size="sm"` draws a `size-4` box with a `size-3` tick, `md` a `size-5` box with
-a `size-3.5` tick (`Checkbox.svelte:71-72`). No test pins these sizes:
+a `size-3.5` tick (`Checkbox.svelte:75-76`). No test pins these sizes:
 `Checkbox.test.ts` covers behaviour (toggle, disabled, forwarding, naming), not
 geometry, so the guard column says so.
 
@@ -99,7 +122,7 @@ geometry, so the guard column says so.
 
 **Expects** a name: either visible `children` text or a `label`. The component
 puts `aria-label` on the wrapper **only** when there is no visible label
-(`Checkbox.svelte:123`). Naming it twice would be worse than not naming it at
+(`Checkbox.svelte:129`). Naming it twice would be worse than not naming it at
 all.
 
 **The unchecked box is drawn with `--control-border`, not `--input`**,
@@ -140,11 +163,11 @@ yes/no settings still render a raw `<input type="checkbox">` with the UA box
 
 `checked` is bindable. Controlled callers pass `checked` one-way plus
 `onchange`, which is forwarded to the `<input>` together with `data-testid`
-(`Checkbox.svelte:127`, via `...rest`).
+(`Checkbox.svelte:132`, via `...rest`).
 
 Three class props, and their differences are why each exists on its own:
 `class` sits on the drawn box, `labelClass` on the wrapper around everything,
-`contentClass` on the label **body** (`Checkbox.svelte:183`).
+`contentClass` on the label **body** (`Checkbox.svelte:188`).
 
 <KitProps of={Stories.Playground} />
 
