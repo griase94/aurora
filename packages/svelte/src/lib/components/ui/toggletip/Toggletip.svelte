@@ -56,7 +56,7 @@
 	import { resolveControlSize } from "../_shared/control-size.js";
 	import InfoMark from "../_shared/InfoMark.svelte";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
-	import { useOverlayPortal } from "../overlay/index.js";
+	import { framedOverlays, useOverlayPortal } from "../overlay/index.js";
 	import { toggletipMessages } from "./messages.js";
 
 	let {
@@ -78,6 +78,16 @@
 	const t = useMessages(toggletipMessages, () => messages);
 	const aurora = useAurora();
 	const resolvePortal = useOverlayPortal();
+	/** The bubble's own props without the two the component merges itself. */
+	const contentRest = $derived.by(() => {
+		const { class: _class, style: _style, ...kept } = contentProps ?? {};
+		return kept;
+	});
+	/** The floating layer's inline style, then the caller's. */
+	const joinStyle = (floating: unknown, own: unknown) =>
+		[floating, own].filter((x) => typeof x === "string" && x).join(";") || undefined;
+	/** A docs specimen is a picture: it neither closes nor takes focus back. */
+	const framed = framedOverlays();
 	const scale = $derived(resolveControlSize(size));
 	/** The glyph by trigger size: 12 px in the 20 px circle. */
 	const GLYPH = { sm: 10, md: 12, lg: 14, xl: 18 } as const;
@@ -193,6 +203,9 @@
 				sideOffset={6}
 				collisionPadding={8}
 				trapFocus={false}
+				interactOutsideBehavior={framed ? "ignore" : "close"}
+				escapeKeydownBehavior={framed ? "ignore" : "close"}
+				onCloseAutoFocus={(event) => framed && event.preventDefault()}
 				onOpenAutoFocus={(event) => event.preventDefault()}
 			>
 				{#snippet child({ wrapperProps, props, open: shown })}
@@ -200,13 +213,14 @@
 						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 						<div
 							{...props}
-							{...contentProps}
+							{...contentRest}
 							bind:this={contentEl}
 							aria-hidden={hasLink ? undefined : "true"}
 							data-slot="toggletip-content"
 							data-state={shown ? "open" : "closed"}
 							data-side={LOGICAL[(props["data-side"] as keyof typeof LOGICAL) ?? physicalSide][aurora.dir]}
 							class={cn(OVERLAY_ANCHORED, contentProps?.class)}
+							style={joinStyle(props.style, contentProps?.style)}
 							onkeydown={onContentKeydown}
 						>
 							{@render children()}

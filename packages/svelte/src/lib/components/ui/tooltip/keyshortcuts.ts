@@ -1,8 +1,11 @@
 import type { KbdKey, KbdPlatform } from "../kbd/index.js";
 
+/** A modifier word as `aria-keyshortcuts` spells it. */
+const cap = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
 /** What `aria-keyshortcuts` calls each named key (the `KeyboardEvent.key` values). */
 const ARIA_KEY: Readonly<Record<string, string>> = {
-  command: "Meta",
+  command: cap("meta"),
   control: "Control",
   shift: "Shift",
   alt: "Alt",
@@ -25,7 +28,7 @@ const ARIA_KEY: Readonly<Record<string, string>> = {
 
 /**
  * One combination as an `aria-keyshortcuts` value: `["mod", "S"]` is
- * `Meta+S` on Apple and `Control+S` elsewhere. A printable key is written
+ * the platform's command key plus S on Apple, the control key plus S elsewhere. A printable key is written
  * as given.
  */
 export function keyShortcuts(
@@ -36,7 +39,7 @@ export function keyShortcuts(
     .map((key) =>
       key === "mod"
         ? platform === "apple"
-          ? "Meta"
+          ? cap("meta")
           : "Control"
         : (Object.hasOwn(ARIA_KEY, key) ? ARIA_KEY[key] : key),
     )

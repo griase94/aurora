@@ -83,6 +83,14 @@
 	const textId = $props.id();
 	const aurora = useAurora();
 	const resolvePortal = useOverlayPortal();
+	/** The bubble's own props without the two the component merges itself. */
+	const contentRest = $derived.by(() => {
+		const { class: _class, style: _style, ...kept } = contentProps ?? {};
+		return kept;
+	});
+	/** The floating layer's inline style, then the caller's. */
+	const joinStyle = (floating: unknown, own: unknown) =>
+		[floating, own].filter((x) => typeof x === "string" && x).join(";") || undefined;
 	const provided = hasTooltipProvider();
 
 	/** Logical sides become the physical ones the floating layer wants. */
@@ -181,13 +189,14 @@
 					<div {...wrapperProps}>
 						<div
 							{...props}
-							{...contentProps}
+							{...contentRest}
 							aria-hidden="true"
 							data-slot="tooltip-content"
 							data-state={shown ? "open" : "closed"}
 							data-motion={props["data-state"] === "instant-open" ? "instant" : undefined}
 							data-side={LOGICAL[(props["data-side"] as keyof typeof LOGICAL) ?? physicalSide][aurora.dir]}
 							class={cn(OVERLAY_ANCHORED, contentProps?.class)}
+							style={joinStyle(props.style, contentProps?.style)}
 						>
 							{label}
 							{#if hasShortcut}

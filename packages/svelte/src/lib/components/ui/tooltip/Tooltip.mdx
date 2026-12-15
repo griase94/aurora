@@ -1,0 +1,186 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Tooltip.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A short text beside a control, on hover and on keyboard focus. It names an
+icon-only button (`type="label"`) or adds a quiet hint to a control that has a
+name already (`type="description"`). It is one line of plain text: no links, and
+nothing a person needs to finish the task.
+
+| You want to …                                 | Use                                   |
+| --------------------------------------------- | ------------------------------------- |
+| name an icon button                           | `<Tooltip type="label" label="…">`    |
+| add a hint to a named control                 | `<Tooltip label="…">`                 |
+| show the shortcut beside the name             | `shortcut={["mod", "S"]}`             |
+| explain something on touch, with a link       | Toggletip                             |
+| show controls or a form                       | Popover                               |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Name an icon button with `type="label"`: the button needs no `aria-label`.
+- Keep it to one line. Put anything longer in visible text or a Toggletip.
+- Spread `props` on one focusable element, and nothing else.
+- Never put a link, a button or essential information in a tooltip.
+
+```svelte
+<Tooltip type="label" label="Copy link">
+  {#snippet child({ props })}
+    <Button {...props} size="icon"><Copy aria-hidden="true" /></Button>
+  {/snippet}
+</Tooltip>
+```
+
+## 02 Anatomy
+
+The text is in the page from the server on, hidden, and the trigger points at it
+with `aria-labelledby` or `aria-describedby`. The bubble is only the drawn copy
+of it, so it is hidden from assistive technology.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Naming an icon-only button.
+- A quiet hint on a control that has a name: where a link opens, what a key does.
+
+**No**
+
+- A hint a person needs to finish the task: it is never shown on touch.
+- A link, a button or any control inside the bubble.
+- A natively disabled button: it gets no pointer events. Use `aria-disabled`.
+
+**Instead**
+
+- A hint with a link, for touch too → Toggletip.
+- A few controls next to the thing they belong to → Popover.
+- A key trailing a menu item → DropdownMenu.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`label` makes the text the trigger's name. `description` adds it to a name the
+trigger has. Either way the text is in the server HTML.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Sides
+
+`start` and `end` follow the writing direction, so the bubble mirrors in a
+right-to-left page.
+
+<Canvas of={Stories.Sides} sourceState="none" withToolbar={false} />
+
+### Looks
+
+Two hooks set the surface: `--au-tooltip-surface` and `--au-tooltip-ink`.
+
+<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A closed tooltip leaves no trace but its trigger. A disabled one is gone, and
+the trigger keeps its name.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & layout
+
+One size: 12 px text, 6 by 8 px padding, at most 18 rem wide and never wider
+than the screen minus 16 px. Long text wraps. It collides with the viewport and
+flips sides.
+
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+
+### Right to left
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+### In a dialog
+
+It sits above a dialog, and Esc closes it before the dialog.
+
+<Canvas of={Stories.InDialog} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: `aria-labelledby` (`label`) or `aria-describedby` (`description`) on
+the trigger, pointing at a hidden text in the server HTML, so the name exists
+while the tooltip is closed and before any script runs. `aria-keyshortcuts` when
+a `shortcut` is given. The bubble is `aria-hidden`: the text is already read.
+
+**Expects**: one focusable trigger, spread from `props`; a visible label next to
+an icon whose meaning is not plain, for the people the tooltip cannot reach.
+
+It opens after a short pause on hover, and at once on keyboard focus; a click
+that focuses the trigger does not open it. The pointer may move onto the bubble,
+and it stays until the pointer or focus leaves. Esc closes it without moving
+focus, and closes it before the dialog it sits in.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.IconButton} sourceState="none" withToolbar={false} />
+
+### Touch
+
+On touch a tooltip does not exist: it never shows. Its name still reaches a
+screen reader. What a touch user needs goes in visible text or a Toggletip.
+
+<Canvas of={Stories.Touch} sourceState="none" withToolbar={false} />
+
+In forced colours the bubble keeps a one pixel `CanvasText` border. With reduced
+motion it fades and does not scale.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- One short line, sentence case, no full stop: "Copy link", "Delete draft".
+- Name the action, not the icon: "Delete draft", not "Trash".
+- Write the label once; the trigger takes its name from it.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`Tooltip` takes `label`, `type`, `shortcut`, `side`, `align`, `disabled`, `open`
+and `onOpenChange`, and a `child` snippet for the trigger. A `TooltipProvider`
+near the root of an app shares the skip delay: moving along a toolbar opens each
+tooltip at once. Without one, a Tooltip mounts its own.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
