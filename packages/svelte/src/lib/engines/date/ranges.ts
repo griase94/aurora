@@ -18,6 +18,7 @@ import {
 } from "./calendar.js";
 import type { WeekRules } from "./locale.js";
 import type { PlainDate } from "./instant.js";
+import { dateOrderOf } from "./order.js";
 import { parseDateText, type DatePhrasePack } from "./phrases.js";
 import { startOfWeek } from "./week.js";
 
@@ -330,6 +331,7 @@ function readEnd(
   if (isDate(t)) return t;
   const r = parseDateText(t, {
     today: o.today,
+    order: dateOrderOf(o.locale),
     ...(o.phrases !== undefined ? { phrases: o.phrases } : {}),
   });
   return r.ok ? r.iso : undefined;

@@ -20,10 +20,13 @@
       missing: { type: "boolean", default: true, label: { en: "gaps", de: "Lücken" } },
       error: { type: "boolean", default: false, label: { en: "server error", de: "Serverfehler" } },
       submitting: { type: "boolean", default: false },
+      secondary: { type: "boolean", default: false, label: { en: "secondary action", de: "zweite Aktion" } },
+      layout: { type: "select", options: ["stack", "stack-reverse", "inline"], default: "stack", label: { en: "phone layout", de: "Handy-Layout" } },
     },
     playground,
     code: (a) =>
-      `<FormFooter${a["missing"] === false ? "" : ' missing={["Kategorie", "Beleg"]}'}${a["error"] ? ' nonFieldError={{ severity: "critical", message: "Speichern ging nicht durch. Versuch es noch einmal." }}' : ""}${a["submitting"] ? " submitting" : ""} submitLabel="Auslage buchen" />`,
+      `<FormFooter${a["missing"] === false ? "" : ' missing={["Kategorie", "Beleg"]}'}${a["error"] ? ' nonFieldError={{ severity: "critical", message: "Speichern ging nicht durch. Versuch es noch einmal." }}' : ""}${a["submitting"] ? " submitting" : ""}${a["secondary"] && (a["layout"] === "inline" || a["layout"] === "stack-reverse") ? ` layout="${a["layout"]}"` : ""} submitLabel="Auslage buchen"${a["secondary"] ? ">\n  {#snippet secondary()}<Button type=\"button\" variant=\"outline\" size=\"cta\">Abbrechen</Button>{/snippet}\n</FormFooter>" : " />"}`,
+    codeScript: (a) => (a["secondary"] ? `import { Button } from "@aurora/svelte/button";` : ""),
     rules: [
       {
         good: goodExplain,
@@ -39,6 +42,7 @@
   };
 </script>
 
+{#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
 {#snippet playground(a: Args)}
   <form class="w-full {CARD_SURFACE} px-4 pb-4" onsubmit={(e) => e.preventDefault()}>
     <FormFooter
@@ -46,6 +50,8 @@
       nonFieldError={a.error ? { severity: "critical", message: "Speichern ging nicht durch. Versuch es noch einmal." } : undefined}
       submitting={Boolean(a.submitting)}
       submitLabel="Auslage buchen"
+      layout={a.layout === "inline" || a.layout === "stack-reverse" ? a.layout : "stack"}
+      secondary={a.secondary ? cancel : undefined}
     />
   </form>
 {/snippet}

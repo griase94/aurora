@@ -1,0 +1,2 @@
+line 1: EmptyState pose is deprecated: pass the picture through illustration
+line 2: EmptyState spreads props: check that headingLevel is among them

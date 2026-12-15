@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
-import { render, cleanup, screen } from "@testing-library/svelte";
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import EmptyStateTest from "./empty-state.test.svelte";
+import EmptyStateLive from "./empty-state-live.test.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 import { createRawSnippet } from "svelte";
@@ -11,11 +13,20 @@ const contextPicture = createRawSnippet((state: () => EmptyIllustrationState) =>
   render: () => `<svg data-testid="context-picture" data-pose="${state().pose}"></svg>`,
 }));
 
+const spoken = vi.hoisted(() => [] as string[]);
+vi.mock("../../../a11y/announce", () => ({
+  announce: (message: string) => spoken.push(message),
+}));
+
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
 afterAll(() => setAuroraFallback());
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  spoken.length = 0;
+  vi.restoreAllMocks();
+});
 
 describe("EmptyState", () => {
   it("renders the title text", () => {
@@ -134,11 +145,70 @@ describe("EmptyState — the ground it sits on (owner decision, 02.11.2026)", ()
     expect(desc.className).toContain("break-words");
   });
 
-  it("announces itself when it replaces a list", () => {
+});
+
+describe("EmptyState — the heading level is the caller's choice", () => {
+  it("renders the level it is given, without a warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(EmptyStateTest, { props: { title: "x", headingLevel: 2 } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("x");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("left out, it still renders an h3 and warns in development (until 0.8)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(EmptyStateTest, { props: { title: "x", headingLevel: null } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 3 }).textContent?.trim()).toBe("x");
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("headingLevel");
+  });
+});
+
+describe("EmptyState — announced only when it answers the user", () => {
+  it("static content is no live region and says nothing", () => {
     const { container } = render(EmptyStateTest, { props: { title: "x" } });
-    expect(
-      container.querySelector('[data-slot="empty-state"]')!.getAttribute("role"),
-    ).toBe("status");
+    flushSync();
+    const root = container.querySelector('[data-slot="empty-state"]')!;
+    expect(root.getAttribute("role")).toBeNull();
+    expect(root.getAttribute("aria-live")).toBeNull();
+    expect(container.querySelector('[role="status"], [aria-live]')).toBeNull();
+    expect(spoken).toEqual([]);
+  });
+
+  it("a first-use list says nothing on its first render", () => {
+    render(EmptyStateLive, { props: { names: [] } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("No names yet");
+    expect(spoken).toEqual([]);
+  });
+
+  it("a page that loads already filtered says nothing on its first render", () => {
+    render(EmptyStateLive, { props: { names: ["Ada", "Grace"], query: "zz" } });
+    flushSync();
+    expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Nichts gefunden");
+    expect(spoken).toEqual([]);
+  });
+
+  it("a search that leaves nothing is spoken once, through the shared region", async () => {
+    render(EmptyStateLive, { props: { names: ["Ada", "Grace"] } });
+    flushSync();
+    expect(spoken).toEqual([]);
+    await fireEvent.input(screen.getByRole("textbox", { name: "Search" }), {
+      target: { value: "zz" },
+    });
+    flushSync();
+    expect(spoken).toEqual(["Nichts gefunden"]);
+    // The state itself stays plain content: the words go to the shared region.
+    const root = document.querySelector('[data-slot="empty-state"]')!;
+    expect(root.getAttribute("role")).toBeNull();
+    // Typing on while nothing is found does not repeat the same words.
+    await fireEvent.input(screen.getByRole("textbox", { name: "Search" }), {
+      target: { value: "zzz" },
+    });
+    flushSync();
+    expect(spoken).toEqual(["Nichts gefunden"]);
   });
 });
 

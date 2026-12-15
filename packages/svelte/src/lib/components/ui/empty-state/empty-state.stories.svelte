@@ -12,13 +12,16 @@
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { STRINGS } from "$kit/handbuch/strings";
+	import { sampleIllustrationOf } from "$kit/empty-state/sample-illustration";
 
 	// The unions are hand-written on EmptyStateProps (empty-state.svelte), each
 	// documented there.
 	const VARIANTS = ["empty", "no-results"] as const;
 	const SIZES = ["page", "inline"] as const;
 	const CHARACTERS = ["illustration", "words", "tile"] as const;
-	const POSES = ["start", "beleg"] as const;
+	// The pictures a state passes through its own `illustration` prop: the
+	// docs' neutral sample in two motifs.
+	const MOTIFS = ["start", "document"] as const;
 	const THEMES = ["Light", "Dark"] as const;
 
 	const IMPORT_LINE = 'import { EmptyState } from "@aurora/svelte/empty-state";';
@@ -68,6 +71,12 @@
 					"The owner picked the line-art illustration; the grey well read as almost invisible, so the muted well is gone. The state sits on the card it is in, or straight on the page; `surface=\"card\"` still lends a lone state the card surface, and `well` is a deprecated alias of `plain`.",
 				ref: "packages/svelte/src/lib/components/ui/empty-state/empty-state.svelte",
 			},
+			{
+				date: "2026-12-15",
+				ruling:
+					"A neutral public type: the picture is the application's `illustration` snippet, and `pose` is deprecated. `headingLevel` is a required choice (left out, it still renders an h3 until 0.8). Static content has no live region; `live` speaks a state that answers a search or a filter.",
+				ref: "packages/svelte/src/lib/components/ui/empty-state/empty-state.svelte",
+			},
 		],
 	};
 
@@ -80,8 +89,8 @@
 			size: { control: "inline-radio", options: SIZES, description: "EmptyStateSize — page owns a screen, inline a detail tab." },
 			variant: { control: "inline-radio", options: VARIANTS, description: "empty (first use) or no-results (a filter hides everything)." },
 			character: { control: "inline-radio", options: CHARACTERS, description: "Default: EMPTY_CHARACTER." },
-			pose: { control: "inline-radio", options: ["start", "beleg", "suche"], description: "The illustration's pose on a first-use page." },
-			headingLevel: { control: "inline-radio", options: [2, 3, 4], description: "Default 3. Directly under an h1: 2." },
+			headingLevel: { control: "inline-radio", options: [1, 2, 3, 4], description: "Required: 2 directly under the page h1, 3 under a section h2." },
+			live: { control: "boolean", description: "Speak the state politely when it answers a search or a filter. Default false: static content." },
 			surface: { control: "inline-radio", options: ["plain", "card"], description: "plain (default) sits on what is under it; card lends a lone state on the page ground the card surface." },
 			title: { control: "text" },
 			description: { control: "text" },
@@ -89,8 +98,8 @@
 		args: {
 			size: "page",
 			variant: "empty",
-			pose: "start",
 			headingLevel: 3,
+			live: false,
 			title: "Noch keine Mitglieder",
 			description: "Leg das erste Mitglied an – Beiträge, Erinnerungen und die Matrix bauen darauf auf.",
 		},
@@ -113,7 +122,7 @@
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
 				<div class="w-full max-w-md">
-					<EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an – Beiträge und Erinnerungen bauen darauf auf.">
+					<EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an – Beiträge und Erinnerungen bauen darauf auf.">
 						{#snippet icon()}<UsersIcon />{/snippet}
 						{#snippet action()}<Button size="cta">Mitglied anlegen</Button>{/snippet}
 					</EmptyState>
@@ -128,7 +137,7 @@
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<div class="w-full max-w-md">
-					<EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
+					<EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
 						{#snippet icon()}<UsersIcon />{/snippet}
 						{#snippet action()}<Button size="cta">Mitglied anlegen</Button>{/snippet}
 					</EmptyState>
@@ -143,7 +152,7 @@
      44px target on a coarse pointer). -->
 {#snippet emptySpecimen(variant: string, size: string)}
 	{#if variant === "empty"}
-		<EmptyState size={size as never} title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
+		<EmptyState headingLevel={3} size={size as never} title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
 			{#snippet action()}{#if size === "page"}<Button size="cta">Mitglied anlegen</Button>{:else}<Button
 						size="sm"
 						variant="outline"
@@ -152,6 +161,7 @@
 		</EmptyState>
 	{:else}
 		<EmptyState
+			headingLevel={3}
 			size={size as never}
 			variant="no-results"
 			description="Kein Mitglied passt zu diesem Filter."
@@ -208,7 +218,7 @@
      default the preview sets in the Aurora context as an app's root would. -->
 <Story name="Characters" exportName="Characters" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- A character per row, its two poses side by side from sm and stacked
+		<!-- A character per row, its two pictures side by side from sm and stacked
 		     on a phone (nothing under a scroll fade). The two cells of a row
 		     share their height, so they compare picture to picture; each row
 		     is as tall as its own content, so the quiet `words` row is not
@@ -231,17 +241,18 @@
 							<li class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5" data-character-row={character}>
 								<code class="text-xs font-medium text-ink-700">{character}</code>
 								<div class="grid gap-3 sm:grid-cols-2">
-									{#each POSES as pose (pose)}
+									{#each MOTIFS as motif (motif)}
 										<div class="grid min-w-0 grid-rows-[auto_1fr] gap-1">
-											<code class="text-xs text-ink-500">{pose}</code>
+											<code class="text-xs text-ink-500">{motif}</code>
 											<EmptyState
+												headingLevel={3}
 												class="h-full justify-start"
 												character={character as never}
-												pose={pose as never}
-												title={pose === "beleg" ? "Noch keine Belege" : "Leg los mit deiner ersten Auslage"}
-												description={pose === "beleg" ? "Belege landen hier, sobald du sie an Buchungen hängst." : "Beleg fotografieren, Betrag eintragen, fertig."}
+												illustration={sampleIllustrationOf(motif)}
+												title={motif === "document" ? "Noch keine Belege" : "Leg los mit deiner ersten Auslage"}
+												description={motif === "document" ? "Belege landen hier, sobald du sie an Buchungen hängst." : "Beleg fotografieren, Betrag eintragen, fertig."}
 											>
-												{#snippet icon()}{#if pose === "beleg"}<FileTextIcon />{:else}<ReceiptIcon />{/if}{/snippet}
+												{#snippet icon()}{#if motif === "document"}<FileTextIcon />{:else}<ReceiptIcon />{/if}{/snippet}
 											</EmptyState>
 										</div>
 									{/each}
@@ -269,10 +280,10 @@
 		>
 			{#snippet specimen()}
 				<div class="flex w-full flex-col gap-4">
-					<EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
+					<EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
 						{#snippet action()}<Button size="cta">Mitglied anlegen</Button>{/snippet}
 					</EmptyState>
-					<EmptyState variant="no-results" description="Kein Mitglied passt zu diesem Filter." onReset={() => {}} />
+					<EmptyState headingLevel={3} variant="no-results" description="Kein Mitglied passt zu diesem Filter." onReset={() => {}} />
 				</div>
 			{/snippet}
 		</StatesRow>
@@ -288,13 +299,13 @@
 		-->
 		<div class="grid w-full gap-4 md:grid-cols-3">
 			<div class="rounded-surface bg-card p-4 shadow-elev-1">
-				<EmptyState title="Noch keine Belege" description="surface=&quot;plain&quot; (default): on the card it sits in." />
+				<EmptyState headingLevel={3} title="Noch keine Belege" description="surface=&quot;plain&quot; (default): on the card it sits in." />
 			</div>
 			<div class="bg-wash rounded-surface p-4">
-				<EmptyState title="Noch keine Belege" description="surface=&quot;plain&quot;: the page's content, on the page." />
+				<EmptyState headingLevel={3} title="Noch keine Belege" description="surface=&quot;plain&quot;: the page's content, on the page." />
 			</div>
 			<div class="bg-wash rounded-surface p-4">
-				<EmptyState surface="card" title="Noch keine Belege" description="surface=&quot;card&quot;: alone on the page ground." />
+				<EmptyState headingLevel={3} surface="card" title="Noch keine Belege" description="surface=&quot;card&quot;: alone on the page ground." />
 			</div>
 		</div>
 	{/snippet}
@@ -304,11 +315,11 @@
 	{#snippet template()}
 		<DoDont
 			goodWhy="The action stands where it also stands when the list is full. Someone landing here for the first time does not have to hunt for where to start."
-			badWhy="A bare <p> in the middle. It says the same thing and gives the surface no shape — and because it does not carry role=status, a screen reader is not told, while filtering, that nothing is left."
+			badWhy="A bare <p> in the middle. It says the same thing and gives the surface no shape, and a screen reader is not told, while filtering, that nothing is left: the EmptyState answering a filter takes `live`."
 		>
 			{#snippet good()}
 				<div class="w-64">
-					<EmptyState size="inline" variant="no-results" description="Kein Mitglied passt zu diesem Filter." onReset={() => {}} />
+					<EmptyState headingLevel={3} size="inline" variant="no-results" description="Kein Mitglied passt zu diesem Filter." onReset={() => {}} />
 				</div>
 			{/snippet}
 			{#snippet bad()}

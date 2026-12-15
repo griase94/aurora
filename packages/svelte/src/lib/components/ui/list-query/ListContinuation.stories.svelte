@@ -32,7 +32,7 @@
 		],
 		canon: [
 			{ size: "button", classes: "Button size=row (44/40), secondary", guard: "control-height-canon.test.ts" },
-			{ size: "page link (A)", classes: "min-h-11 min-w-11 md:pointer-fine:min-h-10 md:pointer-fine:min-w-10", guard: "ListContinuation.test.ts" },
+			{ size: "page link (A)", classes: "min-h-11 min-w-11 pointer-fine:min-h-10 pointer-fine:min-w-10", guard: "ListContinuation.test.ts" },
 			{ size: "page size", classes: "SegmentedControl size=sm (36, 44 touch) or Select (44/40)", guard: "ListContinuation.test.ts" },
 		],
 		tokens: ["--ink-500", "--secondary", "--popover", "--muted"],

@@ -20,6 +20,8 @@
 		withIllustration = false,
 		pose,
 		surface,
+		headingLevel = 3,
+		live,
 	}: {
 		title?: string;
 		description?: string;
@@ -33,10 +35,15 @@
 		withIllustration?: boolean;
 		pose?: EmptyStatePose;
 		surface?: "plain" | "well" | "card";
+		/** `null` leaves the prop out, the way a caller before 0.7 did. */
+		headingLevel?: 1 | 2 | 3 | 4 | null;
+		live?: boolean;
 	} = $props();
 </script>
 
 <EmptyState
+	headingLevel={(headingLevel ?? undefined) as 1 | 2 | 3 | 4}
+	{live}
 	{title}
 	{description}
 	{size}

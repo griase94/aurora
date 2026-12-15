@@ -7,6 +7,12 @@
  * and exports (`tableMatrix`, `toCsv`).
  * Framework-free and server-safe; the DataTable component builds on it.
  *
+ * Duration display: a `duration` column writes its values (whole minutes, or
+ * seconds with `durationUnit: "second"`) in the column's `durationStyle`,
+ * else the table's `FormatCellOptions.durationStyle`, else `clock`. No Table
+ * component exists yet; a DataTable reads `useAurora().durationStyle` into
+ * the options.
+ *
  * Internal for now: no package subpath yet.
  */
 export * from "./types.js";
