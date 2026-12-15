@@ -10,7 +10,7 @@
  * Resolution, last wins: built-in default -> the provider above -> this
  * provider's input -> `update()` -> a component's own prop.
  */
-import { weekStartOf, type IsoWeekday } from "../../../engines/date/locale.js";
+import { weekStartOf, type IsoWeekday } from "../../../engines/date/week-start.js";
 import { runtimeTimeZone, todayIn } from "../../../engines/date/zone.js";
 import { BROWSER, DEV } from "esm-env";
 import {
