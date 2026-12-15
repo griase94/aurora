@@ -105,7 +105,7 @@
 		{required}
 		{...rest}
 		data-slot="checkbox-row-input"
-		aria-invalid={invalid ? 'true' : undefined}
+		aria-invalid={invalid || (rest['aria-invalid'] !== undefined && rest['aria-invalid'] !== false && rest['aria-invalid'] !== 'false') ? 'true' : undefined}
 		aria-labelledby={labelledby}
 		aria-describedby={describedby}
 		labelClass={cn(

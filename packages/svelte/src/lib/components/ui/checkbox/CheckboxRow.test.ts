@@ -180,4 +180,13 @@ describe("CheckboxRow", () => {
     expect(cls).not.toContain("gap-2");
     expect(cls).toContain("items-start");
   });
+
+  it("keeps an aria-invalid the consumer passes", () => {
+    render(CheckboxRow, {
+      props: { label: "Terms", "aria-invalid": "true" } as never,
+    });
+    expect(screen.getByRole("checkbox").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+  });
 });
