@@ -64,4 +64,6 @@
     </Stateful>
   </div>
 {/snippet}
-{#snippet tile()}{@render playground({})}{/snippet}
+{#snippet tile()}
+  <RadioGroup label="Plan" items={[{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }]} value="yearly" />
+{/snippet}
