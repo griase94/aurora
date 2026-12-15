@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Toaster } from "@scope/aurora-svelte/sonner";
+	import { Toaster } from "@griase94/aurora-svelte/sonner";
 </script>
 
 <Toaster clearTabBar visibleToasts={4} richColors />
