@@ -324,8 +324,12 @@ function parseSize(def: ListQueryDef, v: string | null): number | undefined {
   return n;
 }
 
-function toParams(input: URLSearchParams | string | URL): URLSearchParams {
-  if (input instanceof URL) return new URLSearchParams(input.search);
+function toParams(
+  input: URLSearchParams | string | URL | { readonly search: string },
+): URLSearchParams {
+  // A URL, or any read-only one (SvelteKit 3's `page.url`): its query.
+  if (typeof input !== "string" && !(input instanceof URLSearchParams))
+    return new URLSearchParams(input.search);
   return new URLSearchParams(input);
 }
 
@@ -367,7 +371,7 @@ function parseOwn(def: ListQueryDef, params: URLSearchParams): ListQueryState {
  */
 export function parse(
   def: ListQueryDef,
-  input: URLSearchParams | string | URL,
+  input: URLSearchParams | string | URL | { readonly search: string },
   options: { customViews?: readonly { id: string; params: string }[] } = {},
 ): ListQueryState {
   let params = toParams(input);
