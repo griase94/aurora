@@ -68,4 +68,16 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
     expect(bar).toBeTruthy();
     expect(bar.getAttribute("data-testid")).toBe("bericht-actions");
   });
+
+  it("is pinned chrome: opaque, no blur, no line, no shadow, the fade above", () => {
+    for (const desktop of ["hidden", "inset"] as const) {
+      const classes = barClasses(
+        render(Harness, { props: { desktop } }).container,
+      );
+      expect(classes).toContain("chrome-pinned");
+      expect(classes).toContain("pinned-fade-above");
+      expect(classes).not.toMatch(/backdrop-blur|color-mix|shadow-elev|border-hairline/);
+      cleanup();
+    }
+  });
 });

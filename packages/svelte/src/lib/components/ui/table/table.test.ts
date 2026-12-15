@@ -354,3 +354,27 @@ describe("row-click forwarding", () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 });
+
+describe("the sticky head as pinned chrome", () => {
+  it("is opaque with no blur, squares its corners and fades only while stuck", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const src = readFileSync(resolve(__dirname, "Table.svelte"), "utf8");
+    const css = src.slice(src.indexOf("<style>"));
+    expect(css, "no glass").not.toMatch(/backdrop-filter|blur\(/);
+    expect(css).toMatch(
+      /\.au-table\[data-head-stuck\] :global\(thead tr:first-child > th\) \{\s*border-start-start-radius: 0;\s*border-start-end-radius: 0;/,
+    );
+    expect(css).toMatch(
+      /\.au-table\[data-head-stuck\] :global\(thead tr:last-child > th::before\) \{\s*opacity: 1;/,
+    );
+    expect(css).toMatch(/:global\(thead th\) \{[^}]*background: var\(--au-table-ground\)/);
+  });
+
+  it("is not stuck at rest", () => {
+    const { container } = render(Host, { props: {} });
+    expect(
+      container.querySelector('[data-slot="table"]')!.hasAttribute("data-head-stuck"),
+    ).toBe(false);
+  });
+});

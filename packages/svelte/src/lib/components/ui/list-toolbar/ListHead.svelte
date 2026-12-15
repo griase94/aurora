@@ -636,8 +636,8 @@
 	}
 
 	/**
-	 * Does the title bar currently stick? Purely cosmetic: the glass and the
-	 * hairline are the answer to „this bar is over content now", and painting
+	 * Does the title bar currently stick? Purely cosmetic: the opaque fill and
+	 * the fade are the answer to „this bar is over content now", and painting
 	 * them at rest puts a divider under a title that has nothing above it.
 	 *
 	 * A 1px sentinel above the bar and an IntersectionObserver — no scroll
@@ -781,9 +781,11 @@
 				// cards'.
 				sticky && 'max-md:-mx-4 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6',
 				stickNow && 'max-md:sticky max-md:top-0 max-md:z-30',
-				stickNow &&
-					stuck &&
-					'max-md:border-b max-md:border-hairline max-md:chrome-glass'
+				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
+				// reserved at rest (transparent), so sticking moves no row by a
+				// pixel; the rows fade into the bar while they run beneath it.
+				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below',
+				stickNow && stuck && 'max-md:chrome-pinned'
 			]}
 		>
 			{#if selection}
