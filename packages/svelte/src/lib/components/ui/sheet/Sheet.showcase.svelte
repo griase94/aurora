@@ -3,7 +3,6 @@
   import { Button } from "../button/index.js";
   import FilterChips from "../FilterChips.svelte";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
-  import { FRAMED } from "../overlay-motion/framed";
   import Stateful from "$atlas/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
@@ -28,7 +27,7 @@
     keywords: ["drawer", "panel", "side sheet", "filter", "slide-over"],
     stage: { mode: "frame", height: 640, vp: "768" },
     controls: {
-      side: { type: "select", options: ["right", "left", "bottom", "top"], default: "right" },
+      side: { type: "select", options: ["end", "start", "bottom", "top"], default: "end" },
     },
     playground,
     tile,
@@ -41,8 +40,8 @@
         id: "sides",
         title: { en: "Which edge, for what", de: "Welche Kante, wofür" },
         note: {
-          en: "Right for filters and details beside a list. On a phone the thumb's sheet is BottomSheet, not a bottom Sheet.",
-          de: "Rechts für Filter und Details neben einer Liste. Am Handy ist das Daumen-Sheet BottomSheet, kein unteres Sheet.",
+          en: "The end edge (right in a left-to-right page) for filters and details beside a list. On a phone the thumb's sheet is BottomSheet, not a bottom Sheet.",
+          de: "Die End-Kante (rechts bei links-nach-rechts) für Filter und Details neben einer Liste. Am Handy ist das Daumen-Sheet BottomSheet, kein unteres Sheet.",
         },
         render: sides,
       },
@@ -74,14 +73,14 @@
               <Sheet.Title>Filter</Sheet.Title>
               <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>
             </Sheet.Header>
-            <div data-scroll-region class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-1 sm:px-6">
+            <Sheet.Body class="gap-2">
               <p class="text-meta font-semibold text-ink-700" id="sc-sheet-sph">Sphäre</p>
               <Stateful initial={["ideeller"]}>
                 {#snippet children(v, setv)}
                   <FilterChips mode="multiple" options={SPHERES} value={v} onValueChange={setv} ariaLabel="Sphäre" testIdPrefix="sc-sheet" />
                 {/snippet}
               </Stateful>
-            </div>
+            </Sheet.Body>
             <Sheet.Footer>
               <Button size="cta" onclick={() => set(false)}>12 Buchungen zeigen</Button>
             </Sheet.Footer>
@@ -97,7 +96,7 @@
   <OverlayFrame page height="30rem">
     {#snippet children(to)}
       <Sheet.Root open>
-        <Sheet.Content side="end" portal={to} {...FRAMED}>
+        <Sheet.Content side="end" portal={to}>
           <Sheet.Header>
             <Sheet.Title>Filter</Sheet.Title>
             <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>

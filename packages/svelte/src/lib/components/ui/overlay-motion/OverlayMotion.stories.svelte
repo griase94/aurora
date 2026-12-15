@@ -104,7 +104,7 @@
 				</Dialog.Content>
 			</Dialog.Root>
 		{:else}
-			<BottomSheet isOpen={() => !!open[k]} title="Neu anlegen" description="Was möchtest du erfassen?" portal={to}>
+			<BottomSheet bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))} title="Neu anlegen" description="Was möchtest du erfassen?" portal={to}>
 				<div class="flex flex-col gap-2 px-4 pt-3 pb-2">
 					<Button variant="secondary" size="cta">Auslage</Button>
 					<Button variant="secondary" size="cta">Einnahme</Button>

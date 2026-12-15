@@ -462,7 +462,7 @@ for (const id of [
     await page.setViewportSize({ width: 1440, height: 1000 });
     await open(page, id);
     const surfaceSel = id.includes("sheet")
-      ? '[data-slot="sheet-content"][data-side="left"]'
+      ? '[data-slot="sheet-content"][data-side="start"]'
       : '[data-slot="dialog-content"]';
     const surface = page.locator(surfaceSel).first();
     await surface.waitFor();
@@ -473,8 +473,9 @@ for (const id of [
     const box = await surface.evaluate((el, footerSel) => {
       const s = el.getBoundingClientRect();
       const f = el.querySelector(footerSel)!.getBoundingClientRect();
-      // The edge facing the page: a left sheet's right side, a dialog's left.
-      const right = el.getAttribute("data-side") === "left";
+      // The edge facing the page: a start sheet's right side (the page is
+      // left to right), a dialog's left.
+      const right = el.getAttribute("data-side") === "start";
       // Stop above the bottom corner, where the outline follows the radius.
       const cs = getComputedStyle(el);
       const radius =
