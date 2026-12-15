@@ -5,7 +5,11 @@ import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
 import { AURORA_DEDUPE } from "./scripts/aurora-entries.mjs";
 import { ensureSlot, vitestMaxWorkers } from "./tests/_helpers/slot-guard.js";
-import { APP_MOCKS, appMock } from "./apps/docs/src/lib/kit/sandbox/app-css.js";
+import {
+  APP_MOCKS,
+  appMock,
+  atlasAliases,
+} from "./apps/docs/src/lib/kit/sandbox/app-css.js";
 
 const grant = ensureSlot("vitest-fast");
 const half = Math.max(1, Math.floor((availableParallelism() - 1) / 2));
@@ -25,10 +29,14 @@ export default defineConfig({
     dedupe: AURORA_DEDUPE,
     // `$app/*` resolves to the kit's own stand-ins (the Atlas does the same):
     // a specimen that imports it renders, a test that mocks it still can.
-    alias: APP_MOCKS.map((m: string) => ({
-      find: new RegExp(`^\\$app/${m}$`),
-      replacement: appMock(import.meta.dirname, m),
-    })),
+    alias: [
+      ...APP_MOCKS.map((m: string) => ({
+        find: new RegExp(`^\\$app/${m}$`),
+        replacement: appMock(import.meta.dirname, m),
+      })),
+      // Specimens import the Atlas contract and demo helpers as `$atlas/*`.
+      ...atlasAliases(import.meta.dirname),
+    ],
   },
   test: {
     // Every test file of the workspace, spelled without braces so the

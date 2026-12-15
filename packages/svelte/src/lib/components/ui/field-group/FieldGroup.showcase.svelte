@@ -3,7 +3,7 @@
   import { Input } from "../input/index.js";
   import { CARD_SURFACE } from "../card-class";
   import { IBAN_ZU_KURZ } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "field-group",

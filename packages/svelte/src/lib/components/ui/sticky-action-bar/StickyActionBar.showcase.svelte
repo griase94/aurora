@@ -6,7 +6,7 @@
   import { FactsTable } from "../facts-table/index.js";
   import { CARD_SURFACE } from "../card-class";
   import Check from "@lucide/svelte/icons/check";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "sticky-action-bar",

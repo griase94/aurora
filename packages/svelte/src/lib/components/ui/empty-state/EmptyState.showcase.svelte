@@ -4,7 +4,7 @@
   import { CARD_SURFACE } from "../card-class";
   import UsersIcon from "@lucide/svelte/icons/users";
   import ReceiptIcon from "@lucide/svelte/icons/receipt-euro";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "empty-state",

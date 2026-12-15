@@ -15,7 +15,7 @@ import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import ts from "typescript";
-import { defaultArgs } from "../../../../../apps/docs/src/lib/kit/showcase/contract.js";
+import { defaultArgs } from "$atlas/contract";
 import GoldenHost from "./GoldenHost.test.svelte";
 
 const PKG = resolve(__dirname, "../../..");
