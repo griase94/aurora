@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Dialog } from "bits-ui";
+  import { FRAMED, other } from "$lib/overlay";
+</script>
+
+<Dialog.Content {...FRAMED} class="wide">
+  <p>Hello</p>
+</Dialog.Content>

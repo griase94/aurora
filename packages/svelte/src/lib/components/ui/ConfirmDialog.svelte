@@ -129,7 +129,6 @@
 	 * nearest the thumb.
 	 */
 	import * as Dialog from './dialog/index.js';
-	import { AlertDialog as AlertDialogPrimitive } from 'bits-ui';
 	import { Button } from './button/index.js';
 	import { FieldGroup } from './field-group/index.js';
 	import { Input } from './input/index.js';
@@ -203,7 +202,8 @@
 <!-- The alert-dialog root: the surface is role="alertdialog", so a screen
      reader reads the consequence (the description) on open, not the title
      alone. The parts stay the kit's Dialog parts on the same root state. -->
-<AlertDialogPrimitive.Root
+<Dialog.Root
+	alert
 	bind:open
 	onOpenChange={(v) => {
 		if (!v) typedValue = '';
@@ -214,7 +214,7 @@
 		data-severity={severity}
 		data-confirm-variant={variant}
 		size={wide ? 'lg' : 'md'}
-		dismissible={!loading}
+		pending={loading}
 		class="**:data-[overlay-close]:top-5 sm:**:data-[overlay-close]:top-6"
 		{portalProps}
 		{...contentProps}
@@ -304,4 +304,4 @@
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
-</AlertDialogPrimitive.Root>
+</Dialog.Root>

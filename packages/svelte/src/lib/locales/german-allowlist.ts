@@ -82,11 +82,6 @@ export const ALLOWED: AllowedGerman[] = [
     why: "the folding table: `ß` to `ss` and the low quotes („ ‚) to their plain forms",
   },
   {
-    file: "engines/query/codec.ts",
-    text: ["alle", "Von", "Bis"],
-    why: "URL keys of the list query (`<key>Von`/`<key>Bis`, the view id `alle`): bookmarks and links of apps already depend on them; renaming them is a URL migration, not copy",
-  },
-  {
     file: "components/ui/email-field/EmailField.svelte",
     text: "/[äöüßÄÖÜẞ]/",
     why: "the marks that pick the umlaut wording over the accent wording for an address's local part: a character class, not copy",

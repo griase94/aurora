@@ -79,7 +79,7 @@
 	 * The hairline runs under the whole bar, actions included, at one length
 	 * in every state.
 	 *
-	 * The view id `alle` is reserved for the „Alle“ tab (`isViewId`).
+	 * The view id `all` is reserved for the „Alle“ tab (`isViewId`).
 	 */
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';

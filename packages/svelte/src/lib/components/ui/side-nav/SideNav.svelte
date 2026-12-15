@@ -978,7 +978,7 @@
 		/* ── Flyout: beside the rail, never portalled ── */
 		[data-slot="side-nav-flyout"] {
 			position: fixed;
-			z-index: 50;
+			z-index: var(--au-overlay-layer, 50);
 			box-sizing: border-box;
 			min-inline-size: 12rem;
 			max-inline-size: 18rem;

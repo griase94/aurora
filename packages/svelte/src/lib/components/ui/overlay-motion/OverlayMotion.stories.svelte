@@ -92,7 +92,7 @@
 			</Sheet.Root>
 		{:else if kind === "dialog"}
 			<Dialog.Root bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))}>
-				<Dialog.Content portalProps={{ to }}>
+				<Dialog.Content portal={to}>
 					<Dialog.Header>
 						<Dialog.Title>Auslage ablehnen?</Dialog.Title>
 						<Dialog.Description>Leyla bekommt eine Mail mit deinem Grund.</Dialog.Description>

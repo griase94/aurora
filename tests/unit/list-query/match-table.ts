@@ -560,13 +560,13 @@ export const MATCH_CASES: MatchCase[] = [
   },
   {
     list: "members",
-    url: "eintrittVon=2026-01-01&eintrittBis=2026-12-31",
+    url: "eintrittFrom=2026-01-01&eintrittTo=2026-12-31",
     expect: [M.sophieStrasser, M.kathrinWimmer],
     why: "a date range",
   },
   {
     list: "members",
-    url: "rolle=fördermitglied&eintrittVon=2026-01-01",
+    url: "rolle=fördermitglied&eintrittFrom=2026-01-01",
     expect: [M.kathrinWimmer],
     why: "facets AND",
   },
@@ -787,7 +787,7 @@ export const MATCH_CASES: MatchCase[] = [
   },
   {
     list: "auslagen",
-    url: "eingereichtVon=2027-01-01",
+    url: "eingereichtFrom=2027-01-01",
     expect: [A.silvester],
     why: "a date range on a timestamp's Berlin day",
   },
