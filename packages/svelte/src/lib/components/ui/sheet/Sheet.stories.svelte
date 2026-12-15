@@ -145,11 +145,11 @@
 	let dragDismissals = $state<string[]>([]);
 </script>
 
-{#snippet panel(to: HTMLElement, side: (typeof SIDES)[number] = "end", size: (typeof SIZES)[number] = "md")}
+{#snippet panel(to: HTMLElement, side: (typeof SIDES)[number] = "end", size: (typeof SIZES)[number] = "md", title = "Filter")}
 	<Sheet.Root open>
 		<Sheet.Content {side} {size} portal={to}>
 			<Sheet.Header>
-				<Sheet.Title>Filter</Sheet.Title>
+				<Sheet.Title>{title}</Sheet.Title>
 				<Sheet.Description>Status, Sphäre und Zeitraum der Ausgaben.</Sheet.Description>
 			</Sheet.Header>
 			<Sheet.Body class="text-body text-ink-700">
@@ -217,7 +217,7 @@
 		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each SIDES as side (side)}
 				<OverlayFrame label={`side="${side}"`} height="22rem">
-					{#snippet children(to)}{@render panel(to, side)}{/snippet}
+					{#snippet children(to)}{@render panel(to, side, "md", `Filter (${side})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
 		</div>
@@ -261,12 +261,12 @@
 		<div class="flex max-w-5xl flex-col gap-6">
 			{#each SIZES as size (size)}
 				<OverlayFrame label={`side="end" size="${size}"`} height="20rem">
-					{#snippet children(to)}{@render panel(to, "end", size)}{/snippet}
+					{#snippet children(to)}{@render panel(to, "end", size, `Filter (end, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
 			{#each SIZES as size (size)}
 				<OverlayFrame label={`side="bottom" size="${size}"`} height="24rem">
-					{#snippet children(to)}{@render panel(to, "bottom", size)}{/snippet}
+					{#snippet children(to)}{@render panel(to, "bottom", size, `Filter (bottom, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
 		</div>
