@@ -5,6 +5,8 @@
  * when the story holds.
  */
 
+import type { FitCell } from "./matrix";
+
 export type FitOptions = {
   /** Selector of the part boxes that may not overlap; `[data-fit-part]` is always included. */
   parts?: string[];
@@ -12,6 +14,12 @@ export type FitOptions = {
   allowClip?: string[];
   /** Selectors of controls the target-size rule leaves out (a link in a sentence). */
   exemptTargets?: string[];
+  /** Lay the page out in this direction (`dir` on `<html>`, set before the story loads). */
+  dir?: "rtl";
+  /** Replaces the sampled matrix with these cells (a pointer kind runs its own). */
+  cells?: readonly FitCell[];
+  /** Also fail an element with a `container-type` that is under 1 px wide. */
+  collapsedContainers?: boolean;
 };
 
 /** The smallest side of a coarse-pointer target, in px. */
@@ -63,6 +71,27 @@ export const measureClipped = ({
     if (clips(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
       out.push(
         `${label} clips ${el.scrollHeight - el.clientHeight}px vertically`,
+      );
+  }
+  return out;
+};
+
+/**
+ * A container that collapsed: an element with a `container-type` other than
+ * `normal` that is under 1 px wide while its content has width. A container is
+ * sized ignoring its children, so a shrink-to-fit one shrinks to nothing.
+ */
+export const measureCollapsedContainers = (): string[] => {
+  const out: string[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>(
+    "#storybook-root *",
+  )) {
+    if (getComputedStyle(el).containerType === "normal") continue;
+    if (el.getClientRects().length === 0) continue;
+    // A container with nothing in it may be empty on purpose.
+    if (el.getBoundingClientRect().width < 1 && el.scrollWidth > 1)
+      out.push(
+        `${el.getAttribute("data-slot") ?? el.tagName.toLowerCase()} is a container ${Math.round(el.getBoundingClientRect().width * 10) / 10}px wide`,
       );
   }
   return out;
@@ -130,7 +159,12 @@ export const measureTargets = ({
     if (r.width <= 1 && r.height <= 1) continue;
     if (r.width >= min && r.height >= min) continue;
     // elementFromPoint answers null outside the viewport: bring it in view.
-    el.scrollIntoView({ block: "center", inline: "center" });
+    // `instant`: a page with smooth scrolling would answer from a rect still moving.
+    el.scrollIntoView({
+      block: "center",
+      inline: "center",
+      behavior: "instant",
+    });
     r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
