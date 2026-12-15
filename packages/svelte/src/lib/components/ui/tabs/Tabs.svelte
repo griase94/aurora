@@ -440,9 +440,9 @@
 		class={cn(CHEVRON, at)}
 	>
 		{#if side === 'end'}
-			<ChevronRight class="size-4" />
+			<ChevronRight class="size-4 rtl:-scale-x-100" />
 		{:else}
-			<ChevronLeft class="size-4" />
+			<ChevronLeft class="size-4 rtl:-scale-x-100" />
 		{/if}
 	</button>
 {/snippet}
@@ -457,7 +457,7 @@
 	     vertically under touch. -->
 	<div
 		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 overflow-x-clip px-1 md:pointer-fine:min-h-10', className)}
+		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 overflow-x-clip px-1 pointer-fine:min-h-10', className)}
 	>
 		{@render chevron('start', chevronStart, 'start-1.5 hover:bg-card')}
 		{@render chevron('end', chevronEnd, 'end-1.5 hover:bg-card')}
@@ -538,7 +538,8 @@
 			class={cn('group/track scroll-x-quiet relative flex min-w-0 gap-1 sm:gap-2', FADE)}
 		>
 			<!-- The sliding rule: the active tab's rule hands over to this one
-			     once the strip is measured, and it moves on `translate`. -->
+			     once the strip is measured, and it moves on `translate`. `left-0` stays
+			     physical: `--ind-x` is an offsetLeft, from the left edge. -->
 			<span
 				data-slot="tab-indicator"
 				aria-hidden="true"

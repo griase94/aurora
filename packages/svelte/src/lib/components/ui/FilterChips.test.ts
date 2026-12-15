@@ -181,7 +181,7 @@ describe("FilterChips", () => {
   });
 
   it('countsFrom="md" hides the badge AND the padding it occupies', () => {
-    // Hiding only the badge leaves a lopsided capsule: `pr-1.5` is the room
+    // Hiding only the badge leaves a lopsided capsule: `pe-1.5` is the room
     // the badge used to stand in.
     const { container } = render(FilterChips, {
       props: {
@@ -192,8 +192,8 @@ describe("FilterChips", () => {
       },
     });
     const cap = container.querySelector('[role="radio"] > span')!;
-    expect(cap.className).toContain("pr-1.5");
-    expect(cap.className).toContain("max-md:pr-[13px]");
+    expect(cap.className).toContain("pe-1.5");
+    expect(cap.className).toContain("max-md:pe-[13px]");
     expect(cap.querySelector("span")!.className).toContain("max-md:hidden");
   });
 

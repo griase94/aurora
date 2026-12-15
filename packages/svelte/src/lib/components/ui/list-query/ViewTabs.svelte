@@ -244,11 +244,11 @@
 		{#if sharing === 'c'}
 			<fieldset class="flex flex-col gap-1">
 				<legend class="mb-1 text-body font-medium text-ink-700">{t.viewWhoSees}</legend>
-				<label class="flex min-h-11 items-center gap-2 text-body text-ink-900 md:pointer-fine:min-h-10">
+				<label class="flex min-h-11 items-center gap-2 text-body text-ink-900 pointer-fine:min-h-10">
 					<input type="radio" name="{uid}-scope" value="personal" bind:group={scope} class="size-4 accent-primary" />
 					{t.viewOnlyMe}
 				</label>
-				<label class="flex min-h-11 items-center gap-2 text-body text-ink-900 md:pointer-fine:min-h-10">
+				<label class="flex min-h-11 items-center gap-2 text-body text-ink-900 pointer-fine:min-h-10">
 					<input type="radio" name="{uid}-scope" value="shared" bind:group={scope} class="size-4 accent-primary" />
 					{t.viewAdmins}
 				</label>
@@ -287,7 +287,7 @@
 						{...props}
 						type="button"
 						class={cn(
-							'hit-area inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring md:pointer-fine:min-h-10 md:pointer-fine:min-w-10',
+							'hit-area inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring pointer-fine:min-h-10 pointer-fine:min-w-10',
 							compact && 'px-1.5'
 							// The BOX ends on the content edge, as the sort pill's
 							// does. A `-me-2` that put the label there pushed the row
@@ -320,7 +320,7 @@
 		<Button
 			variant="ghost"
 			size="sm"
-			class={cn(!confirmDelete && '@max-3xl/vt:size-11 @max-3xl/vt:px-0 md:pointer-fine:@max-3xl/vt:size-10')}
+			class={cn(!confirmDelete && '@max-3xl/vt:size-11 @max-3xl/vt:px-0 pointer-fine:@max-3xl/vt:size-10')}
 			onclick={deleteActive}
 			onblur={() => (confirmDelete = false)}
 			aria-label={confirmDelete ? undefined : t.viewDeleteName(activeCustom.label)}
@@ -341,7 +341,7 @@
 		     ghost button's label ends on the content edge, as „+ Ansicht“ does
 		     at rest, so the bar's right edge does not move between states. -->
 		<div
-			class="hidden min-h-11 shrink-0 items-center gap-x-1 md:pointer-fine:min-h-10 @3xl/vt:flex"
+			class="hidden min-h-11 shrink-0 items-center gap-x-1 pointer-fine:min-h-10 @3xl/vt:flex"
 			data-testid="list-query-view-dirty"
 		>
 			<span class="pe-1 text-body text-ink-500"
@@ -365,7 +365,7 @@
 						<button
 							{...props}
 							type="button"
-							class="hit-area inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring md:pointer-fine:min-h-10"
+							class="hit-area inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring pointer-fine:min-h-10"
 							aria-label={t.viewChangedMenu(activeLabel)}
 							data-testid="list-query-view-dirty-menu"
 						>
@@ -388,7 +388,7 @@
 							{#if activeCustom && onSave}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 									onclick={() => {
 										saveOver();
 										menuOpen = false;
@@ -399,7 +399,7 @@
 							{#if onSave}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 									onclick={() => (menuPane = 'save')}
 									data-testid="list-query-view-add-menu">{t.viewSaveAsNewMenu}</button
 								>
@@ -407,7 +407,7 @@
 							{#if onDiscard}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 									onclick={() => {
 										menuOpen = false;
 										onDiscard?.();
@@ -453,7 +453,7 @@
 			<Popover.Trigger>
 				{#snippet child({ props })}
 					<button {...props} type="button" class={PILL_HULL} data-testid="list-query-view-menu">
-						<span class={cn(PILL_CAP, PILL_OFF, 'pr-2.5')}>
+						<span class={cn(PILL_CAP, PILL_OFF, 'pe-2.5')}>
 							<span class="font-normal text-ink-500">{t.viewPrefix}</span>
 							<span class="max-w-[24ch] truncate">{activeLabel}</span>
 							<ChevronDown class="size-3.5" aria-hidden="true" strokeWidth={2} />
@@ -470,7 +470,7 @@
 								href={hrefFor(v.id === ALL ? '' : v.id)}
 								data-tab-id={v.id}
 								aria-current={v.id === activeId ? 'true' : undefined}
-								class="flex min-h-11 items-center gap-2 rounded-inner px-2 text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+								class="flex min-h-11 items-center gap-2 rounded-inner px-2 text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 								data-testid="list-query-view-{v.id}"
 								onclick={(e) => {
 									onClickCapture(e);

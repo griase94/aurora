@@ -87,7 +87,7 @@
 	{...rest}
 >
 	<span
-		class={[PILL_CAP, tone, 'w-full justify-center', disabled && 'gap-1.5', count === undefined ? 'pr-[13px]' : 'pr-1.5']}
+		class={[PILL_CAP, tone, 'w-full justify-center', disabled && 'gap-1.5', count === undefined ? 'pe-[13px]' : 'pe-1.5']}
 		>{#if disabled}<LockIcon class="size-3.5 flex-none" aria-hidden="true" />{/if}{label}{#if count !== undefined}<span
 				class={[PILL_COUNT, pillCountClass(pressed && !disabled, count === 0)]}>{count.toLocaleString(aurora.locale)}</span
 			>{/if}</span
