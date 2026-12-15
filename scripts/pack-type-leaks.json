@@ -32,14 +32,6 @@
     "components/ui/popover/popover-content.svelte.d.ts": ["bits-ui"],
     "components/ui/popover/popover-portal.svelte.d.ts": ["bits-ui"],
     "components/ui/popover/popover-trigger.svelte.d.ts": ["bits-ui"],
-    "components/ui/popover/popover.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-close.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-content.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-description.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-overlay.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-portal.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-title.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet-trigger.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet.svelte.d.ts": ["bits-ui"]
+    "components/ui/popover/popover.svelte.d.ts": ["bits-ui"]
   }
 }
