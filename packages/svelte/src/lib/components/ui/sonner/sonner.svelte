@@ -31,7 +31,6 @@
 		"offset",
 		"mobileOffset",
 		"pauseWhenPageIsHidden",
-		"dir",
 		"swipeDirections",
 		"containerAriaLabel",
 		"closeButtonAriaLabel",
@@ -43,23 +42,38 @@
 		"closeIcon",
 	] as const;
 
+	/**
+	 * svelte-sonner's physical corners and the logical corner each becomes.
+	 * The new Toaster has no start corner: a left corner moves to the end
+	 * (with a dev warning); a right corner is the end in a left-to-right page.
+	 */
+	export const PHYSICAL_POSITIONS = {
+		"top-right": "top-end",
+		"bottom-right": "bottom-end",
+		"top-left": "top-end",
+		"bottom-left": "bottom-end",
+	} as const satisfies Record<string, NextProps["position"]>;
+
 	const LOGICAL = new Set(["bottom-end", "bottom-center", "top-end", "top-center"]);
 
 	/**
 	 * The new Toaster's props for the old ones, and the names that were
 	 * dropped. `visibleToasts` becomes `limit`, `face="loud"` the shipped
-	 * `tint`; a physical `position` (`bottom-right`, …) is dropped.
+	 * `tint`, a physical `position` its logical corner (a left one is listed
+	 * in `movedPosition`); `dir` goes on the Toaster's root element.
 	 */
 	export function mapDeprecatedToasterProps(props: Record<string, unknown>): {
 		props: Record<string, unknown>;
 		ignored: string[];
 		limitFromVisibleToasts: boolean;
 		loud: boolean;
+		movedPosition?: string;
 	} {
 		const out: Record<string, unknown> = {};
 		const ignored: string[] = [];
 		let limitFromVisibleToasts = false;
 		let loud = false;
+		let movedPosition: string | undefined;
 		for (const [key, value] of Object.entries(props)) {
 			if ((IGNORED_SONNER_PROPS as readonly string[]).includes(key)) ignored.push(key);
 			else if (key === "visibleToasts") {
@@ -68,10 +82,13 @@
 			} else if (key === "face" && value === "loud") {
 				loud = true;
 				out.face = "tint";
+			} else if (key === "position" && typeof value === "string" && Object.hasOwn(PHYSICAL_POSITIONS, value)) {
+				out.position = PHYSICAL_POSITIONS[value as keyof typeof PHYSICAL_POSITIONS];
+				if (value.endsWith("-left")) movedPosition = value;
 			} else if (key === "position" && typeof value === "string" && !LOGICAL.has(value)) ignored.push(key);
 			else out[key] = value;
 		}
-		return { props: out, ignored, limitFromVisibleToasts, loud };
+		return { props: out, ignored, limitFromVisibleToasts, loud, ...(movedPosition ? { movedPosition } : {}) };
 	}
 </script>
 
@@ -80,7 +97,8 @@
 @deprecated since 0.16, remove in 0.17: import `Toaster` from "@aurora/svelte/toast".
 The old Toaster of `@aurora/svelte/sonner`: the new Toaster, with
 svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
-`tint`) or dropped, each with a dev warning.
+`tint`, a physical `position` to its logical corner, `dir` onto the root) or
+dropped, each with a dev warning.
 -->
 <script lang="ts">
 	import { onMount } from "svelte";
@@ -95,8 +113,13 @@ svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
 	if (DEV) {
 		onMount(() => warnOnce("Toaster", 'import `Toaster` from "@aurora/svelte/toast".'));
 		$effect(() => {
-			const { ignored, limitFromVisibleToasts, loud } = mapped;
+			const { ignored, limitFromVisibleToasts, loud, movedPosition } = mapped;
 			if (limitFromVisibleToasts) warnOnce("Toaster visibleToasts", "set `limit` instead.");
+			if (movedPosition)
+				warnOnce(
+					`Toaster position="${movedPosition}"`,
+					`the Toaster has no start corner, so it draws at "${PHYSICAL_POSITIONS[movedPosition as keyof typeof PHYSICAL_POSITIONS]}". Set a logical \`position\`.`,
+				);
 			if (loud) warnOnce('Toaster face="loud"', 'drop it; it draws as the shipped `face="tint"`.');
 			if (ignored.length > 0)
 				warnOnce(

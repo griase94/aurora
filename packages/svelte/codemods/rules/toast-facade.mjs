@@ -17,7 +17,8 @@
  *
  * Reported and left as written: the dropped `clearTabBar` (inside AppShell
  * nothing to do; otherwise set `--au-toast-inset`), an app-set
- * `--toaster-inset`, svelte-sonner's other Toaster props, names the facade
+ * `--toaster-inset`, a physical `position` (`…-left`, `…-right`) on
+ * `<Toaster`, svelte-sonner's other Toaster props, names the facade
  * does not export, `toast.promise` (its failure state is `critical`) and an
  * `action: { onClick }` (the facade's action takes `onAction`).
  *
@@ -59,7 +60,6 @@ const SONNER_PROPS = [
   "hotkey",
   "invert",
   "gap",
-  "dir",
   "containerAriaLabel",
   "closeButtonAriaLabel",
   "pauseWhenPageIsHidden",
@@ -221,6 +221,15 @@ const rule = {
           to: "limit=",
         });
       }
+      for (const a of tag.matchAll(
+        /\sposition=(?:\{\s*)?(["'`])(top|bottom)-(left|right)\1/g,
+      ))
+        flag(
+          m.index + a.index + 1,
+          a[3] === "right"
+            ? `position="${a[2]}-right" is physical; the Toaster takes logical corners: set position="${a[2]}-end" by hand`
+            : `position="${a[2]}-left" is physical and the Toaster has no start corner (it draws at ${a[2]}-end): set position="${a[2]}-end" or "${a[2]}-center" by hand`,
+        );
       for (const p of SONNER_PROPS)
         for (const a of tag.matchAll(new RegExp(`\\s${p}(?=[\\s=/>]|$)`, "g")))
           flag(
