@@ -223,10 +223,17 @@
       0 2px 4px color-mix(in oklab, var(--bloom-hue) 32%, transparent),
       0 12px 26px -8px color-mix(in oklab, var(--bloom-hue) 46%, transparent);
   }
-  .dark [data-button-size]:not([data-variant="primary"]) {
+  :is(.dark, [data-aurora-mode="dark"]) [data-button-size]:not([data-variant="primary"]) {
     --bloom-shadow:
       0 2px 4px rgb(0 0 0 / 0.55),
       0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"] [data-button-size]:not([data-variant="primary"]) {
+      --bloom-shadow:
+        0 2px 4px rgb(0 0 0 / 0.55),
+        0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
+    }
   }
   [data-button-size]:is(
     [data-variant="critical"],
@@ -285,8 +292,13 @@
       color-mix(in oklch, var(--primary-text) 88%, var(--ink-900))
     );
   }
-  .dark [data-button-size][data-charge="charging"] {
+  :is(.dark, [data-aurora-mode="dark"]) [data-button-size][data-charge="charging"] {
     color: var(--charge-ink, var(--primary-text));
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"] [data-button-size][data-charge="charging"] {
+      color: var(--charge-ink, var(--primary-text));
+    }
   }
 }
 @layer aurora.components {
@@ -320,8 +332,13 @@
    allows, --primary-text over the wash at 4.60:1 (0.45 measured 4.41:1).
    OKLCH chroma and CAM16 colourfulness already put 0.3 above Light (0.108 vs
    0.055, M 43 vs 18), so neither metric is what read "muted". */
-  .dark [data-button-size] .btn-charge-fill {
+  :is(.dark, [data-aurora-mode="dark"]) [data-button-size] .btn-charge-fill {
     opacity: 0.42;
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"] [data-button-size] .btn-charge-fill {
+      opacity: 0.42;
+    }
   }
 }
 @layer aurora-states {

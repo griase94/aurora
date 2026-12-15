@@ -33,7 +33,12 @@ describe("--field-invalid-icon follows --sev-critical-accent", () => {
 
   it("Dark", () => {
     const dark = px("--sev-critical-accent", DARK).toLowerCase();
-    expect(iconStroke(fields, ".dark,\n[data-theme].dark")).toBe(dark);
+    expect(
+      iconStroke(
+        fields,
+        '.dark,\n[data-theme].dark,\n[data-aurora-mode="dark"],\n[data-theme][data-aurora-mode="dark"]',
+      ),
+    ).toBe(dark);
   });
 
   it("FIELD_CLASS paints it only on aria-invalid, at the trailing edge", () => {
