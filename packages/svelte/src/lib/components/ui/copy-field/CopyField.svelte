@@ -45,6 +45,8 @@
 		onCopied?: (label: string) => void;
 		/** Fires when the clipboard refused (permissions, insecure context). */
 		onError?: (label: string) => void;
+		/** Fires when `copied` changes (the click's copied state and its end). */
+		onCopiedChange?: (copied: boolean) => void;
 		/**
 		 * Bindable: true while the copied state shows (check and „Kopiert“).
 		 * A click sets it for MORPH_MS; a caller that sets it holds it, the way
@@ -73,6 +75,7 @@
 		onCopied,
 		onError,
 		copied = $bindable(false),
+		onCopiedChange,
 		class: className,
 		messages: ownMessages,
 	}: CopyFieldProps = $props();
@@ -89,9 +92,13 @@
 			return;
 		}
 		copied = true;
+		onCopiedChange?.(true);
 		onCopied?.(label);
 		clearTimeout(timer);
-		timer = setTimeout(() => (copied = false), MORPH_MS);
+		timer = setTimeout(() => {
+			copied = false;
+			onCopiedChange?.(false);
+		}, MORPH_MS);
 	}
 </script>
 
@@ -110,8 +117,8 @@
 		display === 'icon'
 			? // The value and its label already sit in the row, so the button is
 				// just the glyph: no ground until hovered, like a ghost icon Button,
-				// at the icon Button's 44 / 40 / coarse-44 step.
-				'inline-flex size-11 items-center justify-center rounded-control transition-[color,background-color] duration-(--dur-fast) ease-(--ease-out) md:size-10 pointer-coarse:size-11'
+				// on the md control token: 44px, 40px inside a row scope.
+				'inline-flex size-control-md items-center justify-center rounded-control transition-[color,background-color] duration-(--dur-fast) ease-(--ease-out)'
 			: 'inline-flex h-11 items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium transition-[color,border-color] duration-(--dur-fast) ease-(--ease-out)',
 		'focus-visible:focus-ring',
 		disabled

@@ -125,12 +125,10 @@ function assertMinHeightReleased(cls: string, name: string) {
 
 describe("not yet on the tokens: form fields, option rows and the form CTA — flat h-11 on every viewport", () => {
   const FIELDS: Array<[string, string]> = [
-    ["FIELD_CLASS", FIELD_CLASS],
     // `min-h-11` with no fixed `h-11`, on purpose: an option row grows when its
     // label wraps. `toContain("h-11")` below passes on the substring; do not
     // "fix" that by giving the row a fixed height.
     ["OptionGrid option", OPTION_CLASS],
-    ["Button size=cta", buttonVariants({ size: "cta" })],
     // A form choice is a field: a min-height, so a track whose
     // segments wrap at 200 % text can grow.
     ["SegmentedControl size=field track", SEGMENT_TRACK_SIZE.field],
@@ -166,11 +164,6 @@ describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-hei
   const ROWS: Array<[string, string]> = [
     ["TOOLBAR_CONTROL", TOOLBAR_CONTROL],
     ["TOOLBAR_BUTTON", TOOLBAR_BUTTON],
-    // The Button's default: a bare <Button> is a row control.
-    ["Button size=md", buttonVariants({ size: "md" })],
-    // The icon geometry of a list head, spelled `h-11 w-11 md:h-10
-    // md:w-10` so it joins the canon and sets no min-height for the trap.
-    ["Button size=icon", buttonVariants({ size: "icon" })],
   ];
 
   // A height or, for the Button's text sizes, a minimum height (a label
@@ -194,28 +187,30 @@ describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-hei
   });
 });
 
-describe("md is cta plus the md step, its coarse-pointer floor and the 16px padding step, nothing else", () => {
-  const tokens = (cls: string) => new Set(cls.split(/\s+/).filter(Boolean));
-  // `pointer-coarse:min-h-11`: a touch tablet past md keeps 44.
-  it("md's tokens are cta's with px-4 for px-5, plus md:min-h-10 and pointer-coarse:min-h-11", () => {
-    const ctaTokens = tokens(buttonVariants({ size: "cta" }));
-    const mdTokens = tokens(buttonVariants({ size: "md" }));
-    ctaTokens.delete("px-5");
-    expect([...mdTokens].sort()).toEqual(
-      [
-        ...new Set([
-          ...ctaTokens,
-          "px-4",
-          "md:min-h-10",
-          "pointer-coarse:min-h-11",
-        ]),
-      ].sort(),
-    );
+describe("on the tokens: fields and buttons read --au-control-h-*", () => {
+  // A field and a standalone or form button are 44px (`md`), 40px inside a row scope
+  // (CONTROL_ROW_SCOPE re-points the token); a coarse pointer lifts `sm` to 44.
+  const ON_TOKENS: Array<[string, string, string]> = [
+    ["FIELD_CLASS", FIELD_CLASS, "h-control-md"],
+    ["Button size=sm", buttonVariants({ size: "sm" }), "h-control-sm"],
+    ["Button size=md", buttonVariants({ size: "md" }), "min-h-control-md"],
+    ["Button size=lg", buttonVariants({ size: "lg" }), "min-h-control-lg"],
+    ["Button size=xl", buttonVariants({ size: "xl" }), "min-h-control-xl"],
+    ["Button size=icon (deprecated)", buttonVariants({ size: "icon" }), "size-control-md"],
+  ];
+
+  it.each(ON_TOKENS)("%s reads its token", (name, cls, token) => {
+    expect(cls.split(/\s+/), name).toContain(token);
   });
-  it("the deprecated `row` renders exactly `md`, and a Button without a size is `md`", () => {
-    expect(buttonVariants({ size: "row" })).toBe(
-      buttonVariants({ size: "md" }),
-    );
+
+  it.each(ON_TOKENS)("%s carries no fixed pixel height and no breakpoint step", (name, cls) => {
+    expect(cls, name).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
+    expect(cls, name).not.toMatch(/\b(md|lg):(min-)?h-/);
+  });
+
+  it("the deprecated `cta` and `row` render exactly `md`, and a Button without a size is `md`", () => {
+    expect(buttonVariants({ size: "cta" })).toBe(buttonVariants({ size: "md" }));
+    expect(buttonVariants({ size: "row" })).toBe(buttonVariants({ size: "md" }));
     expect(buttonVariants({})).toBe(buttonVariants({ size: "md" }));
   });
 });

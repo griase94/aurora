@@ -4,7 +4,7 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
-	import { type VariantProps, tv } from "tailwind-variants";
+	import { tv } from "tailwind-variants";
 	import "./button.css";
 
 	// The neutral surface every filled variant locks to when it is `disabled`
@@ -17,98 +17,94 @@
 		"disabled:not-aria-busy:shadow-none disabled:not-aria-busy:border-(--c-off-edge)";
 
 	/**
-	 * The canonical variants. Every other name in `BUTTON_VARIANT_ALIASES`
-	 * resolves to one of these and renders identically.
+	 * The looks: emphasis (`variant`) × `tone`. Each valid pair has one class set; the
+	 * `data-look` attribute names it for button.css. A primary paints `--au-button-fill`
+	 * as a solid layer over the brand duo when the caller sets that knob.
 	 */
-	const VARIANT = {
-		// The duo: two isoluminant pinks on a double-width gradient; hover
-		// slides it by --c-duo-shift instead of lightening, which cannot break the
-		// white label's contrast. Every stop under the label clears 4.5:1 (guarded
-		// in aurora-theme-contrast.test.ts). The glow yields to the focus ring.
-		primary:
-			"text-primary-foreground bg-(image:--c-duo) [background-size:200%_100%] [background-position:0%_0] shadow-(--c-elev) " +
-			"hover:[background-position:var(--c-duo-shift)_0] hover:shadow-(--c-elev-hi) " +
-			"active:[background-position:var(--c-duo-shift)_0] active:shadow-(--c-press) " +
-			"focus-visible:shadow-none aria-busy:[background-position:0%_0] " +
-			OFF,
-		// Card ground behind the field edge: the quiet partner of a primary. The
-		// hover is an opaque 6 % ink step on the card, never an opacity change.
+	const PRIMARY =
+		"text-primary-foreground [background-image:linear-gradient(var(--au-button-fill,transparent),var(--au-button-fill,transparent)),var(--c-duo)] [background-size:200%_100%] [background-position:0%_0] shadow-(--c-elev) " +
+		"hover:[background-position:var(--c-duo-shift)_0] hover:shadow-(--c-elev-hi) " +
+		"active:[background-position:var(--c-duo-shift)_0] active:shadow-(--c-press) " +
+		"focus-visible:shadow-none aria-busy:[background-position:0%_0] " +
+		OFF;
+	const TONED_LAYER =
+		"hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix,8%),transparent)] " +
+		"active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)] ";
+	const LOOK = {
+		primary: PRIMARY,
 		secondary:
 			"bg-card text-ink-900 border-field-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			OFF,
-		// No ground until hovered: toolbar icons, Abbrechen beside a confirm.
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
 			"disabled:not-aria-busy:text-ink-500",
 		link: "text-primary-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
-		// The commit that destroys: solid critical, white through the on-critical
-		// role. A screen carries at most one of these, inside the confirm.
 		critical:
 			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " + OFF,
-		// The destructive action while it still sits on a page or in a row: the
-		// critical tint with its on-tint ink (>= 4.5:1 in Light and Dark) behind
-		// the critical edge, so it never out-shouts the primary beside it.
 		"critical-subtle":
 			"bg-severity-critical-tint text-severity-critical-on-tint border-severity-critical-edge " +
 			"hover:bg-destructive-tint-hover " +
 			OFF,
-		// The act of a recoverable confirm („Alle Geräte abmelden“): the warn
-		// tint with its on-tint ink (4.59:1 in Light, 7.9:1 in Dark) behind the
-		// warn edge, so badge and act share one tone and red stays for what
-		// cannot be undone. The ground never moves on hover: any step on it
-		// takes the Light label under 4.5:1 (a 6 % ink step measured 3.99), so
-		// hover draws the edge in the warn mark, two pixels strong, instead.
 		"warn-subtle":
 			"bg-severity-warn-tint text-severity-warn-on-tint border-severity-warn-edge " +
 			"hover:border-severity-warn-accent hover:ring-1 hover:ring-inset hover:ring-severity-warn-accent " +
 			OFF,
-		// A confirm whose outcome is good and final („bezahlt“, „erstattet“).
-		// --cta-success, not the Einnahme green: an action never borrows an
-		// identity hue.
 		success: "bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " + OFF,
-		// A solid fill the caller names (the tone slot): `--button-fill`
-		// behind the primary foreground. Core ships no identity hue of its
-		// own; an app's identity act sets the property, as the reference app's
-		// booking button does with the fill of the booking type it creates. The
-		// caller owns the label's 4.5:1 on its fill; a caller that sets none
-		// gets the primary's --primary-strong, never a transparent ground
-		// under the white label. Hover deepens through
-		// brightness, so no second hue per fill is needed; gated and the glow
-		// read the same property (button.css).
-		fill: "bg-[color:var(--button-fill,var(--primary-strong))] text-primary-foreground hover:brightness-105 active:brightness-95 " + OFF,
+		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
+		"link-critical":
+			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
+		// The deprecated `fill` variant: a primary with the old `--button-fill` knob as its fill.
+		fill: PRIMARY + " [--au-button-fill:var(--button-fill,var(--primary-strong))]",
 	} as const;
+	type Look = keyof typeof LOOK;
+
+	/** Emphasis: how loud the button is. */
+	export type ButtonEmphasis = "primary" | "secondary" | "ghost" | "link";
+	/** Tone: what the act means. */
+	export type ButtonTone = "neutral" | "critical" | "warn" | "success";
+
+	/** Each valid emphasis × tone pair and its look. */
+	const PAIRS: Record<ButtonEmphasis, Partial<Record<ButtonTone, Look>>> = {
+		primary: { neutral: "primary", critical: "critical", success: "success" },
+		secondary: { neutral: "secondary", critical: "critical-subtle", warn: "warn-subtle" },
+		ghost: { neutral: "ghost", critical: "ghost-critical" },
+		link: { neutral: "link", critical: "link-critical" },
+	};
 
 	/**
-	 * Old variant names, kept as deprecated aliases until the next major version removes them. A
-	 * unit test asserts each still renders exactly its target.
-	 * @deprecated use the canonical name on the right.
+	 * The old variant names and the emphasis × tone each one maps to.
+	 * @deprecated Use `variant` × `tone`; codemod rule `button-variant-tone` rewrites them.
 	 */
 	export const BUTTON_VARIANT_ALIASES = {
-		default: "primary",
-		outline: "secondary",
-		quiet: "ghost",
-		danger: "critical",
-		destructive: "critical-subtle",
-		"danger-outline": "critical-subtle",
-		safe: "success",
-	} as const satisfies Record<string, keyof typeof VARIANT>;
+		default: ["primary", "neutral"],
+		outline: ["secondary", "neutral"],
+		quiet: ["ghost", "neutral"],
+		critical: ["primary", "critical"],
+		danger: ["primary", "critical"],
+		"critical-subtle": ["secondary", "critical"],
+		destructive: ["secondary", "critical"],
+		"danger-outline": ["secondary", "critical"],
+		"warn-subtle": ["secondary", "warn"],
+		success: ["primary", "success"],
+		safe: ["primary", "success"],
+		fill: ["primary", "neutral"],
+	} as const satisfies Record<string, readonly [ButtonEmphasis, ButtonTone]>;
+	/** @deprecated Use `variant` × `tone`. */
+	export type LegacyButtonVariant = keyof typeof BUTTON_VARIANT_ALIASES;
 
-	// md and cta wrap a label that no longer fits (200 % text, a narrow
-	// column) between words, balanced; a word that alone is wider than the
-	// button hyphenates (lang="de"), long compounds only (10 letters, 4 on
-	// each side). The button never grows past its container (`max-w-full`),
-	// so a wrapped row gives it the full line. With an icon, a wrapped label
-	// lays out as one centred line flow once the button has measured it
-	// (`data-wrapped`, button.css): the icon leads the first line and every
-	// line centres. Until then (server render) the lines start beside the
-	// icon, so it is never stranded at the far edge. sm and the icon sizes
-	// stay on one line.
-	//
-	// `break-word`, not `anywhere`, by default: `anywhere` lowers the
-	// min-content width to one glyph, and wherever the button's width COMES
-	// from its min-content (a table cell, an auto grid track, a basis-0 flex
-	// row) it shrank to a letter per line (CA1, DecisionBand r3).
+	/** The resolved look of a variant and tone; old variant names map through the alias table. */
+	export function resolveButtonLook(
+		variant: string | null | undefined,
+		tone?: string | null
+	): { variant: ButtonEmphasis; tone: ButtonTone; look: Look } {
+		const legacy = (BUTTON_VARIANT_ALIASES as Record<string, readonly [ButtonEmphasis, ButtonTone]>)[variant ?? ""];
+		const v: ButtonEmphasis = legacy ? legacy[0] : variant && variant in PAIRS ? (variant as ButtonEmphasis) : "primary";
+		const wanted = (legacy ? legacy[1] : tone) ?? "neutral";
+		const t = (PAIRS[v][wanted as ButtonTone] ? wanted : "neutral") as ButtonTone;
+		return { variant: v, tone: t, look: variant === "fill" ? "fill" : PAIRS[v][t]! };
+	}
+
 	export const BUTTON_WRAP =
 		"max-w-full whitespace-normal text-balance hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:break-word] " +
 		"has-[>svg,[data-slot=button-label]>svg]:text-start";
@@ -124,50 +120,41 @@
 	 */
 	export const BUTTON_FIT_CONTAINER = "[&_[data-button-size]]:[overflow-wrap:anywhere]";
 
-	// Padding steps 12 / 16 / 20; every size shares the control radius from the base.
+	/**
+	 * Heights read the control tokens (`--au-control-h-sm|md|lg|xl`): `md` is 44px, and 40px
+	 * inside a row scope (`CONTROL_ROW_SCOPE`), which re-points the token.
+	 */
 	const SIZE = {
 		// Dense inline only (a row's own action, a chip-row tool): 32 visible,
-		// grown to 44 under a coarse pointer by the invisible hit area.
-		// The dense rows' 13px body type, so a row action fits the row it sits
-		// in. Written as properties: tailwind-merge reads `text-body` as a
-		// colour and would drop the variant's label colour beside it.
-		// Medium weight on purpose: semibold at 13px darkens a dense row more
-		// than the row's own text (sizes table, Button.mdx).
-		sm: "[font-size:var(--text-body)] [line-height:var(--text-body--line-height)] h-8 gap-1.5 px-3 hit-area has-data-[icon=inline-start]:pl-2.5 has-data-[icon=inline-end]:pr-2.5",
-		// THE default: 44 on a phone, 40 from md, the step every row control
-		// takes, so a bare <Button> matches the field and the toolbar beside it.
-		// A minimum, not a height: at 200 % text the label wraps between words
-		// (WRAP) and the button grows instead of clipping it (WCAG 1.4.4).
-		// `md:min-h-10` is load-bearing: without it `min-h-11` outranks it.
-		// py-2: one 20px line plus padding plus the 1px border is 38, under both
-		// minimums, so the minimum is the height (py-2.5 made it 42 from md).
-		// `pointer-coarse:min-h-11`: a touch tablet at md keeps
-		// the 44 a finger needs; only a fine pointer steps down to 40.
-		md: "h-auto min-h-11 gap-2 px-4 py-2 font-semibold md:min-h-10 pointer-coarse:min-h-11 " + WRAP,
-		// A form's, dialog's or page's one action: 44 at every width, the height
-		// of the fields it submits. Never add an md height to it.
-		cta: "h-auto min-h-11 gap-2 px-5 py-2 font-semibold " + WRAP,
-		"icon-sm": "size-8 hit-area",
-		// 44 on a phone, 40 from md; `h-11 w-11` (no min-h) keeps the canon test
-		// reading the same 44/40 step as `md`.
-		icon: "h-11 w-11 md:h-10 md:w-10 pointer-coarse:h-11 pointer-coarse:w-11 [&_svg:not([class*='size-'])]:size-5",
+		// grown to 44 under a coarse pointer by the token and the hit area.
+		sm: "[font-size:var(--text-body)] [line-height:var(--text-body--line-height)] h-control-sm gap-1.5 px-3 hit-area has-data-[icon=inline-start]:ps-2.5 has-data-[icon=inline-end]:pe-2.5",
+		md: "h-auto min-h-control-md gap-2 px-4 py-2 font-semibold " + WRAP,
+		lg: "h-auto min-h-control-lg gap-2 px-5 py-2 text-[1.0625rem] font-semibold rounded-xl [&_svg:not([class*='size-'])]:size-5 " + WRAP,
+		xl: "h-auto min-h-control-xl gap-2.5 px-7 py-2 text-xl font-semibold rounded-[0.875rem] [&_svg:not([class*='size-'])]:size-6 " + WRAP,
+		// Deprecated squares: IconButton draws these now.
+		"icon-sm": "size-control-sm hit-area",
+		icon: "size-control-md [&_svg:not([class*='size-'])]:size-5",
 	} as const;
 
+	/** The sizes a Button takes. */
+	export type ButtonSize = "sm" | "md" | "lg" | "xl";
+
 	/**
-	 * Old size names, kept as deprecated aliases until the next major version. `default` is the old
-	 * 32px default, which is `sm` now; a Button without a size is `md`.
-	 * @deprecated use the canonical name on the right.
+	 * The old size names and the size each one maps to (`lg` is no longer one: it is the 52px step).
+	 * @deprecated Use `sm | md | lg | xl`, and IconButton for a square; codemod rule `button-variant-tone`.
 	 */
 	export const BUTTON_SIZE_ALIASES = {
 		default: "sm",
 		xs: "sm",
-		lg: "md",
+		cta: "md",
 		row: "md",
 		"icon-xs": "icon-sm",
 		"icon-lg": "icon",
 		"icon-toolbar": "icon",
 		"icon-cta": "icon",
 	} as const satisfies Record<string, keyof typeof SIZE>;
+	/** @deprecated Use `sm | md | lg | xl`, and IconButton for a square. */
+	export type LegacyButtonSize = keyof typeof BUTTON_SIZE_ALIASES | "icon-sm" | "icon";
 
 	function withAliases<T extends Record<string, string>, A extends Record<string, keyof T>>(canon: T, aliases: A) {
 		const out: Record<string, string> = { ...canon };
@@ -175,45 +162,70 @@
 		return out as { [K in keyof T | keyof A]: string };
 	}
 
-	export const buttonVariants = tv({
-		// Focus is the one `focus-ring` outline (2px --ring, transparent 2px gap),
-		// which forced colours keep; no outline utility at rest. Press is the one
-		// grammar from motion.css (`press-scale`). Busy keeps its colour and shows
-		// the spinner; disabled locks per variant (OFF), never by opacity.
+	const tvButton = tv({
 		base:
 			"group/button inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap select-none " +
-			// The fill paints the border box: a solid act and a bordered one are
-			// the same 44px to the eye, not 42 beside 44.
 			"rounded-control border border-transparent bg-origin-border text-sm font-medium " +
 			"focus-visible:focus-ring press-scale " +
 			"transition-[color,background-color,background-position,border-color,box-shadow,scale] duration-(--dur-fast) ease-out " +
 			"disabled:pointer-events-none aria-busy:cursor-progress " +
 			"[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 ",
 		variants: {
-			variant: withAliases(VARIANT, BUTTON_VARIANT_ALIASES),
+			look: LOOK,
 			size: withAliases(SIZE, BUTTON_SIZE_ALIASES),
 		},
 		defaultVariants: {
-			variant: "primary",
+			look: "primary",
 			size: "md",
 		},
 	});
 
-	/** The canonical variant a name renders as (aliases resolved). */
-	export function resolveButtonVariant(v: string | undefined): keyof typeof VARIANT {
-		const key = v ?? "primary";
-		return (BUTTON_VARIANT_ALIASES as Record<string, keyof typeof VARIANT>)[key] ?? (key as keyof typeof VARIANT);
-	}
-	/** The canonical size a name renders as (aliases resolved). */
+	/** The Button's classes, for an element that must look like one (a bits-ui trigger). */
+	export const buttonVariants = Object.assign(
+		(o: { variant?: ButtonEmphasis | LegacyButtonVariant; tone?: ButtonTone; size?: ButtonSize | LegacyButtonSize; class?: string } = {}) =>
+			tvButton({ look: resolveButtonLook(o.variant, o.tone).look, size: o.size, class: o.class }),
+		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: tvButton.variants.size } }
+	);
+
+	/** The size a Button renders at: old names map through the alias table. */
 	export function resolveButtonSize(s: string | undefined): keyof typeof SIZE {
 		const key = s ?? "md";
-		return (BUTTON_SIZE_ALIASES as Record<string, keyof typeof SIZE>)[key] ?? (key as keyof typeof SIZE);
+		return (BUTTON_SIZE_ALIASES as Record<string, keyof typeof SIZE>)[key] ?? (key in SIZE ? (key as keyof typeof SIZE) : "md");
 	}
-	export const BUTTON_VARIANTS = Object.keys(VARIANT) as (keyof typeof VARIANT)[];
-	export const BUTTON_SIZES = Object.keys(SIZE) as (keyof typeof SIZE)[];
+	/** @deprecated Use `resolveButtonLook`: the emphasis an old or new variant name renders. */
+	export const resolveButtonVariant = (v: string | undefined): ButtonEmphasis => resolveButtonLook(v).variant;
+	/** The emphasis names. */
+	export const BUTTON_VARIANTS = Object.keys(PAIRS) as ButtonEmphasis[];
+	/** The size names. */
+	export const BUTTON_SIZES: readonly ButtonSize[] = ["sm", "md", "lg", "xl"];
+	/** The tone names. */
+	export const BUTTON_TONES: readonly ButtonTone[] = ["neutral", "critical", "warn", "success"];
 
-	export type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
-	export type ButtonSize = VariantProps<typeof buttonVariants>["size"];
+	/** Emphasis names, and the old variant names for now. */
+	export type ButtonVariant = ButtonEmphasis | LegacyButtonVariant;
+
+	/** Valid emphasis × tone pairs; any other pair is a type error. */
+	export type ButtonLook =
+		| { variant?: "primary"; tone?: "neutral" | "critical" | "success" }
+		| { variant: "secondary"; tone?: "neutral" | "critical" | "warn" }
+		| { variant: "ghost" | "link"; tone?: "neutral" | "critical" };
+
+	// The deprecated names: one dev warning per name and page, none for a call from inside the
+	// package (tests/unit/deprecated-internal-callers.test.ts lists those call sites).
+	const warned = new Set<string>();
+	const INTERNAL = /(?:aurora-svelte\/dist|packages\/svelte\/src\/lib)\/components\/ui\//;
+	export function warnDeprecatedButton(name: string, use: string): void {
+		if (warned.has(name)) return;
+		const limit = Error.stackTraceLimit;
+		Error.stackTraceLimit = 50;
+		const stack = new Error().stack ?? "";
+		Error.stackTraceLimit = limit;
+		// The first component frame that is not the button's own is the caller.
+		const caller = stack.split("\n").find((l) => /\.svelte\b/.test(l) && !/\/ui\/(?:icon-)?button\//.test(l));
+		if (caller && INTERNAL.test(caller)) return;
+		warned.add(name);
+		console.warn(`[Button] ${name} is deprecated: ${use}. Codemod: aurora-codemods (rule button-variant-tone).`);
+	}
 
 	/**
 	 * The charge props are a union, so a misuse is a TYPE error before it is a
@@ -296,23 +308,25 @@
 		WithElementRef<HTMLAnchorAttributes> & {
 			/** Overrides of this instance's words (the form family). */
 			messages?: Partial<FormMessages>;
-			/** The button's job: `primary` (the one pink act of a view), `secondary`, `ghost`, `link`, `critical` (an act that destroys), `critical-subtle`, `warn-subtle`, `success` or `fill` (paints the colour the caller sets in `--button-fill`); older names are aliases. */
-			variant?: ButtonVariant;
-			/** `md` (default, 44 px tall), `sm` for a dense row, `cta` for a page's lead act, `icon` for a square glyph button and `icon-sm` for a dense one. */
-			size?: ButtonSize;
 			/**
-			 * Submit in flight: `aria-busy` plus `aria-disabled`, a spinner, and a
-			 * second press is refused. The button keeps its focus (it is never
-			 * natively disabled while busy, so focus does not fall to the page) and
-			 * the width it had at rest (measured once as it starts).
-			 *
-			 * The spinner costs nothing at rest: `loading={false}` and no prop at
-			 * all render the same geometry. While busy it takes the place of the
-			 * first icon when there is one, so the width stays exact; without an
-			 * icon it steps in before the label, which stays visible (a busy label
-			 * such as „Wird gespeichert …“ is read, not hidden), and the button
-			 * never gets narrower than it was at rest.
+			 * Height on the size map: `sm` (32px, dense rows), `md` (default, 44px; 40px in a row scope),
+			 * `lg` (52px), `xl` (64px). The old names (`cta`, `row`, `xs`, `default`, `icon*`) still render.
 			 */
+			size?: ButtonSize | LegacyButtonSize;
+			/**
+			 * Emphasis: `primary` (default, the one brand act of a view), `secondary`, `ghost`, `link`.
+			 * The old names (`critical`, `critical-subtle`, `warn-subtle`, `success`, `fill`, …) still render.
+			 */
+			variant?: ButtonVariant;
+			/**
+			 * What the act means: `neutral` (default), `critical`, `warn`, `success`. Valid pairs:
+			 * primary × neutral|critical|success, secondary × neutral|critical|warn, ghost and link ×
+			 * neutral|critical (`ButtonLook`); any other pair renders neutral.
+			 */
+			tone?: ButtonTone;
+			/** Submit in flight: spinner, keeps focus and width, refuses a second press; announced. */
+			pending?: boolean;
+			/** @deprecated Use `pending`. */
 			loading?: boolean;
 			/**
 			 * The commit waits for something (a selection, a missing field): it stays
@@ -410,8 +424,7 @@
 </script>
 
 <script lang="ts">
-	import { formMessages } from "../form-messages.js";
-	import { useMessages } from "../_shared/aurora-context.js";
+	import { messageKey } from "../_shared/message-key.js";
 	import { IconSwap } from "../icon-swap/index.js";
 	import { announce } from "../../../a11y/announce.js";
 	import { onMount, untrack } from "svelte";
@@ -421,11 +434,13 @@
 	let {
 		class: className,
 		variant = "primary",
+		tone,
 		size = "md",
 		ref = $bindable(null),
 		href = undefined,
 		type = "button",
 		disabled,
+		pending: pendingProp,
 		loading,
 		gated = false,
 		done = $bindable(),
@@ -442,25 +457,36 @@
 		messages: ownMessages,
 		...restProps
 	}: ButtonProps = $props();
-	const t = useMessages(formMessages, () => ownMessages);
-	const doneLabel = $derived(doneLabelProp ?? t.done);
+	// Only the form family's `done` word, not the whole messages machinery.
+	const doneWord = messageKey("form", "done", "Saved");
+	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
+	// `loading` is the old name of `pending`.
+	const pending = $derived(pendingProp ?? loading);
+	if (DEV)
+		untrack(() => {
+			if (variant && variant in BUTTON_VARIANT_ALIASES)
+				warnDeprecatedButton(`variant="${variant}"`, `use ${BUTTON_VARIANT_ALIASES[variant as LegacyButtonVariant].map((x, i) => (i ? `tone="${x}"` : `variant="${x}"`)).join(" ")}`);
+			if (size && (size in BUTTON_SIZE_ALIASES || size.startsWith("icon")))
+				warnDeprecatedButton(`size="${size}"`, size.startsWith("icon") ? "use IconButton" : `use size="${resolveButtonSize(size)}"`);
+			if (loading !== undefined) warnDeprecatedButton("loading", "use pending");
+		});
 
-	const canonVariant = $derived(resolveButtonVariant(variant ?? undefined));
+	const look = $derived(resolveButtonLook(variant, tone));
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));
 
 	// Only the explicit prop disables natively. Busy is aria-disabled and
 	// refused in handleClick, so a focused button that starts a submit keeps
 	// its focus instead of dropping it to <body>. Busy wins over disabled:
 	// „running“ is the true statement, and it keeps the button focusable.
-	const busy = $derived(loading === true);
+	const busy = $derived(pending === true);
 	const isDisabled = $derived(!!disabled && !busy);
 	// The spinner is in the markup because the prop was used; at rest it has
 	// no box, so `loading={false}` and no prop render the same geometry.
-	const hasSpinnerSlot = $derived(loading !== undefined);
+	const hasSpinnerSlot = $derived(pending !== undefined);
 	// Same contract for the done layer: reserved because the prop was used.
 	const hasDoneSlot = $derived(done !== undefined);
 	// Loading wins: a button still in flight cannot have succeeded.
-	const showDone = $derived(done === true && !loading);
+	const showDone = $derived(done === true && !pending);
 
 	// Busy never gets narrower than rest: measured once as loading starts,
 	// released as it ends. A minimum, not a lock: a longer busy label (or the
@@ -727,7 +753,7 @@
 	let wrapped = $state<"" | "lead" | "trail">("");
 	$effect(() => {
 		const el = ref;
-		if (!el || hasDoneSlot || (canonSize !== "md" && canonSize !== "cta")) {
+		if (!el || hasDoneSlot || (canonSize !== "md" && canonSize !== "lg" && canonSize !== "xl")) {
 			wrapped = "";
 			return;
 		}
@@ -755,7 +781,7 @@
 	     the caller's first icon when one follows directly (that icon steps
 	     aside, button.css), else it steps in before the label. -->
 	<span data-slot="button-spinner" aria-hidden="true">
-		{#if loading}
+		{#if pending}
 			<LoaderCircle class="motion-safe:animate-spin motion-reduce:animate-pulse" />
 		{/if}
 	</span>
@@ -816,7 +842,7 @@
 	<a
 		bind:this={ref}
 		data-slot="button"
-		class={cn(buttonVariants({ variant, size }), className)}
+		class={cn(tvButton({ look: look.look, size: canonSize }), className)}
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
@@ -829,7 +855,11 @@
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		{...restProps}
-		data-variant={canonVariant}
+		data-variant={look.variant}
+		data-tone={look.tone}
+		data-look={look.look}
+		data-size={canonSize}
+		data-pending={busy ? "" : undefined}
 		data-button-size={canonSize}
 		data-wrapped={wrapped || undefined}
 	>
@@ -840,7 +870,7 @@
 	<button
 		bind:this={ref}
 		data-slot="button"
-		class={cn(buttonVariants({ variant, size }), className)}
+		class={cn(tvButton({ look: look.look, size: canonSize }), className)}
 		{type}
 		disabled={isDisabled}
 		aria-disabled={(gated || busy) && !isDisabled ? "true" : undefined}
@@ -852,7 +882,11 @@
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		{...restProps}
-		data-variant={canonVariant}
+		data-variant={look.variant}
+		data-tone={look.tone}
+		data-look={look.look}
+		data-size={canonSize}
+		data-pending={busy ? "" : undefined}
 		data-button-size={canonSize}
 		data-wrapped={wrapped || undefined}
 	>

@@ -14,13 +14,14 @@ import {
 } from "./index.js";
 
 describe("FIELD_CLASS", () => {
-  it("contains h-11 min-h-11 for the control height", () => {
-    expect(FIELD_CLASS).toContain("h-11");
-    expect(FIELD_CLASS).toContain("min-h-11");
+  it("reads the md control token for its height", () => {
+    expect(FIELD_CLASS).toContain("h-control-md");
+    expect(FIELD_CLASS).toContain("min-h-control-md");
   });
 
-  it("contains w-full", () => {
-    expect(FIELD_CLASS).toContain("w-full");
+  it("fills its column unless --au-field-width narrows it", () => {
+    expect(FIELD_CLASS).toContain("w-[min(100%,var(--au-field-width,100%))]");
+    expect(FIELD_CLASS).not.toMatch(/(^| )w-full( |$)/);
   });
 
   it("wears the control radius role, not a literal", () => {
@@ -57,12 +58,13 @@ describe("FIELD_CLASS", () => {
     expect(FIELD_CLASS).not.toContain("bg-white");
   });
 
-  it("sets the value at 16px below md (no iOS focus zoom) and text-lead from md with a fine pointer", () => {
+  it("sets the value at 16px (no iOS focus zoom) and text-lead with a fine pointer, keyed on the pointer only", () => {
     expect(FIELD_CLASS).toContain("px-3");
     expect(FIELD_CLASS).toMatch(/(^| )text-base( |$)/);
     // iPadOS zooms into any focused input under 16px, so the 15px step
     // waits for a mouse or trackpad; a touch screen keeps 16px at every width.
-    expect(FIELD_CLASS).toMatch(/(^| )md:pointer-fine:text-lead( |$)/);
+    expect(FIELD_CLASS).toMatch(/(^| )pointer-fine:text-lead( |$)/);
+    expect(FIELD_CLASS).not.toMatch(/md:pointer-fine:text-lead/);
     expect(FIELD_CLASS).not.toMatch(/(^| )md:text-lead( |$)/);
     // sm (640) is still a phone in landscape: the 16px floor holds to md.
     expect(FIELD_CLASS).not.toMatch(/(^| )sm:text-/);
@@ -81,7 +83,7 @@ describe("FIELD_CLASS", () => {
   it("disabled and read-only keep the value legible: no opacity", () => {
     expect(FIELD_CLASS).not.toMatch(/opacity-/);
     expect(FIELD_CLASS).toContain("disabled:text-ink-500");
-    expect(FIELD_CLASS).toContain("disabled:bg-secondary");
+    expect(FIELD_CLASS).toContain("disabled:bg-(--au-field-disabled-ground)");
   });
 
   it("read-only reads as a value, not as disabled; invalid keeps its edge", () => {
@@ -116,6 +118,8 @@ describe("FIELD_SHELL_CLASS", () => {
   // a wrapper around it.
   it("wears the field height canon", () => {
     expect(FIELD_SHELL_CLASS).toContain(FIELD_HEIGHT);
+    expect(FIELD_CLASS).toContain("aria-invalid:pe-9");
+    expect(FIELD_CLASS).not.toMatch(/\b(pr-|right_)/);
   });
 
   it("wears the field's radius, edge, hover step and surface roles", () => {
@@ -123,7 +127,7 @@ describe("FIELD_SHELL_CLASS", () => {
     expect(FIELD_SHELL_CLASS).toContain("border-field-edge");
     expect(FIELD_SHELL_CLASS).toMatch(/hover:\S*:border-field-edge-hover/);
     expect(FIELD_SHELL_CLASS).toContain("bg-card");
-    expect(FIELD_SHELL_CLASS).toContain("text-base md:pointer-fine:text-lead");
+    expect(FIELD_SHELL_CLASS).toContain("text-base pointer-fine:text-lead");
   });
 
   it("lets a tone beat hover, and a read-only or disabled input skip it", () => {
@@ -141,7 +145,7 @@ describe("FIELD_SHELL_CLASS", () => {
     expect(FIELD_SHELL_CLASS).toContain(
       "has-[input[readonly]]:not-data-tone:border-field-edge-readonly",
     );
-    expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:bg-secondary");
+    expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:bg-(--au-field-disabled-ground)");
     expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:text-ink-500");
   });
 

@@ -28,7 +28,6 @@ describe("toolbar-class — one control scale", () => {
     for (const cls of [
       TOOLBAR_CONTROL,
       TOOLBAR_BUTTON,
-      buttonVariants({ size: "md" }),
     ]) {
       // A height, or the Button's minimum height (it wraps at 200 % text).
       expect(cls).toMatch(/(^|\s)(min-)?h-11(\s|$)/);
@@ -46,7 +45,6 @@ describe("toolbar-class — one control scale", () => {
     for (const cls of [
       TOOLBAR_CONTROL,
       TOOLBAR_BUTTON,
-      buttonVariants({ size: "row" }),
     ]) {
       if (/\bmin-h-11\b/.test(cls)) {
         expect(cls, `"${cls}" raises min-height at md`).toMatch(

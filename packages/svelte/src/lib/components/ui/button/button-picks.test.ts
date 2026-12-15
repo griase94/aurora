@@ -152,7 +152,7 @@ describe("Completion moment: „Dawn bloom“", () => {
   });
 
   it("the glow is the variant's own: the primary keeps --c-elev-hi, every other variant flares its own hue", () => {
-    const NOT_PRIMARY = '[data-button-size]:not([data-variant="primary"])';
+    const NOT_PRIMARY = '[data-button-size]:not([data-look="primary"])';
     for (const sel of [NOT_PRIMARY, `${DARK} ${NOT_PRIMARY}`])
       expect(topDecls(button, sel)["--bloom-shadow"], sel).toMatch(
         /color-mix\(in oklab, var\(--bloom-hue\) \d+%, transparent\)/,
@@ -163,7 +163,7 @@ describe("Completion moment: „Dawn bloom“", () => {
     const hue = (variant: string) => {
       let out: string | undefined;
       for (const r of rules(button)) {
-        const names = [...r.sel.matchAll(/\[data-variant="([\w-]+)"\]/g)].map((m) => m[1]);
+        const names = [...r.sel.matchAll(/\[data-look="([\w-]+)"\]/g)].map((m) => m[1]);
         if (r.sel === NOT_PRIMARY) out = declsOf(r.body)["--bloom-hue"] ?? out;
         else if (names.includes(variant) && !r.sel.includes(":not("))
           out = declsOf(r.body)["--bloom-hue"] ?? out;
@@ -175,10 +175,10 @@ describe("Completion moment: „Dawn bloom“", () => {
     expect(hue("warn-subtle")).toBe("var(--sev-warn-accent)");
     expect(hue("success")).toBe("var(--cta-success)");
     // `fill` glows in the fill its caller lends (BookingButton: the type's).
-    expect(hue("fill")).toBe("var(--button-fill, var(--primary-strong))");
+    expect(hue("fill")).toBe("var(--au-button-fill, var(--button-fill, var(--primary-strong)))");
     for (const v of ["secondary", "ghost", "link"]) expect(hue(v), v).toBe("var(--ink-500)");
     const primaryOwn = rules(button).filter(
-      (r) => r.sel.replace(/:not\([^)]*\)/g, "").includes('[data-variant="primary"]') && "--bloom-shadow" in declsOf(r.body),
+      (r) => r.sel.replace(/:not\([^)]*\)/g, "").includes('[data-look="primary"]') && "--bloom-shadow" in declsOf(r.body),
     );
     expect(primaryOwn, "the primary sets no --bloom-shadow of its own").toEqual([]);
   });
@@ -191,7 +191,7 @@ describe("each act faded while it waits", () => {
     const out: Record<string, string> = {};
     for (const r of rules(button)) {
       if (r.sel.includes("data-gate")) continue;
-      const names = [...r.sel.matchAll(/\[data-variant="([\w-]+)"\]/g)].map((m) => m[1]);
+      const names = [...r.sel.matchAll(/\[data-look="([\w-]+)"\]/g)].map((m) => m[1]);
       if (!names.includes(variant)) continue;
       for (const [k, v] of Object.entries(declsOf(r.body))) if (k.startsWith("--gate-")) out[k] = v;
     }
@@ -237,7 +237,7 @@ describe("each act faded while it waits", () => {
 
   it("fill: the caller's fill at 70 % behind the white label (own colour, quieter)", () => {
     expect(gateTokens("fill")).toEqual({
-      "--gate-ground": "color-mix(in oklab, var(--button-fill, var(--primary-strong)) 70%, transparent)",
+      "--gate-ground": "color-mix(in oklab, var(--au-button-fill, var(--button-fill, var(--primary-strong))) 70%, transparent)",
       "--gate-ink": "var(--primary-foreground)",
       "--gate-edge": "transparent",
     });

@@ -76,7 +76,7 @@
 		disabled = false,
 		ground = 'card',
 		armed = $bindable(false),
-		'data-testid': testId = 'inline-confirm',
+		'data-testid': testId,
 		messages: ownMessages,
 	}: {
 		/** Resting label, e.g. "Stornieren". */

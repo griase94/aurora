@@ -43,7 +43,7 @@ function asKeyboardFocus(el: HTMLElement) {
 describe("InlineConfirm", () => {
   it("shows the resting label and is not armed initially", () => {
     render(InlineConfirm, {
-      props: { label: "Stornieren", onConfirm: () => {} },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} },
     });
     const btn = screen.getByTestId("inline-confirm");
     expect(btn.textContent).toMatch(/Stornieren/);
@@ -52,7 +52,7 @@ describe("InlineConfirm", () => {
 
   it("first click arms (label swap, data-armed) without confirming", async () => {
     const onConfirm = vi.fn();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     expect(btn.getAttribute("data-armed")).toBe("true");
@@ -62,7 +62,7 @@ describe("InlineConfirm", () => {
 
   it("second click confirms exactly once and disarms", async () => {
     const onConfirm = vi.fn();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     await fireEvent.click(btn);
@@ -72,7 +72,7 @@ describe("InlineConfirm", () => {
 
   it("Esc disarms without confirming", async () => {
     const onConfirm = vi.fn();
-    render(InlineConfirm, { props: { label: "Aufheben", onConfirm } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Aufheben", onConfirm } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     expect(btn.getAttribute("data-armed")).toBe("true");
@@ -83,7 +83,7 @@ describe("InlineConfirm", () => {
 
   it("blur disarms", async () => {
     render(InlineConfirm, {
-      props: { label: "Stornieren", onConfirm: () => {} },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} },
     });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
@@ -95,6 +95,7 @@ describe("InlineConfirm", () => {
   it("custom confirmLabel overrides the default", async () => {
     render(InlineConfirm, {
       props: {
+        "data-testid": "inline-confirm",
         label: "Aufheben",
         confirmLabel: "Befreiung wirklich aufheben?",
         onConfirm: () => {},
@@ -106,7 +107,7 @@ describe("InlineConfirm", () => {
   });
 
   it("arming speaks the armed label through the shared announcer, not a live span in the button", async () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     const btn = screen.getByTestId("inline-confirm");
     expect(btn.querySelector("[aria-live]")).toBeNull();
     await fireEvent.click(btn);
@@ -116,14 +117,14 @@ describe("InlineConfirm", () => {
   });
 
   it("the armed fill reads the on-critical role, not a literal white", async () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     expect(btn.className).toMatch(/\bbg-severity-critical text-severity-critical-foreground\b/);
   });
 
   it("uses the hit-area utility, not a hand-written coarse-pointer box", () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     const cls = screen.getByTestId("inline-confirm").className;
     expect(cls).toMatch(/\bhit-area\b/);
     expect(cls).not.toMatch(/pointer-coarse/);
@@ -132,7 +133,7 @@ describe("InlineConfirm", () => {
   it("disabled: click does nothing", async () => {
     const onConfirm = vi.fn();
     render(InlineConfirm, {
-      props: { label: "Stornieren", disabled: true, onConfirm },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", disabled: true, onConfirm },
     });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
@@ -144,7 +145,7 @@ describe("InlineConfirm", () => {
 describe("InlineConfirm armedTimeout (self-disarm)", () => {
   it("0 (default) keeps today: armed until blur, no drain, no timer", async () => {
     vi.useFakeTimers();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     vi.advanceTimersByTime(60_000);
@@ -157,7 +158,7 @@ describe("InlineConfirm armedTimeout (self-disarm)", () => {
   it("disarms itself after the timeout without confirming", async () => {
     vi.useFakeTimers();
     const onConfirm = vi.fn();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm, armedTimeout: 4000 } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm, armedTimeout: 4000 } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     expect(btn.querySelector("[data-slot=inline-confirm-drain]")).not.toBeNull();
@@ -174,7 +175,7 @@ describe("InlineConfirm armedTimeout (self-disarm)", () => {
 
   it("holds the window while the pointer rests on the button, resumes with the time left", async () => {
     vi.useFakeTimers();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     vi.advanceTimersByTime(3000);
@@ -195,7 +196,7 @@ describe("InlineConfirm armedTimeout (self-disarm)", () => {
 
   it("holds the window while KEYBOARD focus is on the button; mouse focus does not hold", async () => {
     vi.useFakeTimers();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
     const btn = screen.getByTestId("inline-confirm");
     // Mouse: focus without :focus-visible, the window runs.
     await fireEvent.focus(btn);
@@ -216,7 +217,7 @@ describe("InlineConfirm armedTimeout (self-disarm)", () => {
 
   it("Escape and blur still disarm before the timeout", async () => {
     vi.useFakeTimers();
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 } });
     const btn = screen.getByTestId("inline-confirm");
     await fireEvent.click(btn);
     await fireEvent.keyDown(btn, { key: "Escape" });
@@ -236,7 +237,7 @@ describe("InlineConfirm armedTimeout (self-disarm)", () => {
 describe("InlineConfirm consequence", () => {
   it("reserves the line at rest and links it through aria-describedby while armed", async () => {
     render(InlineConfirm, {
-      props: { label: "Stornieren", onConfirm: () => {}, consequence: "Die Rechnung bekommt eine Storno-Gegenzeile." },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, consequence: "Die Rechnung bekommt eine Storno-Gegenzeile." },
     });
     const btn = screen.getByTestId("inline-confirm");
     const line = document.querySelector("[data-slot=inline-confirm-consequence]")!;
@@ -251,7 +252,7 @@ describe("InlineConfirm consequence", () => {
   it("with armedTimeout: described while the window runs, hidden and undescribed when it closes", async () => {
     vi.useFakeTimers();
     render(InlineConfirm, {
-      props: { label: "Stornieren", onConfirm: () => {}, armedTimeout: 3000, consequence: "Bucht eine Gegenzeile." },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, armedTimeout: 3000, consequence: "Bucht eine Gegenzeile." },
     });
     const btn = screen.getByTestId("inline-confirm");
     const line = document.querySelector("[data-slot=inline-confirm-consequence]")!;
@@ -268,7 +269,7 @@ describe("InlineConfirm consequence", () => {
   });
 
   it("placement reserve (default) is a grid that keeps the row; align end by default", () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {}, consequence: "x" } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, consequence: "x" } });
     const host = document.querySelector("[data-slot=inline-confirm]")!;
     expect(host.getAttribute("data-placement")).toBe("reserve");
     expect(host.className).toMatch(/inline-grid/);
@@ -281,6 +282,7 @@ describe("InlineConfirm consequence", () => {
   it("placement overlay reserves nothing: the line is absolute, start-aligned when asked", async () => {
     render(InlineConfirm, {
       props: {
+        "data-testid": "inline-confirm",
         label: "Stornieren",
         onConfirm: () => {},
         consequence: "Bucht eine Gegenzeile.",
@@ -301,7 +303,7 @@ describe("InlineConfirm consequence", () => {
   });
 
   it("without a consequence the control renders bare, as today", () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     expect(document.querySelector("[data-slot=inline-confirm]")).toBeNull();
     expect(document.querySelector("[data-slot=inline-confirm-consequence]")).toBeNull();
   });
@@ -369,13 +371,13 @@ describe("InlineConfirm overlay flip", () => {
 
 describe("InlineConfirm reserveArmedWidth", () => {
   it("off (default): one label, today's markup", () => {
-    render(InlineConfirm, { props: { label: "Stornieren", onConfirm: () => {} } });
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
     expect(document.querySelector("[data-slot=inline-confirm-label-stack]")).toBeNull();
   });
 
   it("stacks both labels in one cell; only the active one is named", async () => {
     render(InlineConfirm, {
-      props: { label: "Stornieren", onConfirm: () => {}, reserveArmedWidth: true },
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, reserveArmedWidth: true },
     });
     const stack = document.querySelector<HTMLElement>("[data-slot=inline-confirm-label-stack]")!;
     expect(stack.className).toMatch(/inline-grid/);

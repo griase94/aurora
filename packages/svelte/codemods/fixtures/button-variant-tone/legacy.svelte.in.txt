@@ -1,0 +1,17 @@
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import { InlineConfirm } from "@aurora/svelte/inline-confirm";
+  let saving = $state(false);
+  let loading = $state(false);
+</script>
+
+<Button variant="critical" onclick={() => (saving = true)}>Delete</Button>
+<Button variant="critical-subtle" size="lg">Remove</Button>
+<Button variant="warn-subtle" size="cta" loading={saving}>Hold</Button>
+<Button variant="outline" size="row" {loading}>Filter</Button>
+<Button variant="fill" style="--button-fill: teal">Book</Button>
+<Button variant="ghost" size="icon" aria-label="More">…</Button>
+<Button size="icon-sm">x</Button>
+<Button variant={kind}>Dynamic</Button>
+<InlineConfirm label="Cancel" onConfirm={() => {}} />
+<InlineConfirm data-testid="own" label="Cancel" onConfirm={() => {}} />

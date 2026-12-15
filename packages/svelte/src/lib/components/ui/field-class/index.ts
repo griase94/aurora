@@ -37,11 +37,11 @@
  * invalid field sets `aria-invalid`, so both rules key on it. Surface is `bg-card`, never `bg-white` — that
  * is what makes fields invert correctly in dark mode.
  *
- * TYPE: the value is 16px below md, because iOS Safari zooms
+ * TYPE: the value is 16px under a coarse pointer, because iOS Safari zooms
  * the viewport into any focused field under 16px, and `text-lead` (15px)
- * from md with a fine pointer, the running-text role, so a value reads one
- * step above its 13px label. The pointer half: an iPad is md-wide
- * and zoomed into every field at 15px, so a touch screen keeps 16px. Placeholders wear `text-placeholder` here, once, so no field can
+ * with a fine pointer, the running-text role, so a value reads one step
+ * above its 13px label. Keyed on the pointer only: a narrow desktop window
+ * keeps 15px. Placeholders wear `text-placeholder` here, once, so no field can
  * forget it.
  *
  * INVALID ICON: `aria-invalid` also paints a CircleAlert at the
@@ -71,17 +71,13 @@
  * turns invalid while it is still autofilled shows the red edge and message
  * but no in-field icon in Chromium.
  *
- * `w-full` belongs to the WRAPPER, not here. The field-width rule (width
- * follows the content type) means an amount and a description must not be
- * equally wide. It is still in this string for now; removing it is follow-up
- * work, because every callsite has to grow its own width first.
+ * WIDTH: `min(100%, var(--au-field-width, 100%))`. A field fills its column
+ * by default (on a phone too); a narrower field is the caller's choice,
+ * through Input's `width` or the `--au-field-width` knob on an ancestor.
  *
- * HEIGHT (owner decision): the flat 44px
- * canon is the shipped default. The alternative, 44 on phones and 40 from md
- * like a row control, is the one-line change of FIELD_HEIGHT below to
- * `h-11 min-h-11 md:h-10 md:min-h-10` (and its row in
- * tests/unit/control-height-canon.test.ts). Textarea wears FIELD_SURFACE,
- * never the height, so that change cannot reach it.
+ * HEIGHT: the `md` control token (`--au-control-h-md`, 44px), the same token
+ * as every other control at `md`; a row scope (`CONTROL_ROW_SCOPE`) re-points
+ * it. Textarea wears FIELD_SURFACE, never the height.
  *
  * INVALID EDGE: `--sev-critical-accent`, the critical MARK role: the
  * `--sev-critical` fill in Light (#dc2626, unchanged) and the reading tone in
@@ -89,12 +85,18 @@
  * icon and a message drawn in the reading tone, so the edge read as a
  * second, darker red. Edge, icon and message are now one red in each mode.
  */
-/** The single-line field height; the one place field-height changes. */
-export const FIELD_HEIGHT = "h-11 min-h-11";
+/** The single-line field height: the `md` control token. */
+const FIELD_H = "h-control-md min-h-control-md";
+
+/**
+ * The single-line field height.
+ * @deprecated Use `FIELD_CLASS`, or a control's `size` prop (the height is the `--au-control-h-*` token).
+ */
+export const FIELD_HEIGHT = FIELD_H;
 
 /** Everything a field wears except its height: the Textarea's whole class. */
 export const FIELD_SURFACE = [
-  "w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead text-foreground",
+  "w-[min(100%,var(--au-field-width,100%))] rounded-control border border-field-edge bg-card px-3 text-base pointer-fine:text-lead text-foreground",
   "placeholder:text-placeholder",
   // Forced colours: the hint is GrayText, named rather than left to the
   // engine (High Contrast White paints GrayText #600000, the dark red the
@@ -106,9 +108,11 @@ export const FIELD_SURFACE = [
   // State order: invalid beats hover; a read-only field promises no hover.
   "enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-hover",
   "aria-invalid:border-severity-critical-accent",
-  "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[0.875rem] aria-invalid:bg-position-[right_0.75rem_center] aria-invalid:pr-9",
+  // The mark sits at the inline end: `--field-icon-pos` flips with `dir`
+  // (styles/form-fields.css), the padding is logical.
+  "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[0.875rem] aria-invalid:bg-position-(--field-icon-pos) aria-invalid:pe-9",
   "[&[readonly]]:not-aria-invalid:border-field-edge-readonly",
-  "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-secondary disabled:text-ink-500",
+  "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-(--au-field-disabled-ground) disabled:text-ink-500",
   // Forced colours map the well and ink-500 to Canvas and CanvasText, so a
   // disabled field looked editable: GrayText is the
   // system's own word for it.
@@ -117,7 +121,7 @@ export const FIELD_SURFACE = [
   "focus-visible:focus-ring",
 ].join(" ");
 
-export const FIELD_CLASS = `${FIELD_HEIGHT} ${FIELD_SURFACE}`;
+export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE}`;
 
 /**
  * The same field as a SHELL around an inner `<input>` (smart fields).
@@ -146,16 +150,16 @@ export const FIELD_CLASS = `${FIELD_HEIGHT} ${FIELD_SURFACE}`;
  * can tighten them without touching the height.
  */
 export const FIELD_SHELL_CLASS = [
-  `relative flex items-center ${FIELD_HEIGHT} w-full min-w-0 cursor-text`,
+  `relative flex items-center ${FIELD_H} w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text`,
   "gap-(--smart-gap,0.5rem) px-(--smart-pad-x,0.75rem)",
-  "rounded-control border border-field-edge bg-card text-base md:pointer-fine:text-lead text-foreground",
+  "rounded-control border border-field-edge bg-card text-base pointer-fine:text-lead text-foreground",
   // State order as FIELD_SURFACE: a tone beats hover; a read-only or disabled
   // field promises no hover.
   "hover:not-data-tone:not-has-[input:is(:disabled,[readonly])]:border-field-edge-hover",
   "data-[tone=warn]:border-severity-warn-accent",
   "data-[tone=critical]:border-severity-critical-accent",
   "has-[input[readonly]]:not-data-tone:border-field-edge-readonly",
-  "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-hairline has-[input:disabled]:bg-secondary has-[input:disabled]:text-ink-500",
+  "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) has-[input:disabled]:text-ink-500",
   "forced-colors:has-[input:disabled]:border-[GrayText] forced-colors:has-[input:disabled]:text-[GrayText]",
   "has-[input:focus-visible]:focus-ring",
   "transition-[border-color] duration-(--dur-fast)",
@@ -170,3 +174,6 @@ export const FIELD_SHELL_CLASS = [
  */
 export const CHECKBOX_CLASS =
   "size-4 shrink-0 rounded border-hairline accent-primary";
+
+/** The row scope, re-exported beside the field classes (`ui/_shared/control-size.ts`). */
+export { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";

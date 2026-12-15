@@ -52,51 +52,53 @@
   }
 }
 @layer aurora.components {
-  [data-button-size][data-variant="primary"] {
+  [data-button-size][data-look="primary"] {
     --gate-ground: color-mix(in oklab, var(--primary-strong) 70%, transparent);
     --gate-ink: var(--primary-foreground);
     --gate-edge: transparent;
   }
-  [data-button-size][data-variant="success"] {
+  [data-button-size][data-look="success"] {
     --gate-ground: var(--secondary);
     --gate-ink: var(--ink-500);
     --gate-edge: var(--border);
   }
-  [data-button-size][data-variant="critical"] {
+  [data-button-size][data-look="critical"] {
     --gate-ground: color-mix(in oklab, var(--sev-critical) 50%, transparent);
     --gate-ink: var(--sev-critical-foreground);
     --gate-edge: transparent;
   }
   /* Own colour, quieter: a `fill` act (BookingButton) fades its own fill
      like the primary; with no fill set, the primary's own. */
-  [data-button-size][data-variant="fill"] {
-    --gate-ground: color-mix(in oklab, var(--button-fill, var(--primary-strong)) 70%, transparent);
+  [data-button-size][data-look="fill"] {
+    --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--button-fill, var(--primary-strong))) 70%, transparent);
     --gate-ink: var(--primary-foreground);
     --gate-edge: transparent;
   }
   /* ... and a bordered or ghost button keeps its ground, with ink-500. */
-  [data-button-size][data-variant="secondary"] {
+  [data-button-size][data-look="secondary"] {
     --gate-ground: var(--card);
     --gate-edge: var(--field-edge);
   }
-  [data-button-size][data-variant="critical-subtle"] {
+  [data-button-size][data-look="critical-subtle"] {
     --gate-ground: var(--sev-critical-tint);
     --gate-edge: var(--sev-critical-edge);
   }
-  [data-button-size][data-variant="warn-subtle"] {
+  [data-button-size][data-look="warn-subtle"] {
     --gate-ground: var(--sev-warn-tint);
     --gate-edge: var(--sev-warn-edge);
   }
-  [data-button-size]:is([data-variant="ghost"], [data-variant="link"]) {
+  [data-button-size]:is([data-look="ghost"], [data-look="link"], [data-look="ghost-critical"], [data-look="link-critical"]) {
     --gate-ground: transparent;
     --gate-edge: transparent;
   }
   [data-button-size]:is(
-    [data-variant="secondary"],
-    [data-variant="critical-subtle"],
-    [data-variant="warn-subtle"],
-    [data-variant="ghost"],
-    [data-variant="link"]
+    [data-look="secondary"],
+    [data-look="critical-subtle"],
+    [data-look="warn-subtle"],
+    [data-look="ghost"],
+    [data-look="link"],
+    [data-look="ghost-critical"],
+    [data-look="link-critical"]
   ) {
     --gate-ink: var(--ink-500);
   }
@@ -217,38 +219,38 @@
    --c-elev-hi's two layers in its own hue, so a red act never glows pink.
    The bordered and ghost variants have no hue and flare their ink. */
 @layer aurora.components {
-  [data-button-size]:not([data-variant="primary"]) {
+  [data-button-size]:not([data-look="primary"]) {
     --bloom-hue: var(--ink-500);
     --bloom-shadow:
       0 2px 4px color-mix(in oklab, var(--bloom-hue) 32%, transparent),
       0 12px 26px -8px color-mix(in oklab, var(--bloom-hue) 46%, transparent);
   }
-  :is(.dark, [data-aurora-mode="dark"]) [data-button-size]:not([data-variant="primary"]) {
+  :is(.dark, [data-aurora-mode="dark"]) [data-button-size]:not([data-look="primary"]) {
     --bloom-shadow:
       0 2px 4px rgb(0 0 0 / 0.55),
       0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
   }
   @media (prefers-color-scheme: dark) {
-    [data-aurora-mode="system"] [data-button-size]:not([data-variant="primary"]) {
+    [data-aurora-mode="system"] [data-button-size]:not([data-look="primary"]) {
       --bloom-shadow:
         0 2px 4px rgb(0 0 0 / 0.55),
         0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
     }
   }
   [data-button-size]:is(
-    [data-variant="critical"],
-    [data-variant="critical-subtle"]
+    [data-look="critical"],
+    [data-look="critical-subtle"]
   ) {
     --bloom-hue: var(--sev-critical);
   }
-  [data-button-size][data-variant="warn-subtle"] {
+  [data-button-size][data-look="warn-subtle"] {
     --bloom-hue: var(--sev-warn-accent);
   }
-  [data-button-size][data-variant="success"] {
+  [data-button-size][data-look="success"] {
     --bloom-hue: var(--cta-success);
   }
-  [data-button-size][data-variant="fill"] {
-    --bloom-hue: var(--button-fill, var(--primary-strong));
+  [data-button-size][data-look="fill"] {
+    --bloom-hue: var(--au-button-fill, var(--button-fill, var(--primary-strong)));
   }
 }
 
@@ -389,11 +391,11 @@
    edge goes dashed: "not yet" still differs from the act it waits to be. */
   @media (forced-colors: active) {
     [data-button-size]:is(
-        [data-variant="primary"],
-        [data-variant="critical"],
-        [data-variant="success"],
-        [data-variant="critical-subtle"],
-        [data-variant="warn-subtle"]
+        [data-look="primary"],
+        [data-look="critical"],
+        [data-look="success"],
+        [data-look="critical-subtle"],
+        [data-look="warn-subtle"]
       ):not([data-gate], :disabled, [aria-disabled="true"]) {
       border-width: 2px;
     }

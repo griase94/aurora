@@ -39,7 +39,7 @@ function root(container: HTMLElement): HTMLElement {
 describe("Button data-button-size", () => {
   it("marks a cta button", () => {
     const { container } = render(Button, { props: { size: "cta" } });
-    expect(root(container).getAttribute("data-button-size")).toBe("cta");
+    expect(root(container).getAttribute("data-button-size")).toBe("md");
   });
 
   it("a Button without a size is md, the 44/40 row geometry", () => {
@@ -67,7 +67,7 @@ describe("Button data-button-size", () => {
     });
     const el = root(container);
     expect(el.getAttribute("data-slot")).toBe("dialog-close");
-    expect(el.getAttribute("data-button-size")).toBe("cta");
+    expect(el.getAttribute("data-button-size")).toBe("md");
   });
 
   it("no kit stylesheet or class keys on data-slot=button, which a caller may rename", () => {
@@ -77,12 +77,12 @@ describe("Button data-button-size", () => {
   });
 });
 
-describe("Button deprecated names (kept until the next major version)", () => {
-  it.each(Object.entries(BUTTON_VARIANT_ALIASES))(
+describe("Button deprecated names (kept until a cleanup release)", () => {
+  it.each(Object.entries(BUTTON_VARIANT_ALIASES).filter(([a]) => a !== "fill"))(
     "variant %s renders exactly %s",
-    (alias, target) => {
+    (alias, [variant, tone]) => {
       expect(buttonVariants({ variant: alias as never })).toBe(
-        buttonVariants({ variant: target }),
+        buttonVariants({ variant, tone }),
       );
     },
   );
@@ -93,7 +93,8 @@ describe("Button deprecated names (kept until the next major version)", () => {
     const { container } = render(Button, {
       props: { variant: "danger", size: "icon-toolbar" } as Record<string, unknown>,
     });
-    expect(root(container).getAttribute("data-variant")).toBe("critical");
+    expect(root(container).getAttribute("data-variant")).toBe("primary");
+    expect(root(container).getAttribute("data-tone")).toBe("critical");
     expect(root(container).getAttribute("data-button-size")).toBe("icon");
   });
 });
@@ -138,8 +139,9 @@ describe("Button core variants", () => {
   // BookingButton on the generic `fill` variant.
   it("names no booking-* variant", () => {
     expect(BUTTON_VARIANTS.filter((v) => v.startsWith("booking"))).toEqual([]);
-    expect(BUTTON_VARIANTS).toContain("fill");
-    expect(buttonVariants({ variant: "fill" })).toContain("bg-[color:var(--button-fill,var(--primary-strong))]");
+    // `fill` is deprecated: a primary with `--au-button-fill` set paints that fill.
+    expect(buttonVariants({ variant: "fill" })).toContain("[--au-button-fill:var(--button-fill,var(--primary-strong))]");
+    expect(buttonVariants({ variant: "primary" })).toContain("linear-gradient(var(--au-button-fill,transparent)");
   });
 
   // A core caller that writes `variant="fill"` and sets no
@@ -147,8 +149,8 @@ describe("Button core variants", () => {
   it("falls back to the primary's AA pink when the caller lends no fill", () => {
     const fillGround = buttonVariants({ variant: "fill" })
       .split(" ")
-      .filter((c) => c.startsWith("bg-") && c.includes("--button-fill"));
-    expect(fillGround).toEqual(["bg-[color:var(--button-fill,var(--primary-strong))]"]);
+      .filter((c) => c.includes("--button-fill"));
+    expect(fillGround).toEqual(["[--au-button-fill:var(--button-fill,var(--primary-strong))]"]);
   });
 });
 
@@ -316,7 +318,7 @@ describe("Button wrapping (WCAG 1.4.4)", () => {
   it("md and cta are minimum heights that wrap between words; sm and icons stay on one line", () => {
     for (const size of ["md", "cta"] as const) {
       const cls = buttonVariants({ size });
-      expect(cls).toContain("min-h-11");
+      expect(cls).toContain("min-h-control-md");
       expect(cls).toContain("h-auto");
       expect(cls).toContain("whitespace-normal");
       expect(cls).not.toContain("whitespace-nowrap");

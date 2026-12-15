@@ -1,0 +1,3 @@
+.form [data-slot='input-input'] {
+  text-align: end;
+}
