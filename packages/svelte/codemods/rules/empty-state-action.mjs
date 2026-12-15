@@ -1,5 +1,5 @@
 /**
- * Moves EmptyState callers to the 0.6 API. Plain Node, no dependencies.
+ * Moves EmptyState callers to the 0.7 API. Plain Node, no dependencies.
  *
  *   `cta` becomes `action` on every `<EmptyState>`: the attribute
  *     (`cta={x}` to `action={x}`, the shorthand `{cta}` to `action={cta}`)
@@ -7,7 +7,7 @@
  *
  * Left alone and reported, because the choice is the caller's:
  *   an `<EmptyState>` without `headingLevel` (2 directly under the page h1,
- *     3 under a section h2; until 0.7 it renders an h3);
+ *     3 under a section h2; until 0.8 it renders an h3);
  *   `pose=` (deprecated: pass the picture through `illustration`, whose
  *     drawing is the application's own).
  * A tag that spreads props (`{...props}`) gets "check headingLevel" instead;
