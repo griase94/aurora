@@ -56,10 +56,28 @@ const modalRegions = new WeakMap<
   Element,
   Partial<Record<Politeness, HTMLElement>>
 >();
-/** The region last written to, so a message in another region clears it. */
-let current: HTMLElement | null = null;
-let setTimer: ReturnType<typeof setTimeout> | undefined;
-let clearTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Per politeness: the region last written to (so a message in another region
+ * of the same politeness clears it) and its pending fill and clear. The two
+ * politenesses never share a timer: a polite message must not cancel or wipe
+ * an assertive one. An assertive message does preempt a polite one.
+ */
+const state: Record<
+  Politeness,
+  {
+    current: HTMLElement | null;
+    setTimer?: ReturnType<typeof setTimeout>;
+    clearTimer?: ReturnType<typeof setTimeout>;
+  }
+> = { polite: { current: null }, assertive: { current: null } };
+
+/** Cancel a politeness's pending fill and clear, and empty its region. */
+function silence(politeness: Politeness): void {
+  const s = state[politeness];
+  clearTimeout(s.setTimer);
+  clearTimeout(s.clearTimer);
+  if (s.current) s.current.textContent = "";
+}
 
 function createRegion(politeness: Politeness): HTMLElement {
   const el = document.createElement("div");
@@ -164,17 +182,17 @@ export function announce(
 ): void {
   if (typeof document === "undefined" || !message) return;
   const [el, fresh] = regionFor(from ?? document.activeElement, politeness);
-  clearTimeout(setTimer);
-  clearTimeout(clearTimer);
-  if (current && current !== el) current.textContent = "";
-  current = el;
+  if (politeness === "assertive") silence("polite");
+  silence(politeness);
+  const s = state[politeness];
+  s.current = el;
   el.textContent = "";
-  setTimer = setTimeout(
+  s.setTimer = setTimeout(
     () => {
       if (lang) el.setAttribute("lang", lang);
       else el.removeAttribute("lang");
       el.textContent = message;
-      clearTimer = setTimeout(() => (el.textContent = ""), clearAfterMs);
+      s.clearTimer = setTimeout(() => (el.textContent = ""), clearAfterMs);
     },
     fresh ? FRESH_DELAY_MS : SET_DELAY_MS,
   );
@@ -182,13 +200,13 @@ export function announce(
 
 /** Remove the shared regions (tests, hot reload). */
 export function resetAnnouncer(): void {
-  clearTimeout(setTimer);
-  clearTimeout(clearTimer);
   for (const p of ["polite", "assertive"] as const) {
+    clearTimeout(state[p].setTimer);
+    clearTimeout(state[p].clearTimer);
+    state[p].current = null;
     bodyRegions[p]?.remove();
     bodyRegions[p] = null;
   }
-  current = null;
   if (typeof document === "undefined") return;
   for (const el of document.querySelectorAll('[data-announcer-host="modal"]'))
     el.remove();

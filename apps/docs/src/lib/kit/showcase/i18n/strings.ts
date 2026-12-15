@@ -1485,8 +1485,8 @@ export const STRINGS = {
 
   // density page
   "density.lede": {
-    en: 'Density is an axis of the core theme: any scope sets data-aurora-density="compact" and every role inside switches maps, with no component change. Compact only holds or shrinks a value, never grows one, and under a coarse pointer no floor drops below 44 px. The reference app itself stays comfortable.',
-    de: 'Dichte ist eine Achse des Kern-Themas: Jeder Bereich setzt data-aurora-density="compact", und jede Rolle darin wechselt die Tabelle, ohne dass sich eine Komponente ändert. Kompakt hält oder verkleinert einen Wert, vergrößert ihn nie, und unter einem groben Zeiger fällt keine Untergrenze unter 44 px. Die Referenz-App selbst bleibt komfortabel.',
+    en: 'Density is an axis of the core theme: any scope sets data-aurora-density="compact" and every row, padding and control size inside switches maps, with no component change; type keeps its size and line height. Compact only holds or shrinks a value, never grows one, and under a coarse pointer no floor drops below 44 px. The reference app itself stays comfortable.',
+    de: 'Dichte ist eine Achse des Kern-Themas: Jeder Bereich setzt data-aurora-density="compact", und jede Zeilen-, Abstands- und Bediengröße darin wechselt die Tabelle, ohne dass sich eine Komponente ändert; Schrift behält Größe und Zeilenhöhe. Kompakt hält oder verkleinert einen Wert, vergrößert ihn nie, und unter einem groben Zeiger fällt keine Untergrenze unter 44 px. Die Referenz-App selbst bleibt komfortabel.',
   },
   "density.maps": { en: "The two maps", de: "Die zwei Tabellen" },
   "density.maps.table": {

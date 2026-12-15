@@ -20,6 +20,8 @@ import {
   cssValue,
   aliasTable,
   densityScope,
+  BRAND_SCOPE,
+  OUTSIDE_DENSITY,
   renderTokensCss,
   renderBrandCss,
   renderCustomPropertiesJson,
@@ -564,8 +566,16 @@ describe("pointer and density scopes", () => {
       "--au-probe-h: 2rem;",
     );
     expect(block(css, densityScope("touch"))).toContain("--au-probe-h: 3rem;");
-    // kiosk restates nothing, so it keeps what the scope around it has
-    expect(css).not.toContain('data-aurora-density="kiosk"');
+  });
+
+  it("a density the map leaves out restates the comfortable values", () => {
+    const kiosk = block(css, densityScope("kiosk"));
+    expect(kiosk).toContain("--au-probe-h: 2.5rem;");
+    const after = css.slice(css.indexOf(densityScope("kiosk")));
+    const coarse = after.slice(after.indexOf(COARSE_POINTER));
+    expect(block(coarse, densityScope("kiosk"))).toContain(
+      "--au-probe-h: 2.75rem;",
+    );
   });
 
   it("restates the default under a comfortable scope, so it wins inside a compact one", () => {
@@ -582,14 +592,90 @@ describe("pointer and density scopes", () => {
       "--au-probe-h: 2.75rem;",
     );
     // touch has no coarse value of its own: one value for every pointer
-    const touch = css.slice(css.indexOf(densityScope("touch")));
+    const touch = css.slice(
+      css.indexOf(densityScope("touch")),
+      css.indexOf(densityScope("kiosk")),
+    );
     expect(touch).not.toContain(COARSE_POINTER);
   });
 
-  it("a density scope covers a brand scope inside it that names no density", () => {
-    expect(densityScope("compact")).toContain(
-      '[data-aurora-density="compact"] :is([data-aurora-brand], [data-theme]):not([data-aurora-density])',
+  it("declares the sizes a density moves only outside every density scope", () => {
+    expect(densityScope("compact")).toBe(
+      ':where([data-aurora-density="compact"])',
     );
+    expect(block(css, ".s {")).not.toContain("au-probe-h");
+    expect(block(css, ".s {")).toContain("--au-probe-plain: 2.5rem;");
+    expect(block(css, `.s${OUTSIDE_DENSITY} {`)).toContain(
+      "--au-probe-h: 2.5rem;",
+    );
+  });
+
+  describe("nested scopes: the nearest density wins", () => {
+    // Every rule is :where() (specificity 0), so the cascade is source
+    // order: the last rule that matches an element declares its value, and
+    // an element no rule matches inherits from its parent. happy-dom cannot
+    // match a complex selector inside :not(), so OUTSIDE_DENSITY is
+    // evaluated with closest(); the other selectors are the emitted ones.
+    const brandCss = renderTokensCss({
+      tokens: [probe],
+      selector: BRAND_SCOPE,
+      layer: false,
+    });
+    const value = (sel: string) =>
+      /--au-probe-h: ([^;]+);/.exec(block(brandCss, `${sel} {`))![1];
+    const rules: [(el: Element) => boolean, string][] = [
+      [
+        (el) =>
+          el.matches(BRAND_SCOPE) &&
+          !el.parentElement?.closest("[data-aurora-density]"),
+        value(`${BRAND_SCOPE}${OUTSIDE_DENSITY}`),
+      ],
+      ...(["comfortable", "compact", "touch", "kiosk"] as const).map(
+        (d) =>
+          [
+            (el: Element) => el.matches(densityScope(d)),
+            value(densityScope(d)),
+          ] as [(el: Element) => boolean, string],
+      ),
+    ];
+    it("emits the outside rule before every density block", () => {
+      const outside = brandCss.indexOf(`${BRAND_SCOPE}${OUTSIDE_DENSITY} {`);
+      expect(outside).toBeGreaterThan(0);
+      for (const d of ["comfortable", "compact", "touch", "kiosk"] as const)
+        expect(brandCss.indexOf(densityScope(d))).toBeGreaterThan(outside);
+    });
+    const resolve = (el: Element | null): string | undefined => {
+      if (!el) return undefined;
+      let own: string | undefined;
+      for (const [matches, v] of rules) if (matches(el)) own = v;
+      return own ?? resolve(el.parentElement);
+    };
+    /** Nest one element per attribute list, return the innermost. */
+    const nest = async (...attrs: string[]): Promise<Element> => {
+      const { Window } = await import("happy-dom");
+      const doc = new Window().document;
+      let html = '<div id="in" data-aurora-brand></div>';
+      for (const a of [...attrs].reverse()) html = `<div ${a}>${html}</div>`;
+      doc.body.innerHTML = `<div data-aurora-brand>${html}</div>`;
+      return doc.getElementById("in") as unknown as Element;
+    };
+    it.each([
+      [["compact", "comfortable"], "2.5rem"],
+      [["comfortable", "compact"], "2rem"],
+      [["compact", "touch"], "3rem"],
+      [["touch", "compact"], "2rem"],
+      [["compact", "kiosk"], "2.5rem"],
+      [["touch"], "3rem"],
+      [[], "2.5rem"],
+    ] as const)("a brand inside %j reads %s", async (scopes, want) => {
+      const el = await nest(...scopes.map((d) => `data-aurora-density="${d}"`));
+      expect(resolve(el)).toBe(want);
+    });
+    it("a brand scope that names its own density reads it", async () => {
+      const el = await nest('data-aurora-density="compact"');
+      el.setAttribute("data-aurora-density", "touch");
+      expect(resolve(el)).toBe("3rem");
+    });
   });
 
   it("core.css ends with the row scope rule, after every density block", () => {

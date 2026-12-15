@@ -707,6 +707,28 @@ test("the component details open inside the page at 320 and 390", async ({
   expect(out).toEqual([]);
 });
 
+test("the density floors read a finite height for every bar, under both pointers", async ({
+  page,
+}) => {
+  const inflight = trackRequests(page);
+  await page.goto("/#/");
+  expect(await go(page, "#/f/density", "day", inflight)).toBe(true);
+  const bars = page.locator("[data-density-floors] [data-floor-px]");
+  await expect(bars.first()).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (
+          await bars.evaluateAll((els) =>
+            els.map((el) => Number(el.getAttribute("data-floor-px"))),
+          )
+        ).filter((n) => !Number.isFinite(n) || n <= 0).length,
+    )
+    .toBe(0);
+  // two pointers, three floors, comfortable and compact
+  expect(await bars.count()).toBe(12);
+});
+
 test("a boolean turned off reaches the frame (ListHead toolbar actions)", async ({
   page,
 }) => {

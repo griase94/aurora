@@ -4,9 +4,9 @@
  *   comfortable  the default
  *   compact      a dense back office: rows and row controls shrink, fields hold
  *   touch        a tablet or phone held in the hand: rows and options grow
- *   kiosk        a shared touch screen; it restates no size token of its own
- *                yet, so it reads the comfortable values (on a kiosk's coarse
- *                pointer, the 44px touch floors)
+ *   kiosk        a shared touch screen; it has no size values of its own
+ *                yet, so it restates the comfortable ones (on a kiosk's coarse
+ *                pointer, the 44px touch floors), inside any other scope too
  *
  * One attribute carries it, `data-aurora-density`, and the nearest one wins:
  * the generated token CSS restates the size tokens under each scope, so no

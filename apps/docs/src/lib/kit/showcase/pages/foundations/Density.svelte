@@ -100,14 +100,19 @@
           visit(rule.cssRules, coarse || /pointer:\s*coarse/.test(rule.conditionText));
           continue;
         }
+        // The token rules sit inside `@layer aurora.tokens { … }`.
+        if (rule instanceof CSSLayerBlockRule || rule instanceof CSSSupportsRule) {
+          visit(rule.cssRules, coarse);
+          continue;
+        }
         if (!(rule instanceof CSSStyleRule)) continue;
         const sel = rule.selectorText;
-        // A density block names its own attribute; the default block names
-        // only the brand scope.
+        // A density block names its own value; the default block names only
+        // the brand scope (outside every density scope).
         const compact = /data-aurora-density="compact"/.test(sel);
         const comfy =
           /data-aurora-density="comfortable"/.test(sel) ||
-          (/data-aurora-brand/.test(sel) && !/data-aurora-density/.test(sel));
+          (/data-aurora-brand/.test(sel) && !/data-aurora-density="/.test(sel));
         if (!comfy && !compact) continue;
         for (const f of FLOOR_TOKENS) {
           const v = rule.style.getPropertyValue(f.token).trim();
@@ -126,6 +131,9 @@
         // A cross-origin sheet cannot be read; Atlas has none.
       }
     }
+    // A token compact does not move (the primary action) holds its value.
+    for (const ptr of ["fine", "coarse"] as const)
+      for (const slot of Object.values(acc[ptr])) if (!Number.isFinite(slot[1])) slot[1] = slot[0];
     floors = acc;
   }
   onMount(() => {
@@ -241,7 +249,7 @@
               {#each v as h, i (i)}
                 <span class="flex flex-col items-center gap-1">
                   <span class="block w-10 rounded-inner {i === 0 ? 'bg-ink-300/60' : 'bg-ink-900/80'}" style:height="{Number.isFinite(h) ? h : 0}px"></span>
-                  <span class="sc-num text-meta text-ink-500">{Number.isFinite(h) ? t("unit.px", { n: num(h, 0) }) : "–"}</span>
+                  <span class="sc-num text-meta text-ink-500" data-floor-px={Number.isFinite(h) ? h : "NaN"}>{Number.isFinite(h) ? t("unit.px", { n: num(h, 0) }) : "–"}</span>
                 </span>
               {/each}
             </div>

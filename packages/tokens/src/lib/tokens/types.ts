@@ -77,8 +77,9 @@ export interface TokenDef {
   coarse?: string;
   /**
    * The value inside a density scope (`data-aurora-density`), where it
-   * differs from the comfortable value. A density the map leaves out keeps
-   * whatever the scope around it has. Dimensions only.
+   * differs from the comfortable value. A density the map leaves out
+   * restates the comfortable value, so the nearest scope always decides.
+   * Dimensions only.
    */
   density?: Partial<Record<ScopedDensity, DensityValue>>;
 }

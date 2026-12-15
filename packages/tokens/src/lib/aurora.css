@@ -150,32 +150,16 @@
     );
 
     /* ── Size ── */
-    /* small control height: rows, toolbars, table cells; 44px under a coarse pointer */
-    --au-control-h-sm: 2rem;
     /* the default control height; the row height inside a row scope */
     --au-control-h-md: 2.75rem;
     /* large control height */
     --au-control-h-lg: 3.25rem;
     /* extra-large control height */
     --au-control-h-xl: 4rem;
-    /* the default control height inside a row scope (toolbar, bulk bar, filter bar, row actions) */
-    --au-control-h-row: 2.5rem;
     /* the height of a form field: the default control height, held in every density */
     --au-field-h: var(--au-control-h-md);
 
     /* ── Density ── */
-    /* a table row or a single-line list row */
-    --au-row-h: 2.5rem;
-    /* a listbox option or a menu item */
-    --au-option-h: 2.25rem;
-    /* the minimum height of a multi-line entity row */
-    --au-row-floor: 2.75rem;
-    /* block padding of a list or table row */
-    --au-row-pad-y: 0.5rem;
-    /* inner padding of a card; a card narrower than 40rem uses 1rem */
-    --au-card-pad: 1.5rem;
-    /* the gap between the sections of a page or form */
-    --au-section-gap: 1.5rem;
     /* the minimum hit target of anything pressable on a touch screen, in every density */
     --au-hit-min: 2.75rem;
 
@@ -1128,10 +1112,33 @@
     }
   }
 
-  /* A coarse pointer: the touch floors. */
+  /* The sizes a density restates, outside every density scope: the
+     comfortable values. Inside one, the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(
+    :not([data-aurora-density] *)
+  ) {
+    /* small control height: rows, toolbars, table cells; 44px under a coarse pointer */
+    --au-control-h-sm: 2rem;
+    /* the default control height inside a row scope (toolbar, bulk bar, filter bar, row actions) */
+    --au-control-h-row: 2.5rem;
+    /* a table row or a single-line list row */
+    --au-row-h: 2.5rem;
+    /* a listbox option or a menu item */
+    --au-option-h: 2.25rem;
+    /* the minimum height of a multi-line entity row */
+    --au-row-floor: 2.75rem;
+    /* block padding of a list or table row */
+    --au-row-pad-y: 0.5rem;
+    /* inner padding of a card; a card narrower than 40rem uses 1rem */
+    --au-card-pad: 1.5rem;
+    /* the gap between the sections of a page or form */
+    --au-section-gap: 1.5rem;
+  }
 
   @media (pointer: coarse) {
-    :where([data-aurora-brand], [data-theme]) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-density] *)
+    ) {
       --au-control-h-sm: 2.75rem;
       --au-control-h-row: 2.75rem;
       --au-row-h: 2.75rem;
@@ -1141,11 +1148,7 @@
   }
 
   /* Density comfortable: the values this scope restates. */
-  :where(
-    [data-aurora-density="comfortable"],
-    [data-aurora-density="comfortable"]
-      :is([data-aurora-brand], [data-theme]):not([data-aurora-density])
-  ) {
+  :where([data-aurora-density="comfortable"]) {
     --au-control-h-sm: 2rem;
     --au-control-h-row: 2.5rem;
     --au-row-h: 2.5rem;
@@ -1157,11 +1160,7 @@
   }
 
   @media (pointer: coarse) {
-    :where(
-      [data-aurora-density="comfortable"],
-      [data-aurora-density="comfortable"]
-        :is([data-aurora-brand], [data-theme]):not([data-aurora-density])
-    ) {
+    :where([data-aurora-density="comfortable"]) {
       --au-control-h-sm: 2.75rem;
       --au-control-h-row: 2.75rem;
       --au-row-h: 2.75rem;
@@ -1171,11 +1170,7 @@
   }
 
   /* Density compact: the values this scope restates. */
-  :where(
-    [data-aurora-density="compact"],
-    [data-aurora-density="compact"]
-      :is([data-aurora-brand], [data-theme]):not([data-aurora-density])
-  ) {
+  :where([data-aurora-density="compact"]) {
     --au-control-h-sm: 2rem;
     --au-control-h-row: 2rem;
     --au-row-h: 2rem;
@@ -1187,11 +1182,7 @@
   }
 
   @media (pointer: coarse) {
-    :where(
-      [data-aurora-density="compact"],
-      [data-aurora-density="compact"]
-        :is([data-aurora-brand], [data-theme]):not([data-aurora-density])
-    ) {
+    :where([data-aurora-density="compact"]) {
       --au-control-h-sm: 2.75rem;
       --au-control-h-row: 2.75rem;
       --au-row-h: 2.75rem;
@@ -1201,11 +1192,7 @@
   }
 
   /* Density touch: the values this scope restates. */
-  :where(
-    [data-aurora-density="touch"],
-    [data-aurora-density="touch"]
-      :is([data-aurora-brand], [data-theme]):not([data-aurora-density])
-  ) {
+  :where([data-aurora-density="touch"]) {
     --au-control-h-sm: 2.75rem;
     --au-control-h-row: 2.75rem;
     --au-row-h: 3rem;
@@ -1213,6 +1200,29 @@
     --au-row-floor: 3.25rem;
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
+    --au-section-gap: 1.5rem;
+  }
+
+  /* Density kiosk: the values this scope restates. */
+  :where([data-aurora-density="kiosk"]) {
+    --au-control-h-sm: 2rem;
+    --au-control-h-row: 2.5rem;
+    --au-row-h: 2.5rem;
+    --au-option-h: 2.25rem;
+    --au-row-floor: 2.75rem;
+    --au-row-pad-y: 0.5rem;
+    --au-card-pad: 1.5rem;
+    --au-section-gap: 1.5rem;
+  }
+
+  @media (pointer: coarse) {
+    :where([data-aurora-density="kiosk"]) {
+      --au-control-h-sm: 2.75rem;
+      --au-control-h-row: 2.75rem;
+      --au-row-h: 2.75rem;
+      --au-option-h: 2.75rem;
+      --au-row-floor: 3.25rem;
+    }
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions

@@ -164,6 +164,31 @@ describe("announce", () => {
     expect(regions()).toHaveLength(2);
   });
 
+  it("assertive then polite within 50 ms: the assertive text is written and stays", () => {
+    ensureAnnouncer();
+    ensureAnnouncer("assertive");
+    announce("Fehler", { politeness: "assertive" });
+    vi.advanceTimersByTime(10);
+    announce("Gespeichert");
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    const assertive = document.querySelector(
+      '[data-aurora-live-region="assertive"]',
+    )!;
+    const polite = document.querySelector(
+      '[data-aurora-live-region="polite"]',
+    )!;
+    expect(assertive.textContent).toBe("Fehler");
+    expect(polite.textContent).toBe("Gespeichert");
+    // a polite message while the assertive one shows does not wipe it
+    announce("Noch einmal gespeichert");
+    vi.advanceTimersByTime(SET_DELAY_MS);
+    expect(assertive.textContent).toBe("Fehler");
+    // each clears on its own timer
+    vi.advanceTimersByTime(1500);
+    expect(assertive.textContent).toBe("");
+    expect(polite.textContent).toBe("");
+  });
+
   it("can make the assertive region ahead of time", () => {
     ensureAnnouncer("assertive");
     ensureAnnouncer("assertive");

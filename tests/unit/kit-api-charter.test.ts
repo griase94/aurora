@@ -639,10 +639,25 @@ describe("C-DENSITY-1: control heights come from the size tokens", () => {
     ).toEqual([]);
   });
 
-  it("keeps its pending list shrink-only: never longer than today", () => {
-    // Lower this number when a component moves onto the tokens and leaves
-    // the list; never raise it.
-    expect(DENSITY_PENDING.size).toBeLessThanOrEqual(14);
+  it("keeps its pending list shrink-only: exactly these, never more", () => {
+    // Only delete lines: a component that moves onto the tokens leaves the
+    // list here and in kit-api.ts; never add one.
+    expect([...DENSITY_PENDING].sort()).toEqual([
+      "combobox/combobox.svelte",
+      "copy-field/CopyField.svelte",
+      "dropdown-menu/dropdown-menu-radio-item.svelte",
+      "field-messages/ErrorSummary.svelte",
+      "list-query/FacetMenu.svelte",
+      "list-query/FilterSheet.svelte",
+      "list-query/SearchField.svelte",
+      "list-query/ViewTabs.svelte",
+      "list-toolbar/ListHead.svelte",
+      "list-toolbar/ListStateLine.svelte",
+      "list-toolbar/SearchMode.svelte",
+      "pagination/pagination.svelte",
+      "selection-bar/SelectionBar.svelte",
+      "stat-card/StatCardStrip.svelte",
+    ]);
   });
 
   it("lists only components that still break the rule", () => {

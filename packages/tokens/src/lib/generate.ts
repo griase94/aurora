@@ -20,6 +20,9 @@
  *   `data-theme`, never on `:root` alone. A custom property substitutes its
  *   `var()`s on the element that declares it, so a formula declared only on
  *   the root would hand a nested brand scope the root's finished colour.
+ * - Except the sizes a density restates: a brand scope declares them only
+ *   outside every density scope, and each density scope restates all of
+ *   them, so the nearest `data-aurora-density` wins.
  * - Core and the default brand use `:where()`: zero specificity, so any brand
  *   file (`[data-aurora-brand="id"]`) wins without caring about import order.
  */
@@ -58,13 +61,21 @@ export const SYSTEM_SWITCH = ':where([data-aurora-mode="system"])';
 export const COARSE_POINTER = "@media (pointer: coarse)";
 
 /**
- * A density scope: the element that carries `data-aurora-density`, and a
- * brand scope inside it that names no density of its own (it declares every
- * token again, so it must take the scope's values, not the default's).
+ * Appended to a scope's selector for the size tokens a density restates: an
+ * element of the scope that sits inside no density scope. A brand scope
+ * nested in a density scope declares every other token again, but not these:
+ * it inherits them from the nearest density scope around it.
+ */
+export const OUTSIDE_DENSITY = ":where(:not([data-aurora-density] *))";
+
+/**
+ * A density scope: the element that carries `data-aurora-density`. Every
+ * scope restates every size token a density moves, and nothing below a
+ * density scope declares them again unless it is a density scope itself, so
+ * the nearest scope wins by inheritance.
  */
 export function densityScope(density: TokenDensity): string {
-  const attr = `[data-aurora-density="${density}"]`;
-  return `:where(${attr}, ${attr} :is([data-aurora-brand], [data-theme]):not([data-aurora-density]))`;
+  return `:where([data-aurora-density="${density}"])`;
 }
 
 /**
@@ -152,6 +163,11 @@ interface Lines {
   p3Dark: string[];
   /** Values under a coarse pointer. */
   coarse?: string[];
+  /**
+   * The size tokens a density restates, fine and coarse pointer: declared on
+   * the scope only outside every density scope (OUTSIDE_DENSITY).
+   */
+  sized?: { base: string[]; coarse: string[] };
   /** Values per density scope, fine and coarse pointer. */
   density?: Partial<Record<TokenDensity, { base: string[]; coarse: string[] }>>;
 }
@@ -174,6 +190,25 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
     groups.last = t.group;
   }
   const v = cssValue(t.type, t.light, t.dark);
+  if (t.density) {
+    // Outside every density scope, the comfortable values. Every density
+    // scope restates every value, a density the map leaves out with the
+    // comfortable one, so a scope nested in another one reads its own.
+    const sized = (lines.sized ??= { base: [], coarse: [] });
+    sized.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
+    if (t.coarse !== undefined && t.coarse !== t.light)
+      sized.coarse.push(`--${t.name}: ${t.coarse};`);
+    for (const d of DENSITIES) {
+      const own = d === "comfortable" ? undefined : t.density[d];
+      const value = own?.value ?? t.light;
+      const coarse = own ? own.coarse : t.coarse;
+      const out = scoped(lines, d);
+      out.base.push(`--${t.name}: ${value};`);
+      if (coarse !== undefined && coarse !== value)
+        out.coarse.push(`--${t.name}: ${coarse};`);
+    }
+    return;
+  }
   lines.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
   if (v.dark !== undefined) lines.dark.push(`--${t.name}: ${v.dark};`);
   if (t.p3) {
@@ -183,23 +218,6 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
   }
   if (t.coarse !== undefined && t.coarse !== t.light)
     (lines.coarse ??= []).push(`--${t.name}: ${t.coarse};`);
-  if (t.density) {
-    // The comfortable scope restates the default, so a comfortable region
-    // inside a compact one gets its values back.
-    const comfortable = scoped(lines, "comfortable");
-    comfortable.base.push(`--${t.name}: ${t.light};`);
-    if (t.coarse !== undefined && t.coarse !== t.light)
-      comfortable.coarse.push(`--${t.name}: ${t.coarse};`);
-    for (const d of DENSITIES) {
-      if (d === "comfortable") continue;
-      const v = t.density[d];
-      if (!v) continue;
-      const out = scoped(lines, d);
-      out.base.push(`--${t.name}: ${v.value};`);
-      if (v.coarse !== undefined && v.coarse !== v.value)
-        out.coarse.push(`--${t.name}: ${v.coarse};`);
-    }
-  }
 }
 
 /** The pointer and density rules: after every mode block, in density order. */
@@ -219,6 +237,18 @@ function sizeRules(scope: string, lines: Lines): string[] {
   if (lines.coarse?.length) {
     out.push("", "/* A coarse pointer: the touch floors. */");
     coarse(scope, lines.coarse);
+  }
+  if (lines.sized) {
+    const outside = `${scope}${OUTSIDE_DENSITY}`;
+    out.push(
+      "",
+      "/* The sizes a density restates, outside every density scope: the",
+      "   comfortable values. Inside one, the nearest scope's values inherit. */",
+      `${outside} {`,
+      indent(lines.sized.base, "  "),
+      "}",
+    );
+    coarse(outside, lines.sized.coarse);
   }
   for (const d of DENSITIES) {
     const block = lines.density?.[d];
@@ -440,6 +470,7 @@ export function renderBundleCss(parts: {
     p3: [...lines.p3, ...product.p3],
     p3Dark: [...lines.p3Dark, ...product.p3Dark],
     ...(lines.coarse ? { coarse: lines.coarse } : {}),
+    ...(lines.sized ? { sized: lines.sized } : {}),
     ...(lines.density ? { density: lines.density } : {}),
   };
   return (
