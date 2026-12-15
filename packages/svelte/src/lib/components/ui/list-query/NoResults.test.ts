@@ -174,7 +174,9 @@ describe("NoResults", () => {
 
   it("never speaks on its own: the ResultLine announces", () => {
     render(NoResults, { props: { ...base, q: "x", items: [], result: { totalAll: 2000 } } });
-    expect(screen.getByTestId("list-query-no-results").getAttribute("aria-live")).toBe("off");
+    const el = screen.getByTestId("list-query-no-results");
+    expect(el.getAttribute("aria-live")).toBeNull();
+    expect(el.getAttribute("role")).toBeNull();
   });
 
   it("hands an empty collection to the page's empty state", () => {

@@ -127,9 +127,11 @@ Karten-Kanon fill and resting elevation, so it reads as a card among cards.
 **Announces only when asked.** An empty list that is simply empty is static
 content: no live region, nothing spoken. When the state answers the user's own
 search or filter, pass `live`: its title and sentence go to the shared polite
-region when it appears and whenever its words change. Leave `live` off on a
-page that loads already filtered, and where a `ResultLine` already says the
-count (`NoResults` sits under one).
+announcer when it mounts (hydration included) or its words change while `live`
+is on, so pass `live` only once the user's own search or filter produced the
+state; leave it off on a page that loads already filtered, and where a `ResultLine` already says the
+count (`NoResults` sits under one). `GateReason`'s `live` differs: it is its
+own region and defaults to true.
 
 ```svelte
 {#if rows.length}

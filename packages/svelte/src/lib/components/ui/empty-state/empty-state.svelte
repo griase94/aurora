@@ -128,10 +128,12 @@
 		 */
 		headingLevel: 1 | 2 | 3 | 4;
 		/**
-		 * Speak the state through the shared polite live region when it appears
-		 * or its words change. Opt in only for a state that answers the user's
-		 * own action (a search or a filter that leaves nothing); a list that is
-		 * simply empty, or a page that loads already filtered, stays silent.
+		 * Speak the state through the shared polite announcer when it mounts
+		 * (hydration included) or its words change while `live` is on. Pass
+		 * `live` only once the user's own search or filter produced the state;
+		 * a list that is simply empty, or a page that loads already filtered,
+		 * must not pass it. GateReason's `live` differs: it is its own region
+		 * and defaults to true.
 		 * Default false: the state is static content, no live region.
 		 */
 		live?: boolean;

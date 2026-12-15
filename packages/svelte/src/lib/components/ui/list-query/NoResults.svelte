@@ -59,9 +59,6 @@
 	 *
 	 * Under a QueryRow (`underQueryRow`) the chips and the reset stay above,
 	 * where they already are, so the screen has one of each.
-	 *
-	 * It is not a second announcement: the ResultLine already said „Keine
-	 * Treffer“, so this region is `aria-live="off"`.
 	 */
 	import { EmptyState } from '../empty-state/index.js';
 	import { Button } from '../button/index.js';
@@ -150,7 +147,6 @@
 		{headingLevel}
 		{title}
 		{description}
-		aria-live="off"
 		data-testid="list-query-no-results"
 		class={cn(
 			// A 320 phone keeps the first offer clear of the bottom bar's FAB
