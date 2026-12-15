@@ -36,6 +36,9 @@ import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
+import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+import { pageHeaderMessagesDe } from "./page-header.js";
+import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 
 export * from "./chrome.js";
@@ -61,6 +64,9 @@ export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { sideNavMessagesDe } from "./side-nav.js";
+export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+export { pageHeaderMessagesDe } from "./page-header.js";
+export { pageShellMessagesDe } from "./page-shell.js";
 
 /**
  * Names: a family's pack is `<family>MessagesDe`, after its key in `de`
@@ -72,6 +78,7 @@ export { sideNavMessagesDe } from "./side-nav.js";
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
   bottomNav: bottomNavMessagesDe,
+  breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,
   common: commonMessagesDe,
   confirm: confirmMessagesDe,
@@ -87,6 +94,8 @@ export const de: CompletePack = {
   list: listMessagesDe,
   money: moneyMessagesDe,
   overlay: overlayMessagesDe,
+  pageHeader: pageHeaderMessagesDe,
+  pageShell: pageShellMessagesDe,
   pagination: paginationMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,

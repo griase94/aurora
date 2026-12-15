@@ -1,0 +1,94 @@
+// @vitest-environment node
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { render as renderServer } from "svelte/server";
+import Breadcrumbs, { splitTrail, trailParent } from "./Breadcrumbs.svelte";
+import type { BreadcrumbsProps } from "./index.js";
+import { matchNav, navTrailToBreadcrumbs, type BreadcrumbItem, type NavItem } from "../../../nav/index.js";
+
+const bare = (body: string) => body.replace(/<!--.*?-->/g, "");
+const html = (props: Partial<BreadcrumbsProps> & { items: BreadcrumbItem[] }) =>
+  bare(renderServer(Breadcrumbs, { props }).body);
+
+const TRAIL: BreadcrumbItem[] = [
+  { label: "Home", href: "/" },
+  { label: "Customers", href: "/customers" },
+  { label: "North depot", href: "/customers/north" },
+  { label: "Sites", href: "/customers/north/sites" },
+  { label: "Boiler room", href: "/customers/north/sites/7" },
+  { label: "Service history" },
+];
+
+describe("Breadcrumbs on the server", () => {
+  it("is a named nav with an ordered list; the last item is the current page and no link", () => {
+    const out = html({ items: TRAIL.slice(0, 3).concat({ label: "Sites" }) });
+    expect(out).toMatch(/^<nav[^>]*data-slot="breadcrumbs"[^>]*aria-label="Breadcrumb"/);
+    expect(out).toContain('<ol data-slot="breadcrumbs-list"');
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    expect(out).toMatch(/<span data-slot="breadcrumbs-current"[^>]*aria-current="page"[^>]*><span class="crumb-label[^"]*">Sites</);
+    expect(out).not.toContain('data-slot="breadcrumbs-overflow"');
+  });
+
+  it("hides every separator from assistive technology", () => {
+    const out = html({ items: TRAIL.slice(0, 4) });
+    const seps = out.match(/<li data-slot="breadcrumbs-separator"[^>]*>/g) ?? [];
+    expect(seps).toHaveLength(3);
+    for (const s of seps) expect(s).toContain('aria-hidden="true"');
+  });
+
+  it("collapses the middle over maxVisible into one menu button that counts the hidden levels", () => {
+    const out = html({ items: TRAIL });
+    expect(out).toContain('data-slot="breadcrumbs-overflow"');
+    expect(out).toContain('aria-label="Show 2 more levels"');
+    expect(out.match(/data-slot="breadcrumbs-(link|current)"/g)).toHaveLength(4);
+    expect(html({ items: TRAIL, maxVisible: 3 })).toContain('aria-label="Show 3 more levels"');
+    expect(html({ items: TRAIL, maxVisible: 6 })).not.toContain('data-slot="breadcrumbs-overflow"');
+  });
+
+  it("renders a back link to the nearest linked parent, for narrow containers", () => {
+    const out = html({ items: TRAIL });
+    expect(out).toMatch(/<a data-slot="breadcrumbs-back"[^>]*href="\/customers\/north\/sites\/7"/);
+    expect(html({ items: [{ label: "Home" }] })).not.toContain("breadcrumbs-back");
+  });
+
+  it("gives a long label its full text as a title", () => {
+    const long = "Quarterly maintenance agreement for the north depot";
+    expect(html({ items: [{ label: "Home", href: "/" }, { label: long }] })).toContain(`title="${long}"`);
+    expect(html({ items: TRAIL.slice(0, 2) })).not.toContain("title=");
+  });
+
+  it("takes the words from messages", () => {
+    const out = html({ items: TRAIL, messages: { label: "Trail", showHidden: ({ count }) => `${count} hidden` } });
+    expect(out).toContain('aria-label="Trail"');
+    expect(out).toContain('aria-label="2 hidden"');
+  });
+
+  it("renders a trail made by navTrailToBreadcrumbs", () => {
+    const items: NavItem[] = [
+      { id: "jobs", label: "Jobs", href: "/jobs", children: [{ id: "open", label: "Open", href: "/jobs/open" }] },
+    ];
+    const crumbs = navTrailToBreadcrumbs(matchNav(items, new URL("https://app.example.test/jobs/open")));
+    const out = html({ items: crumbs });
+    expect(out).toMatch(/<a data-slot="breadcrumbs-link"[^>]*href="\/jobs"/);
+    expect(out).toMatch(/aria-current="page"[^>]*><span[^>]*>Open</);
+  });
+});
+
+describe("splitTrail and trailParent", () => {
+  it("keeps the first item and the last maxVisible - 1, never fewer than two", () => {
+    const s = splitTrail(TRAIL, 4);
+    expect(s.head.map((i) => i.label)).toEqual(["Home"]);
+    expect(s.hidden.map((i) => i.label)).toEqual(["Customers", "North depot"]);
+    expect(s.tail).toHaveLength(3);
+    expect(splitTrail(TRAIL, 1).tail).toHaveLength(1);
+    expect(splitTrail(TRAIL, 1).hidden).toHaveLength(4);
+  });
+
+  it("finds the nearest linked item before the current one", () => {
+    expect(trailParent([{ label: "A", href: "/a" }, { label: "B" }, { label: "C" }])?.label).toBe("A");
+    expect(trailParent([{ label: "A" }])).toBeUndefined();
+  });
+
+  it("types overflowOpen as the open state", () => {
+    expectTypeOf<BreadcrumbsProps["overflowOpen"]>().toEqualTypeOf<boolean | undefined>();
+  });
+});

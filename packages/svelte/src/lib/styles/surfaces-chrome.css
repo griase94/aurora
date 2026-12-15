@@ -69,32 +69,15 @@
   }
 }
 
-/* ── The page column, lifted to the root ─────────────────────────────────
- * Topbar align="column" reads --page-max and --page-pad. Both belong to
- * whichever PageShell the route renders, and the topbar is not its
- * descendant (custom properties only inherit downwards), so the root takes
- * them from the shell with :has(). BOTH are scoped to :has(): on a route
- * without a PageShell neither is set, and the topbar's own fallbacks
- * (100% and its 16 / 24px window scale) reproduce align="window" exactly.
- * The widths, the pad scale and the rail rule mirror PageShell; the
- * PageShell.vars test pins both copies. */
+/* ── The page column's width, lifted to the root ─────────────────────────
+ * Topbar align="column" reads --page-max. It belongs to whichever PageShell
+ * the route renders, and the topbar is not its descendant (custom
+ * properties only inherit downwards), so the root takes it from the shell
+ * with :has(); on a route without a PageShell it is not set and the
+ * topbar's fallback (100%) reproduces align="window" exactly. --page-pad is
+ * not lifted: PageShell sets it by its own container width, and the shell
+ * pads its bars by its own per-mode gutter. The widths mirror PageShell. */
 @layer aurora.tokens {
-  :root:has([data-page-shell]) {
-    --page-pad: 1rem;
-  }
-
-  @media (min-width: 40rem) {
-    :root:has([data-page-shell]) {
-      --page-pad: 1.5rem;
-    }
-  }
-
-  @media (min-width: 64rem) {
-    :root:has([data-page-shell]) {
-      --page-pad: 2rem;
-    }
-  }
-
   :root:has([data-page-shell][data-width="form"]) {
     --page-max: 640px;
   }

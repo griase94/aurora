@@ -29,6 +29,9 @@ import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messag
 import { appShellMessagesEn } from "../../components/ui/app-shell/messages.js";
 import { bottomNavMessagesEn } from "../../components/ui/bottom-nav/messages.js";
 import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
+import { breadcrumbsMessagesEn } from "../../components/ui/breadcrumbs/messages.js";
+import { pageHeaderMessagesEn } from "../../components/ui/page-header/messages.js";
+import { pageShellMessagesEn } from "../../components/ui/page-shell/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
@@ -38,6 +41,7 @@ import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
 export const en: CompletePack = {
   appShell: appShellMessagesEn,
   bottomNav: bottomNavMessagesEn,
+  breadcrumbs: breadcrumbsMessagesEn,
   checklist: checklistMessagesEn,
   common: commonMessagesEn,
   confirm: confirmMessagesEn,
@@ -53,6 +57,8 @@ export const en: CompletePack = {
   list: listMessagesEn,
   money: moneyMessagesEn,
   overlay: overlayMessagesEn,
+  pageHeader: pageHeaderMessagesEn,
+  pageShell: pageShellMessagesEn,
   pagination: paginationMessagesEn,
   picker: pickerMessagesEn,
   postcode: postcodeMessagesEn,
