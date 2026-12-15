@@ -51,8 +51,8 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       render(Harness, { props: { desktop: "inset" as const } }).container,
     );
     expect(classes).toContain("md:bottom-0");
-    expect(classes).toContain("md:pl-[calc(var(--sidebar-w-collapsed)+1px+1rem)]");
-    expect(classes).toContain("lg:pl-[calc(var(--sidebar-w)+1px+1rem)]");
+    expect(classes).toContain("md:ps-[calc(var(--sidebar-w-collapsed)+1px+1rem)]");
+    expect(classes).toContain("lg:ps-[calc(var(--sidebar-w)+1px+1rem)]");
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
     );

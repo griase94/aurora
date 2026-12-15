@@ -60,12 +60,12 @@
 				/** In the flow, e.g. replacing a list head. */
 				inline: {
 					root: 'rounded-surface px-2 py-1.5',
-					trail: 'ml-auto'
+					trail: 'ms-auto'
 				},
 				/** A sticky foot on phones, a floating bar from md. */
 				dock: {
 					root: 'selection-dock sticky rounded-surface px-3 pt-2 pb-2 md:mx-auto md:w-fit md:max-w-full',
-					trail: 'md:ml-auto'
+					trail: 'md:ms-auto'
 				}
 			}
 		},
@@ -231,7 +231,7 @@
 				checked={selectAll.checked}
 				indeterminate={selectAll.indeterminate}
 				size="sm"
-				labelClass="min-h-11 md:min-h-8 pl-2 pr-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
+				labelClass="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
 				data-slot="selection-all"
 				onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
 			>

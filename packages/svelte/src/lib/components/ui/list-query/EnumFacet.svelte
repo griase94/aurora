@@ -109,7 +109,7 @@
 		<!-- The one facet search input: the magnifier inside, as EntityFacet's. -->
 		<div class="relative">
 			<Search
-				class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-ink-500"
+				class="pointer-events-none absolute top-1/2 start-2 size-4 -translate-y-1/2 text-ink-500"
 				aria-hidden="true"
 				strokeWidth={2}
 			/>
@@ -141,7 +141,7 @@
 						<Checkbox
 							checked={selected.includes(opt.value)}
 							onCheckedChange={(on) => toggle(opt.value, on)}
-							labelClass="-mx-2 min-h-11 w-[calc(100%+1rem)] gap-3 rounded-inner px-2 hover:bg-muted md:pointer-fine:min-h-10"
+							labelClass="-mx-2 min-h-11 w-[calc(100%+1rem)] gap-3 rounded-inner px-2 hover:bg-muted pointer-fine:min-h-10"
 							contentClass="flex min-w-0 flex-1 items-center gap-3"
 							data-testid="{idPrefix}-option-{opt.value}"
 						>
