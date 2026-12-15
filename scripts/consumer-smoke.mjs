@@ -20,6 +20,9 @@
  *     component, stylesheet or SvelteKit `$app` module is imported in Node and
  *     must export something. The rest need a bundler; the example apps build
  *     them.
+ * 3. a package that declares the `aurora-codemods` bin: the documented
+ *    `pnpm exec aurora-codemods --list` exits 0 in the project, where the
+ *    package is installed under its `@aurora/<name>` alias.
  * A package with no entry besides `./package.json`, an entry that does not
  * resolve or resolves to a missing file, and a failing import each fail the
  * smoke.
@@ -164,7 +167,7 @@ export function nodeLoadable(file) {
 }
 
 /**
- * @typedef {{ name: string, version: string, dependencies?: Record<string, string>, peerDependencies?: Record<string, string>, optionalDependencies?: Record<string, string>, exports?: unknown }} PackedManifest
+ * @typedef {{ name: string, version: string, dependencies?: Record<string, string>, peerDependencies?: Record<string, string>, optionalDependencies?: Record<string, string>, exports?: unknown, bin?: Record<string, string> }} PackedManifest
  */
 
 /**
@@ -387,6 +390,23 @@ function main() {
       console.log(
         `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node`,
       );
+    }
+    const hasBin = manifests.some(
+      (m) =>
+        /** @type {{ bin?: Record<string, string> }} */ (m).bin?.[
+          "aurora-codemods"
+        ],
+    );
+    if (manifests.some((m) => parseName(m.name)?.name === "svelte") && !hasBin)
+      problems.push("the svelte package declares no bin.aurora-codemods");
+    if (hasBin) {
+      try {
+        run("pnpm", ["exec", "aurora-codemods", "--list"], app);
+      } catch (e) {
+        problems.push(
+          `pnpm exec aurora-codemods --list: ${/** @type {Error} */ (e).message}`,
+        );
+      }
     }
     for (const p of problems) console.error(`consumer-smoke: ${p}`);
     if (problems.length) throw new Error(`${problems.length} problem(s)`);

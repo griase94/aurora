@@ -9,6 +9,7 @@ import {
   section,
   sha256sums,
   visibleInApps,
+  codemodsLine,
 } from "./release.mjs";
 import { parseCli, pin } from "./consumer/aurora-pin.mjs";
 
@@ -270,6 +271,26 @@ describe("section and visibleInApps", () => {
   });
 });
 
+describe("codemodsLine", () => {
+  it("reads a stated answer", () => {
+    expect(codemodsLine("Codemods: `card-tone`, `old-prop`")).toBe(
+      "`card-tone`, `old-prop`",
+    );
+    expect(codemodsLine("- Codemods: none")).toBe("none");
+  });
+
+  it("is null for an empty answer or a template comment", () => {
+    expect(codemodsLine("Codemods: <!-- none, or ids -->")).toBeNull();
+    expect(codemodsLine("Codemods:   \nnext")).toBeNull();
+    expect(codemodsLine("<!-- Codemods: none -->")).toBeNull();
+  });
+
+  it("is null when the line is missing", () => {
+    expect(codemodsLine("")).toBeNull();
+    expect(codemodsLine("nothing here")).toBeNull();
+  });
+});
+
 describe("releaseNotes", () => {
   const notes = releaseNotes({
     version: "0.0.2",
@@ -346,6 +367,17 @@ describe("releaseNotes", () => {
     expect(notes).toContain(`"${scoped("example", "tokens")}": "${url}"`);
   });
 
+  it("prints the stated Codemods answer once", () => {
+    const n = releaseNotes({
+      version: "0.1.0",
+      repository: "a/b",
+      packages: [],
+      prs: [pr(1, ["aurora:minor"], "## Changelog\nx\nCodemods: card-tone")],
+    });
+    expect(n).toContain("Codemods: card-tone");
+    expect(n.match(/Codemods:/g)).toHaveLength(1);
+  });
+
   it("says when a pull request has no changelog", () => {
     const bare = releaseNotes({
       version: "0.1.0",
@@ -355,6 +387,7 @@ describe("releaseNotes", () => {
     });
     expect(bare).toContain("No changelog entry.");
     expect(bare).toContain("Visible in apps: not stated");
+    expect(bare).toContain("Codemods: not stated");
     expect(bare).not.toContain("Pipeline proof");
   });
 });
