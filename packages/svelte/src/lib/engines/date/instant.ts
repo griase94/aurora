@@ -10,6 +10,7 @@
  * the same answers.
  */
 import { addDays, toIso } from "./calendar.js";
+import { dateOrderOf } from "./order.js";
 import { parseDateText, type DatePhrasePack } from "./phrases.js";
 import {
   hourCycleOf,
@@ -652,6 +653,7 @@ function readDate(text: string, o: FormReadOptions): PlainDate | null {
   if (PLAIN_DATE.test(t)) return t;
   const r = parseDateText(t, {
     today: o.today,
+    order: dateOrderOf(o.locale),
     ...(o.phrases !== undefined ? { phrases: o.phrases } : {}),
   });
   return r.ok ? r.iso : null;

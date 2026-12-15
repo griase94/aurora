@@ -70,9 +70,15 @@ describe("the date engine's time, week and range modules stay inside the date en
   const DATE = "packages/svelte/src/lib/engines/date/";
   const NEW = ["time", "instant", "duration", "events", "week", "ranges"];
   const ALLOWED = new Set(
-    [...NEW, "calendar", "zone", "locale", "phrases", "hour-cycle"].map(
-      (m) => `${DATE}${m}.ts`,
-    ),
+    [
+      ...NEW,
+      "calendar",
+      "zone",
+      "locale",
+      "phrases",
+      "hour-cycle",
+      "order",
+    ].map((m) => `${DATE}${m}.ts`),
   );
   const files = FILES.filter((f) =>
     NEW.some((m) => rel(f) === `${DATE}${m}.ts`),
@@ -84,7 +90,7 @@ describe("the date engine's time, week and range modules stay inside the date en
     );
   });
 
-  it("imports only each other and calendar, zone, locale, phrases and hour-cycle", () => {
+  it("imports only each other and calendar, zone, locale, phrases, hour-cycle and order", () => {
     const offenders: string[] = [];
     for (const f of files)
       for (const { to, edge } of EDGES.get(f)!)
