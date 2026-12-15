@@ -2,7 +2,8 @@
  * The smart date field's plays agree with the field about today, whatever the
  * clock says.
  *
- * The German specimens count today in Europe/Berlin (Speaks.svelte); a play
+ * The German specimens count today in Europe/Berlin (`provideDemoLanguage` in
+ * demo-language.ts); a play
  * that counted it in the runtime's zone (UTC on CI) disagreed with the field
  * for the hour or two between Berlin's midnight and UTC's, and "Arrow
  * stepping" failed with `expected '15.12.2026' to be '14.12.2026'` (aurora#147).
@@ -35,18 +36,24 @@ for (const frozen of [
     await page.clock.setFixedTime(new Date(frozen));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(storyUrl(ID), { waitUntil: "load" });
-    await page.waitForFunction(
-      () => {
-        const p = (
-          window as unknown as {
-            __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } };
-          }
-        ).__STORYBOOK_PREVIEW__?.currentRender?.phase;
-        return p && ["finished", "completed", "errored", "aborted"].includes(p);
-      },
-      null,
-      { timeout: 15_000 },
-    );
+    const phase = await page
+      .waitForFunction(
+        () => {
+          const p = (
+            window as unknown as {
+              __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } };
+            }
+          ).__STORYBOOK_PREVIEW__?.currentRender?.phase;
+          return p &&
+            ["finished", "completed", "errored", "aborted"].includes(p)
+            ? p
+            : null;
+        },
+        null,
+        { timeout: 15_000 },
+      )
+      .then((h) => h.jsonValue());
+    expect(["finished", "completed"]).toContain(phase);
     expect(errors, `${ID} logged errors`).toEqual([]);
   });
 }
