@@ -106,6 +106,7 @@ export function undoToast(message: string, options: UndoToastOptions): string {
       return;
     }
     if (outcome.ok) {
+      announce(words.undone ?? currentToastMessages().undone);
       deliver(() =>
         sonner.success(withProps(ToastWord, { word: "undone", text: words.undone }), {
           id,
@@ -169,5 +170,6 @@ export function undoToast(message: string, options: UndoToastOptions): string {
     onDismiss: expire,
   };
   deliver(() => sonner(message, first));
+  announce(description ? `${message}. ${description}` : message);
   return id;
 }

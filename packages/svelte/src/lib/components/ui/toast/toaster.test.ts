@@ -131,6 +131,23 @@ describe("<Toaster>", () => {
     expect(warn).toHaveBeenCalledWith(CLEAR_TAB_BAR_WARNING);
   });
 
+  it("speaks a critical toast once, through the announcer; the toast list holds no live region", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    toast.critical("Disk full");
+    await settle();
+    await new Promise((r) => setTimeout(r, 200));
+    const toaster = document.querySelector('[data-slot="toaster"]')!;
+    expect(toaster.querySelectorAll("[data-sonner-toast]").length).toBeGreaterThan(0);
+    expect(toaster.querySelectorAll('[aria-live]:not([aria-live="off"])')).toHaveLength(0);
+    const speaking = [...document.querySelectorAll('[aria-live]:not([aria-live="off"])')].filter((el) =>
+      el.textContent?.includes("Disk full"),
+    );
+    expect(speaking).toHaveLength(1);
+    expect(speaking[0]!.getAttribute("data-slot")).toBe("announcer");
+    expect(speaking[0]!.getAttribute("aria-live")).toBe("assertive");
+  });
+
   it("caps the visible toasts at `limit`", async () => {
     stubMatchMedia();
     render(Toaster, { props: { limit: 2 } });

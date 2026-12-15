@@ -86,14 +86,15 @@ describe("tones", () => {
     expect(last("warning").duration).toBe(12000);
   });
 
-  it("critical and important announce assertively; the rest stays polite", () => {
+  it("every toast is announced once: critical and important assertively, the rest politely", () => {
     toast.critical("Upload failed", { description: "The file is over 10 MB." });
     expect(announceMock).toHaveBeenCalledWith("Upload failed. The file is over 10 MB.", { politeness: "assertive" });
     expect(last("error").important).toBe(true);
     toast.success("Saved");
-    expect(announceMock).toHaveBeenCalledOnce();
+    expect(announceMock).toHaveBeenLastCalledWith("Saved", { politeness: "polite" });
     toast.info("Heads up", { important: true });
-    expect(announceMock).toHaveBeenCalledTimes(2);
+    expect(announceMock).toHaveBeenLastCalledWith("Heads up", { politeness: "assertive" });
+    expect(announceMock).toHaveBeenCalledTimes(3);
   });
 });
 

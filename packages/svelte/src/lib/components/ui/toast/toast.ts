@@ -8,6 +8,10 @@
  * an optional action). The mounted `<Toaster>` resolves every word of its own
  * at render time.
  *
+ * Every toast is announced once through the shared announcer: assertive for
+ * critical and `important`, polite otherwise (svelte-sonner's own live
+ * regions are kept silent by the Toaster).
+ *
  * Lifetimes (WCAG 2.2.1): neutral, info and success stay 8 s, warn 12 s;
  * critical and any toast with an action stay until closed (a toast that
  * carries a decision or an error does not time out). Every timer pauses on
@@ -209,10 +213,12 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
     else if (tone === "neutral") sonner(message, data);
     else sonner[SONNER_TYPE[tone]](message, data);
   });
+  // The one path to the reader: the Toaster keeps svelte-sonner's own live
+  // regions silent, so every toast is spoken once, here.
   const changed = !was || was.message !== message || was.tone !== tone;
-  if (important && changed) {
+  if (changed) {
     announce(options.description ? `${message}. ${options.description}` : message, {
-      politeness: "assertive",
+      politeness: important ? "assertive" : "polite",
     });
   }
   return id;
