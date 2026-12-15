@@ -26,8 +26,19 @@ export {
   dateChromeEn,
   dateChromeMessagesEn,
   dateChromeMessages,
+  datePlaceholder,
   type DateChromeMessages,
+  type DatePlaceholderLetters,
 } from "./date-chrome.js";
+// The numeric order of a locale (en-US month first, de-DE day first). From
+// this entry, not `@aurora/svelte/date`, until the date engine's entry is
+// free to change.
+export {
+  dateOrderOf,
+  DMY_DOT,
+  type DateDisplayOrder,
+  type DateOrder,
+} from "../../../engines/date/order.js";
 /** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
 export { dateChromeDe, dateMessagesDe } from "../../../locales/de/date.js";
 export {

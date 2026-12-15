@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { dateOrderOf } from "../../../packages/svelte/src/lib/engines/date/order.js";
 import {
+  convertDateText,
   displayToIso,
   formatDateTyping,
   impossibleDateGroup,
@@ -113,5 +114,25 @@ describe("the digit engine in each order", () => {
         isoToDisplay("2026-03-15", order),
       );
     }
+  });
+});
+
+describe("dateOrderOf: bidi marks", () => {
+  it("takes the visible separator of an Arabic locale, never a bidi mark", () => {
+    for (const locale of ["ar-EG", "ar-SA"]) {
+      const o = dateOrderOf(locale);
+      expect(o.separator).not.toMatch(/[‎‏؜]/);
+      expect(o).toEqual({ order: "dmy", separator: "/" });
+    }
+  });
+});
+
+describe("convertDateText", () => {
+  it("rewrites a date group for group into another order", () => {
+    expect(convertDateText("03.04.2026", DE, US)).toBe("04/03/2026");
+    expect(convertDateText("04/03/2026", US, DE)).toBe("03.04.2026");
+    expect(convertDateText("15/03/2026", GB, DE)).toBe("15.03.2026");
+    expect(convertDateText("03.1", DE, US)).toBe("1/03");
+    expect(convertDateText("gestern", DE, US)).toBe("gestern");
   });
 });

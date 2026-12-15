@@ -47,7 +47,7 @@ export function dateOrderOf(locale: string | undefined): DateDisplayOrder {
       cache.set(key, DMY_DOT);
       return DMY_DOT;
     }
-    const parts = new Intl.DateTimeFormat(locale || undefined, {
+    const parts = new Intl.DateTimeFormat(locale, {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -59,15 +59,20 @@ export function dateOrderOf(locale: string | undefined): DateDisplayOrder {
       )
       .map((p) => p.type[0])
       .join("");
-    const literal = parts.find((p) => p.type === "literal")?.value.trim();
+    // Arabic locales wrap the separator in bidi marks (U+200E, U+200F,
+    // U+061C): they are not the separator a person types.
+    const literal = parts
+      .find((p) => p.type === "literal")
+      ?.value.replace(/[\u200e\u200f\u061c]/g, "")
+      .trim();
     const order: DateOrder | null =
       fields === "dmy" || fields === "mdy" || fields === "ymd" ? fields : null;
-    if (order) {
+    if (order && literal) {
       result = Object.freeze({
         order,
-        // A locale that writes `15. 03. 2026` keeps its dot; an empty
-        // literal falls back to the order's usual mark.
-        separator: literal ? literal[0]! : order === "ymd" ? "-" : ".",
+        // A locale that writes `15. 03. 2026` keeps its dot. Nothing visible
+        // left (only bidi marks): day first with dots, as unknown.
+        separator: literal[0]!,
       });
     }
   } catch {

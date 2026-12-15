@@ -61,11 +61,6 @@ function dotsToDayFirst(dots: string, order: DateDisplayOrder): string {
   return parts.join(".");
 }
 
-/** Day first `DD.MM.Y…` written in the order's positions, with dots. */
-function dayFirstToDots(dots: string, order: DateDisplayOrder): string {
-  return dotsToDayFirst(dots, order);
-}
-
 /**
  * The text in the grammar's positional dots, the way the date engine's
  * readers take it (`03/15/2026` in en-US → `03.15.2026`). Exposed for the
@@ -73,6 +68,25 @@ function dayFirstToDots(dots: string, order: DateDisplayOrder): string {
  */
 export function dateTextToDots(text: string, order?: DateDisplayOrder): string {
   return toDots(text, typingOrder(order));
+}
+
+/**
+ * Numeric text of one order rewritten in another, group for group: when the
+ * locale switches under a field, `03.04.2026` (de-DE) becomes `04/03/2026`
+ * (en-US) and is never re-read as 3 April's mirror. Text with a letter (a
+ * phrase) is returned as it is.
+ */
+export function convertDateText(
+  text: string,
+  from: DateDisplayOrder | undefined,
+  to: DateDisplayOrder | undefined,
+): string {
+  const a = typingOrder(from);
+  const b = typingOrder(to);
+  if (a === b || /\p{L}/u.test(text)) return text;
+  const dayFirst = dotsToDayFirst(toDots(text, a), a);
+  // The swap is its own inverse: day first → the target's positions.
+  return fromDots(dotsToDayFirst(dayFirst, b), b);
 }
 
 /** Positional dots of `order` turned day first (`03.15.2026` → `15.03.2026`). */
@@ -116,7 +130,7 @@ export function isoToDisplay(
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
   const [y, m, d] = iso.split("-");
   const o = typingOrder(order);
-  return fromDots(dayFirstToDots(`${d}.${m}.${y}`, o), o);
+  return fromDots(dotsToDayFirst(`${d}.${m}.${y}`, o), o);
 }
 
 /**
@@ -195,7 +209,7 @@ function maskDots(
   let source = raw;
   if (iso) {
     const [, isoYear = "", isoMonth = "", isoDay = ""] = iso;
-    source = dayFirstToDots(
+    source = dotsToDayFirst(
       `${isoDay.padStart(2, "0")}.${isoMonth.padStart(2, "0")}.${isoYear}`,
       o,
     );
@@ -457,7 +471,7 @@ export function yearFirstTyping(
   const o = typingOrder(order);
   const read = yearFirstDots(toDots(raw, o), o.order === "mdy");
   // The finished date comes back day first; it is shown in the order's places.
-  return read !== null && read.includes(".") ? dayFirstToDots(read, o) : read;
+  return read !== null && read.includes(".") ? dotsToDayFirst(read, o) : read;
 }
 
 function yearFirstDots(raw: string, monthFirst: boolean): string | null {

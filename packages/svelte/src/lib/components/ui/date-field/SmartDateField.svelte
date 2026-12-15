@@ -185,6 +185,7 @@
 	} from '../field-group/field-line.js';
 	import {
 		isoToDisplay,
+		convertDateText,
 		NOT_UNDERSTOOD_QUOTE_MAX,
 		NOT_UNDERSTOOD_QUOTE_NARROW
 	} from '../../../engines/date/input.js';
@@ -267,6 +268,24 @@
 	const today = $derived(todayProp ?? aurora.today());
 	/** The order digits are typed and shown in: the context locale's (en-US `03/15/2026`). */
 	const order = $derived(dateOrderOf(aurora.locale));
+	/**
+	 * The locale switched under the field: the text is rewritten group for
+	 * group in the new order (`03.04.2026` → `04/03/2026`), quietly, so the
+	 * next leave reads the same day, never its mirror. Words stay as typed.
+	 */
+	// svelte-ignore state_referenced_locally
+	let shownOrder = order;
+	$effect(() => {
+		const next = order;
+		untrack(() => {
+			if (next === shownOrder) return;
+			const prev = shownOrder;
+			shownOrder = next;
+			const raw = field?.getRaw() ?? '';
+			const rewritten = convertDateText(raw, prev, next);
+			if (rewritten !== raw) field?.replace(rewritten, undefined, undefined, { rest: 'quiet' });
+		});
+	});
 	/** The calendar (shared with the field) still names its chips heute / gestern. */
 	const pickerKey = (k: SmartDateQuick): DateQuickPick => (k === 'today' ? 'heute' : 'gestern');
 	/** A quick chip that says what the line's word chip already offers („Gestern" / „gestern"). */

@@ -19,7 +19,7 @@
 -->
 <script lang="ts" module>
 	import type { DateChromeMessages } from './date-chrome.js';
-	import { flushSync } from 'svelte';
+	import { flushSync, untrack } from 'svelte';
 	import { cn } from '../../../utils.js';
 	import { FIELD_CLASS } from '../field-class/index.js';
 	import {
@@ -33,6 +33,7 @@
 		maskDateInput,
 		parseDateInput,
 		isoToDisplay,
+		convertDateText,
 		type BoundMessage
 	} from '../../../engines/date/input.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
@@ -145,6 +146,21 @@
 	const aurora = useAurora();
 	/** The order digits are typed and shown in: the context locale's (en-US `03/15/2026`). */
 	const order = $derived(dateOrderOf(aurora.locale));
+	/**
+	 * The locale switched under the field: the shown text is rewritten group
+	 * for group in the new order (`03.04.2026` → `04/03/2026`), so the next
+	 * blur reads the same day, never its mirror.
+	 */
+	// svelte-ignore state_referenced_locally
+	let shownOrder = order;
+	$effect(() => {
+		const next = order;
+		untrack(() => {
+			if (next === shownOrder) return;
+			display = convertDateText(display, shownOrder, next);
+			shownOrder = next;
+		});
+	});
 	const formatHintId = `${uid}-date-format`;
 	const errorId = `${uid}-date-error`;
 
