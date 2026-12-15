@@ -796,7 +796,7 @@
 		   surface's rounded head would open two notches the rows show
 		   through), no rule, and the rows fade into the ground over
 		   --au-pinned-fade (the pinned-fade ramp) while they run beneath. */
-		.au-table[data-head-stuck] :global(thead tr:first-child > th) {
+		.au-table[data-head-stuck][data-variant] :global(thead tr:first-child > th:is(:first-child, :last-child)) {
 			border-start-start-radius: 0;
 			border-start-end-radius: 0;
 		}

@@ -363,7 +363,7 @@ describe("the sticky head as pinned chrome", () => {
     const css = src.slice(src.indexOf("<style>"));
     expect(css, "no glass").not.toMatch(/backdrop-filter|blur\(/);
     expect(css).toMatch(
-      /\.au-table\[data-head-stuck\] :global\(thead tr:first-child > th\) \{\s*border-start-start-radius: 0;\s*border-start-end-radius: 0;/,
+      /\.au-table\[data-head-stuck\]\[data-variant\] :global\(thead tr:first-child > th:is\(:first-child, :last-child\)\) \{\s*border-start-start-radius: 0;\s*border-start-end-radius: 0;/,
     );
     expect(css).toMatch(
       /\.au-table\[data-head-stuck\] :global\(thead tr:last-child > th::before\) \{\s*opacity: 1;/,
