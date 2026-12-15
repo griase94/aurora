@@ -870,12 +870,23 @@ div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
     [
       {
         props: `old`,
-        type: `/** @deprecated Use \`next\`; accepted until later. */ old?: string;`,
+        type: `/** @deprecated Use \`next\`; accepted until the next cleanup. */ old?: string;`,
       },
       {
         // A version-like name in a code span is not a version.
         props: `old`,
         type: `/** @deprecated Use \`gap-1.5\`. */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`; it gets removed later. */ old?: string;`,
+      },
+      {
+        // Describing what the replacement does is not a removal promise.
+        props: `old`,
+        type: `/** @deprecated Use \`next\`, which stays until closed and removes the border. */ old?: string;`,
       },
     ],
   ],

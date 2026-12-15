@@ -2281,7 +2281,13 @@ export function analyzeComponent(
         `@deprecated with a version (line ${line}): the tag names the replacement only; release notes and cleanup releases carry the versions`,
         line,
       );
-    else if (/\b(remov\w*|next major|until)\b/i.test(prose))
+    // Only a promise about the name's future counts, not every "until" or
+    // "remove" in a description ("stays until closed", "removes the border").
+    else if (
+      /\b(remov\w*\s+(in|by|with|at|from)\b|removes it\b|(is|are|be|gets?) removed\b|next (major|minor)\b|until (the |a )?(next|cleanup|v?\d))/i.test(
+        prose,
+      )
+    )
       add(
         "C-DEPRECATED-1",
         `@deprecated promises a removal (line ${line}): the tag names the replacement only; a cleanup release removes it`,
