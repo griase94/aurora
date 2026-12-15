@@ -97,19 +97,24 @@ export interface ColumnSortInput<T, V> {
 }
 
 /**
- * A column as the caller writes it, for `defineColumn`.
+ * A column as the caller writes it, for `defineColumn`: its fields and its
+ * `kind`.
  *
  * `C` is the column id (a literal), `V` the type `value` returns; `kind`,
- * `format` and `sortable.compare` are checked against `V`.
+ * `format` and `sortable.compare` are checked against `V`. `kind` may be
+ * left out only where the default, `text`, fits `V` (a string, or a value
+ * of unknown type); a number, date or boolean column must name its kind.
  *
- * A component layer extends this interface with its own fields (cell
- * snippets, totals) and wraps the factory:
+ * A component layer adds its own fields (cell snippets, totals) by
+ * extending `ColumnFields`, and wraps the factory:
  *
  * ```ts
- * interface GridColumnInput<T, C extends string, V>
- *   extends ColumnInput<T, C, V> {
+ * interface GridColumnFields<T, C extends string, V>
+ *   extends ColumnFields<T, C, V> {
  *   cell?: Snippet<[{ row: T; value: V }]>;
  * }
+ * type GridColumnInput<T, C extends string, V> = GridColumnFields<T, C, V> &
+ *   KindField<V>;
  * interface GridColumn<T, C extends string = string>
  *   extends TableColumn<T, C> {
  *   readonly cell: Snippet<[{ row: T; value: unknown }]> | undefined;
@@ -126,15 +131,32 @@ export interface ColumnSortInput<T, V> {
  * The engine reads only its own fields; `resolveColumns` keeps every other
  * field of the columns it is given.
  */
-export interface ColumnInput<T, C extends string, V> {
+export type ColumnInput<T, C extends string, V> = ColumnFields<T, C, V> &
+  KindField<V>;
+
+/**
+ * The `kind` of a column input: optional where `text` fits `V`, else
+ * required. Always one of `KindFor<V>`.
+ */
+export type KindField<V> =
+  "text" extends KindFor<V>
+    ? {
+        /** What the value is. Default `text`. */
+        kind?: KindFor<V>;
+      }
+    : {
+        /** What the value is; required, as `text` does not fit the value. */
+        kind: KindFor<V>;
+      };
+
+/** A column input's fields besides `kind` (see `ColumnInput`). */
+export interface ColumnFields<T, C extends string, V> {
   /** The column's identity: the sort key, the visibility key. */
   id: C;
   /** The header text, from the caller (the engine has no words). */
   header: string;
   /** Reads the cell's raw value. Default: the row's field named `id`. */
   value?: (row: T) => V;
-  /** What the value is. Default `text`. Must fit `V` (`KindFor`). */
-  kind?: KindFor<V>;
   /**
    * The cell's text. Empty values (`null`, `undefined`, `""`) never reach
    * it: the component draws the empty mark.

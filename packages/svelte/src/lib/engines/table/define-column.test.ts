@@ -130,6 +130,27 @@ describe("defineColumn: types", () => {
     column({ id: "minutes", header: "Minutes", kind: "id" });
   });
 
+  it("requires a kind where text does not fit the value", () => {
+    // @ts-expect-error: a number column must name its kind
+    column({ id: "m", header: "M", value: (s) => s.minutes });
+    // @ts-expect-error: the field `minutes` is a number: kind is required
+    column({ id: "minutes", header: "Minutes" });
+    // @ts-expect-error: an object is no kind's value
+    column({ id: "o", header: "O", value: (s) => ({ n: s.name }) });
+    // @ts-expect-error: a boolean column must name its kind
+    column({ id: "b", header: "B", value: (s) => s.minutes > 0 });
+    column({
+      id: "b",
+      header: "B",
+      value: (s) => s.minutes > 0,
+      kind: "boolean",
+    });
+    // Text fits strings, optional strings and values of unknown type.
+    column({ id: "n", header: "N", value: (s) => (s.name ? s.name : null) });
+    column({ id: "name", header: "Name" });
+    column({ id: "actions", header: "" });
+  });
+
   it("refuses a hand-written column (it lacks definedWith)", () => {
     const take = (c: TableColumn<Staff, string>) => c.id;
     // @ts-expect-error: Property 'definedWith' is missing
