@@ -1,6 +1,7 @@
 /* ── Toggletip: an info button and the bubble it toggles ─────────────────
    Parts: "toggletip" (the wrapper), "toggletip-trigger" (the round info
-   button; the tap target grows to the hit minimum under a coarse pointer),
+   button; under a coarse pointer its box grows to the hit minimum and the
+   circle keeps its size),
    "toggletip-status" (the live region beside it), "toggletip-content" (the
    bubble). The bubble is anchored at every width, never a sheet.
    Hooks (R-THEME-1): --au-toggletip-size, the trigger's diameter, set by the
@@ -38,6 +39,17 @@
   }
   [data-slot="toggletip-trigger"][data-size="xl"] {
     --_d: var(--au-toggletip-size, 2rem);
+  }
+  /* A coarse pointer: the box itself is the tap target, at least the hit
+     minimum each way; the padding keeps the drawn circle at its size. */
+  @media (pointer: coarse) {
+    [data-slot="toggletip-trigger"] {
+      --_box: max(var(--_d), var(--au-hit-min, 44px));
+      inline-size: var(--_box);
+      block-size: var(--_box);
+      padding: calc((var(--_box) - var(--_d)) / 2);
+      background-clip: content-box;
+    }
   }
   @media (hover: hover) {
     [data-slot="toggletip-trigger"]:hover {

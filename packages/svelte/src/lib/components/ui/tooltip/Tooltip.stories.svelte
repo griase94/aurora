@@ -342,7 +342,7 @@
 
 <Story name="Narrow" exportName="Narrow" tags={["!dev"]}>
 	{#snippet template()}
-		<div data-fit-part="narrow" class="flex w-[320px] max-w-full items-center justify-between gap-2" style="container-type: inline-size">
+		<div data-fit-part="narrow" class="flex w-[320px] max-w-full flex-wrap items-center justify-between gap-2" style="container-type: inline-size">
 			<span class="text-body text-ink-900">Invoice 2041</span>
 			<TooltipProvider>
 				<span class="flex gap-1">
