@@ -67,24 +67,28 @@ async function rendered(page: Page): Promise<void> {
  * ResizeObserver delivers in the rendering step after the frame's rAF
  * callbacks and Svelte writes the state in a microtask, so the markup read
  * at the second rAF includes what the first frame's layout observed. Repeat
- * until two reads agree.
+ * until two reads agree with every font face loaded: `fonts.ready` covers
+ * only the faces requested so far, and the first look can come before the
+ * layout that requests Inter, so it is awaited on every pass and the status
+ * checked after the reads.
  */
 async function settledMarkup(page: Page): Promise<void> {
   const still = (await page.evaluate(`(async () => {
-    await document.fonts.ready;
     const read = () => document.querySelector("#storybook-root").innerHTML;
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     for (let pass = 0; pass < 60; pass += 1) {
+      await document.fonts.ready;
       const before = read();
       await frame();
       await frame();
-      if (read() === before) return true;
+      if (read() === before && document.fonts.status === "loaded") return true;
     }
     return false;
   })()`)) as boolean;
-  expect(still, "the story's markup kept changing for 60 frame pairs").toBe(
-    true,
-  );
+  expect(
+    still,
+    "the story's markup or its fonts kept changing for 60 frame pairs",
+  ).toBe(true);
 }
 
 /**
@@ -142,13 +146,16 @@ test.describe("kit mechanics", () => {
     const switched = await rootMarkup(page);
 
     const fresh = await browser.newPage();
-    await prepareFresh?.(fresh);
-    await fresh.goto(storyUrl(B!.id, "Light"), { waitUntil: "load" });
-    await rendered(fresh);
-    await beforeSettle?.(fresh);
-    await settledMarkup(fresh);
-    expectSameMarkup(switched, await rootMarkup(fresh));
-    await fresh.close();
+    try {
+      await prepareFresh?.(fresh);
+      await fresh.goto(storyUrl(B!.id, "Light"), { waitUntil: "load" });
+      await rendered(fresh);
+      await beforeSettle?.(fresh);
+      await settledMarkup(fresh);
+      expectSameMarkup(switched, await rootMarkup(fresh));
+    } finally {
+      await fresh.close();
+    }
   }
 
   test("a switched story renders what a fresh load of it renders", async ({
@@ -165,7 +172,11 @@ test.describe("kit mechanics", () => {
     // CI's case on any machine (issue 157): Inter arrives late, and until
     // then the buttons are set in a face wide enough to wrap the gated
     // label. size-adjust scales that face only, so once Inter is in, the
-    // story lays out as it does everywhere else.
+    // story lays out as it does everywhere else. Inter is released only
+    // after the settle step has started, so the step must keep waiting while
+    // the fonts are loading. The other race, a settle that looks before
+    // Inter is even requested, is not staged here: the status check in
+    // settledMarkup covers it.
     let release!: () => void;
     const inter = new Promise<void>((r) => (release = r));
     await compareSwitchedWithFresh(
@@ -190,13 +201,15 @@ test.describe("kit mechanics", () => {
           .locator('[data-slot=button][data-wrapped="lead"]')
           .first()
           .waitFor({ state: "attached", timeout: 5_000 })
-          .catch(() => {
+          .catch((cause: unknown) => {
             throw new Error(
-              "the wide fallback no longer wraps a button: widen it",
+              "no button wrapped in the wide fallback: none of its local fonts " +
+                "is installed, or the fallback needs widening (see the cause)",
+              { cause },
             );
           });
         expect(await fresh.evaluate(`document.fonts.status`)).toBe("loading");
-        release();
+        setTimeout(release, 300);
       },
     );
   });
