@@ -8,7 +8,7 @@
  *   would rewrite the app's history for every confirm.
  * - `historyEntry`: the surface owns a shallow history entry under that key,
  *   through the Aurora router, and Back closes it in every browser. With it
- *   set no CloseWatcher is created (one owner).
+ *   set no CloseWatcher is created (Back has one handler).
  *
  * Dismissal is idempotent per open cycle: the first reason wins, so Esc, a
  * drag and Back arriving together dismiss once and pop history once.
