@@ -77,7 +77,7 @@
 				},
 				/** Fixed to the window: a flush foot on phones, a card on its ground from md. */
 				dock: {
-					/* Shape, padding and fill are the dock's (the <style> below). */
+					/* Shape, padding and fill are the dock's (the styles below). */
 					root: '',
 					trail: 'md:ms-auto'
 				}
