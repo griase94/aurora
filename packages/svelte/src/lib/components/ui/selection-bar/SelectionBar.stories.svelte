@@ -4,6 +4,7 @@
 	import SelectionBar from "./SelectionBar.svelte";
 	import { Checkbox } from "../checkbox/index.js";
 	import SelectionBarMessagesProvider from "./SelectionBarMessagesProvider.svelte";
+	import SelectionBarDock from "./SelectionBarDock.demo.svelte";
 	import { selectionBarMessagesDe } from "../../../locales/de/selection-bar.js";
 	// Until src/app.css imports the family partial (integration step).
 	import "../../../styles/rows-selection.css";
@@ -31,14 +32,17 @@
 		keymap: [
 			{ keys: "Escape", effect: "Leaves selection mode. Left alone inside a dialog, menu, listbox, combobox, an editable field or another SelectionBar, and while submitting.", provenBy: "Keyboard" },
 		],
-		tokens: ["--hairline", "--card"],
+		tokens: ["--hairline", "--card", "--background", "--au-pinned-fade", "--au-pinned-shade"],
 		related: ["Components/Data display/ListHead", "Components/Actions/Button", "Components/Choice/Checkbox"],
 		guards: ["packages/svelte/src/lib/components/ui/selection-bar/SelectionBar.test.ts"],
 		knownIssues: [],
 	};
 
 	const VIEWPORTS = {
+		phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" } },
 		phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" } },
+		tablet768: { name: "Tablet 768", styles: { width: "768px", height: "1024px" } },
+		desktop1280: { name: "Desktop 1280", styles: { width: "1280px", height: "800px" } },
 		desktop1440: { name: "Desktop 1440", styles: { width: "1440px", height: "900px" } },
 	};
 
@@ -130,7 +134,43 @@
 	args={{ label: "Belege", countLabel: (n: number) => `${n} Belege`, exitLabel: "Fertig" }}
 />
 
-<Story name="Dock" args={{ placement: "dock" }} />
+{#snippet dockFrame(open: boolean)}
+	<!-- A page in a frame: the frame contains the fixed dock (contain), the
+	     rows scroll in its own scroller and fade into the dock's edge. -->
+	<div class="relative isolate h-[26rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px]">
+		<div class="h-full overflow-y-auto">
+			<div class="mx-auto flex max-w-2xl flex-col gap-2 p-4">
+				{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}
+					<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Receipt {n} · €{(n * 7.3).toFixed(2)}</div>
+				{/each}
+				<SelectionBar placement="dock" {open} count={3} commitLabel="3 als erstattet markieren" commitVariant="success" escape={false} oncommit={fn()} onexit={fn()} />
+			</div>
+		</div>
+	</div>
+{/snippet}
+
+<Story name="Dock" exportName="Dock" asChild>{@render dockFrame(true)}</Story>
+
+<!-- The dock over a real list page, fixed to the window: one story per state,
+     so the real component can be judged at true size. -->
+<Story name="Dock: open over rows" exportName="DockOpen" asChild>
+	<SelectionBarDock at="middle" />
+</Story>
+<Story name="Dock: at the top" exportName="DockTop" asChild>
+	<SelectionBarDock at="top" />
+</Story>
+<Story name="Dock: at the end (nothing beneath)" exportName="DockEnd" asChild>
+	<SelectionBarDock at="end" />
+</Story>
+<Story name="Dock: leaving" exportName="DockLeaving" asChild>
+	<SelectionBarDock at="middle" leaving />
+</Story>
+<Story name="Dock: phone 320" exportName="DockPhone320" globals={{ viewport: { value: "phone320" } }} asChild>
+	<SelectionBarDock at="middle" />
+</Story>
+<Story name="Dock: dark" exportName="DockDark" globals={{ theme: "Dark" }} asChild>
+	<SelectionBarDock at="middle" />
+</Story>
 
 <Story tags={["!dev"]} exportName="LiveSelectThenCommit" name="Live: select then commit" asChild>
 	<div class="flex max-w-lg flex-col rounded-xl bg-card p-1 shadow-(--shadow-card-edge)">
@@ -166,15 +206,21 @@
 
 <Story exportName="Nacht" name="Dark" globals={{ theme: "Dark" }} args={{ selectAll: { checked: false, indeterminate: true, label: "Alle", onchange: fn() } }} />
 
-<Story tags={["!dev"]} name="Phone 390 (dock)" globals={{ viewport: { value: "phone390" } }} args={{ placement: "dock", count: 0, commitLabel: "Als erstattet markieren", gate }} />
+<Story tags={["!dev"]} name="Phone 390 (dock)" globals={{ viewport: { value: "phone390" } }} asChild>
+	<SelectionBarDock at="middle" />
+</Story>
 
-<Story tags={["!dev"]} name="Desktop 1440 (dock)" globals={{ viewport: { value: "desktop1440" } }} args={{ placement: "dock" }} />
+<Story tags={["!dev"]} name="Desktop 1440 (dock)" globals={{ viewport: { value: "desktop1440" } }} asChild>
+	<SelectionBarDock at="middle" />
+</Story>
 
 <Story
 	name="Reduced motion"
-	parameters={{ docs: { description: { story: "Emulate `prefers-reduced-motion: reduce`: the bar appears without its 8px rise and fade." } } }}
-	args={{ placement: "dock" }}
-/>
+	parameters={{ docs: { description: { story: "Emulate `prefers-reduced-motion: reduce`: the dock comes and goes by opacity alone, without its rise." } } }}
+	asChild
+>
+	{@render dockFrame(true)}
+</Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}

@@ -69,7 +69,17 @@ tap never re-wraps the bar.
 ## 04 Variants
 
 `placement="inline"` sits in the flow, for example in place of a list head.
-`placement="dock"` is a sticky foot on a phone and a floating bar from `md`.
+`placement="dock"` is fixed to the window and stands at one place from the
+moment it appears until it leaves, whatever the scroll position. Below `md`
+it is a flush bar on the bottom edge, full width; from `md` a card on a
+page-coloured ground that runs to the window's edge, as wide as the list
+column it stands in up to `--selection-dock-max` (default 48rem). The fill is
+opaque, with no blur; while rows run beneath it they fade into its edge.
+The dock reserves its height where the bar stands in the flow (`reserve`,
+on by default), so the list's last rows scroll out from under it, and
+publishes that height as `--selection-dock-h` on the document root.
+Keep the bar mounted and pass `open` to get its exit as well as its
+entrance: leaving, it keeps its last count and takes no input.
 Below `md` the commit is a full-width 44 px row in both placements.
 `commitVariant` is the page's colour for the commit: `default`, `safe` or `danger`.
 
@@ -101,7 +111,7 @@ Nothing to size: the commit is a `cta` Button, 44 px at every width.
 
 <KitKeymap />
 
-**Reduced motion:** with `prefers-reduced-motion: reduce` the bar appears without its 8px rise and fade.
+**Reduced motion:** with `prefers-reduced-motion: reduce` the inline bar appears without its rise, and the dock comes and goes by opacity alone (no slide, no rise); its count changes without the roll.
 
 <Canvas of={Stories.ReducedMotion} sourceState="none" withToolbar={false} />
 
@@ -134,8 +144,13 @@ and a prop (`label`, `countLabel`, `exitLabel`) still overrides one string.
 <KitTokens />
 
 Two optional hooks are not Aurora tokens: a page sets them to restyle the bar.
-`--selection-bar-bg` is the bar's surface (default: `--card` at 92 %) and
+`--selection-bar-bg` is the bar's surface (default: opaque `--card`) and
 `--selection-bar-text` its secondary text size (default 0.8125rem). They are
 documented with the family partial, `styles/rows-selection.css`.
+
+The dock reads three more: `--selection-dock-bottom`, the top of the chrome
+below it (a shell with a tab bar sets it; default 0, the window's edge),
+`--selection-dock-max`, the card's widest from `md` (default 48rem), and it
+writes `--selection-dock-h`, its height, on the document root while shown.
 
 <KitMaintainer />

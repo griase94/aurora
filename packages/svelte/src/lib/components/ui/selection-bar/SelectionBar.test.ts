@@ -126,9 +126,77 @@ describe("SelectionBar", () => {
     render(SelectionBar, { props: { ...base(), placement: "dock" } });
     expect(commit().className).toContain("max-md:w-full");
     expect(commit().className).toContain("max-md:h-11");
+    const dock = document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock, "the dock wraps the bar").toBeTruthy();
+    expect(dock.contains(document.querySelector('[data-slot="selection-bar"]'))).toBe(true);
+  });
+
+  it("the dock is pinned chrome: fixed, opaque, no blur, the fade above", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    const dock = document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock.className).toContain("chrome-pinned");
+    expect(dock.className).toContain("pinned-fade-above");
+    const src = readFileSync(resolve(__dirname, "SelectionBar.svelte"), "utf8");
+    const css = src.slice(src.indexOf("<style>"));
+    expect(css).toMatch(/\.selection-dock \{[^}]*position: fixed/);
+    expect(css, "no glass anywhere").not.toMatch(/backdrop-filter|blur\(/);
+    expect(css, "the bar's own fill is opaque").toMatch(
+      /background: var\(--selection-bar-bg, var\(--card\)\)/,
+    );
+  });
+
+  it("the dock reserves its height in the flow, unless reserve is false", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    const r = document.querySelector<HTMLElement>('[data-slot="selection-dock-reserve"]')!;
+    expect(r.getAttribute("aria-hidden")).toBe("true");
+    expect(r.style.height).toBe("0px"); // happy-dom measures no height
+    cleanup();
+    render(SelectionBar, { props: { ...base(), placement: "dock", reserve: false } });
     expect(
-      document.querySelector('[data-slot="selection-bar"]')!.className,
-    ).toContain("sticky");
+      document.querySelector<HTMLElement>('[data-slot="selection-dock-reserve"]')!.style.height,
+    ).toBe("0px");
+  });
+
+  it("closing the dock keeps the last count, makes it inert and drops data-open", async () => {
+    const { rerender } = render(SelectionBar, {
+      props: { ...base(), placement: "dock", count: 3, open: true },
+    });
+    const dock = () => document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock().hasAttribute("data-open")).toBe(true);
+    await rerender({ ...base(), placement: "dock", count: 0, open: false });
+    expect(dock().hasAttribute("data-open")).toBe(false);
+    expect(dock().inert).toBe(true);
+    expect(screen.getByText("3 selected", { ignore: "x" })).toBeTruthy();
+    expect(commit().disabled, "a kept count keeps the commit as it was").toBe(false);
+  });
+
+  it("publishes its height on the document root while mounted", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    expect(document.documentElement.style.getPropertyValue("--selection-dock-h")).toBe("0px");
+    cleanup();
+    expect(document.documentElement.style.getPropertyValue("--selection-dock-h")).toBe("");
+  });
+
+  it("the ✕ reports onOpenChange(false) beside onexit", async () => {
+    const onOpenChange = vi.fn();
+    const props = { ...base(), placement: "dock" as const, onOpenChange };
+    render(SelectionBar, { props });
+    await fireEvent.click(document.querySelector('[data-slot="selection-exit"]')!);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(props.onexit).toHaveBeenCalledOnce();
+  });
+
+  it("Escape does nothing while the dock is closed", async () => {
+    const props = { ...base(), placement: "dock" as const, open: false };
+    render(SelectionBar, { props });
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+  });
+
+  it("the dock moves only its opacity under reduced motion", () => {
+    const src = readFileSync(resolve(__dirname, "SelectionBar.svelte"), "utf8");
+    const block = src.slice(src.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(block).toMatch(/\.selection-dock:not\(\[data-open\]\)\s*\{\s*translate:\s*none/);
   });
 
   it("the entrance has a reduced-motion path", () => {
