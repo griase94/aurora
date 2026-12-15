@@ -60,6 +60,7 @@ export const listQuery: FamilyStories = {
       "story root overflows: N > N",
     ],
     "rtl:coarse:components-data-display-list-query-queryrow--playground": [
+      'tabs-underline "All  Neu dieses Jahr  Ohne E-M" clips Npx sideways',
       'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
       'button "N" is NxNpx, under N',
@@ -87,10 +88,5 @@ export const listQuery: FamilyStories = {
     "narrow:fine:components-data-display-list-query-queryrow--playground": [
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
     ],
-    "narrow:fine:components-data-display-list-query-listcontinuation--forms": [
-      "story root overflows: N > N",
-    ],
-    "narrow rtl:fine:components-data-display-list-query-listcontinuation--forms":
-      ["story root overflows: N > N"],
   },
 };

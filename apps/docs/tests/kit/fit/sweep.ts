@@ -16,6 +16,16 @@
  * title, so adding the story adds it to the sweep. Where a family has none
  * yet, list the stories that stand in for them.
  *
+ * A story with problems today has them recorded (`runKnownFitCase`). The
+ * records are the truth of the Linux CI container: its fonts and text metrics
+ * differ from a Mac's by a pixel or two, which moves a width past a limit. On
+ * Linux (or with `FIT_STRICT=1`) a case fails on a problem that is not
+ * recorded and on a recorded one that no longer occurs. Elsewhere every check
+ * runs and a mismatch is an annotation and a console line
+ * ("fit record differs on <platform>"), not a failure. One problem is hard
+ * everywhere: `webfont not loaded`, so a measurement never stands on the
+ * fallback face.
+ *
  * What the matrix is, and what a spec may cost, is in matrix.ts: a pairwise
  * sample of the 200 cells, at most 300 renders per spec, at most two workers,
  * at most four minutes. Run it like any kit spec:
@@ -75,10 +85,12 @@ export function pickFitStories(titles: string[]): string[] {
  * across two frames, as the switched-story check does (a fresh load reaches
  * `load` while Inter is still loading, and `fonts.ready` covers only the faces
  * requested so far). Without it a text-width problem depends on which face the
- * runner had by then: Arial-less Linux wraps where a Mac does not.
+ * runner had by then. Returns false when 60 passes did not settle it. Markup
+ * that stands still (innerHTML) is not layout that stands still: a size set by
+ * a ResizeObserver or a transition can still move.
  */
-async function settleFonts(page: Page): Promise<void> {
-  await page.evaluate(`(async () => {
+async function settleFonts(page: Page): Promise<boolean> {
+  return (await page.evaluate(`(async () => {
     const read = () => document.querySelector("#storybook-root").innerHTML;
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     for (let pass = 0; pass < 60; pass += 1) {
@@ -86,10 +98,21 @@ async function settleFonts(page: Page): Promise<void> {
       const before = read();
       await frame();
       await frame();
-      if (read() === before && document.fonts.status === "loaded") return;
+      if (read() === before && document.fonts.status === "loaded") return true;
     }
-  })()`);
+    return false;
+  })()`)) as boolean;
 }
+
+/** The kit's web font family (tokens' tailwind.css). */
+const WEB_FONT = "Inter Variable";
+
+/** Whether the web font is on the page, and not only asked for. */
+const webFontLoaded = (family: string): boolean =>
+  document.fonts.check(`16px "${family}"`) &&
+  [...document.fonts].some(
+    (f) => f.family.replace(/["']/g, "") === family && f.status === "loaded",
+  );
 
 /** Opens a story in one cell and returns what is wrong there. */
 async function measureCell(
@@ -97,6 +120,7 @@ async function measureCell(
   id: string,
   cell: FitCell,
   options: FitOptions,
+  onUnsettled: () => void,
 ): Promise<string[]> {
   await page.setViewportSize({ width: cell.viewport, height: 900 });
   await page.goto(storyUrl(id, cell.theme), { waitUntil: "load" });
@@ -108,9 +132,12 @@ async function measureCell(
       `#storybook-root { inline-size: ${cell.container}rem; max-inline-size: 100%; container-type: inline-size; }`,
     ].join("\n"),
   });
-  await settleFonts(page);
+  if (!(await settleFonts(page))) onUnsettled();
   const parts = ["[data-fit-part]", ...(options.parts ?? [])];
   const problems = [
+    ...((await page.evaluate(webFontLoaded, WEB_FONT))
+      ? []
+      : ["webfont not loaded"]),
     ...(options.dir &&
     (await page.evaluate(() => document.documentElement.dir)) !== options.dir
       ? [`the page lost dir="${options.dir}"`]
@@ -233,7 +260,15 @@ async function collectFitProblems(
       problems.push(`over the ${FIT_BUDGET.seconds} s time budget`);
       break;
     }
-    problems.push(...(await measureCell(page, c.id, cell, c.options)));
+    problems.push(
+      ...(await measureCell(page, c.id, cell, c.options, () => {
+        if (!info.annotations.some((a) => a.type === "fit"))
+          info.annotations.push({
+            type: "fit",
+            description: "measured while still changing",
+          });
+      })),
+    );
   }
   return problems;
 }
@@ -256,11 +291,17 @@ export function problemSignature(problem: string): string {
   return problem.replace(/^[^:]*:\s/, "").replace(/\d+(?:\.\d+)?/g, "N");
 }
 
+/** Whether a case's record is held to strictly: on Linux, where it was made, or by `FIT_STRICT=1`. */
+const STRICT =
+  process.platform === "linux" || process.env["FIT_STRICT"] === "1";
+
 /**
  * Like `runFitCase` for a story with problems that stand today: `known` is the
- * set of problem signatures recorded for it. Fails on a problem that is not
- * recorded, and on a recorded one that no longer occurs, so a regression in a
- * known story is seen and a fixed row asks to be removed.
+ * set of problem signatures recorded for it (made on CI's Linux container). In
+ * strict mode it fails on a problem that is not recorded, and on a recorded one
+ * that no longer occurs, so a regression in a known story is seen and a fixed
+ * row asks to be removed. Elsewhere a mismatch is an annotation and a console
+ * line. `webfont not loaded` fails everywhere.
  */
 export async function runKnownFitCase(
   page: Page,
@@ -270,6 +311,10 @@ export async function runKnownFitCase(
   record: string,
 ): Promise<void> {
   const problems = await collectFitProblems(page, info, c);
+  expect(
+    problems.filter((p) => problemSignature(p) === "webfont not loaded"),
+    "the web font must be loaded before a cell is measured",
+  ).toEqual([]);
   const found = new Set(problems.map(problemSignature));
   const expected = new Set(known);
   const report = [
@@ -283,5 +328,11 @@ export async function runKnownFitCase(
       .filter((p) => !found.has(p))
       .map((p) => `now passes: remove it from ${record}: ${p}`),
   ];
+  if (!STRICT && report.length > 0) {
+    const note = `fit record differs on ${process.platform}: ${report.join("; ")}`;
+    console.warn(`${c.id}: ${note}`);
+    info.annotations.push({ type: "fit record", description: note });
+    return;
+  }
   expect(report, `${c.id}: known problems (${record})`).toEqual([]);
 }

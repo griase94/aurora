@@ -21,7 +21,9 @@
  * The stories are the folder's list plus the "Widths" and "Containers"
  * stories of the same Handbook pages (`pickFitStories`), so a story added to
  * a page is swept. A story that fails today has its problems in the folder's
- * `known` record; the fix removes them.
+ * `known` record; the fix removes them. The records are made on CI, in the
+ * Linux container: on Linux (or with `FIT_STRICT=1`) a mismatch fails, on
+ * another platform it is an annotation and a console line (see sweep.ts).
  */
 import type { Page, TestInfo } from "@playwright/test";
 import {
@@ -30,12 +32,7 @@ import {
   sampledMatrix,
   type FitCell,
 } from "../matrix";
-import {
-  fitCases,
-  pickFitStories,
-  runFitCase,
-  runKnownFitCase,
-} from "../sweep";
+import { fitCases, pickFitStories, runKnownFitCase } from "../sweep";
 import type { FamilyStories } from "./types";
 
 const narrow: FitCell[] = [17.5, 22.5].map((container) => ({
@@ -103,15 +100,13 @@ export function folderCases({
         return {
           c,
           run: ({ page }, info) =>
-            known[key]
-              ? runKnownFitCase(
-                  page,
-                  info,
-                  c,
-                  known[key],
-                  `${folder}.ts ${key}`,
-                )
-              : runFitCase(page, info, c),
+            runKnownFitCase(
+              page,
+              info,
+              c,
+              known[key] ?? [],
+              `${folder}.ts ${key}`,
+            ),
         };
       }),
   );

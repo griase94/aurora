@@ -12,7 +12,6 @@ export const tabs: FamilyStories = {
       'tabs-underline "Stammdaten  Beiträge N Auslage" clips Npx sideways',
     ],
     "matrix:coarse:components-choice-tabs--overflow": [
-      'button "Stammdaten" is NxNpx, under N',
       'button "Verlauf" is NxNpx, under N',
       'tabs-track "Stammdaten Beiträge NAuslagen " clips Npx sideways',
     ],
