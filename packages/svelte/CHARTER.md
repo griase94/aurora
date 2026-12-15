@@ -1867,6 +1867,51 @@ Don't:
 }
 ```
 
+### R-PINNED-1: Pinned chrome is opaque and stands still
+
+Nothing is readable underneath a pinned bar, above a sticky head, or beside
+or below a floating bar. Chrome that stays put while content scrolls under
+it (a bottom action bar, the selection dock, a stuck list head, column head
+or table head) is opaque: its fill is a token (`--card`, or the page's
+`--background` for the ground around a floating card), with no
+`backdrop-filter`, no hairline and no shadow on the edge content runs
+under. Content fades into the chrome's colour over its last stretch
+instead: the shared ramp (`pinned-fade-above`, `pinned-fade-below`, eased
+stops over `--au-pinned-fade`), shown only while content is beneath
+(`data-scrolled`, `data-stuck`). A sticky head reserves its 1px edge at
+rest, so sticking moves no row.
+
+A pinned bar keeps one position from the moment it appears until it
+leaves, whatever the scroll position: it is fixed to the window (or a
+shell's dock region), the scroller reserves its height, and the bar never
+moves to make room. A bar that stands on a tab bar treats bar and tab bar
+as one stacked region: it sits on the tab bar's top, never above a gap.
+
+Exempt: modals, toasts and side rails.
+
+Do:
+
+```svelte
+<div
+	data-slot="action-dock"
+	class="fixed inset-x-0 bottom-0 chrome-pinned pinned-fade-above"
+	use:scrollEdge
+>
+	{@render children()}
+</div>
+<div aria-hidden="true" style:height="{dockHeight}px"></div>
+```
+
+Don't:
+
+```svelte
+<!-- Rows read through the glass, and at the end of the list the sticky
+     bar rides up by its parent's padding. -->
+<div class="sticky bottom-4 rounded-surface bg-card/90 shadow-lg backdrop-blur">
+	{@render children()}
+</div>
+```
+
 ### R-MSG-1: Messages take named arguments and plural through Intl
 
 A component reads its words from its messages (C-MSG-1): the context's pack
