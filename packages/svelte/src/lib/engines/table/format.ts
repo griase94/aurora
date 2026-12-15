@@ -9,6 +9,11 @@ import {
   type PlainDate,
   type ValueKind,
 } from "../value/index.js";
+import {
+  DEFAULT_TABLE_DURATION_STYLE,
+  formatDuration,
+  type DurationStyle,
+} from "../date/duration.js";
 import type { ColumnKind, TableColumn } from "./types.js";
 
 /** What `formatCell` needs besides the cell: nothing is assumed. */
@@ -20,6 +25,13 @@ export interface FormatCellOptions {
   locale: string | undefined;
   /** ISO 4217 code for `money` columns. */
   currency?: string;
+  /**
+   * How a `duration` column writes its values when the column names no
+   * style: the app's default, which the caller reads from the Aurora
+   * context (`useAurora().durationStyle`). Default `clock`. Precedence:
+   * the column's `durationStyle`, this, the engine default.
+   */
+  durationStyle?: DurationStyle;
 }
 
 /**
@@ -45,9 +57,8 @@ export type FormattedCell =
     };
 
 /**
- * A column kind with no default text in this version: `duration`,
- * `datetime` and `time` until the date engine wires them. Give the column a
- * `format` meanwhile. The base's `kind` holds the column kind.
+ * A column kind with no default text in this version: `datetime` and
+ * `time`. Give the column a `format` meanwhile. The base's `kind` holds the column kind.
  */
 export class CellFormatNotWiredError extends ValueFormatNotWiredError {
   readonly column: string;
@@ -82,6 +93,8 @@ const FIGURE_KINDS: ReadonlySet<ColumnKind> = new Set([
  */
 export function isEmptyCell(value: unknown, kind: ColumnKind): boolean {
   if (isEmptyValue(value)) return true;
+  // A duration has no infinite form ("∞:NaN" in clock style): empty.
+  if (kind === "duration") return !Number.isFinite(Number(value));
   if (FIGURE_KINDS.has(kind)) return Number.isNaN(Number(value));
   if (kind === "datetime")
     return Number.isNaN(
@@ -93,9 +106,13 @@ export function isEmptyCell(value: unknown, kind: ColumnKind): boolean {
 /**
  * Reads one cell and formats it: the column's `format` when it has one,
  * else the kind's default (`number`, `money` and `date` through
- * `formatValue`; `text`, `id` and `status` as they are). A `duration`,
- * `datetime` or `time` column without `format` throws
- * `CellFormatNotWiredError`; money without a currency throws the value
+ * `formatValue`; `text`, `id` and `status` as they are; `duration` through
+ * the date engine's `formatDuration`).
+ *
+ * **Duration display.** A duration is written in the column's
+ * `durationStyle`, else `options.durationStyle`, else `clock`; its value is
+ * whole minutes, or seconds with `durationUnit: "second"`. A `datetime` or `time` column without
+ * `format` throws `CellFormatNotWiredError`; money without a currency throws the value
  * engine's `MissingCurrencyError`.
  */
 export function formatCell<T>(
@@ -160,6 +177,13 @@ function cellText<T>(
     case "boolean":
       return undefined;
     case "duration":
+      return formatDuration(value as number, column.durationUnit ?? "minute", {
+        locale,
+        style:
+          column.durationStyle ??
+          options.durationStyle ??
+          DEFAULT_TABLE_DURATION_STYLE,
+      });
     case "datetime":
     case "time":
       throw new CellFormatNotWiredError(column.id, column.kind);

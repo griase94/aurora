@@ -201,6 +201,14 @@ browser only.
   it; a nested provider that names a locale recomputes it from that locale, as
   `weekStart` does. A server on a runtime with small ICU data may not know the
   locale's clock: pass `hourCycle` explicitly there.
+- **Duration style.** `durationStyle` is `units` ("7 hr, 30 min"), `clock`
+  ("7:30") or `decimal` ("7.5 hr") and is the app-wide default for how a
+  duration is written; it defaults to `clock`, and a nested provider inherits
+  it. A table or a single column can override it, most specific first: the
+  column's `durationStyle`, the table's, this field, `clock`. The table engine
+  takes it as `FormatCellOptions.durationStyle`; no Table component exists
+  yet, and a future DataTable reads `useAurora().durationStyle` into those
+  options.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither

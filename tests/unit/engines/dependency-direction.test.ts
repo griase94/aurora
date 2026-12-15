@@ -78,6 +78,7 @@ describe("the date engine's time, week and range modules stay inside the date en
       "phrases",
       "hour-cycle",
       "order",
+      "duration-style",
     ].map((m) => `${DATE}${m}.ts`),
   );
   const files = FILES.filter((f) =>
@@ -90,7 +91,7 @@ describe("the date engine's time, week and range modules stay inside the date en
     );
   });
 
-  it("imports only each other and calendar, zone, locale, phrases, hour-cycle and order", () => {
+  it("imports only each other and calendar, zone, locale, phrases, hour-cycle, order and duration-style", () => {
     const offenders: string[] = [];
     for (const f of files)
       for (const { to, edge } of EDGES.get(f)!)

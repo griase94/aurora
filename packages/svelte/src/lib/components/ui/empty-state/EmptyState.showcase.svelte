@@ -27,8 +27,8 @@
     tile,
     code: (a) =>
       a["variant"] === "no-results"
-        ? `<EmptyState variant="no-results"${a["size"] && a["size"] !== "page" ? ` size="${a["size"]}"` : ""} onReset={resetFilters} />`
-        : `<EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an. Beiträge und Erinnerungen bauen darauf auf."${a["size"] && a["size"] !== "page" ? ` size="${a["size"]}"` : ""}>\n  {#snippet icon()}<UsersIcon />{/snippet}${a["action"] === false ? "" : '\n  {#snippet action()}<Button size="cta">Mitglied anlegen</Button>{/snippet}'}\n</EmptyState>`,
+        ? `<EmptyState headingLevel={3} variant="no-results"${a["size"] && a["size"] !== "page" ? ` size="${a["size"]}"` : ""} onReset={resetFilters} />`
+        : `<EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an. Beiträge und Erinnerungen bauen darauf auf."${a["size"] && a["size"] !== "page" ? ` size="${a["size"]}"` : ""}>\n  {#snippet icon()}<UsersIcon />{/snippet}${a["action"] === false ? "" : '\n  {#snippet action()}<Button size="cta">Mitglied anlegen</Button>{/snippet}'}\n</EmptyState>`,
     codeScript: (a) =>
       a["variant"] === "no-results"
         ? `function resetFilters() {}`
@@ -55,7 +55,7 @@
       },
     ],
     a11y: {
-      role: "heading (level 2–4, headingLevel) + text; the action is a real button",
+      role: "heading (headingLevel, a required choice) + text; no live region unless `live` (a state that answers a search or a filter); the action is a real button",
       focus: { en: "Only the action is focusable.", de: "Nur die Handlung ist fokussierbar." },
     },
   };
@@ -66,9 +66,10 @@
 {#snippet playground(a: Args)}
   <div class="w-full max-w-lg {CARD_SURFACE}">
     {#if a.variant === "no-results"}
-      <EmptyState variant="no-results" size={a.size as never} onReset={() => {}} />
+      <EmptyState headingLevel={3} variant="no-results" size={a.size as never} onReset={() => {}} />
     {:else}
       <EmptyState
+        headingLevel={3}
         title="Noch keine Mitglieder"
         description="Leg das erste Mitglied an. Beiträge und Erinnerungen bauen darauf auf."
         size={a.size as never}
@@ -78,17 +79,17 @@
     {/if}
   </div>
 {/snippet}
-{#snippet noResults()}<div class="w-full {CARD_SURFACE}"><EmptyState variant="no-results" size="inline" onReset={() => {}} /></div>{/snippet}
+{#snippet noResults()}<div class="w-full {CARD_SURFACE}"><EmptyState headingLevel={3} variant="no-results" size="inline" onReset={() => {}} /></div>{/snippet}
 {#snippet belege()}
   <div class="w-full {CARD_SURFACE}">
-    <EmptyState title="Noch keine Belege" description="Belege landen hier, sobald jemand eine Auslage einreicht." size="inline">
+    <EmptyState headingLevel={3} title="Noch keine Belege" description="Belege landen hier, sobald jemand eine Auslage einreicht." size="inline">
       {#snippet icon()}<ReceiptIcon />{/snippet}
     </EmptyState>
   </div>
 {/snippet}
 {#snippet goodWhy()}
   <div class="w-full max-w-xs {CARD_SURFACE}">
-    <EmptyState title="Noch keine Mitglieder" description="Leg das erste an." size="inline" icon={usersIcon}>
+    <EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste an." size="inline" icon={usersIcon}>
       {#snippet action()}<Button size="sm" variant="secondary" class="hit-area">Mitglied anlegen</Button>{/snippet}
     </EmptyState>
   </div>
@@ -96,6 +97,6 @@
 {#snippet badBlank()}<div class="grid h-32 w-full max-w-xs place-items-center {CARD_SURFACE} text-body text-ink-500">Keine Daten</div>{/snippet}
 {#snippet tile()}
   <div class="w-full {CARD_SURFACE}">
-    <EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an." icon={usersIcon} action={anlegen} />
+    <EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an." icon={usersIcon} action={anlegen} />
   </div>
 {/snippet}

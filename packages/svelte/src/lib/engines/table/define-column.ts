@@ -57,6 +57,8 @@ function sealColumn<T, C extends string, V>(
     header: input.header,
     kind: (input.kind ?? "text") as ColumnKind,
     value,
+    durationStyle: input.durationStyle,
+    durationUnit: input.durationUnit,
     format: input.format as TableColumn<T, C>["format"],
     sort: sort && Object.freeze(sort),
     rowHeader: input.rowHeader === true,

@@ -6,6 +6,7 @@
  * Types only. A component layer adds its own fields by extending both
  * interfaces (see `ColumnInput`).
  */
+import type { DurationStyle } from "../date/duration-style.js";
 import type { SortDirection } from "../collection/index.js";
 import type { PlainDate } from "../value/index.js";
 
@@ -177,6 +178,15 @@ export interface ColumnFields<T, C extends string, V> {
    * row must check it.
    */
   format?: (value: NonNullable<V>, row: T | undefined) => string;
+  /**
+   * How a `duration` column writes its values: `units` ("7 hr, 30 min"),
+   * `clock` ("7:30") or `decimal` ("7.5 hr"). Default: the table's
+   * (`FormatCellOptions.durationStyle`, from the Aurora context), else
+   * `clock`. Ignored by other kinds and by a column with its own `format`.
+   */
+  durationStyle?: DurationStyle;
+  /** The unit of a `duration` column's values. Default `minute`. */
+  durationUnit?: "minute" | "second";
   /** `true` sorts by the kind's order; an object tunes it. Default off. */
   sortable?: boolean | ColumnSortInput<T, V>;
   /**
@@ -247,6 +257,10 @@ export interface TableColumn<T, C extends string = string> {
   readonly kind: ColumnKind;
   readonly value: (row: T) => unknown;
   readonly format: ((value: unknown, row: T | undefined) => string) | undefined;
+  /** As written; `formatCell` fills the default. */
+  readonly durationStyle: DurationStyle | undefined;
+  /** As written; `formatCell` reads `minute` when unset. */
+  readonly durationUnit: "minute" | "second" | undefined;
   /** `null` when the column does not sort. */
   readonly sort: ColumnSort<T> | null;
   readonly rowHeader: boolean;

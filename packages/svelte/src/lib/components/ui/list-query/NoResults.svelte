@@ -30,7 +30,7 @@
 		empty?: Snippet;
 		/** `page` fills the list's place with the full message; `inline` is a compact line for a short list or a panel. */
 		size?: 'page' | 'inline';
-		/** The title's level: 2 directly under the page's h1 (a list body), else 3. */
+		/** The title's level: 2 directly under the page's h1 (a list body), else 3 (the default). */
 		headingLevel?: 2 | 3 | 4;
 		/**
 		 * Under a QueryRow the filters already stand above (triggers, the phone's
@@ -59,9 +59,6 @@
 	 *
 	 * Under a QueryRow (`underQueryRow`) the chips and the reset stay above,
 	 * where they already are, so the screen has one of each.
-	 *
-	 * It is not a second announcement: the ResultLine already said „Keine
-	 * Treffer“, so this region is `aria-live="off"`.
 	 */
 	import { EmptyState } from '../empty-state/index.js';
 	import { Button } from '../button/index.js';
@@ -81,7 +78,7 @@
 		yearHref,
 		empty,
 		size = 'page',
-		headingLevel,
+		headingLevel = 3,
 		underQueryRow = false,
 		messages: ownMessages,
 	}: NoResultsProps = $props();
@@ -150,7 +147,6 @@
 		{headingLevel}
 		{title}
 		{description}
-		aria-live="off"
 		data-testid="list-query-no-results"
 		class={cn(
 			// A 320 phone keeps the first offer clear of the bottom bar's FAB
