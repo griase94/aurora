@@ -472,6 +472,51 @@ function css(
     .join("");
 }
 
+/** Applies `fn` to every opening tag; `{}` groups and quoted values hold any `>`. */
+function mapTags(
+  /** @type {string} */ src,
+  /** @type {(tag: string, at: number) => string} */ fn,
+) {
+  let out = "";
+  let last = 0;
+  for (let i = src.indexOf("<"); i >= 0; i = src.indexOf("<", i + 1)) {
+    if (!/[A-Za-z]/.test(src[i + 1] ?? "")) continue;
+    let end = -1;
+    for (let j = i + 1; j < src.length; j++) {
+      const c = src[j];
+      if (c === "{") {
+        j = balanced(src, j, "{", "}") - 1;
+        if (j < 0) break;
+      } else if (c === '"' || c === "'") {
+        j = src.indexOf(c, j + 1);
+        if (j < 0) break;
+      } else if (c === ">") {
+        end = j + 1;
+        break;
+      }
+    }
+    if (end < 0) continue;
+    out += src.slice(last, i) + fn(src.slice(i, end), i);
+    last = end;
+    i = end - 1;
+  }
+  return out + src.slice(last);
+}
+
+/** Whether a tag's `style:background` directive may place a physical side. */
+function backgroundSide(/** @type {string} */ tag) {
+  const m =
+    /\bstyle:background(?:-position(?:-x)?)?(?:\s*=\s*("[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}))?/.exec(
+      tag,
+    );
+  if (!m) return false;
+  const v = m[1];
+  if (!v) return true;
+  if (/\b(?:left|right)\b/.test(v)) return true;
+  // A quoted value or a lone string literal names its side; anything else is dynamic.
+  return !/^(?:"[^"]*"|'[^']*'|\{\s*(?:"[^"]*"|'[^']*')\s*\})$/.test(v);
+}
+
 /** Where `<style>` blocks and `style` attributes live in a Svelte file. */
 function svelteCss(/** @type {string} */ src, /** @type {Ctx} */ cx) {
   cx.text = src;
@@ -483,17 +528,13 @@ function svelteCss(/** @type {string} */ src, /** @type {Ctx} */ cx) {
     },
   );
   cx.text = out;
-  out = out.replace(/<[A-Za-z][^<>]*>/g, (tag, off) => {
-    if (
-      /\bstyle:background(?:-position(?:-x)?)?\s*=\s*["'{]?[^"'}]*\b(?:left|right)\b/.test(
-        tag,
-      )
-    ) {
+  out = mapTags(out, (tag, off) => {
+    if (backgroundSide(tag)) {
       if (new RegExp(PROP_DIRECTIVE.source).test(tag))
         note(
           cx,
           off,
-          "this element sets a physical background position with a style: directive; its style: left and right properties stay, move them by hand",
+          "this element sets a background position with a style: directive that may be physical; its style: left and right properties stay, move them by hand",
         );
       return tag;
     }

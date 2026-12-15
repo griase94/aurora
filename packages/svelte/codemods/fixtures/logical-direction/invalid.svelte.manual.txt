@@ -6,6 +6,6 @@ line 3: ml-1 stays: the same class list positions a background to the left or ri
 line 3: pl-2 stays: the same class list positions a background to the left or right; move both by hand
 line 4: ml-1 stays: the same class list positions a background to the left or right; move both by hand
 line 4: pl-2 stays: the same class list positions a background to the left or right; move both by hand
-line 6: this element sets a physical background position with a style: directive; its style: left and right properties stay, move them by hand
+line 6: this element sets a background position with a style: directive that may be physical; its style: left and right properties stay, move them by hand
 line 10: this block sets a physical background position; its left and right properties stay, move them by hand
 line 11: this block sets a physical background position; its left and right properties stay, move them by hand
