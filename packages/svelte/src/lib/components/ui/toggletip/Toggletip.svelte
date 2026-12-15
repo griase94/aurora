@@ -1,0 +1,220 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ControlSize } from "../_shared/control-size.js";
+	import type { OverlayAlign, OverlaySide } from "../overlay/index.js";
+	import type { ToggletipMessages } from "./messages.js";
+
+	/** The overlay foundation's side: `start` and `end` follow the writing direction. */
+	export type ToggletipSide = OverlaySide;
+	/** Where the bubble lines up along its side. */
+	export type ToggletipAlign = OverlayAlign;
+
+	export type ToggletipProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLSpanElement>, "children" | "aria-label">
+	> & {
+		/**
+		 * The message: text and at most one link. Anything with controls is a
+		 * Popover, not a Toggletip.
+		 */
+		children: Snippet;
+		/** The side of the trigger; default `bottom`. */
+		side?: ToggletipSide;
+		/** Where the bubble lines up along that side; default `start`. */
+		align?: ToggletipAlign;
+		/** Whether the bubble is shown. */
+		open?: boolean;
+		/** Called after the bubble opened or closed. */
+		onOpenChange?: (open: boolean) => void;
+		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
+		size?: ControlSize;
+		/** A trigger of your own: spread `props` on one focusable element. */
+		child?: Snippet<[{ props: Record<string, unknown> }]>;
+		/** The trigger's name when "More information" is too general ("About the hourly rate"). */
+		"aria-label"?: string;
+		/** Props of the bubble: class, an id, a test id. */
+		contentProps?: Omit<HTMLAttributes<HTMLDivElement>, "children">;
+		/** Overrides the words. */
+		messages?: Partial<ToggletipMessages>;
+	};
+</script>
+
+<script lang="ts">
+	/**
+	 * Toggletip: an explanation behind an info button, for touch and keyboard
+	 * alike. A press opens the bubble, a second press, Esc or a press outside
+	 * closes it, and focus stays on the button. The message is spoken through
+	 * a status region beside the button, because the bubble itself is only
+	 * drawn. It stays anchored at every width: one sentence does not earn a
+	 * sheet. Text and at most one link; anything with controls is a Popover.
+	 */
+	import { DEV } from "esm-env";
+	import { Popover as Primitive } from "bits-ui";
+	import { cn } from "../../../utils.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { resolveControlSize } from "../_shared/control-size.js";
+	import InfoMark from "../_shared/InfoMark.svelte";
+	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
+	import { useOverlayPortal } from "../overlay/index.js";
+	import { toggletipMessages } from "./messages.js";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		children,
+		side = "bottom",
+		align = "start",
+		open = $bindable(false),
+		onOpenChange,
+		size,
+		child: renderTrigger,
+		"aria-label": ariaLabel,
+		contentProps,
+		messages,
+		...rest
+	}: ToggletipProps = $props();
+
+	const t = useMessages(toggletipMessages, () => messages);
+	const aurora = useAurora();
+	const resolvePortal = useOverlayPortal();
+	const scale = $derived(resolveControlSize(size));
+	/** The glyph by trigger size: 12 px in the 20 px circle. */
+	const GLYPH = { sm: 10, md: 12, lg: 14, xl: 18 } as const;
+
+	const PHYSICAL = {
+		top: { ltr: "top", rtl: "top" },
+		bottom: { ltr: "bottom", rtl: "bottom" },
+		start: { ltr: "left", rtl: "right" },
+		end: { ltr: "right", rtl: "left" },
+	} as const;
+	const LOGICAL = {
+		top: { ltr: "top", rtl: "top" },
+		bottom: { ltr: "bottom", rtl: "bottom" },
+		left: { ltr: "start", rtl: "end" },
+		right: { ltr: "end", rtl: "start" },
+	} as const;
+	const physicalSide = $derived(PHYSICAL[side][aurora.dir]);
+
+	let triggerEl = $state<HTMLElement | null>(null);
+	let contentEl = $state<HTMLElement | null>(null);
+	/** What the status region says: the message, one frame after opening; empty while closed. */
+	let status = $state("");
+	/** A link in the bubble is reachable by Tab from the trigger, so the bubble cannot be hidden from readers. */
+	let hasLink = $state(false);
+
+	/** The change goes through here, so a function binding on `open` can refuse it. */
+	function setOpen(next: boolean) {
+		const before = open;
+		open = next;
+		if (open !== before) onOpenChange?.(open);
+	}
+
+	const link = () => contentEl?.querySelector<HTMLElement>("a[href]") ?? null;
+
+	$effect(() => {
+		if (!open) {
+			status = "";
+			hasLink = false;
+			return;
+		}
+		// A region that is already in the page speaks a change; one that was
+		// inserted with its text does not. So the text arrives a frame later.
+		const frame = requestAnimationFrame(() => {
+			status = (contentEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+			hasLink = !!link();
+			if (
+				DEV &&
+				contentEl &&
+				(contentEl.querySelectorAll("a[href]").length > 1 ||
+					contentEl.querySelector("button, input, select, textarea, [role=button]"))
+			)
+				console.warn(
+					"[Toggletip] holds text and at most one link. Anything with controls is a Popover.",
+				);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
+	/** Tab leaves the trigger: into the link when there is one, else on, closing the bubble. */
+	function onTriggerKeydown(event: KeyboardEvent) {
+		if (event.key !== "Tab" || event.shiftKey || !open) return;
+		const a = link();
+		if (a) {
+			event.preventDefault();
+			a.focus();
+		} else setOpen(false);
+	}
+
+	/** From the link, Tab goes on past the trigger and Shift+Tab back to it. */
+	function onContentKeydown(event: KeyboardEvent) {
+		if (event.key !== "Tab") return;
+		if (event.shiftKey) event.preventDefault();
+		triggerEl?.focus();
+		if (!event.shiftKey) setOpen(false);
+	}
+
+	function triggerProps(props: Record<string, unknown>) {
+		const { "aria-haspopup": _popup, onkeydown, ...kept } = props;
+		return {
+			...kept,
+			"aria-label": ariaLabel ?? t.trigger,
+			onkeydown: (event: KeyboardEvent) => {
+				(onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
+				onTriggerKeydown(event);
+			},
+		};
+	}
+</script>
+
+<span bind:this={ref} data-slot="toggletip" class={cn(className)} {...rest}>
+	<Primitive.Root bind:open={() => open, setOpen}>
+		<Primitive.Trigger bind:ref={triggerEl}>
+			{#snippet child({ props })}
+				{#if renderTrigger}
+					{@render renderTrigger({ props: triggerProps(props) })}
+				{:else}
+					<button
+						{...triggerProps(props)}
+						type="button"
+						data-slot="toggletip-trigger"
+						data-size={scale}
+						class="hit-area focus-visible:focus-ring"
+					>
+						<InfoMark size={GLYPH[scale]} />
+					</button>
+				{/if}
+			{/snippet}
+		</Primitive.Trigger>
+		<Primitive.Portal to={resolvePortal() ?? undefined}>
+			<Primitive.Content
+				side={physicalSide}
+				{align}
+				sideOffset={6}
+				collisionPadding={8}
+				trapFocus={false}
+				onOpenAutoFocus={(event) => event.preventDefault()}
+			>
+				{#snippet child({ wrapperProps, props, open: shown })}
+					<div {...wrapperProps}>
+						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+						<div
+							{...props}
+							{...contentProps}
+							bind:this={contentEl}
+							aria-hidden={hasLink ? undefined : "true"}
+							data-slot="toggletip-content"
+							data-state={shown ? "open" : "closed"}
+							data-side={LOGICAL[(props["data-side"] as keyof typeof LOGICAL) ?? physicalSide][aurora.dir]}
+							class={cn(OVERLAY_ANCHORED, contentProps?.class)}
+							onkeydown={onContentKeydown}
+						>
+							{@render children()}
+						</div>
+					</div>
+				{/snippet}
+			</Primitive.Content>
+		</Primitive.Portal>
+	</Primitive.Root>
+	<span role="status" data-slot="toggletip-status" class="sr-only">{status}</span>
+</span>

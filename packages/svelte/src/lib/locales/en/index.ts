@@ -29,7 +29,8 @@ import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messag
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
-import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
+import { toastMessagesEn } from "../../components/ui/toast/messages.js";
+import { toggletipMessagesEn } from "../../components/ui/toggletip/messages.js";
 
 /** Every family in English. */
 export const en: CompletePack = {
@@ -56,4 +57,5 @@ export const en: CompletePack = {
   smartField: smartFieldMessagesEn,
   status: statusMessagesEn,
   toast: toastMessagesEn,
+  toggletip: toggletipMessagesEn,
 };

@@ -1,0 +1,92 @@
+/* ── Toggletip: an info button and the bubble it toggles ─────────────────
+   Parts: "toggletip" (the wrapper), "toggletip-trigger" (the round info
+   button; the tap target grows to the hit minimum under a coarse pointer),
+   "toggletip-status" (the live region beside it), "toggletip-content" (the
+   bubble). The bubble is anchored at every width, never a sheet.
+   Hooks (R-THEME-1): --au-toggletip-size, the trigger's diameter, set by the
+   size scale below. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="toggletip"] {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+  }
+  [data-slot="toggletip-trigger"] {
+    --_d: var(--au-toggletip-size, 1.25rem);
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--_d);
+    block-size: var(--_d);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--au-surface-sunken);
+    color: var(--au-ink-2);
+    cursor: pointer;
+    transition-property: background-color, color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  [data-slot="toggletip-trigger"][data-size="sm"] {
+    --_d: var(--au-toggletip-size, 1rem);
+  }
+  [data-slot="toggletip-trigger"][data-size="lg"] {
+    --_d: var(--au-toggletip-size, 1.5rem);
+  }
+  [data-slot="toggletip-trigger"][data-size="xl"] {
+    --_d: var(--au-toggletip-size, 2rem);
+  }
+  @media (hover: hover) {
+    [data-slot="toggletip-trigger"]:hover {
+      color: var(--au-ink-1);
+    }
+  }
+  /* Open reads as pressed: ink fill, the card surface for the glyph. */
+  [data-slot="toggletip-trigger"][data-state="open"] {
+    background: var(--au-ink-1);
+    color: var(--au-surface-raised);
+  }
+  @media (forced-colors: active) {
+    [data-slot="toggletip-trigger"] {
+      border: 1px solid ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+    [data-slot="toggletip-trigger"][data-state="open"] {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
+  [data-slot="toggletip-content"] {
+    z-index: var(--au-overlay-layer);
+    box-sizing: border-box;
+    max-inline-size: min(20rem, calc(100vw - 32px));
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--au-radius-surface);
+    background: var(--au-surface-overlay);
+    color: var(--au-ink-2);
+    box-shadow: var(--au-elev-3);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    transform-origin: var(--bits-popover-content-transform-origin);
+    outline: none;
+  }
+  [data-slot="toggletip-content"] a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    [data-slot="toggletip-content"] {
+      border-color: CanvasText;
+      box-shadow: none;
+    }
+  }
+}

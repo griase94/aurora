@@ -1,0 +1,136 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { de } from "../../../locales/de/index.js";
+import { en } from "../../../locales/en/index.js";
+import Host from "./Toggletip.test.svelte";
+
+afterEach(() => cleanup());
+
+const trigger = () => document.querySelector<HTMLElement>('[data-slot="toggletip-trigger"]')!;
+const status = () => document.querySelector<HTMLElement>('[data-slot="toggletip-status"]')!;
+const bubble = () => document.querySelector<HTMLElement>('[data-slot="toggletip-content"]');
+const MESSAGE = "The hourly rate excludes tax.";
+
+async function open() {
+  await fireEvent.click(trigger());
+  await waitFor(() => expect(bubble()).toBeTruthy());
+}
+
+describe("Toggletip", () => {
+  it("names the trigger and has the status region from the first render", () => {
+    render(Host);
+    expect(screen.getByRole("button", { name: "More information" })).toBe(trigger());
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(trigger().hasAttribute("aria-haspopup")).toBe(false);
+    expect(status().getAttribute("role")).toBe("status");
+    expect(status().textContent).toBe("");
+    // The region sits beside the trigger, not inside the bubble or the button.
+    expect(status().parentElement).toBe(trigger().parentElement);
+    expect(bubble()).toBeNull();
+  });
+
+  it("takes its name from a message override and from aria-label", () => {
+    render(Host, { props: { messages: { trigger: "Details" } } });
+    expect(trigger().getAttribute("aria-label")).toBe("Details");
+    cleanup();
+    render(Host, { props: { label: "About the hourly rate" } });
+    expect(trigger().getAttribute("aria-label")).toBe("About the hourly rate");
+  });
+
+  it("speaks the message through the status region one frame after opening, and empties it on close", async () => {
+    render(Host);
+    await open();
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(status().textContent).toBe("");
+    await waitFor(() => expect(status().textContent).toBe(MESSAGE));
+    expect(bubble()!.getAttribute("aria-hidden")).toBe("true");
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(status().textContent).toBe(""));
+    // A second open speaks again.
+    await open();
+    await waitFor(() => expect(status().textContent).toBe(MESSAGE));
+  });
+
+  it("keeps focus on the trigger when it opens", async () => {
+    render(Host);
+    trigger().focus();
+    await open();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("closes on Escape and gives focus back to the trigger", async () => {
+    render(Host);
+    trigger().focus();
+    await open();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(bubble()).toBeNull());
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("closes on a press outside", async () => {
+    render(Host);
+    await open();
+    const after = screen.getByTestId("after");
+    await new Promise((r) => setTimeout(r, 30));
+    // The layer listens a tick after it mounts; happy-dom lays nothing out, so say where the press landed.
+    await fireEvent.pointerDown(after, { clientX: 600, clientY: 600, button: 0, pointerType: "mouse" });
+    await waitFor(() => expect(bubble()).toBeNull());
+  });
+
+  it("closes when Tab moves on from the trigger", async () => {
+    render(Host);
+    trigger().focus();
+    await open();
+    await fireEvent.keyDown(trigger(), { key: "Tab" });
+    await waitFor(() => expect(bubble()).toBeNull());
+  });
+
+  it("is reachable through its one link, which keeps the bubble in the accessibility tree", async () => {
+    render(Host, { props: { link: true } });
+    trigger().focus();
+    await open();
+    await waitFor(() => expect(bubble()!.hasAttribute("aria-hidden")).toBe(false));
+    await fireEvent.keyDown(trigger(), { key: "Tab" });
+    expect(document.activeElement).toBe(bubble()!.querySelector("a"));
+    await fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("warns once the bubble holds controls", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(Host, { props: { extra: true } });
+    await open();
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("Popover")),
+    );
+    warn.mockRestore();
+  });
+
+  it("reports changes through onOpenChange", async () => {
+    const onOpenChange = vi.fn();
+    render(Host, { props: { onOpenChange } });
+    await open();
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("stays anchored: the bubble is never a sheet", async () => {
+    render(Host);
+    await open();
+    expect(bubble()!.getAttribute("data-presentation")).toBeNull();
+    expect(bubble()!.closest("[data-vaul-drawer]")).toBeNull();
+  });
+
+  it("sizes the trigger by the size scale", () => {
+    render(Host, { props: { size: "xl" } });
+    expect(trigger().getAttribute("data-size")).toBe("xl");
+  });
+});
+
+describe("Toggletip messages", () => {
+  it("has English and German words for the trigger", () => {
+    expect(en.toggletip.trigger).toBe("More information");
+    expect(de.toggletip.trigger).toBe("Mehr Informationen");
+  });
+});
