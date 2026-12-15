@@ -52,7 +52,7 @@
 	const SURFACE = '[data-slot="dialog-content"], [data-slot="sheet-content"][data-side="bottom"], [data-slot="sheet-content"][data-side="top"]';
 	const SCRIM_PX = 48;
 
-	let el = $state<HTMLElement | null>(null);
+	let el = $state<HTMLDivElement | null>(null);
 	let surfacePx = $state(0);
 
 	$effect(() => {

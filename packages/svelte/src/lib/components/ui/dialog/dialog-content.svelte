@@ -422,7 +422,7 @@ through `onDismiss`), and returns focus to the trigger.
 			"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
 			className
 		)}
-		{...restProps}
+		{...restProps as Omit<DialogPrimitive.ContentProps, "ref" | "class" | "child" | "children">}
 	>
 		{#snippet child({ props })}
 			<div

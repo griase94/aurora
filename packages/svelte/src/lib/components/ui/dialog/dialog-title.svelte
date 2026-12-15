@@ -30,5 +30,5 @@ The dialog's name: the content's `aria-labelledby` points at it. Every dialog ha
 		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-manual in-data-has-close:pe-10 focus-visible:outline-none",
 		className
 	)}
-	{...restProps}
+	{...restProps as Omit<DialogPrimitive.TitleProps, "ref" | "level" | "class">}
 />

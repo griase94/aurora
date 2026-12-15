@@ -20,5 +20,5 @@ What the dialog is about or what follows: the content's `aria-describedby` point
 	bind:ref
 	data-slot="dialog-description"
 	class={cn("text-lead text-ink-700 text-pretty [overflow-wrap:break-word] hyphens-manual *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-ink-900", className)}
-	{...restProps}
+	{...restProps as Omit<DialogPrimitive.DescriptionProps, "ref" | "class">}
 />

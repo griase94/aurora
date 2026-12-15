@@ -34,4 +34,9 @@ The button that opens the dialog. Focus returns to it when the dialog closes.
 	});
 </script>
 
-<DialogPrimitive.Trigger bind:ref data-slot="dialog-trigger" {type} {...restProps} />
+<DialogPrimitive.Trigger
+	bind:ref
+	data-slot="dialog-trigger"
+	{type}
+	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type">}
+/>

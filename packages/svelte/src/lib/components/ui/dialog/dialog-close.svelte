@@ -32,7 +32,7 @@ A button that closes the dialog. Mark the footer's Cancel with
 	bind:ref
 	data-slot="dialog-close"
 	{type}
-	{...restProps}
+	{...restProps as Omit<DialogPrimitive.CloseProps, "ref" | "type" | "onclick" | "onkeydown">}
 	onclick={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
 		onclick?.(e);
 		if (e.defaultPrevented || !ctx) return;

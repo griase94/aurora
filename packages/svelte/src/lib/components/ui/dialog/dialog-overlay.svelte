@@ -23,5 +23,5 @@ scrim is transparent, so one scrim shows.
 	data-slot="dialog-overlay"
 	data-overlay-scrim=""
 	class={cn(OVERLAY_SCRIM_MOTION, "fixed inset-0 isolate", className)}
-	{...restProps}
+	{...restProps as Omit<DialogPrimitive.OverlayProps, "ref" | "class">}
 />
