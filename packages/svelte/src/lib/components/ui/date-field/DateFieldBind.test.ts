@@ -52,6 +52,25 @@ async function typeIn(engine: "smart" | "mask", text: string) {
   }
 }
 
+/** Replace the whole text in one input (a paste on the smart engine). */
+async function pasteIn(engine: "smart" | "mask", text: string) {
+  const el = input();
+  el.focus();
+  el.setSelectionRange(0, el.value.length);
+  if (engine === "mask") {
+    await fireEvent.input(el, { target: { value: text } });
+    return;
+  }
+  el.dispatchEvent(
+    new InputEvent("beforeinput", {
+      inputType: "insertText",
+      data: text,
+      cancelable: true,
+    }),
+  );
+  flushSync();
+}
+
 async function leave() {
   screen.getByTestId("other").focus();
   await settle();
@@ -100,5 +119,99 @@ for (const engine of ["smart", "mask"] as const) {
       await settle();
       expect(input().value).toBe("03.04.2026");
     });
+
+    it("fires onchange and onValueChange together, once, with the same value", async () => {
+      render(Harness, { props: { engine } });
+      await settle();
+      // One insert: the smart engine reports each day a keystroke completes
+      // (`15.03.2` reads as 2027), so the whole date goes in at once.
+      await pasteIn(engine, "15.03.2026");
+      await leave();
+      expect(screen.getByTestId("calls").textContent).toBe(
+        "change:2026-03-15 value:2026-03-15",
+      );
+    });
+
+    it("a controlled binding that refuses the write gets no call and shows its own day", async () => {
+      render(Harness, { props: { engine, value: "2026-03-15", refuse: true } });
+      await settle();
+      await pasteIn(engine, "20.03.2026");
+      await leave();
+      await settle();
+      flushSync();
+      expect(screen.getByTestId("calls").textContent).toBe("");
+      expect(screen.getByTestId("bound").textContent).toBe("2026-03-15");
+      expect(input().value).toBe("15.03.2026");
+    });
+
+    it("a rejected date stays visible with its error", async () => {
+      render(Harness, { props: { engine, value: "2026-03-15" } });
+      await settle();
+      await pasteIn(engine, "30.02.2026");
+      await leave();
+      expect(input().value).toBe("30.02.2026");
+      expect(input().getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByTestId("bound").textContent).toBe("");
+    });
+
+    it("a caller's date beyond max stays, unreported, shown with its error", async () => {
+      render(Harness, { props: { engine, value: "2026-03-15", max: "2026-12-31" } });
+      await settle();
+      await fireEvent.click(screen.getByTestId("outside-late"));
+      flushSync();
+      await settle();
+      expect(screen.getByTestId("bound").textContent).toBe("2027-06-01");
+      expect(input().value).toBe("01.06.2027");
+      expect(screen.getByTestId("calls").textContent).toBe("");
+    });
+
+    it("rewrites a bound value in the new locale's order without reporting it", async () => {
+      const { rerender } = render(Harness, {
+        props: { engine, value: "2026-04-03" },
+      });
+      await settle();
+      await rerender({ engine, value: "2026-04-03", locale: "en-US" });
+      await tick();
+      flushSync();
+      await settle();
+      expect(input().value).toBe("04/03/2026");
+      expect(screen.getByTestId("bound").textContent).toBe("2026-04-03");
+      expect(screen.getByTestId("calls").textContent).toBe("");
+    });
   });
 }
+
+describe("DateField (smart): a seed beyond max", () => {
+  it("is never written back at mount", async () => {
+    render(Harness, {
+      props: { engine: "smart", value: "2027-06-01", max: "2026-12-31" },
+    });
+    await settle();
+    flushSync();
+    expect(screen.getByTestId("bound").textContent).toBe("2027-06-01");
+    expect(input().value).toBe("01.06.2027");
+    expect(screen.getByTestId("calls").textContent).toBe("");
+    // The field still judges the day: it cannot be sent as it is.
+    expect(input().checkValidity()).toBe(false);
+  });
+});
+
+describe("DateField (mask): an error and a refused write", () => {
+  it("the next keystroke keeps the typed text, never the caller's day", async () => {
+    render(Harness, {
+      props: { engine: "mask", value: "2026-03-15", refuse: true },
+    });
+    await settle();
+    const el = input();
+    el.focus();
+    await fireEvent.input(el, { target: { value: "30.02.2026" } });
+    await leave();
+    expect(input().value).toBe("30.02.2026");
+    expect(screen.getByTestId("date-field-error")).toBeTruthy();
+    input().focus();
+    await fireEvent.input(input(), { target: { value: "30.02.202" } });
+    flushSync();
+    await settle();
+    expect(input().value).toBe("30.02.202");
+  });
+});
