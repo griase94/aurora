@@ -12,6 +12,8 @@
 
 Visible in apps: <!-- fix | improvement | none -->
 
+Codemods: <!-- none, or the rule ids an app must run, with `pnpm exec aurora-codemods --rule <id> --write <paths>` -->
+
 ## Tests
 
 <!-- What you ran, with exit codes. -->

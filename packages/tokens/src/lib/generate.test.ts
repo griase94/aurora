@@ -15,8 +15,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { staleFiles } from "../../scripts/generate.js";
 import {
+  CONTROL_ROW_RULE,
+  COARSE_POINTER,
   cssValue,
   aliasTable,
+  densityScope,
+  BRAND_SCOPE,
+  OUTSIDE_DENSITY,
+  renderTokensCss,
   renderBrandCss,
   renderCustomPropertiesJson,
   renderDeprecatedJson,
@@ -37,7 +43,11 @@ import {
   token,
 } from "./tokens/index.js";
 import type { TokenDef } from "./tokens/types.js";
-import { TAILWIND_COLORS, TAILWIND_SHADOWS } from "./tokens/tailwind.js";
+import {
+  TAILWIND_COLORS,
+  TAILWIND_SHADOWS,
+  TAILWIND_SPACING,
+} from "./tokens/tailwind.js";
 import { hex, parseColor } from "./brand/color.js";
 
 const LIB = dirname(fileURLToPath(import.meta.url));
@@ -372,6 +382,8 @@ describe("Tailwind mapping", () => {
       expect(token(name), `--color-${utility}`).toBeDefined();
       expect(name, `--color-${utility}`).not.toBe(`color-${utility}`);
     }
+    for (const [utility, name] of Object.entries(TAILWIND_SPACING))
+      expect(token(name), `--spacing-${utility}`).toBeDefined();
     for (const [utility, name] of Object.entries(TAILWIND_SHADOWS))
       expect(token(name), `--shadow-${utility}`).toBeDefined();
   });
@@ -507,5 +519,172 @@ describe("renderBrandCss", () => {
       values: { "au-surface": { light: "#fff" } },
     });
     expect(css).not.toContain("@layer");
+  });
+});
+
+describe("pointer and density scopes", () => {
+  const probe: TokenDef = {
+    name: "au-probe-h",
+    tier: "sys",
+    owner: "core",
+    type: "dimension",
+    group: "Probe",
+    light: "2.5rem",
+    coarse: "2.75rem",
+    density: {
+      compact: { value: "2rem", coarse: "2.75rem" },
+      touch: { value: "3rem" },
+    },
+    description: "probe",
+  };
+  const plain: TokenDef = { ...probe, name: "au-probe-plain" };
+  delete (plain as { coarse?: string }).coarse;
+  delete (plain as { density?: unknown }).density;
+  const css = renderTokensCss({ tokens: [probe, plain], selector: ".s" });
+
+  /** The declarations of the first block whose selector starts with `head`. */
+  const block = (text: string, head: string): string => {
+    const at = text.indexOf(head);
+    expect(at, head).toBeGreaterThanOrEqual(0);
+    return text.slice(at, text.indexOf("}", at));
+  };
+
+  it("writes a coarse-pointer block with the coarse value only", () => {
+    const coarse = block(css, COARSE_POINTER);
+    expect(coarse).toContain("--au-probe-h: 2.75rem;");
+    expect(coarse).not.toContain("au-probe-plain");
+  });
+
+  it("writes one block per density the token restates, after the base", () => {
+    const base = css.indexOf(".s {");
+    const compact = css.indexOf(densityScope("compact"));
+    const touch = css.indexOf(densityScope("touch"));
+    expect(base).toBeGreaterThanOrEqual(0);
+    expect(compact).toBeGreaterThan(base);
+    expect(touch).toBeGreaterThan(compact);
+    expect(block(css, densityScope("compact"))).toContain(
+      "--au-probe-h: 2rem;",
+    );
+    expect(block(css, densityScope("touch"))).toContain("--au-probe-h: 3rem;");
+  });
+
+  it("a density the map leaves out restates the comfortable values", () => {
+    const kiosk = block(css, densityScope("kiosk"));
+    expect(kiosk).toContain("--au-probe-h: 2.5rem;");
+    const after = css.slice(css.indexOf(densityScope("kiosk")));
+    const coarse = after.slice(after.indexOf(COARSE_POINTER));
+    expect(block(coarse, densityScope("kiosk"))).toContain(
+      "--au-probe-h: 2.75rem;",
+    );
+  });
+
+  it("restates the default under a comfortable scope, so it wins inside a compact one", () => {
+    expect(block(css, densityScope("comfortable"))).toContain(
+      "--au-probe-h: 2.5rem;",
+    );
+  });
+
+  it("gives a density scope its own coarse values after its fine ones", () => {
+    const after = css.slice(css.indexOf(densityScope("compact")));
+    const coarse = after.indexOf(COARSE_POINTER);
+    expect(coarse).toBeGreaterThan(0);
+    expect(block(after.slice(coarse), densityScope("compact"))).toContain(
+      "--au-probe-h: 2.75rem;",
+    );
+    // touch has no coarse value of its own: one value for every pointer
+    const touch = css.slice(
+      css.indexOf(densityScope("touch")),
+      css.indexOf(densityScope("kiosk")),
+    );
+    expect(touch).not.toContain(COARSE_POINTER);
+  });
+
+  it("declares the sizes a density moves only outside every density scope", () => {
+    expect(densityScope("compact")).toBe(
+      ':where([data-aurora-density="compact"])',
+    );
+    expect(block(css, ".s {")).not.toContain("au-probe-h");
+    expect(block(css, ".s {")).toContain("--au-probe-plain: 2.5rem;");
+    expect(block(css, `.s${OUTSIDE_DENSITY} {`)).toContain(
+      "--au-probe-h: 2.5rem;",
+    );
+  });
+
+  describe("nested scopes: the nearest density wins", () => {
+    // Every rule is :where() (specificity 0), so the cascade is source
+    // order: the last rule that matches an element declares its value, and
+    // an element no rule matches inherits from its parent. happy-dom cannot
+    // match a complex selector inside :not(), so OUTSIDE_DENSITY is
+    // evaluated with closest(); the other selectors are the emitted ones.
+    const brandCss = renderTokensCss({
+      tokens: [probe],
+      selector: BRAND_SCOPE,
+      layer: false,
+    });
+    const value = (sel: string) =>
+      /--au-probe-h: ([^;]+);/.exec(block(brandCss, `${sel} {`))![1];
+    const rules: [(el: Element) => boolean, string][] = [
+      [
+        (el) =>
+          el.matches(BRAND_SCOPE) &&
+          !el.parentElement?.closest("[data-aurora-density]"),
+        value(`${BRAND_SCOPE}${OUTSIDE_DENSITY}`),
+      ],
+      ...(["comfortable", "compact", "touch", "kiosk"] as const).map(
+        (d) =>
+          [
+            (el: Element) => el.matches(densityScope(d)),
+            value(densityScope(d)),
+          ] as [(el: Element) => boolean, string],
+      ),
+    ];
+    it("emits the outside rule before every density block", () => {
+      const outside = brandCss.indexOf(`${BRAND_SCOPE}${OUTSIDE_DENSITY} {`);
+      expect(outside).toBeGreaterThan(0);
+      for (const d of ["comfortable", "compact", "touch", "kiosk"] as const)
+        expect(brandCss.indexOf(densityScope(d))).toBeGreaterThan(outside);
+    });
+    const resolve = (el: Element | null): string | undefined => {
+      if (!el) return undefined;
+      let own: string | undefined;
+      for (const [matches, v] of rules) if (matches(el)) own = v;
+      return own ?? resolve(el.parentElement);
+    };
+    /** Nest one element per attribute list, return the innermost. */
+    const nest = async (...attrs: string[]): Promise<Element> => {
+      const { Window } = await import("happy-dom");
+      const doc = new Window().document;
+      let html = '<div id="in" data-aurora-brand></div>';
+      for (const a of [...attrs].reverse()) html = `<div ${a}>${html}</div>`;
+      doc.body.innerHTML = `<div data-aurora-brand>${html}</div>`;
+      return doc.getElementById("in") as unknown as Element;
+    };
+    it.each([
+      [["compact", "comfortable"], "2.5rem"],
+      [["comfortable", "compact"], "2rem"],
+      [["compact", "touch"], "3rem"],
+      [["touch", "compact"], "2rem"],
+      [["compact", "kiosk"], "2.5rem"],
+      [["touch"], "3rem"],
+      [[], "2.5rem"],
+    ] as const)("a brand inside %j reads %s", async (scopes, want) => {
+      const el = await nest(...scopes.map((d) => `data-aurora-density="${d}"`));
+      expect(resolve(el)).toBe(want);
+    });
+    it("a brand scope that names its own density reads it", async () => {
+      const el = await nest('data-aurora-density="compact"');
+      el.setAttribute("data-aurora-density", "touch");
+      expect(resolve(el)).toBe("3rem");
+    });
+  });
+
+  it("core.css ends with the row scope rule, after every density block", () => {
+    const core = read("core.css");
+    const row = core.indexOf('[data-control-scope="row"]');
+    expect(row).toBeGreaterThan(core.lastIndexOf("data-aurora-density"));
+    expect(CONTROL_ROW_RULE).toContain(
+      "--au-control-h-md: var(--au-control-h-row);",
+    );
+    expect(read("aurora.css")).toContain('[data-control-scope="row"]');
   });
 });

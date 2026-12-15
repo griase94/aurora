@@ -118,6 +118,35 @@ describe("pin to release assets", () => {
     });
   });
 
+  it("keeps dependencies sorted when --add inserts a key, and leaves order alone otherwise", () => {
+    const opts = {
+      version: "0.0.1",
+      owner: "someone",
+      scope: "acme",
+      packages: ["svelte", "tokens"],
+    };
+    const added = pin(
+      { dependencies: { "left-pad": "1.3.0", zod: "3.0.0" } },
+      { ...opts, add: ["tokens"] },
+    );
+    expect(Object.keys(added.dependencies)).toEqual([
+      "@aurora/tokens",
+      "left-pad",
+      "zod",
+    ]);
+    const unsorted = {
+      dependencies: {
+        zod: "3.0.0",
+        "@aurora/tokens": url("someone", "acme", "tokens", "0.0.1"),
+      },
+    };
+    const updated = pin(unsorted, { ...opts, add: ["tokens"] });
+    expect(Object.keys(updated.dependencies)).toEqual([
+      "zod",
+      "@aurora/tokens",
+    ]);
+  });
+
   it("overrides every package of the release when the app lists only one", () => {
     const one = pin(
       {},

@@ -11,7 +11,9 @@
  */
 import type { TokenDef, TokenType } from "./types.js";
 
-type Extra = Partial<Pick<TokenDef, "aliases" | "dark" | "tier" | "type">>;
+type Extra = Partial<
+  Pick<TokenDef, "aliases" | "dark" | "tier" | "type" | "coarse" | "density">
+>;
 
 /**
  * Groups whose tokens are one component's knobs, not roles any component
@@ -45,6 +47,8 @@ function core(
     ...(extra.dark === undefined ? {} : { dark: extra.dark }),
     description,
     ...(extra.aliases ? { aliases: extra.aliases } : {}),
+    ...(extra.coarse === undefined ? {} : { coarse: extra.coarse }),
+    ...(extra.density ? { density: extra.density } : {}),
   };
 }
 
@@ -63,6 +67,18 @@ const edge = (source: string, share = 40) =>
 /** An icon tile: the tone at alpha, one step deeper than its ground. */
 const tile = (source: string, share = 15) =>
   `color-mix(in oklab, var(--${source}) ${share}%, transparent)`;
+
+/** A size row: a dimension, with its coarse-pointer and density values. */
+const size = (
+  group: string,
+  name: string,
+  value: string,
+  description: string,
+  extra: Pick<Extra, "coarse" | "density"> = {},
+) => core(group, name, value, description, { type: "dimension", ...extra });
+
+/** The ink a state layer is drawn with: ink in Light, white in Dark. */
+const LAYER_INK = "light-dark(var(--au-ink-1), var(--au-ref-white))";
 
 export const CORE_TOKENS: readonly TokenDef[] = [
   // ── Primitives: the status tones, fixed across brands ──
@@ -163,6 +179,221 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       dark: "color-mix(in oklch, var(--au-primary-mix-source) 35%, transparent)",
       aliases: ["highlight"],
     },
+  ),
+
+  // ── Selected: a value the user chose ──
+  // Checked box, switch on, chosen option, selected chip, row or day, the
+  // current page of a pager. Built from the brand by default; a brand points
+  // it elsewhere by setting these rows. Never by colour alone: a selected
+  // control also carries a check, a fill or a weight change.
+  core(
+    "Selected",
+    "au-selected",
+    "var(--au-primary-fill)",
+    "fill of a chosen value: a checked box, a switch that is on, a selected chip (>= 3:1 on card)",
+  ),
+  core(
+    "Selected",
+    "au-on-selected",
+    "var(--au-primary-on)",
+    "text and marks on the selected fill (>= 4.5:1)",
+  ),
+  core(
+    "Selected",
+    "au-selected-tint",
+    tint("au-selected"),
+    "quiet ground of a selected row, option card or day range",
+  ),
+  core(
+    "Selected",
+    "au-selected-text",
+    "var(--au-primary-text)",
+    "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
+  ),
+  core(
+    "Selected",
+    "au-selected-edge",
+    "var(--au-primary-text)",
+    "edge or ring of a selected option card (>= 3:1 on card)",
+  ),
+  core(
+    "Selected",
+    "au-selected-hover",
+    "color-mix(in oklab, var(--au-selected) 86%, var(--au-ink-1))",
+    "hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds)",
+    {
+      dark: "color-mix(in oklab, var(--au-selected) 86%, var(--au-ref-black))",
+    },
+  ),
+
+  // ── Current: where the user is ──
+  // Nav item, tab, breadcrumb, current step, current table row. A soft brand
+  // ground with the brand's text colour; the indicator (pill or underline)
+  // carries the state without colour.
+  core(
+    "Current",
+    "au-current-fill",
+    "var(--au-primary-tint)",
+    "ground of the current nav item or step: a soft brand tint",
+  ),
+  core(
+    "Current",
+    "au-current-ink",
+    "var(--au-primary-on-tint)",
+    "text of the current item on its ground (>= 4.5:1)",
+  ),
+  core(
+    "Current",
+    "au-current-indicator",
+    "var(--au-primary-fill)",
+    "the current tab's underline, the current item's pill or bar: the brand fill, in Dark the brand's text step (>= 3:1 on card and on the current fill)",
+    { dark: "var(--au-primary-text)" },
+  ),
+
+  // ── State layers: hover and press, one strength kit-wide ──
+  core(
+    "State layers",
+    "au-state-hover-mix",
+    "5%",
+    "the hover share: for a toned control that mixes its own currentColor",
+    { type: "percentage", dark: "7%" },
+  ),
+  core(
+    "State layers",
+    "au-state-press-mix",
+    "9%",
+    "the press share: for a toned control that mixes its own currentColor",
+    { type: "percentage", dark: "12%" },
+  ),
+  core(
+    "State layers",
+    "au-state-hover",
+    `color-mix(in srgb, ${LAYER_INK} var(--au-state-hover-mix), transparent)`,
+    "hover layer over any ground: ink in Light, white in Dark",
+  ),
+  core(
+    "State layers",
+    "au-state-press",
+    `color-mix(in srgb, ${LAYER_INK} var(--au-state-press-mix), transparent)`,
+    "press layer over any ground",
+  ),
+  core(
+    "State layers",
+    "au-press",
+    `color-mix(in srgb, ${LAYER_INK} var(--au-state-press-mix), var(--au-surface-hover))`,
+    "the pressed well: the hover ground with the press layer, opaque",
+  ),
+
+  // ── Size: control heights (rem; 2.75rem = 44px) ──
+  // `sm` is for rows, toolbars and table cells, never a form column.
+  size(
+    "Size",
+    "au-control-h-sm",
+    "2rem",
+    "small control height: rows, toolbars, table cells; 44px under a coarse pointer",
+    {
+      coarse: "2.75rem",
+      density: {
+        compact: { value: "2rem", coarse: "2.75rem" },
+        touch: { value: "2.75rem" },
+      },
+    },
+  ),
+  size(
+    "Size",
+    "au-control-h-md",
+    "2.75rem",
+    "the default control height; the row height inside a row scope",
+  ),
+  size("Size", "au-control-h-lg", "3.25rem", "large control height"),
+  size("Size", "au-control-h-xl", "4rem", "extra-large control height"),
+  size(
+    "Size",
+    "au-control-h-row",
+    "2.5rem",
+    "the default control height inside a row scope (toolbar, bulk bar, filter bar, row actions)",
+    {
+      coarse: "2.75rem",
+      density: {
+        compact: { value: "2rem", coarse: "2.75rem" },
+        touch: { value: "2.75rem" },
+      },
+    },
+  ),
+  size(
+    "Size",
+    "au-field-h",
+    "var(--au-control-h-md)",
+    "the height of a form field: the default control height, held in every density",
+  ),
+
+  // ── Density: rows and spacing per density scope ──
+  size(
+    "Density",
+    "au-row-h",
+    "2.5rem",
+    "a table row or a single-line list row",
+    {
+      coarse: "2.75rem",
+      density: {
+        compact: { value: "2rem", coarse: "2.75rem" },
+        touch: { value: "3rem" },
+      },
+    },
+  ),
+  size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
+    coarse: "2.75rem",
+    density: {
+      compact: { value: "2rem", coarse: "2.75rem" },
+      touch: { value: "3rem" },
+    },
+  }),
+  size(
+    "Density",
+    "au-row-floor",
+    "2.75rem",
+    "the minimum height of a multi-line entity row",
+    {
+      coarse: "3.25rem",
+      density: {
+        compact: { value: "2.25rem", coarse: "2.75rem" },
+        touch: { value: "3.25rem" },
+      },
+    },
+  ),
+  size(
+    "Density",
+    "au-row-pad-y",
+    "0.5rem",
+    "block padding of a list or table row",
+    {
+      density: {
+        compact: { value: "0.375rem" },
+        touch: { value: "0.625rem" },
+      },
+    },
+  ),
+  size(
+    "Density",
+    "au-card-pad",
+    "1.5rem",
+    "inner padding of a card; a card narrower than 40rem uses 1rem",
+    {
+      density: { compact: { value: "1rem" }, touch: { value: "1rem" } },
+    },
+  ),
+  size(
+    "Density",
+    "au-section-gap",
+    "1.5rem",
+    "the gap between the sections of a page or form",
+    { density: { compact: { value: "1rem" } } },
+  ),
+  size(
+    "Density",
+    "au-hit-min",
+    "2.75rem",
+    "the minimum hit target of anything pressable on a touch screen, in every density",
   ),
 
   // ── The primary button: fill and press grammar ──

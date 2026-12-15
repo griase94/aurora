@@ -1,0 +1,25 @@
+<div>
+  <ChevronRight class="size-4" />
+  <ChevronRight class="size-4 rtl:-scale-x-100" />
+</div>
+
+<style>
+  /* margin-left: 1px; */
+  .a::after {
+    content: "margin-left: 2px";
+    margin-left: 3px;
+  }
+  .select {
+    background-position: right 8px center;
+    padding-right: 24px;
+  }
+  .badge {
+    @apply ml-2 text-left;
+  }
+  .nested {
+    padding-left: 1px;
+    &:hover {
+      margin-right: 2px;
+    }
+  }
+</style>

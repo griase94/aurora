@@ -18,6 +18,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -212,10 +213,47 @@ describe("the runner", () => {
       const r = cli(root, "--check", "src");
       expect(r.status).toBe(1);
       expect(r.stdout).toContain("would rewrite src/a.svelte (fake-rename)");
-      expect(r.stdout).toContain("manual src/a.svelte: look at it");
+      expect(r.stdout).toContain("src/a.svelte: look at it");
       expect(readFileSync(join(root, "src", "a.svelte"), "utf8")).toContain(
         "oldName",
       );
+    });
+
+    it("--help and -h print the usage and exit 0", () => {
+      for (const flag of ["--help", "-h"]) {
+        const r = cli(app(), flag);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toContain("usage: aurora-codemods");
+        expect(r.stdout).toContain("--write");
+        expect(r.stderr).toBe("");
+      }
+    });
+
+    it("says a run without --write is a dry run, and names the flag", () => {
+      const root = app();
+      const dry = cli(root, "src");
+      expect(dry.stdout).toMatch(/dry run: nothing was written.*--write/);
+      expect(cli(root, "--write", "src").stdout).not.toContain("dry run");
+    });
+
+    it("counts manual notes apart and lists them as path:line", () => {
+      const root = app();
+      writeFileSync(
+        join(rulesDir, "noted.mjs"),
+        `export default { id: "noted", description: "notes", files: "**/*.ts",
+           apply: (t) => ({ text: t, manual: ["line 7: check it", "no line here"] }) };\n`,
+      );
+      try {
+        const r = cli(root, "--rule", "noted", "src");
+        expect(r.stdout).toContain("manual, finish by hand (2):");
+        expect(r.stdout).toContain("  src/b.ts:7: check it");
+        expect(r.stdout).toContain("  src/b.ts: no line here");
+        expect(r.stdout).toContain(
+          "0 file(s) to rewrite, 2 manual note(s), 3 scanned",
+        );
+      } finally {
+        rmSync(join(rulesDir, "noted.mjs"));
+      }
     });
 
     it("--write rewrites, then --check passes", () => {

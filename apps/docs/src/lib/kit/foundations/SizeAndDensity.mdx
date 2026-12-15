@@ -1,0 +1,98 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./SizeAndDensity.stories.svelte";
+
+<Meta of={Stories} />
+
+# Size and density
+
+## The ladder
+
+Every control has one `size`: `sm`, `md` (the default), `lg` or `xl`. Each
+size is a height token, `--au-control-h-sm` to `--au-control-h-xl`, and a
+Tailwind height of the same name (`h-control-md`, `min-h-control-sm`). `sm`
+is 2rem under a fine pointer and 2.75rem (44 px) under a coarse one; `md` is
+2.75rem everywhere; `lg` 3.25rem; `xl` 4rem. `sm` belongs in rows, toolbars
+and table cells, never in a form column. `--au-field-h` is the field height:
+the `md` height, held in every density.
+
+The names and the rule live in `@aurora/svelte/density`: `ControlSize`,
+`CONTROL_SIZES` and `resolveControlSize(size, supported)`. The prop wins,
+else `md`; a control without `xl` draws an `xl` as `lg`. Density never picks
+a size.
+
+<Canvas of={Stories.Ladder} sourceState="none" withToolbar={false} />
+
+## The row scope
+
+A field, a form action and a standalone button are 44 px. A toolbar, a bulk
+bar, a filter bar, a list head, a pager and a row-action cell are one dense
+line beside a list: there, stamp `CONTROL_ROW_SCOPE` (a class and the
+attribute `data-control-scope="row"`). The token CSS points the default
+size at `--au-control-h-row` inside it: 2.5rem (40 px) under a fine pointer,
+2.75rem under a coarse one. It replaces the old `size="row"`.
+
+<Canvas of={Stories.RowScope} sourceState="none" withToolbar={false} />
+
+## The four densities
+
+`comfortable` (the default), `compact`, `touch` and `kiosk`, carried by one
+attribute, `data-aurora-density`; the nearest one wins. The app stamps its density on
+its root element and provides it with `provideAurora`, and a scope component (a table, a sheet, a form layout)
+takes a `density` prop and stamps it with `densityAttrs(density)`.
+`useDensity(() => density)` reads the one in effect. The generated token CSS
+restates the rows below under each scope and under `@media (pointer:
+coarse)`, so no component reads the density to size itself.
+
+- `compact` only holds or shrinks a value, never grows one.
+- Under a coarse pointer no row or control floor drops below 2.75rem (44 px),
+  in any density.
+- `touch` grows rows and options to 3rem.
+- `kiosk` restates no size yet: it reads the comfortable values, which on a
+  kiosk's coarse pointer are the 44 px floors.
+
+The table is read from the token list; a second value is the one under a
+coarse pointer.
+
+<Canvas of={Stories.Map} sourceState="none" withToolbar={false} />
+
+## Selected and current
+
+Two states, two role families, both drawn from the brand by default:
+
+- **Selected**, a value the user chose (a checked box, a switch that is on, a
+  selected chip, row, day or page): `--au-selected` fill with
+  `--au-on-selected` on it, `--au-selected-tint` for a quiet ground,
+  `--au-selected-text`, `--au-selected-edge`, and `--au-selected-hover` for
+  the hover of a filled one. It always carries a check, a fill or a weight
+  change as well.
+- **Current**, where the user is (the nav item, the tab, the step):
+  `--au-current-fill` ground, `--au-current-ink` text and
+  `--au-current-indicator`, the pill or underline that carries the state.
+
+Because both come from the brand, colour alone never tells them apart: the
+check or the fill marks a selection, the pill or underline marks the current
+place. Every mark clears 3:1 against the card in Light and Dark, and the text
+on each ground 4.5:1; the pairs stand in the contrast gate. A brand points
+either family elsewhere by setting its rows.
+
+<Canvas of={Stories.SelectedCurrent} sourceState="none" withToolbar={false} />
+
+## Hover and press
+
+One strength kit-wide: `--au-state-hover` (ink at 5 % in Light, white at 7 %
+in Dark) and `--au-state-press` (9 % and 12 %) lie over any ground. A toned
+control that mixes its own `currentColor` reads the two shares,
+`--au-state-hover-mix` and `--au-state-press-mix`. `--au-press` is the
+pressed well, opaque. No component mixes a hover of its own.
+
+## Timing
+
+How long something waits before it shows is not motion: the shared timers
+are named constants (`BUSY_DELAY_MS` 300, `SLOW_AFTER_MS` 1000,
+`ANNOUNCE_DEBOUNCE_MS` 400, tooltip open 600 and skip 300). The motion ladder
+gains `--au-dur-loop` (1400 ms, the one loop) and `--au-dur-ambient`
+(4000 ms).
+
+import { KitAgentLinks } from "$kit-blocks";
+
+<KitAgentLinks title="Foundations/Size and density" />

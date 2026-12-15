@@ -8,7 +8,8 @@
 
    ROLE: `--flash-blend` says how the tint mixes with the surface under it.
    Unset = multiply (light surfaces). The one MODE default lives here, beside
-   its consumer: `.dark` screens. A brand theme, or an inverse card inside
+   its consumer: `.dark`, `data-aurora-mode="dark"` and
+   system-dark screens. A brand theme, or an inverse card inside
    Tag, sets the same role (`[--flash-blend:screen]`); the :where keeps any
    such setting ahead of this default. */
 
@@ -19,8 +20,13 @@
 /* The mode default is a token: a brand theme's own setting, in the same
    layer or later, wins over it. */
 @layer aurora.tokens {
-  :where(.dark) {
+  :where(.dark, [data-aurora-mode="dark"]) {
     --flash-blend: screen;
+  }
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-mode="system"]) {
+      --flash-blend: screen;
+    }
   }
 }
 

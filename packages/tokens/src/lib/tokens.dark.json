@@ -413,6 +413,414 @@
         }
       }
     },
+    "au-selected": {
+      "$description": "fill of a chosen value: a checked box, a switch that is on, a selected chip (>= 3:1 on card)",
+      "$type": "color",
+      "$value": "{sys.au-primary-fill}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-fill)"
+          }
+        }
+      }
+    },
+    "au-on-selected": {
+      "$description": "text and marks on the selected fill (>= 4.5:1)",
+      "$type": "color",
+      "$value": "{sys.au-primary-on}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-on)"
+          }
+        }
+      }
+    },
+    "au-selected-tint": {
+      "$description": "quiet ground of a selected row, option card or day range",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2198, 0.1215, 0.1501],
+        "alpha": 1,
+        "hex": "#381f26"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in oklab, var(--au-selected) var(--au-tint-mix), var(--au-tint-ground))"
+          }
+        }
+      }
+    },
+    "au-selected-text": {
+      "$description": "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
+      "$type": "color",
+      "$value": "{sys.au-primary-text}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-text)"
+          }
+        }
+      }
+    },
+    "au-selected-edge": {
+      "$description": "edge or ring of a selected option card (>= 3:1 on card)",
+      "$type": "color",
+      "$value": "{sys.au-primary-text}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-text)"
+          }
+        }
+      }
+    },
+    "au-selected-hover": {
+      "$description": "hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds)",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6856, 0.0458, 0.3511],
+        "alpha": 1,
+        "hex": "#af0c5a"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in oklab, var(--au-selected) 86%, var(--au-ink-1))",
+            "dark": "color-mix(in oklab, var(--au-selected) 86%, var(--au-ref-black))"
+          }
+        }
+      }
+    },
+    "au-current-fill": {
+      "$description": "ground of the current nav item or step: a soft brand tint",
+      "$type": "color",
+      "$value": "{sys.au-primary-tint}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-tint)"
+          }
+        }
+      }
+    },
+    "au-current-ink": {
+      "$description": "text of the current item on its ground (>= 4.5:1)",
+      "$type": "color",
+      "$value": "{sys.au-primary-on-tint}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-on-tint)"
+          }
+        }
+      }
+    },
+    "au-current-indicator": {
+      "$description": "the current tab's underline, the current item's pill or bar: the brand fill, in Dark the brand's text step (>= 3:1 on card and on the current fill)",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.4392, 0.6902],
+        "alpha": 1,
+        "hex": "#ff70b0"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-primary-fill)",
+            "dark": "var(--au-primary-text)"
+          }
+        }
+      }
+    },
+    "au-state-hover-mix": {
+      "$description": "the hover share: for a toned control that mixes its own currentColor",
+      "$type": "number",
+      "$value": 0.07,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "5%",
+            "dark": "7%"
+          }
+        }
+      }
+    },
+    "au-state-press-mix": {
+      "$description": "the press share: for a toned control that mixes its own currentColor",
+      "$type": "number",
+      "$value": 0.12,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "9%",
+            "dark": "12%"
+          }
+        }
+      }
+    },
+    "au-state-hover": {
+      "$description": "hover layer over any ground: ink in Light, white in Dark",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.07,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, light-dark(var(--au-ink-1), var(--au-ref-white)) var(--au-state-hover-mix), transparent)"
+          }
+        }
+      }
+    },
+    "au-state-press": {
+      "$description": "press layer over any ground",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.12,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, light-dark(var(--au-ink-1), var(--au-ref-white)) var(--au-state-press-mix), transparent)"
+          }
+        }
+      }
+    },
+    "au-press": {
+      "$description": "the pressed well: the hover ground with the press layer, opaque",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2358, 0.2201, 0.2837],
+        "alpha": 1,
+        "hex": "#3c3848"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, light-dark(var(--au-ink-1), var(--au-ref-white)) var(--au-state-press-mix), var(--au-surface-hover))"
+          }
+        }
+      }
+    },
+    "au-control-h-sm": {
+      "$description": "small control height: rows, toolbars, table cells; 44px under a coarse pointer",
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2rem"
+          }
+        }
+      }
+    },
+    "au-control-h-md": {
+      "$description": "the default control height; the row height inside a row scope",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.75,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.75rem"
+          }
+        }
+      }
+    },
+    "au-control-h-lg": {
+      "$description": "large control height",
+      "$type": "dimension",
+      "$value": {
+        "value": 3.25,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "3.25rem"
+          }
+        }
+      }
+    },
+    "au-control-h-xl": {
+      "$description": "extra-large control height",
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "4rem"
+          }
+        }
+      }
+    },
+    "au-control-h-row": {
+      "$description": "the default control height inside a row scope (toolbar, bulk bar, filter bar, row actions)",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.5rem"
+          }
+        }
+      }
+    },
+    "au-row-h": {
+      "$description": "a table row or a single-line list row",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.5rem"
+          }
+        }
+      }
+    },
+    "au-option-h": {
+      "$description": "a listbox option or a menu item",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.25,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.25rem"
+          }
+        }
+      }
+    },
+    "au-row-floor": {
+      "$description": "the minimum height of a multi-line entity row",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.75,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.75rem"
+          }
+        }
+      }
+    },
+    "au-row-pad-y": {
+      "$description": "block padding of a list or table row",
+      "$type": "dimension",
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0.5rem"
+          }
+        }
+      }
+    },
+    "au-card-pad": {
+      "$description": "inner padding of a card; a card narrower than 40rem uses 1rem",
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "1.5rem"
+          }
+        }
+      }
+    },
+    "au-section-gap": {
+      "$description": "the gap between the sections of a page or form",
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "1.5rem"
+          }
+        }
+      }
+    },
+    "au-hit-min": {
+      "$description": "the minimum hit target of anything pressable on a touch screen, in every density",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.75,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.75rem"
+          }
+        }
+      }
+    },
     "au-disabled-fill": {
       "$description": "disabled fill, neutral",
       "$type": "color",

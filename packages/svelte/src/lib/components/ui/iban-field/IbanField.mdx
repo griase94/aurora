@@ -156,6 +156,10 @@ The SWIFT registry is a lazy chunk (`loadIbanRegistry()`, started on mount). Unt
 the field groups and counts with a stand-in that refuses nothing the registry could allow, then
 re-reads the value.
 
+Outside the field (a server, your own validator) `validateIban` returns `false` until the
+registry is loaded: `await loadIbanRegistry()` first (idempotent), and `ibanRegistryReady()`
+tells whether it is there.
+
 <KitProps of={Stories} />
 
 ## 11 Tokens
