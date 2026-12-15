@@ -1,21 +1,27 @@
 <!-- @kit-internal: deprecated alias of the toast Toaster, removed in 0.17; the documented Toaster is ui/toast. -->
 <script lang="ts" module>
 	import type { ComponentProps } from "svelte";
-	import type { ToasterProps as SonnerProps } from "svelte-sonner";
 	import type ToasterNext from "../toast/Toaster.svelte";
 
 	type NextProps = ComponentProps<typeof ToasterNext>;
 
 	/**
-	 * The props the deprecated Toaster accepts: the new Toaster's, plus
-	 * svelte-sonner's own and the old `face="loud"`, which it maps or drops.
+	 * The props the deprecated Toaster accepts: the new Toaster's, plus the
+	 * old ones it maps (`visibleToasts`, a physical `position`, `face="loud"`)
+	 * and any other svelte-sonner prop, which it drops.
 	 * @deprecated since 0.16, remove in 0.17: use `ToasterProps` from "@aurora/svelte/toast".
 	 */
-	export type DeprecatedToasterProps = Omit<NextProps, "face" | "position"> &
-		Omit<SonnerProps, keyof NextProps | "face"> & {
-			position?: NextProps["position"] | SonnerProps["position"];
-			face?: NextProps["face"] | "loud";
-		};
+	export type DeprecatedToasterProps = Omit<NextProps, "face" | "position"> & {
+		/** Becomes `limit`. */
+		visibleToasts?: number;
+		/** A logical corner, or a physical one mapped to its logical corner. */
+		position?: string;
+		dir?: NextProps["dir"];
+		face?: NextProps["face"] | "loud";
+		clearTabBar?: NextProps["clearTabBar"];
+		/** svelte-sonner's other props (`IGNORED_SONNER_PROPS`): dropped. */
+		[key: string]: unknown;
+	};
 
 	/** svelte-sonner's Toaster props the new Toaster has no use for: dropped, never on the DOM. */
 	export const IGNORED_SONNER_PROPS = [
