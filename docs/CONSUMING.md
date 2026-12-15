@@ -112,8 +112,11 @@ installs:
 ```sh
 pnpm exec aurora-codemods --list                      # the rules this version ships
 pnpm exec aurora-codemods --rule <id> src             # what would change
-pnpm exec aurora-codemods --rule <id> --write src     # rewrite; add --check in CI
+pnpm exec aurora-codemods --rule <id> --write src     # rewrite the files
+pnpm exec aurora-codemods --rule <id> --check src      # CI: exit 1 while a file would change
 ```
+
+Run `--check` on its own: with `--write` the files are already rewritten and it still exits 1.
 
 Without the bin link, call the file directly: `node node_modules/@aurora/svelte/codemods/run.mjs --list`.
 "Codemods: none" means nothing to run.

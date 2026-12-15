@@ -391,14 +391,15 @@ function main() {
         `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node`,
       );
     }
-    if (
-      manifests.some(
-        (m) =>
-          /** @type {{ bin?: Record<string, string> }} */ (m).bin?.[
-            "aurora-codemods"
-          ],
-      )
-    ) {
+    const hasBin = manifests.some(
+      (m) =>
+        /** @type {{ bin?: Record<string, string> }} */ (m).bin?.[
+          "aurora-codemods"
+        ],
+    );
+    if (manifests.some((m) => parseName(m.name)?.name === "svelte") && !hasBin)
+      problems.push("the svelte package declares no bin.aurora-codemods");
+    if (hasBin) {
       try {
         run("pnpm", ["exec", "aurora-codemods", "--list"], app);
       } catch (e) {
