@@ -248,6 +248,18 @@ describe("nesting", () => {
     expect(fs.querySelector("legend")?.nextElementSibling?.getAttribute("data-slot")).toBe("fieldset-line");
   });
 
+  it("a Fieldset whose Legend goes away renders its line itself again", async () => {
+    const { rerender } = render(Harness, {
+      props: { fieldset: { description: "Where we send it.", error: "Incomplete." } },
+    });
+    await rerender({ fieldset: { legend: false, description: "Where we send it.", error: "Incomplete." } });
+    flushSync();
+    const fs = screen.getByTestId("fieldset");
+    expect(fs.querySelector("legend")).toBeNull();
+    expect(fs.querySelectorAll('[data-slot="fieldset-line"]')).toHaveLength(1);
+    expect(describedText(fs)).toBe("Where we send it. | Incomplete.");
+  });
+
   it("a Fieldset's error describes the fieldset", () => {
     render(Harness, { props: { fieldset: { error: "Choose one." } } });
     const fs = screen.getByTestId("fieldset");

@@ -40,7 +40,7 @@ headed section of a long form (`section`). Hands `orientation` and `disabled` to
 inside; its description and error sit under the Legend and describe the group.
 -->
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { densityAttrs } from "../density/density.js";
 	import { formHasSummary } from "../field-messages/jump.js";
@@ -111,6 +111,9 @@ inside; its description and error sit under the Legend and describe the group.
 		line,
 		legend() {
 			untrack(() => (hasLegend = true));
+			// Runs in the Legend's init, so this is the Legend's teardown: the Root
+			// renders the line again once the Legend is gone.
+			onDestroy(() => (hasLegend = false));
 		},
 	};
 	setFieldsetContext(ctx);
