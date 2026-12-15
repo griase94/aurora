@@ -75,10 +75,14 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   page,
 }) => {
   await page.goto(storyUrl(STATES), { waitUntil: "load" });
+  const labels = (key: string) =>
+    page.locator(`[data-bar-frame="${key}"] [data-slot="bottom-nav-label"]`);
+  // The story renders after `load`; evaluateAll does not wait for it.
+  await expect(labels("narrow").first()).toBeAttached();
   const sizes = async (key: string) =>
-    page
-      .locator(`[data-bar-frame="${key}"] [data-slot="bottom-nav-label"]`)
-      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    labels(key).evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().width),
+    );
   const narrow = await sizes("narrow");
   expect(narrow.length).toBeGreaterThan(0);
   for (const w of narrow) expect(w).toBeLessThanOrEqual(1);
