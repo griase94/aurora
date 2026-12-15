@@ -131,23 +131,46 @@ export interface GroupTotals<
   G extends string,
   C extends string,
 > extends GroupRun<G> {
+  /**
+   * The run may hold only part of its group: the group has another run, or
+   * (server rows, not all loaded) the run touches the page's edge. Its
+   * values are then the columns' `total` over the run's rows, never the
+   * server's whole-group value; the component may mark the row.
+   */
+  readonly partial: boolean;
   readonly values: Partial<Record<C, unknown>>;
+}
+
+export interface GroupTotalsOptions<G extends string, C extends string> {
+  /** A server's totals by group; used only for a run that is its whole group. */
+  readonly serverTotals?: Partial<Record<G, ServerTotals<C>>>;
+  /**
+   * Every matching row is loaded. Default `true`; with `false` the first
+   * and the last run may continue beyond the page and are `partial`.
+   */
+  readonly allLoaded?: boolean;
 }
 
 /**
  * Each run's totals: per column, the server's value for the group when one
- * is given, else the column's `total({ rows: run, scope: "group" })`.
- * Columns with neither have no entry.
+ * is given and the run is the whole group, else the column's
+ * `total({ rows: run, scope: "group" })`. Columns with neither have no
+ * entry. See `GroupTotals.partial`.
  */
 export function groupTotals<T, C extends string, G extends string>(
   columns: readonly TableColumn<T, C>[],
   rows: readonly T[],
   runs: readonly GroupRun<G>[],
-  serverTotals?: Partial<Record<G, ServerTotals<NoInfer<C>>>>,
+  { serverTotals, allLoaded = true }: GroupTotalsOptions<G, NoInfer<C>> = {},
 ): GroupTotals<G, C>[] {
-  return runs.map((run) => {
+  const seen = new Map<G, number>();
+  for (const run of runs) seen.set(run.group, (seen.get(run.group) ?? 0) + 1);
+  return runs.map((run, index) => {
+    const partial =
+      seen.get(run.group)! > 1 ||
+      (!allLoaded && (index === 0 || index === runs.length - 1));
     const slice = rows.slice(run.start, run.end);
-    const given = serverTotals?.[run.group];
+    const given = partial ? undefined : serverTotals?.[run.group];
     const values: Partial<Record<C, unknown>> = {};
     for (const column of columns) {
       const server = given?.[column.id];
@@ -156,7 +179,7 @@ export function groupTotals<T, C extends string, G extends string>(
         values[column.id] =
           column.total({ rows: slice, scope: "group" }) ?? null;
     }
-    return { ...run, values };
+    return { ...run, partial, values };
   });
 }
 

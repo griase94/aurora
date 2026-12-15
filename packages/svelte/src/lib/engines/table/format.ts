@@ -122,7 +122,7 @@ export function formatColumnValue<T>(
   return {
     empty: false,
     value,
-    text: cellText(column, value, row as T, options),
+    text: cellText(column, value, row, options),
   };
 }
 
@@ -136,7 +136,7 @@ function runtimeLocale(): string {
 function cellText<T>(
   column: TableColumn<T, string>,
   value: unknown,
-  row: T,
+  row: T | undefined,
   options: FormatCellOptions,
 ): string | undefined {
   const { currency } = options;

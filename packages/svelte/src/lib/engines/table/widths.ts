@@ -163,32 +163,38 @@ const EPSILON = 1e-6;
  * Pixels per column.
  *
  * Every column starts at its measured width, at least its `minWidth`; a
- * `px` column keeps its width, an `fr` column starts at its `minWidth`.
- * When these starts fill the container or more, they are the answer (the
- * table scrolls). Otherwise the spare room goes to the `fr` columns by
+ * `px` column keeps its width, an `fr` column starts at its `minWidth`
+ * (not at its measured width: its share decides how wide it gets). A width
+ * or content that is not a finite number counts as the `minWidth` (content:
+ * as 0). When these starts fill the container or more, they are the answer
+ * (the table scrolls). Otherwise the spare room goes to the `fr` columns by
  * share; without `fr` columns each `auto` column grows in proportion to its
  * width, a wrapping column up to its `maxWidth`, a no-wrap column up to 1.5
  * times its content (and its `maxWidth`). What is left when every column
- * reached its bound is shared evenly by the `auto` columns (by all columns
- * when there are none).
+ * reached its bound is shared evenly by the `auto` columns. A table of
+ * `px` columns only keeps their widths and leaves the spare room empty.
  *
  * Whole pixels: each width is rounded down, then the remaining pixels go
  * one each to the largest remainders (ties to the earlier column), so the
- * widths sum exactly to the container, or to the rounded total of the
- * starts. Deterministic for equal input.
+ * widths sum exactly to the container rounded down (never past it), or,
+ * when the table scrolls or has only `px` columns, to the rounded total of
+ * the widths. Deterministic for equal input.
  */
 export function shareSpace<C extends string>({
   columns,
   container,
 }: ShareSpaceInput<C>): Record<C, number> {
-  const widths = columns.map((c) =>
-    c.sizing === "px"
-      ? c.width
+  const finite = (n: number, or: number) => (Number.isFinite(n) ? n : or);
+  const widths = columns.map((c) => {
+    const width = finite(c.width, c.minWidth);
+    return c.sizing === "px"
+      ? width
       : c.sizing === "fr"
         ? c.minWidth
-        : Math.max(c.width, c.minWidth),
-  );
+        : Math.max(width, c.minWidth);
+  });
   let spare = container - sum(widths);
+  let filled = false;
   if (spare > EPSILON) {
     const fr = columns
       .map((c, i) => ({ c, i }))
@@ -201,11 +207,14 @@ export function shareSpace<C extends string>({
           total > 0 ? (spare * shares[k]!) / total : spare / fr.length;
       });
       spare = 0;
+      filled = true;
     } else {
       const cap = (c: SpaceColumn<C>) =>
         Math.min(
           c.maxWidth ?? Infinity,
-          c.noWrap ? Math.max(c.content * 1.5, c.minWidth) : Infinity,
+          c.noWrap
+            ? Math.max(finite(c.content, 0) * 1.5, c.minWidth)
+            : Infinity,
         );
       for (;;) {
         const open = columns
@@ -226,17 +235,21 @@ export function shareSpace<C extends string>({
         }
         spare -= used;
       }
-      if (spare > EPSILON) {
-        const auto = columns
-          .map((c, i) => ({ c, i }))
-          .filter(({ c }) => c.sizing === "auto");
-        const takers =
-          auto.length > 0 ? auto.map(({ i }) => i) : columns.map((_, i) => i);
-        for (const i of takers) widths[i]! += spare / takers.length;
+      const auto = columns
+        .map((c, i) => ({ c, i }))
+        .filter(({ c }) => c.sizing === "auto")
+        .map(({ i }) => i);
+      if (auto.length > 0) {
+        if (spare > EPSILON)
+          for (const i of auto) widths[i]! += spare / auto.length;
+        filled = true;
       }
     }
   }
-  const whole = roundToTotal(widths);
+  const whole = roundToTotal(
+    widths,
+    filled ? Math.floor(container) : Math.round(sum(widths)),
+  );
   const out = {} as Record<C, number>;
   columns.forEach((c, i) => {
     out[c.id] = whole[i]!;
@@ -248,9 +261,8 @@ function sum(values: readonly number[]): number {
   return values.reduce((a, b) => a + b, 0);
 }
 
-/** Whole numbers that sum to the rounded total, by largest remainder. */
-function roundToTotal(values: readonly number[]): number[] {
-  const target = Math.round(sum(values));
+/** Whole numbers that sum to `target`, by largest remainder. */
+function roundToTotal(values: readonly number[], target: number): number[] {
   const floors = values.map(Math.floor);
   let rest = target - sum(floors);
   const order = values

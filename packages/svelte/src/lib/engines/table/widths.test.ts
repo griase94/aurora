@@ -88,6 +88,22 @@ describe("sizerValues", () => {
     expect(sizerValues(text, items, en)).toEqual({ qty: "~ 99.9k" });
   });
 
+  it("formats a value hint without a row", () => {
+    const { columns: hinted } = resolveColumns([
+      column({ id: "name", header: "N" }),
+      column({
+        id: "qty",
+        header: "Q",
+        kind: "number",
+        widthHint: 1,
+        format: (v, row) => (row ? `${row.code}:${v}` : `hint:${v}`),
+      }),
+    ]);
+    expect(sizerValues(hinted, items.slice(0, 1), en)).toEqual({
+      qty: "hint:1",
+    });
+  });
+
   it("types the hint by the column's value", () => {
     column({
       id: "qty",
@@ -180,6 +196,44 @@ describe("shareSpace", () => {
         container: 200,
       }),
     ).toEqual({ a: 64, b: 300 });
+  });
+
+  it("never overshoots a fractional container", () => {
+    const out = shareSpace({ columns: [col("a"), col("b")], container: 800.5 });
+    expect(total(out)).toBe(800);
+    const fr = shareSpace({
+      columns: [
+        col("a", { sizing: "fr", fr: 1 }),
+        col("b", { sizing: "fr", fr: 1 }),
+      ],
+      container: 800.5,
+    });
+    expect(total(fr)).toBe(800);
+  });
+
+  it("keeps px widths and leaves the spare room empty when every column is px", () => {
+    expect(
+      shareSpace({
+        columns: [
+          col("a", { sizing: "px", width: 100 }),
+          col("b", { sizing: "px", width: 150 }),
+        ],
+        container: 600,
+      }),
+    ).toEqual({ a: 100, b: 150 });
+  });
+
+  it("takes a width that is not finite as the minWidth", () => {
+    expect(
+      shareSpace({
+        columns: [
+          col("a", { width: Number.NaN, minWidth: 70 }),
+          col("b", { sizing: "px", width: Infinity, minWidth: 80 }),
+          col("c", { width: 100, noWrap: true, content: Number.NaN }),
+        ],
+        container: 100,
+      }),
+    ).toEqual({ a: 70, b: 80, c: 100 });
   });
 
   it("rounds to whole pixels that sum exactly to the container", () => {

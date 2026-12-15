@@ -87,7 +87,7 @@ describe("defineColumn: types", () => {
       value: (s) => s.status,
       format: (v, r) => {
         expectTypeOf(v).toEqualTypeOf<"active" | "inactive">();
-        expectTypeOf(r).toEqualTypeOf<Staff>();
+        expectTypeOf(r).toEqualTypeOf<Staff | undefined>();
         return v;
       },
       sortable: {

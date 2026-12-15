@@ -172,10 +172,11 @@ export interface ColumnFields<T, C extends string, V> {
   /**
    * The cell's text. Empty values (`null`, `undefined`, `""`, and for
    * figures and instants `NaN` or an Invalid Date) never reach it: the
-   * component draws the empty mark. For a total or a width hint there is
-   * no row: `row` is then `undefined`.
+   * component draws the empty mark. A cell passes its row; a total or a
+   * width hint has none and passes `undefined`, so a format that reads the
+   * row must check it.
    */
-  format?: (value: NonNullable<V>, row: T) => string;
+  format?: (value: NonNullable<V>, row: T | undefined) => string;
   /** `true` sorts by the kind's order; an object tunes it. Default off. */
   sortable?: boolean | ColumnSortInput<T, V>;
   /**
@@ -245,7 +246,7 @@ export interface TableColumn<T, C extends string = string> {
   readonly header: string;
   readonly kind: ColumnKind;
   readonly value: (row: T) => unknown;
-  readonly format: ((value: unknown, row: T) => string) | undefined;
+  readonly format: ((value: unknown, row: T | undefined) => string) | undefined;
   /** `null` when the column does not sort. */
   readonly sort: ColumnSort<T> | null;
   readonly rowHeader: boolean;

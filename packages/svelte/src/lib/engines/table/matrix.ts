@@ -50,7 +50,7 @@ export interface CsvOptions {
 }
 
 /** Characters a spreadsheet reads as the start of a formula. */
-const FORMULA_START = /^[=+\-@]/;
+const FORMULA_START = /^[=+\-@\t\r]/;
 
 /**
  * The matrix as CSV (RFC 4180): fields with the separator, a quote, CR or
@@ -58,7 +58,8 @@ const FORMULA_START = /^[=+\-@]/;
  * included; no byte order mark (prepend `"\uFEFF"` where a spreadsheet
  * needs one to read UTF-8).
  *
- * Formula guard: a text cell starting with `=`, `+`, `-` or `@` gets a
+ * Formula guard: a text cell starting with `=`, `+`, `-`, `@`, a tab or a
+ * carriage return gets a
  * leading `'`, so a spreadsheet shows it as text instead of running it
  * (CSV injection). Numbers are written as numbers and never guarded, so a
  * negative figure stays a figure; a negative number that arrives as text

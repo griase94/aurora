@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { formatValue } from "../value/index.js";
 import { defineColumn } from "./define-column";
+import { formatCell } from "./format";
 import {
   groupRuns,
   groupTotals,
@@ -113,9 +114,64 @@ describe("groupRuns and groupTotals", () => {
 
   it("totals each run, a server value by group winning", () => {
     const runs = groupRuns(rows, (r) => r.team);
-    expect(groupTotals(columns, rows, runs, { blue: { hours: 40 } })).toEqual([
-      { group: "red", start: 0, end: 2, values: { hours: 5, cost: 3500 } },
-      { group: "blue", start: 2, end: 3, values: { hours: 40, cost: 500 } },
+    expect(
+      groupTotals(columns, rows, runs, {
+        serverTotals: { blue: { hours: 40 } },
+      }),
+    ).toEqual([
+      {
+        group: "red",
+        start: 0,
+        end: 2,
+        partial: false,
+        values: { hours: 5, cost: 3500 },
+      },
+      {
+        group: "blue",
+        start: 2,
+        end: 3,
+        partial: false,
+        values: { hours: 40, cost: 500 },
+      },
+    ]);
+  });
+
+  it("marks a group split into runs partial and never repeats its server value", () => {
+    const sorted = [...rows, { ...rows[0]!, name: "Four", hours: 1 }];
+    const out = groupTotals(
+      columns,
+      sorted,
+      groupRuns(sorted, (r) => r.team),
+      {
+        serverTotals: { red: { hours: 99 } },
+      },
+    );
+    expect(out.map((r) => [r.group, r.partial, r.values.hours])).toEqual([
+      ["red", true, 5],
+      ["blue", false, 4],
+      ["red", true, 1],
+    ]);
+  });
+
+  it("marks the runs at the page's edges partial when not all rows are loaded", () => {
+    const three = [...rows, { team: "green", name: "Five", hours: 7, cost: 1 }];
+    const out = groupTotals(
+      columns,
+      three,
+      groupRuns(three, (r) => r.team),
+      {
+        serverTotals: {
+          red: { hours: 99 },
+          blue: { hours: 40 },
+          green: { hours: 77 },
+        },
+        allLoaded: false,
+      },
+    );
+    expect(out.map((r) => [r.group, r.partial, r.values.hours])).toEqual([
+      ["red", true, 5],
+      ["blue", false, 40],
+      ["green", true, 7],
     ]);
   });
 
@@ -151,14 +207,22 @@ describe("totalCell", () => {
     });
   });
 
-  it("calls format without a row", () => {
+  it("calls format without a row; reading the row must be guarded", () => {
     const c = column({
       id: "hours",
       header: "H",
       kind: "number",
-      format: (v, row) => `${v} h${row === undefined ? "" : "!"}`,
+      format: (v, row) => (row ? `${v} h (${row.team})` : `${v} h`),
     });
     expect(totalCell(c, 9, { locale: "en" }).text).toBe("9 h");
+    expect(formatCell(c, rows[0]!, { locale: "en" }).text).toBe("2 h (red)");
+    column({
+      id: "hours",
+      header: "H",
+      kind: "number",
+      // @ts-expect-error row is undefined for totals and width hints
+      format: (v, row) => `${v} ${row.team}`,
+    });
   });
 
   it("treats null and NaN as empty", () => {

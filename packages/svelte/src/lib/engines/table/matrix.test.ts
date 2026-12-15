@@ -69,6 +69,7 @@ describe("toCsv", () => {
     expect(toCsv([["=SUM(A1)", "+1", "-1", "@x", "a=b"]])).toBe(
       "'=SUM(A1),'+1,'-1,'@x,a=b\r\n",
     );
+    expect(toCsv([["\tx", "\r=1"]])).toBe(`'\tx,"'\r=1"\r\n`);
   });
 
   it("writes no byte order mark", () => {
