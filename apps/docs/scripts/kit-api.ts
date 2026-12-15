@@ -2253,9 +2253,21 @@ export function analyzeComponent(
       );
   }
 
-  // @deprecated names its replacement and carries no version.
-  for (const m of source.matchAll(/@deprecated\b([^\n*]*)/g)) {
-    const text = (m[1] ?? "").trim();
+  // @deprecated names its replacement and carries no version and no removal
+  // promise. The tag's text runs from the tag (or, when the tag ends its line,
+  // the next non-empty line) to the comment's end or the next tag.
+  for (const m of source.matchAll(/@deprecated\b/g)) {
+    const rest = source.slice(m.index! + m[0].length);
+    const body = rest.split(/\*\/|-->/)[0] ?? "";
+    const lines: string[] = [];
+    for (const raw of body.split("\n")) {
+      const l = raw.replace(/^\s*\*?\s*/, "").trim();
+      if (l.startsWith("@")) break;
+      if (l || lines.length) lines.push(l);
+    }
+    const text = lines.join(" ").trim();
+    // A code span (`gap-1.5`, `"until"`) is a name, not a version or a promise.
+    const prose = text.replace(/`[^`]*`/g, "``");
     const line = lineOf(source, m.index!);
     if (!/^[A-Z`]/.test(text))
       add(
@@ -2263,10 +2275,16 @@ export function analyzeComponent(
         `@deprecated without its replacement ("@deprecated Use <replacement>.") (line ${line})`,
         line,
       );
-    else if (/\b\d+\.\d+\b/.test(text))
+    else if (/\b\d+\.\d+\b/.test(prose))
       add(
         "C-DEPRECATED-1",
         `@deprecated with a version (line ${line}): the tag names the replacement only; release notes and cleanup releases carry the versions`,
+        line,
+      );
+    else if (/\b(remov\w*|next major|until)\b/i.test(prose))
+      add(
+        "C-DEPRECATED-1",
+        `@deprecated promises a removal (line ${line}): the tag names the replacement only; a cleanup release removes it`,
         line,
       );
   }

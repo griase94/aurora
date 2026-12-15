@@ -1595,7 +1595,8 @@ Every `@deprecated` tag reads `@deprecated Use <replacement>.`, with a short
 reason after it where it helps; a name with no successor says what to do
 instead (`@deprecated Drop it; …`). The tag carries no version: not the one
 it was deprecated in (a version written before merge is already a guess, and
-a release never commits to main) and not one it leaves in. The release notes
+a release never commits to main), not one it leaves in, and no removal
+promise in words ("the next major version removes it"). The release notes
 say when a name was deprecated; a cleanup release (R-SEMVER-1) says when it
 goes.
 

@@ -138,7 +138,7 @@
 		 * @deprecated Renders nothing. A small capitals label above the
 		 * H1 is a kicker, which the type roles ban (`text-kpi-label` never
 		 * stands above a heading). The prop stays so a stale
-		 * caller still compiles; a later release removes it.
+		 * caller still compiles.
 		 */
 		eyebrow?: string;
 		/** One quiet line under the title (the Buchungsjahr, a count). */
@@ -170,7 +170,7 @@
 		view?: ListHeadView;
 		/**
 		 * @deprecated Pass `query`. A plain `?q=` field without
-		 * suggestions, facets or a result line; it stays until the next major version for the
+		 * suggestions, facets or a result line; it stays for the
 		 * lists that have not moved to `list-query` yet. Ignored when `query`
 		 * is set.
 		 */

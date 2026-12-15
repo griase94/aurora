@@ -1,6 +1,6 @@
 /**
  * @deprecated Import from "@aurora/svelte/toast".
- * This entry re-exports the toast facade for one minor; svelte-sonner is no
+ * This entry re-exports the toast facade until a cleanup release removes it; svelte-sonner is no
  * longer part of the public API. `npx aurora-codemods --rule toast-facade
  * --write <paths>` moves the imports and renames `toast.error`,
  * `toast.warning` and `toast.message`.

@@ -855,6 +855,29 @@ div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
         type: `/** @deprecated Drop it; the spring is the only curve. */ old?: string;`,
       },
     ],
+    [
+      // No removal promise in words either.
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`. The next major version removes it. */ old?: string;`,
+      },
+      {
+        // The text may start on the line after the tag.
+        props: `old`,
+        type: `/**\n * @deprecated\n * Use \`next\`.\n */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`; accepted until later. */ old?: string;`,
+      },
+      {
+        // A version-like name in a code span is not a version.
+        props: `old`,
+        type: `/** @deprecated Use \`gap-1.5\`. */ old?: string;`,
+      },
+    ],
   ],
   "C-DOC-1": [
     [

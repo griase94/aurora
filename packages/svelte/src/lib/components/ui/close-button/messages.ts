@@ -10,7 +10,7 @@ export interface OverlayMessages {
   /**
    * The close glyph's accessible name and a dialog's close button.
    *
-   * @deprecated Use `common.close`. Until then a
+   * @deprecated Use `common.close`. A
    * value given here (a pack or a `messages` prop) still wins over it.
    */
   close: string;

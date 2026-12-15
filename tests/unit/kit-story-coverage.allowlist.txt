@@ -20,6 +20,6 @@
 packages/svelte/src/lib/components/ui/_shared
 
 # 15.12.2026: sonner/ is the deprecated wrapper Toaster that
-# `@aurora/svelte/sonner` re-exports for one minor (deprecated alias of the
-# toast Toaster, removed in 0.18). The documented Toaster lives in ui/toast.
+# `@aurora/svelte/sonner` re-exports until a cleanup release (deprecated alias
+# of the toast Toaster). The documented Toaster lives in ui/toast.
 packages/svelte/src/lib/components/ui/sonner
