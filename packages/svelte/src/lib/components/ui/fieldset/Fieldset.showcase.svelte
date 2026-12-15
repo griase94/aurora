@@ -17,6 +17,7 @@
     line: { en: "Several controls that answer one question, or a section of a long form" },
     keywords: ["fieldset", "legend", "group", "section", "form section"],
     stage: { mode: "inline", width: "narrow" },
+    tileShape: "tall",
     controls: {
       variant: { type: "select", options: ["group", "section"], default: "group" },
       error: { type: "boolean", default: false, label: { en: "group error" } },
