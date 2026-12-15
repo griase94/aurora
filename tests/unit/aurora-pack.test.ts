@@ -6,9 +6,13 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  NO_DEPENDENCY_TYPES,
   attwCounts,
   contentProblems,
+  dependencyTypeLeaks,
+  readTypeLeakAllow,
   stylesheetSubpaths,
+  typeLeakProblems,
 } from "../../scripts/aurora-pack.mjs";
 
 const manifest = {
@@ -152,5 +156,85 @@ describe("attwCounts", () => {
       },
     ])
       expect(attwCounts(p), JSON.stringify(p)).toBe(true);
+  });
+});
+
+describe("dependencyTypeLeaks", () => {
+  it("finds a type taken from a dependency, in every import form", () => {
+    const dts = [
+      `import type { Dialog } from "bits-ui";`,
+      `import { type Cell,\n  type Row } from '@tanstack/table-core';`,
+      `export type { ToasterProps } from "svelte-sonner";`,
+      `declare const i: typeof import("@lucide/svelte/icons/circle").default;`,
+      `import "./button.css";`,
+      `import Dialog = require("bits-ui");`,
+      `/// <reference types="@tanstack/query-core" />`,
+      `import type { Snippet } from "svelte";`,
+      `import type { X } from "./bits-ui-like.js";`,
+    ].join("\n");
+    expect(dependencyTypeLeaks(dts)).toEqual([
+      "@lucide/svelte/icons/circle",
+      "@tanstack/query-core",
+      "@tanstack/table-core",
+      "bits-ui",
+      "svelte-sonner",
+    ]);
+  });
+
+  it("leaves a package that only starts with a listed name alone", () => {
+    expect(
+      dependencyTypeLeaks(`import type { A } from "bits-ui-extras";`),
+    ).toEqual([]);
+  });
+
+  it("names the four dependencies the guard covers", () => {
+    expect(NO_DEPENDENCY_TYPES).toEqual([
+      "bits-ui",
+      "@tanstack/",
+      "svelte-sonner",
+      "@lucide/svelte",
+    ]);
+  });
+});
+
+describe("typeLeakProblems", () => {
+  const leaky = `import type { Root } from "bits-ui";`;
+
+  it("fails a leak that is not on the allow list", () => {
+    expect(typeLeakProblems({ "a.d.ts": leaky }, {})).toEqual([
+      expect.stringContaining("a.d.ts takes a type from bits-ui"),
+    ]);
+  });
+
+  it("passes a listed leak", () => {
+    expect(
+      typeLeakProblems({ "a.d.ts": leaky }, { "a.d.ts": ["bits-ui"] }),
+    ).toEqual([]);
+  });
+
+  it("fails a listed row that no longer leaks, so the list only shrinks", () => {
+    expect(
+      typeLeakProblems({ "a.d.ts": "export {};" }, { "a.d.ts": ["bits-ui"] }),
+    ).toEqual([expect.stringContaining("delete its row")]);
+    expect(typeLeakProblems({}, { "gone.d.ts": ["bits-ui"] })).toEqual([
+      expect.stringContaining("gone.d.ts no longer takes a type"),
+    ]);
+  });
+});
+
+describe("the allow list of the pack guard", () => {
+  // Lower this with the list (a fix deletes its row). Raising it to excuse a
+  // new leak is the edit a reviewer refuses: a new component exports an Aurora type instead.
+  const MOST_ROWS = 34;
+  const rows = Object.values(readTypeLeakAllow()).flatMap((p) =>
+    Object.values(p).flat(),
+  );
+
+  it("holds exactly the pinned number of rows, and each names a covered dependency", () => {
+    expect(rows.length).toBe(MOST_ROWS);
+    for (const spec of rows)
+      expect(dependencyTypeLeaks(`import type { A } from "${spec}";`)).toEqual([
+        spec,
+      ]);
   });
 });

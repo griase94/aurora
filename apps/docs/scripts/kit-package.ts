@@ -28,7 +28,17 @@ import {
   TOKENS_DIR,
   TOKENS_PKG,
 } from "../../../scripts/aurora-entries.mjs";
-import { tarballName } from "../../../scripts/lib/tarball-name.mjs";
+import {
+  channelOf,
+  npmPublishFromEnv,
+  NPM_PUBLISH_ENV,
+  releaseAssetEntries,
+  repositoryOf,
+} from "../../../scripts/lib/install-channel.mjs";
+
+// The channel rules live in scripts/lib/install-channel.mjs, shared with the
+// Atlas install page; these names stay importable from here.
+export { NPM_PUBLISH_ENV, releaseAssetEntries, repositoryOf };
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -43,17 +53,11 @@ interface PackageJson {
 }
 
 /**
- * The variable the release build sets to `vars.NPM_PUBLISH`, the switch of
- * the release workflow's npm job: "true" means this release goes to npm too.
- */
-export const NPM_PUBLISH_ENV = "AURORA_NPM_PUBLISH";
-
-/**
  * Where an app gets the packages from: `workspace` (a `private` build, not
  * released), `release-assets` (the tarballs of a GitHub release, the way
  * docs/CONSUMING.md describes) or `npm` (the registry).
  */
-export type Channel = "workspace" | "release-assets" | "npm";
+export type Channel = ReturnType<typeof channelOf>;
 
 const read = (dir: string): PackageJson =>
   JSON.parse(readFileSync(join(REPO, dir, "package.json"), "utf8"));
@@ -137,53 +141,15 @@ function defaultTheme(): string {
   return id;
 }
 
-/** `owner/repo` from a package.json `repository` (`git+https://github.com/<owner>/<repo>.git`). */
-export function repositoryOf(pkg: PackageJson): string {
-  const m = /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(
-    pkg.repository?.url ?? "",
-  );
-  if (!m) throw new Error(`${pkg.name} names no GitHub repository`);
-  return m[1]!;
-}
-
-/**
- * The `package.json` entries docs/CONSUMING.md prescribes for a release
- * distributed as assets: each package under its alias by release URL, and an
- * override per package so a sibling never resolves from the registry.
- */
-export function releaseAssetEntries(
-  repository: string,
-  packages: { alias: string; name: string; version: string }[],
-): {
-  dependencies: Record<string, string>;
-  pnpm: { overrides: Record<string, string> };
-} {
-  const url = (p: { name: string; version: string }) =>
-    `https://github.com/${repository}/releases/download/v${p.version}/${tarballName(p.name, p.version)}`;
-  return {
-    dependencies: Object.fromEntries(packages.map((p) => [p.alias, url(p)])),
-    pnpm: {
-      overrides: Object.fromEntries(packages.map((p) => [p.name, url(p)])),
-    },
-  };
-}
-
 export function packageFacts(
   input: { svelte?: PackageJson; tokens?: PackageJson; npm?: boolean } = {},
 ): PackageFacts {
   const svelte = input.svelte ?? read(SVELTE_DIR);
   const tokens = input.tokens ?? read(TOKENS_DIR);
-  // Compared the way the workflow's own `vars.NPM_PUBLISH == 'true'` is:
-  // GitHub expressions ignore case, so `True` runs the npm job as well.
-  const npm =
-    input.npm ??
-    (process.env[NPM_PUBLISH_ENV] ?? "").trim().toLowerCase() === "true";
-  const channel: Channel =
-    svelte.private || tokens.private
-      ? "workspace"
-      : npm
-        ? "npm"
-        : "release-assets";
+  const channel = channelOf({
+    workspace: svelte.private === true || tokens.private === true,
+    npm: input.npm ?? npmPublishFromEnv(),
+  });
   const version = svelte.version;
   const repository = repositoryOf(svelte);
   const raw = svelte.exports ?? {};

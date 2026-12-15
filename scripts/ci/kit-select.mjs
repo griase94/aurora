@@ -38,7 +38,7 @@ export const KIT_SHARDS = 10;
 const SHARED = [
   /^packages\//,
   /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$/,
-  /^scripts\/(aurora-entries\.mjs|slot\.mjs|codemods\/|ci-select\/|ci\/kit-select\.mjs$)/,
+  /^scripts\/(aurora-entries\.mjs|slot\.mjs|lib\/(install-channel|tarball-name)\.mjs|codemods\/|ci-select\/|ci\/kit-select\.mjs$)/,
   /^tests\/(_helpers|unit\/helpers)\//,
   /^\.github\/actions\/playwright-chromium\//,
   /^\.github\/workflows\/ci\.yml$/,

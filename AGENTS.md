@@ -79,6 +79,7 @@ that matches your task before you start:
 - `llms.txt`, `kit.json`, per-component Markdown, example files: `writing-agent-ready-docs`
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
+- release labels, merging, release runs, rollbacks, deprecations: `release`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
@@ -119,6 +120,26 @@ Some files collect one entry per component or feature, and parallel pull request
 
 `packages/svelte/CHARTER.md` and `apps/docs/scripts/kit-api.ts` set the rules every component is
 checked against: change them in a pull request of their own, not beside a component change.
+
+## Codemods, fit specs and size budgets
+
+Three pieces of shared tooling; a change adds a file to each, never a framework.
+
+- **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
+  exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
+  and fixtures `packages/svelte/codemods/fixtures/<id>/<name>.<ext>.in.txt` with a matching
+  `.out.txt` (optional `.manual.txt`, one note per line). `tests/unit/svelte-codemods.test.ts` runs
+  every rule over its fixtures, idempotence included; the runner is `run.mjs [--write] [--check]`
+  and ships in the package, so a rule uses plain Node and the Aurora API only.
+- **Fit spec** (a family's robustness at every width): add `apps/docs/tests/kit/fit/<family>.spec.ts`
+  that registers the `fitCases` of `fit/sweep.ts` (copy `fit/button.spec.ts`: the spec calls `test()` itself, or the shard dealer cannot name its tests) for the family's "Widths" and "Containers" stories
+  (`pickFitStories` finds them by title). Name parts that must not overlap with
+  `data-fit-part`. A spec renders at most 300 times, on two workers, in four minutes; run it with
+  `pnpm kit:test fit/<family>.spec.ts --workers=2`.
+- **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
+  entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
+  today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
+  without a file. Raising a number needs a reason in the pull request.
 
 ## Rules
 
