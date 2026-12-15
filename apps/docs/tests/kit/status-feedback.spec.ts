@@ -31,11 +31,11 @@ function tokenColour(page: Page, value: string): Promise<string> {
   }, value);
 }
 
-test.describe("Sonner: the undo action and the face", () => {
+test.describe("Toast: the undo action and the face", () => {
   test("the action is the ghost Button at sm: 28 tall, 600, no fill", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     const action = page.locator(ACTION).first();
     await expect(action).toBeVisible();
     const m = await action.evaluate((el) => {
@@ -54,7 +54,7 @@ test.describe("Sonner: the undo action and the face", () => {
   test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     await expect(page.locator(ACTION).first()).toBeVisible();
     let hit = false;
     for (let i = 0; i < 40 && !hit; i++) {
@@ -81,7 +81,7 @@ test.describe("Sonner: the undo action and the face", () => {
   test("a focused toast draws the 2px ring outline, not sonner's faint halo", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     await expect(page.locator(ACTION).first()).toBeVisible();
     let hit = false;
     for (let i = 0; i < 40 && !hit; i++) {
@@ -110,8 +110,8 @@ test.describe("Sonner: the undo action and the face", () => {
   test("keyboard focus fans the deck out: a toast reached with Tab is drawn whole, on top", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--playground");
-    for (const name of ["Success", "Error", "With undo"]) {
+    await open(page, "components-feedback-toast--playground");
+    for (const name of ["Success", "Critical", "With undo"]) {
       await page.getByRole("button", { name, exact: true }).click();
     }
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(3);
@@ -156,7 +156,7 @@ test.describe("Sonner: the undo action and the face", () => {
   test("every typed toast takes its tone's tint, success as well as error (face tint)", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     const error = page
       .locator('[data-sonner-toast][data-type="error"]')
       .first();
@@ -177,10 +177,10 @@ test.describe("Sonner: the undo action and the face", () => {
   });
 });
 
-test.describe("Sonner: keyboard focus holds the corner", () => {
+test.describe("Toast: keyboard focus holds the corner", () => {
   /** Fire toasts from the Playground's buttons, by name, in order. */
   async function fire(page: Page, ...names: string[]) {
-    await open(page, "components-feedback-sonner--playground");
+    await open(page, "components-feedback-toast--playground");
     for (const name of names) {
       await page.getByRole("button", { name, exact: true }).click();
     }
@@ -224,7 +224,7 @@ test.describe("Sonner: keyboard focus holds the corner", () => {
   test("Escape lets go: the deck collapses with focus still inside", async ({
     page,
   }) => {
-    await fire(page, "Success", "Error");
+    await fire(page, "Success", "Critical");
     await tabTo(page, "[data-sonner-toast]");
     await expect.poll(() => frontExpanded(page)).toBe("true");
     await page.keyboard.press("Escape");
@@ -234,7 +234,7 @@ test.describe("Sonner: keyboard focus holds the corner", () => {
   test("a click on a toast holds nothing: the deck collapses when the pointer leaves", async ({
     page,
   }) => {
-    await fire(page, "Success", "Error");
+    await fire(page, "Success", "Critical");
     const front = page.locator('[data-sonner-toast][data-front="true"]');
     const box = (await front.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -262,13 +262,13 @@ test.describe("Sonner: keyboard focus holds the corner", () => {
   });
 });
 
-test.describe("Sonner at 320", () => {
+test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
   test("the undo action wraps under its text, so the text keeps one line", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
       has: page.locator("[data-button]"),
     });
@@ -287,19 +287,19 @@ test.describe("Sonner at 320", () => {
         actionBelow: action.top >= desc.bottom,
       };
     });
-    expect(m.titleOneLine, "„Auslage gelöscht“ on one line").toBe(true);
-    expect(m.descOneLine, "„AUS-2026-0031 · 48,60 €“ on one line").toBe(true);
+    expect(m.titleOneLine, "the title on one line").toBe(true);
+    expect(m.descOneLine, "the description on one line").toBe(true);
     expect(m.actionBelow, "the action on its own row").toBe(true);
   });
 });
 
-test.describe("Sonner on a touch screen", () => {
+test.describe("Toast on a touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("the action's tap target is 44px (the hit-area ::after)", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     const action = page.locator(ACTION).first();
     await expect(action).toBeVisible();
     const after = await action.evaluate((el) => {
@@ -316,7 +316,7 @@ test.describe("Sonner on a touch screen", () => {
   });
 
   test("the close button's tap target is 44px", async ({ page }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     const close = page
       .locator("[data-toast-specimen] [data-close-button]")
       .first();
@@ -335,14 +335,14 @@ test.describe("Sonner on a touch screen", () => {
   });
 });
 
-test.describe("Sonner: stack, lifetime and labels", () => {
+test.describe("Toast: stack, lifetime and labels", () => {
   test("the specimen's toasts sit an equal gap apart, inside their frame", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -371,10 +371,10 @@ test.describe("Sonner: stack, lifetime and labels", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await open(page, "components-feedback-sonner--all-variants");
+    await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -396,11 +396,11 @@ test.describe("Sonner: stack, lifetime and labels", () => {
     );
   });
 
-  test("an error toast is still up after 5 s and carries a named close button", async ({
+  test("a critical toast is still up after 5 s and carries a named close button", async ({
     page,
   }) => {
-    await open(page, "components-feedback-sonner--states");
-    await page.getByRole("button", { name: "Error" }).first().click();
+    await open(page, "components-feedback-toast--playground");
+    await page.getByRole("button", { name: "Critical" }).first().click();
     await page.waitForTimeout(5200);
     const toast = page.locator('[data-sonner-toast][data-type="error"]');
     await expect(toast).toHaveCount(1);
