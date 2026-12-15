@@ -218,6 +218,11 @@
     ) {
     overflow-y: auto;
   }
+  /* The compact header starts 12px down: the pill moves up to 4px, so it
+     keeps clear of the title. */
+  [data-slot="dialog-content"][data-short] [data-slot="dialog-grabber"] {
+    padding-block-start: 0.25rem;
+  }
   [data-slot="dialog-content"][data-presentation="centered"][data-short] {
     max-height: calc(100dvh - 2rem);
   }
