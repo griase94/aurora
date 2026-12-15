@@ -20,6 +20,8 @@
     },
     playground,
     tile,
+    codeScript: () =>
+      `import type { NavItem } from "@aurora/svelte/nav";\n\nconst items: NavItem[] = [\n  { id: "today", label: "Today", href: "/" },\n  { id: "jobs", label: "Jobs", href: "/jobs" },\n  { id: "invoices", label: "Invoices", href: "/invoices" },\n];`,
     code: (a) =>
       `<SideNav {items}${a["layout"] && a["layout"] !== "expanded" ? ` layout="${a["layout"]}"` : ""}${a["layout"] === "rail" && a["railLabels"] === "never" ? ` railLabels="never"` : ""} />`,
     rules: [
