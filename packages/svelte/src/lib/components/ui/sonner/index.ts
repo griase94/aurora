@@ -1,5 +1,5 @@
 /**
- * @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast".
+ * @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast".
  * This entry re-exports the toast facade for one minor; svelte-sonner is no
  * longer part of the public API. `npx aurora-codemods --rule toast-facade
  * --write <paths>` moves the imports and renames `toast.error`,
@@ -34,59 +34,59 @@ import {
   type UndoToastOptions as UndoToastOptionsNext,
 } from "../toast/index.js";
 
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const Toaster = ToasterNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToasterProps = ComponentProps<typeof Root>;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const toast = toastNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const toastFacts = toastFactsNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const undoToast = undoToastNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastAction = ToastActionNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastApi = ToastApiNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastDismissReason = ToastDismissReasonNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastMessages = ToastMessagesNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastOptions = ToastOptionsNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastTone = ToastToneNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type UndoOutcome = UndoOutcomeNext;
-/** @deprecated since 0.14, remove in 0.15: import from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type UndoToastOptions = UndoToastOptionsNext;
-/** @deprecated since 0.14, remove in 0.15: use `UndoToastOptions` from "@aurora/svelte/toast". */
+/** @deprecated since 0.16, remove in 0.17: use `UndoToastOptions` from "@aurora/svelte/toast". */
 export type UndoSnackOptions = UndoToastOptionsNext;
 
 const warned = new Set<string>();
 function warnOnce(name: string, instead: string): void {
   if (!DEV || warned.has(name)) return;
   warned.add(name);
-  console.warn(`Aurora: \`${name}\` from "@aurora/svelte/sonner" is deprecated (remove in 0.15): ${instead}`);
+  console.warn(`Aurora: \`${name}\` from "@aurora/svelte/sonner" is deprecated (remove in 0.17): ${instead}`);
 }
 
-/** @deprecated since 0.14, remove in 0.15: a docs specimen, no longer part of the public API. */
+/** @deprecated since 0.16, remove in 0.17: a docs specimen, no longer part of the public API. */
 export const ToastSpecimen = ToastSpecimenNext;
-/** @deprecated since 0.14, remove in 0.15: a docs specimen, no longer part of the public API. */
+/** @deprecated since 0.16, remove in 0.17: a docs specimen, no longer part of the public API. */
 export type ToastSpecimenProps = ComponentProps<typeof ToastSpecimenNext>;
 
-/** @deprecated since 0.14, remove in 0.15: use `messages` on the Toaster, or `toastMessagesEn`. */
+/** @deprecated since 0.16, remove in 0.17: use `messages` on the Toaster, or `toastMessagesEn`. */
 export const TOASTER_LABELS = {
   containerAriaLabel: toastMessagesEnNext.region,
   closeButtonAriaLabel: toastMessagesEnNext.close,
 } as const;
 
-/** @deprecated since 0.14, remove in 0.15: the Toaster's `stacking` prop. */
+/** @deprecated since 0.16, remove in 0.17: the Toaster's `stacking` prop. */
 export type ToasterStacking = "deck" | "responsive";
 
 /**
  * The sonner props one stacking mode implied at one width.
- * @deprecated since 0.14, remove in 0.15: the Toaster's `stacking` prop decides this itself.
+ * @deprecated since 0.16, remove in 0.17: the Toaster's `stacking` prop decides this itself.
  */
 export function toasterStacking(
   stacking: ToasterStacking,
@@ -97,18 +97,18 @@ export function toasterStacking(
   return { expand: wide, visibleToasts: 3, gap: TOAST_GAP_NEXT };
 }
 
-/** @deprecated since 0.14, remove in 0.15: the Toaster's `face` prop (`tint` or `quiet`). */
+/** @deprecated since 0.16, remove in 0.17: the Toaster's `face` prop (`tint` or `quiet`). */
 export type ToastFace = "loud" | "tint" | "quiet";
-/** @deprecated since 0.14, remove in 0.15: the Toaster draws the shipped face itself. */
+/** @deprecated since 0.16, remove in 0.17: the Toaster draws the shipped face itself. */
 export const TOAST_FACE: ToastFace = TOAST_FACE_NEXT;
-/** @deprecated since 0.14, remove in 0.15: toasts take a tone (`toast.warn`, `toast.critical`). */
+/** @deprecated since 0.16, remove in 0.17: toasts take a tone (`toast.warn`, `toast.critical`). */
 export const TOAST_TYPE_TONE = TOAST_TYPE_TONE_NEXT;
-/** @deprecated since 0.14, remove in 0.15: the Toaster's list gap. */
+/** @deprecated since 0.16, remove in 0.17: the Toaster's list gap. */
 export const TOAST_GAP = TOAST_GAP_NEXT;
 
 /**
  * The custom properties sonner's rich-colour rules read, for one face.
- * @deprecated since 0.14, remove in 0.15: the Toaster's `face` prop.
+ * @deprecated since 0.16, remove in 0.17: the Toaster's `face` prop.
  */
 export function toastFaceStyle(face: ToastFace): string {
   warnOnce("toastFaceStyle", "set `face` on the Toaster.");
@@ -126,27 +126,27 @@ export function toastFaceStyle(face: ToastFace): string {
   return parts.join("; ");
 }
 
-/** @deprecated since 0.14, remove in 0.15: the Toaster's `messages` prop. */
+/** @deprecated since 0.16, remove in 0.17: the Toaster's `messages` prop. */
 export const currentToastMessages = currentWords;
-/** @deprecated since 0.14, remove in 0.15: the toast family of the locale packs. */
+/** @deprecated since 0.16, remove in 0.17: the toast family of the locale packs. */
 export const toastMessages = toastMessagesNext;
-/** @deprecated since 0.14, remove in 0.15: the toast family of the locale packs. */
+/** @deprecated since 0.16, remove in 0.17: the toast family of the locale packs. */
 export const toastMessagesEn = toastMessagesEnNext;
 
-/** @deprecated since 0.14, remove in 0.15: `duration` on `undoToast` (default 8000). */
+/** @deprecated since 0.16, remove in 0.17: `duration` on `undoToast` (default 8000). */
 export const UNDO_DURATION = UNDO_DURATION_NEXT;
-/** @deprecated since 0.14, remove in 0.15: use `toastMessagesEn.undoFailed`. */
+/** @deprecated since 0.16, remove in 0.17: use `toastMessagesEn.undoFailed`. */
 export const UNDO_FAILED_MESSAGE = toastMessagesEnNext.undoFailed;
-/** @deprecated since 0.14, remove in 0.15: the Toaster draws the meter itself. */
+/** @deprecated since 0.16, remove in 0.17: the Toaster draws the meter itself. */
 export const UNDO_METER_CLASS = UNDO_METER_CLASS_NEXT;
-/** @deprecated since 0.14, remove in 0.15: `countdown` on `UndoToastOptions`. */
+/** @deprecated since 0.16, remove in 0.17: `countdown` on `UndoToastOptions`. */
 export type UndoCountdown = "none" | "meter";
 
-/** @deprecated since 0.14, remove in 0.15: a toast's lifetime follows its tone. */
+/** @deprecated since 0.16, remove in 0.17: a toast's lifetime follows its tone. */
 export const TOAST_DURATION = 8000;
-/** @deprecated since 0.14, remove in 0.15: `toast.warn` stays 12 s, `toast.critical` until closed. */
+/** @deprecated since 0.16, remove in 0.17: `toast.warn` stays 12 s, `toast.critical` until closed. */
 export const TOAST_ALERT_DURATION = 12000;
-/** @deprecated since 0.14, remove in 0.15: a toast's lifetime follows its tone. */
+/** @deprecated since 0.16, remove in 0.17: a toast's lifetime follows its tone. */
 export const ALERT_TOAST_TYPES = ["error", "warning"] as const;
 
 type AlertFn = (message: never, data?: { duration?: number }) => unknown;
@@ -156,7 +156,7 @@ const APPLIED = Symbol.for("aurora.toast.alert-duration");
  * Wrapped svelte-sonner's `error` and `warning` so they default to
  * {@link TOAST_ALERT_DURATION}. The facade sets every lifetime itself, so
  * the wrap changes nothing for toasts raised through it.
- * @deprecated since 0.14, remove in 0.15: raise toasts with `toast` from "@aurora/svelte/toast".
+ * @deprecated since 0.16, remove in 0.17: raise toasts with `toast` from "@aurora/svelte/toast".
  */
 export function applyAlertDurations<T extends { error: AlertFn; warning: AlertFn }>(
   api: T = sonnerToast as unknown as T,

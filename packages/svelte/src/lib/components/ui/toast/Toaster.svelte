@@ -124,7 +124,7 @@
 
 	/** The dev warning the deprecated `clearTabBar` logs. */
 	export const CLEAR_TAB_BAR_WARNING =
-		"Aurora: Toaster `clearTabBar` is deprecated (remove in 0.15): set `--au-toast-inset` instead (AppShell publishes its bottom inset as the default).";
+		"Aurora: Toaster `clearTabBar` is deprecated (remove in 0.17): set `--au-toast-inset` instead (AppShell publishes its bottom inset as the default).";
 
 	let clearTabBarWarned = false;
 
@@ -187,7 +187,7 @@ on-screen keyboard on a coarse pointer.
 		 * Deprecated alias, still mapped: in a compact box the toast inset
 		 * becomes the app's `--tabbar-h` plus `--fab-overhang` where the app
 		 * sets them, else nothing changes. Set `--au-toast-inset` instead.
-		 * @deprecated since 0.14, remove in 0.15
+		 * @deprecated since 0.16, remove in 0.17
 		 */
 		clearTabBar?: boolean;
 	} = $props();

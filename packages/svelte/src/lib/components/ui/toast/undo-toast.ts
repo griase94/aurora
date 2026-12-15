@@ -51,11 +51,11 @@ export interface UndoToastOptions {
   countdown?: "none" | "meter";
   /** Per-call word overrides, as plain strings the caller already resolved. */
   messages?: Partial<Pick<ToastMessages, "undo" | "undone" | "undoFailed">>;
-  /** @deprecated since 0.14, remove in 0.15: use `messages.undo`. */
+  /** @deprecated since 0.16, remove in 0.17: use `messages.undo`. */
   actionLabel?: string;
-  /** @deprecated since 0.14, remove in 0.15: use `messages.undone`. */
+  /** @deprecated since 0.16, remove in 0.17: use `messages.undone`. */
   undoneMessage?: string;
-  /** @deprecated since 0.14, remove in 0.15: use `messages.undoFailed`. */
+  /** @deprecated since 0.16, remove in 0.17: use `messages.undoFailed`. */
   undoFailedMessage?: string;
 }
 
