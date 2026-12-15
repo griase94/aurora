@@ -166,7 +166,7 @@ describe("every entry", () => {
   it("hands out a Props type beside each component it exports", () => {
     const reader = createExportReader(REPO);
     const part =
-      /^(Root|Content|Trigger|Title|Description|Header|Footer|Overlay|Portal|Close|Item|Label|Separator|RadioGroup|RadioItem)$/;
+      /^(Root|Content|Trigger|Title|Description|Header|Body|Footer|Overlay|Portal|Close|Item|Label|Separator|RadioGroup|RadioItem)$/;
     const missing: string[] = [];
     for (const e of entries) {
       const ex = reader.exportsOf(e.file);
