@@ -4,6 +4,7 @@ import type { KbdMessages } from "../../components/ui/kbd/messages.js";
 export const kbdMessagesDe: KbdMessages = {
   mod: "Strg",
   command: "Befehl",
+  commandShort: "Cmd",
   option: "Wahl",
   control: "Steuerung",
   shift: "Umschalt",

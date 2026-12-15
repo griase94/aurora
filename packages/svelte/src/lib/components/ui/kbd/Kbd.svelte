@@ -68,9 +68,11 @@
 	 * Kbd: a keyboard shortcut, one nested `<kbd>` per key. A symbol is
 	 * hidden from assistive technology and its name is spoken once; a
 	 * printable key is its own name. `mod`, `command`, `control`, `option`
-	 * and `alt` differ by platform: both forms are stacked in one grid cell
-	 * and only the active one is visible and spoken, so the box is the same
-	 * on either platform and nothing shifts when the platform is read.
+	 * and `alt` differ by platform: only the active form is in the DOM as text.
+	 * The other form's width is held by an empty hidden span whose
+	 * pseudo-element carries the text, so the box is the same on either
+	 * platform, nothing shifts when the platform is read, and `textContent`
+	 * holds one platform's text only.
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -111,7 +113,7 @@
 		arrowRight: "→",
 	};
 
-	/** The visually hidden space that keeps the spoken names of two keys apart. */
+	/** The space that keeps the spoken names of two keys apart. */
 	const SPACE = " ";
 
 	/** What one key draws on one keyboard family. */
@@ -143,7 +145,7 @@
 			other = { glyph: t.mod, name: t.control };
 		} else if (key === "command") {
 			apple = { glyph: SYMBOL.command, name: t.command };
-			other = { text: t.command };
+			other = { glyph: t.commandShort, name: t.command };
 		} else if (key === "option" || key === "alt") {
 			apple = { glyph: SYMBOL.option, name: t.option };
 			other = { text: t.alt };
@@ -158,6 +160,9 @@
 		}
 		return { key, apple, other, dual: apple !== other };
 	}
+
+	/** What a form draws, the text a hidden twin reserves room for. */
+	const shown = (f: Form) => f.glyph ?? f.text ?? "";
 
 	const parts = $derived((keys ?? []).map(part));
 
@@ -179,7 +184,7 @@
 		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--au-scrim)_70%,transparent),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 		plain: "text-(--au-ink-3)",
 		inverse:
-			"text-[color-mix(in_oklab,var(--au-ref-white)_80%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--au-ref-white)_20%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+			"text-[color-mix(in_oklab,var(--au-primary-on)_80%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--au-primary-on)_20%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 	};
 
 	const keyClass = (dual: boolean) =>
@@ -194,11 +199,12 @@
 		);
 </script>
 
-{#snippet face(f: Form)}
+<!-- `lead` puts a space in front of the spoken text, to keep the names of two keys apart. -->
+{#snippet face(f: Form, lead: boolean)}
 	{#if f.glyph !== undefined}
-		<span aria-hidden="true">{f.glyph}</span><span class="sr-only">{f.name}</span>
+		<span aria-hidden="true">{f.glyph}</span><span class="sr-only whitespace-pre">{lead ? SPACE : ""}{f.name}</span>
 	{:else}
-		{f.text}
+		{#if lead}<span class="sr-only whitespace-pre">{SPACE}</span>{/if}{f.text}
 	{/if}
 {/snippet}
 
@@ -217,32 +223,32 @@
 	{#if keys}
 		{#each parts as p, i (i)}
 			{#if i > 0}
-				<span class="sr-only">{SPACE}</span>
 				<span
 					data-slot="kbd-joiner"
 					aria-hidden="true"
 					class={cn(
-						"px-0.5 text-meta text-(--au-ink-3)",
+						"px-0.5 text-meta text-(--au-ink-3) before:content-['+']",
 						variant === "inverse" &&
-							"text-[color-mix(in_oklab,var(--au-ref-white)_80%,transparent)]",
+							"text-[color-mix(in_oklab,var(--au-primary-on)_80%,transparent)]",
 						apple && "invisible",
-					)}>+</span
-				>
+					)}></span>
 			{/if}
 			<kbd data-slot="kbd-key" data-key={p.key} class={keyClass(p.dual)}>
 				{#if p.dual}
-					{#each [["apple", p.apple], ["other", p.other]] as const as [family, form] (family)}
-						<span
-							data-form={family}
-							aria-hidden={(family === "apple") === apple ? undefined : "true"}
-							class={cn(
-								"[grid-area:1/1] justify-self-center",
-								(family === "apple") !== apple && "invisible",
-							)}>{@render face(form)}</span
-						>
-					{/each}
+					{@const on = apple ? p.apple : p.other}
+					{@const off = apple ? p.other : p.apple}
+					<span
+						data-form={apple ? "apple" : "other"}
+						class="[grid-area:1/1] justify-self-center"
+						>{@render face(on, i > 0)}</span
+					>
+					<span
+						aria-hidden="true"
+						data-reserve={shown(off)}
+						class="[grid-area:1/1] before:invisible before:content-[attr(data-reserve)]"
+					></span>
 				{:else}
-					{@render face(p.apple)}
+					{@render face(p.apple, i > 0)}
 				{/if}
 			</kbd>
 		{/each}

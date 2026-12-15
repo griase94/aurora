@@ -395,6 +395,15 @@ describe("matchNav tie and encoding rules", () => {
     expect(matchNav(encoded, at("/über/1")).current?.id).toBe("u");
   });
 
+  it("keeps an encoded slash encoded, so it never starts a segment", () => {
+    const items: NavItem[] = [{ id: "a", label: "A", href: "/a" }];
+    expect(matchNav(items, at("/a%2Fb")).current).toBeNull();
+    expect(matchNav(items, at("/a%2fb")).current).toBeNull();
+    expect(matchNav(items, at("/a/b")).current?.id).toBe("a");
+    const same: NavItem[] = [{ id: "s", label: "S", href: "/a%2Fb" }];
+    expect(matchNav(same, at("/a%2fb")).current?.id).toBe("s");
+  });
+
   it("keeps a malformed escape as it is", () => {
     const items: NavItem[] = [{ id: "m", label: "M", href: "/100%" }];
     expect(matchNav(items, at("/100%/x")).current?.id).toBe("m");

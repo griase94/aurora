@@ -34,10 +34,10 @@ describe("Kbd on the server", () => {
   it("hides every glyph and speaks its name once", () => {
     const out = html({ keys: ["shift", "arrowUp", "K"], platform: "apple" });
     expect(out.match(/<span aria-hidden="true">/g)).toHaveLength(2);
-    for (const name of ["Shift", "Up arrow"])
+    for (const name of ["Shift", " Up arrow"])
       expect(out.match(new RegExp(`>${name}<`, "g"))).toHaveLength(1);
     // A printable key is its own name: no glyph wrapper, no hidden twin.
-    expect(out).toMatch(/data-key="K"[^>]*>K<\/kbd>/);
+    expect(out).toMatch(/data-key="K"[^>]*><span[^>]*> <\/span>K<\/kbd>/);
   });
 
   it("shows a key without a symbol as its name, not hidden", () => {
@@ -58,7 +58,7 @@ describe("Kbd on the server", () => {
       messages: { mod: "Cmd/Ctrl", enter: "Return" },
     });
     expect(out).toContain(">Cmd/Ctrl<");
-    expect(out).toContain(">Return<");
+    expect(out).toContain("Return<");
   });
 
   it("takes names from the context's pack", () => {
@@ -118,25 +118,39 @@ describe("Kbd on the server", () => {
     return text;
   };
 
-  it("keeps the same structure when the platform changes", () => {
+  /** The text content: tags stripped, as `textContent` reads the DOM. */
+  const textContent = (out: string) => out.replace(/<[^>]*>/g, "");
+
+  it("puts one platform's text in the DOM and reserves the other's width", () => {
     const other = html({ keys: ["mod", "K"], platform: "other" });
     const apple = html({ keys: ["mod", "K"], platform: "apple" });
+    expect(textContent(other)).toContain("Ctrl");
+    expect(textContent(other)).not.toContain("⌘");
+    expect(textContent(other)).not.toContain("Command");
+    expect(other).toContain('data-reserve="⌘"');
+    expect(textContent(apple)).toContain("⌘");
+    expect(textContent(apple)).not.toContain("Ctrl");
+    expect(textContent(apple)).not.toContain("Control");
+    expect(apple).toContain('data-reserve="Ctrl"');
     for (const out of [other, apple]) {
-      expect(out.match(/data-form="apple"/g)).toHaveLength(1);
-      expect(out.match(/data-form="other"/g)).toHaveLength(1);
+      expect(out.match(/data-reserve=/g)).toHaveLength(1);
+      expect(out).toMatch(/data-reserve="[^"]*" class="[^"]*">/);
       expect(out.match(/data-slot="kbd-joiner"/g)).toHaveLength(1);
       expect(out).toContain("inline-grid");
+      // Neither the reserve nor the joiner is text.
+      expect(textContent(out)).not.toContain("+");
     }
-    const shape = (out: string) =>
-      out
-        .replace(/ invisible/g, "")
-        .replace(/ aria-hidden="true"(?= data-form)/g, "")
-        .replace(/data-platform="\w+"/, "")
-        .replace(/aria-hidden="true" class/g, "class");
-    expect(shape(other).replace(/\s+/g, "")).toBe(
-      shape(apple).replace(/\s+/g, ""),
-    );
     expect(other).not.toMatch(/data-slot="kbd-joiner"[^>]*invisible/);
+  });
+
+  it("starts the spoken name of each later key with a space", () => {
+    for (const platform of ["apple", "other"]) {
+      const out = html({ keys: ["mod", "shift", "K"], platform });
+      expect(out).toMatch(/<span class="sr-only whitespace-pre">(Command|Control)</);
+      expect(out).toMatch(/<span class="sr-only whitespace-pre"> Shift</);
+      expect(out).toMatch(/data-key="K"[^>]*><span class="sr-only whitespace-pre"> <\/span>K/);
+      expect(out).not.toMatch(/<span class="sr-only">/);
+    }
   });
 
   it("speaks one name per platform-dependent key", () => {
@@ -160,18 +174,20 @@ describe("Kbd on the server", () => {
     ["control", "⌃", "Ctrl", "Control", "Control"],
     ["option", "⌥", "Alt", "Option", "Alt"],
     ["alt", "⌥", "Alt", "Option", "Alt"],
-    ["command", "⌘", "Command", "Command", "Command"],
+    ["command", "⌘", "Cmd", "Command", "Command"],
   ])("%s", (key, glyph, otherShown, appleSpoken, otherSpoken) => {
     it("shows its glyph on Apple and speaks its name", () => {
       const out = html({ keys: [key], platform: "apple" });
       expect(out).toContain(`<span aria-hidden="true">${glyph}</span>`);
       expect(spoken(out).trim()).toBe(appleSpoken);
+      expect(textContent(out)).not.toContain(otherShown);
     });
 
     it("shows its own form off Apple and speaks its name", () => {
       const out = html({ keys: [key], platform: "other" });
       expect(out).toContain(`>${otherShown}<`);
       expect(spoken(out).trim()).toBe(otherSpoken);
+      expect(textContent(out)).not.toContain(glyph);
     });
   });
 });

@@ -15,13 +15,20 @@ function clean(path: string): string {
       : path;
 }
 
-/** Decodes each segment of a path; a malformed escape keeps the segment as it is. */
+/**
+ * Decodes the percent escapes of a path, except an encoded slash: "%2F" or
+ * "%2f" stays encoded (as "%2F"), so "/a%2Fb" is one segment and never a
+ * prefix match of "/a". A malformed escape keeps its segment as it is.
+ */
 function decoded(path: string): string {
   return path
     .split("/")
     .map((segment) => {
       try {
-        return decodeURIComponent(segment);
+        return segment
+          .split(/(%2f)/i)
+          .map((piece, i) => (i % 2 === 1 ? "%2F" : decodeURIComponent(piece)))
+          .join("");
       } catch {
         return segment;
       }
@@ -51,10 +58,12 @@ function better(a: Score, b: Score): boolean {
  * one, a nested item beats its own ancestor when both score the same, and
  * the first item in tree order wins any remaining tie. The entries of
  * `represents` count as prefix matches of their item, also when one equals
- * the page path, so an item whose own href is the page wins over it; a function `match` that returns true counts
- * as an exact match. Query and hash are ignored and a trailing slash is
- * dropped from the page and from every href; both are compared percent-decoded. A prefix means the path equals
- * the href or continues after a slash, so "/jobs" does not match "/jobsite".
+ * the page path, so an item whose own href is the page wins over it. A
+ * function `match` that returns true counts as an exact match. Query and
+ * hash are ignored and a trailing slash is dropped from the page and from
+ * every href; both are compared percent-decoded, except "%2F", which stays
+ * encoded. A prefix means the path equals the href or continues after a
+ * slash, so "/jobs" does not match "/jobsite".
  * An href that is the app root ("/", `base` or `base` plus a slash) matches
  * only exactly. External items and section headings never match; footer
  * items take part.
@@ -107,8 +116,7 @@ export function matchNav(
           if (path === target) {
             if (extra) take([0, target.length], "represents");
             else take([1, target.length], "exact");
-          }
-          else if (
+          } else if (
             mode === "prefix" &&
             !isRoot &&
             path.startsWith(target + "/")

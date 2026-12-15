@@ -8,8 +8,10 @@ import { defineFamily } from "../../../locales/types.js";
 export interface KbdMessages {
   /** The cap of `mod` and `control` where the platform is not Apple's (shown). */
   mod: string;
-  /** The Command key, spoken on Apple; shown and spoken as this word elsewhere. */
+  /** The Command key, spoken. */
   command: string;
+  /** The Command key as shown where the platform is not Apple's. */
+  commandShort: string;
   /** The Option key, spoken. */
   option: string;
   /** The Control key, spoken (also the spoken name of `mod` off Apple). */
@@ -51,6 +53,7 @@ export interface KbdMessages {
 export const kbdMessagesEn: KbdMessages = {
   mod: "Ctrl",
   command: "Command",
+  commandShort: "Cmd",
   option: "Option",
   control: "Control",
   shift: "Shift",
