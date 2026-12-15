@@ -7,13 +7,6 @@
       "@lucide/svelte/icons/circle"
     ],
     "components/ui/_shared/tone.d.ts": ["@lucide/svelte/icons/circle"],
-    "components/ui/dialog/dialog-close.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog-content.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog-description.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog-overlay.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog-portal.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog-title.svelte.d.ts": ["bits-ui"],
-    "components/ui/dialog/dialog.svelte.d.ts": ["bits-ui"],
     "components/ui/dropdown-menu/dropdown-menu-content.svelte.d.ts": [
       "bits-ui"
     ],

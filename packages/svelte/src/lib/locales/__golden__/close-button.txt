@@ -1,5 +1,5 @@
-Beleg zu AUS-2026-0042 Quittung Baumarkt · JPG · 14.09.2026 Mitglied bearbeiten Mitglied bearbeiten ×
+Receipt for INV-2026-0042 Hardware store receipt · JPG · 14 Sep 2026 Edit member Edit member ×
 --
+aria-label=Close
 aria-label=Schließen
-aria-label=Schließen
-aria-label=Schließen
+aria-label=Close

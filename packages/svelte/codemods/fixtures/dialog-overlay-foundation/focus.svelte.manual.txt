@@ -1,0 +1,1 @@
+line 9: onOpenAutoFocus has no initialFocus equivalent here; choose initialFocus by hand

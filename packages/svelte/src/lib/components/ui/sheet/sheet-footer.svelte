@@ -2,7 +2,7 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { scrollEdge } from "../sticky-action-bar/edges.js";
-	import { DOCKED_CANCEL } from "../dialog/dialog-footer.svelte";
+	import { DOCKED_CANCEL } from "../dialog/docked-cancel.js";
 	import { BUTTON_FIT_CONTAINER } from "../button/index.js";
 
 	let {

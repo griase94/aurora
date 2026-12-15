@@ -1,0 +1,11 @@
+<Dialog.Root bind:open>
+  <Dialog.Content motion="slide" class="wide">
+    <p>Hello</p>
+  </Dialog.Content>
+</Dialog.Root>
+<Dialog.Content
+  class="narrow"
+  motion={reduced ? "none" : "fade"}
+>
+  <p>Again</p>
+</Dialog.Content>
