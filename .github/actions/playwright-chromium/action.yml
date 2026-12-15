@@ -41,12 +41,15 @@ runs:
         key: ms-playwright-${{ runner.os }}-${{ steps.version.outputs.version }}
 
     - name: Drop the runner's Microsoft apt source
-      # The runner image ships a packages.microsoft.com apt source we install
-      # nothing from; when it fails (403, unsigned) `apt-get update` fails and
-      # takes the browser install below with it.
+      # The runner image ships packages.microsoft.com apt sources these jobs
+      # install nothing from; when that host fails (403, unsigned) `apt-get
+      # update` fails and takes the browser install below with it. Only the
+      # throwaway runner is changed.
       if: runner.os == 'Linux'
       shell: bash
-      run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+      run: |
+        sudo grep -rlZ packages.microsoft.com /etc/apt/sources.list.d/ | sudo xargs -0r rm -f --
+        ls /etc/apt/sources.list.d/
 
     - name: Install Playwright browsers
       # `--with-deps` stays even on a cache hit: the apt packages Chromium
