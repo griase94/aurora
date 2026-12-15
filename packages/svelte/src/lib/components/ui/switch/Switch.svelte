@@ -64,10 +64,10 @@
 	import { untrack } from "svelte";
 	import { announce } from "../../../a11y/announce.js";
 	import { refuse } from "../../../motion/refuse.js";
-	import { useMessages } from "../_shared/aurora-context.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { useWords } from "../_shared/words.js";
 	import { joinField } from "../field/join.js";
-	import { switchMessages } from "./messages.js";
+	import { switchMessagesEn } from "./messages.js";
 	import { SWITCH_THUMB_GLYPH } from "./thumb-glyph.js";
 	import "./switch.css";
 
@@ -95,7 +95,8 @@
 		...rest
 	}: SwitchProps = $props();
 
-	const t = useMessages(switchMessages, () => messages);
+	const words = useWords("switch", switchMessagesEn, () => messages);
+	const t = $derived(words());
 	const uid = $props.id();
 	const descId = `${uid}-d`;
 	const initial = checked;

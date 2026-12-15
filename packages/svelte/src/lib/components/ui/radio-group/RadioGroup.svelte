@@ -82,10 +82,10 @@
 	 * fills the column. Inside a Field (`labelable={false}`) the Field's label
 	 * names the group.
 	 */
-	import { useMessages } from "../_shared/aurora-context.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { useWords } from "../_shared/words.js";
 	import { joinField } from "../field/join.js";
-	import { radioGroupMessages } from "./messages.js";
+	import { radioGroupMessagesEn } from "./messages.js";
 	import { RADIO_INDICATOR } from "./indicator.js";
 	import "./radio-group.css";
 
@@ -119,7 +119,8 @@
 		...rest
 	}: RadioGroupProps<T, K> = $props();
 
-	const t = useMessages(radioGroupMessages, () => messages);
+	const words = useWords("radioGroup", radioGroupMessagesEn, () => messages);
+	const t = $derived(words());
 	const uid = $props.id();
 	const initial = value;
 
