@@ -9,6 +9,7 @@
     source: "packages/svelte/src/lib/components/ui/table/Table.svelte",
     importFrom: "@aurora/svelte/table",
     importName: "Table",
+    importNamespace: true,
     line: { en: "Columns of records on one ruler, written by hand" },
     parts: [
       "table-caption",

@@ -27,6 +27,7 @@
 		disabled = false,
 		scope,
 		cellAlign,
+		customHead = false,
 	}: {
 		sort?: TableSort<Key>;
 		onSortChange?: (sort: TableSort<Key>) => void;
@@ -42,6 +43,7 @@
 		disabled?: boolean;
 		scope?: TableFooterScope;
 		cellAlign?: "start" | "center" | "end";
+		customHead?: boolean;
 	} = $props();
 </script>
 
@@ -49,7 +51,13 @@
 	<Table.Caption>Staff this week</Table.Caption>
 	<Table.Header>
 		<Table.Row>
-			<Table.Head label="Name" column="name" sortable pin="start" />
+			{#if customHead}
+				<Table.Head label="Name" column="name" sortable pin="start"
+					><span aria-hidden="true">N</span></Table.Head
+				>
+			{:else}
+				<Table.Head label="Name" column="name" sortable pin="start" />
+			{/if}
 			<Table.Head label="Hours" column="hours" numeric sortable sortFirst="desc" />
 			<Table.Head label="Actions" />
 		</Table.Row>

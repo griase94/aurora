@@ -28,8 +28,9 @@
 	 * it landed on a control of its own, ended a text selection, or the row
 	 * is disabled.
 	 */
+	import { onDestroy } from "svelte";
 	import { cn } from "../../../utils.js";
-	import { setRowContext } from "./context.js";
+	import { setRowContext, useBody } from "./context.js";
 
 	let {
 		ref = $bindable(null),
@@ -40,6 +41,10 @@
 		children,
 		...rest
 	}: TableRowProps = $props();
+
+	// A body counts its rows: a ready body without one has no rows to show.
+	const body = useBody();
+	if (body) onDestroy(body.addRow());
 
 	setRowContext({
 		get disabled() {

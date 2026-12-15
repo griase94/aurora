@@ -72,6 +72,7 @@
 		table.registerColumn(
 			untrack(() => column ?? key),
 			() => ({ align, numeric, wrap, pin }),
+			() => ref,
 		),
 	);
 
@@ -104,6 +105,7 @@
 			type="button"
 			data-slot="table-sort"
 			data-sorted={sorted ? "" : undefined}
+			aria-label={children ? label : undefined}
 			onclick={() => table.requestSort(column, label, sortFirst)}
 		>
 			<span data-slot="table-head-label"

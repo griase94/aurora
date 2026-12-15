@@ -18,6 +18,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// The status is set a frame after it is cleared.
+const frame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const status = (c: HTMLElement) =>
+  c.querySelector('[role="status"]')!.textContent;
 const table = (c: HTMLElement) => c.querySelector("table")!;
 const heads = (c: HTMLElement) => [...c.querySelectorAll("thead th")];
 const sortButton = (c: HTMLElement, name: string) =>
@@ -92,9 +97,8 @@ describe("sorting", () => {
     const sorted = heads(container).filter((h) => h.hasAttribute("aria-sort"));
     expect(sorted).toHaveLength(1);
     expect(sorted[0]!.getAttribute("aria-sort")).toBe("ascending");
-    expect(container.querySelector('[role="status"]')!.textContent).toBe(
-      "Sorted by Name, ascending",
-    );
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
 
     await fireEvent.click(sortButton(container, "Name"));
     expect(onSortChange).toHaveBeenLastCalledWith({
@@ -111,10 +115,32 @@ describe("sorting", () => {
     expect(
       heads(container).filter((h) => h.hasAttribute("aria-sort")),
     ).toHaveLength(1);
-    expect(container.querySelector('[role="status"]')!.textContent).toBe(
-      "Sorted by Hours, descending",
-    );
+    await frame();
+    expect(status(container)).toBe("Sorted by Hours, descending");
     expect(onSortChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("announces the same sort again: cleared, then set a frame later", async () => {
+    const { container, rerender } = render(Host);
+    await fireEvent.click(sortButton(container, "Name"));
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
+    await rerender({ sort: null });
+    await fireEvent.click(sortButton(container, "Name"));
+    expect(status(container)).toBe("");
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
+  });
+
+  it("names a sort button with custom content by its label", () => {
+    const { container } = render(Host, { props: { customHead: true } });
+    const button = container.querySelector<HTMLButtonElement>(
+      'th:first-child [data-slot="table-sort"]',
+    )!;
+    expect(button.getAttribute("aria-label")).toBe("Name");
+    expect(sortButton(container, "Hours").hasAttribute("aria-label")).toBe(
+      false,
+    );
   });
 
   it("fires nothing when a function binding refuses the write", async () => {
@@ -226,6 +252,17 @@ describe("error", () => {
     )!;
     retry.click();
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("a ready body without rows shows the error row, not the notice", async () => {
+    const { container } = render(Host, {
+      props: { error: "Offline", rows: [] },
+    });
+    await tick();
+    expect(
+      container.querySelector('[data-slot="table-error-row"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('[data-slot="table-notice"]')).toBeNull();
   });
 
   it("with rows, they stay and the notice stands above them", () => {

@@ -32,15 +32,15 @@
 
 <script lang="ts">
 	/** Table.Body: a group of rows, with its loading, empty and failed states. */
-	import { onDestroy } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
 	import TableFailure from "./TableFailure.svelte";
-	import { useTable } from "./context.js";
+	import { setBodyContext, useTable } from "./context.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		state = "ready",
+		state: bodyState = "ready",
 		skeletonRows = 5,
 		label,
 		empty,
@@ -49,7 +49,22 @@
 	}: TableBodyProps = $props();
 
 	const table = useTable();
-	const body = table.registerBody(() => state);
+	// Rows register as they mount. Until the body is mounted (and on the
+	// server) a ready body counts as holding rows, as it did before.
+	let rows = $state(0);
+	let mounted = $state(false);
+	$effect(() => {
+		mounted = true;
+	});
+	setBodyContext({
+		addRow() {
+			untrack(() => rows++);
+			return () => untrack(() => rows--);
+		},
+	});
+	const body = table.registerBody(() =>
+		bodyState === "ready" && mounted && rows === 0 ? "empty" : bodyState,
+	);
 	onDestroy(body.unregister);
 
 	const columns = $derived(table.columns);
@@ -63,7 +78,7 @@
 <tbody
 	bind:this={ref}
 	data-slot="table-body"
-	data-state={state}
+	data-state={bodyState}
 	class={cn(className)}
 	{...rest}
 >
@@ -82,7 +97,9 @@
 				/>
 			</td>
 		</tr>
-	{:else if state === "loading"}
+		<!-- A ready body's rows still render: rows that arrive end the failure. -->
+		{#if bodyState === "ready"}{@render children?.()}{/if}
+	{:else if bodyState === "loading"}
 		{#each skeleton as i (i)}
 			<tr data-slot="table-skeleton-row" aria-hidden="true">
 				{#each columns as facts, c (c)}
@@ -99,7 +116,7 @@
 				{/each}
 			</tr>
 		{/each}
-	{:else if state === "empty"}
+	{:else if bodyState === "empty"}
 		<tr data-slot="table-empty">
 			<td colspan={span}>
 				{#if empty}{@render empty()}{:else}{table.words.empty}{/if}

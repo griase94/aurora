@@ -84,7 +84,11 @@
 	const common = useMessages(commonMessages, () => messages);
 	const d = useDensity(() => density);
 
-	const columnReads = new SvelteMap<string, () => TableColumnFacts>();
+	type ColumnEntry = {
+		read: () => TableColumnFacts;
+		element: () => HTMLElement | null;
+	};
+	const columnReads = new SvelteMap<string, ColumnEntry>();
 	const bodyReads = new SvelteMap<symbol, () => TableBodyState>();
 	let status = $state("");
 
@@ -108,20 +112,34 @@
 			if (now?.key === prev?.key && now?.direction === prev?.direction) return;
 			onSortChange?.(now);
 			if (now)
-				status =
+				announce(
 					now.direction === "asc"
 						? own.sortedAscending({ column: label })
-						: own.sortedDescending({ column: label });
+						: own.sortedDescending({ column: label }),
+				);
 		},
-		registerColumn(key, read) {
-			untrack(() => columnReads.set(key, read));
+		registerColumn(key, read, element) {
+			untrack(() => columnReads.set(key, { read, element }));
 			return () => columnReads.delete(key);
 		},
 		facts(column) {
-			return column === undefined ? undefined : columnReads.get(column)?.();
+			return column === undefined
+				? undefined
+				: columnReads.get(column)?.read();
 		},
 		get columns() {
-			return [...columnReads.values()].map((read) => read());
+			// The heads' document order; mount order until they are mounted.
+			return [...columnReads.values()]
+				.map((c) => ({ c, el: c.element() }))
+				.sort((a, b) =>
+					a.el && b.el && a.el !== b.el
+						? a.el.compareDocumentPosition(b.el) &
+							Node.DOCUMENT_POSITION_FOLLOWING
+							? -1
+							: 1
+						: 0,
+				)
+				.map(({ c }) => c.read());
 		},
 		registerBody(read) {
 			const key = Symbol("body");
@@ -170,6 +188,15 @@
 	};
 	setTableContext(ctx);
 
+	// Cleared, then set a frame later: the same sentence twice is announced twice.
+	let announceFrame = 0;
+	function announce(text: string) {
+		status = "";
+		cancelAnimationFrame(announceFrame);
+		announceFrame = requestAnimationFrame(() => (status = text));
+	}
+	$effect(() => () => cancelAnimationFrame(announceFrame));
+
 	// The busy line waits, so a fast answer never flashes one.
 	let busy = $state(false);
 	$effect(() => {
@@ -205,16 +232,18 @@
 				.trim();
 			const ownHeight = height !== "" && height !== "none";
 			const fits = track.offsetWidth <= scroller.clientWidth + 1;
-			scroll = ownHeight
+			// A local, not `scroll`: reading the state here would rebuild the observers.
+			const mode = ownHeight
 				? "own"
 				: fits
 					? "fit"
 					: sticky && height !== "none"
 						? "viewport"
 						: "sideways";
+			scroll = mode;
 			region =
 				!fits ||
-				(scroll !== "fit" && scroller.scrollHeight > scroller.clientHeight + 1);
+				(mode !== "fit" && scroller.scrollHeight > scroller.clientHeight + 1);
 		};
 		const ro = new ResizeObserver(read);
 		ro.observe(scroller);
@@ -284,8 +313,6 @@
 				<span data-slot="table-sentinel" data-edge="end" aria-hidden="true"></span>
 			</div>
 		</div>
-		<span data-slot="table-fade" data-edge="start" aria-hidden="true"></span>
-		<span data-slot="table-fade" data-edge="end" aria-hidden="true"></span>
 		{#if busy}
 			<span data-slot="table-busy" aria-hidden="true"><span></span></span>
 		{/if}
@@ -311,9 +338,11 @@
 			--au-table-rule: var(--au-edge-hairline);
 			--au-table-sum-rule: var(--au-ink-4);
 			position: relative;
+			/* Fills its box, also as a flex or grid item that would shrink it to
+			   its content; under a cap the auto margins centre it in that box. */
+			inline-size: 100%;
 			max-inline-size: var(--au-table-max-width, none);
-			/* Centred under a cap; no auto margin, so the table still fills its box. */
-			margin-inline: max(0px, calc((100% - var(--au-table-max-width, 100%)) / 2));
+			margin-inline: auto;
 			min-inline-size: 0;
 			color: var(--ink-900);
 			font-size: var(--text-body);
@@ -350,6 +379,9 @@
 			border-radius: inherit;
 		}
 		[data-slot="table-scroll"] {
+			/* Before the first measure too (and on the server): a capped table
+			   never renders at full height first. */
+			max-block-size: var(--au-table-max-height, none);
 			overflow-x: auto;
 			border-radius: inherit;
 			overscroll-behavior-inline: contain;
@@ -367,7 +399,8 @@
 				100dvh - var(--au-table-sticky-top, 0px) - var(--au-table-sticky-bottom, 0px)
 			);
 		}
-		[data-slot="table-scroll"]:focus-visible {
+		/* On the frame: the scroller's fade mask would fade its own ring. */
+		[data-slot="table-frame"]:has(> [data-slot="table-scroll"]:focus-visible) {
 			outline: 2px solid var(--ring);
 			outline-offset: -2px;
 		}
@@ -402,6 +435,8 @@
 			text-align: start;
 			font-weight: 400;
 			vertical-align: middle;
+			/* Whole words: a name never breaks mid-word (`wrap="wrap"` allows it). */
+			overflow-wrap: normal;
 		}
 		.au-table :global(:is(th, td):first-child) {
 			padding-inline-start: var(--au-table-inset);
@@ -560,10 +595,31 @@
 		.au-table :global(tbody tr:has([data-slot="table-row-action"]):not([aria-disabled])) {
 			cursor: pointer;
 		}
-		/* Keyboard focus rings the whole row, not the link. */
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible)) {
-			outline: 2px solid var(--ring);
-			outline-offset: -2px;
+		/* Keyboard focus rings the whole row, not the link. Painted by the cells
+		   (an outline on a row does not paint in WebKit): top and bottom on
+		   each, the sides on the first and the last. */
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td)) {
+			--au-table-focus-start: 0 0;
+			--au-table-focus-end: 0 0;
+			box-shadow:
+				inset 0 2px var(--ring),
+				inset 0 -2px var(--ring),
+				inset var(--au-table-focus-start) var(--ring),
+				inset var(--au-table-focus-end) var(--ring);
+		}
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+			--au-table-focus-start: 2px 0;
+		}
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+			--au-table-focus-end: -2px 0;
+		}
+		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+			--au-table-focus-start: -2px 0;
+		}
+		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+			--au-table-focus-end: 2px 0;
 		}
 
 		/* Row states. Grounds are opaque, so a pinned cell hides what scrolls under it. */
@@ -617,7 +673,7 @@
 				--au-table-head-height: round(var(--au-row-h), 1px);
 			}
 			.au-table :global([data-slot="table-sort"]) {
-				min-inline-size: 2.75rem;
+				min-inline-size: var(--au-hit-min);
 			}
 			.au-table :global([data-slot="table-sort"]::after) {
 				inset: -0.25rem 0;
@@ -627,7 +683,7 @@
 				opacity: 0.4;
 			}
 			.au-table :global([data-slot="table-row-action"]) {
-				min-inline-size: 2.75rem;
+				min-inline-size: var(--au-hit-min);
 			}
 		}
 
@@ -711,33 +767,26 @@
 			padding: 0.75rem var(--au-table-inset) 0.25rem;
 		}
 
-		/* The scroll fade, on a side that holds no pinned column. */
-		[data-slot="table-fade"] {
-			position: absolute;
-			z-index: 3;
-			inset-block: 0;
-			inline-size: 1.5rem;
-			opacity: 0;
-			pointer-events: none;
-			transition: opacity var(--dur-fast) var(--ease-out);
+		/* The scroll fade, on a side that holds no pinned column: a mask on the
+		   scroller, so the rows fade with their own grounds (a current row's
+		   tint, the hover band) instead of under a band of the table's ground. */
+		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) [data-slot="table-scroll"] {
+			--au-table-fade-start: 1.5rem;
 		}
-		[data-slot="table-fade"][data-edge="start"] {
-			inset-inline-start: 0;
-			background: linear-gradient(to right, var(--au-table-ground), transparent);
+		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) [data-slot="table-scroll"] {
+			--au-table-fade-end: 1.5rem;
 		}
-		[data-slot="table-fade"][data-edge="end"] {
-			inset-inline-end: 0;
-			background: linear-gradient(to left, var(--au-table-ground), transparent);
+		.au-table:is([data-overflow-start], [data-overflow-end]) [data-slot="table-scroll"] {
+			mask-image: linear-gradient(
+				to var(--au-table-fade-to, right),
+				transparent,
+				#000 var(--au-table-fade-start, 0px),
+				#000 calc(100% - var(--au-table-fade-end, 0px)),
+				transparent
+			);
 		}
-		:global([dir="rtl"]) [data-slot="table-fade"][data-edge="start"] {
-			background: linear-gradient(to left, var(--au-table-ground), transparent);
-		}
-		:global([dir="rtl"]) [data-slot="table-fade"][data-edge="end"] {
-			background: linear-gradient(to right, var(--au-table-ground), transparent);
-		}
-		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) [data-slot="table-fade"][data-edge="start"],
-		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) [data-slot="table-fade"][data-edge="end"] {
-			opacity: 1;
+		:global([dir="rtl"]) [data-slot="table-scroll"] {
+			--au-table-fade-to: left;
 		}
 
 		/* The busy line of `pending`: still under reduced motion. */
@@ -748,20 +797,22 @@
 			inset-inline: var(--radius-surface);
 			block-size: 2px;
 			overflow: clip;
-			background: color-mix(in oklab, var(--au-current-indicator) 25%, transparent);
+			/* Ink, not the brand: it says the rows are busy, not which is current. */
+			background: color-mix(in oklab, var(--ink-500) 20%, transparent);
 		}
 		[data-slot="table-busy"] > span {
 			display: block;
 			inline-size: 40%;
 			block-size: 100%;
-			background: var(--au-current-indicator);
+			background: var(--ink-500);
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			[data-slot="table-busy"] > span {
 				animation: au-table-busy calc(var(--dur-overlay) * 4) linear infinite;
 			}
+			/* Its own sweep: from the start edge, now on the right, across the whole width. */
 			:global([dir="rtl"]) [data-slot="table-busy"] > span {
-				animation-direction: reverse;
+				animation-name: au-table-busy-rtl;
 			}
 		}
 		@keyframes au-table-busy {
@@ -770,6 +821,14 @@
 			}
 			to {
 				translate: 250% 0;
+			}
+		}
+		@keyframes au-table-busy-rtl {
+			from {
+				translate: 100% 0;
+			}
+			to {
+				translate: -250% 0;
 			}
 		}
 	}

@@ -25,11 +25,18 @@ export interface TableRootContext {
   readonly sort: TableSort;
   /** A head's sort button was pressed: the two-state cycle, then the announcement. */
   requestSort(column: string, label: string, first: SortDirection): void;
-  /** Registers a head; returns its unregister. Reads stay live through `read`. */
-  registerColumn(key: string, read: () => TableColumnFacts): () => void;
+  /**
+   * Registers a head; returns its unregister. Reads stay live through `read`;
+   * `element` places the column among the others once the head is mounted.
+   */
+  registerColumn(
+    key: string,
+    read: () => TableColumnFacts,
+    element: () => HTMLElement | null,
+  ): () => void;
   /** The facts a head declared for `column`. */
   facts(column: string | undefined): TableColumnFacts | undefined;
-  /** Every registered column's facts, in head order. */
+  /** Every registered column's facts, in the heads' document order. */
   readonly columns: TableColumnFacts[];
   /** Registers a body; returns its key and its unregister. */
   registerBody(read: () => TableBodyState): {
@@ -48,6 +55,7 @@ export interface TableRootContext {
 const ROOT = Symbol("aurora.table");
 const ROW = Symbol("aurora.table.row");
 const FOOTER = Symbol("aurora.table.footer");
+const BODY = Symbol("aurora.table.body");
 
 export function setTableContext(ctx: TableRootContext): TableRootContext {
   return setContext(ROOT, ctx);
@@ -68,6 +76,20 @@ export function setRowContext(ctx: TableRowContext): void {
 
 export function useRow(): TableRowContext {
   return getContext<TableRowContext | undefined>(ROW) ?? { disabled: false };
+}
+
+export interface TableBodyContext {
+  /** A row of the body mounted; returns its removal. */
+  addRow(): () => void;
+}
+
+export function setBodyContext(ctx: TableBodyContext): void {
+  setContext(BODY, ctx);
+}
+
+/** The body a row stands in; none for a row of the head or the totals. */
+export function useBody(): TableBodyContext | undefined {
+  return getContext<TableBodyContext | undefined>(BODY);
 }
 
 export interface TableFooterContext {
