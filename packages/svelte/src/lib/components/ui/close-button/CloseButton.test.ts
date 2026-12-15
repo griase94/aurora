@@ -123,7 +123,8 @@ describe("ui/close-button — deprecated props still map", () => {
       ["icon", "lg"],
       ["icon-lg", "lg"],
     ] as const) {
-      const { container } = render(CloseButton, { props: { size: old } });
+      // Not in the type any more (C-SIZE-1); still mapped at run time.
+      const { container } = render(CloseButton, { props: { size: old as never } });
       const button = container.querySelector("button")!;
       expect(button.dataset.closeSize).toBe(now);
       expect(button.className).toContain(closeSize(now).box);
