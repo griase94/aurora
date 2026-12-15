@@ -92,6 +92,11 @@
       "svelte": "./src/lib/components/ui/close-button/index.ts",
       "default": "./src/lib/components/ui/close-button/index.ts"
     },
+    "./collection": {
+      "types": "./src/lib/engines/collection/index.ts",
+      "svelte": "./src/lib/engines/collection/index.ts",
+      "default": "./src/lib/engines/collection/index.ts"
+    },
     "./combobox": {
       "types": "./src/lib/components/ui/combobox/index.ts",
       "svelte": "./src/lib/components/ui/combobox/index.ts",
@@ -417,6 +422,11 @@
       "svelte": "./src/lib/utils.ts",
       "default": "./src/lib/utils.ts"
     },
+    "./value": {
+      "types": "./src/lib/engines/value/index.ts",
+      "svelte": "./src/lib/engines/value/index.ts",
+      "default": "./src/lib/engines/value/index.ts"
+    },
     "./locales/*": {
       "types": "./src/lib/locales/*/index.ts",
       "svelte": "./src/lib/locales/*/index.ts",
@@ -487,6 +497,11 @@
         "types": "./dist/components/ui/close-button/index.d.ts",
         "svelte": "./dist/components/ui/close-button/index.js",
         "default": "./dist/components/ui/close-button/index.js"
+      },
+      "./collection": {
+        "types": "./dist/engines/collection/index.d.ts",
+        "svelte": "./dist/engines/collection/index.js",
+        "default": "./dist/engines/collection/index.js"
       },
       "./combobox": {
         "types": "./dist/components/ui/combobox/index.d.ts",
@@ -812,6 +827,11 @@
         "types": "./dist/utils.d.ts",
         "svelte": "./dist/utils.js",
         "default": "./dist/utils.js"
+      },
+      "./value": {
+        "types": "./dist/engines/value/index.d.ts",
+        "svelte": "./dist/engines/value/index.js",
+        "default": "./dist/engines/value/index.js"
       },
       "./locales/*": {
         "types": "./dist/locales/*/index.d.ts",
