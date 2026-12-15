@@ -335,6 +335,9 @@ test.describe("Toast on a touch screen", () => {
   });
 });
 
+/** The Toaster's list gap (TOAST_GAP in components/ui/toast/Toaster.svelte). */
+const TOAST_GAP = 14;
+
 test.describe("Toast: stack, lifetime and labels", () => {
   test("the specimen's toasts sit an equal gap apart, inside their frame", async ({
     page,
@@ -355,20 +358,25 @@ test.describe("Toast: stack, lifetime and labels", () => {
       ]
         .map((e) => e.getBoundingClientRect())
         .sort((a, b) => a.top - b.top);
+      const list = document.querySelector(
+        "[data-toast-specimen] ol[data-sonner-toaster]",
+      )!;
       return {
-        gaps: boxes
-          .slice(1)
-          .map((b, i) => Math.round(b.top - boxes[i]!.bottom)),
+        gaps: boxes.slice(1).map((b, i) => b.top - boxes[i]!.bottom),
+        token: getComputedStyle(list).getPropertyValue("--gap").trim(),
         inside:
           boxes[0]!.top >= frame.top && boxes.at(-1)!.bottom <= frame.bottom,
       };
     });
-    // Equal to the pixel: a toast's height can be fractional (its two lines),
-    // so a rounded gap reads 14 or 15.
-    expect(
-      Math.max(...m.gaps) - Math.min(...m.gaps),
-      `gaps ${m.gaps.join(", ")}`,
-    ).toBeLessThanOrEqual(1);
+    // The gap is the Toaster's TOAST_GAP (14px), which it hands the list as
+    // --gap. Each gap is that within a pixel: a toast's height can be
+    // fractional (its two lines).
+    expect(m.token).toBe(`${TOAST_GAP}px`);
+    for (const gap of m.gaps)
+      expect(
+        Math.abs(gap - TOAST_GAP),
+        `gaps ${m.gaps.join(", ")}`,
+      ).toBeLessThanOrEqual(1);
     expect(m.inside).toBe(true);
   });
 

@@ -214,14 +214,23 @@ test.describe("Toast lifetimes", () => {
   }) => {
     await page.clock.install();
     await open(page, TOAST_ACTION, 1440);
+    // Stop the clock, so only runFor moves it and 7.9 s means 7.9 s.
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 1000);
     await page.getByRole("button", { name: "With action" }).click();
     await page.getByRole("button", { name: "Without action" }).click();
-    const toasts = page.locator("[data-sonner-toast]");
+    const toasts = page.locator(
+      '[data-sonner-toast]:not([data-removed="true"])',
+    );
     await expect(toasts).toHaveCount(2);
     await page.mouse.move(0, 0);
-    await page.clock.runFor(30_000);
+    await page.clock.runFor(7_900);
+    await expect(toasts).toHaveCount(2);
+    await page.clock.runFor(200);
     await expect(toasts).toHaveCount(1);
     await expect(toasts.getByRole("button", { name: "Discard" })).toBeVisible();
+    await page.clock.runFor(30_000);
+    await expect(toasts).toHaveCount(1);
   });
 });
 
