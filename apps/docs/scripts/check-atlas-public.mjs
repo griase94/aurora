@@ -21,13 +21,24 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadRules } from "./atlas-public-rules.mjs";
 import { namesSource, privateConfig } from "./private-names.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const DIR = resolve(
-  process.argv[2] ?? join(HERE, "../storybook-static/atlas-site"),
-);
-
+/**
+ * The generic word rules (MARKERS, PROSE) come from atlas-public-rules.json,
+ * or the file ATLAS_PUBLIC_RULES names (format: atlas-public-rules.mjs). A
+ * missing or invalid file fails the check.
+ */
+let RULES;
+try {
+  RULES = loadRules();
+} catch (error) {
+  console.error(
+    `check-atlas-public: ${error instanceof Error ? error.message : error}`,
+  );
+  process.exit(1);
+}
 /**
  * Markers that may appear in no file of the public build: the maintainers'
  * own work. The maintainers' names are a prose class below (PROSE), read from
@@ -36,7 +47,24 @@ const DIR = resolve(
  * not drop it. What the page draws is design-pass's "public build" check,
  * which asserts no provenance, history or props chapter exists in the DOM.)
  */
-const MARKERS = ["Studio decision"];
+const MARKERS = RULES.markers;
+
+/**
+ * What no sentence of the public site may say, read in prose only (a hex
+ * colour, an id selector or an option key in code is not a reference): a
+ * bare issue or pull request number (a hash and two to four digits; the
+ * reference app's are written with an `app` prefix, Aurora's own with
+ * `aurora`), the same reference spelled out ("issue 412", "PR 845"), an
+ * owner-decision code (a C or D, a digit and an option letter, with or
+ * without the word "option"), a decision
+ * board's id, a private tool by name, a bare section pointer, a
+ * ticket code, a lane label, and the maintainers' process labels: campaign waves and phases, review rounds, numbered
+ * rulings, plan codes, branch names and CI run ids.
+ */
+const PROSE = RULES.prose.map(({ kind, re }) => [kind, re]);
+const DIR = resolve(
+  process.argv[2] ?? join(HERE, "../storybook-static/atlas-site"),
+);
 
 /**
  * Names no emitted file may carry, in any form: read over the RAW text of
@@ -51,171 +79,6 @@ const PRIVATE = privateConfig();
 const NAMES = [
   ["a private name", new RegExp(namesSource(PRIVATE.names))],
   ...PRIVATE.denylist.map(({ id, re }) => [`a private name (${id})`, re]),
-];
-
-/**
- * What no sentence of the public site may say, read in prose only (a hex
- * colour, an id selector or an option key in code is not a reference): a
- * bare issue or pull request number (a hash and two to four digits; the
- * reference app's are written with an `app` prefix, Aurora's own with
- * `aurora`), the same reference spelled out ("issue 412", "PR 845"), an
- * owner-decision code (a C or D, a digit and an option letter, with or
- * without the word "option"), a decision
- * board's id, a private tool by name, a bare section pointer, a
- * ticket code, a lane label, and the maintainers' process labels: campaign waves and phases, review rounds, numbered
- * rulings, plan codes, branch names and CI run ids.
- */
-const PROSE = [
-  ["a bare issue number", /(?<![\w&#/=:.$"'`-])#\d{2,4}(?![\w-])/],
-  [
-    "a spelled-out issue number",
-    // Aurora's own issue, linked by name ("Aurora issue 103"), is public
-    /(?<!\bAurora[ \u00a0])\b(?:[Ii]ssues?|PRs?|[Pp]ull requests?)[ \u00a0]+\d{2,5}\b/,
-  ],
-  [
-    "a decision code",
-    new RegExp(
-      [
-        String.raw`\b[CD]\d{1,2}(?: = | )[A-F]\b(?![\w-])`,
-        String.raw`\bD\d{1,2}:[ \u00a0]*option[ \u00a0]+[A-F]\b`,
-        String.raw`\bdecision[ \u00a0]+D\d{1,2}\b`,
-        // in prose: "the D2 focus ring", "Under D5", "(24px inset, D7)", "D3: the info blue"
-        String.raw`\bthe\s+D\d{1,2}\s+(?:focus|info|blue|ring|look|neighbour)\b`,
-        String.raw`\b[Uu]nder\s+D\d\b`,
-        String.raw`,[ \u00a0]+D\d{1,2}\)`,
-        String.raw`\bfoundation\s+D\d\b`,
-        String.raw`(?:^|[\s(*/!-])D\d{1,2}:\s`,
-      ].join("|"),
-    ),
-  ],
-  [
-    // an audit's finding or family code: "(S17)", "C05-stacking", "I12 (a)",
-    // "R3 + R11", a decision slug with its option, the German ruling jargon
-    "a finding code",
-    new RegExp(
-      [
-        String.raw`(?<=\s)\(I\d{1,2}(?:\s*\+\s*I\d{1,2})?\)`,
-        String.raw`\bI\d{1,2}(?:\s+\([a-z]\)|\s+—|,\s+second\s+half)`,
-        String.raw`\bR\d{1,2}\s*\+\s*R\d{1,2}\b`,
-        String.raw`(?<=\s)\(R\d{1,2}\)`,
-        String.raw`\bthe\s+R\d\s+pick\b`,
-        String.raw`\bsince\s+Q\d\b`,
-        String.raw`(?<=\s)\(S\d{2}\b`,
-        String.raw`(?<=[\s/])S\d{2}[:),/]`,
-        String.raw`\bC\d{2}-[a-z]+`,
-        String.raw`\bPool#\d+`,
-        String.raw`\bratifiziert\b`,
-        String.raw`\bKEBAB-RULING\b`,
-        String.raw`\bg\d+-[a-z]+(?:-[a-z]+)+[ \t]+[A-F]\b`,
-      ].join("|"),
-    ),
-  ],
-  // in prose: after a space or a bracket, before an option letter or a
-  // bracket (a quoted option key in code, `ws("WS-5")`, is not prose)
-  [
-    "a decision board's id",
-    /(?<=[(\s])(?:WS|SI|TF|SV|CS|W2[A-Z])-\d+[a-z]?(?=[ \u00a0]+[A-F]\b|\))/,
-  ],
-  [
-    "a private tool's name",
-    new RegExp(
-      [
-        // by its descriptive name as well as its product name
-        String.raw`\b[Dd]ecision[-\s]+tools?\b|\b[Dd]esign\s+[Ss]tudio\b`,
-        String.raw`\bAurora\s+Studio\b`,
-        String.raw`\b(?:the|in|from|to|by|a|for|on|until)\s+Studio\b(?![ -](?:knobs?|looks?|comparison|exploration|capture))`,
-        String.raw`\bStudio['’]s\b`,
-        String.raw`\b(?:Handbuch|Handbook)[\s,]+(?:and\s+|und\s+)?Studio\b`,
-        String.raw`\bStudio[\s,]+(?:and\s+)?(?:Handbuch|Handbook)\b`,
-        String.raw`\bStudio\s+(?:option|only|decision)\b`,
-        String.raw`\b[Ss]tudio\s+decision\b`,
-        String.raw`\bstudio:pull\b`,
-      ].join("|"),
-    ),
-  ],
-  [
-    // a section sign and a number with no law after it (`§ 64 AO`, `§ 5 Abs. 1
-    // Nr. 9 KStG`) and no standard before it (`W3C WOFF2 §5.1`): a pointer
-    // into a private spec ("the airbag (§3.4)", "Flow G §2.6"). The same rule
-    // as `section-ref` in the private denylist.
-    "a section pointer",
-    new RegExp(
-      String.raw`(?<!(?:\bWOFF2?|\bRFC\s?\d+|\bISO(?:\/IEC)?\s?\d+(?:-\d+)?|\bWCAG\s?\d(?:\.\d)?|\bv\d+(?:\.\d+)+(?:\s\([^()\n]{1,40}\))?,?)\s*)§{1,2}\s*\d+[a-z]?(?:\.\d+)*(?:\s*[-–]\s*\d+[a-z]?)?(?!\w|\.\d|\s*[-–]\s*\d)(?!(?:\s+(?:Abs\.|Satz|Nr\.|S\.|Alt\.)\s*\d+[a-z]?)*\s+(?:(?:AO|AEAO|EStG|KStG|UStG|GewStG|BGB|HGB|GG|DSGVO|BDSG|SGB\s?[IVX]+)\b|(?:des|der)\s+\S*(?:gesetz|ordnung)\w*))|§[A-Z](?=\d|\s+[A-Z]\d)`,
-    ),
-  ],
-  // a private ticket code: "issue draft AUR-sample-slug", "AUR2-S9-sample", a plan code
-  ["a ticket code", /\b[Aa][Uu][Rr]\d*-[A-Za-z0-9][\w-]*|\b[Kk][Ii][Tt]-\d+\b/],
-  // a lane of the campaign named as a process label (an article, a label word and
-  // the word, or the word and a lane id), title-cased or hyphenated too; a lane
-  // with no label word and the repo's test lanes (fast, DB, kit) are quiet
-  [
-    "a lane label",
-    new RegExp(
-      String.raw`\b(?:[Tt]he|[Aa]|[Tt]his|[Tt]hat|[Ii]ts|[Tt]heir|[Ee]ach)\s+(?!(?:fast|slow|DB|db|kit|swim|unit|test|px|agent|own|other|same|next|first|second|one|two|three|ten|many|several|both|all|parallel|whole|cross)[\s-])[A-Za-z][\w-]*?(?:\s+|-)[Ll]anes?\b|\b(?!(?:DB|The|A|An|Another|This|That|Each|Every|One|Two|Three|Ten|Many|Several|Both|All|Parallel|Per|Fast|Kit|YOUR|Your|Our)\b)[A-Z][\w-]*\s+[Ll]anes?\b|\b[Ll]anes?\s+[A-Z]{1,3}\d[\w.]*`,
-    ),
-  ],
-  [
-    "a process label",
-    new RegExp(
-      [
-        String.raw`\bW\d-[A-F]\b`,
-        String.raw`\bW-[A-Z]{2,}(?:-[A-Z]+)*\b`,
-        String.raw`\b(?:until|in|removed in|since|carry-over)\s+B\d\b(?!\.\d)`,
-        String.raw`\b[AB]\d\s+round\s+\d`,
-        String.raw`(?<![\w-])(?:review\s+)?r\d:`,
-        String.raw`\bround\s+\d:`,
-        String.raw`\b[Rr]uling[- \u00a0]+(?:[A-Z]\d?|\d)\b`,
-        String.raw`\b[CD]-\d{1,2}\b`,
-        String.raw`\bH[PD]-\d{2}\b`,
-        String.raw`\bP\d\.\d\b`,
-        String.raw`\b(?:[Ll]essons?|LESSONS?)\s+\d+`,
-        String.raw`(?<![\w/.$-])(?:kit|feat|fix|chore|ci|deps|release|phase)\/[a-z0-9]+(?:-[a-z0-9]+)+(?![\w/-]|\.\w)`,
-        String.raw`\brun\s+\d{8,}\b`,
-        // a phase as a subject, a possessive or a qualifier: "B5 deletes the
-        // band", "B1's values", "the F1 hit-area utility", "owner: B3"
-        String.raw`\b[ABF]\d['’]s\b`,
-        String.raw`\bB\d\s+(?:deletes|moves|removes|retires|turns|changed|folded|owns|moved|stepped|deleted|rewrites)\b`,
-        String.raw`\b(?:before|review|[Oo]wner:)\s*B\d\b`,
-        String.raw`\b[Rr]ound\s+\d\s+of\s+[AB]\d\b`,
-        String.raw`\b[AB]\d\s+(?:critique|carry-over|role\s+layer|RE-PIN|\([a-z]\))`,
-        String.raw`,[ \u00a0]+[ABF]\d\)`,
-        String.raw`(?<=\s)\([ABF]\d[,:)]`,
-        String.raw`\bthe\s+F\d\s+(?!keys?\b)`,
-        String.raw`\bkit's\s+F\d\b`,
-        String.raw`\bF\d\s+(?:shared|primitives?|hit-area|token)\b`,
-        String.raw`\b(?:family|foundation)\s+F\d\b`,
-        // a review round with its finding: "review r3", "r4 critique A", "round 1 drew"
-        String.raw`\breview\s+r\d\b`,
-        String.raw`\b[Rr]\d\s+(?:#\w|K\d|minor|major|blocker|nit|[mMnN]\d|code|critiques?|audit|sweep|rule|ruling|buttons|e-mail|date)\b`,
-        String.raw`\bround\s+\d\s+(?:found|had|drew|shipped|painted|targeted|listed|showed)\b`,
-        String.raw`\b[Rr]ound\s+\d\s+\(r\d`,
-        // a section of a private spec, plan or guideline: "SPEC §10.1", "spec §2.2"
-        String.raw`\b(?:SPEC|DESIGN-GUIDELINES|GUIDELINES|[Gg]uidelines|PLAN|REVIEW|COPY-SIGNOFF|ART-DIRECTION)(?:\.md)?\s*§`,
-        String.raw`\b(?:[Ss]pec|[Mm]aster(?:\s+plan)?|foundation|frozen|brief|kit|plan)\s+§\s*[\dF.]`,
-        // the private mockup folder and its plates
-        String.raw`(?<![\w/.$-])_kit/`,
-        String.raw`\b[a-z]+-v3\b`,
-        // a private commit sha in prose (a third-party pin says "upstream commit")
-        String.raw`\b(?:(?<!upstream\s)commit|at|on\s+main)\s+(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,12}\b`,
-      ].join("|"),
-    ),
-  ],
-  // a branch slug (also a one-word slug) with its review round, an audit
-  // round's code, in any case: "(sample-branch r1)", "audit P3-2", "code m3",
-  // "Round 3 (audit"
-  [
-    "a process label",
-    new RegExp(
-      [
-        String.raw`\([a-z0-9]+(?:[-\/][a-z0-9]+)+,?[\s*#\/]+r\d+\)`,
-        String.raw`\([a-z][a-z0-9]{2,}\s+r\d+\)`,
-        String.raw`\baudit\s+P\d+-\d+\b`,
-        String.raw`\bcode\s+[mn]\d\b`,
-        String.raw`\bround\s+\d+\s+\(audit\b`,
-      ].join("|"),
-      "i",
-    ),
-  ],
 ];
 
 /** Files the walk does not read as text: images, fonts, archives, media. */
