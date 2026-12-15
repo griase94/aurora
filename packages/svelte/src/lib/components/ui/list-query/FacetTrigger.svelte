@@ -85,7 +85,7 @@
 	data-slot="facet-trigger"
 	data-active={active ? '' : undefined}
 	data-tone={active ? tone : undefined}
-	class={cn('inline-flex min-h-11 max-w-full min-w-0 items-center md:pointer-fine:min-h-10', className)}
+	class={cn('inline-flex min-h-11 max-w-full min-w-0 items-center pointer-fine:min-h-10', className)}
 >
 	<span
 		class={cn(
@@ -108,10 +108,10 @@
 			aria-label={accessibleName}
 			title={active ? statement : undefined}
 			class={cn(
-				'hit-area flex h-full min-w-0 items-center gap-1 rounded-full pl-[13px] whitespace-nowrap',
+				'hit-area flex h-full min-w-0 items-center gap-1 rounded-full ps-[13px] whitespace-nowrap',
 				// Two halves side by side: each draws its ring INSIDE itself, so
 				// the rings never overlap and never touch the value's last glyph.
-				active && onClear ? 'pr-2 focus-visible:focus-ring-inset' : 'pr-2.5 focus-visible:focus-ring'
+				active && onClear ? 'pe-2 focus-visible:focus-ring-inset' : 'pe-2.5 focus-visible:focus-ring'
 			)}
 		>
 			{#if active && value}
