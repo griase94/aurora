@@ -15,7 +15,7 @@ or provenance.
 - **Showroom content only in the public build.** Maintainer content (git history, review
   findings, caller counts, decision codes) renders only when `KIT_PUBLIC` is unset; the public
   build swaps the modules that carry it for empty stand-ins (`publicStubs` in
-  `apps/docs/src/lib/kit/showcase/vite.config.ts`), and `apps/docs/scripts/check-atlas-public.mjs` proves it on the
+  `apps/docs/src/lib/kit/showcase/atlas-config.ts`), and `apps/docs/scripts/check-atlas-public.mjs` proves it on the
   built files. A new maintainer-only module gets a stand-in, or the check fails. The words it
   rejects (process labels, a tool's name) are rules in `apps/docs/scripts/atlas-public-rules.json`;
   a consumer replaces or extends them with `ATLAS_PUBLIC_RULES=<file>` (format in

@@ -43,6 +43,7 @@
     "examples:build": "node scripts/slot.mjs run --class build -- pnpm --filter \"./examples/*\" --workspace-concurrency=1 build",
     "examples:from-pack": "node scripts/examples-from-pack.mjs",
     "test:examples": "node scripts/slot.mjs run --class examples -- playwright test --config playwright.examples.config.ts",
+    "test:sveltekit": "node scripts/slot.mjs run --class examples -- playwright test --config playwright.sveltekit.config.ts",
     "test:atlas:unit": "ATLAS_JOB=1 node scripts/slot.mjs run --class vitest-fast -- vitest run --config vitest.config.ts tests/unit/kit-showcase-snippets.test.ts tests/unit/kit-showcase-truth.test.ts",
     "aurora:exports": "node scripts/aurora-package.mjs",
     "aurora:links": "node scripts/check-aurora-links.mjs",

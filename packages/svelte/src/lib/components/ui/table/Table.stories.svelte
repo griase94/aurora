@@ -1,0 +1,415 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect, waitFor } from "storybook/test";
+	import * as Table from "@aurora/svelte/table";
+	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { Button } from "@aurora/svelte/button";
+	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
+	import type { Density } from "@aurora/svelte/density";
+	import type { TableBodyState, TableSort, TableVariant } from "@aurora/svelte/table";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import { LEDGER, STAFF, clock, figure, type StaffRow } from "$kit/fixtures/table";
+
+	const kit: KitParameters = {
+		importLine: 'import * as Table from "@aurora/svelte/table";',
+		status: "unverified",
+		purpose:
+			"A native table on the ledger look: figures on one ruler, one row height per table, hairlines from text inset to text inset, and a surface edge that survives every state.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/table/Table.svelte",
+		anatomy: [
+			{ n: 1, label: "Surface", selector: '[data-slot="table"]' },
+			{ n: 2, label: "Caption", selector: '[data-slot="table-caption"]' },
+			{ n: 3, label: "Column head", selector: '[data-slot="table-head"]' },
+			{ n: 4, label: "Sort button", selector: '[data-slot="table-sort"]' },
+			{ n: 5, label: "Row header", selector: '[data-slot="table-row-header"]' },
+			{ n: 6, label: "Cell", selector: '[data-slot="table-cell"]' },
+			{ n: 7, label: "Totals", selector: '[data-slot="table-footer"]' },
+		],
+		keymap: [
+			{ keys: "Tab", effect: "Moves through the sort buttons, then each row's link or action, then the controls of the rows. A table wider than its box adds its scroll region as one stop.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space on a sort button", effect: "Sorts by the column; again, the other direction. The status announces the sort.", provenBy: "Keyboard" },
+			{ keys: "Enter on a row's link or action", effect: "Opens the row. A click anywhere on the row does the same, unless it lands on a control of its own or ends a text selection.", provenBy: "Keyboard" },
+			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer", guard: "table.test.ts" },
+			{ size: "compact", classes: "rows 2rem, 2.5rem while a row holds a control", guard: "table.test.ts" },
+			{ size: "touch", classes: "rows 3rem", guard: "table.test.ts" },
+			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
+		],
+		tokens: [
+			"--au-row-h",
+			"--au-current-fill",
+			"--au-state-hover",
+			"--au-edge-hairline",
+			"--au-table-sticky-top",
+			"--au-table-sticky-bottom",
+			"--au-table-max-height",
+			"--au-table-max-width",
+		],
+		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
+		guards: ["packages/svelte/src/lib/components/ui/table/table.test.ts"],
+		knownIssues: [],
+		history: [],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Data display/Table",
+		component: Table.Root,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: {
+			variant: { control: "inline-radio", options: ["surface", "plain"] },
+			density: { control: "inline-radio", options: ["comfortable", "compact", "touch", "kiosk"] },
+			stickyHead: { control: "boolean" },
+			pending: { control: "boolean" },
+		},
+		args: { variant: "surface", density: "comfortable", stickyHead: false, pending: false },
+	});
+
+	type StaffOptions = {
+		label?: string;
+		rows?: StaffRow[];
+		variant?: TableVariant;
+		density?: Density;
+		state?: TableBodyState;
+		pending?: boolean;
+		error?: string | true;
+		stickyHead?: boolean;
+		actions?: boolean;
+		pin?: boolean;
+		current?: string;
+		disabled?: string;
+		sort?: TableSort;
+		onAction?: (row: StaffRow) => void;
+		style?: string;
+		class?: string;
+		dir?: "rtl";
+	};
+</script>
+
+<script lang="ts">
+	let sort = $state<TableSort>({ key: "name", direction: "asc" });
+	const byName = (a: StaffRow, b: StaffRow) => a.name.localeCompare(b.name);
+	function sorted(rows: StaffRow[], s: TableSort): StaffRow[] {
+		if (!s) return rows;
+		const out = [...rows].sort(s.key === "minutes" ? (a, b) => a.minutes - b.minutes : byName);
+		return s.direction === "desc" ? out.reverse() : out;
+	}
+	let opened = $state("");
+</script>
+
+<!-- The staff table every story draws, set by its options. -->
+{#snippet staff(o: StaffOptions)}
+	<Table.Root
+		aria-label={o.label ?? "Staff this week"}
+		variant={o.variant}
+		density={o.density}
+		pending={o.pending}
+		error={o.error}
+		onRetry={o.error ? () => {} : undefined}
+		stickyHead={o.stickyHead}
+		bind:sort
+		style={o.style}
+		class={o.class}
+		dir={o.dir}
+	>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Name" column="name" sortable pin={o.pin ? "start" : undefined} />
+				<Table.Head label="Role" column="role" />
+				<Table.Head label="Area" column="area" />
+				<Table.Head label="Status" column="status" />
+				<Table.Head label="Hours" column="minutes" numeric sortable sortFirst="desc" />
+				{#if o.actions}<Table.Head label="Actions" />{/if}
+			</Table.Row>
+		</Table.Header>
+		<Table.Body state={o.state}>
+			{#each sorted(o.rows ?? STAFF.slice(0, 5), o.sort === undefined ? sort : o.sort) as row (row.id)}
+				<Table.Row current={row.id === o.current} disabled={row.id === o.disabled}>
+					<Table.RowHeader column="name" onAction={o.onAction ? () => o.onAction?.(row) : undefined}>{row.name}</Table.RowHeader>
+					<Table.Cell column="role">{row.role}</Table.Cell>
+					<Table.Cell column="area">{row.area}</Table.Cell>
+					<Table.Cell column="status"><StatusPill tone={row.status.tone} size="sm">{row.status.label}</StatusPill></Table.Cell>
+					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
+					{#if o.actions}
+						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
+							<Button variant="secondary">Edit</Button>
+						</Table.Cell>
+					{/if}
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+<!-- The ledger: month groups, a subtotal, the empty value and the total. -->
+{#snippet ledger(o: { dir?: "rtl"; label?: string })}
+	{@const months = ["March", "April"]}
+	<Table.Root aria-label={o.label ?? "Ledger"} dir={o.dir}>
+		<Table.Caption>Ledger, spring</Table.Caption>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Date" column="date" numeric align="start" />
+				<Table.Head label="Entry" column="text" />
+				<Table.Head label="Amount" column="cents" numeric />
+			</Table.Row>
+		</Table.Header>
+		{#each months as month (month)}
+			{@const rows = LEDGER.filter((r) => r.month === month)}
+			<Table.Body label={month}>
+				{#each rows as row (row.id)}
+					<Table.Row>
+						<Table.Cell column="date">{row.date}</Table.Cell>
+						<Table.RowHeader column="text">{row.text}</Table.RowHeader>
+						{#if row.cents === null}
+							<Table.Cell column="cents" />
+						{:else}
+							<Table.Cell column="cents" class={row.cents === 0 ? "text-ink-500" : undefined}>{figure(row.cents, { locale: "en-US" })}</Table.Cell>
+						{/if}
+					</Table.Row>
+				{/each}
+				<Table.Row summary>
+					<Table.Cell column="date" />
+					<Table.RowHeader column="text">{month} subtotal</Table.RowHeader>
+					<Table.Cell column="cents">{figure(rows.reduce((a, r) => a + (r.cents ?? 0), 0), { locale: "en-US" })}</Table.Cell>
+				</Table.Row>
+			</Table.Body>
+		{/each}
+		<Table.Footer>
+			<Table.Row>
+				<Table.Cell />
+				<Table.RowHeader />
+				<Table.Cell column="cents">{figure(LEDGER.reduce((a, r) => a + (r.cents ?? 0), 0), { locale: "en-US" })}</Table.Cell>
+			</Table.Row>
+		</Table.Footer>
+	</Table.Root>
+{/snippet}
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, pending: args.pending, actions: true })}
+	{/snippet}
+</Story>
+
+<Story
+	name="Keyboard"
+	exportName="Keyboard"
+	play={async ({ canvas, userEvent }) => {
+		const name = canvas.getByRole("button", { name: "Name" });
+		await userEvent.tab();
+		await expect(name).toHaveFocus();
+		await userEvent.keyboard("{Enter}");
+		await expect(name.closest("th")).toHaveAttribute("aria-sort", "descending");
+		await userEvent.keyboard(" ");
+		await expect(name.closest("th")).toHaveAttribute("aria-sort", "ascending");
+		await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Sorted by Name, ascending"));
+		await userEvent.tab();
+		await userEvent.tab();
+		await expect(canvas.getByRole("button", { name: "Ada Brook" })).toHaveFocus();
+		await userEvent.keyboard("{Enter}");
+		await expect(canvas.getByTestId("opened")).toHaveTextContent("Ada Brook");
+		await userEvent.click(canvas.getByText("Kitchen"));
+		await expect(canvas.getByTestId("opened")).toHaveTextContent("Ben Ito");
+	}}
+>
+	{#snippet template()}
+		<div class="flex max-w-3xl flex-col gap-3">
+			{@render staff({ rows: STAFF.slice(0, 3), onAction: (row) => (opened = row.name) })}
+			<p class="m-0 text-meta text-ink-500">Opened: <span data-testid="opened">{opened}</span></p>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				{@render staff({ current: "s2", pin: true, style: "--au-table-max-width: 56rem" })}
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<div class="w-full max-w-2xl">{@render ledger({})}</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="Figures end-aligned on one ruler under an end-aligned head; the status as its pill."
+			badWhy="Centred figures and a head that does not line up: no column can be compared at a glance."
+		>
+			{#snippet good()}
+				{@render staff({ rows: STAFF.slice(0, 3) })}
+			{/snippet}
+			{#snippet bad()}
+				<table class="w-full text-body text-ink-900">
+					<thead><tr><th class="text-center">Name</th><th class="text-center">Hours</th></tr></thead>
+					<tbody>
+						{#each STAFF.slice(0, 3) as row (row.id)}
+							<tr><td class="text-center">{row.name}</td><td class="text-center">{clock(row.minutes)}</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render staff({ label: "Surface", rows: STAFF.slice(0, 3) })}
+			<div class="rounded-surface bg-card p-4 shadow-elev-1">
+				{@render staff({ label: "Plain", variant: "plain", rows: STAFF.slice(0, 3) })}
+			</div>
+			{@render ledger({ label: "Ledger with totals" })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render staff({ label: "Current and disabled rows", rows: STAFF.slice(0, 4), current: "s2", disabled: "s4", onAction: () => {} })}
+			{@render staff({ label: "Loading", state: "loading" })}
+			{@render staff({ label: "Empty", state: "empty" })}
+			{@render staff({ label: "Pending", rows: STAFF.slice(0, 2), pending: true })}
+			{@render staff({ label: "Failed without rows", state: "loading", error: true })}
+			{@render staff({ label: "Failed with rows", rows: STAFF.slice(0, 2), error: "The connection dropped; these are the rows that loaded." })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Densities" exportName="Densities" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render staff({ label: "Comfortable", rows: STAFF.slice(0, 3), density: "comfortable" })}
+			{@render staff({ label: "Compact", rows: STAFF.slice(0, 3), density: "compact" })}
+			{@render staff({ label: "Compact with controls", rows: STAFF.slice(0, 3), density: "compact", actions: true })}
+			{@render staff({ label: "Kiosk", rows: STAFF.slice(0, 3), density: "kiosk" })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Sticky head" exportName="StickyHead" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			<!-- A height of its own: the head stays at the table's top, the rows scroll under it. -->
+			{@render staff({ label: "Own height", rows: STAFF, stickyHead: true, style: "--au-table-max-height: 14rem" })}
+			<!-- Fits its box: the head sticks to the page, under what the page docks above it. -->
+			{@render staff({ label: "Sticky to the page", rows: [...STAFF, ...STAFF.map((r) => ({ ...r, id: r.id + "b" }))], stickyHead: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overflow" exportName="Overflow" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-xl flex-col gap-6">
+			{@render staff({ label: "Pinned name", rows: STAFF.slice(0, 4), pin: true, actions: true })}
+			{@render staff({ label: "Without a pin", rows: STAFF.slice(0, 4), actions: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A wide screen: in a page column that lines its content up at the start,
+     the capped table still centres in the column. -->
+<Story name="Wide" exportName="Wide" tags={["!dev"]}>
+	{#snippet template()}
+		<div data-testid="wide-page" class="flex w-full flex-col items-start gap-4 px-8 py-6">
+			<h2 class="m-0 text-lead font-semibold text-ink-900">Staff this week</h2>
+			{@render staff({ rows: STAFF, current: "s2", style: "--au-table-max-width: 64rem" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A caller's margins: an inset table stays inside its box, a plain one
+     bleeds over its box's padding. -->
+<Story name="Margins" exportName="Margins" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			<div data-testid="margin-box">
+				{@render staff({ label: "Inset", rows: STAFF.slice(0, 3), class: "mx-4" })}
+			</div>
+			<div data-testid="bleed-box" class="px-4">
+				{@render staff({ label: "Bleed", rows: STAFF.slice(0, 3), variant: "plain", class: "-mx-4" })}
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-xl flex-col gap-6">
+			{@render staff({ label: "Mirrored", rows: STAFF.slice(0, 3), pin: true, dir: "rtl" })}
+			{@render ledger({ dir: "rtl", label: "Mirrored ledger" })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Narrow" exportName="Narrow" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-[320px] max-w-full" style="container-type: inline-size">
+			{@render staff({ rows: STAFF.slice(0, 4), pin: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="max-w-3xl">
+			<Table.Root aria-label="Notes">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Name" column="name" />
+						<Table.Head label="Eligible for overtime" column="overtime" />
+						<Table.Head label="Note" column="note" />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each STAFF as row (row.id)}
+						<Table.Row>
+							<Table.RowHeader column="name" wrap="truncate">{row.name}</Table.RowHeader>
+							<Table.Cell column="overtime">{row.overtime ? "Yes" : "No"}</Table.Cell>
+							{#if row.note}<Table.Cell column="note">{row.note}</Table.Cell>{:else}<Table.Cell column="note" />{/if}
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Widths" exportName="Widths" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{@render staff({ label: "Staff, pinned", rows: STAFF.slice(0, 4), pin: true })}
+			{@render ledger({})}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Containers" exportName="Containers" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			<div style="container-type: inline-size; inline-size: 20rem; max-inline-size: 100%">
+				{@render staff({ label: "In 20rem", rows: STAFF.slice(0, 3), pin: true })}
+			</div>
+			<div style="container-type: inline-size; inline-size: 40rem; max-inline-size: 100%">
+				{@render staff({ label: "In 40rem", rows: STAFF.slice(0, 3), actions: true })}
+			</div>
+		</div>
+	{/snippet}
+</Story>
