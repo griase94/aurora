@@ -83,11 +83,13 @@
      window drew a 3400px band of scrim around a 520px dialog. -->
 <figure class="m-0 flex w-full min-w-0 max-w-5xl flex-col gap-2">
 	{#if label}<figcaption class="text-meta text-ink-500">{label}</figcaption>{/if}
+	<!-- Forced colours draw no frame, so its rounding would only cut the
+	     corners off the edge of a docked surface at its bottom. -->
 	<OverlayScope
 		bind:ref={el}
 		data-overlay-frame={motion ? "motion" : "still"}
 		data-fit={fit ? "" : undefined}
-		class="w-full overflow-hidden rounded-surface bg-background shadow-elev-1"
+		class="w-full overflow-hidden rounded-surface bg-background shadow-elev-1 forced-colors:rounded-none"
 		style="height: {shownHeight}"
 	>
 		{#if page}

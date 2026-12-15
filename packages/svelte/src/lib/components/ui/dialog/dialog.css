@@ -155,7 +155,20 @@
     > [data-button-size][data-variant="ghost"] {
     background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
   }
+  /* Forced colours drop every shadow: the surface's edge is its transparent
+     outline (Dialog.Content), painted CanvasText outside the box where the
+     sticky footer's ground cannot cover it. A docked or fullscreen surface
+     reaches the edges of its box (the viewport, or the OverlayScope that
+     clips what lies outside it), so it keeps 1px clear of them there, or
+     the outline is cut off beside the footer. */
   @media (forced-colors: active) {
+    [data-slot="dialog-content"][data-presentation="docked"] {
+      inset-inline: 1px;
+    }
+    [data-slot="dialog-content"][data-presentation="fullscreen"] {
+      inset: 1px;
+      width: auto;
+    }
     [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
       [data-slot="dialog-footer"]
       > [data-button-size][data-variant="ghost"] {
