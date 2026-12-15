@@ -307,7 +307,15 @@ export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement
         ? null
         : new MutationObserver(() => {
             if (closed(surface)) {
-              if (!dragging) return;
+              if (!dragging) {
+                // A settle still running would keep its joined transition over
+                // the closed state's exit transitions.
+                if (settleTimer !== undefined) {
+                  stopSettle();
+                  surface.style.removeProperty("transition");
+                }
+                return;
+              }
               release();
               stopSettle();
               leave();

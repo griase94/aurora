@@ -278,6 +278,16 @@ describe("dragDismiss", () => {
     expect(surface.style.getPropertyValue("translate")).toBe("");
   });
 
+  it("a close during a settle drops the settle's transition", async () => {
+    const { surface, handle } = rig();
+    surface.setAttribute("data-state", "open");
+    drag(handle, 140, 400);
+    expect(surface.style.getPropertyValue("transition")).toContain("translate");
+    surface.setAttribute("data-state", "closed");
+    await Promise.resolve();
+    expect(surface.style.getPropertyValue("transition")).toBe("");
+  });
+
   it("a mouse press keeps text unselected and focus put; a touch keeps its default", () => {
     const { handle } = rig();
     expect(fire(handle, "pointerdown", 100, 1, "mouse").defaultPrevented).toBe(true);
