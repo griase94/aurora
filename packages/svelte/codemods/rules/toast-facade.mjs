@@ -81,7 +81,9 @@ const FACADE_IMPORT =
 
 /**
  * Where the tag that starts at `from` ends: its `>`, skipping any `>`
- * inside a `{…}` expression or a quoted value. -1 when it does not end.
+ * inside a `{…}` expression or a quoted value. Inside an expression a
+ * string or template (`"{"`, `` `}` ``) does not count its braces. -1 when
+ * it does not end.
  */
 function tagEnd(/** @type {string} */ text, /** @type {number} */ from) {
   let depth = 0;
@@ -90,10 +92,11 @@ function tagEnd(/** @type {string} */ text, /** @type {number} */ from) {
   for (let i = from; i < text.length; i++) {
     const c = text[i];
     if (quote) {
-      if (c === quote) quote = null;
+      if (depth > 0 && c === "\\") i++;
+      else if (c === quote) quote = null;
     } else if (c === "{") depth++;
     else if (c === "}") depth = Math.max(0, depth - 1);
-    else if (depth === 0 && (c === '"' || c === "'")) quote = c;
+    else if (c === '"' || c === "'" || (depth > 0 && c === "`")) quote = c;
     else if (depth === 0 && c === ">") return i;
   }
   return -1;
