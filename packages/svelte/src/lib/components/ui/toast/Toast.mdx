@@ -1,5 +1,5 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
-import * as Stories from "./sonner.stories.svelte";
+import * as Stories from "./Toast.stories.svelte";
 import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
 
 <Meta of={Stories} />
@@ -8,9 +8,9 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 ## 01 Overview
 
-A wrapper and a function. `<Toaster>` stands **once** in the app layout;
-`undoToast` is what callers actually
-import.
+One `<Toaster>` stands in the root layout; `toast()` and `undoToast()` raise
+toasts from anywhere, in a component or not. All three come from
+`@aurora/svelte/toast`.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -18,132 +18,129 @@ import.
 
 ## 02 Anatomy
 
-This file draws no toast of its own; `svelte-sonner` renders them. What it sets
-is the **face**: each type's ground, edge, ink and icon mark from the core Tone
-(`toastFaceStyle()`, chosen by `TOAST_FACE`), never sonner's own
-palette. The shipped face is `tint`: every typed toast, success
-and info as well as warning and error, sits on its tone's tint with the tone's
-edge and on-tint ink, so a save reads as a save at a glance. It also sets the motion
-(the expo ease-out in, the exit curve out), the five icons and the undo action:
-the kit's ghost Button at `sm` (28 tall, 13/600 in the toast's ink, the
-focus-ring outline), with a 44 px tap target on a coarse pointer. On `/app` the
-toasts rise above the tab bar and the FAB's overhang below `md`. Every toast
-carries a close button („Schließen“, 24 px, 44 px on a coarse pointer), and its
-icon sits on the title's first line, as a Callout's does. A plain toast (no
-type, like the undo toast) has no tone and so no icon: its text starts at the
-padding, deliberately, rather than behind an empty icon column. Position and
-stacking belong to the library; svelte-sonner 1.1.1 stacks expanded toasts
-14 px apart (`TOAST_GAP`).
+The Toaster is a wrapper (`data-slot="toaster"`, with `ref`, `class` and the
+rest of its attributes) around the stack svelte-sonner draws; svelte-sonner is
+an internal dependency, and no public type names it. Each toast has an icon on
+its tone's tile, a title, an optional description, one optional action and a
+close X, inset at the inline end on the title line, with the action before it.
 
-`undoToast` beside it is not a component but a function with a contract: eight
-seconds, one action, and `onUndo` and `onExpire` **exclude each other** and each
-fire at most once. The pattern is optimistic — the caller changes at once,
-`onUndo` reverts, `onExpire` commits. An undo that talks to the server returns its outcome from
-`onUndo`, and the snack reports THAT: `undoneMessage` on success, the server's
-reason (or `undoFailedMessage`) as an error otherwise.
-
-There is no anatomy overlay: the toast renders in the library's own list. The
-variants below show every type live, in a frame.
-
-<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+The facade never reads context: `toast()` and `undoToast()` queue data only
+(the tone, the caller's strings, an optional action). The Toaster resolves its
+own words at render time: the Undo label, "Undone", the failure text, the close
+label and the region's name come from the toast family of `AuroraContext` and
+its `messages` prop. A locale switch relabels a toast already on screen. A
+toast raised before any Toaster mounts appears once one does.
 
 ## 03 When to use
 
 **Yes**
 
-- For the short confirmation of an action that worked.
-- `undoToast` for everything that **should** be reversible — deleting from a
-  list, a status toggle, an assignment.
+- The short confirmation of an action that worked: "Payment booked".
+- An act that closes its surface (a dialog, a sheet, a row's menu) and can be
+  taken back: `undoToast`.
+- The result of work that finished in the background: "Export ready", with one
+  action.
 
 **No**
 
-- For something irreversible. A toast disappears; whoever misses it gets no
-  second chance, and then the question belongs **before** the action.
-- For a state that persists. A festgeschrieben year is not a toast.
-- For a message someone has to read and keep.
+- An error someone has to fix. It stays on the page, in a Callout, until it is
+  fixed; a critical toast is for a failure the reader cannot fix where they are.
+- An act inside a modal that stays open. The modal shows an in-surface notice
+  (a Callout above its footer) instead of a toast; only an act that closes the
+  surface shows the Undo toast.
+- Something irreversible. Ask before the act instead.
 
 **Instead**
 
+- A notice that stays → `ui/callout`.
 - Ask first → `ui/ConfirmDialog`.
-- A lasting notice → `ui/callout`.
 - The result of a bulk action with numbers → `ui/result-balance`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
-Five kinds, and they come from `svelte-sonner`: `success`, `error`, `info`,
-`warning`, `loading`. Each speaks a core Tone (`TOAST_TYPE_TONE`: success,
-critical, info, warn); the Kit contributes the face, the icons and the undo
-action. Below, every type at once, live and standing still (`ToastSpecimen`).
+Five tones: `toast()` (neutral), `toast.info`, `toast.success`, `toast.warn`,
+`toast.critical`; `toast.loading` shows a spinner until `toast.update` or
+`toast.promise` settles it. Typed toasts sit on their tone's tint, the
+description in the tone's ink (4.5:1 on the tint in both themes); the neutral
+toast sits on the raised surface.
 
-<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+The icon is built on two hooks, so the final look is one CSS line:
+`--au-toast-icon-size` (the tile; default 28px, the glyph 10px smaller, at
+least 16px) and `--au-toast-icon-align` (`center`, the default, centres it on
+the toast's content block; `start` puts it on the first line). The Faces story's
+controls compare both live; the RTL story shows the same faces mirrored.
+
+<Canvas of={Stories.Faces} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
-The face reads tokens only, so Light and Dark follow the theme class like every
-other component; `theme={mode.current}` is still passed for sonner's own chrome.
+**Durations.** Neutral, info and success stay 8 seconds, warn 12. Critical
+toasts and any toast with an action stay until closed or acted on: a toast that
+carries a decision or an error does not time out (`toast.promise`'s failure
+state included). Pass `duration` to keep a timer. Every timer pauses on hover,
+while keyboard focus is in the stack, and while the page is hidden. The undo
+window is 8 seconds (`duration` on `undoToast`), and `countdown: "meter"` draws
+it as a 2px edge that drains and pauses with it.
 
-<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
+
+**Undo.** `onUndo` reverts the optimistic change. When it returns the revert's
+outcome, the same toast says "Undone", or turns critical with the server's
+reason (or the Toaster's failure text) and stays until closed. `onUndo` and
+`onExpire` exclude each other and each fire at most once.
+
+**Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
+press on it never closes the modal.
+
+<Canvas of={Stories.OverModal} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
+
+**Placement.** Bottom centre and full width when the box is compact (the
+overlay family's `overlayPresentation().compact`), bottom end otherwise
+(`position`: `bottom-end`, `bottom-center`, `top-end`, `top-center`, logical,
+mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
+list otherwise; `limit` (default 3) caps the toasts shown at once.
+
+**Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
+`--au-toast-inset`, which defaults to `--au-app-shell-inset-bottom`, the
+bottom inset AppShell publishes. An app inside AppShell sets nothing; an app
+without it, or with a sticky action bar the toasts must clear, sets
+`--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
+height is added, so a toast sits above the keyboard, not under it. The Inset
+story shows a stand-in shell bar and sticky bar.
 
 <KitCanon />
 
 ## 07 Accessibility
 
-**Inherits** everything from `svelte-sonner`, including the live region and the
-focus behaviour of the action.
-
-**Expects** exactly **one** `<Toaster>` per document. Two would be two live
-regions, with the same result as with the CopyField: ignored, or read over each
-other.
-
-The time limit is where a toast becomes delicate for accessibility (WCAG
-2.2.1). Every toast lives eight seconds (`TOAST_DURATION`, the undo window,
-`UNDO_DURATION`), a `toast.warning` or `toast.error` twelve
-(`TOAST_ALERT_DURATION`, `toast-defaults.ts`) unless its caller sets its own,
-and every toast can be closed by hand. The error state of a `toast.promise`
-keeps the eight seconds: svelte-sonner sets that state itself, so no default
-reaches it, and its message is the caller's string or sonner's English
-„Error! …“. For a failure that names a recovery, catch it and call
-`toast.error` (the app has no `toast.promise` caller). Pointer over the stack, a press on it, Alt+T or
-keyboard focus inside it pause the timer. The region is named „Benachrichtigungen, anhalten mit alt+T“ (sonner
-appends its hotkey to `TOASTER_LABELS.containerAriaLabel`, so the German label
-ends on it) and the close button „Schließen“, not sonner's English defaults. A
-focused toast, its close button and its action all draw the kit's 2px focus
-ring. Keyboard focus inside the corner (Tab, or Alt+T) holds it the way the
-pointer does: the deck fans out, so a toast reached with Tab is drawn whole,
-at full size and on top, with its close button visible, and no timer runs
-while focus is there, so „Rückgängig" cannot vanish under the key that is
-about to press it. Escape lets go, and so does focus leaving the corner. A
-click or tap that focuses a toast holds nothing: the deck collapses when the
-pointer leaves, as sonner's does. When the focused toast goes (closed,
-undone), focus moves to the next toast, or back to where it came from, never
-to the top of the page. The undo meter pauses and drains with the timer.
-
-**Known gap — theme in the preview.** The Toaster follows the colour mode the
-app provides (`provideAurora({ mode })`); `system` follows the device. The
-Handbuch's Light/Dark switcher sets `.dark` on `<html>` but does not yet pass
-its choice into the preview's Aurora fallback, so here the toasts follow the
-device until the preview hands the theme global to `setAuroraFallback({ mode })`.
+Exactly **one** `<Toaster>` per document: a second logs a warning in
+development and renders nothing. It creates the polite live region at start;
+`critical` toasts and toasts with `important` announce assertively. Toasts
+never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
+the stack fans the deck out and holds every timer, Escape lets go, and when the
+focused toast leaves, focus moves to the next toast or back to where it came
+from. Every toast can be closed by hand, and its close X and action are 44px
+targets on a coarse pointer. Anything undoable also has a way back that does
+not depend on catching the toast. Swipe to dismiss follows the inline end in
+RTL. Under an open modal the toasts stay in the accessibility tree.
 
 <KitKnownGaps />
 
 ## 08 Content & voice
 
-- The message is **past tense and short**: „Beitrag gebucht“, „Auslage
-  gelöscht“.
-- The description names the object, so a second toast stays distinguishable:
-  „AUS-2026-0031 · 48,60 €“. Build it with `toastFacts("AUS-2026-0031", "48,60 €")`:
-  the dot gets a no-break space before it, so a narrow toast never starts a
-  line with „·“.
-- The action is called „Rückgängig“, not „Undo“.
-- No exclamation mark, no „Erfolgreich!“. It worked; that is the normal case.
+- The message is past tense and short: "Payment booked", "Expense deleted".
+- The description names the object, so a second toast stays distinguishable.
+  Build it with `toastFacts("EXP-0031", "48.60")`: the dot gets a no-break
+  space before it, so a narrow toast never starts a line with it.
+- An action is a verb with its object, in the caller's words.
+- No exclamation mark. It worked; that is the normal case.
 
 ## 09 Playground
 
-The buttons fire real toasts — they appear in the corner of the frame.
+The buttons fire real toasts; the controls set the two icon hooks.
 
 <Canvas of={Stories.Playground} />
 
@@ -151,18 +148,20 @@ The buttons fire real toasts — they appear in the corner of the frame.
 
 ## 10 API
 
-`<Toaster>` passes the `ToasterProps` of `svelte-sonner` through.
+`toast(message, options)` and `toast.info|success|warn|critical|loading`
+return the toast's id; the same `id` in `options` updates a toast in place.
+`toast.promise(promise, { loading, success, critical })`, `toast.update(id,
+options)` and `toast.dismiss(id?)`. `onDismiss({ reason })` names why a toast
+left: `close-button`, `timeout`, `swipe`, `action` or `programmatic`.
+`undoToast(message, { onUndo, onExpire, description, duration, countdown,
+messages })`.
 
-`undoToast(message, options)` returns the toast id. `UNDO_DURATION` is exported
-so that a caller that waits for the window itself uses the same number instead
-of its own.
+`@aurora/svelte/sonner` re-exports these names until 0.15. The codemod moves
+the imports: `pnpm exec aurora-codemods --rule toast-facade --write <paths>`.
 
 <KitProps of={Stories.Playground} />
 
 ## 11 Tokens
-
-Three, and all three are handed to the library as CSS variables instead of being
-set as classes — because the toast renders outside our markup.
 
 <KitTokens />
 
@@ -170,9 +169,5 @@ set as classes — because the toast renders outside our markup.
 
 Keyed on `undoToast`: that is the import callers really write. `<Toaster>`
 stands once, in the app layout.
-
-`undo-snack.test.ts` pins the function's contract — that `onUndo` and
-`onExpire` exclude each other and each fire at most once. There is no test for
-the wrapper itself.
 
 </KitMaintainer>

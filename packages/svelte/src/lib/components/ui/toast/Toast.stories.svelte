@@ -1,75 +1,101 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { Toaster, ToastSpecimen, toastFacts, undoToast, UNDO_DURATION } from "./index.js";
+	import { Toaster, toast, toastFacts, undoToast } from "./index.js";
+	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
-	import { toast } from "svelte-sonner";
+	import * as Dialog from "../dialog/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
-	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
-	const IMPORT_LINE = 'import { Toaster, undoToast } from "@aurora/svelte/sonner";';
+	const IMPORT_LINE = 'import { Toaster, toast, undoToast } from "@aurora/svelte/toast";';
 
 	const kit: KitParameters = {
 		slug: "toaster",
 		importLine: IMPORT_LINE,
 		usage: "undoToast",
 		status: "gap",
-		purpose: "The short message after an action — and, where it matters, eight seconds to take it back.",
+		purpose: "The short message after an action and, where it matters, a few seconds to take it back.",
 		lineage: "kit-modified",
-		source: "packages/svelte/src/lib/components/ui/sonner/sonner.svelte",
+		source: "packages/svelte/src/lib/components/ui/toast/Toaster.svelte",
 		anatomy: [],
 		keymap: [],
 		canon: [
-			{ size: "toast", classes: "from svelte-sonner; the face (TOAST_FACE) sets its colours from the core Tone", guard: "undo-snack.test.ts" },
-			{ size: "action", classes: "28 tall, control radius, 13/600, ghost; 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" }
+			{ size: "toast", classes: "radius-surface, 16 px padding, elev-3; the face (TOAST_FACE) sets its colours from the core Tone", guard: "toast-face.test.ts" },
+			{ size: "icon", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
+			{ size: "action", classes: "28 tall, control radius, 600, ghost; 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
 		],
-		tokens: ["--color-popover", "--color-popover-foreground", "--color-border", "--ink-500", "--ring", "--radius-control"],
-		related: ["Components/Feedback/Callout", "Components/Feedback/ResultBalance", "Components/Actions/InlineConfirm"],
-		guards: ["packages/svelte/src/lib/components/ui/sonner/undo-snack.test.ts"],
-		knownIssues: [
-			{
-				date: "2026-09-15",
-				what: "One caller for <Toaster> (the app layout). The wrapper's face is tested as a pure function (toastFaceStyle) and its undo action in the built Handbuch (apps/docs/tests/kit/status-feedback.spec.ts); sonner's own layout is not.",
-				where: "packages/svelte/src/lib/components/ui/sonner/sonner.svelte",
-			},
+		tokens: ["--color-popover", "--color-popover-foreground", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tile"],
+		related: ["Components/Feedback/Callout", "Components/Feedback/ResultBalance", "Components/Overlays/Dialog"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/toast/toast.test.ts",
+			"packages/svelte/src/lib/components/ui/toast/undo-toast.test.ts",
+			"packages/svelte/src/lib/components/ui/toast/toaster.test.ts",
 		],
+		knownIssues: [],
 		history: [
 			{
 				date: "2026-08-14",
-				ruling: "undoToast is added: eight seconds of „Rückgängig“, optimistic — the caller changes at once, onUndo reverts, onExpire commits.",
+				ruling: "undoToast is added: eight seconds of Undo, optimistic: the caller changes at once, onUndo reverts, onExpire commits.",
 			},
 			{
 				date: "2026-09-30",
-				ruling: "An undo reports what really happened: onUndo may return the revert's outcome, and the snack then says undoneMessage on success or the server's reason on failure. Undos that toasted success regardless had told the admin „wiederhergestellt“ while nothing was.",
+				ruling: "An undo reports what really happened: onUndo may return the revert's outcome, and the toast says so.",
+			},
+			{
+				date: "2026-12-15",
+				ruling: "The toast facade: imports move to @aurora/svelte/toast, svelte-sonner is hidden, critical toasts and toasts with an action stay until closed, the close X sits inset at the inline end.",
 			},
 		],
 	};
 
 	const { Story } = defineMeta({
-		title: "Components/Feedback/Sonner",
+		title: "Components/Feedback/Toast",
 		component: Toaster,
 		tags: ["status:gap"],
 		parameters: { kit },
-		argTypes: {},
+		argTypes: {
+			iconSize: { control: "select", options: ["28px", "32px", "24px", "16px"] },
+			iconAlign: { control: "inline-radio", options: ["center", "start"] },
+		},
 		args: {},
 	});
 </script>
 
-<Story name="Playground" exportName="Playground">
-	{#snippet template()}
-		<div class="flex flex-wrap items-center gap-2">
+<script lang="ts">
+	let overOpen = $state(false);
+	let downloads = $state(0);
+	let saved = $state(0);
+
+	// A background export finishes while the dialog is open: its toast must
+	// stay pressable over the modal, and pressing it leaves the dialog open.
+	function startExport() {
+		setTimeout(() => {
+			toast.success("Export ready", {
+				description: "members-2026.csv",
+				action: { label: "Download", onAction: () => void (downloads += 1) },
+			});
+		}, 300);
+	}
+</script>
+
+<Story name="Playground" exportName="Playground" args={{ iconSize: "28px", iconAlign: "center" }}>
+	{#snippet template(args)}
+		<div
+			class="flex flex-wrap items-center gap-2"
+			style:--au-toast-icon-size={args.iconSize as string}
+			style:--au-toast-icon-align={args.iconAlign as string}
+		>
 			<Toaster />
-			<Button size="sm" onclick={() => toast.success("Beitrag gebucht")}>Success</Button>
-			<Button size="sm" variant="secondary" onclick={() => toast.error("Die IBAN fehlt")}>Error</Button>
+			<Button size="sm" onclick={() => toast.success("Payment booked", { description: toastFacts("INV-0042", "69.00") })}>Success</Button>
+			<Button size="sm" variant="secondary" onclick={() => toast.critical("The IBAN is missing", { description: "Add it to the member, then the payout works." })}>Critical</Button>
 			<Button
 				size="sm"
 				variant="secondary"
 				onclick={() =>
-					undoToast("Auslage gelöscht", {
+					undoToast("Expense deleted", {
 						onUndo: () => ({ ok: true }),
-						undoneMessage: "Wiederhergestellt",
-						description: toastFacts("AUS-2026-0031", "48,60 €"),
+						description: toastFacts("EXP-0031", "48.60"),
 					})}
 			>
 				With undo
@@ -84,76 +110,105 @@
 			{#snippet specimen()}
 				<div class="flex items-center gap-2">
 					<Toaster />
-					<Button size="sm" onclick={() => toast.success("Beitrag gebucht")}>Show a toast</Button>
+					<Button size="sm" onclick={() => toast.success("Payment booked")}>Show a toast</Button>
 				</div>
 			{/snippet}
 		</Stage>
 	{/snippet}
 </Story>
 
-<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
-	{#snippet template()}
-		<div class="flex flex-col gap-3 text-[13px] text-ink-700">
-			<p>
-				This file draws no toast of its own. It hands <strong>svelte-sonner</strong> the face
-				(each type's ground, edge, ink and icon mark from the core Tone), the motion timings,
-				the five icons and the ghost undo action; position, stacking and auto-close belong
-				to the library.
-			</p>
-			<p>
-				Beside it in the same barrel sits <strong>undoToast</strong>, which is not a component
-				but a function: eight seconds, one action, and <strong>onUndo</strong> and
-				<strong>onExpire</strong> exclude each other and each fire at most once.
-			</p>
-		</div>
-	{/snippet}
-</Story>
-
-<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
-	{#snippet template()}
-		<!-- Every type at once, live and standing still: the real Toaster in a
-		     frame (ToastSpecimen). The shipped face (TOAST_FACE = tint): every
-		     typed toast on its tone's tint, edge and on-tint ink; the undo
-		     toast on the popover with its ghost action. The frame is a
-		     toast's width plus sonner's 24px offset on each side (356 + 48),
-		     so the deck sits centred in it and the caption reads under it,
-		     not a screen-width away at 1440 and wider. -->
+<!-- Every face at once, live and standing still, with the two icon hooks as
+     controls so variants compare live. -->
+<Story name="Faces" exportName="Faces" args={{ iconSize: "28px", iconAlign: "center" }}>
+	{#snippet template(args)}
 		<figure class="m-0 max-w-[25.25rem]">
-			<ToastSpecimen />
+			<ToastSpecimen iconSize={args.iconSize as string} iconAlign={args.iconAlign as "center" | "start"} />
 			<figcaption class="mt-3 max-w-prose text-meta text-pretty text-ink-500">
-				The undo toast at the bottom has no type, so no tone and no icon: its text starts at the
-				padding on purpose, not behind an empty icon column. The four typed toasts above share one
-				text column after their icon. The close button sits on each toast's top-left corner, a third
-				of it outside, as sonner seats it: there it covers no icon, title or action at any height. On
-				a narrow phone the action wraps under the text, so the text keeps the width.
+				Neutral on the raised surface; info, success, warn and critical on their tone's tint, the
+				description in the tone's ink; the icon on its tone's tile. The close X sits inset at the
+				inline end; the action before it. On a narrow phone the action wraps under the text.
 			</figcaption>
 		</figure>
 	{/snippet}
 </Story>
 
-<Story name="States" exportName="States" tags={["!dev"]}>
+<Story name="RTL" exportName="Rtl" args={{ iconSize: "28px", iconAlign: "center" }}>
+	{#snippet template(args)}
+		<div class="max-w-[25.25rem]">
+			<ToastSpecimen dir="rtl" iconSize={args.iconSize as string} iconAlign={args.iconAlign as "center" | "start"} />
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A toast with an action has no timer: it stays until acted on or closed. -->
+<Story name="With action" exportName="WithAction" tags={["!dev"]}>
 	{#snippet template()}
-		<StatesRow
-			states={["ruhe"]}
-			rule="theme is set from the mode of AuroraContext — the one line with which this wrapper decides how it looks."
-			ruleSource="sonner.svelte"
+		<div class="flex flex-wrap items-center gap-2">
+			<Toaster />
+			<Button
+				size="sm"
+				onclick={() =>
+					toast("Draft restored", {
+						description: "From your last session.",
+						action: { label: "Discard", onAction: () => {} },
+					})}>With action</Button
+			>
+			<Button size="sm" variant="secondary" onclick={() => toast("Draft saved")}>Without action</Button>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A toast stays pressable over an open modal, and pressing it leaves the
+     modal open. Real modal. -->
+<Story name="Over a modal" exportName="OverModal" tags={["!dev"]}>
+	{#snippet template()}
+		<Toaster />
+		<Dialog.Root bind:open={overOpen} onOpenChange={(o) => o && startExport()}>
+			<Dialog.Trigger>
+				{#snippet child({ props })}<Button {...props} variant="secondary">Edit member</Button>{/snippet}
+			</Dialog.Trigger>
+			<Dialog.Content>
+				<Dialog.Header>
+					<Dialog.Title>Edit member</Dialog.Title>
+					<Dialog.Description>An export started earlier finishes while this dialog is open.</Dialog.Description>
+				</Dialog.Header>
+				<p class="text-body m-0 text-ink-700" data-downloads={downloads}>Downloaded {downloads} {downloads === 1 ? "time" : "times"}</p>
+				<Dialog.Footer>
+					<Dialog.Close>
+						{#snippet child({ props })}<Button {...props} size="cta">Done</Button>{/snippet}
+					</Dialog.Close>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+	{/snippet}
+</Story>
+
+<!-- The stack clears a stand-in shell's bottom bar with no app CSS (the shell
+     publishes --au-app-shell-inset-bottom), and a sticky action bar when the
+     app sets --au-toast-inset to its height. -->
+<Story name="Inset" exportName="Inset">
+	{#snippet template()}
+		<div
+			data-inset-frame
+			class="relative isolate h-[28rem] w-full max-w-[30rem] overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]"
+			style="--au-app-shell-inset-bottom: 56px; --au-toast-inset: calc(56px + 64px);"
 		>
-			{#snippet specimen()}
-				<div class="flex flex-wrap items-center gap-2">
-					<Toaster />
-					<Button size="sm" onclick={() => toast.success("Beitrag gebucht")}>Success</Button>
-					<Button size="sm" variant="secondary" onclick={() => toast.error("Die IBAN fehlt")}>Error</Button>
-				</div>
-			{/snippet}
-		</StatesRow>
+			<Toaster specimen />
+			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center justify-end gap-2 border-t border-hairline bg-popover px-4">
+				<Button size="sm" onclick={() => toast.success("Changes saved", { id: "inset", description: `Saved ${++saved} ${saved === 1 ? "time" : "times"}` })}>Save</Button>
+			</div>
+			<div data-shell-bar class="absolute inset-x-0 bottom-0 flex h-14 items-center justify-around border-t border-hairline bg-muted text-meta text-ink-500">
+				<span>Home</span><span>Members</span><span>Settings</span>
+			</div>
+		</div>
 	{/snippet}
 </Story>
 
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="An action that should be reversible gets {UNDO_DURATION / 1000} seconds and a way back. The caller changes at once — the waiting happens only inside the undo window."
-			badWhy="A message with no way out for something destructive. A toast disappears; whoever misses it gets no second chance — then the question belongs BEFORE the action."
+			goodWhy="An act that closes its surface and should be reversible gets an Undo toast. The caller changes at once; only the undo waits."
+			badWhy="An error someone has to fix, as a toast: it is easy to miss. Show it on the page, in a Callout, until it is fixed."
 		>
 			{#snippet good()}
 				<div class="flex items-center gap-2">
@@ -162,21 +217,18 @@
 						size="sm"
 						variant="secondary"
 						onclick={() =>
-							undoToast("Auslage gelöscht", {
+							undoToast("Expense deleted", {
 								onUndo: () => ({ ok: true }),
-						undoneMessage: "Wiederhergestellt",
-								description: toastFacts("AUS-2026-0031", "48,60 €"),
+								description: toastFacts("EXP-0031", "48.60"),
 							})}
 					>
-						Löschen (mit Rückgängig)
+						Delete (with Undo)
 					</Button>
 				</div>
 			{/snippet}
 			{#snippet bad()}
 				<div class="flex items-center gap-2">
-					<Button size="sm" variant="secondary" onclick={() => toast.success("Auslage gelöscht")}>
-						Löschen (ohne Rückweg)
-					</Button>
+					<Button size="sm" variant="secondary" onclick={() => toast.critical("The IBAN is missing")}>Save (error as a toast)</Button>
 				</div>
 			{/snippet}
 		</DoDont>

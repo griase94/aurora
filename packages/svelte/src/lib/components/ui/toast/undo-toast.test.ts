@@ -1,159 +1,148 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-// vi.mock is hoisted above module init, so build the mock inside vi.hoisted.
-const { toastMock } = vi.hoisted(() => {
-  const fn = vi.fn((_message: string, _opts?: unknown) => "toast-id");
-  (fn as unknown as { dismiss: ReturnType<typeof vi.fn> }).dismiss = vi.fn();
-  (fn as unknown as { info: ReturnType<typeof vi.fn> }).info = vi.fn();
-  (fn as unknown as { error: ReturnType<typeof vi.fn> }).error = vi.fn();
-  return { toastMock: fn };
-});
-
-vi.mock("svelte-sonner", () => ({
-  toast: toastMock,
-}));
-
-import {
-  undoToast,
-  UNDO_DURATION,
-  UNDO_FAILED_MESSAGE,
-  UNDO_METER_CLASS,
-} from "./undo-snack.js";
-import { lendToastMessages } from "./messages.js";
+/**
+ * The undo toast, drawn by the real Toaster: Undo and expiry exclude each
+ * other and fire once; the outcome turns the same toast into "Undone" or a
+ * failure that stays; every word comes from the Toaster at render time, so a
+ * locale switch relabels a toast already shown.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { toast as sonner } from "svelte-sonner";
+import Toaster from "./Toaster.svelte";
+import { undoToast, UNDO_DURATION, UNDO_METER_CLASS } from "./undo-toast.js";
 import { toastMessagesDe } from "../../../locales/de/index.js";
 
-type ToastOpts = {
-  duration: number;
-  action: { label: string; onClick: () => void };
-  onAutoClose: () => void;
-  onDismiss: () => void;
-};
+/** A matchMedia that answers no to every query (jsdom has none). */
+function stubMatchMedia() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
 
-const sub = toastMock as unknown as {
-  dismiss: ReturnType<typeof vi.fn>;
-  info: ReturnType<typeof vi.fn>;
-  error: ReturnType<typeof vi.fn>;
-};
-
-beforeEach(() => {
-  toastMock.mockClear();
-  sub.dismiss.mockClear();
-  sub.info.mockClear();
-  sub.error.mockClear();
+afterEach(async () => {
+  sonner.dismiss();
+  await tick();
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
-/** Let the snack's outcome promise settle. */
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const settle = async () => {
+  for (let i = 0; i < 4; i++) {
+    await tick();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+};
+
+const undoButton = () => document.querySelector<HTMLButtonElement>('[data-slot="toast-action"]');
+const titles = () => [...document.querySelectorAll("[data-sonner-toast] [data-title]")].map((t) => t.textContent?.trim());
 
 describe("undoToast", () => {
-  it("shows an 8-second toast with an Undo action by default", () => {
-    undoToast("Gelöscht.", { onUndo: () => {} });
-    expect(toastMock).toHaveBeenCalledOnce();
-    const opts = toastMock.mock.calls[0]![1] as unknown as ToastOpts;
-    expect(opts.duration).toBe(UNDO_DURATION);
-    expect(opts.duration).toBe(8000);
-    expect(opts.action.label).toBe("Undo");
+  it("shows the Toaster's Undo, for 8 s by default", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", { onUndo: () => {} });
+    await settle();
+    expect(undoButton()?.textContent).toBe("Undo");
+    expect(UNDO_DURATION).toBe(8000);
   });
 
-  it("invokes onUndo (not onExpire) when the action is clicked", () => {
-    const onUndo = vi.fn();
+  it("runs onUndo, never onExpire, and says Undone on success", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const onUndo = vi.fn(() => ({ ok: true as const }));
     const onExpire = vi.fn();
-    undoToast("Gelöscht.", { onUndo, onExpire });
-    const opts = toastMock.mock.calls[0]![1] as unknown as ToastOpts;
-    opts.action.onClick();
+    undoToast("Entry archived", { onUndo, onExpire });
+    await settle();
+    undoButton()!.click();
+    await settle();
     expect(onUndo).toHaveBeenCalledOnce();
     expect(onExpire).not.toHaveBeenCalled();
-    // a later auto-close must NOT double-fire onExpire
-    opts.onAutoClose();
-    expect(onExpire).not.toHaveBeenCalled();
+    expect(titles()).toContain("Undone");
+    expect(document.querySelector('[data-sonner-toast][data-type="success"]')).not.toBeNull();
   });
 
-  it("invokes onExpire once when the window closes without an undo", () => {
+  it("reports the server's reason as a critical toast", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", { onUndo: async () => ({ ok: false, error: "The entry was booked meanwhile." }) });
+    await settle();
+    undoButton()!.click();
+    await settle();
+    expect(titles()).toContain("The entry was booked meanwhile.");
+    expect(document.querySelector('[data-sonner-toast][data-type="error"]')).not.toBeNull();
+  });
+
+  it("a thrown revert is a failure in the Toaster's words", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", {
+      onUndo: () => {
+        throw new Error("x");
+      },
+    });
+    await settle();
+    undoButton()!.click();
+    await settle();
+    expect(titles()).toContain("Couldn’t undo that. Reload the page and check the entry.");
+  });
+
+  it("an onUndo that returns nothing closes the toast and leaves the report to the caller", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", { onUndo: () => {} });
+    await settle();
+    undoButton()!.click();
+    await settle();
+    expect(titles()).not.toContain("Undone");
+  });
+
+  it("onExpire runs once when the toast is closed without an undo", async () => {
+    stubMatchMedia();
+    render(Toaster);
     const onUndo = vi.fn();
     const onExpire = vi.fn();
-    undoToast("Gelöscht.", { onUndo, onExpire });
-    const opts = toastMock.mock.calls[0]![1] as unknown as ToastOpts;
-    opts.onAutoClose();
+    undoToast("Entry archived", { onUndo, onExpire });
+    await settle();
+    document.querySelector<HTMLButtonElement>("[data-close-button]")!.click();
+    await settle();
     expect(onExpire).toHaveBeenCalledOnce();
     expect(onUndo).not.toHaveBeenCalled();
   });
 
-  it("reports a returned success with undoneMessage", async () => {
-    undoToast("Ausgetragen.", {
-      onUndo: async () => ({ ok: true }),
-      undoneMessage: "Wiederhergestellt",
-    });
-    const opts = toastMock.mock.calls[0]![1] as unknown as ToastOpts;
-    opts.action.onClick();
-    await flush();
-    expect(sub.info).toHaveBeenCalledWith("Wiederhergestellt");
-    expect(sub.error).not.toHaveBeenCalled();
+  it("relabels a shown toast when the Toaster's words change", async () => {
+    stubMatchMedia();
+    const view = render(Toaster);
+    undoToast("Entry archived", { onUndo: () => {} });
+    await settle();
+    expect(undoButton()?.textContent).toBe("Undo");
+    await view.rerender({ messages: toastMessagesDe });
+    await settle();
+    expect(undoButton()?.textContent).toBe(toastMessagesDe.undo);
   });
 
-  it("never reports success for a failed revert: the server's reason, else the fallback", async () => {
-    undoToast("Ausgetragen.", {
-      onUndo: async () => ({ ok: false, error: "Buchungsjahr festgeschrieben" }),
-      undoneMessage: "Wiederhergestellt",
-    });
-    (toastMock.mock.calls[0]![1] as unknown as ToastOpts).action.onClick();
-    await flush();
-    expect(sub.error).toHaveBeenCalledWith("Buchungsjahr festgeschrieben");
-    expect(sub.info).not.toHaveBeenCalled();
-
-    undoToast("Ausgetragen.", {
-      onUndo: () => Promise.reject(new Error("offline")),
-      undoneMessage: "Wiederhergestellt",
-      undoFailedMessage: "Wiederherstellen fehlgeschlagen",
-    });
-    (toastMock.mock.calls[1]![1] as unknown as ToastOpts).action.onClick();
-    await flush();
-    expect(sub.error).toHaveBeenLastCalledWith("Wiederherstellen fehlgeschlagen");
-    expect(sub.info).not.toHaveBeenCalled();
+  it("per-call words win over the Toaster's", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", { onUndo: () => {}, messages: { undo: "Restore" } });
+    await settle();
+    expect(undoButton()?.textContent).toBe("Restore");
   });
 
-  it("the default failure names what happened and what to do", async () => {
-    undoToast("Gelöscht.", { onUndo: async () => ({ ok: false }) });
-    (toastMock.mock.calls[0]![1] as unknown as ToastOpts).action.onClick();
-    await flush();
-    expect(sub.error).toHaveBeenLastCalledWith(UNDO_FAILED_MESSAGE);
-    expect(UNDO_FAILED_MESSAGE).toBe(
-      "Couldn’t undo that. Reload the page and check the entry.",
-    );
-  });
-
-  it("speaks the mounted Toaster's words (code outside a component has no context)", () => {
-    const release = lendToastMessages(() => toastMessagesDe);
-    try {
-      undoToast("Gelöscht.", { onUndo: () => {} });
-      const opts = toastMock.mock.calls.at(-1)![1] as unknown as ToastOpts;
-      expect(opts.action.label).toBe("Rückgängig");
-    } finally {
-      release();
-    }
-  });
-});
-
-describe("undoToast countdown", () => {
-  it("default ('none') carries neither the meter class nor --undo-ms", () => {
-    undoToast("Gelöscht.", { onUndo: () => {} });
-    const opts = toastMock.mock.calls[0]![1] as { class?: string; style?: string };
-    expect(opts.class).toBeUndefined();
-    expect(opts.style).toBeUndefined();
-  });
-
-  it("'meter' adds the meter class and --undo-ms from the duration", () => {
-    undoToast("Gelöscht.", { onUndo: () => {}, countdown: "meter", duration: 5000 });
-    const opts = toastMock.mock.calls[0]![1] as { class?: string; style?: string; duration: number };
-    expect(opts.class).toBe(UNDO_METER_CLASS);
-    expect(opts.style).toContain("--undo-ms: 5000ms;");
-    // Leading `;` guards against sonner prefixing "undefined " to the style.
-    expect(opts.style!.startsWith(";")).toBe(true);
-    expect(opts.duration).toBe(5000);
-  });
-
-  it("'meter' without a duration drains over UNDO_DURATION", () => {
-    undoToast("Gelöscht.", { onUndo: () => {}, countdown: "meter" });
-    const opts = toastMock.mock.calls[0]![1] as { style?: string };
-    expect(opts.style).toContain(`--undo-ms: ${UNDO_DURATION}ms;`);
+  it("the meter rides on the toast's own class and duration", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    undoToast("Entry archived", { onUndo: () => {}, countdown: "meter", duration: 6000 });
+    await settle();
+    const li = document.querySelector<HTMLElement>(`[data-sonner-toast].${UNDO_METER_CLASS}`);
+    expect(li).not.toBeNull();
+    expect(li!.getAttribute("style")).toContain("--undo-ms: 6000ms");
   });
 });

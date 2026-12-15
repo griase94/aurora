@@ -1,54 +1,52 @@
 <!-- @kit-internal: a specimen for the docs pages, not a kit component (Atlas's register skips it). -->
 <!--
-	ToastSpecimen — every toast type, live, standing still (specimen
-	pages). The real Toaster inside a frame: the frame's transform
-	makes it the containing block of sonner's `position: fixed`, so the
-	toasts sit in the frame instead of the viewport corner, and they never
-	time out (duration Infinity), so a capture always finds them.
+	ToastSpecimen: every toast face, live, standing still (specimen pages).
+	The real Toaster inside a frame: the frame's transform makes it the
+	containing block of sonner's `position: fixed`, so the toasts sit in the
+	frame instead of the viewport corner, and they never time out, so a
+	capture always finds them.
 
 	svelte-sonner has one global toast list that every mounted Toaster draws.
 	While a specimen is on the page, every OTHER Toaster is hidden, so the
-	specimen's toasts (and any a button elsewhere on the page fires) appear
-	once, here, instead of once per Toaster.
-
-	One specimen per page: two would each draw both sets.
+	specimen's toasts appear once, here. One specimen per page.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { toast } from 'svelte-sonner';
-	import { cn } from '../../../utils.js';
-	import Toaster, { TOAST_FACE, TOAST_GAP, type ToastFace } from './sonner.svelte';
-	import { toastFacts } from './toast-defaults.js';
+	import { onMount } from "svelte";
+	import { cn } from "../../../utils.js";
+	import Toaster, { TOAST_FACE, TOAST_GAP, type ToasterPosition, type ToastFace } from "./Toaster.svelte";
+	import { toast, toastFacts } from "./toast.js";
 
 	let {
 		face = TOAST_FACE,
-		position = 'bottom-right',
-		class: className
+		position = "bottom-end",
+		dir = "ltr",
+		iconSize,
+		iconAlign,
+		class: className,
 	}: {
 		face?: ToastFace;
-		/** Where the stack sits in the frame: the app's corner, or centred
-		 *  where the frame is a specimen of its own (Atlas's tile). */
-		position?: 'bottom-right' | 'bottom-center';
+		/** Where the stack sits in the frame. */
+		position?: ToasterPosition;
+		/** The frame's writing direction. */
+		dir?: "ltr" | "rtl";
+		/** `--au-toast-icon-size`, to compare variants. */
+		iconSize?: string;
+		/** `--au-toast-icon-align`, to compare variants. */
+		iconAlign?: "center" | "start";
 		class?: string;
 	} = $props();
 
-	const SPECIMEN_MOBILE_OFFSET = { bottom: '16px', left: '24px', right: '24px' };
-
 	/*
-	 * The frame grows to its toasts. They are position: fixed inside it (the
-	 * transform makes the frame their containing block), so they add no
-	 * height of their own; a fixed frame height fits one font's line breaks
-	 * and clips another's (32rem clipped the top toast at 320, and 36rem
-	 * still did on the Linux runner's metrics). So the frame measures the
-	 * stack (offsetHeight ignores sonner's scale), adds the gaps, the bottom
-	 * offset and the same room above, and takes that as its min-height.
+	 * The frame grows to its toasts. They are position: fixed inside it, so
+	 * they add no height of their own: the frame measures the stack, adds the
+	 * gaps and the offset above and below, and takes that as its min-height.
 	 */
-	const ROOM = 24 + 8; // the offset, plus the close button's 8px overhang
+	const ROOM = 24;
 	let frame = $state<HTMLDivElement | null>(null);
 	let fit = $state<number | null>(null);
 	function measure() {
 		if (!frame) return;
-		const toasts = [...frame.querySelectorAll<HTMLElement>('[data-sonner-toast]')];
+		const toasts = [...frame.querySelectorAll<HTMLElement>("[data-sonner-toast]")];
 		if (toasts.length === 0) return;
 		const stack = toasts.reduce((sum, t) => sum + t.offsetHeight, 0) + TOAST_GAP * (toasts.length - 1);
 		fit = Math.ceil(stack + 2 * ROOM);
@@ -57,7 +55,7 @@
 		if (!frame) return;
 		const resize = new ResizeObserver(measure);
 		const watch = () => {
-			frame?.querySelectorAll('[data-sonner-toast]').forEach((t) => resize.observe(t));
+			frame?.querySelectorAll("[data-sonner-toast]").forEach((t) => resize.observe(t));
 			measure();
 		};
 		const mutations = new MutationObserver(watch);
@@ -69,48 +67,27 @@
 		};
 	});
 
-	const IDS = ['spec-success', 'spec-info', 'spec-warning', 'spec-error', 'spec-undo'] as const;
-
+	const IDS = ["spec-neutral", "spec-info", "spec-success", "spec-warn", "spec-critical", "spec-action"] as const;
 	const KEEP = { duration: Number.POSITIVE_INFINITY };
 	const SHOW: (() => void)[] = [
-		() => toast.success('Beitrag gebucht', { ...KEEP, id: IDS[0], description: toastFacts('Lea Hofer', '69,00 €') }),
+		() => toast("Draft saved", { ...KEEP, id: IDS[0], description: "Only you can see it until you publish." }),
+		() => toast.info("The export is running", { ...KEEP, id: IDS[1], description: "You get an email when it is ready." }),
+		() => toast.success("Payment booked", { ...KEEP, id: IDS[2], description: toastFacts("INV-0042", "69.00") }),
+		() => toast.warn("Receipt missing", { ...KEEP, id: IDS[3], description: "Without a receipt the expense cannot be paid out." }),
+		() => toast.critical("The IBAN is missing", { ...KEEP, id: IDS[4], description: "Add it to the member, then the payout works." }),
 		() =>
-			toast.info('Der Export läuft', {
-				...KEEP,
-				id: IDS[1],
-				description: 'Du kriegst eine Mail, sobald er fertig ist.'
+			toast("Expense deleted", {
+				id: IDS[5],
+				description: toastFacts("EXP-0031", "48.60"),
+				action: { label: "Undo", onAction: () => {} },
 			}),
-		() =>
-			toast.warning('Beleg fehlt noch', {
-				...KEEP,
-				id: IDS[2],
-				description: 'Ohne Beleg kann die Auslage nicht erstattet werden.'
-			}),
-		() =>
-			toast.error('Die IBAN fehlt', {
-				...KEEP,
-				id: IDS[3],
-				description: 'Trag sie beim Mitglied ein, dann klappt die Erstattung.'
-			}),
-		() =>
-			toast('Auslage gelöscht', {
-				...KEEP,
-				id: IDS[4],
-				description: toastFacts('AUS-2026-0031', '48,60 €'),
-				action: { label: 'Rückgängig', onClick: () => {} }
-			})
 	];
 
 	const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
-	// One toast per frame, as they arrive in the app. svelte-sonner 1.1.1
-	// stores a toast's height from getBoundingClientRect() on mount, which
-	// includes the deck's scale: five toasts mounted in one tick were
-	// measured at 100, 95, 90, 85 and 80 % of their height, and the gaps
-	// shrank up the stack (14, 9, 5, 2px). Each toast mounted on its own
-	// frame mounts at the front, at full scale, so every gap is the 14px
-	// sonner stacks with (TOAST_GAP). The fonts load first, so a two-line
-	// description is measured in its own face.
+	// One toast per frame, as they arrive in the app: svelte-sonner stores a
+	// toast's height on mount including the deck's scale, so toasts mounted
+	// in one tick would be measured short. The fonts load first.
 	onMount(() => {
 		let live = true;
 		void (async () => {
@@ -133,31 +110,23 @@
 	bind:this={frame}
 	data-toast-specimen
 	data-face={face}
+	{dir}
 	style:min-height={fit ? `${fit}px` : undefined}
+	style:--au-toast-icon-size={iconSize}
+	style:--au-toast-icon-align={iconAlign}
 	class={cn(
-		'relative isolate h-[32rem] w-full overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]',
-		className
+		"relative isolate h-[36rem] w-full overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]",
+		className,
 	)}
 >
-	<!-- Where the descriptions wrap to more lines (a phone), the frame grows
-	     past 32rem to the stack (`fit`). The phone inset is 24px a side, not sonner's 16, so the close button
-	     that straddles each toast's top-left corner keeps clear of the frame
-	     edge (it is drawn 8px outside the toast). -->
-	<Toaster
-		{face}
-		expand
-		visibleToasts={5}
-		{position}
-		mobileOffset={SPECIMEN_MOBILE_OFFSET}
-		data-specimen=""
-	/>
+	<Toaster {face} {position} specimen />
 </div>
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		:global(body:has([data-toast-specimen]) [data-sonner-toaster]:not([data-specimen])) {
+		:global(body:has([data-toast-specimen]) [data-slot="toaster"]:not([data-specimen]) [data-sonner-toaster]) {
 			display: none;
 		}
 	}

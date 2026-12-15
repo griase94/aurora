@@ -1,116 +1,171 @@
 /**
- * Toast lifetimes (WCAG 2.2.1): every toast lives 8 s and can
- * be closed by hand; a warning or an error waits 12 s unless its caller says
- * otherwise. The Toaster names its region and close button from the toast family.
+ * The toast facade queues data for svelte-sonner: the tone as sonner's type,
+ * the lifetime by tone and action, the dismiss reason, `update` in place,
+ * `promise` settling to success or critical. svelte-sonner is mocked here;
+ * toaster.test.ts draws the real one.
  */
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { toast } from "svelte-sonner";
-import {
-  ALERT_TOAST_TYPES,
-  TOAST_ALERT_DURATION,
-  TOAST_DURATION,
-  applyAlertDurations,
-  toastFacts,
-} from "./toast-defaults";
-import { TOASTER_LABELS, TOAST_GAP } from "./sonner.svelte";
-import { UNDO_DURATION } from "./undo-snack";
-import { toastMessagesDe } from "../../../locales/de/index.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-function fakeApi() {
-  const error = vi.fn();
-  const warning = vi.fn();
-  const success = vi.fn();
-  return { api: { error, warning, success } as unknown as typeof toast, error, warning, success };
-}
-
-describe("toast lifetimes", () => {
-  it("the default matches the undo window; alerts wait longer", () => {
-    expect(TOAST_DURATION).toBe(UNDO_DURATION);
-    expect(TOAST_ALERT_DURATION).toBeGreaterThanOrEqual(12000);
-    expect(ALERT_TOAST_TYPES).toEqual(["error", "warning"]);
-  });
-
-  it("error and warning default to the alert lifetime; a caller's own duration wins", () => {
-    const { api, error, warning, success } = fakeApi();
-    applyAlertDurations(api);
-    api.error("Die IBAN fehlt");
-    api.warning("Beleg fehlt noch", { description: "x" });
-    api.error("Kurz", { duration: 3000 });
-    api.success("Gebucht");
-    expect(error.mock.calls[0]?.[1]).toEqual({ duration: TOAST_ALERT_DURATION });
-    expect(warning.mock.calls[0]?.[1]).toEqual({ duration: TOAST_ALERT_DURATION, description: "x" });
-    expect(error.mock.calls[1]?.[1]).toEqual({ duration: 3000 });
-    // success is untouched: the Toaster's 8 s applies.
-    expect(success.mock.calls[0]?.[1]).toBeUndefined();
-  });
-
-  it("applies once, however often the Toaster module is evaluated", () => {
-    const { api, error } = fakeApi();
-    applyAlertDurations(api);
-    applyAlertDurations(api);
-    api.error("x");
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error.mock.calls[0]?.[1]).toEqual({ duration: TOAST_ALERT_DURATION });
-  });
-
-  it("the shipped svelte-sonner `toast` is wrapped by importing the Toaster", () => {
-    // Importing sonner.svelte (above) applied it to the real object.
-    expect(applyAlertDurations(toast)).toBe(toast);
-    const id = toast.error("Die IBAN fehlt");
-    const active = toast.getActiveToasts?.() ?? [];
-    const created = active.find((t) => t.id === id);
-    if (created) expect(created.duration).toBe(TOAST_ALERT_DURATION);
-    toast.dismiss(id);
-  });
+const { sonnerMock, announceMock } = vi.hoisted(() => {
+  const fn = vi.fn((_m: unknown, d?: { id?: string }) => d?.id ?? "x") as ReturnType<typeof vi.fn> &
+    Record<string, ReturnType<typeof vi.fn>>;
+  for (const k of ["success", "info", "warning", "error", "loading", "dismiss"]) {
+    fn[k] = vi.fn((_m: unknown, d?: { id?: string }) => d?.id ?? "x");
+  }
+  return { sonnerMock: fn, announceMock: vi.fn() };
 });
 
-describe("Toaster labels and spacing", () => {
-  it("the region and the close button are named in English by default", () => {
-    expect(TOASTER_LABELS).toEqual({
-      // sonner appends "alt+T": the region reads
-      // "Notifications, pause with alt+T".
-      containerAriaLabel: "Notifications, pause with",
-      closeButtonAriaLabel: "Close",
+vi.mock("svelte-sonner", () => ({ toast: sonnerMock }));
+vi.mock("../../../a11y/announce.js", () => ({ announce: announceMock }));
+
+import { attachToaster, markClosePress, SONNER_TYPE, toast, TOAST_DURATION, toastDuration, toastFacts } from "./toast.js";
+
+type Data = {
+  id: string;
+  duration: number;
+  important: boolean;
+  description?: string;
+  action?: unknown;
+  onDismiss: () => void;
+  onAutoClose: () => void;
+};
+
+/** The data of the last call of a sonner method. */
+function last(method?: string): Data {
+  const fn = method ? sonnerMock[method]! : sonnerMock;
+  return fn.mock.calls.at(-1)![1] as Data;
+}
+
+// A Toaster is mounted for these calls (none is rendered: sonner is mocked).
+attachToaster();
+
+beforeEach(() => {
+  sonnerMock.mockClear();
+  for (const k of ["success", "info", "warning", "error", "loading", "dismiss"]) sonnerMock[k]!.mockClear();
+  announceMock.mockClear();
+});
+
+describe("lifetimes", () => {
+  it("neutral, info and success stay 8 s, warn 12 s, critical until closed", () => {
+    expect(TOAST_DURATION).toEqual({
+      neutral: 8000,
+      info: 8000,
+      success: 8000,
+      warn: 12000,
+      critical: Number.POSITIVE_INFINITY,
     });
   });
 
-  it("the German pack names them so the hotkey reads on", () => {
-    expect(toastMessagesDe.region).toBe("Benachrichtigungen, anhalten mit");
-    expect(toastMessagesDe.close).toBe("Schließen");
-  });
-
-  it("the gap is the one sonner 1.1.1 stacks with (its hard-coded 14), so the hover bridge agrees", () => {
-    expect(TOAST_GAP).toBe(14);
-  });
-
-  it("no kit code calls toast.promise, whose error state the 12 s default cannot reach", () => {
-    // svelte-sonner creates a promise's error state itself, past the
-    // wrappers, so it would keep 8 s and sonner's English „Error! …".
-    const hits: string[] = [];
-    const walk = (dir: string) => {
-      for (const e of readdirSync(dir, { withFileTypes: true })) {
-        const p = join(dir, e.name);
-        if (e.isDirectory()) walk(p);
-        else if (/\.(svelte|ts)$/.test(e.name) && !/\.test\.ts$/.test(e.name))
-          if (/\btoast\.promise\s*\(/.test(readFileSync(p, "utf8"))) hits.push(p);
-      }
-    };
-    // Aurora's package (an application's code: kit-canon-over-app-code.app.test.ts).
-    const repo = join(__dirname, "../../../../../../..");
-    walk(join(repo, "packages/svelte/src"));
-    expect(hits).toEqual([]);
+  it("a toast with an action has no timer; the caller's own duration wins", () => {
+    const action = { label: "Open", onAction: () => {} };
+    expect(toastDuration("success", { action })).toBe(Number.POSITIVE_INFINITY);
+    expect(toastDuration("success", { action, duration: 5000 })).toBe(5000);
+    expect(toastDuration("critical", { duration: 4000 })).toBe(4000);
+    toast.success("Export ready", { action });
+    expect(last("success").duration).toBe(Number.POSITIVE_INFINITY);
+    toast.info("Synced");
+    expect(last("info").duration).toBe(8000);
   });
 });
 
-describe("toastFacts", () => {
-  it("joins facts with a middle dot that never starts a line", () => {
-    expect(toastFacts("AUS-2026-0031", "48,60 €")).toBe("AUS-2026-0031\u00a0· 48,60 €");
+describe("tones", () => {
+  it("map onto svelte-sonner's types", () => {
+    expect(SONNER_TYPE).toEqual({
+      neutral: "default",
+      info: "info",
+      success: "success",
+      warn: "warning",
+      critical: "error",
+    });
+    toast("Draft saved");
+    expect(sonnerMock).toHaveBeenCalledOnce();
+    toast.warn("Receipt missing");
+    expect(sonnerMock.warning).toHaveBeenCalledOnce();
+    toast.critical("Upload failed");
+    expect(sonnerMock.error).toHaveBeenCalledOnce();
+    expect(last("warning").duration).toBe(12000);
   });
 
-  it("drops empty parts, so no dot dangles", () => {
-    expect(toastFacts("Lea Hofer", undefined, "", false, "60,00 €")).toBe("Lea Hofer\u00a0· 60,00 €");
-    expect(toastFacts("Nur eins")).toBe("Nur eins");
+  it("critical and important announce assertively; the rest stays polite", () => {
+    toast.critical("Upload failed", { description: "The file is over 10 MB." });
+    expect(announceMock).toHaveBeenCalledWith("Upload failed. The file is over 10 MB.", { politeness: "assertive" });
+    expect(last("error").important).toBe(true);
+    toast.success("Saved");
+    expect(announceMock).toHaveBeenCalledOnce();
+    toast.info("Heads up", { important: true });
+    expect(announceMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ids, update and dismiss", () => {
+  it("returns a fresh string id; the same id updates in place", () => {
+    const a = toast("One");
+    const b = toast("Two");
+    expect(typeof a).toBe("string");
+    expect(a).not.toBe(b);
+    toast("Saving", { id: "save" });
+    toast.success("Saved", { id: "save" });
+    expect(last("success").id).toBe("save");
+  });
+
+  it("update merges with what is shown and can change the tone", () => {
+    const id = toast("Uploading", { description: "receipt.pdf" });
+    toast.update(id, { tone: "success", message: "Uploaded" });
+    expect(sonnerMock.success).toHaveBeenCalledWith("Uploaded", expect.objectContaining({ id, description: "receipt.pdf" }));
+    toast.update("gone", { message: "nothing" });
+    expect(sonnerMock.success).toHaveBeenCalledOnce();
+  });
+
+  it("onDismiss names the reason, once", () => {
+    const reasons: string[] = [];
+    const onDismiss = ({ reason }: { reason: string }) => reasons.push(reason);
+
+    toast("Timeout", { onDismiss });
+    last().onAutoClose();
+    last().onAutoClose();
+
+    toast("Swiped", { onDismiss });
+    last().onDismiss();
+
+    toast("Closed", { onDismiss });
+    markClosePress();
+    last().onDismiss();
+
+    const id = toast("By code", { onDismiss });
+    const data = last();
+    toast.dismiss(id);
+    expect(sonnerMock.dismiss).toHaveBeenCalledWith(id);
+    data.onDismiss();
+
+    expect(reasons).toEqual(["timeout", "swipe", "close-button", "programmatic"]);
+  });
+
+  it("toastFacts joins the parts with a no-break space before the dot", () => {
+    expect(toastFacts("INV-0042", null, "48.60")).toBe("INV-0042\u00a0· 48.60");
+  });
+});
+
+describe("loading and promise", () => {
+  it("loading has no timer; promise settles the same toast to success", async () => {
+    const id = toast.promise(Promise.resolve({ name: "export.csv" }), {
+      loading: "Preparing the export",
+      success: (f) => `Export ready: ${f.name}`,
+      critical: "The export failed",
+    });
+    expect(sonnerMock.loading).toHaveBeenCalledWith("Preparing the export", expect.objectContaining({ id }));
+    expect(last("loading").duration).toBe(Number.POSITIVE_INFINITY);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sonnerMock.success).toHaveBeenCalledWith("Export ready: export.csv", expect.objectContaining({ id, duration: 8000 }));
+  });
+
+  it("a rejected promise turns critical and stays until closed", async () => {
+    const id = toast.promise(() => Promise.reject(new Error("offline")), {
+      loading: "Sending",
+      success: "Sent",
+      critical: (e) => `Not sent: ${(e as Error).message}`,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sonnerMock.error).toHaveBeenCalledWith("Not sent: offline", expect.objectContaining({ id }));
+    expect(last("error").duration).toBe(Number.POSITIVE_INFINITY);
   });
 });

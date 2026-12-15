@@ -54,7 +54,7 @@ const FAMILY = [
   "components/ui/button/button.svelte",
   "components/ui/inline-confirm/InlineConfirm.svelte",
   "components/ui/connection-status/ConnectionStatus.svelte",
-  "components/ui/sonner/sonner.svelte",
+  "components/ui/toast/Toaster.svelte",
   "styles/feedback.css",
 ];
 
@@ -226,11 +226,11 @@ describe.each(MODES)("status marks (%s)", (mode, tokens) => {
 import {
   toastFaceStyle,
   TOAST_TYPE_TONE,
-} from "../components/ui/sonner/sonner.svelte";
+} from "../components/ui/toast/Toaster.svelte";
 import { resolveValue } from "../test-support/aurora-tokens.test.helpers";
 
 /** The face's custom properties as a map, with Tailwind's colour aliases mapped to the theme's tokens. */
-function faceVars(face: "loud" | "tint" | "quiet"): Record<string, string> {
+function faceVars(face: "tint" | "quiet"): Record<string, string> {
   return Object.fromEntries(
     toastFaceStyle(face)
       .split("; ")
@@ -245,7 +245,7 @@ function faceVars(face: "loud" | "tint" | "quiet"): Record<string, string> {
 }
 
 describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
-  for (const face of ["loud", "tint", "quiet"] as const) {
+  for (const face of ["tint", "quiet"] as const) {
     for (const type of Object.keys(TOAST_TYPE_TONE)) {
       it(`${face} ${type}: text and description >= 4.5:1, icon >= 3:1 on the toast`, () => {
         const vars = faceVars(face);

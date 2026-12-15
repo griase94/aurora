@@ -1,173 +1,209 @@
 <script lang="ts" module>
-	import { lendToastMessages, toastMessages, toastMessagesEn } from "./messages.js";
-	import type { ToasterProps as SonnerProps } from "svelte-sonner";
-	import { toneVar, type Tone } from "../_shared/tone.js";
-	import { applyAlertDurations, TOAST_DURATION } from "./toast-defaults.js";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ToastMessages } from "./messages.js";
+	import { toneVar } from "../_shared/tone.js";
+	import { TOAST_DURATION, type ToastTone } from "./toast.js";
 
-	// Warning and error toasts default to 12 s (toast-defaults.ts), once, for
-	// every call site that imports `toast` from svelte-sonner.
-	applyAlertDurations();
+	/** Where the stack sits: a logical corner, mapped by the writing direction. */
+	export type ToasterPosition = "bottom-end" | "bottom-center" | "top-end" | "top-center";
 
 	/**
-	 * The gap between toasts in a list: 14px, the spacing step 3.5.
-	 * svelte-sonner 1.1.1 stacks expanded toasts with a hard-coded 14px
-	 * (Toast.svelte, `GAP`) and reads the `gap` prop only for its hover
-	 * bridge, so any other value would draw 14 and claim another. Passing
-	 * the same number keeps the bridge and the stack in agreement.
+	 * How several toasts share the corner.
+	 *  - `deck` (default): a collapsed deck; hover or keyboard focus fans it out.
+	 *  - `responsive`: the deck in a compact box, a readable list otherwise.
+	 */
+	export type ToasterStacking = "deck" | "responsive";
+
+	export type ToasterProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
+		/** Logical corner; default `bottom-end`. A compact box always uses the bottom centre, full width. */
+		position?: ToasterPosition;
+		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
+		stacking?: ToasterStacking;
+		/** Toasts visible at once; extras wait behind them. Default 3. */
+		limit?: number;
+		/** Overrides of this instance's words (the toast family). */
+		messages?: Partial<ToastMessages>;
+	};
+
+	/**
+	 * The gap between toasts in a list: 14px. svelte-sonner 1.1.1 stacks
+	 * expanded toasts with a hard-coded 14px and reads the `gap` prop only for
+	 * its hover bridge, so passing the same number keeps the two in agreement.
 	 */
 	export const TOAST_GAP = 14;
 
 	/**
-	 * What the toast region and the close control are called in English.
-	 * svelte-sonner appends its hotkey to the region's name ("… alt+T"), so
-	 * the label ends on it: "Notifications, pause with alt+T". The Toaster
-	 * reads the toast family of AuroraContext; this constant is its English.
-	 *
-	 * @deprecated since 0.1, remove in 0.2: use `toastMessagesEn` (or the pack in effect).
+	 * How a typed toast is drawn. Every face speaks the core Tone through
+	 * toneVar(); none uses sonner's own palette.
+	 *  - `tint` (shipped): every typed toast on its tone's tint, edge and
+	 *    on-tint ink; the description in the tone's ink; a neutral toast on
+	 *    the raised popover.
+	 *  - `quiet`: every toast on the popover, the tone only in the icon tile.
 	 */
-	export const TOASTER_LABELS = {
-		containerAriaLabel: toastMessagesEn.region,
-		closeButtonAriaLabel: toastMessagesEn.close,
-	} as const;
-
-	/**
-	 * How several toasts share the corner (feedback family).
-	 *  - `deck` (default, today): sonner's collapsed deck; hover fans it out.
-	 *  - `responsive`: the deck on a phone, a readable list from 48rem up
-	 *    (`expand`), both capped at three visible toasts with the
-	 *    {@link TOAST_GAP}.
-	 */
-	export type ToasterStacking = "deck" | "responsive";
-
-	/** Where `responsive` switches from deck to list. */
-	export const TOASTER_WIDE_QUERY = "(min-width: 48rem)";
-
-	/**
-	 * The sonner props one stacking mode implies at one width. Pure, so the
-	 * mapping is testable without a DOM; the component feeds it a live
-	 * MediaQuery. Explicit props on `<Toaster>` still win over these.
-	 */
-	export function toasterStacking(
-		stacking: ToasterStacking,
-		wide: boolean,
-	): Pick<SonnerProps, "expand" | "visibleToasts" | "gap"> {
-		if (stacking === "deck") return {};
-		return { expand: wide, visibleToasts: 3, gap: TOAST_GAP };
-	}
-
-	/**
-	 * How a typed toast is drawn (`TOAST_FACE`). Every face
-	 * speaks the core Tone through toneVar(); none uses sonner's own palette.
-	 *  - `loud` (the first look shipped): success and info sit
-	 *    on the popover with the tone's mark as the icon; warning and error
-	 *    take their tone's tint, edge and on-tint ink;
-	 *  - `tint` (the shipped look): every typed toast on its
-	 *    tone's tint, edge and on-tint ink (main's richColors look, on
-	 *    Aurora's tones); a plain toast stays on the popover;
-	 *  - `quiet`: every toast on the popover, the tone only in the icon.
-	 */
-	export type ToastFace = "loud" | "tint" | "quiet";
+	export type ToastFace = "tint" | "quiet";
 
 	/** The shipped toast face, in ONE place. */
 	export const TOAST_FACE: ToastFace = "tint";
 
-	/** sonner's toast types and the Tone each one speaks. */
+	/** The typed tones and the svelte-sonner type each one is drawn as. */
 	export const TOAST_TYPE_TONE = {
 		success: "success",
 		info: "info",
 		warning: "warn",
 		error: "critical",
-	} as const satisfies Record<string, Tone>;
+	} as const satisfies Record<string, Exclude<ToastTone, "neutral">>;
 
 	/**
 	 * The custom properties sonner's rich-colour rules read (`--success-bg`,
-	 * …), plus the icon mark and the description ink per type, for one face.
-	 * Set as the Toaster's inline style, which outranks sonner's per-theme
-	 * declarations on the same element. Pure, so a face is testable.
+	 * …), plus the icon tile and mark and the description ink per type, for
+	 * one face. Pure, so a face is testable. The description reads the tone's
+	 * on-tint ink, guarded at 4.5:1 on the tint in both themes
+	 * (aurora-theme-contrast.test.ts).
 	 */
 	export function toastFaceStyle(face: ToastFace): string {
 		const parts: string[] = [];
-		for (const [type, tone] of Object.entries(TOAST_TYPE_TONE) as [string, Tone][]) {
-			const tinted = face === "tint" || (face === "loud" && (tone === "warn" || tone === "critical"));
+		for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
+			const tinted = face === "tint";
 			parts.push(
 				`--${type}-bg: ${tinted ? toneVar(tone, "tint") : "var(--color-popover)"}`,
 				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
 				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
-				`--${type}-mark: ${tinted ? toneVar(tone, "onTint") : toneVar(tone, "dot")}`,
-				`--${type}-desc: ${tinted ? toneVar(tone, "onTint") : "var(--ink-500)"}`,
+				`--${type}-mark: ${toneVar(tone, "onTint")}`,
+				`--${type}-tile: var(--sev-${tone}-tile)`,
+				`--${type}-desc: ${tinted ? toneVar(tone, "onTint") : "var(--ink-700)"}`,
 			);
 		}
 		return parts.join("; ");
 	}
+
+	/** The svelte-sonner corner of a logical position in a writing direction. */
+	export function physicalPosition(
+		position: ToasterPosition,
+		dir: "ltr" | "rtl",
+	): "bottom-right" | "bottom-left" | "bottom-center" | "top-right" | "top-left" | "top-center" {
+		if (position === "bottom-center" || position === "top-center") return position;
+		const [y] = position.split("-") as ["bottom" | "top"];
+		return `${y}-${dir === "rtl" ? "left" : "right"}`;
+	}
+
+	/**
+	 * The bottom offset of the stack: the safe area (at least 1rem), the
+	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
+	 * AppShell publishes), and the on-screen keyboard on a coarse pointer.
+	 */
+	export const TOAST_BOTTOM_OFFSET =
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--au-app-shell-inset-bottom, 0px)) + var(--_au-toast-kb, 0px))";
+
+	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
+	export const TOASTER_DURATION = TOAST_DURATION.neutral;
+
+	/** The one Toaster that draws toasts in this document. */
+	let owner: symbol | null = null;
+
+	/** Claim the document's toasts; false (and a dev warning) when another Toaster has them. */
+	export function claimToaster(me: symbol): boolean {
+		if (typeof window === "undefined") return true;
+		if (owner && owner !== me) return false;
+		owner = me;
+		return true;
+	}
+
+	/** Give the document's toasts back on unmount. */
+	export function releaseToaster(me: symbol): void {
+		if (owner === me) owner = null;
+	}
+
+	/** The dev warning a second Toaster logs. */
+	export const SECOND_TOASTER_WARNING =
+		"Aurora: a second <Toaster> renders nothing. Mount one Toaster in the root layout; every toast of the document shows there.";
 </script>
 
+<!--
+@component
+The stack that draws every toast of the document. Mount it once, in the root
+layout; raise toasts with `toast()` and `undoToast()` from
+`@aurora/svelte/toast`. Bottom centre and full width in a compact box,
+`position` (default bottom end) otherwise; the bottom offset reads
+`--au-toast-inset`, which defaults to the shell's bottom inset, plus the
+on-screen keyboard on a coarse pointer.
+-->
 <script lang="ts">
-	import type { ToastMessages } from './messages.js';
 	import { Toaster as Sonner } from "svelte-sonner";
-	import { MediaQuery } from "svelte/reactivity";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
+	import { DEV } from "esm-env";
 	import { ensureAnnouncer } from "../../../a11y/announce.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
-	import Loader2Icon from '@lucide/svelte/icons/loader-2';
-	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import OctagonAlertIcon from '@lucide/svelte/icons/octagon-alert';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { overlayPresentation } from "../overlay/presentation.svelte.js";
+	import { aboveKeyboard } from "../sticky-action-bar/edges.js";
+	import { cn } from "../../../utils.js";
+	import { toastMessages } from "./messages.js";
+	import { lendToastMessages } from "./words.svelte.js";
+	import { attachToaster, markClosePress } from "./toast.js";
+	import Loader2Icon from "@lucide/svelte/icons/loader-2";
+	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
+	import OctagonAlertIcon from "@lucide/svelte/icons/octagon-alert";
+	import InfoIcon from "@lucide/svelte/icons/info";
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 
 	let {
+		ref = $bindable(null),
+		class: className,
+		position = "bottom-end",
 		stacking = "deck",
-		clearTabBar = false,
-		face = TOAST_FACE,
-		richColors = true,
+		limit = 3,
 		messages: ownMessages,
+		face = TOAST_FACE,
+		specimen = false,
 		...restProps
-	}: SonnerProps & {
-		/** How several toasts stack: `deck` a compact stack, `responsive` (a deck on a phone, a readable list from 48rem up). */
-		stacking?: ToasterStacking;
+	}: ToasterProps & {
 		/**
 		 * Overrides {@link TOAST_FACE} (the specimens show both).
 		 * @studio
 		 */
 		face?: ToastFace;
 		/**
-		 * The page has the bottom tab bar below md (the /app shell): toasts
-		 * rise above it and above the FAB that overhangs it, instead of landing
-		 * behind them. The lift is the shell's `--tabbar-h` plus
-		 * `--fab-overhang`; the safe area is added on phones.
+		 * A docs specimen: draws in its frame beside the page's Toaster,
+		 * every toast expanded, and claims nothing.
+		 * @studio
 		 */
-		clearTabBar?: boolean;
-		/** Overrides of this instance's words (the toast family). */
-		messages?: Partial<ToastMessages>;
+		specimen?: boolean;
 	} = $props();
 
-	// Bottom on a phone (sonner spans the width under 600px), bottom-right from
-	// there on. With the tab bar, the bottom offset grows by its height and
-	// the FAB's overhang while the bar is shown (below md, the bar's own
-	// md:hidden; set in the stylesheet below).
-	const offset = { bottom: "calc(24px + var(--toaster-inset, 0px))" };
-	const mobileOffset = {
-		bottom: "calc(16px + var(--toaster-inset, 0px) + env(safe-area-inset-bottom, 0px))",
-	};
+	// One Toaster per document draws the toasts; a second warns and renders
+	// nothing. Decided once, at init, so the second never flashes.
+	const me = Symbol("toaster");
+	const active = untrack(() => specimen) || claimToaster(me);
+	if (!active && DEV) console.warn(SECOND_TOASTER_WARNING);
+	onMount(() => () => releaseToaster(me));
 
-	// Reactive: rotating a tablet or resizing a window re-decides deck vs list.
-	// Created only for `responsive`, so today's deck Toaster asks no media query.
-	const wide = $derived(stacking === "responsive" ? new MediaQuery(TOASTER_WIDE_QUERY, false) : null);
-	const stackingProps = $derived(toasterStacking(stacking, wide?.current ?? false));
+	// The phone switch is the overlay family's, computed once (never a
+	// viewport query of its own).
+	const presentation = overlayPresentation();
+	const compact = $derived(presentation.compact);
+
+	// The writing direction of the place the Toaster stands in, read at
+	// mount (svelte-sonner reads the document's, which a dir="rtl" frame
+	// would not change).
+	let dir = $state<"ltr" | "rtl">("ltr");
+	onMount(() => {
+		const from = ref?.closest("[dir]")?.getAttribute("dir");
+		dir = from === "rtl" ? "rtl" : "ltr";
+	});
+
+	const corner = $derived(physicalPosition(compact && !specimen ? "bottom-center" : position, dir));
+	const expand = $derived(specimen || (stacking === "responsive" && !compact));
+	const offset = { bottom: TOAST_BOTTOM_OFFSET };
+
 	/*
-	 * Keyboard focus inside the corner holds the toasts (WCAG 2.2.1, 2.4.3,
+	 * Keyboard focus inside the stack holds the toasts (WCAG 2.2.1, 2.4.3,
 	 * 2.4.11). sonner 1.1.1 pauses its timers and fans the deck out only
-	 * while its own `expanded` is set: pointer over the list, or Alt+T. A
-	 * toast reached with Tab stayed scaled behind the front one, and its
-	 * timer ran on: an undo toast vanished under the focused „Rückgängig"
-	 * and focus fell to <body>. So keyboard focus (`:focus-visible`, or the
-	 * list itself, which only Alt+T focuses) sets sonner's `expanded` the
-	 * way the pointer does, by the list's own mouseenter, and clears it by
-	 * its mouseleave when focus leaves or Escape is pressed. A click or tap
-	 * that focuses a toast holds nothing, so the deck collapses when the
-	 * pointer leaves, as sonner does.
-	 *
-	 * focusin/focusout bubble from the toasts to the list (sonner's own
-	 * onfocus on the list fires only for the list itself).
+	 * while its own `expanded` is set: pointer over the list, or Alt+T. So
+	 * keyboard focus (`:focus-visible`, or the list itself, which only Alt+T
+	 * focuses) sets sonner's `expanded` the way the pointer does, by the
+	 * list's own mouseenter, and clears it by its mouseleave when focus
+	 * leaves or Escape is pressed. A click or tap that focuses a toast holds
+	 * nothing, so the deck collapses when the pointer leaves, as sonner does.
 	 */
 	let focusHold = $state(false);
 	let list: HTMLOListElement | null = null;
@@ -179,11 +215,8 @@
 		if (list && !list.matches(":hover")) list.dispatchEvent(new MouseEvent("mouseleave"));
 	}
 	function handleFocusIn(event: FocusEvent & { currentTarget: EventTarget & HTMLOListElement }) {
-		restProps.onfocusin?.(event);
 		list = event.currentTarget;
 		if (focusHold) return;
-		// The list itself (tabindex -1) takes focus only from sonner's Alt+T,
-		// which Chromium does not mark :focus-visible (a modifier key).
 		const target = event.target;
 		const keyboard = target === list || (target instanceof Element && target.matches(":focus-visible"));
 		if (!keyboard) return;
@@ -193,26 +226,20 @@
 		hold();
 	}
 	function handleFocusOut(event: FocusEvent & { currentTarget: EventTarget & HTMLOListElement }) {
-		restProps.onfocusout?.(event);
 		const next = event.relatedTarget;
 		if (!focusHold || (next instanceof Node && event.currentTarget.contains(next))) return;
 		if (next instanceof Node) return release();
 		// No new owner: a click on the page, the window losing focus, or the
-		// focused toast being unmounted. Decide once the dust settles: focus
-		// still in the list (the window came back, or the removal handler
-		// below moved it to the next toast) keeps the hold.
+		// focused toast being unmounted. Decide once the dust settles.
 		setTimeout(() => {
 			if (focusHold && !list?.contains(document.activeElement)) release();
 		}, 0);
 	}
-	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLOListElement }) {
-		restProps.onkeydown?.(event);
-		// sonner collapses on Escape (its document listener); the hold goes too,
-		// until the next keyboard focus inside the list.
+	function handleKeyDown(event: KeyboardEvent) {
+		// sonner collapses on Escape (its document listener); the hold goes too.
 		if (event.key === "Escape" && focusHold) release();
 	}
-	function handleMouseLeave(event: MouseEvent & { currentTarget: EventTarget & HTMLOListElement }) {
-		restProps.onmouseleave?.(event);
+	function handleMouseLeave(event: MouseEvent) {
 		// A pointer passing over and leaving clears sonner's `expanded`; while
 		// keyboard focus is inside, set it again.
 		if (focusHold && event.isTrusted) queueMicrotask(hold);
@@ -221,17 +248,15 @@
 	 * When the toast that holds focus goes (closed, undone, swiped), focus
 	 * moves to the next toast still shown, else back to where it came from,
 	 * instead of falling to <body>. sonner marks a leaving toast
-	 * data-removed="true" and unmounts it 200 ms later; a toast leaving the
-	 * stack also resets sonner's `expanded` (one toast left), so the hold
-	 * is set again.
+	 * data-removed="true" and unmounts it 200 ms later.
 	 */
 	$effect(() => {
 		if (!focusHold || !list) return;
 		const own = list;
 		const observer = new MutationObserver(() => {
-			const active = document.activeElement;
-			const leaving = active instanceof Element && active.closest('[data-sonner-toast][data-removed="true"]');
-			const lost = !active || active === document.body;
+			const activeEl = document.activeElement;
+			const leaving = activeEl instanceof Element && activeEl.closest('[data-sonner-toast][data-removed="true"]');
+			const lost = !activeEl || activeEl === document.body;
 			if (leaving || lost) {
 				const next = own.querySelector<HTMLElement>('[data-sonner-toast]:not([data-removed="true"])');
 				if (next) next.focus({ preventScroll: true });
@@ -247,78 +272,109 @@
 		observer.observe(own, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-removed"] });
 		return () => observer.disconnect();
 	});
-	const expand = $derived(restProps.expand ?? stackingProps.expand ?? false);
-	// Sonner marks every toast data-expanded="true" when the list is expanded
-	// by default, so the meter cannot read its pause from that flag there.
-	// This attribute tells the stylesheet which signal to trust.
-	const expandDefault = $derived(expand);
 
-	// The Toaster is mounted once, app-wide, so it creates the shared polite
-	// region at startup: readers often skip the first change of a region that
-	// was only just inserted, which would lose a session's first announcement.
-	onMount(ensureAnnouncer);
+	// A press on a close button: svelte-sonner reports it like a swipe.
+	function handleClickCapture(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		restProps.onclickcapture?.(event);
+		if (event.target instanceof Element && event.target.closest("[data-close-button]")) markClosePress();
+	}
 
-	// The colour mode and the words come from AuroraContext: the app names
-	// its mode (`provideAurora({ mode })`), so the package needs no mode
-	// library of its own; `system` lets the toasts follow the device.
+	// The Toaster creates the shared polite region at startup: readers often
+	// skip the first change of a region that was only just inserted.
+	onMount(() => {
+		if (!active) return;
+		ensureAnnouncer();
+		// After svelte-sonner's own mount, which clears its list: the toasts
+		// raised before any Toaster was mounted are drawn now.
+		return attachToaster();
+	});
+
+	// The colour mode and the words come from AuroraContext.
 	const aurora = useAurora();
 	const t = useMessages(toastMessages, () => ownMessages);
-	// Code that raises a toast outside any component (an action's result
-	// handler, `undoToast`) speaks with the mounted Toaster's words.
-	onMount(() => lendToastMessages(() => t));
+	// The facade's toasts resolve their words through the mounted Toaster.
+	onMount(() => (active && !specimen ? lendToastMessages(() => t) : undefined));
+
+	// The keyboard's height, written as --kb-inset (read on a coarse pointer only).
+	function keyboard(node: HTMLElement) {
+		return aboveKeyboard(node);
+	}
 </script>
 
-<!-- Every toast can be closed by hand (WCAG 2.2.1): the close button is on
-     by default, named from the toast family, with a 24px box and a 44px touch target.
-     The wrapper names the toaster for the overlays: an open modal keeps it in
-     the accessibility tree and pressable, so a toast's Undo still runs. -->
-<div data-slot="toaster" class="contents">
-<Sonner
-	theme={aurora.mode}
-	class="toaster group"
-	duration={TOAST_DURATION}
-	gap={TOAST_GAP}
-	closeButton
-	containerAriaLabel={t.region}
-	closeButtonAriaLabel={t.close}
-	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border); {toastFaceStyle(face)}"
-	{richColors}
-	data-stacking={stacking}
-	data-face={face}
-	data-expand-default={expandDefault ? "" : undefined}
-	data-clear-tabbar={clearTabBar ? "" : undefined}
-	data-focus-hold={focusHold ? "" : undefined}
-	{offset}
-	{mobileOffset}
-	{...stackingProps}
+<!-- Every toast can be closed by hand (WCAG 2.2.1). The wrapper names the
+     toaster for the overlays: an open modal keeps it in the accessibility
+     tree and pressable, so a toast's action still runs. -->
+<div
 	{...restProps}
-	{expand}
-	onfocusin={handleFocusIn}
-	onfocusout={handleFocusOut}
-	onkeydown={handleKeyDown}
-	onmouseleave={handleMouseLeave}
+	bind:this={ref}
+	data-slot="toaster"
+	data-specimen={specimen ? "" : undefined}
+	class={cn("contents", className)}
+	use:keyboard
+	onclickcapture={handleClickCapture}
 >
-	<!-- The type icons are the tones' own (toneIcon): the same check, info,
-	     triangle and octagon a Callout or a list pill of that tone carries. -->
-	{#snippet loadingIcon()}
-		<Loader2Icon class="size-4 animate-spin" />
-	{/snippet}
-	{#snippet successIcon()}
-		<CircleCheckIcon class="size-4" />
-	{/snippet}
-	{#snippet errorIcon()}
-		<OctagonAlertIcon class="size-4" />
-	{/snippet}
-	{#snippet infoIcon()}
-		<InfoIcon class="size-4" />
-	{/snippet}
-	{#snippet warningIcon()}
-		<TriangleAlertIcon class="size-4" />
-	{/snippet}
-</Sonner>
+	{#if active}
+		<Sonner
+			theme={aurora.mode}
+			class="toaster group"
+			position={corner}
+			{dir}
+			duration={TOASTER_DURATION}
+			gap={TOAST_GAP}
+			visibleToasts={specimen ? 6 : limit}
+			closeButton
+			pauseWhenPageIsHidden
+			containerAriaLabel={t.region}
+			closeButtonAriaLabel={t.close}
+			style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border); {toastFaceStyle(face)}"
+			richColors
+			data-stacking={stacking}
+			data-face={face}
+			data-expand-default={expand ? "" : undefined}
+			data-focus-hold={focusHold ? "" : undefined}
+			{offset}
+			mobileOffset={offset}
+			{expand}
+			onfocusin={handleFocusIn}
+			onfocusout={handleFocusOut}
+			onkeydown={handleKeyDown}
+			onmouseleave={handleMouseLeave}
+		>
+			<!-- The tones' own icons (toneIcon), on the tone's tile. -->
+			{#snippet loadingIcon()}
+				<Loader2Icon class="animate-spin motion-reduce:animate-none" />
+			{/snippet}
+			{#snippet successIcon()}
+				<CircleCheckIcon />
+			{/snippet}
+			{#snippet errorIcon()}
+				<OctagonAlertIcon />
+			{/snippet}
+			{#snippet infoIcon()}
+				<InfoIcon />
+			{/snippet}
+			{#snippet warningIcon()}
+				<TriangleAlertIcon />
+			{/snippet}
+		</Sonner>
+	{/if}
 </div>
 
 <style>
+	/*
+	 * The stack's layer and its keyboard lift. The toasts' layer is the top
+	 * step of the overlay ladder (--au-toast-layer), not sonner's literal. The
+	 * on-screen keyboard (aboveKeyboard writes --kb-inset on the wrapper)
+	 * lifts a bottom stack on a coarse pointer only.
+	 */
+	:global([data-slot="toaster"] [data-sonner-toaster]) {
+		z-index: var(--au-toast-layer, 60);
+	}
+	@media (pointer: coarse) {
+		:global([data-slot="toaster"]) {
+			--_au-toast-kb: var(--kb-inset, 0px);
+		}
+	}
 	/*
 	 * Motion: a toast arrives over --dur-base on the expo ease-out and
 	 * leaves on the exit curve over --dur-fast (sonner unmounts 200 ms after
@@ -336,33 +392,47 @@
 		transition-duration: var(--dur-fast);
 		transition-timing-function: var(--ease-exit);
 	}
-	/* The tab bar is shown below md (MobileTabBar is md:hidden): lift the
-	   toasts by its height and the FAB's overhang there, so a full-width
-	   phone toast clears the FAB too. */
-	@media (max-width: 47.99rem) {
-		:global([data-sonner-toaster][data-clear-tabbar]) {
-			--toaster-inset: calc(var(--tabbar-h) + var(--fab-overhang, 0px));
-		}
+	/*
+	 * The surface: the surface radius, 16px padding, the elevation step of
+	 * every overlay (--elev-3-drop, which deepens in Dark). Room at the
+	 * inline end for the inset close X. (0,3,0) and up over sonner's (0,2,0).
+	 */
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
+		border-radius: var(--radius-surface);
+		padding: 16px;
+		padding-inline-end: calc(16px + 24px + 4px);
+		gap: 12px;
+		box-shadow: var(--elev-3-drop);
+		flex-wrap: wrap;
+		row-gap: 8px;
+		align-items: center;
+	}
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+		box-shadow: var(--elev-3-drop);
 	}
 	/*
-	 * The face (toastFaceStyle): the icon carries the tone's mark, the
-	 * description the face's quiet ink. (0,5,0) and up, above sonner's
-	 * rich-colour and dark-theme description rules (0,4,0).
+	 * Title 600 and description 400, both in text-body. The description
+	 * reads the face's description ink: on a typed toast the tone's on-tint
+	 * ink (4.5:1 on the tint, both themes), on a neutral toast ink-700.
 	 */
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content]) {
+		flex: 1 1 11rem;
+		min-width: 0;
+		gap: 2px;
+	}
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
+		font-size: var(--text-body);
+		font-weight: 600;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-description]) {
-		color: var(--ink-500);
-	}
-	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-type="success"] [data-icon]) {
-		color: var(--success-mark);
-	}
-	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-type="info"] [data-icon]) {
-		color: var(--info-mark);
-	}
-	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-type="warning"] [data-icon]) {
-		color: var(--warning-mark);
-	}
-	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-type="error"] [data-icon]) {
-		color: var(--error-mark);
+		font-size: var(--text-body);
+		font-weight: 400;
+		line-height: 1.5;
+		color: var(--ink-700);
 	}
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="success"] [data-description]) {
 		color: var(--success-desc);
@@ -377,104 +447,114 @@
 		color: var(--error-desc);
 	}
 	/*
-	 * A toast is an overlay: it stands on the popover/menu/toast step of the
-	 * elevation ladder (--elev-3-drop, which deepens on Nacht), not on
-	 * sonner's literal 10 % black drop, which vanished on the Dark popover.
-	 * (0,3,0) over sonner's (0,2,0).
+	 * The icon: the tone's glyph on the tone's tile, as a Callout draws it.
+	 * Two hooks make the final look one CSS line:
+	 *   --au-toast-icon-size   the tile (default 28px; the glyph is 10px
+	 *                          smaller, at least 16px, so 28 → 18)
+	 *   --au-toast-icon-align  center (default: centred on the toast's
+	 *                          content block) or start (on the first line)
 	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
-		box-shadow: var(--elev-3-drop);
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon]) {
+		--_au-toast-icon: var(--au-toast-icon-size, 28px);
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--_au-toast-icon);
+		height: var(--_au-toast-icon);
+		margin: 0;
+		align-self: var(--au-toast-icon-align, center);
+		border-radius: var(--radius-control);
+		background: var(--neutral-tile);
+		color: var(--ink-700);
+	}
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] > *),
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg) {
+		width: max(1rem, calc(var(--_au-toast-icon) - 10px));
+		height: max(1rem, calc(var(--_au-toast-icon) - 10px));
+		margin: 0;
+	}
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="success"] [data-icon]) {
+		background: var(--success-tile);
+		color: var(--success-mark);
+	}
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="info"] [data-icon]) {
+		background: var(--info-tile);
+		color: var(--info-mark);
+	}
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="warning"] [data-icon]) {
+		background: var(--warning-tile);
+		color: var(--warning-mark);
+	}
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="error"] [data-icon]) {
+		background: var(--error-tile);
+		color: var(--error-mark);
+	}
+	/* The loading face: the spinner in ink-500 on the neutral tile. */
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="loading"] [data-icon]) {
+		color: var(--ink-500);
 	}
 	/*
-	 * A toast is a tab stop of its own (sonner gives the li tabindex 0): it
-	 * takes the kit's focus ring like its close button and action, not
-	 * sonner's 2px rgba(0,0,0,.2) halo (about 1.5:1 in Light, invisible on
-	 * the Dark popover). The box-shadow stays the resting drop, so the halo
-	 * does not fill the ring's 2px offset as a second, grey ring. (0,4,0)
-	 * over sonner's (0,3,0).
+	 * The action: the kit's ghost Button at sm, 28 tall, the control radius,
+	 * 600 in the toast's own ink, a wash of that ink on hover (8 %) and press
+	 * (12 %, scale .96), the focus ring, and a 44px target on a coarse
+	 * pointer. Drawn by the facade (ToastAction.svelte), before the close X.
 	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible) {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-		box-shadow: var(--elev-3-drop);
-	}
-	/*
-	 * A narrow toast (a 320 phone) gives its text the width: the action
-	 * wraps under the text, at the end of its own row, once the text would
-	 * get less than 11rem beside it. „Auslage gelöscht" then reads on one
-	 * line instead of in a 100px column. Wider toasts keep one row.
-	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
-		flex-wrap: wrap;
-		row-gap: 8px;
-	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content]) {
-		flex: 1 1 11rem;
-		min-width: 0;
-	}
-	/*
-	 * The action („Rückgängig") is drawn as the kit's ghost Button at sm: 28
-	 * tall, the control radius, 13/600 in the toast's own ink, a faint wash of
-	 * that ink on hover, the focus-ring outline, and a 44px tap target on a
-	 * coarse pointer (the hit-area recipe, motion.css).
-	 *
-	 * svelte-sonner 1.1.1 marks the action `data-button` and the cancel
-	 * `data-button data-cancel`; there is no data-action (a rule that
-	 * targets one is dead). Sonner's own [data-button] rules
-	 * are (0,3,0); these are (0,5,0) and up, so they win whatever the order.
-	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:not([data-cancel])) {
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		position: relative;
+		flex: none;
 		height: 28px;
 		padding-inline: 10px;
+		border: 0;
 		border-radius: var(--radius-control);
+		font: inherit;
 		font-size: var(--text-body);
 		font-weight: 600;
 		color: inherit;
 		background: transparent;
-		box-shadow: none;
-		transition: background-color var(--dur-fast) var(--ease-out);
+		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			scale var(--dur-fast) var(--ease-out);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:not([data-cancel]):hover) {
-		background: color-mix(in oklab, currentColor 9%, transparent);
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:hover) {
+		background: color-mix(in oklab, currentColor 8%, transparent);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:not([data-cancel]):focus-visible) {
-		box-shadow: none;
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:active) {
+		background: color-mix(in oklab, currentColor 12%, transparent);
+		scale: 0.96;
+	}
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:focus-visible) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
-	@media (any-pointer: coarse) {
-		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:not([data-cancel])::after) {
-			content: "";
-			position: absolute;
-			left: 50%;
-			top: 50%;
-			width: max(100%, var(--hit-min, 44px));
-			height: max(100%, var(--hit-min, 44px));
-			translate: -50% -50%;
-		}
-	}
 	/*
-	 * The close button (on for every toast): 24px, on the popover with the
-	 * hairline edge, ink-700, the focus-ring outline, and a 44px touch target
-	 * on a coarse pointer. sonner seats it on the toast's top-left corner,
-	 * a third of it outside the toast, on purpose: there it covers no icon,
-	 * no title and no action at any toast height, which no inset spot
-	 * inside a 16px padding can promise. (0,4,0) over sonner's (0,3,0).
+	 * The close X, inset at the inline end on the title line: 24px drawn,
+	 * the glyph in the face's ink at 70 %, hover and press as the action,
+	 * the focus ring, and a 44px target on a coarse pointer. Logical sides,
+	 * so it sits at the left in RTL. (0,4,0) over sonner's (0,3,0).
 	 */
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]) {
+		left: auto;
+		right: auto;
+		inset-inline-end: 12px;
+		top: 14px;
+		transform: none;
 		width: 24px;
 		height: 24px;
-		color: var(--ink-700);
-		background: var(--color-popover);
-		border: 1px solid var(--color-border);
+		border: 0;
+		border-radius: var(--radius-control);
+		color: color-mix(in oklab, currentColor 70%, transparent);
+		background: transparent;
 		transition:
 			background-color var(--dur-fast) var(--ease-out),
 			color var(--dur-fast) var(--ease-out);
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
-		color: var(--ink-900);
-		background: var(--color-muted);
+		color: inherit;
+		background: color-mix(in oklab, currentColor 8%, transparent);
+	}
+	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:active) {
+		background: color-mix(in oklab, currentColor 12%, transparent);
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
 		box-shadow: none;
@@ -486,71 +566,50 @@
 		height: 14px;
 	}
 	@media (any-pointer: coarse) {
+		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]::after),
 		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
 			content: "";
 			position: absolute;
 			left: 50%;
 			top: 50%;
-			width: var(--hit-min, 44px);
-			height: var(--hit-min, 44px);
+			width: max(100%, var(--hit-min, 44px));
+			height: max(100%, var(--hit-min, 44px));
 			translate: -50% -50%;
 		}
 	}
-	/*
-	 * The icon sits on the title's first line, as a Callout's does (sonner
-	 * centres it on the whole block, so on two lines it floated between
-	 * them): the row aligns to the top and the 16px icon is nudged to the
-	 * centre of the 13 × 1.5 title line. The action stays centred on the
-	 * block. A plain toast (no type) has no tone and so no icon: its text
-	 * starts at the padding, deliberately (sonner.mdx).
-	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
-		align-items: flex-start;
-	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon]) {
-		margin-top: calc((1.5em - 16px) / 2);
-	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]) {
-		align-self: center;
+	/* Forced colours: the toast keeps an edge, the focus ring stays visible. */
+	@media (forced-colors: active) {
+		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
+			border: 1px solid CanvasText;
+		}
 	}
 	/*
 	 * The undo meter (undoToast countdown: 'meter'). Painted as a second
-	 * background layer of the toast itself: no extra element, no pseudo-element
-	 * (sonner already uses both ::before and ::after), clipped by the toast's own
-	 * radius for free. (0,4,0) outranks sonner's `[data-sonner-toast]
-	 * [data-styled]` background shorthand whatever the stylesheet order.
-	 *
-	 * Longhands only, and never on a toast that is being swiped out: sonner
-	 * plays its swipe-out through the `animation` shorthand, so a shorthand
-	 * here tied with it on specificity and won or lost by stylesheet order. Now
-	 * the two never meet: on swipe-out this rule stops matching, sonner's
-	 * animation runs alone and the meter leaves with the toast instead of
-	 * snapping back to full width.
+	 * background layer of the toast itself, clipped by its radius. Longhands
+	 * only, and never on a toast that is being swiped out: sonner plays its
+	 * swipe-out through the `animation` shorthand.
 	 */
 	:global(
 		[data-sonner-toaster] [data-sonner-toast].toast-undo-meter:not([data-swipe-out="true"])
 	) {
 		background-image: linear-gradient(
-			color-mix(in oklch, var(--undo-meter, var(--primary)) 60%, transparent),
-			color-mix(in oklch, var(--undo-meter, var(--primary)) 60%, transparent)
+			color-mix(in oklch, var(--undo-meter, currentColor) 60%, transparent),
+			color-mix(in oklch, var(--undo-meter, currentColor) 60%, transparent)
 		);
 		background-repeat: no-repeat;
 		background-position: left bottom;
 		background-size: 100% 2px;
 		animation-name: toast-undo-drain;
-		animation-duration: var(--undo-ms, 8000ms);
+		animation-duration: var(--undo-ms);
 		animation-timing-function: linear;
 		animation-fill-mode: forwards;
 	}
 	/*
-	 * Pause exactly when sonner 1.1.1 pauses its timer, keyed on sonner's own
-	 * state: `expanded` (pointer over the stack, the Alt+T hotkey, or
-	 * keyboard focus inside it, see focusHold), which each toast mirrors as
-	 * data-expanded, and `interacting` (pressed on the stack, `:active`). A
-	 * list that is expanded BY DEFAULT marks every toast data-expanded, so
-	 * there the meter reads the pointer from `:hover` and keyboard focus
-	 * from the list's data-focus-hold instead (Alt+T focuses the list, so
-	 * it holds too). The meter never claims more time than the toast has.
+	 * Pause exactly when sonner 1.1.1 pauses its timer: `expanded` (pointer
+	 * over the stack, Alt+T, or keyboard focus inside it), mirrored on each
+	 * toast as data-expanded, and `interacting` (pressed, `:active`). A list
+	 * expanded BY DEFAULT marks every toast data-expanded, so there the meter
+	 * reads the pointer from `:hover` and keyboard focus from data-focus-hold.
 	 */
 	:global(
 		[data-sonner-toaster]:not([data-expand-default]) [data-sonner-toast][data-expanded="true"].toast-undo-meter

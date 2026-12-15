@@ -1,85 +1,132 @@
 /**
- * Toaster stacking (feedback family): `deck` is today's sonner
- * deck; `responsive` is a deck on a phone and a readable list from 48rem up.
+ * The Toaster: one per document, placement from the overlay family's
+ * compact switch and the writing direction, the inset, toasts queued before
+ * it mounts, and the undo meter's stylesheet.
  */
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/svelte";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { flushSync, tick } from "svelte";
-import { toast } from "svelte-sonner";
-import Toaster, { toasterStacking, TOASTER_WIDE_QUERY } from "./sonner.svelte";
+import { tick } from "svelte";
+import Toaster, {
+  physicalPosition,
+  SECOND_TOASTER_WARNING,
+  TOAST_BOTTOM_OFFSET,
+} from "./Toaster.svelte";
+import { toast } from "./toast.js";
+import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
-
-function stubMatchMedia(wide: boolean) {
-  const calls: string[] = [];
-  vi.stubGlobal("matchMedia", (query: string) => {
-    calls.push(query);
-    return {
-      matches: query === TOASTER_WIDE_QUERY ? wide : false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    } as unknown as MediaQueryList;
-  });
-  return calls;
+function stubMatchMedia(compact = false) {
+  resetPresentationQueries();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: compact && query === "(width < 40rem)",
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
 }
 
-describe("toasterStacking", () => {
-  it("deck implies nothing: sonner's own defaults stay", () => {
-    expect(toasterStacking("deck", true)).toEqual({});
-    expect(toasterStacking("deck", false)).toEqual({});
-  });
+const settle = async () => {
+  for (let i = 0; i < 4; i++) {
+    await tick();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+};
 
-  it("responsive is a capped deck on a phone and an expanded list from 48rem", () => {
-    expect(toasterStacking("responsive", false)).toEqual({ expand: false, visibleToasts: 3, gap: 14 });
-    expect(toasterStacking("responsive", true)).toEqual({ expand: true, visibleToasts: 3, gap: 14 });
-  });
+afterEach(async () => {
+  toast.dismiss();
+  await settle();
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  resetPresentationQueries();
 });
 
-describe("<Toaster stacking>", () => {
-  it("deck (default) never asks the media query", () => {
-    const calls = stubMatchMedia(true);
+const list = () => document.querySelector<HTMLOListElement>("ol[data-sonner-toaster]");
+
+describe("<Toaster>", () => {
+  it("is a wrapper with data-slot, class and rest", async () => {
+    stubMatchMedia();
+    render(Toaster, { props: { class: "my-toasts", id: "toasts" } });
+    const root = document.querySelector('[data-slot="toaster"]')!;
+    expect(root.id).toBe("toasts");
+    expect(root.classList.contains("my-toasts")).toBe(true);
+  });
+
+  it("shows a toast raised before it mounted", async () => {
+    stubMatchMedia();
+    toast.success("Saved early");
     render(Toaster);
-    expect(calls.filter((q) => q === TOASTER_WIDE_QUERY)).toHaveLength(0);
+    await settle();
+    expect(document.querySelector("[data-sonner-toast] [data-title]")?.textContent).toBe("Saved early");
   });
 
-  it("responsive reads the 48rem media query", () => {
-    const calls = stubMatchMedia(true);
-    render(Toaster, { props: { stacking: "responsive" } });
-    expect(calls).toContain(TOASTER_WIDE_QUERY);
+  it("a second Toaster warns and renders nothing", async () => {
+    stubMatchMedia();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(Toaster);
+    render(Toaster);
+    toast("One toast");
+    await settle();
+    expect(warn).toHaveBeenCalledWith(SECOND_TOASTER_WARNING);
+    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    expect(document.querySelectorAll('[data-slot="toaster"]')).toHaveLength(2);
   });
 
-  it("marks an expanded-by-default list, so the meter knows which pause signal to trust", async () => {
+  it("sits at the bottom end, mirrored in RTL, and at the bottom centre when compact", async () => {
+    expect(physicalPosition("bottom-end", "ltr")).toBe("bottom-right");
+    expect(physicalPosition("bottom-end", "rtl")).toBe("bottom-left");
+    expect(physicalPosition("top-end", "rtl")).toBe("top-left");
+    expect(physicalPosition("bottom-center", "rtl")).toBe("bottom-center");
+
     stubMatchMedia(true);
-    render(Toaster, { props: { stacking: "responsive" } });
-    toast("Eintrag gelöscht");
-    await tick();
-    flushSync();
-    expect(document.querySelector("ol[data-sonner-toaster]")?.hasAttribute("data-expand-default")).toBe(true);
-    toast.dismiss();
-    cleanup();
-    stubMatchMedia(true);
-    render(Toaster); // deck: collapsed by default
-    toast("Eintrag gelöscht");
-    await tick();
-    flushSync();
-    expect(document.querySelector("ol[data-sonner-toaster]")?.hasAttribute("data-expand-default")).toBe(false);
-    toast.dismiss();
+    render(Toaster);
+    toast("Compact");
+    await settle();
+    expect(list()?.getAttribute("data-x-position")).toBe("center");
+    expect(list()?.getAttribute("data-y-position")).toBe("bottom");
+  });
+
+  it("reads the writing direction of the place it stands in", async () => {
+    stubMatchMedia();
+    const host = document.createElement("div");
+    host.setAttribute("dir", "rtl");
+    document.body.append(host);
+    render(Toaster, { target: host });
+    await settle();
+    toast("RTL");
+    await settle();
+    expect(list()?.getAttribute("dir")).toBe("rtl");
+    expect(list()?.getAttribute("data-x-position")).toBe("left");
+    host.remove();
+  });
+
+  it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
+    expect(TOAST_BOTTOM_OFFSET).toContain("var(--au-toast-inset, var(--au-app-shell-inset-bottom, 0px))");
+    expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
+    stubMatchMedia();
+    render(Toaster);
+    toast("Inset");
+    await settle();
+    expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
+  });
+
+  it("caps the visible toasts at `limit`", async () => {
+    stubMatchMedia();
+    render(Toaster, { props: { limit: 2 } });
+    for (let i = 0; i < 5; i++) toast(`Toast ${i}`);
+    await settle();
+    expect(document.querySelectorAll('[data-sonner-toast][data-visible="true"]')).toHaveLength(2);
   });
 });
 
-/** The meter rules, read from the component's stylesheet. */
-function meterRules() {
-  const src = readFileSync(resolve(__dirname, "sonner.svelte"), "utf8");
+/** The rules of the component's stylesheet. */
+function stylesheet() {
+  const src = readFileSync(resolve(__dirname, "Toaster.svelte"), "utf8");
   const css = src.slice(src.indexOf("<style>"));
   const rules = [...css.matchAll(/((?::global\([^{]+?\)\s*,?\s*)+)\{([^}]*)\}/g)].map((m) => ({
     selectors: [...(m[1] ?? "").matchAll(/:global\(\s*([^]+?)\s*\)\s*(?:,|$)/g)].map((s) => (s[1] ?? "").trim()),
@@ -88,53 +135,37 @@ function meterRules() {
   return { css, rules };
 }
 
-describe("undo meter stylesheet", () => {
-  const fixtures: HTMLElement[] = [];
-  afterEach(() => {
-    for (const el of fixtures.splice(0)) el.remove();
+describe("stylesheet", () => {
+  it("stacks on the toast layer, never on a literal", () => {
+    const { css } = stylesheet();
+    expect(css).toMatch(/z-index: var\(--au-toast-layer, 60\)/);
+    expect(css).not.toMatch(/--tabbar-h|--fab-overhang/);
   });
 
-  function toast(attrs: Record<string, string>, toasterAttrs: Record<string, string> = {}) {
-    const ol = document.createElement("ol");
-    ol.setAttribute("data-sonner-toaster", "");
-    for (const [k, v] of Object.entries(toasterAttrs)) ol.setAttribute(k, v);
-    const li = document.createElement("li");
-    li.setAttribute("data-sonner-toast", "");
-    li.className = "toast-undo-meter";
-    for (const [k, v] of Object.entries(attrs)) li.setAttribute(k, v);
-    ol.append(li);
-    document.body.append(ol);
-    fixtures.push(ol);
-    return li;
-  }
+  it("builds the icon on two hooks: size and alignment", () => {
+    const { rules } = stylesheet();
+    const icon = rules.find((r) => r.body.includes("--au-toast-icon-size"))!;
+    expect(icon.body).toMatch(/var\(--au-toast-icon-size, 28px\)/);
+    expect(icon.body).toMatch(/align-self: var\(--au-toast-icon-align, center\)/);
+  });
 
-  it("uses longhands only and never matches a toast that is swiping out", () => {
-    const { rules } = meterRules();
+  it("insets the close X at the inline end", () => {
+    const { rules } = stylesheet();
+    const close = rules.find((r) => r.selectors.some((s) => s.endsWith("[data-close-button]")) && r.body.includes("inset-inline-end"))!;
+    expect(close.body).toMatch(/left: auto;\s*right: auto;\s*inset-inline-end: 12px;/);
+    expect(close.body).toMatch(/transform: none/);
+  });
+
+  it("the undo meter uses longhands only, pauses with sonner's timer and hides under reduced motion", () => {
+    const { css, rules } = stylesheet();
     const base = rules.find((r) => r.body.includes("animation-name: toast-undo-drain"))!;
-    expect(base).toBeDefined();
     expect(base.body).not.toMatch(/\banimation:/);
-    const sel = base.selectors[0]!;
-    expect(toast({ "data-swipe-out": "false" }).matches(sel)).toBe(true);
-    expect(toast({ "data-swipe-out": "true" }).matches(sel)).toBe(false);
-  });
-
-  it("pauses on sonner's own expanded flag (hover or Alt+T), not on it when the list is expanded by default", () => {
-    const { rules } = meterRules();
+    expect(base.selectors[0]).toContain(':not([data-swipe-out="true"])');
     const pause = rules.find((r) => r.body.includes("animation-play-state: paused"))!;
-    const expandedSel = pause.selectors.find((s) => s.includes('data-expanded="true"'))!;
-    expect(expandedSel).toBeDefined();
-    expect(toast({ "data-expanded": "true" }).matches(expandedSel)).toBe(true);
-    expect(toast({ "data-expanded": "false" }).matches(expandedSel)).toBe(false);
-    expect(toast({ "data-expanded": "true" }, { "data-expand-default": "" }).matches(expandedSel)).toBe(false);
-    // The by-default list falls back to hover, and a press pauses everywhere.
+    expect(pause.selectors.some((s) => s.includes('data-expanded="true"'))).toBe(true);
     expect(pause.selectors.some((s) => s.includes("[data-expand-default]:hover"))).toBe(true);
-    expect(pause.selectors.some((s) => s.includes("[data-sonner-toaster]:active"))).toBe(true);
-  });
-
-  it("hides the meter under reduced motion without touching sonner's own animations", () => {
-    const { css } = meterRules();
+    expect(pause.selectors.some((s) => s.includes("[data-focus-hold]"))).toBe(true);
     const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"));
     expect(reduced).toMatch(/background-image: none;\s*animation-name: none;/);
-    expect(reduced).toMatch(/:not\(\[data-swipe-out="true"\]\)/);
   });
 });

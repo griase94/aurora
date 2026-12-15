@@ -1,133 +1,154 @@
 /**
- * UndoSnack — an undo toast (a shared primitive).
+ * The undo toast. Optimistic: the caller applies the change at once, then
+ * raises the toast; `onUndo` reverts it, `onExpire` runs once the window
+ * closes without an undo (commit or nothing). The two exclude each other and
+ * each fire at most once.
  *
- * Extends the existing sonner Toaster rather than duplicating it: an 8-second
- * toast carrying a "Rückgängig" action. The pattern is optimistic — the caller
- * applies the change immediately, then shows the snack; `onUndo` reverts it,
- * `onExpire` runs once the window closes without an undo (commit / no-op).
+ * The toast reports what really happened: an `onUndo` that returns an
+ * outcome turns the same toast into "Undone" on success, or into a critical
+ * toast with the server's reason (or the Toaster's failure text) that stays
+ * until closed. An `onUndo` that returns nothing leaves the reporting to the
+ * caller and the toast closes.
  *
- * An undo that talks to the server returns its outcome from `onUndo`, and the
- * snack reports THAT: `undoneMessage` on success, the server's reason (or
- * `undoFailedMessage`) as an error otherwise. The undos that awaited a fetch
- * and then toasted success regardless told the admin „wiederhergestellt"
- * while the member stayed ausgetragen (audit C04).
+ * Every word ("Undo", "Undone", the failure text) is resolved by the mounted
+ * Toaster at render time, unless the call passes its own in `messages`.
  */
-import { toast } from "svelte-sonner";
-import { currentToastMessages, toastMessagesEn } from "./messages.js";
+import { toast as sonner } from "svelte-sonner";
+import { announce } from "../../../a11y/announce.js";
+import { withProps } from "./bind.js";
+import type { ToastMessages } from "./messages.js";
+import { deliver, nextToastId, TOAST_DURATION } from "./toast.js";
+import ToastAction from "./ToastAction.svelte";
+import ToastWord from "./ToastWord.svelte";
+import { currentToastMessages } from "./words.svelte.js";
 
-/**
- * What a revert reports: it worked, or it did not and why. The app's form
- * actions return this shape (the reference app's form-action outcome),
- * so their outcome passes straight through; core declares it itself rather
- * than reaching into the app.
- */
+/** What a revert reports: it worked, or it did not and why. */
 export type UndoOutcome = { ok: true } | { ok: false; error?: string };
 
 /** Default undo window (ms). */
 export const UNDO_DURATION = 8000;
 
-/**
- * What a failed undo says in English when the server gives no reason: what happened and what to do, in the active voice. The words in
- * effect come from the toast family (`currentToastMessages().undoFailed`).
- *
- * @deprecated since 0.1, remove in 0.2: use `toastMessagesEn.undoFailed`.
- */
-export const UNDO_FAILED_MESSAGE = toastMessagesEn.undoFailed;
+/** Class the Toaster's stylesheet keys the undo meter on. */
+export const UNDO_METER_CLASS = "toast-undo-meter";
 
-export interface UndoSnackOptions {
+export interface UndoToastOptions {
   /**
    * Revert the optimistic change. Return the outcome when the revert can
    * fail; returning nothing leaves the reporting to the caller.
    */
   onUndo: () => void | UndoOutcome | Promise<void | UndoOutcome>;
-  /** Shown once a returned outcome says the revert worked. */
-  undoneMessage?: string;
-  /** Shown when the revert failed and the server gave no reason. */
-  undoFailedMessage?: string;
-  /** Runs once the window closes without an undo (auto-close or dismiss). */
+  /** Runs once the window closes without an undo (timeout, close or swipe). */
   onExpire?: () => void;
-  /** Secondary line under the message. */
+  /** The second line: what was changed. */
   description?: string;
-  /** Undo window in ms (default 8000). */
+  /** The undo window in ms; default 8000. Pauses on hover, on focus and while the page is hidden. */
   duration?: number;
-  /** Action label (default "Rückgängig"). */
-  actionLabel?: string;
   /**
-   * How the remaining undo window shows (feedback family).
-   *  - `none` (default): no visual timer, today's toast.
-   *  - `meter`: a 2px edge along the toast's bottom drains over the window.
-   *    It pauses exactly when sonner's own timer pauses (pointer over or
-   *    pressed on the stack) and is hidden under reduced motion; the window
-   *    itself is unchanged either way.
+   * How the remaining window shows: `none` (default), or `meter`, a 2 px
+   * edge along the toast's bottom that drains over the window and pauses
+   * with it (hidden under reduced motion).
    */
-  countdown?: UndoCountdown;
+  countdown?: "none" | "meter";
+  /** Per-call word overrides, as plain strings the caller already resolved. */
+  messages?: Partial<Pick<ToastMessages, "undo" | "undone" | "undoFailed">>;
+  /** @deprecated since 0.14, remove in 0.15: use `messages.undo`. */
+  actionLabel?: string;
+  /** @deprecated since 0.14, remove in 0.15: use `messages.undone`. */
+  undoneMessage?: string;
+  /** @deprecated since 0.14, remove in 0.15: use `messages.undoFailed`. */
+  undoFailedMessage?: string;
 }
 
-export type UndoCountdown = "none" | "meter";
-
-/** Class the Toaster's stylesheet keys the meter on (see sonner.svelte). */
-export const UNDO_METER_CLASS = "toast-undo-meter";
+const NONE = { onAutoClose: () => {}, onDismiss: () => {} };
 
 /**
- * Show an undo snackbar. Returns the toast id. `onUndo` and `onExpire` are
- * mutually exclusive and each fire at most once.
+ * Raise an undo toast. Returns the toast's id.
  */
-export function undoToast(
-  message: string,
-  {
-    onUndo,
-    onExpire,
-    description,
-    duration = UNDO_DURATION,
-    actionLabel = currentToastMessages().undo,
-    countdown = "none",
-    undoneMessage,
-    undoFailedMessage = currentToastMessages().undoFailed,
-  }: UndoSnackOptions,
-): string | number {
+export function undoToast(message: string, options: UndoToastOptions): string {
+  const { onUndo, onExpire, description, duration = UNDO_DURATION, countdown = "none" } = options;
+  const words = {
+    undo: options.messages?.undo ?? options.actionLabel,
+    undone: options.messages?.undone ?? options.undoneMessage,
+    undoFailed: options.messages?.undoFailed ?? options.undoFailedMessage,
+  };
+  const id = nextToastId();
   let settled = false;
   const meter = countdown === "meter";
-  const report = (outcome: void | UndoOutcome) => {
-    if (!outcome) return;
-    if (!outcome.ok) toast.error(outcome.error ?? undoFailedMessage);
-    else if (undoneMessage) toast.info(undoneMessage);
+
+  const expire = () => {
+    if (settled) return;
+    settled = true;
+    onExpire?.();
   };
-  const id: string | number = toast(message, {
+
+  const report = (outcome: void | UndoOutcome) => {
+    if (!outcome) {
+      deliver(() => sonner.dismiss(id));
+      return;
+    }
+    if (outcome.ok) {
+      deliver(() =>
+        sonner.success(withProps(ToastWord, { word: "undone", text: words.undone }), {
+          id,
+          description,
+          duration: TOAST_DURATION.success,
+          ...NONE,
+        }),
+      );
+      return;
+    }
+    const text = outcome.error ?? words.undoFailed;
+    deliver(() =>
+      sonner.error(withProps(ToastWord, { word: "undoFailed", text }), {
+        id,
+        description,
+        duration: TOAST_DURATION.critical,
+        important: true,
+        ...NONE,
+      }),
+    );
+    announce(text ?? currentToastMessages().undoFailed, { politeness: "assertive" });
+  };
+
+  const undo = () => {
+    if (settled) return;
+    settled = true;
+    // Called synchronously; a thrown or rejected revert is a failure too.
+    let reverted: ReturnType<UndoToastOptions["onUndo"]>;
+    try {
+      reverted = onUndo();
+    } catch {
+      reverted = { ok: false };
+    }
+    // The toast stays while the revert runs, without its action and meter.
+    deliver(() =>
+      sonner(message, {
+        id,
+        description,
+        duration: Number.POSITIVE_INFINITY,
+        action: undefined,
+        class: "",
+        style: ";",
+        ...NONE,
+      }),
+    );
+    Promise.resolve(reverted).then(report, () => report({ ok: false }));
+  };
+
+  const first = {
+    id,
     description,
     duration,
-    // The meter is drawn by the toast's own background (no extra DOM), so a
-    // default undo toast carries neither the class nor the variable. The
+    // The meter is drawn by the toast's own background (no extra DOM). The
     // leading `;` is load-bearing: svelte-sonner 1.1.1 joins its styles as
     // `${restProps.style} ${toast.style}`, which starts with the word
     // "undefined" when the Toaster passes none, and that would swallow the
     // first declaration.
     ...(meter ? { class: UNDO_METER_CLASS, style: `;--undo-ms: ${duration}ms;` } : {}),
-    action: {
-      label: actionLabel,
-      onClick: () => {
-        if (settled) return;
-        settled = true;
-        // Called synchronously; a thrown or rejected revert is a failure too.
-        let reverted: ReturnType<UndoSnackOptions["onUndo"]>;
-        try {
-          reverted = onUndo();
-        } catch {
-          reverted = { ok: false };
-        }
-        Promise.resolve(reverted).then(report, () => report({ ok: false }));
-        toast.dismiss(id);
-      },
-    },
-    onAutoClose: () => {
-      if (settled) return;
-      settled = true;
-      onExpire?.();
-    },
-    onDismiss: () => {
-      if (settled) return;
-      settled = true;
-      onExpire?.();
-    },
-  });
+    action: withProps(ToastAction, { word: "undo", label: words.undo, onpress: undo }),
+    onAutoClose: expire,
+    onDismiss: expire,
+  };
+  deliver(() => sonner(message, first));
   return id;
 }
