@@ -32,7 +32,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type { Plugin } from "vite";
 
 /** The brand aurora.css itself carries: always present, never a file. */
@@ -42,8 +42,10 @@ export const DEFAULT_BRAND = "aurora";
 export const BRAND_DIR = "packages/tokens/src/lib/brands";
 
 /** The brands the build ships: the default, then one per brand file, by name. */
-export function brandIds(repo: string): string[] {
-  const dir = join(repo, BRAND_DIR);
+export function brandIds(
+  repo: string,
+  dir: string = join(repo, BRAND_DIR),
+): string[] {
   const files = existsSync(dir)
     ? readdirSync(dir)
         .filter((f) => /^[a-z0-9-]+\.css$/.test(f))
@@ -67,10 +69,13 @@ export function widenBrandSelectors(css: string): string {
   );
 }
 
-export function deriveBrandCss(repo: string): string {
-  let css = `/* Atlas: the brand layer, widened from ${BRAND_DIR} (plugins/brand-css.ts). */\n`;
-  for (const b of brandIds(repo).slice(1)) {
-    const f = join(repo, BRAND_DIR, `${b}.css`);
+export function deriveBrandCss(
+  repo: string,
+  dir: string = join(repo, BRAND_DIR),
+): string {
+  let css = `/* Atlas: the brand layer, widened from ${relative(repo, dir)} (plugins/brand-css.ts). */\n`;
+  for (const b of brandIds(repo, dir).slice(1)) {
+    const f = join(dir, `${b}.css`);
     css +=
       `\n/* ── ${b}.css ── */\n` + widenBrandSelectors(readFileSync(f, "utf8"));
   }
@@ -85,7 +90,11 @@ export function deriveBrandCss(repo: string): string {
  * `virtual:showcase-brands`: the brand ids for the page, and the same list for
  * the pre-paint bootstrap in index.html, so an unknown `?brand=` never paints.
  */
-export function showcaseBrands(opts: { repo: string }): Plugin {
+export function showcaseBrands(opts: {
+  repo: string;
+  /** The brand files' folder (absolute); default BRAND_DIR in `repo`. */
+  brandsDir?: string;
+}): Plugin {
   const ID = "virtual:showcase-brands";
   return {
     name: "showcase-brands",
@@ -94,12 +103,12 @@ export function showcaseBrands(opts: { repo: string }): Plugin {
     },
     load(id) {
       if (id !== "\0" + ID) return null;
-      return `export default ${JSON.stringify(brandIds(opts.repo))};`;
+      return `export default ${JSON.stringify(brandIds(opts.repo, opts.brandsDir))};`;
     },
     transformIndexHtml(html) {
       return html.replace(
         '/*sc-brands*/ ["aurora"]',
-        JSON.stringify(brandIds(opts.repo)),
+        JSON.stringify(brandIds(opts.repo, opts.brandsDir)),
       );
     },
   };

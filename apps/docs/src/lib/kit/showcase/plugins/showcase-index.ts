@@ -93,10 +93,16 @@ function kitRows(repo: string): KitComponentRow[] {
 
 /** Whether kit:gen's row documents a component of Aurora's package (COMPONENT_ROOTS). */
 export function isKitComponentRow(r: { source: string | null }): boolean {
+  return inComponentRoots(r, COMPONENT_ROOTS);
+}
+
+/** Whether kit:gen's row documents a component under one of `roots` (repo-relative). */
+export function inComponentRoots(
+  r: { source: string | null },
+  roots: readonly string[],
+): boolean {
   const source = r.source;
-  return (
-    !!source && COMPONENT_ROOTS.some((root) => source.startsWith(`${root}/`))
-  );
+  return !!source && roots.some((root) => source.startsWith(`${root}/`));
 }
 
 /**
@@ -106,8 +112,11 @@ export function isKitComponentRow(r: { source: string | null }): boolean {
  * Atlas bundle: a public visitor would read the app's catalogue. A related
  * name resolves among the same rows, so no fact points at an app part.
  */
-export function buildFacts(repo: string): Record<string, KitFacts> {
-  const rows = kitRows(repo).filter(isKitComponentRow);
+export function buildFacts(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+): Record<string, KitFacts> {
+  const rows = kitRows(repo).filter((r) => inComponentRoots(r, roots));
   const slugOf = (ref: string): string | undefined =>
     rows.find(
       (r) =>
@@ -363,7 +372,10 @@ export function readEntry(
  */
 export const COMPONENT_ROOTS = ["packages/svelte/src/lib/components"] as const;
 
-export function listEntryFiles(repo: string): string[] {
+export function listEntryFiles(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const f of readdirSync(dir).sort()) {
@@ -374,15 +386,18 @@ export function listEntryFiles(repo: string): string[] {
         out.push(relative(repo, p));
     }
   };
-  for (const root of COMPONENT_ROOTS)
+  for (const root of roots)
     if (existsSync(join(repo, root))) walk(join(repo, root));
   return out;
 }
 
-export function buildIndex(repo: string): ShowcaseIndex {
-  const facts = buildFacts(repo);
+export function buildIndex(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+): ShowcaseIndex {
+  const facts = buildFacts(repo, roots);
   return {
-    entries: listEntryFiles(repo).map((f) =>
+    entries: listEntryFiles(repo, roots).map((f) =>
       readEntry(repo, f, (s, id) => factsFor(facts, s, id)?.purpose),
     ),
   };
@@ -437,6 +452,8 @@ export function showcaseIndex(opts: {
   repo: string;
   /** The public build: the facts carry no dated gaps (the maintainers' list). */
   public?: boolean;
+  /** Repo-relative component folders; default COMPONENT_ROOTS. */
+  componentRoots?: readonly string[];
 }): Plugin {
   const IDX = "virtual:showcase-index";
   const API = "virtual:showcase-api";
@@ -450,13 +467,13 @@ export function showcaseIndex(opts: {
     },
     load(id) {
       if (id === "\0" + IDX) {
-        index ??= buildIndex(opts.repo);
+        index ??= buildIndex(opts.repo, opts.componentRoots);
         return `export default ${JSON.stringify(index)};`;
       }
       if (id === "\0" + FACTS)
-        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo), !!opts.public))};`;
+        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo, opts.componentRoots), !!opts.public))};`;
       if (id === "\0" + API) {
-        index ??= buildIndex(opts.repo);
+        index ??= buildIndex(opts.repo, opts.componentRoots);
         api ??= buildApi(opts.repo, index.entries);
         return `export default ${JSON.stringify(apiForBuild(api, !!opts.public))};`;
       }
