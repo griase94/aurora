@@ -468,10 +468,10 @@ through `onDismiss`), and returns focus to the trigger.
 					// grid below, the whole surface scrolls and the X stays
 					// pinned). Fullscreen is always a column, so its footer can
 					// sit at the block end.
-					"flex flex-col gap-4"
+					"flex flex-col gap-4 data-short:gap-3"
 				: // One column pinned to the container: a grid item's
 					// `min-width: auto` would let the widest child set the track.
-					"grid grid-cols-[minmax(0,1fr)] content-start gap-4",
+					"grid grid-cols-[minmax(0,1fr)] content-start gap-4 data-short:gap-3",
 			// The close X rides in a zero-height sticky anchor (first in the
 			// DOM, so it is the first tab stop) that shares the first row
 			// with the next child; a `display: contents` form hands its own

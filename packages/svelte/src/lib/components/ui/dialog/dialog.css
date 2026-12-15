@@ -261,25 +261,3 @@
     }
   }
 }
-
-/* Short viewport, over the parts' own utilities (the Body's scroll, the
-   footer's stickiness, the title's size and the stack's gap): in
-   aurora-states, which comes after utilities. */
-@layer aurora-states {
-  [data-slot="dialog-content"][data-short] {
-    row-gap: 0.75rem;
-  }
-  [data-slot="dialog-content"][data-short] [data-slot="dialog-body"] {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-  }
-  [data-slot="dialog-content"][data-short] [data-slot="dialog-footer"] {
-    position: static;
-  }
-  [data-slot="dialog-content"][data-short] [data-slot="dialog-title"] {
-    font-size: var(--text-lead);
-    line-height: var(--text-lead--line-height);
-    font-weight: 600;
-  }
-}
