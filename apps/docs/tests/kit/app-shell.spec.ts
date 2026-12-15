@@ -42,6 +42,26 @@ for (const [width, mode] of [
   });
 }
 
+// The gutter steps with the shell's container width. align="window" reads
+// the gutter alone (align="column" may take the page column's pad instead).
+for (const [width, pad] of [
+  [390, 16],
+  [768, 24],
+  [1280, 32],
+] as const) {
+  test(`the top bar's inline padding is ${pad} px at ${width} px`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, width);
+    await shell(page).evaluate((el) =>
+      el.setAttribute("data-topbar-align", "window"),
+    );
+    const row = page.locator('[data-slot="app-shell-topbar-row"]');
+    await expect(row).toHaveCSS("padding-inline-start", `${pad}px`);
+    await expect(row).toHaveCSS("padding-inline-end", `${pad}px`);
+  });
+}
+
 test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and returns focus", async ({
   page,
 }) => {
@@ -99,7 +119,10 @@ test("under dir=rtl on a phone the drawer enters from the right", async ({
   await expect(panel).toBeVisible();
   // Wait out the slide; the open panel rests against the viewport's right edge.
   await expect
-    .poll(async () => (await panel.boundingBox())!.x + (await panel.boundingBox())!.width)
+    .poll(
+      async () =>
+        (await panel.boundingBox())!.x + (await panel.boundingBox())!.width,
+    )
     .toBe(390);
 });
 
