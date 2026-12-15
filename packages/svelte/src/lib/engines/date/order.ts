@@ -1,0 +1,62 @@
+/**
+ * The order and separator a locale writes a numeric date in: `15.03.2026`
+ * (de-DE), `15/03/2026` (en-GB), `03/15/2026` (en-US), `2026-03-15` (sv-SE).
+ *
+ * Read from `Intl.DateTimeFormat#formatToParts`, so it is the runtime's own
+ * answer for the locale, never a table of ours. Pure and server-safe.
+ */
+
+/** Which group comes first in a numeric date. */
+export type DateOrder = "dmy" | "mdy" | "ymd";
+
+export interface DateDisplayOrder {
+  order: DateOrder;
+  /** The character between the groups (`.`, `/`, `-`). */
+  separator: string;
+}
+
+/** Day first with dots: the order the engine has always used, and its default. */
+export const DMY_DOT: DateDisplayOrder = Object.freeze({
+  order: "dmy",
+  separator: ".",
+});
+
+const cache = new Map<string, DateDisplayOrder>();
+
+/** A day whose day, month and year differ in every digit count (15, 03, 2026). */
+const PROBE = new Date(Date.UTC(2026, 2, 15));
+
+/** The order and separator of `locale`'s numeric date; day first with dots when unknown. */
+export function dateOrderOf(locale: string | undefined): DateDisplayOrder {
+  const key = locale ?? "";
+  const hit = cache.get(key);
+  if (hit) return hit;
+  let result: DateDisplayOrder = DMY_DOT;
+  try {
+    const parts = new Intl.DateTimeFormat(locale || undefined, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone: "UTC",
+    }).formatToParts(PROBE);
+    const fields = parts
+      .filter((p) => p.type === "day" || p.type === "month" || p.type === "year")
+      .map((p) => p.type[0])
+      .join("");
+    const literal = parts.find((p) => p.type === "literal")?.value.trim();
+    const order: DateOrder | null =
+      fields === "dmy" || fields === "mdy" || fields === "ymd" ? fields : null;
+    if (order) {
+      result = Object.freeze({
+        order,
+        // A locale that writes `15. 03. 2026` keeps its dot; an empty
+        // literal falls back to the order's usual mark.
+        separator: literal ? literal[0]! : order === "ymd" ? "-" : ".",
+      });
+    }
+  } catch {
+    // An invalid locale tag: the engine's own order.
+  }
+  cache.set(key, result);
+  return result;
+}
