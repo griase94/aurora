@@ -218,7 +218,7 @@
 	{#snippet template()}
 		<div class="flex max-w-3xl flex-col gap-3">
 			{@render staff({ rows: STAFF.slice(0, 3), onAction: (row) => (opened = row.name) })}
-			<p class="m-0 text-meta text-ink-500">Opened: <output data-testid="opened">{opened}</output></p>
+			<p class="m-0 text-meta text-ink-500">Opened: <span data-testid="opened">{opened}</span></p>
 		</div>
 	{/snippet}
 </Story>

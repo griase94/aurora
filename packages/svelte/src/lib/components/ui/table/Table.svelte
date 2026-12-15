@@ -312,7 +312,8 @@
 			--au-table-sum-rule: var(--au-ink-4);
 			position: relative;
 			max-inline-size: var(--au-table-max-width, none);
-			margin-inline: auto;
+			/* Centred under a cap; no auto margin, so the table still fills its box. */
+			margin-inline: max(0px, calc((100% - var(--au-table-max-width, 100%)) / 2));
 			min-inline-size: 0;
 			color: var(--ink-900);
 			font-size: var(--text-body);
@@ -611,6 +612,10 @@
 			}
 		}
 		@media (pointer: coarse) {
+			/* The head is as tall as a row, so its sort buttons are 44 px targets. */
+			.au-table {
+				--au-table-head-height: round(var(--au-row-h), 1px);
+			}
 			.au-table :global([data-slot="table-sort"]) {
 				min-inline-size: 2.75rem;
 			}
