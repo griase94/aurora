@@ -40,7 +40,9 @@ or provenance.
 ## Writing a specimen
 
 - File: `<Name>.showcase.svelte` beside the component, exporting `entry: ShowcaseEntry` from
-  `<script module>` (the contract is `apps/docs/src/lib/kit/showcase/contract.ts`). Start from
+  `<script module>` (the contract is `apps/docs/src/lib/kit/showcase/contract.ts`). Import it as
+  `$atlas/contract` and the demo helpers as `$atlas/demo/<File>.svelte`, never by a `../` path
+  into `apps/docs` (`tests/unit/atlas-specimen-imports.test.ts` fails on it). Start from
   the skeleton in [references/examples.md](references/examples.md); the full exemplar is
   `packages/svelte/src/lib/components/ui/button/Button.showcase.svelte`.
 - Enumerate controls from what the component exports (`BUTTON_VARIANTS`, the variant table

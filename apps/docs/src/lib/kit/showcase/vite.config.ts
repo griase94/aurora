@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import {
   APP_MOCKS,
   appMock,
+  atlasAliases,
   kitFontsCss,
   writeKitCss,
 } from "../sandbox/app-css";
@@ -238,6 +239,8 @@ export default defineConfig({
         find: new RegExp(`^\\$app/${m}$`),
         replacement: appMock(REPO, m),
       })),
+      // Specimens import the Atlas contract and demo helpers as `$atlas/*`.
+      ...atlasAliases(REPO),
       // $env/* is deliberately NOT mocked: a kit component reading env must
       // fail this build instead of quietly getting a stand-in value.
     ],

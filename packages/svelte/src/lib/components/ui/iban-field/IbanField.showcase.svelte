@@ -3,7 +3,7 @@
   import { demoResolveBank } from "./demo-banks.js";
   import { FieldGroup } from "../field-group/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   /** The specimen's bank lookup: a handful of demo banks, never a product's data. */
   const resolveBank = demoResolveBank();

@@ -12,7 +12,7 @@
   import Download from "@lucide/svelte/icons/download";
   import CheckCheck from "@lucide/svelte/icons/check-check";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // The lens decides the rows: "Offen" holds exactly the open members.
   const LENS = "sc-lens";

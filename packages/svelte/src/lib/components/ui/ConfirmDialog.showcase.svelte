@@ -5,8 +5,8 @@
   import { CARD_SURFACE } from "./card-class";
   import OverlayFrame from "./dialog/OverlayFrame.svelte";
   import { FRAMED } from "./overlay-motion/framed";
-  import Stateful from "../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import Stateful from "$atlas/demo/Stateful.svelte";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // One case per outcome. The page-side trigger is the act's quiet form
   // (critical-subtle, warn-subtle, secondary); the dialog's confirm is the

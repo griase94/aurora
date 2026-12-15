@@ -3,7 +3,7 @@
   import { formatMoney } from "../money/money.svelte";
   import { QuietAction } from "./index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "quiet-action",

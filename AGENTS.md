@@ -68,7 +68,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
 `../../scripts/atlas-ignore-build.sh`, tests resolve the repository root two levels up, and
-specimens import from `apps/docs` several levels up. Do not move a folder or rename one of these
+some specimens import docs fixtures from `apps/docs` several levels up (the contract and demo
+helpers come through the `$atlas/*` alias, `atlasAliases` in `apps/docs/src/lib/kit/sandbox/app-css.ts`). Do not move a folder or rename one of these
 top-level paths in passing. A reorganisation is its own pull request that moves every reference
 with it, and CI's full kit run (label `ci:full`) is its proof.
 

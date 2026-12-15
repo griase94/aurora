@@ -5,7 +5,7 @@
   import { CARD_SURFACE, CARD_PAD } from "../card-class";
   import { formatMoney } from "../money/money.svelte";
   import { REGELBEITRAG_CENTS } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // One Auslage of the shared Verein (Anna Huber's watering cans, AUS-2026-0042:
   // 23,80 €, submitted 14.09., as the review, CopyField and AmountField say).
