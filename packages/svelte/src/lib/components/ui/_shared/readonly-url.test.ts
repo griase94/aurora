@@ -13,15 +13,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { asURL } from "./readonly-url.js";
 
-// Vitest runs from the repository root.
-const LIB = join(process.cwd(), "packages/svelte/src/lib");
+const LIB = join(import.meta.dirname, "../../..");
 const at = (path: string) => JSON.stringify(join(LIB, path));
 
 // SvelteKit 3's type of `page.url`, as its types/index.d.ts declares it.
 const PROBE = `
 import { createListQuery, type ListQueryController } from ${at("components/ui/list-query/controller.ts")};
 import { createServerList } from ${at("components/ui/list-query/server-list.ts")};
-import { parse } from ${at("engines/query/codec.ts")};
+import { isCountOnly, parse, withState } from ${at("engines/query/codec.ts")};
 import { matchNav } from ${at("nav/match.ts")};
 import type { NavMatch } from ${at("nav/types.ts")};
 
@@ -36,12 +35,14 @@ for (const url of [kit, plain]) {
   const a: Parameters<typeof createListQuery>[1] = url;
   const b: Parameters<ListQueryController<unknown>["update"]>[0] = url;
   const c: Parameters<typeof parse>[1] = url;
+  const h: Parameters<typeof withState>[2] = url;
+  const i: Parameters<typeof isCountOnly>[0] = url;
   const d: Parameters<typeof matchNav>[1] = url;
   type List = ReturnType<typeof createServerList<unknown>>;
   const e: Parameters<List["load"]>[0] = url;
   const f: Parameters<List["accept"]>[0] = url;
   const g: Parameters<List["attach"]>[2] = url;
-  void [a, b, c, d, e, f, g];
+  void [a, b, c, d, e, f, g, h, i];
 }
 
 // What an app writes against URL keeps fitting: the callbacks Aurora calls.

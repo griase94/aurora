@@ -328,9 +328,14 @@ function toParams(
   input: URLSearchParams | string | URL | { readonly search: string },
 ): URLSearchParams {
   // A URL, or any read-only one (SvelteKit 3's `page.url`): its query.
-  if (typeof input !== "string" && !(input instanceof URLSearchParams))
-    return new URLSearchParams(input.search);
-  return new URLSearchParams(input);
+  if (
+    typeof input === "object" &&
+    input !== null &&
+    !(input instanceof URLSearchParams) &&
+    typeof (input as { search?: unknown }).search === "string"
+  )
+    return new URLSearchParams((input as { search: string }).search);
+  return new URLSearchParams(input as string | URLSearchParams);
 }
 
 /** Parse the def's own params, ignoring everything else. */
@@ -503,7 +508,7 @@ export function serialize(
 export function withState(
   def: ListQueryDef,
   state: ListQueryState,
-  base: URLSearchParams | string | URL = "",
+  base: URLSearchParams | string | URL | { readonly search: string } = "",
   options: { customViews?: ViewSource } = {},
 ): string {
   const kept = toParams(base);
@@ -516,7 +521,9 @@ export function withState(
 }
 
 /** `?count=1`: the phone sheet's live count asks for `{ total }` only. */
-export function isCountOnly(input: URLSearchParams | string | URL): boolean {
+export function isCountOnly(
+  input: URLSearchParams | string | URL | { readonly search: string },
+): boolean {
   return toParams(input).get("count") === "1";
 }
 

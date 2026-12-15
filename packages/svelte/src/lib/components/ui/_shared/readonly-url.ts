@@ -1,6 +1,6 @@
 /**
  * A URL Aurora only reads: what it takes where an app hands it the page's
- * address (`createListQuery`, `matchNav`, `AuroraRouter.url`, …).
+ * address (`createListQuery`, `matchNav`, the server list, `parse`, …).
  *
  * A plain `URL` fits. So does SvelteKit 3's `page.url`, whose type is a
  * read-only URL: its `searchParams` has no `append`, `delete`, `set` or
