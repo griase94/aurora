@@ -446,7 +446,7 @@
 			position: fixed;
 			inset-inline: 0;
 			bottom: var(--selection-dock-bottom, 0px);
-			z-index: 40;
+			z-index: var(--au-sticky-layer, 40);
 			transition:
 				translate var(--dur-slow) var(--ease-out-expo),
 				opacity var(--dur-base) var(--ease-out),

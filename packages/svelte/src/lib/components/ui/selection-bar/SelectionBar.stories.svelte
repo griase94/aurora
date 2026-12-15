@@ -153,22 +153,22 @@
 
 <!-- The dock over a real list page, fixed to the window: one story per state,
      so the real component can be judged at true size. -->
-<Story name="Dock: open over rows" exportName="DockOpen" asChild>
+<Story name="Dock open" exportName="DockOpen" asChild>
 	<SelectionBarDock at="middle" />
 </Story>
-<Story name="Dock: at the top" exportName="DockTop" asChild>
+<Story name="Dock at top" exportName="DockTop" asChild>
 	<SelectionBarDock at="top" />
 </Story>
-<Story name="Dock: at the end (nothing beneath)" exportName="DockEnd" asChild>
+<Story name="Dock at end" exportName="DockEnd" asChild>
 	<SelectionBarDock at="end" />
 </Story>
-<Story name="Dock: leaving" exportName="DockLeaving" asChild>
+<Story name="Dock leaving" exportName="DockLeaving" asChild>
 	<SelectionBarDock at="middle" leaving />
 </Story>
-<Story name="Dock: phone 320" exportName="DockPhone320" globals={{ viewport: { value: "phone320" } }} asChild>
+<Story name="Dock phone 320" exportName="DockPhone320" globals={{ viewport: { value: "phone320" } }} asChild>
 	<SelectionBarDock at="middle" />
 </Story>
-<Story name="Dock: dark" exportName="DockDark" globals={{ theme: "Dark" }} asChild>
+<Story name="Dock dark" exportName="DockDark" globals={{ theme: "Dark" }} asChild>
 	<SelectionBarDock at="middle" />
 </Story>
 
