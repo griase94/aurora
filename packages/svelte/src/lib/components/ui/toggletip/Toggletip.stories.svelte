@@ -1,0 +1,238 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect, waitFor } from "storybook/test";
+	import { Toggletip } from "@aurora/svelte/toggletip";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const SIZES = ["sm", "md", "lg", "xl"] as const;
+	const SIDES = ["top", "bottom", "start", "end"] as const;
+	const ALIGNS = ["start", "center", "end"] as const;
+
+	const kit: KitParameters = {
+		importLine: 'import { Toggletip } from "@aurora/svelte/toggletip";',
+		status: "unverified",
+		purpose:
+			"Explain something behind an info button on a press or tap, announced to screen readers and anchored at every width.",
+		lineage: "bits-ui",
+		source: "packages/svelte/src/lib/components/ui/toggletip/Toggletip.svelte",
+		anatomy: [
+			{ n: 1, label: "Info button", selector: '[data-slot="toggletip-trigger"]' },
+			{ n: 2, label: "Bubble", selector: '[data-slot="toggletip-content"]' },
+			{ n: 3, label: "Status region", selector: '[data-slot="toggletip-status"]' },
+		],
+		keymap: [
+			{ keys: "Enter / Space", effect: "Opens and closes the bubble; focus stays on the button.", provenBy: "Keyboard" },
+			{ keys: "Esc", effect: "Closes the bubble; focus is on the button.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Goes into the bubble's link when it has one, else on to the next control and closes the bubble.", provenBy: "Keyboard" },
+		],
+		canon: [
+			{ size: "sm", classes: "16 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
+			{ size: "md", classes: "20 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
+			{ size: "lg", classes: "24 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
+			{ size: "xl", classes: "32 px circle", guard: "Toggletip.test.ts" },
+		],
+		tokens: ["--au-toggletip-size", "--au-overlay-layer", "--au-elev-3"],
+		related: ["Components/Overlays/Tooltip", "Components/Overlays/Popover"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/toggletip/Toggletip.test.ts",
+			"packages/svelte/src/lib/components/ui/toggletip/Toggletip.ssr.test.ts",
+		],
+		knownIssues: [],
+		history: [],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Overlays/Toggletip",
+		component: Toggletip,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: {
+			size: { control: "inline-radio", options: [...SIZES] },
+			side: { control: "inline-radio", options: [...SIDES] },
+			align: { control: "inline-radio", options: [...ALIGNS] },
+		},
+		args: { size: "md", side: "bottom", align: "start", "aria-label": "About the hourly rate" },
+	});
+</script>
+
+<!-- A bubble pinned open: a function binding that always reads true and refuses every change. -->
+{#snippet pinned(side: "top" | "bottom" | "start" | "end" = "bottom", size: "sm" | "md" | "lg" | "xl" = "md")}
+	<Toggletip {side} {size} aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+		The rate excludes tax and travel.
+	</Toggletip>
+{/snippet}
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<div class="flex min-h-40 items-start gap-2 text-body text-ink-900">
+			Hourly rate
+			<Toggletip {...args}>The rate excludes tax and travel.</Toggletip>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+					Hourly rate {@render pinned()}
+				</div>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}
+				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+					Hourly rate {@render pinned()}
+				</div>
+			{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="One sentence of explanation, beside the word it explains, with at most one link."
+			badWhy="A toggletip with controls is a popover in disguise: focus never enters it."
+		>
+			{#snippet good()}
+				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">Hourly rate {@render pinned()}</div>
+			{/snippet}
+			{#snippet bad()}
+				<span class="text-body text-ink-700">A currency menu and a Save button inside the bubble</span>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex min-h-28 flex-wrap items-start gap-12 text-body text-ink-900">
+			<figure class="m-0 flex flex-col items-start gap-2">
+				<Toggletip aria-label="About the hourly rate">The rate excludes tax and travel.</Toggletip>
+				<figcaption class="text-meta text-ink-500">closed</figcaption>
+			</figure>
+			<figure class="m-0 flex flex-col items-start gap-2">
+				{@render pinned()}
+				<figcaption class="text-meta text-ink-500">open</figcaption>
+			</figure>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-end gap-6">
+			{#each SIZES as size (size)}
+				<figure class="m-0 flex flex-col items-start gap-1.5">
+					<Toggletip {size} aria-label="About the {size} size">One sentence.</Toggletip>
+					<figcaption class="text-meta text-ink-500"><code>{size}</code></figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="With a link" exportName="WithLink" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Text and at most one link; Tab from the button goes into the link. -->
+		<div class="flex min-h-32 items-start gap-2 text-body text-ink-900">
+			Hourly rate
+			<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+				The rate excludes tax and travel. <a href="#rates">How rates are set</a>
+			</Toggletip>
+		</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Keyboard"
+	exportName="Keyboard"
+	play={async ({ canvas, userEvent }) => {
+		const bubble = () => document.querySelector<HTMLElement>('[data-slot="toggletip-content"]');
+		const trigger = canvas.getByRole("button", { name: "About the hourly rate" });
+		trigger.focus();
+		await userEvent.keyboard("{Enter}");
+		await waitFor(() => expect(bubble()).not.toBeNull());
+		// Focus stays on the button; the message is spoken through the status region beside it.
+		await expect(trigger).toHaveFocus();
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		const status = canvas.getByRole("status");
+		await waitFor(() => expect(status).toHaveTextContent("The rate excludes tax and travel."));
+		await userEvent.keyboard("{Enter}");
+		await waitFor(() => expect(bubble()).toBeNull());
+		await waitFor(() => expect(status).toHaveTextContent(""));
+		await userEvent.keyboard(" ");
+		await waitFor(() => expect(bubble()).not.toBeNull());
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(bubble()).toBeNull());
+		await expect(trigger).toHaveFocus();
+	}}
+>
+	{#snippet template()}
+		<div class="flex min-h-40 items-start gap-2 text-body text-ink-900">
+			Hourly rate
+			<Toggletip aria-label="About the hourly rate">The rate excludes tax and travel.</Toggletip>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- `start` and `end` follow the writing direction. -->
+		<AuroraRoot dir="rtl" locale="ar" class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+			السعر بالساعة
+			<Toggletip aria-label="حول السعر" side="end" bind:open={() => true, () => {}}>يشمل السعر الضريبة.</Toggletip>
+		</AuroraRoot>
+	{/snippet}
+</Story>
+
+<Story name="Narrow" exportName="Narrow" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Anchored at every width: the bubble is at most the screen minus its gutters. -->
+		<div data-fit-part="narrow" class="flex min-h-40 w-[320px] max-w-full items-start gap-2 text-body text-ink-900" style="container-type: inline-size">
+			Hourly rate
+			<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+				The rate excludes tax and travel, and it is set once a year for every contract in the account.
+			</Toggletip>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Widths" exportName="Widths" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-4">
+			{#each [120, 240, 480] as w (w)}
+				<div data-fit-part="width-{w}" class="flex items-center gap-2 text-body text-ink-900" style="width: {w}px; max-width: 100%">
+					<span class="truncate">Hourly rate</span>
+					<Toggletip aria-label="About the hourly rate ({w})">The rate excludes tax and travel.</Toggletip>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Containers" exportName="Containers" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-4">
+			{#each [240, 480] as w (w)}
+				<div data-fit-part="container-{w}" class="rounded-surface border border-field-edge p-3" style="width: {w}px; max-width: 100%; container-type: inline-size">
+					<span class="flex items-center gap-2 text-body text-ink-900">
+						Hourly rate
+						<Toggletip aria-label="About the hourly rate ({w})">The rate excludes tax and travel.</Toggletip>
+					</span>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>

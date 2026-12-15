@@ -52,7 +52,6 @@ const STORY_BASELINE: Record<string, number> = {
   "packages/svelte/src/lib/components/ui/label/label.stories.svelte": 1,
   "packages/svelte/src/lib/components/ui/money/money.stories.svelte": 1,
   "packages/svelte/src/lib/components/ui/selection-bar/SelectionBar.stories.svelte": 1,
-  "packages/svelte/src/lib/components/ui/sonner/sonner.stories.svelte": 1,
 };
 
 describe("the public Handbook's voice", () => {

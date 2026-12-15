@@ -1,0 +1,6 @@
+<script lang="ts">
+	import { Toaster } from "@aurora/svelte/toast";
+</script>
+
+<Toaster label={"{"} hint={`}{`} note={'\'{'} limit={3} />
+<p visibleToasts={2}>not the Toaster</p>

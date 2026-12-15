@@ -1,140 +1,124 @@
 /**
- * Toaster stacking (feedback family): `deck` is today's sonner
- * deck; `responsive` is a deck on a phone and a readable list from 48rem up.
+ * The deprecated Toaster of `@aurora/svelte/sonner`: svelte-sonner's props
+ * are mapped or dropped (never on the DOM), each with one dev warning.
  */
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/svelte";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { flushSync, tick } from "svelte";
-import { toast } from "svelte-sonner";
-import Toaster, { toasterStacking, TOASTER_WIDE_QUERY } from "./sonner.svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { Toaster } from "./index.js";
+import { mapDeprecatedToasterProps } from "./sonner.svelte";
+import { toast } from "../toast/index.js";
 
-afterEach(() => {
+function stubMatchMedia() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+afterEach(async () => {
+  toast.dismiss();
+  await tick();
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-function stubMatchMedia(wide: boolean) {
-  const calls: string[] = [];
-  vi.stubGlobal("matchMedia", (query: string) => {
-    calls.push(query);
-    return {
-      matches: query === TOASTER_WIDE_QUERY ? wide : false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    } as unknown as MediaQueryList;
-  });
-  return calls;
-}
-
-describe("toasterStacking", () => {
-  it("deck implies nothing: sonner's own defaults stay", () => {
-    expect(toasterStacking("deck", true)).toEqual({});
-    expect(toasterStacking("deck", false)).toEqual({});
+describe("mapDeprecatedToasterProps", () => {
+  it("maps visibleToasts to limit and loud to tint, and drops sonner's own props", () => {
+    const res = mapDeprecatedToasterProps({
+      visibleToasts: 5,
+      face: "loud",
+      richColors: true,
+      theme: "dark",
+      position: "bottom-left",
+      id: "toasts",
+    });
+    expect(res.props).toEqual({ limit: 5, face: "tint", position: "bottom-end", id: "toasts" });
+    expect(res.ignored).toEqual(["richColors", "theme"]);
+    expect(res.movedPosition).toBe("bottom-left");
+    expect(res.limitFromVisibleToasts).toBe(true);
+    expect(res.loud).toBe(true);
   });
 
-  it("responsive is a capped deck on a phone and an expanded list from 48rem", () => {
-    expect(toasterStacking("responsive", false)).toEqual({ expand: false, visibleToasts: 3, gap: 14 });
-    expect(toasterStacking("responsive", true)).toEqual({ expand: true, visibleToasts: 3, gap: 14 });
+  it("maps a physical position to its logical corner; a left one moves to the end", () => {
+    expect(mapDeprecatedToasterProps({ position: "top-right" })).toEqual({
+      props: { position: "top-end" },
+      ignored: [],
+      limitFromVisibleToasts: false,
+      loud: false,
+    });
+    expect(mapDeprecatedToasterProps({ position: "bottom-right" }).props.position).toBe("bottom-end");
+    const left = mapDeprecatedToasterProps({ position: "top-left" });
+    expect(left.props.position).toBe("top-end");
+    expect(left.movedPosition).toBe("top-left");
+    expect(mapDeprecatedToasterProps({ position: "middle" }).ignored).toEqual(["position"]);
+  });
+
+  it("passes dir through to the new Toaster", () => {
+    const res = mapDeprecatedToasterProps({ dir: "rtl" });
+    expect(res.props).toEqual({ dir: "rtl" });
+    expect(res.ignored).toEqual([]);
+  });
+
+  it("keeps an explicit limit and a logical position", () => {
+    const res = mapDeprecatedToasterProps({ visibleToasts: 5, limit: 2, position: "top-end", face: "quiet" });
+    expect(res.props).toEqual({ limit: 2, position: "top-end", face: "quiet" });
+    expect(res.ignored).toEqual([]);
   });
 });
 
-describe("<Toaster stacking>", () => {
-  it("deck (default) never asks the media query", () => {
-    const calls = stubMatchMedia(true);
-    render(Toaster);
-    expect(calls.filter((q) => q === TOASTER_WIDE_QUERY)).toHaveLength(0);
-  });
-
-  it("responsive reads the 48rem media query", () => {
-    const calls = stubMatchMedia(true);
-    render(Toaster, { props: { stacking: "responsive" } });
-    expect(calls).toContain(TOASTER_WIDE_QUERY);
-  });
-
-  it("marks an expanded-by-default list, so the meter knows which pause signal to trust", async () => {
-    stubMatchMedia(true);
-    render(Toaster, { props: { stacking: "responsive" } });
-    toast("Eintrag gelöscht");
-    await tick();
-    flushSync();
-    expect(document.querySelector("ol[data-sonner-toaster]")?.hasAttribute("data-expand-default")).toBe(true);
-    toast.dismiss();
+describe("the deprecated <Toaster>", () => {
+  it("keeps svelte-sonner's props off the DOM and warns once for each kind", async () => {
+    stubMatchMedia();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(Toaster, {
+      props: { visibleToasts: 4, richColors: true, theme: "dark", expand: true, face: "loud", id: "toasts" },
+    });
+    toast("Saved");
+    for (let i = 0; i < 4; i++) {
+      await tick();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const root = document.querySelector('[data-slot="toaster"]')!;
+    expect(root.id).toBe("toasts");
+    for (const name of ["richcolors", "theme", "expand", "visibletoasts", "face"])
+      expect(root.hasAttribute(name)).toBe(false);
+    expect(document.querySelector("ol[data-sonner-toaster]")?.getAttribute("data-face")).toBe("tint");
+    const texts = warn.mock.calls.map((c) => String(c[0]));
+    expect(texts.filter((t) => t.includes("`Toaster` from"))).toHaveLength(1);
+    expect(texts.filter((t) => t.includes("visibleToasts"))).toHaveLength(1);
+    expect(texts.filter((t) => t.includes('face="loud"'))).toHaveLength(1);
+    expect(texts.filter((t) => t.includes("these props are ignored: richColors, theme, expand"))).toHaveLength(1);
     cleanup();
-    stubMatchMedia(true);
-    render(Toaster); // deck: collapsed by default
-    toast("Eintrag gelöscht");
+    render(Toaster);
     await tick();
-    flushSync();
-    expect(document.querySelector("ol[data-sonner-toaster]")?.hasAttribute("data-expand-default")).toBe(false);
-    toast.dismiss();
-  });
-});
-
-/** The meter rules, read from the component's stylesheet. */
-function meterRules() {
-  const src = readFileSync(resolve(__dirname, "sonner.svelte"), "utf8");
-  const css = src.slice(src.indexOf("<style>"));
-  const rules = [...css.matchAll(/((?::global\([^{]+?\)\s*,?\s*)+)\{([^}]*)\}/g)].map((m) => ({
-    selectors: [...(m[1] ?? "").matchAll(/:global\(\s*([^]+?)\s*\)\s*(?:,|$)/g)].map((s) => (s[1] ?? "").trim()),
-    body: m[2] ?? "",
-  }));
-  return { css, rules };
-}
-
-describe("undo meter stylesheet", () => {
-  const fixtures: HTMLElement[] = [];
-  afterEach(() => {
-    for (const el of fixtures.splice(0)) el.remove();
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes("`Toaster` from"))).toHaveLength(1);
   });
 
-  function toast(attrs: Record<string, string>, toasterAttrs: Record<string, string> = {}) {
-    const ol = document.createElement("ol");
-    ol.setAttribute("data-sonner-toaster", "");
-    for (const [k, v] of Object.entries(toasterAttrs)) ol.setAttribute(k, v);
-    const li = document.createElement("li");
-    li.setAttribute("data-sonner-toast", "");
-    li.className = "toast-undo-meter";
-    for (const [k, v] of Object.entries(attrs)) li.setAttribute(k, v);
-    ol.append(li);
-    document.body.append(ol);
-    fixtures.push(ol);
-    return li;
-  }
-
-  it("uses longhands only and never matches a toast that is swiping out", () => {
-    const { rules } = meterRules();
-    const base = rules.find((r) => r.body.includes("animation-name: toast-undo-drain"))!;
-    expect(base).toBeDefined();
-    expect(base.body).not.toMatch(/\banimation:/);
-    const sel = base.selectors[0]!;
-    expect(toast({ "data-swipe-out": "false" }).matches(sel)).toBe(true);
-    expect(toast({ "data-swipe-out": "true" }).matches(sel)).toBe(false);
-  });
-
-  it("pauses on sonner's own expanded flag (hover or Alt+T), not on it when the list is expanded by default", () => {
-    const { rules } = meterRules();
-    const pause = rules.find((r) => r.body.includes("animation-play-state: paused"))!;
-    const expandedSel = pause.selectors.find((s) => s.includes('data-expanded="true"'))!;
-    expect(expandedSel).toBeDefined();
-    expect(toast({ "data-expanded": "true" }).matches(expandedSel)).toBe(true);
-    expect(toast({ "data-expanded": "false" }).matches(expandedSel)).toBe(false);
-    expect(toast({ "data-expanded": "true" }, { "data-expand-default": "" }).matches(expandedSel)).toBe(false);
-    // The by-default list falls back to hover, and a press pauses everywhere.
-    expect(pause.selectors.some((s) => s.includes("[data-expand-default]:hover"))).toBe(true);
-    expect(pause.selectors.some((s) => s.includes("[data-sonner-toaster]:active"))).toBe(true);
-  });
-
-  it("hides the meter under reduced motion without touching sonner's own animations", () => {
-    const { css } = meterRules();
-    const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"));
-    expect(reduced).toMatch(/background-image: none;\s*animation-name: none;/);
-    expect(reduced).toMatch(/:not\(\[data-swipe-out="true"\]\)/);
+  it("puts dir on the root element and warns once for a left position", async () => {
+    stubMatchMedia();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(Toaster, { props: { dir: "rtl", position: "bottom-left" } });
+    toast("Saved");
+    for (let i = 0; i < 4; i++) {
+      await tick();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const root = document.querySelector('[data-slot="toaster"]')!;
+    expect(root.getAttribute("dir")).toBe("rtl");
+    expect(root.hasAttribute("position")).toBe(false);
+    // bottom-end in a right-to-left page is svelte-sonner's bottom-left corner.
+    const list = document.querySelector("ol[data-sonner-toaster]")!;
+    expect(list.getAttribute("data-y-position")).toBe("bottom");
+    expect(list.getAttribute("data-x-position")).toBe("left");
+    const texts = warn.mock.calls.map((c) => String(c[0]));
+    expect(texts.filter((t) => t.includes('position="bottom-left"'))).toHaveLength(1);
   });
 });

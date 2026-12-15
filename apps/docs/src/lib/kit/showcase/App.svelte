@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, flushSync } from "svelte";
-  import { Toaster } from "../../../../../../packages/svelte/src/lib/components/ui/sonner/index.js";
+  import { Toaster } from "../../../../../../packages/svelte/src/lib/components/ui/toast/index.js";
   import TopBar from "./shell/TopBar.svelte";
   import Sidebar from "./shell/Sidebar.svelte";
   import Colophon from "./shell/Colophon.svelte";
@@ -294,4 +294,4 @@
 <!-- Unmounted, not hidden, while a ToastSpecimen is on the page: sonner keeps
      one global list of toast heights, and a display:none Toaster measures every
      toast at 0 px, which collapses the specimen's expanded stack. -->
-{#if !toastSpecimen}<Toaster theme={ui.theme === "night" ? "dark" : "light"} position="bottom-right" />{/if}
+{#if !toastSpecimen}<Toaster position="bottom-end" />{/if}

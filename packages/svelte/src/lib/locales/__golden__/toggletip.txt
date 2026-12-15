@@ -1,0 +1,5 @@
+Hourly rate Hourly rate A currency menu and a Save button inside the bubble Hourly rate The rate excludes tax and travel. The rate excludes tax and travel.
+--
+aria-label=About the hourly rate
+aria-label=About the hourly rate
+aria-label=About the hourly rate
