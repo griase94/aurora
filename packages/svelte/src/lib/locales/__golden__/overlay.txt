@@ -1,0 +1,6 @@
+Edit customer Kranich Café · customer since 2024 Name Billing email Cancel Save Discard changes? Your edits to Kranich Café are lost. Keep editing Discard changes <Dialog.Content> …<Dialog.Root>confirm</Dialog.Root> </Dialog.Content> <Dialog.Root>…</Dialog.Root> <Dialog.Root>confirm</Dialog.Root> Edit customer Kranich Café · customer since 2024 Name Billing email Cancel Save Discard changes? Your edits to Kranich Café are lost. Keep editing Discard changes
+--
+aria-label=Schließen
+aria-label=Schließen
+aria-label=Schließen
+aria-label=Schließen

@@ -113,6 +113,7 @@ describe("message packs", () => {
     expect(messagesOf(ctx, overlayMessages, { cancel: undefined })).toEqual({
       close: "Close",
       cancel: "Cancel",
+      pendingRefuse: "Still working. This closes when it is done.",
     });
   });
 
@@ -302,6 +303,7 @@ describe("a runtime switch re-renders in place", () => {
     expect(messagesOf(ctx, overlayMessages)).toEqual({
       close: "Zumachen",
       cancel: "Abbrechen",
+      pendingRefuse: "Läuft noch. Das schließt sich, sobald es fertig ist.",
     });
     ctx.update({ locale: "de-AT" });
     locale = "en";

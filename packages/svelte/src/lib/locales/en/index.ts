@@ -18,6 +18,7 @@ import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js"
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
 import { formMessagesEn } from "../../components/ui/form-messages.js";
 import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js";
+import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
 import { listMessagesEn } from "../../components/ui/list-query/messages.js";
 import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.js";
 import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
@@ -43,6 +44,7 @@ export const en: CompletePack = {
   field: fieldMessagesEn,
   form: formMessagesEn,
   iban: ibanMessagesEn,
+  kbd: kbdMessagesEn,
   list: listMessagesEn,
   money: moneyMessagesEn,
   overlay: overlayMessagesEn,

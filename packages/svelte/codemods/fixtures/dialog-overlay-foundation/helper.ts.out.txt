@@ -1,0 +1,4 @@
+import { FRAMED } from "./overlay";
+
+export const guard = { onCloseAutoFocus: () => {}, cancel: DOCKED_CANCEL };
+export const frame = FRAMED;
