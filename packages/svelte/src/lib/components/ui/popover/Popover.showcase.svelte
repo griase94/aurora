@@ -4,8 +4,8 @@
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { FRAMED } from "../overlay-motion/framed";
   import Info from "@lucide/svelte/icons/info";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import Stateful from "$atlas/demo/Stateful.svelte";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "popover",

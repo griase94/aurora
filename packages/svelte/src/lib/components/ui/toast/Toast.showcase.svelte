@@ -1,9 +1,9 @@
 <script module lang="ts">
   import ToastSpecimen from "./ToastSpecimen.svelte";
-  import ToastFire from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/ToastFire.svelte";
+  import ToastFire from "$atlas/demo/ToastFire.svelte";
   import { Callout } from "../callout/index.js";
   import OctagonAlertIcon from "@lucide/svelte/icons/octagon-alert";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const MSG: Record<string, [string, string]> = {
     success: ["Payment booked", "69.00 from Anna Hill, 2026"],

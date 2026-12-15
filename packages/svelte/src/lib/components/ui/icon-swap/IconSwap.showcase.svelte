@@ -2,8 +2,8 @@
   import { IconSwap, iconSwapVariants } from "./index.js";
   import Copy from "@lucide/svelte/icons/copy";
   import Check from "@lucide/svelte/icons/check";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
-  import { controlsFromTv, type Args, type ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import Stateful from "$atlas/demo/Stateful.svelte";
+  import { controlsFromTv, type Args, type ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "icon-swap",

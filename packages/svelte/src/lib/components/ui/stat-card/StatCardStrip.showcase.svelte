@@ -2,7 +2,7 @@
   import { StatCard, StatCardStrip } from "./index.js";
   import { formatMoney } from "../money/money.svelte";
   import { BEITRAG, REGELBEITRAG_CENTS, YEAR } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const QUOTE = Math.round((BEITRAG.bezahlt / BEITRAG.mitglieder) * 100);
 

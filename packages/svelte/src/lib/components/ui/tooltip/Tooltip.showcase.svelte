@@ -3,7 +3,7 @@
   import { Tooltip } from "./index.js";
   import { Button } from "../button/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "tooltip",
