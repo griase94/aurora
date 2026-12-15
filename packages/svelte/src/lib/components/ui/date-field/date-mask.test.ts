@@ -343,3 +343,27 @@ describe("digits only, as the iPhone number pad types", () => {
     expect(pasted.raw).toBe("15.03.2026");
   });
 });
+
+describe("month first (en-US)", () => {
+  const us = createDateMaskCore({ today: TODAY, order: { order: "mdy", separator: "/" } });
+
+  it("types month, day, year with slashes", () => {
+    expect(type("03152026", null, us).state.raw).toBe("03/15/2026");
+    expect(type("3152026", null, us).state.raw).toBe("03/15/2026");
+  });
+
+  it("reads a pasted short date and ISO alike", () => {
+    expect(applyWhole(us, "", "3/15/26").raw).toBe("03/15/26");
+    expect(applyWhole(us, "", "2026-03-15").raw).toBe("03/15/2026");
+  });
+
+  it("edits one group in place", () => {
+    const r = applyInsert(us, "03/15/2026", 3, 5, "07", "type");
+    expect(r.raw).toBe("03/07/2026");
+  });
+
+  it("shows a seeded ISO value month first and settles it", () => {
+    expect(us.fromCanonical!("2026-03-15")).toBe("03/15/2026");
+    expect(us.settle!("3/15/26")).toBe("03/15/2026");
+  });
+});

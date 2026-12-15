@@ -127,9 +127,22 @@ Read the defaults from the entry instead of copying them:
 **Language.** Both engines speak the Aurora context's packs: English by
 default, German under `provideAurora({ messages: de })`, which the reference
 app provides at its root. Neither reads a `lang` attribute. The numeric
-format stays day-first (`15.03.2026`) in every language for now (ADR L004);
-reading the order from the locale is tracked in
-[Aurora issue 103](https://github.com/griase94/aurora/issues/103).
+order follows the context's locale (below).
+
+**Order follows the locale.** Both engines type, show and read digits in the
+order of `provideAurora({ locale })`, read from `Intl` by `dateOrderOf`:
+`de-DE` types `15.03.2026`, `en-GB` `15/03/2026`, `en-US` `03/15/2026`.
+Give the provider a region, e.g. `en-US`, to choose the order; a bare
+language (`en`, `de`, and the default without a provider) keeps day first
+with dots. Any
+separator works while typing (`.`, `/`, `-`, a space, the comma of a decimal
+keyboard) and the field shows the locale's own; ISO typed year first
+(`2026-03-15`) is read in every locale, and a paste goes through the same
+grammar as typing. The empty field's format is built from the pack's
+`placeholderLetters` in that order (`MM/DD/YYYY`, `TT.MM.JJJJ`); a pack that
+sets `placeholder` keeps it. A year-first locale (`sv-SE`) still types day
+first with dots for now. The sentences (the echo, the bounds) keep each
+pack's own date format.
 
 Every behaviour of the smart engine has its own story under
 [DateField (smart engine)](?path=/story/components-fields-datefield-engine--beleg), and the

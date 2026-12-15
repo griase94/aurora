@@ -31,6 +31,7 @@ import {
   type DateTextMode,
   type DateTypingRefusal,
 } from "../../../engines/date/input.js";
+import type { DateDisplayOrder } from "../../../engines/date/order.js";
 import {
   DATE_PHRASES_EN,
   readDateText,
@@ -251,6 +252,11 @@ export interface SmartDateOptions {
   /** The field's words (problems, hints, the phrase ghost). Default English. */
   messages?: DateMessages;
   /**
+   * The order digits are typed and shown in: `dateOrderOf(locale)` of the
+   * context's locale (en-US `03/15/2026`). Default day first with dots.
+   */
+  order?: DateDisplayOrder;
+  /**
    * Whether a line text fits the line on one row. SmartDateField measures
    * its line; where the long echo does not fit, the short one stands in
    * (`echoShort`), so the echo never wraps past the line's reserve.
@@ -358,8 +364,8 @@ function boundText(
 }
 
 /** Digits the person typed toward a full date (the mask's padding zeros count: the separator asked for them). */
-function numericProgress(text: string): number {
-  const display = formatDateTyping(text.trim()).display;
+function numericProgress(text: string, order?: DateDisplayOrder): number {
+  const display = formatDateTyping(text.trim(), undefined, { order }).display;
   const digits = (display.match(/\d/g) ?? []).length;
   // Always against eight: the ring only ever fills while a date is
   // typed. The year the field could infer is carried by the ghost and the
@@ -385,6 +391,7 @@ export function readDate(
     today,
     direction,
     phrases: options.phrases === false ? false : messages.phrases,
+    ...(options.order ? { order: options.order } : {}),
   });
   const trimmed = text.trim();
   const base = {
@@ -401,7 +408,7 @@ export function readDate(
     growing: false,
     yearNote: null,
   };
-  const progress = r.mode === "numeric" ? numericProgress(text) : NaN;
+  const progress = r.mode === "numeric" ? numericProgress(text, options.order) : NaN;
   const notUnderstood: DateLineText = {
     key: "dateNotUnderstood",
     text: messages.notUnderstood({ text: trimmed, quoteMax: options.quoteMax }),
@@ -574,7 +581,7 @@ export function readDate(
     };
   }
 
-  const settled = isoToDisplay(r.iso);
+  const settled = isoToDisplay(r.iso, options.order);
   // A written weekday that is not the date's: ask, and leave the text
   // standing so the question survives the leave. Never blocks.
   if (r.statedWeekday !== undefined && weekdayOf(r.iso) !== r.statedWeekday) {
@@ -588,8 +595,8 @@ export function readDate(
       echo,
       choices: inBounds(meant)
         ? [
-            { value: isoToDisplay(r.iso), label: messages.dayChip(r.iso) },
-            { value: isoToDisplay(meant), label: messages.dayChip(meant) },
+            { value: isoToDisplay(r.iso, options.order), label: messages.dayChip(r.iso) },
+            { value: isoToDisplay(meant, options.order), label: messages.dayChip(meant) },
           ]
         : null,
       problem: {
@@ -729,11 +736,11 @@ export function stepDate(
   let iso = target;
   if (options.min && iso < options.min) iso = options.min;
   if (options.max && iso > options.max) iso = options.max;
-  const display = isoToDisplay(iso);
+  const display = isoToDisplay(iso, options.order);
   return {
     display,
     iso,
-    caret: caretInGroup(text, caret, reading.mode),
+    caret: caretInGroup(text, caret, reading.mode, display[2] ?? "."),
     clamped: iso !== target,
   };
 }
@@ -757,11 +764,16 @@ function stepOf(
 }
 
 /** Map a caret in the old text to the same group of `TT.MM.JJJJ`. A phrase caret goes to the end. */
-function caretInGroup(text: string, caret: number, mode: DateTextMode): number {
+function caretInGroup(
+  text: string,
+  caret: number,
+  mode: DateTextMode,
+  sep = ".",
+): number {
   if (mode !== "numeric") return 10;
   const before = text.slice(0, caret);
-  const group = Math.min(2, (before.match(/\./g) ?? []).length);
-  const groupStart = group === 0 ? 0 : before.lastIndexOf(".") + 1;
+  const group = Math.min(2, before.split(sep).length - 1);
+  const groupStart = group === 0 ? 0 : before.lastIndexOf(sep) + 1;
   const [start, width] = GROUPS[group]!;
   return start + Math.min(width, Math.max(0, caret - groupStart));
 }
