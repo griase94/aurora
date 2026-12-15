@@ -22,8 +22,63 @@
  * never `new Date().toISOString()`.
  */
 
+import { DMY_DOT, type DateDisplayOrder } from "./order.js";
+
+export type { DateDisplayOrder, DateOrder } from "./order.js";
+
 /** The separators a human may type instead of the dot. */
 const SEPARATORS = new Set([".", ",", "/", "-", " "]);
+
+/**
+ * The order the digit grammar types in. Day first and month first are typed;
+ * a year-first locale (sv-SE) keeps the day-first grammar with dots for now,
+ * and its people type ISO, which every order reads.
+ */
+function typingOrder(order: DateDisplayOrder | undefined): DateDisplayOrder {
+  return !order || order.order === "ymd" ? DMY_DOT : order;
+}
+
+/**
+ * The text with the locale's separator turned into the grammar's dot. The
+ * grammar reads every separator alike, so nothing a person typed changes
+ * meaning; the order's groups keep their places.
+ */
+function toDots(text: string, order: DateDisplayOrder): string {
+  return order.separator === "." ? text : text.split(order.separator).join(".");
+}
+
+/** The grammar's dots shown as the locale's separator. */
+function fromDots(text: string, order: DateDisplayOrder): string {
+  return order.separator === "." ? text : text.split(".").join(order.separator);
+}
+
+/** Positional `A.B.Y…` of the order read as day first (`MM.DD.` → `DD.MM.`). */
+function dotsToDayFirst(dots: string, order: DateDisplayOrder): string {
+  if (order.order !== "mdy") return dots;
+  const parts = dots.split(".");
+  if (parts.length < 2) return dots;
+  [parts[0], parts[1]] = [parts[1]!, parts[0]!];
+  return parts.join(".");
+}
+
+/** Day first `DD.MM.Y…` written in the order's positions, with dots. */
+function dayFirstToDots(dots: string, order: DateDisplayOrder): string {
+  return dotsToDayFirst(dots, order);
+}
+
+/**
+ * The text in the grammar's positional dots, the way the date engine's
+ * readers take it (`03/15/2026` in en-US → `03.15.2026`). Exposed for the
+ * phrase reader, which reads digits through the same grammar.
+ */
+export function dateTextToDots(text: string, order?: DateDisplayOrder): string {
+  return toDots(text, typingOrder(order));
+}
+
+/** Positional dots of `order` turned day first (`03.15.2026` → `15.03.2026`). */
+export function dateDotsToDayFirst(dots: string, order?: DateDisplayOrder): string {
+  return dotsToDayFirst(dots, typingOrder(order));
+}
 
 /**
  * True iff `s` is a REAL calendar date in strict `YYYY-MM-DD` form.
@@ -47,11 +102,18 @@ export function isValidIsoDate(s: string): boolean {
   );
 }
 
-/** ISO `YYYY-MM-DD` → German display `TT.MM.JJJJ`. Empty string when unusable. */
-export function isoToDisplay(iso: string | null | undefined): string {
+/**
+ * ISO `YYYY-MM-DD` → the display of `order` (default `TT.MM.JJJJ`; en-US
+ * `MM/DD/YYYY`). Empty string when unusable.
+ */
+export function isoToDisplay(
+  iso: string | null | undefined,
+  order?: DateDisplayOrder,
+): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
   const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
+  const o = typingOrder(order);
+  return fromDots(dayFirstToDots(`${d}.${m}.${y}`, o), o);
 }
 
 /**
@@ -109,6 +171,19 @@ const TYPED_YEAR = "(?:19\\d{2}|20\\d{2}|2100)";
 export function maskDateInput(
   raw: string,
   caret: number = raw.length,
+  order?: DateDisplayOrder,
+): { display: string; caret: number } {
+  const o = typingOrder(order);
+  if (o === DMY_DOT) return maskDots(raw, caret, o);
+  const r = maskDots(toDots(raw, o), caret, o);
+  return { display: fromDots(r.display, o), caret: r.caret };
+}
+
+/** {@link maskDateInput} in the grammar's positional dots. */
+function maskDots(
+  raw: string,
+  caret: number,
+  o: DateDisplayOrder,
 ): { display: string; caret: number } {
   // A pasted ISO date is the one shape whose separator means something else
   // (`-` between YEAR and month, not day and month), so it is converted before
@@ -117,10 +192,26 @@ export function maskDateInput(
   let source = raw;
   if (iso) {
     const [, isoYear = "", isoMonth = "", isoDay = ""] = iso;
-    source = `${isoDay.padStart(2, "0")}.${isoMonth.padStart(2, "0")}.${isoYear}`;
+    source = dayFirstToDots(
+      `${isoDay.padStart(2, "0")}.${isoMonth.padStart(2, "0")}.${isoYear}`,
+      o,
+    );
   }
 
-  const walked = maskWalk(source).display;
+  const walked = maskWalk(source, o.order).display;
+  if (o.order === "mdy") {
+    // Eight compact digits typed year first (`20261003`) walk month first to
+    // `02.02.61003`, a five-digit year no month-first date has.
+    const c = /^0(2)\.(\d{2})\.(\d)(\d{2})(\d{2})$/.exec(walked);
+    const cIso = c ? `${c[1]}${c[2]}${c[3]}-${c[4]}-${c[5]}` : null;
+    const display =
+      !iso && cIso && isValidIsoDate(cIso) ? `${c![4]}.${c![5]}.${cIso.slice(0, 4)}` : walked;
+    const nextCaret =
+      iso || display !== walked
+        ? display.length
+        : maskWalk(source.slice(0, caret), o.order).display.length;
+    return { display, caret: Math.min(nextCaret, display.length) };
+  }
   // Eight compact digits whose day-first reading has a five-digit year
   // (`20.02.61003`) are the year-first date they spell (`20261003`), when it
   // is a real one; otherwise the long year stays the shown problem it is.
@@ -235,7 +326,13 @@ function carriedMonth(month: string | undefined): boolean {
  *    year (`121.0.2026` → `12.01.0.2026`, a shown problem);
  *  - anything else is `dropped` and reported by the caller.
  */
-function maskWalk(source: string): { display: string; dropped: string } {
+function maskWalk(
+  source: string,
+  order: "dmy" | "mdy" | "ymd" = "dmy",
+): { display: string; dropped: string } {
+  // Month first, the first group is the month (a digit 2–9 forms it alone)
+  // and the second the day (4–9); the carried-month repair is day first only.
+  const monthFirst = order === "mdy";
   const groups: string[] = [];
   let current = "";
   let year = "";
@@ -256,6 +353,7 @@ function maskWalk(source: string): { display: string; dropped: string } {
       if (groups.length === 2) {
         if (year.length < 4) year += char;
         else if (
+          !monthFirst &&
           carriedMonth(groups[1]) &&
           swapIsReal(
             groups[0]!,
@@ -268,7 +366,8 @@ function maskWalk(source: string): { display: string; dropped: string } {
         continue;
       }
       if (current === "") {
-        const alone = groups.length === 0 ? char >= "4" : char >= "2";
+        const alone =
+          (groups.length === 0) !== monthFirst ? char >= "4" : char >= "2";
         // No year-first window here: `2032026` is the 20.03.2026 a German
         // types, so `20.3` pads like every other day. A year
         // typed first is read by `yearFirstTyping` once a dash says so.
@@ -288,7 +387,8 @@ function maskWalk(source: string): { display: string; dropped: string } {
       if (extra !== null) continue;
       if (groups.length === 2) {
         if (year === "") continue; // the dot after the month, or a doubled one
-        if (year.length === 1 && carriedMonth(groups[1])) uncarry("");
+        if (year.length === 1 && !monthFirst && carriedMonth(groups[1]))
+          uncarry("");
         else if (year.length === 1 || year.length === 3) extra = "";
         continue;
       }
@@ -345,13 +445,32 @@ export function dateTextMode(text: string): DateTextMode {
  * finished date as `TT.MM.JJJJ` once the day has two digits, or `null` when
  * the text is not a year-first date.
  */
-export function yearFirstTyping(raw: string): string | null {
+export function yearFirstTyping(
+  raw: string,
+  order?: DateDisplayOrder,
+): string | null {
+  const o = typingOrder(order);
+  const read = yearFirstDots(toDots(raw, o), o.order === "mdy");
+  // The finished date comes back day first; it is shown in the order's places.
+  return read !== null && read.includes(".") ? dayFirstToDots(read, o) : read;
+}
+
+function yearFirstDots(raw: string, monthFirst: boolean): string | null {
   const t = raw.trim();
   let year: string;
   let rest: string;
   // The mask padded a month digit after 19/20 (`20.02.6`): its digits are the
-  // year as typed (`2026`) when a separator follows.
-  const padded = /^(19|20)\.0([2-9])\.(\d)([-./].*)?$/.exec(t);
+  // year as typed (`2026`) when a separator follows. Month first, a 2 forms
+  // the month alone (`02.02.6` is `2026`) and the day pads 4–9 (`19.04.0`).
+  const paddedMonthFirst = monthFirst
+    ? /^0(2)\.(\d{2})\.(\d)([-./].*)?$/.exec(t)
+    : null;
+  const padded =
+    paddedMonthFirst ??
+    (monthFirst
+      ? /^(19|20)\.0([4-9])\.(\d)([-./].*)?$/
+      : /^(19|20)\.0([2-9])\.(\d)([-./].*)?$/
+    ).exec(t);
   const dotted = /^(\d{2})\.(\d{2})\.?(.*)$/.exec(t);
   const plain = /^(\d{4})(.*)$/.exec(t);
   if (padded && padded[4] !== undefined) {
@@ -463,9 +582,21 @@ const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
  * 29.02. stands: the year is not typed yet. `chars` is the group (`32`,
  * `13`), the day and month (`30.02.`) or the year digits concerned.
  */
-export function impossibleDateGroup(display: string): DateTypingRefusal | null {
-  if (!/^[\d.]*$/.test(display)) return null;
-  const [day = "", month = "", year = "", extra] = display.split(".");
+export function impossibleDateGroup(
+  display: string,
+  order?: DateDisplayOrder,
+): DateTypingRefusal | null {
+  const o = typingOrder(order);
+  const dots = toDots(display, o);
+  if (!/^[\d.]*$/.test(dots)) return null;
+  const [first = "", second = "", year = "", extra] = dots.split(".");
+  const monthFirst = o.order === "mdy";
+  const [day, month] = monthFirst ? [second, first] : [first, second];
+  if (monthFirst && month.length === 2) {
+    // The month is the first group month first: named before the day.
+    const n = Number(month);
+    if (n < 1 || n > 12) return { chars: month, reason: "month" };
+  }
   if (day.length === 2) {
     const n = Number(day);
     if (n < 1 || n > 31) return { chars: day, reason: "day" };
@@ -474,7 +605,10 @@ export function impossibleDateGroup(display: string): DateTypingRefusal | null {
     const n = Number(month);
     if (n < 1 || n > 12) return { chars: month, reason: "month" };
     if (day.length === 2 && Number(day) > DAYS_IN_MONTH[n - 1]!) {
-      return { chars: `${day}.${month}.`, reason: "calendar" };
+      return {
+        chars: fromDots(`${first}.${second}.`, o),
+        reason: "calendar",
+      };
     }
   }
   if (extra !== undefined) {
@@ -511,9 +645,10 @@ export interface DateTypingResult {
 export function formatDateTyping(
   raw: string,
   caret: number = raw.length,
-  options: { phrases?: boolean } = {},
+  options: { phrases?: boolean; order?: DateDisplayOrder } = {},
 ): DateTypingResult {
   const phrases = options.phrases ?? true;
+  const order = typingOrder(options.order);
   const mode = dateTextMode(raw);
   if (mode === "phrase" && phrases) {
     const spaced = /^(\s*\d{1,2}\.)(?=\p{L})/u.exec(raw);
@@ -529,19 +664,22 @@ export function formatDateTyping(
     return { display: raw, caret, mode, refused: null };
   }
 
-  const yearFirst = yearFirstTyping(raw);
+  const yearFirst = yearFirstTyping(raw, order);
   if (yearFirst !== null) {
+    const shown = yearFirst.includes(".") ? fromDots(yearFirst, order) : yearFirst;
     return {
-      display: yearFirst,
-      caret: yearFirst.length,
+      display: shown,
+      caret: shown.length,
       mode: "numeric",
       refused: null,
     };
   }
 
-  const { display, caret: nextCaret } = maskDateInput(raw, caret);
+  const { display, caret: nextCaret } = maskDateInput(raw, caret, order);
   const iso = YEAR_FIRST_PASTE.test(raw.trim());
-  const { dropped } = iso ? { dropped: "" } : maskWalk(raw);
+  const { dropped } = iso
+    ? { dropped: "" }
+    : maskWalk(toDots(raw, order), order.order);
   // The walk never drops a digit (a fifth year digit is kept and blamed), so
   // what it drops is a letter (phrases off) or a symbol no date has.
   const refused: DateTypingRefusal | null =
@@ -559,10 +697,18 @@ export function formatDateTyping(
  * BOTH "incomplete" and "impossible" — callers that need to tell those apart
  * (and every user-facing one does) use {@link parseDateInput}.
  */
-export function displayToIso(display: string, today: string): string | null {
-  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(display.trim());
+export function displayToIso(
+  display: string,
+  today: string,
+  order?: DateDisplayOrder,
+): string | null {
+  const o = typingOrder(order);
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(
+    toDots(display.trim(), o),
+  );
   if (!m) return null;
-  const [, dd = "", mm = "", yy = ""] = m;
+  const [, first = "", second = "", yy = ""] = m;
+  const [dd, mm] = o.order === "mdy" ? [second, first] : [first, second];
   const day = Number(dd);
   const month = Number(mm);
   const year =
@@ -776,6 +922,8 @@ export interface ParseDateInputOptions {
   today: string;
   /** The sentences of a refusal; English by default. */
   messages?: DateEngineMessages;
+  /** The order the display is written in (`dateOrderOf(locale)`); day first with dots by default. */
+  order?: DateDisplayOrder;
 }
 
 /**
@@ -796,12 +944,14 @@ export function parseDateInput(
   const trimmed = display.trim();
   if (trimmed === "") return { ok: false, kind: "empty" };
 
-  const iso = displayToIso(trimmed, today);
+  const order = typingOrder(options.order);
+  const dots = toDots(trimmed, order);
+  const iso = displayToIso(dots, today, { order: order.order, separator: "." });
   if (!iso) {
     // "Incomplete" is what a person still typing looks like; "calendar" is a
     // finished date that the calendar does not have. Telling them apart is the
     // difference between a nudge and an accusation.
-    const complete = /^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(trimmed);
+    const complete = /^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(dots);
     if (complete) {
       return {
         ok: false,
@@ -811,7 +961,7 @@ export function parseDateInput(
     }
     // A year with digits past four (`01.03.20266`) is not unfinished: say
     // what is too much, as the smart engine does, not „Tag.Monat.Jahr“.
-    const longYear = /^\d{1,2}\.\d{1,2}\.\d{4}(\d+)$/.exec(trimmed);
+    const longYear = /^\d{1,2}\.\d{1,2}\.\d{4}(\d+)$/.exec(dots);
     return {
       ok: false,
       kind: "incomplete",
@@ -835,7 +985,7 @@ export function parseDateInput(
       message: resolveBoundMessage(maxError, iso) ?? say.max({ max, today }),
     };
   }
-  return { ok: true, iso, display: isoToDisplay(iso) };
+  return { ok: true, iso, display: isoToDisplay(iso, options.order) };
 }
 
 function resolveBoundMessage(
