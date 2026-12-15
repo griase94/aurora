@@ -39,7 +39,7 @@
 			{ keys: "Enter (money)", effect: "Applies the typed range", provenBy: "Money" },
 		],
 		canon: [
-			{ size: "row", classes: "min-h-11 md:pointer-fine:min-h-10 for every option row, checkbox and entity row", guard: "FacetBodies.test.ts" },
+			{ size: "row", classes: "min-h-11 pointer-fine:min-h-10 for every option row, checkbox and entity row", guard: "FacetBodies.test.ts" },
 			{ size: "field", classes: "FIELD_CLASS, 44px, for search, Von/Bis and the money fields", guard: "control-height-canon.test.ts" },
 		],
 		tokens: ["--muted", "--ink-500", "--ink-700", "--primary-text", "--field-edge"],

@@ -424,7 +424,7 @@
 				     ends a line with its amount on the next. -->
 				<p
 					class={cn(
-						'ms-auto min-w-0 text-right tabular-nums',
+						'ms-auto min-w-0 text-end tabular-nums',
 						!sumInset && 'pe-4 @[30rem]/qr:pe-16',
 						sumUntil === 'md' && 'md:hidden',
 						sumUntil === 'lg' && 'lg:hidden'

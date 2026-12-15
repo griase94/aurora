@@ -60,7 +60,7 @@
 <div data-testid="list-head-search-bar" class="flex h-11 w-full items-center gap-2">
 	<div class="relative min-w-0 flex-1">
 		<Search
-			class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-300"
+			class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-300"
 			aria-hidden="true"
 		/>
 		<input
@@ -75,7 +75,7 @@
 			{value}
 			{placeholder}
 			aria-label={ariaLabel}
-			class="search-bare w-full pl-9 pr-11 {TOOLBAR_CONTROL}"
+			class="search-bare w-full ps-9 pe-11 {TOOLBAR_CONTROL}"
 			oninput={(e) => onInput(e.currentTarget.value)}
 			onkeydown={(e) => {
 				if (e.key === 'Escape') {
@@ -93,7 +93,7 @@
 					onInput('');
 					inputEl?.focus();
 				}}
-				class="absolute top-0 right-0 flex size-11 items-center justify-center rounded-control text-ink-500 hover:text-ink-900 focus-visible:focus-ring-inset"
+				class="absolute top-0 end-0 flex size-11 items-center justify-center rounded-control text-ink-500 hover:text-ink-900 focus-visible:focus-ring-inset"
 			>
 				<X class="size-4" aria-hidden="true" />
 			</button>
