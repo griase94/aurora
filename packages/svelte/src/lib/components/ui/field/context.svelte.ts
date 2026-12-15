@@ -19,8 +19,12 @@ import type { FieldWidth } from "../_shared/control-size.js";
 /** Label above (`vertical`) or beside (`horizontal`) the control; `auto` picks by the field's width. */
 export type FieldOrientation = "vertical" | "horizontal" | "auto";
 
-/** What a control spreads onto its native element. */
-export interface FieldControlAttrs {
+/**
+ * What a control spreads onto its native element. A type alias, not an
+ * interface: it is passed where a `Record<string, unknown>` is expected, and
+ * only an alias carries the implicit index signature for that.
+ */
+export type FieldControlAttrs = {
   id?: string;
   name?: string;
   required?: boolean;
@@ -32,7 +36,7 @@ export interface FieldControlAttrs {
   "aria-labelledby"?: string;
   /** Set instead of `required` on a non-native control (a radiogroup). */
   "aria-required"?: "true";
-}
+};
 
 /** The control's own props: each one that is set wins on the control's own element. */
 export interface FieldControlInput {
