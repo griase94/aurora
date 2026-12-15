@@ -29,6 +29,7 @@
  *   text: string,
  *   centred: boolean,
  *   bg: boolean,
+ *   invalid: boolean,
  *   skipKeys: boolean,
  * }} Ctx
  * `text` is the text whose indices the scan reports; every rewrite keeps the
@@ -49,7 +50,12 @@ function note(
 function listFlags(/** @type {Ctx} */ cx, /** @type {string} */ raw) {
   cx.centred = /\btranslate-x\b/.test(raw);
   cx.bg =
-    /\bbg-(?:left|right)\b|\bbg-position-\[(?:left|right)|\bbg-\[position:(?:left|right)/.test(
+    /\bbg-(?:left|right)\b|\bbg-(?:position-|position:)?\[(?:[^\]_]*_)*(?:left|right)[_\]]/.test(
+      raw,
+    ) || /\bbg-\[position:(?:left|right)/.test(raw);
+  // The field a class list lands on may place its invalid icon physically.
+  cx.invalid =
+    /(?:peer-|group-)?aria-invalid:(?:[^\s"'`:]+:)*!?-?(?:pl|pr|left|right)-/.test(
       raw,
     );
 }
@@ -177,6 +183,12 @@ function rewriteToken(
         cx,
         at,
         `${tok} stays: the same class list positions a background to the left or right; move both by hand`,
+      );
+    else if (cx.invalid)
+      note(
+        cx,
+        at,
+        `${tok} stays: the invalid icon may be positioned physically by the field; check by hand`,
       );
     else util = next;
   }
@@ -373,7 +385,7 @@ const VALUE_DECL =
 
 const OPAQUE = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
 const BG_PHYSICAL =
-  /background(?:-position(?:-x)?)?\s*:[^;}]*(?:^|[\s:])(?:left|right)\b/;
+  /background(?:-position(?:-x)?)?\s*:(?:[^;}]*[\s,])?(?:left|right)\b/;
 
 /** The declarations of one run of CSS text that holds no braces or strings. */
 function declarations(
@@ -470,10 +482,26 @@ function svelteCss(/** @type {string} */ src, /** @type {Ctx} */ cx) {
       return head + q + css(val.slice(1, -1), cx, off + head.length + 1) + q;
     },
   );
-  out = out.replace(
-    PROP_DIRECTIVE,
-    (_, p) => `style:${/** @type {Record<string, string>} */ (CSS_PROP)[p]}`,
-  );
+  cx.text = out;
+  out = out.replace(/<[A-Za-z][^<>]*>/g, (tag, off) => {
+    if (
+      /\bstyle:background(?:-position(?:-x)?)?\s*=\s*["'{]?[^"'}]*\b(?:left|right)\b/.test(
+        tag,
+      )
+    ) {
+      if (new RegExp(PROP_DIRECTIVE.source).test(tag))
+        note(
+          cx,
+          off,
+          "this element sets a physical background position with a style: directive; its style: left and right properties stay, move them by hand",
+        );
+      return tag;
+    }
+    return tag.replace(
+      PROP_DIRECTIVE,
+      (_, p) => `style:${/** @type {Record<string, string>} */ (CSS_PROP)[p]}`,
+    );
+  });
   cx.text = out;
   return out.replace(
     /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
@@ -545,6 +573,7 @@ const rule = {
       text,
       centred: false,
       bg: false,
+      invalid: false,
       skipKeys: false,
     };
     let out = text;

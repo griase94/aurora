@@ -1,0 +1,11 @@
+line 1: aria-invalid:pr-14 stays: the invalid icon may be positioned physically by the field; check by hand
+line 1: pr-8 stays: the invalid icon may be positioned physically by the field; check by hand
+line 2: peer-aria-invalid:right-9 stays: the invalid icon may be positioned physically by the field; check by hand
+line 2: right-3 stays: the invalid icon may be positioned physically by the field; check by hand
+line 3: ml-1 stays: the same class list positions a background to the left or right; move both by hand
+line 3: pl-2 stays: the same class list positions a background to the left or right; move both by hand
+line 4: ml-1 stays: the same class list positions a background to the left or right; move both by hand
+line 4: pl-2 stays: the same class list positions a background to the left or right; move both by hand
+line 6: this element sets a physical background position with a style: directive; its style: left and right properties stay, move them by hand
+line 10: this block sets a physical background position; its left and right properties stay, move them by hand
+line 11: this block sets a physical background position; its left and right properties stay, move them by hand
