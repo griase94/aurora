@@ -251,6 +251,17 @@
 	{/snippet}
 </Story>
 
+<Story name="Action sizes compared" exportName="ActionSizesCompared" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Every value of the actionSize control at one width, so the sizes can be compared side by side. -->
+		<div class="flex flex-col gap-6">
+			{#each ACTION_SIZES as size (size)}
+				{@render figure(`390 px, action ${size}`, `compare-${size}`, "/jobs", 390, { size })}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- Mirrored: the first cell at the right, badges on the icon's top left, the indicator under the current cell. -->
