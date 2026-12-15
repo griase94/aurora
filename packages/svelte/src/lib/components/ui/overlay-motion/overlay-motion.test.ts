@@ -58,9 +58,8 @@ describe("overlay motion", () => {
 
   it("travels from its edge (sheets), or docks while docked and zooms while centred (dialog)", () => {
     render(Harness, { props: { kind: "bottom-sheet" } });
-    expect(
-      document.querySelector(SURFACE["bottom-sheet"])!.classList,
-    ).toContain("overlay-travel-bottom");
+    // A sheet's travel is keyed on its stamped side (sheet.css, logical).
+    expect(document.querySelector(SURFACE["bottom-sheet"])!.getAttribute("data-side")).toBe("bottom");
     cleanup();
     render(Harness, { props: { kind: "dialog" } });
     expect(document.querySelector(SURFACE.dialog)!.classList).toContain(
@@ -129,7 +128,7 @@ describe("overlay motion", () => {
   it("a grab reads a percentage translate against the sheet's height", async () => {
     render(Harness, { props: { kind: "bottom-sheet" } });
     const surface = document.querySelector<HTMLElement>(SURFACE["bottom-sheet"])!;
-    const grabber = document.querySelector<HTMLElement>('[data-testid="sheet-grabber"]')!;
+    const grabber = document.querySelector<HTMLElement>('[data-slot="sheet-grabber"]')!;
     Object.defineProperty(surface, "offsetHeight", { configurable: true, value: 400 });
     const real = window.getComputedStyle;
     const spy = vi
@@ -151,7 +150,7 @@ describe("overlay motion", () => {
     await fireEvent.pointerUp(grabber, { clientY: 300, pointerId: 1 });
     expect(back).not.toHaveBeenCalled();
     back.mockRestore();
-    expect(surface.getAttribute("style") ?? "").not.toContain("translate");
+    expect(surface.style.getPropertyValue("translate")).toBe("");
   });
 
   it("declares the layer order before its first @layer block (it can load before app.css)", () => {
@@ -162,7 +161,7 @@ describe("overlay motion", () => {
   it("a grab mid-open takes the BottomSheet from where the curve has it", async () => {
     render(Harness, { props: { kind: "bottom-sheet" } });
     const surface = document.querySelector<HTMLElement>(SURFACE["bottom-sheet"])!;
-    const grabber = document.querySelector<HTMLElement>('[data-testid="sheet-grabber"]')!;
+    const grabber = document.querySelector<HTMLElement>('[data-slot="sheet-grabber"]')!;
     const real = window.getComputedStyle;
     const spy = vi
       .spyOn(window, "getComputedStyle")
@@ -185,6 +184,6 @@ describe("overlay motion", () => {
     expect(surface.getAttribute("style")).toContain("transition: none");
     // released short of the threshold: the stylesheet takes it back to rest
     await fireEvent.pointerUp(grabber, { clientY: 310, pointerId: 1 });
-    expect(surface.getAttribute("style") ?? "").not.toContain("translate");
+    expect(surface.style.getPropertyValue("translate")).toBe("");
   });
 });

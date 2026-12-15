@@ -1,7 +1,10 @@
 <script lang="ts" module>
-	import type { ComponentProps, Snippet } from 'svelte';
-	import type { OverlayMotion } from '../overlay-motion/index.js';
-	import type { Content as SheetContent } from '../sheet/index.js';
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { HeadingLevel, WithElementRef } from '../../../utils.js';
+	import type { OverlayBackProps } from '../overlay/back.svelte.js';
+	import type { OverlayDismissDetails, OverlayInitialFocus } from '../overlay/types.js';
+	import type { OverlayMessages } from '../close-button/messages.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 
 	/**
@@ -18,265 +21,218 @@
 	}
 
 	/**
-	 * How the sheet offers a named way out besides Esc, the scrim, the drag and
-	 * Back (none of which a voice-control, switch or screen-reader user on a
-	 * phone can name). `button`: the overlay close X in the corner, always.
-	 * `focus`: the same X, visually hidden until keyboard focus reaches it.
-	 * The owner's pick; the default is the one place.
+	 * The named way out besides Esc, the scrim, the drag and Back (none of
+	 * which a voice-control, switch or screen-reader user on a phone can
+	 * name): `always` shows the X at the inline end of the title line;
+	 * `focus` keeps the same X visually hidden until keyboard focus reaches it.
+	 */
+	export type BottomSheetCloseButton = 'always' | 'focus';
+
+	/**
+	 * The old spelling of {@link BottomSheetCloseButton}: `button` is `always`.
+	 * @deprecated since 0.19, remove in 0.20: use `BottomSheetCloseButton`.
 	 */
 	export type BottomSheetDismiss = 'button' | 'focus';
+	/**
+	 * The old default of `dismiss`.
+	 * @deprecated since 0.19, remove in 0.20: `closeButton` defaults to `always`.
+	 */
 	export const BOTTOM_SHEET_DISMISS: BottomSheetDismiss = 'button';
 
-	export interface BottomSheetProps {
-		/**
-		 * Reads the sheet's own `page.state` flag. A getter, not a value: the
-		 * primitive has to re-read it at dismiss time to stay idempotent.
-		 */
-		isOpen: () => boolean;
-		/**
-		 * Closes the sheet without history, for when the router left no entry of
-		 * its own on top (a router stand-in that only writes `page.state`, an
-		 * entry already popped). Default: clear the router's shallow state with
-		 * `replaceState`.
-		 */
-		onclose?: () => void;
-		/** The sheet's heading and accessible name. */
-		title: string;
-		/** A sentence under the title; with `srOnlyHeader` it is read by screen readers only. */
-		description?: string;
-		/** Title/description carry the surface for screen readers only. */
-		srOnlyHeader?: boolean;
-		/** The named dismiss control; see {@link BottomSheetDismiss}. */
-		dismiss?: BottomSheetDismiss;
-		/** @deprecated No-op: the sheet arrives, and a released drag settles, on the spring. */
-		motion?: OverlayMotion;
-		/** Where the sheet portals to (default: body). Docs and the lab frame it in a phone. */
-		portalProps?: ComponentProps<typeof SheetContent>['portalProps'];
-		/** Extra props for the surface (bits-ui Dialog.Content), e.g. a framed preview's positioning. */
-		contentProps?: Record<string, unknown>;
-		'data-testid'?: string;
-		children: Snippet;
-	}
+	export type BottomSheetProps = Omit<
+		WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLElement>,
+		'title' | 'children'
+	> &
+		OverlayBackProps & {
+			/** Open state; bindable (C-OPEN-1). */
+			open?: boolean;
+			/** Called when the sheet opens or closes. */
+			onOpenChange?: (open: boolean) => void;
+			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
+			onDismiss?: (details: OverlayDismissDetails) => void;
+			/** Heading and accessible name. (Omits the native `title` attribute.) */
+			title: string;
+			/** A sentence under the title; with `srOnlyHeader` it is read by screen readers only. */
+			description?: string;
+			/** Title level; default 2. */
+			titleLevel?: HeadingLevel;
+			/** Title and description for screen readers only. */
+			srOnlyHeader?: boolean;
+			/** The named close X: `always` visible (default) or shown on keyboard `focus`. */
+			closeButton?: BottomSheetCloseButton;
+			/** Overrides of this instance's words (the overlay family). */
+			messages?: Partial<OverlayMessages>;
+			/** Portal target; default the overlay portal in effect. `null` renders in place. */
+			portal?: HTMLElement | null;
+			/** Where focus lands on open; default `auto` (the first choice under a fine pointer, the title under a coarse one). */
+			initialFocus?: OverlayInitialFocus;
+			/** Where focus returns on close when the opener is gone, disabled or hidden; default the opener. */
+			returnFocus?: () => HTMLElement | null;
+			/** The choices: tiles or rows that act on press. */
+			children: Snippet;
+			/**
+			 * Deprecated alias, still mapped: a getter for the open state (a
+			 * router state flag the caller owns). Back is then the caller's
+			 * history entry; a dismissal goes Back over it when the router has
+			 * one on top, else calls `onclose`, else clears the router's state.
+			 * Use `open` (bindable) with `onOpenChange`, or `historyEntry`.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			isOpen?: () => boolean;
+			/**
+			 * Deprecated alias, still mapped: with `isOpen`, the close when the
+			 * router has no entry of its own on top; otherwise it is called as
+			 * `onOpenChange(false)` would be. Use `onOpenChange` or `onDismiss`.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			onclose?: () => void;
+			/**
+			 * Deprecated alias, still mapped: `button` is `closeButton="always"`,
+			 * `focus` is `closeButton="focus"`.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			dismiss?: BottomSheetDismiss;
+			/**
+			 * Deprecated alias, still mapped: a no-op; the sheet arrives on the spring.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			motion?: 'spring' | 'overshoot';
+			/**
+			 * Deprecated alias, still mapped: `{ to }` portals there, `{ disabled: true }` renders in place.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
+			/**
+			 * Deprecated alias, still mapped: spread on the surface; pass the props
+			 * (and `ref`, `class`) to BottomSheet itself.
+			 * @deprecated since 0.19, remove in 0.20
+			 */
+			contentProps?: Record<string, unknown>;
+		};
 </script>
 
+<!--
+@component
+A titled list of choices that act on press (a create menu, "More", an
+action sheet), on the bottom side of a Sheet: the same surface, grabber,
+drag, Back and focus rules as `Sheet side="bottom"`, with a header built from
+`title` and `description` and no footer. For content with its own footer act
+use `Sheet side="bottom"`.
+-->
 <script lang="ts">
-	/**
-	 * BottomSheet — the mobile sheet chrome, once.
-	 *
-	 * CreateSheet and MehrSheet had built the same four mechanisms side by side,
-	 * and each one is the sort that breaks quietly:
-	 *
-	 *  - HISTORY: the open state IS a history entry (shallow routing), so Android
-	 *    Back and the iOS edge-swipe close the sheet instead of the page. Dismiss
-	 *    must be idempotent — Esc plus a drag would otherwise pop twice and take
-	 *    the page with it.
-	 *  - FOCUS RETURN: `pushState` opens the sheet without bits-ui ever seeing a
-	 *    trigger, so nothing restores focus on close. The element that had focus
-	 *    at open time is captured and re-focused.
-	 *  - DRAG-DISMISS: 1:1 finger tracking from the grabber; 96px or a
-	 *    downward flick commits. A grab mid-open (or mid-settle) takes the
-	 *    surface from where the curve has it, so the finger interrupts it.
-	 *    A release that does not commit settles back on the sheet's own
-	 *    curve, from where the finger let go.
-	 *  - SAFE AREA + motion: the overlay motion contract (the spring), run as
-	 *    transitions so a close during the open retargets; padding clear of
-	 *    the home indicator, and a 24px bleed of the sheet's own ground below
-	 *    its edge, so the spring's 1 % past rest never uncovers the screen.
-	 *
-	 * What stays at the callsite: the content, and which `page.state` key owns it.
-	 */
+	import { DEV } from 'esm-env';
+	import { cn } from '../../../utils.js';
 	import * as Sheet from '../sheet/index.js';
-	import { CloseButton, CLOSE_PLACEMENT } from '../close-button/index.js';
-
-	const { router } = useAurora();
+	import { setSheetPreset } from '../sheet/preset.js';
+	import { warnOnce } from '../dialog/context.js';
+	import { warnOverlayMotionProp } from '../overlay-motion/index.js';
+	import { closeOverRouterEntry, portalFromProps } from './legacy.js';
 
 	let {
-		isOpen,
-		onclose,
+		ref = $bindable(null),
+		class: className,
+		open = $bindable(false),
+		onOpenChange,
+		onDismiss,
 		title,
 		description,
+		titleLevel = 2,
 		srOnlyHeader = false,
-		dismiss: dismissMode = BOTTOM_SHEET_DISMISS,
+		closeButton,
+		messages,
+		portal,
+		initialFocus,
+		returnFocus,
+		closeOnBack,
+		historyEntry,
+		children,
+		isOpen,
+		onclose,
+		dismiss: legacyDismissMode,
 		motion,
 		portalProps,
 		contentProps,
-		'data-testid': testId,
-		children
+		...restProps
 	}: BottomSheetProps = $props();
 
-	const open = $derived(isOpen());
+	setSheetPreset('bottom-sheet');
+	const { router } = useAurora();
 
-	let triggerEl: HTMLElement | null = null;
-	$effect(() => {
-		if (open && triggerEl === null) {
-			triggerEl = document.activeElement as HTMLElement | null;
-		} else if (!open) {
-			triggerEl = null;
-		}
-	});
-
-	function dismiss(): void {
-		// Only pop history when WE still own the top entry, so a double dismiss
-		// (Esc + drag, or Back + close) never runs history.back() twice.
-		if (!isOpen()) return;
-		const t = triggerEl;
-		// The sheet's open state is a history entry ONLY when the router really
-		// pushed one that is still on top. Anything else must never call
-		// `history.back()`: on a phone that navigated the whole window away.
-		if (router.hasShallowEntry()) history.back();
-		else if (onclose) onclose();
-		else router.replaceState('', {});
-		setTimeout(() => t?.focus?.(), 0);
+	if (DEV) {
+		$effect(() => {
+			const warn = (name: string, instead: string) =>
+				warnOnce(`Aurora: BottomSheet \`${name}\` is deprecated (remove in 0.20): ${instead}`);
+			if (isOpen) warn('isOpen', 'use `bind:open` with `onOpenChange`, or `historyEntry`.');
+			if (onclose) warn('onclose', 'use `onOpenChange` or `onDismiss`.');
+			if (legacyDismissMode !== undefined) warn('dismiss', 'use `closeButton` (`button` is `always`).');
+			warnOverlayMotionProp('BottomSheet', motion);
+			if (motion !== undefined) warn('motion', 'drop it; the sheet arrives on the spring.');
+			if (portalProps !== undefined) warn('portalProps', 'use `portal={target}` (or `portal={null}` to render in place).');
+			if (contentProps !== undefined) warn('contentProps', 'pass the props to BottomSheet itself.');
+		});
 	}
 
-	// ── Drag-dismiss 1:1 (grabber zone) ─────────────────────────────────────
-	const DISMISS_AFTER_PX = 96;
-	/** A downward flick this fast (px/ms) commits even below the distance. */
-	const FLICK_PX_PER_MS = 0.6;
-	const FLICK_MIN_PX = 24;
-	let dragY = $state(0);
-	/** idle → dragging (1:1, no transition) → released: settle back, or leave. */
-	let phase = $state<'idle' | 'dragging' | 'leaving'>('idle');
-	let startY = 0;
-	/** Where the surface was when the finger took it (0 = at rest). */
-	let grabFrom = 0;
-	let lastY = 0;
-	/** The sheet surface, so a grab can read where the curve has it right now. */
-	let surface: HTMLElement | null = $state(null);
-	let lastT = 0;
-	let velocity = 0;
-
-	/**
-	 * Where the surface is on screen right now, relative to rest: mid-open,
-	 * mid-settle or mid-close it is part-way through a transition. Grabbing
-	 * there takes it from THAT spot, so the finger interrupts the curve
-	 * instead of snapping the sheet to rest first.
-	 */
-	function liveOffsetY(): number {
-		if (!surface) return 0;
-		const t = getComputedStyle(surface).translate;
-		if (!t || t === 'none') return 0;
-		// mid-transition the value can be a percentage of the sheet's height
-		const raw = t.split(' ')[1] ?? '0';
-		const n = parseFloat(raw);
-		const y = raw.endsWith('%') ? (n / 100) * surface.offsetHeight : n;
-		return Number.isFinite(y) ? Math.max(0, y) : 0;
-	}
-
-	function onPointerDown(e: PointerEvent): void {
-		if (!open) return;
-		const from = liveOffsetY();
-		grabFrom = from;
-		phase = 'dragging';
-		dragY = from;
-		startY = e.clientY - from;
-		lastY = e.clientY;
-		// 0 = no move sampled yet: the first move after the press only records
-		lastT = 0;
-		velocity = 0;
-		(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-	}
-	function onPointerMove(e: PointerEvent): void {
-		if (phase !== 'dragging') return;
-		const dt = e.timeStamp - lastT;
-		// Two MOVE samples with real time between them make a velocity; a
-		// single move (or a synthetic one with no time) never counts as a flick.
-		if (dt > 0 && lastT > 0) velocity = (e.clientY - lastY) / dt;
-		lastY = e.clientY;
-		lastT = e.timeStamp;
-		dragY = Math.max(0, e.clientY - startY);
-	}
-	function onPointerEnd(): void {
-		if (phase !== 'dragging') return;
-		// The FINGER's travel decides, not the offset: a sheet taken mid-open
-		// sits far from rest, and a tap on its grabber must not dismiss it.
-		const travel = dragY - grabFrom;
-		const commit =
-			travel > DISMISS_AFTER_PX || (travel > FLICK_MIN_PX && velocity > FLICK_PX_PER_MS);
-		if (commit) {
-			// Leave from where the finger let go: the transition runs from dragY
-			// to off-screen instead of snapping up first.
-			phase = 'leaving';
-			dismiss();
-		} else {
-			// Hand the position back to the stylesheet: the sheet settles from
-			// dragY to rest on its own curve (transition, so it is interruptible).
-			phase = 'idle';
-			dragY = 0;
-		}
-	}
-
-	// Closed (by the drag or anything else): hand the position back to the
-	// stylesheet, whose closed state is the same off-screen translate.
-	$effect(() => {
-		if (!open) {
-			phase = 'idle';
-			dragY = 0;
-		}
-	});
-
-	const dragStyle = $derived(
-		phase === 'dragging'
-			? `translate: 0 ${dragY}px; transition: none;`
-			: phase === 'leaving'
-				? 'translate: 0 100%;'
-				: undefined
+	/** The old getter contract: the caller owns the open state and its history entry. */
+	const legacy = isOpen !== undefined;
+	const shown = $derived(isOpen ? isOpen() : open);
+	const closeMode = $derived<BottomSheetCloseButton>(
+		closeButton ?? (legacyDismissMode === 'focus' ? 'focus' : 'always'),
 	);
+	const portalTarget = $derived(portal !== undefined ? portal : portalFromProps(portalProps));
+
+	/** The old dismissal: Back over the caller's entry, once. */
+	function legacyClose(): void {
+		// Only pop history when the caller still owns the top entry, so a double
+		// dismiss (Esc + drag, or Back + close) never runs history.back() twice.
+		if (!isOpen?.()) return;
+		closeOverRouterEntry(router, onclose);
+	}
+
+	function setShown(next: boolean): void {
+		if (legacy) {
+			if (!next) legacyClose();
+			return;
+		}
+		open = next;
+	}
 </script>
 
 <Sheet.Root
-	bind:open={
-		() => open,
-		(v) => {
-			if (!v) dismiss();
-		}
-	}
+	bind:open={() => shown, setShown}
+	onOpenChange={(next) => {
+		if (legacy) return;
+		onOpenChange?.(next);
+		if (!next) onclose?.();
+	}}
 >
 	<Sheet.Content
+		bind:ref
 		side="bottom"
-		bind:ref={surface}
-		{motion}
-		{portalProps}
-		showCloseButton={false}
-		data-has-close=""
-		class="gap-0 border-hairline bg-background pb-[max(env(safe-area-inset-bottom),1rem)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-inherit after:content-['']"
-		style={dragStyle}
-		data-testid={testId}
+		size="md"
+		{onDismiss}
+		{messages}
+		portal={portalTarget}
+		{initialFocus}
+		{returnFocus}
+		closeOnBack={legacy ? false : closeOnBack}
+		historyEntry={legacy ? undefined : historyEntry}
+		class={cn(
+			closeMode === 'focus' && '[&_[data-overlay-close]:not(:focus-visible)]:sr-only',
+			className
+		)}
 		{...contentProps}
+		{...restProps}
 	>
-		<!-- Grabber (4px grid) — also the drag-dismiss handle -->
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="cursor-grab touch-none pb-2 pt-2 {dismissMode === 'button' && srOnlyHeader ? 'min-h-12' : ''}"
-			data-testid="sheet-grabber"
-			onpointerdown={onPointerDown}
-			onpointermove={onPointerMove}
-			onpointerup={onPointerEnd}
-			onpointercancel={onPointerEnd}
-		>
-			<div aria-hidden="true" class="mx-auto h-1 w-9 rounded-full bg-ink-300"></div>
-		</div>
-
-		<Sheet.Title
-			class={srOnlyHeader ? 'sr-only' : 'ps-5 pe-5 text-left in-data-has-close:pe-14'}
-		>
-			{title}
-		</Sheet.Title>
-		{#if description}
-			<Sheet.Description class={srOnlyHeader ? 'sr-only' : 'text-meta px-5 pt-1 text-left text-ink-500'}>
-				{description}
-			</Sheet.Description>
+		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
+			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
+			{#if description}
+				<Sheet.Description class="text-meta text-ink-500">{description}</Sheet.Description>
+			{/if}
+		</Sheet.Header>
+		{#if srOnlyHeader && closeMode === 'always'}
+			<!-- The X keeps its row when the header is for screen readers only. -->
+			<div aria-hidden="true" class="h-12 shrink-0"></div>
 		{/if}
-
 		{@render children()}
-
-		<!-- Last in the DOM, so opening still focuses the first choice; in the
-		     overlay corner, centred on the title's first line (or in the
-		     grabber row, which grows to hold it when the title is hidden). -->
-		<CloseButton
-			class="{CLOSE_PLACEMENT} z-10 {dismissMode === 'focus' ? 'not-focus-visible:sr-only' : ''}"
-			data-testid="sheet-close"
-			onclick={dismiss}
-		/>
 	</Sheet.Content>
 </Sheet.Root>
