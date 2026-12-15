@@ -114,11 +114,17 @@ export const sveltekitRouter: AuroraRouter = {
     return typeof index === "number" ? index : null;
   },
   hasShallowEntry() {
-    // Kit 3: only a shallow entry carries `pageUrl`. Kit 2: SvelteKit's
-    // `pushState` leaves a non-empty `sveltekit:states`; a stand-in that
-    // only writes `page.state` leaves none.
+    // Kit 3: only a shallow entry carries `pageUrl`, and like kit 2 it only
+    // counts when it holds state (a `replaceState` with `{}` leaves none).
+    // Kit 2: SvelteKit's `pushState` leaves a non-empty `sveltekit:states`;
+    // a stand-in that only writes `page.state` leaves none.
     const meta = kitMetadata();
-    if (meta !== undefined) return typeof meta.pageUrl === "string";
+    if (meta !== undefined) {
+      return (
+        typeof meta.pageUrl === "string" &&
+        Object.keys((page.state as object | null) ?? {}).length > 0
+      );
+    }
     const states = kitEntry(STATES_KEY);
     return (
       typeof states === "object" &&

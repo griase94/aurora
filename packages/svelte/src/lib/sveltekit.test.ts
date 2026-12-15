@@ -154,6 +154,20 @@ describe("sveltekitRouter", () => {
     expect(sveltekitRouter.hasShallowEntry()).toBe(owns);
   });
 
+  it("does not count a kit 3 shallow entry that holds no state", () => {
+    const before = mockPage.state;
+    mockPage.state = {};
+    try {
+      history.replaceState(
+        { "sveltekit:metadata": { historyIndex: 2, pageUrl: "http://x/a" } },
+        "",
+      );
+      expect(sveltekitRouter.hasShallowEntry()).toBe(false);
+    } finally {
+      mockPage.state = before;
+    }
+  });
+
   // What used to live in BottomSheet: the sheet may go Back only over an
   // entry SvelteKit's pushState left on top.
   it.each<[string, unknown, boolean]>([
