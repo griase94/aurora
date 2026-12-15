@@ -403,7 +403,7 @@
 		class={cn(
 			FIELD_SURFACE,
 			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring',
-			// 44 on touch, 40 with a fine pointer from md: the row's one box
+			// 44 on touch, 40 with a fine pointer: the row's one box
 			// height, the same as its switch, sort and tools.
 			tokenMode ? 'flex-wrap py-1' : 'h-11 pointer-fine:h-10',
 			disabled && 'cursor-not-allowed border-hairline bg-secondary'

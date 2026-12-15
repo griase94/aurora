@@ -17,7 +17,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 A `tablist` with tabs. In the `underline` track a frame sits around it and
 carries the continuous line (`Tabs.svelte:518`); the active underline is an
 absolutely positioned `<span>` with `inset-x-2`, so it sits inside the label,
-not flush with the edges (`Tabs.svelte:585-589`); once the strip is measured, a single rule slides between tabs instead. In forced colours the pink
+not flush with the edges (`Tabs.svelte:586-590`); once the strip is measured, a single rule slides between tabs instead. In forced colours the pink
 underline and the white pill would vanish, so both take the system `Highlight`
 colour there (`forced-color-adjust: none`). On that fill the forced focus
 outline would be `CanvasText`, which can fall under 2:1 on `Highlight`, so the
@@ -101,7 +101,7 @@ fourth tab (`Tabs.svelte:378-387`).
 
 `min-h-11 md:min-h-10` for underline tabs (`ITEM_BASE`), back to 44 under a coarse
 pointer at any width (`pointer-coarse:min-h-11`, a touch tablet); the segmented track is
-the SegmentedControl `md` well as a frame (44, 40 from md with a fine pointer) around a scrolling strip of `hit-area` chips (`Tabs.svelte:459-460`).
+the SegmentedControl `md` well as a frame (44, 40 with a fine pointer) around a scrolling strip of `hit-area` chips (`Tabs.svelte:459-460`).
 
 <KitCanon />
 

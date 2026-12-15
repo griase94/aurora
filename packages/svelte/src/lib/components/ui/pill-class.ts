@@ -49,7 +49,7 @@
  */
 export const PILL_HULL =
   "group/chip flex min-h-11 items-center rounded-full " +
-  // 40 from md only under a fine pointer: an iPad at 768 or 1024 is a
+  // 40 only under a fine pointer: an iPad at 768 or 1024 is a
   // finger, and keeps the 44px target. The visible
   // capsule is the same either way.
   "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10";
