@@ -4,9 +4,8 @@
 	import type { KitParameters } from "$kit/kit-parameters";
 	import { isoToDisplay } from "../../../engines/date/input.js";
 	import { todayIn } from "../../../engines/date/zone.js";
-	import { runtimeTimeZone } from "../../../engines/date/zone.js";
-	/** Today as an app without its own provider counts it (AuroraContext's default zone: the runtime's). */
-	const kitToday = () => todayIn(runtimeTimeZone());
+	/** The zone the German specimens count today in (the `de` Speaks provider, apps/docs: Europe/Berlin), not the runtime's: CI runs in UTC. */
+	const kitToday = () => todayIn("Europe/Berlin");
 	import Demo from "./SmartDateField.demo.svelte";
 	import DateField from "./DateField.svelte";
 	import SmartDateField from "./SmartDateField.svelte";
