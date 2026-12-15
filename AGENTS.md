@@ -129,8 +129,8 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
   and fixtures `packages/svelte/codemods/fixtures/<id>/<name>.<ext>.in.txt` with a matching
   `.out.txt` (optional `.manual.txt`, one note per line). `tests/unit/svelte-codemods.test.ts` runs
-  every rule over its fixtures, idempotence included; the runner is `run.mjs [--write] [--check]`
-  and ships in the package, so a rule uses plain Node and the Aurora API only.
+  every rule over its fixtures, idempotence included; the runner is `pnpm exec aurora-codemods [--write] [--check]`
+  (the package bin; `node node_modules/@aurora/svelte/codemods/run.mjs` is the direct path) and ships in the package, so a rule uses plain Node and the Aurora API only.
 - **Fit spec** (a family's robustness at every width): add `apps/docs/tests/kit/fit/<family>.spec.ts`
   that registers the `fitCases` of `fit/sweep.ts` (copy `fit/button.spec.ts`: the spec calls `test()` itself, or the shard dealer cannot name its tests) for the family's "Widths" and "Containers" stories
   (`pickFitStories` finds them by title). Name parts that must not overlap with

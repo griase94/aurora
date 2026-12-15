@@ -2,9 +2,13 @@
 /**
  * Aurora's codemod runner: rewrites an app's source for a new Aurora version.
  * Plain Node, no dependencies; it ships inside the package so an app runs it
- * after a version bump:
+ * after a version bump. The package's bin is `aurora-codemods`, so it works
+ * whatever name the package is installed under:
  *
- *   node node_modules/@griase94/aurora-svelte/codemods/run.mjs [options] <paths...>
+ *   pnpm exec aurora-codemods [options] <paths...>
+ *
+ * (Without a bin link: `node node_modules/<installed name>/codemods/run.mjs`,
+ * e.g. `@aurora/svelte` when the app was pinned with aurora-pin.)
  *
  *   --write         write the changed files (without it: list what would change)
  *   --check         exit 1 when a rule would change a file (for CI)
@@ -247,7 +251,7 @@ async function main() {
   }
   if (!o.paths.length) {
     console.error(
-      "usage: run.mjs [--write] [--check] [--rule <id>...] <paths...>",
+      "usage: aurora-codemods [--write] [--check] [--rule <id>...] <paths...>",
     );
     process.exit(2);
   }

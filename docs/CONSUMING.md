@@ -103,6 +103,21 @@ recorded checksums, then runs `pnpm install` (`--no-install` skips that). The np
 release's tarball names; `--scope <scope>` only asserts it. Flags take `--x value` or `--x=value`;
 an unknown flag is refused. Commit `package.json` and `pnpm-lock.yaml` together.
 
+## Running codemods
+
+A release whose notes say "Codemods: <rule ids>" needs one run in the app. The runner is the
+package's `aurora-codemods` bin, so it works under the `@aurora/<name>` alias that `aurora-pin`
+installs:
+
+```sh
+pnpm exec aurora-codemods --list                      # the rules this version ships
+pnpm exec aurora-codemods --rule <id> src             # what would change
+pnpm exec aurora-codemods --rule <id> --write src     # rewrite; add --check in CI
+```
+
+Without the bin link, call the file directly: `node node_modules/@aurora/svelte/codemods/run.mjs --list`.
+"Codemods: none" means nothing to run.
+
 ## How a bump reaches an app
 
 1. A pull request merges into Aurora `main`; the release workflow publishes `vX.Y.Z`.
