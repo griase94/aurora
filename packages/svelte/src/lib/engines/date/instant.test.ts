@@ -495,6 +495,18 @@ describe("readDateTimeForm", () => {
       ).value,
     ).toBe("2026-07-01T21:00+02:00");
   });
+  it("reads a typed date in the locale's order", () => {
+    expect(
+      readDateTimeForm(
+        form([
+          ["at", "03/04/2026"],
+          ["at", "10:00"],
+        ]),
+        "at",
+        { ...o, locale: "en-US" },
+      ).value,
+    ).toBe("2026-03-04T10:00+01:00");
+  });
   it("moves a gap on and reports it; picks in an overlap", () => {
     expect(
       readDateTimeForm(

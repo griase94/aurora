@@ -523,6 +523,48 @@ describe("SmartDateField: a bare day, an ISO date and a weekday settle on leave"
   });
 });
 
+describe("SmartDateField: the order follows the context locale", () => {
+  afterEach(() => setAuroraFallback(deFallback));
+
+  it("an en-US context types and shows month first", async () => {
+    setAuroraFallback({ locale: "en-US" });
+    render(Harness);
+    expect(input().getAttribute("placeholder")).toBe("MM/DD/YYYY");
+    type("03152026");
+    expect(input().value).toBe("03/15/2026");
+    await leave();
+    expect(input().value).toBe("03/15/2026");
+    expect(screen.getByTestId("iso").textContent).toBe("2026-03-15");
+  });
+
+  it("an en-US context reads a pasted short date", async () => {
+    setAuroraFallback({ locale: "en-US" });
+    render(Harness);
+    type("3/15/26");
+    await leave();
+    expect(input().value).toBe("03/15/2026");
+    expect(screen.getByTestId("iso").textContent).toBe("2026-03-15");
+  });
+
+  it("an en-GB context stays day first with slashes", async () => {
+    setAuroraFallback({ locale: "en-GB" });
+    render(Harness);
+    expect(input().getAttribute("placeholder")).toBe("DD/MM/YYYY");
+    type("15032026");
+    await leave();
+    expect(input().value).toBe("15/03/2026");
+    expect(screen.getByTestId("iso").textContent).toBe("2026-03-15");
+  });
+
+  it("an explicit pack placeholder wins", () => {
+    setAuroraFallback({ locale: "en-US" });
+    render(Harness, {
+      props: { field: { messages: { placeholder: "mm/dd/yyyy" } } },
+    });
+    expect(input().getAttribute("placeholder")).toBe("mm/dd/yyyy");
+  });
+});
+
 describe("SmartDateField: Enter holds a date the field still asks about", () => {
   /** Enter in the field: the form's implicit submit, with focus staying in the input. */
   function enter() {

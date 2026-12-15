@@ -150,8 +150,11 @@ words as an argument and speaks English without them:
   and `phrases` (the words it reads, such as "yesterday" or "last friday").
   A server that reads dates the way the field does passes the same packs;
   `@aurora/svelte/locales/de-engines` has the German ones and loads no
-  component, so it is safe in server code:
-  `parseDateText(text, { today, phrases: DATE_PHRASES_DE, messages: dateEngineMessagesDe })`.
+  component, so it is safe in server code. The typed order (day first or
+  month first) follows the locale: pass `order: dateOrderOf(locale)`, from
+  `@aurora/svelte/date`, or `en-US` text reads day first:
+  `parseDateText(text, { today, order: dateOrderOf(locale), phrases: DATE_PHRASES_DE, messages: dateEngineMessagesDe })`.
+  `readDateTimeForm` and `readDateRangeForm` already do this from their `locale`.
 
 ## Switch at runtime
 

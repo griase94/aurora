@@ -14,6 +14,14 @@ import {
   DATE_ENGINE_MESSAGES_EN,
   type DateEngineMessages,
 } from "../../../engines/date/input.js";
+import type { DateDisplayOrder } from "../../../engines/date/order.js";
+
+/** The reader's letters for the three groups of an empty date field. */
+export interface DatePlaceholderLetters {
+  day: string;
+  month: string;
+  year: string;
+}
 
 export interface DateChromeMessages extends DateEngineMessages {
   /**
@@ -28,8 +36,14 @@ export interface DateChromeMessages extends DateEngineMessages {
   pickerLabel: string;
   /** Screen-reader hint of the plain digit field: dots are optional. */
   digitsHint: string;
-  /** The format shown in the empty field, in the reader's letters (`DD.MM.YYYY`). */
-  placeholder: string;
+  /**
+   * A fixed format for the empty field. Leave it unset: the field builds it
+   * from `placeholderLetters` in the order of the context's locale
+   * (`DD/MM/YYYY` in en-GB, `MM/DD/YYYY` in en-US). Set, it wins.
+   */
+  placeholder?: string;
+  /** The reader's letters for day, month and year (`DD`, `MM`, `YYYY`). */
+  placeholderLetters: DatePlaceholderLetters;
   /** The quick-pick chips. */
   quickLabel(key: "today" | "yesterday"): string;
   /** The calendar glyph's name. */
@@ -70,7 +84,10 @@ export const dateChromeMessagesEn: DateChromeMessages = {
   locale: "en-GB",
   pickerLabel: "Date",
   digitsHint: "Day, month, year – digits are enough, the field adds the dots.",
-  placeholder: "DD.MM.YYYY",
+  // Unset, but listed: a context view exposes only the keys of this pack, so
+  // an app pack's own `placeholder` reaches the field.
+  placeholder: undefined,
+  placeholderLetters: { day: "DD", month: "MM", year: "YYYY" },
   quickLabel: (key) => (key === "today" ? "Today" : "Yesterday"),
   openCalendar: "Open calendar",
   prevMonth: "Previous month",
@@ -92,3 +109,19 @@ export const dateChromeEn = dateChromeMessagesEn;
 
 /** The date chrome family: its name and English defaults. */
 export const dateChromeMessages = /* @__PURE__ */ defineFamily("dateChrome", dateChromeMessagesEn);
+
+/**
+ * The empty field's format: the pack's own `placeholder` when it sets one,
+ * else its letters in the locale's order (`MM/DD/YYYY` for en-US).
+ */
+export function datePlaceholder(
+  messages: Pick<DateChromeMessages, "placeholder" | "placeholderLetters">,
+  order: DateDisplayOrder,
+): string {
+  if (messages.placeholder) return messages.placeholder;
+  const { day, month, year } = messages.placeholderLetters;
+  // A year-first locale types day first with dots for now (the digit grammar).
+  if (order.order === "mdy") return [month, day, year].join(order.separator);
+  if (order.order === "ymd") return [day, month, year].join(".");
+  return [day, month, year].join(order.separator);
+}
