@@ -140,6 +140,18 @@ test("under dir=rtl ArrowLeft opens the flyout and ArrowRight closes it", async 
   await expect(trigger).toBeFocused();
 });
 
+test("under dir=rtl the open flyout's chevron is mirrored", async ({ page }) => {
+  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(flyout).toBeVisible();
+  const chevron = flyout.locator('[data-slot="side-nav-flyout-chevron"]');
+  const transform = await chevron.evaluate((el) => getComputedStyle(el).transform);
+  // matrix(a, ...) with a negative x scale.
+  expect(Number(transform.match(/matrix\(([-\d.]+)/)?.[1])).toBeLessThan(0);
+});
+
 test("a SideNav without layout stays expanded beside a rail", async ({
   page,
 }) => {

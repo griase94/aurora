@@ -1024,7 +1024,8 @@
 		[data-slot="side-nav-flyout-title"]:is(:hover, :focus-visible) > [data-slot="side-nav-flyout-chevron"] {
 			opacity: 1;
 		}
-		[data-slot="side-nav-flyout-chevron"]:dir(rtl) {
+		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+		:global([dir="rtl"]) [data-slot="side-nav-flyout-chevron"] {
 			transform: scaleX(-1);
 		}
 		[data-slot="side-nav-flyout-rule"] {
