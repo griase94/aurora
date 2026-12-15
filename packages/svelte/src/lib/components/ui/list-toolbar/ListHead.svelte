@@ -961,7 +961,7 @@
 				<div
 					data-slot="list-head-tools"
 					class={[
-						'flex shrink-0 items-center gap-2 max-md:ml-auto max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
+						'flex shrink-0 items-center gap-2 max-md:ms-auto max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
 						primaryRow && 'md:hidden',
 						(title || hasTools || (primary && !primaryRow)) && 'max-md:min-h-11'
 					]}
@@ -1302,7 +1302,7 @@
 					<!-- The tools may wrap among themselves (right-aligned) when the
 					     text is large (200%): the row never breaks and never pushes
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
-					<div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 						{#if sort}{@render sort('row')}{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
