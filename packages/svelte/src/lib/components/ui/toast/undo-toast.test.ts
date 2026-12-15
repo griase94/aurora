@@ -146,3 +146,17 @@ describe("undoToast", () => {
     expect(li!.getAttribute("style")).toContain("--undo-ms: 6000ms");
   });
 });
+
+describe("undoToast's deprecated word options", () => {
+  it("warn once each in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const old = { onUndo: () => {}, actionLabel: "Back", undoneMessage: "Back again", undoFailedMessage: "No luck" };
+    undoToast("Archived", old);
+    undoToast("Archived", old);
+    const texts = warn.mock.calls.map((c) => String(c[0]));
+    expect(texts.filter((t) => t.includes("`actionLabel`") && t.includes("messages.undo`"))).toHaveLength(1);
+    expect(texts.filter((t) => t.includes("`undoneMessage`") && t.includes("messages.undone`"))).toHaveLength(1);
+    expect(texts.filter((t) => t.includes("`undoFailedMessage`") && t.includes("messages.undoFailed`"))).toHaveLength(1);
+    warn.mockRestore();
+  });
+});

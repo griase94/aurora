@@ -44,9 +44,15 @@ export type ToasterProps = DeprecatedToasterProps;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const toast = toastNext;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
-export const toastFacts = toastFactsNext;
+export const toastFacts: typeof toastFactsNext = (...parts) => {
+  warnOnce("toastFacts", 'import it from "@aurora/svelte/toast".');
+  return toastFactsNext(...parts);
+};
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
-export const undoToast = undoToastNext;
+export const undoToast: typeof undoToastNext = (message, options) => {
+  warnOnce("undoToast", 'import it from "@aurora/svelte/toast".');
+  return undoToastNext(message, options);
+};
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export type ToastAction = ToastActionNext;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
@@ -123,7 +129,10 @@ export function toastFaceStyle(face: ToastFace): string {
 }
 
 /** @deprecated since 0.16, remove in 0.17: the Toaster's `messages` prop. */
-export const currentToastMessages = currentWords;
+export const currentToastMessages: typeof currentWords = () => {
+  warnOnce("currentToastMessages", "set `messages` on the Toaster.");
+  return currentWords();
+};
 /** @deprecated since 0.16, remove in 0.17: the toast family of the locale packs. */
 export const toastMessages = toastMessagesNext;
 /** @deprecated since 0.16, remove in 0.17: the toast family of the locale packs. */

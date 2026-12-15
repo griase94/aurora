@@ -13,6 +13,7 @@
  * Every word ("Undo", "Undone", the failure text) is resolved by the mounted
  * Toaster at render time, unless the call passes its own in `messages`.
  */
+import { DEV } from "esm-env";
 import { toast as sonner } from "svelte-sonner";
 import { announce } from "../../../a11y/announce.js";
 import { withProps } from "./bind.js";
@@ -61,11 +62,29 @@ export interface UndoToastOptions {
 
 const NONE = { onAutoClose: () => {}, onDismiss: () => {} };
 
+const DEPRECATED_WORDS = {
+  actionLabel: "messages.undo",
+  undoneMessage: "messages.undone",
+  undoFailedMessage: "messages.undoFailed",
+} as const;
+const warnedWords = new Set<string>();
+
+/** One dev warning per deprecated word option an app still passes. */
+function warnDeprecatedWords(options: UndoToastOptions): void {
+  if (!DEV) return;
+  for (const [name, instead] of Object.entries(DEPRECATED_WORDS)) {
+    if (options[name as keyof typeof DEPRECATED_WORDS] === undefined || warnedWords.has(name)) continue;
+    warnedWords.add(name);
+    console.warn(`Aurora: undoToast \`${name}\` is deprecated (remove in 0.17): use \`${instead}\`.`);
+  }
+}
+
 /**
  * Raise an undo toast. Returns the toast's id.
  */
 export function undoToast(message: string, options: UndoToastOptions): string {
   const { onUndo, onExpire, description, duration = UNDO_DURATION, countdown = "none" } = options;
+  warnDeprecatedWords(options);
   const words = {
     undo: options.messages?.undo ?? options.actionLabel,
     undone: options.messages?.undone ?? options.undoneMessage,

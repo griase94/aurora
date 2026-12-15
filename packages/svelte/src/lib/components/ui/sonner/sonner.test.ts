@@ -71,8 +71,13 @@ describe("the deprecated <Toaster>", () => {
       expect(root.hasAttribute(name)).toBe(false);
     expect(document.querySelector("ol[data-sonner-toaster]")?.getAttribute("data-face")).toBe("tint");
     const texts = warn.mock.calls.map((c) => String(c[0]));
+    expect(texts.filter((t) => t.includes("`Toaster` from"))).toHaveLength(1);
     expect(texts.filter((t) => t.includes("visibleToasts"))).toHaveLength(1);
     expect(texts.filter((t) => t.includes('face="loud"'))).toHaveLength(1);
     expect(texts.filter((t) => t.includes("these props are ignored: richColors, theme, expand"))).toHaveLength(1);
+    cleanup();
+    render(Toaster);
+    await tick();
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes("`Toaster` from"))).toHaveLength(1);
   });
 });

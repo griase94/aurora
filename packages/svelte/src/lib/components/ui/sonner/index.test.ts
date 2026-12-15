@@ -41,4 +41,19 @@ describe("@aurora/svelte/sonner (deprecated since 0.16)", () => {
     expect(error).toHaveBeenCalledWith("x", { duration: 12000 });
     expect(warning).toHaveBeenCalledWith("y", { duration: 3000 });
   });
+
+  it("the bare aliases still work and each warns once on use", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(sonner.toastFacts("INV-0042", "48.60")).toBe("INV-0042\u00a0· 48.60");
+    sonner.toastFacts("again");
+    expect(sonner.currentToastMessages().undo).toBe(sonner.toastMessagesEn.undo);
+    sonner.currentToastMessages();
+    const id = sonner.undoToast("Archived", { onUndo: () => {} });
+    sonner.undoToast("Archived again", { onUndo: () => {} });
+    expect(id).toMatch(/^au-toast-/);
+    const texts = warn.mock.calls.map((c) => String(c[0]));
+    for (const name of ["toastFacts", "currentToastMessages", "undoToast"])
+      expect(texts.filter((t) => t.includes(`\`${name}\``))).toHaveLength(1);
+    warn.mockRestore();
+  });
 });

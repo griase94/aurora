@@ -82,6 +82,7 @@ svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
 `tint`) or dropped, each with a dev warning.
 -->
 <script lang="ts">
+	import { onMount } from "svelte";
 	import { DEV } from "esm-env";
 	import Toaster from "../toast/Toaster.svelte";
 	import { warnOnce } from "./warn.js";
@@ -91,6 +92,7 @@ svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
 	const mapped = $derived(mapDeprecatedToasterProps(props));
 
 	if (DEV) {
+		onMount(() => warnOnce("Toaster", 'import `Toaster` from "@aurora/svelte/toast".'));
 		$effect(() => {
 			const { ignored, limitFromVisibleToasts, loud } = mapped;
 			if (limitFromVisibleToasts) warnOnce("Toaster visibleToasts", "set `limit` instead.");
