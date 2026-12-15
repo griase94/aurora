@@ -14,9 +14,9 @@
     line: { en: "The one dismiss gesture, with a 44 px hit area", de: "Die eine Schließen-Geste, 44 px Trefferfläche" },
     keywords: ["close", "dismiss", "x", "schließen", "overlay"],
     stage: { mode: "inline", width: "narrow", maxZoom: 1.2 },
-    controls: { label: { type: "text", default: "Schließen", label: { en: "accessible name", de: "zugänglicher Name" } } },
+    controls: { size: { type: "select", options: ["sm", "md", "lg"], default: "md" }, label: { type: "text", default: "Close", label: { en: "accessible name", de: "zugänglicher Name" } } },
     playground,
-    code: (a) => `<CloseButton${a["label"] ? ` label="${a["label"]}"` : ""} onclick={close} />`,
+    code: (a) => `<CloseButton${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["label"] ? ` label="${a["label"]}"` : ""} onclick={close} />`,
     codeScript: () => "function close() {}",
     rules: [
       {
@@ -27,29 +27,29 @@
       },
     ],
     a11y: {
-      role: "button (name: 'Schließen' or the label)",
+      role: "button (name: 'Close' or the label)",
       focus: { en: "The Button's ring around the visible square.", de: "Der Ring des Buttons um das sichtbare Quadrat." },
       hit: { en: "32 px to the eye, 44 px to the finger; the glyph stays 16 px.", de: "32 px fürs Auge, 44 px für den Finger; der Glyph bleibt 16 px." },
     },
   };
 </script>
 
-{#snippet header(label: string)}
+{#snippet header(label: string, size: "sm" | "md" | "lg" = "md")}
   <div class="flex w-full items-start gap-3 {CARD_SURFACE} p-4">
     <div class="min-w-0 flex-1">
-      <p class="text-lead font-semibold text-ink-900">Beleg zu AUS-2026-0042</p>
-      <p class="text-meta text-ink-500">Quittung Baumarkt · JPG · 14.09.2026</p>
+      <p class="text-lead font-semibold text-ink-900">Receipt for INV-2026-0042</p>
+      <p class="text-meta text-ink-500">Hardware store receipt · JPG · 14 Sep 2026</p>
     </div>
-    <CloseButton {label} />
+    <CloseButton {label} {size} />
   </div>
 {/snippet}
-{#snippet playground(a: Args)}{@render header(String(a.label || "Schließen"))}{/snippet}
+{#snippet playground(a: Args)}{@render header(String(a.label || "Close"), (a.size as "sm" | "md" | "lg") || "md")}{/snippet}
 {#snippet goodOne()}
-  <div class="flex items-center gap-2 {CARD_SURFACE} px-4 py-2"><span class="flex-1 text-body font-semibold text-ink-900">Mitglied bearbeiten</span><CloseButton /></div>
+  <div class="flex items-center gap-2 {CARD_SURFACE} px-4 py-2"><span class="flex-1 text-body font-semibold text-ink-900">Edit member</span><CloseButton /></div>
 {/snippet}
 {#snippet badMany()}
   <div class="flex items-center gap-2 {CARD_SURFACE} px-4 py-2">
-    <span class="flex-1 text-body font-semibold text-ink-900">Mitglied bearbeiten</span>
-    <button type="button" class="grid size-7 place-items-center rounded-control border border-field-edge text-ink-700" aria-label="Schließen">×</button>
+    <span class="flex-1 text-body font-semibold text-ink-900">Edit member</span>
+    <button type="button" class="grid size-7 place-items-center rounded-control border border-field-edge text-ink-700" aria-label="Close">×</button>
   </div>
 {/snippet}

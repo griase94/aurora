@@ -1,39 +1,38 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect, waitFor } from "storybook/test";
 	import * as Dialog from "./index.js";
 	import { Button } from "../button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
-	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import PartTree from "$kit/handbuch/PartTree.svelte";
 	import OverlayFrame from "./OverlayFrame.svelte";
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
-	import { FRAMED } from "../overlay-motion/framed.js";
+	import { Toaster, undoToast } from "../sonner/index.js";
 
-	// Part usage measured on 2026-09-29 by grepping
-	// `<Dialog.Part` outside the family's own folder and outside stories; the
-	// numbers are call sites, not files. A zero means "exported, but consumed only inside the
-	// family": dialog-content.svelte renders Portal and Overlay itself. They are
-	// composition internals, not deletion candidates, and the page says which.
+	// Every part of the family, in nesting order. A part nothing names directly
+	// is still exported: Portal and Overlay come along as soon as Content renders.
 	const PARTS = [
-		{ name: "Dialog.Root", depth: 0, role: "holds the open state, bindable — 10 call sites" },
-		{ name: "Dialog.Portal", depth: 1, role: "rendered by Content — 0 direct callers" },
-		{ name: "Dialog.Overlay", depth: 2, states: ["open", "closed"], role: "the scrim, rendered by Content — 0 direct callers" },
-		{ name: "Dialog.Content", depth: 2, states: ["open", "closed"], role: "focus trap, Esc, motion — 10 call sites" },
-		{ name: "Dialog.Header", depth: 3, role: "stack for title and description — 6 call sites" },
-		{ name: "Dialog.Title", depth: 4, role: "names the dialog — 10 call sites" },
-		{ name: "Dialog.Description", depth: 4, role: "describes it — 10 call sites" },
-		{ name: "Dialog.Footer", depth: 3, role: "action row: Abbrechen then the act, right-aligned; equal widths only for two peer acts — 5 call sites" },
-		{ name: "Dialog.Close", depth: 3, role: "closes from inside — 11 call sites in 6 files" },
+		{ name: "Dialog.Root", depth: 0, role: "holds the open state, bindable; renders no element" },
+		{ name: "Dialog.Trigger", depth: 1, role: "the button that opens it; focus returns to it on close" },
+		{ name: "Dialog.Portal", depth: 1, role: "rendered by Content, into the overlay portal in effect" },
+		{ name: "Dialog.Overlay", depth: 2, states: ["open", "closed"], role: "the scrim, rendered by Content; transparent when nested" },
+		{ name: "Dialog.Content", depth: 2, states: ["open", "closed"], role: "the surface: focus trap, dismissal, presentation, motion" },
+		{ name: "Dialog.Header", depth: 3, role: "stack for title and description; pinned over a Body" },
+		{ name: "Dialog.Title", depth: 4, role: "names the dialog; heading level 2 by default" },
+		{ name: "Dialog.Description", depth: 4, role: "describes it, above all what cannot be undone" },
+		{ name: "Dialog.Body", depth: 3, role: "the one scroll region of a long dialog" },
+		{ name: "Dialog.Footer", depth: 3, role: "Cancel first, the act last; sticks to the bottom edge" },
+		{ name: "Dialog.Close", depth: 3, role: "closes from inside; data-dialog-cancel reports cancel" },
 	];
 
 	const kit: KitParameters = {
 		importLine: 'import * as Dialog from "@aurora/svelte/dialog";',
 		status: "stable",
-		purpose: "The surface that really halts the page: a focus trap, Esc, the one scrim, and on a phone a sheet docked to the thumb.",
+		purpose: "The surface that really halts the page: a focus trap, one scrim, dismissal with a reason, and on a phone a sheet docked to the thumb.",
 		lineage: "bits-ui",
 		source: "packages/svelte/src/lib/components/ui/dialog/dialog-content.svelte",
 		anatomy: [
@@ -44,34 +43,32 @@
 			{ n: 5, label: "Close", selector: '[data-overlay-close="dialog"]' },
 		],
 		keymap: [
-			{ keys: "Esc", effect: "Closes the dialog. Comes from bits-ui.", provenBy: "Keyboard" },
-			{ keys: "Tab / Shift+Tab", effect: "Cycles INSIDE the dialog — the focus trap is the reason this family exists.", provenBy: "Keyboard" },
+			{ keys: "Esc", effect: "Dismisses the dialog (reason escape). Only the top layer of a nested stack closes. Refused while pending or not dismissible.", provenBy: "Keyboard" },
+			{ keys: "Tab / Shift+Tab", effect: "Cycles inside the dialog; the page behind is out of reach.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space on the X", effect: "Dismisses the dialog (reason close-button); while pending the X stays focusable and refuses.", provenBy: "Keyboard" },
+			{ keys: "Back (the system Back gesture or button)", effect: "Dismisses the dialog (reason back) where the browser has a CloseWatcher, and in every browser when historyEntry is set.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "sm", classes: "sm:max-w-[25rem] (400 px)", guard: "dialog.test.ts" },
-			{ size: "md (default)", classes: "sm:max-w-[32.5rem] (520 px), p-6 from sm, p-5 docked", guard: "dialog.test.ts" },
-			{ size: "lg", classes: "sm:max-w-[40rem] (640 px), for a table or a list", guard: "dialog.test.ts" },
-			{ size: "below sm", classes: "inset-x-0 bottom-0, top corners only, max-h calc(100dvh - 3rem), sticky footer", guard: "overlay-canon.test.ts" },
-			{ size: "placement top", classes: "every width: mx-auto, w calc(100% - 2rem), top max(1rem, 12vh), hugs its content; for a command palette", guard: "dialog.test.ts" },
+			{ size: "sm", classes: "max-w 25rem, centred", guard: "dialog.test.ts" },
+			{ size: "md (default)", classes: "max-w 32.5rem, centred; padding 1.5rem", guard: "dialog.test.ts" },
+			{ size: "lg", classes: "max-w 40rem, for a table or a list", guard: "dialog.test.ts" },
+			{ size: "docked (box under 40rem)", classes: "bottom edge, top corners only, padding 1.25rem, sticky footer, safe-area padding", guard: "overlay-canon.test.ts" },
+			{ size: "placement top", classes: "every width: 1rem clear of the sides, hung from 12vh, hugs its content; for a command palette", guard: "dialog.test.ts" },
 		],
-		tokens: ["--popover", "--popover-foreground", "--overlay-scrim", "--elev-4", "--overlay-radius", "--overlay-radius-docked", "--ease-spring", "--dur-overlay"],
-		related: ["Patterns/Confirm", "Components/Overlays/ConfirmDialog", "Components/Overlays/Sheet"],
+		tokens: ["--popover", "--popover-foreground", "--elev-4", "--overlay-radius", "--overlay-radius-docked", "--ease-spring", "--dur-overlay", "--dialog-pad"],
+		related: ["Foundations/Overlay", "Foundations/Overlay motion", "Components/Overlays/ConfirmDialog", "Components/Overlays/Sheet"],
 		guards: ["tests/unit/overlay-canon.test.ts", "packages/svelte/src/lib/components/ui/dialog/dialog.test.ts"],
 		knownIssues: [],
 		history: [
 			{
+				date: "2026-12-15",
+				ruling:
+					"Dialog speaks the overlay foundation: Aurora-typed parts, a Trigger and a Body, presentation stamped as data-presentation, dismissal with a reason, Back, nesting by tree, a refusing pending state, and an OverlayScope that docks by its own width.",
+			},
+			{
 				date: "2026-10-26",
 				ruling:
-					"size sm/md/lg, 24 px padding (= --card-pad), --elev-4 instead of a ring, the overlay corner knob; below sm the dialog docks to the bottom edge with a sticky footer, the act last; one spring, the overshoot gone; the 44 px close became a 32 px CloseButton with a touch hit area, centred on the title line.",
-				ref: "dialog-content.svelte, dialog-footer.svelte",
-			},
-			{
-				date: "2026-09-08",
-				ruling: "Contract tests: our wrapper must not switch off bits-ui's aria-labelledby, Escape-closes or focus return, and every Dialog.Content caller must also render a Dialog.Title.",
-			},
-			{
-				date: "2026-09-08",
-				ruling: "Eleven dead overlay parts go; what stayed, stayed with a reason.",
+					"size sm/md/lg, 24 px padding, --elev-4 instead of a ring, the overlay corner knob; below sm the dialog docks to the bottom edge with a sticky footer, the act last; one spring, the overshoot gone.",
 			},
 			{
 				date: "2026-08-14",
@@ -99,33 +96,95 @@
 		},
 		args: { open: false },
 	});
+
+	const SURFACE = '[data-slot="dialog-content"]';
+
+	/** The open dialog surfaces, bottom first; bits-ui portals them to the body, outside `canvasElement`. */
+	function surfaces(): HTMLElement[] {
+		return [...document.querySelectorAll<HTMLElement>(SURFACE)];
+	}
+
+	/** Wait until `count` surfaces are open, the top one holds focus, and return them. */
+	async function opened(count = 1): Promise<HTMLElement[]> {
+		return waitFor(
+			() => {
+				const all = surfaces();
+				if (all.length !== count) throw new Error(`Expected ${count} open dialog(s), found ${all.length}`);
+				if (!all.at(-1)!.contains(document.activeElement)) throw new Error("Focus has not landed in the top dialog");
+				return all;
+			},
+			{ timeout: 3000 },
+		);
+	}
+
+	/** Wait until exactly `count` surfaces remain. */
+	async function remaining(count: number): Promise<void> {
+		await waitFor(
+			() => {
+				if (surfaces().length !== count) throw new Error(`Expected ${count} open dialog(s)`);
+			},
+			{ timeout: 3000 },
+		);
+	}
 </script>
 
 <script lang="ts">
 	// One piece of state per story. Dialog.Root binds `open`, so a shared flag
 	// would let two specimens on the same docs page open each other.
-	let playgroundOpen = $state(false);
-	let statesOpen = $state(false);
-	let keyboardOpen = $state(false);
 	let anatomyOpen = $state(true);
-	let sizesOpen = $state(true);
-	let stageOpen = $state(true);
+	let overviewOpen = $state(true);
+	let widthsOpen = $state(true);
+	let rtlOpen = $state(true);
+	let longOpen = $state(true);
+	let presentationsOpen = $state(true);
+	let kioskOpen = $state(true);
+	let statesDefault = $state(false);
+	let statesPending = $state(false);
+	let statesPendingBusy = $state(false);
+	let statesMustAnswer = $state(false);
+	let toastOpen = $state(false);
+	let undone = $state(0);
+	let nestedParent = $state(false);
+	let nestedChild = $state(false);
+	let nestedDismissals = $state<string[]>([]);
+
+	/** A save that takes two seconds: the dialog refuses to leave meanwhile. */
+	function save(): void {
+		statesPendingBusy = true;
+		setTimeout(() => {
+			statesPendingBusy = false;
+			statesPending = false;
+		}, 2000);
+	}
+
+	const FIELDS = ["Display name", "Street", "House number", "Postcode", "City", "Country", "Billing email", "Phone", "Notes for the team"];
 </script>
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template()}
-		<Dialog.Root bind:open={playgroundOpen}>
-			<Button onclick={() => (playgroundOpen = true)}>Kund:in anlegen</Button>
+		<Dialog.Root>
+			<Dialog.Trigger>
+				{#snippet child({ props })}<Button {...props}>Create customer</Button>{/snippet}
+			</Dialog.Trigger>
 			<Dialog.Content>
 				<Dialog.Header>
-					<Dialog.Title>Kund:in anlegen</Dialog.Title>
+					<Dialog.Title>Create customer</Dialog.Title>
 					<Dialog.Description>
-						Name und Anschrift reichen fürs Erste – die Rechnungsdaten kommen später dazu.
+						A name is enough for now. Address and billing details can follow later.
 					</Dialog.Description>
 				</Dialog.Header>
+				<FieldGroup label="Name" for="dialog-playground-name">
+					{#snippet children({ describedBy })}
+						<Input id="dialog-playground-name" class="w-full" autocomplete="organization" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
 				<Dialog.Footer>
-					<Button variant="ghost" size="cta" onclick={() => (playgroundOpen = false)}>Abbrechen</Button>
-					<Button size="cta" onclick={() => (playgroundOpen = false)}>Kund:in anlegen</Button>
+					<Dialog.Close data-dialog-cancel>
+						{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+					</Dialog.Close>
+					<Dialog.Close>
+						{#snippet child({ props })}<Button {...props} size="cta">Create customer</Button>{/snippet}
+					</Dialog.Close>
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
@@ -139,18 +198,18 @@
 				<!-- Framed and fitted, so the whole dialog shows at every width. -->
 				<OverlayFrame fit height="12rem">
 					{#snippet children(to)}
-				<Dialog.Root bind:open={stageOpen}>
-					<Dialog.Content portalProps={{ to }} {...FRAMED}>
-						<Dialog.Header>
-							<Dialog.Title>Kund:in anlegen</Dialog.Title>
-							<Dialog.Description>Name und Anschrift reichen fürs Erste.</Dialog.Description>
-						</Dialog.Header>
-						<Dialog.Footer>
-							<Button variant="ghost" size="cta">Abbrechen</Button>
-							<Button size="cta">Kund:in anlegen</Button>
-						</Dialog.Footer>
-					</Dialog.Content>
-				</Dialog.Root>
+						<Dialog.Root bind:open={overviewOpen}>
+							<Dialog.Content portal={to}>
+								<Dialog.Header>
+									<Dialog.Title>Create customer</Dialog.Title>
+									<Dialog.Description>A name is enough for now.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Create customer</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
 					{/snippet}
 				</OverlayFrame>
 			{/snippet}
@@ -165,22 +224,24 @@
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
-				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame fit height="22rem">
-					{#snippet children(to)}
-				<Dialog.Root bind:open={anatomyOpen}>
-					<Dialog.Content portalProps={{ to }} {...FRAMED}>
-						<Dialog.Header>
-							<Dialog.Title>Auslage ablehnen</Dialog.Title>
-							<Dialog.Description>Julia bekommt eine Mail mit deiner Begründung.</Dialog.Description>
-						</Dialog.Header>
-						<Dialog.Footer>
-							<Button variant="ghost" size="cta">Abbrechen</Button>
-							<Button variant="critical" size="cta">Auslage ablehnen</Button>
-						</Dialog.Footer>
-					</Dialog.Content>
-				</Dialog.Root>
-					{/snippet}
-				</OverlayFrame></div>
+				<div class="px-[clamp(0.5rem,6vw,2.5rem)]">
+					<OverlayFrame fit height="22rem">
+						{#snippet children(to)}
+							<Dialog.Root bind:open={anatomyOpen}>
+								<Dialog.Content portal={to}>
+									<Dialog.Header>
+										<Dialog.Title>Decline expense</Dialog.Title>
+										<Dialog.Description>The submitter receives a note with your reason.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button variant="critical" size="cta">Decline expense</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
 			{/snippet}
 		</Anatomy>
 	{/snippet}
@@ -194,13 +255,9 @@
 	{#snippet template()}
 		<!--
 			A composite has no variant x size matrix. What it has is a frozen
-			contract, and the honest chapter 04 is that contract as when/then rows
-			with an evidence column — every claim pointing at the line that makes
-			it true.
+			contract, as when/then rows with an evidence column: every claim
+			points at the part or prop that makes it true.
 		-->
-		<!-- Text, not a specimen: it follows the story's theme instead of a
-		     Light and a Dark half, and below sm each row stacks (when, then,
-		     evidence) so a phone reads sentences, not two-word columns. -->
 		<table class="text-body w-full max-w-5xl text-left max-sm:block max-sm:[&_tbody]:block max-sm:[&_td]:p-0 max-sm:[&_thead]:sr-only max-sm:[&_tr]:grid max-sm:[&_tr]:gap-1 max-sm:[&_tr]:py-3 max-sm:[&_td:first-child]:font-semibold max-sm:[&_td:first-child]:text-ink-900">
 			<thead class="text-ink-500">
 				<tr class="border-b border-hairline">
@@ -212,162 +269,228 @@
 			<tbody class="align-top">
 				<tr class="border-b border-hairline">
 					<td class="py-2 pr-4">Content renders</td>
-					<td class="py-2 pr-4">Portal and Overlay come with it; callers never write them</td>
+					<td class="py-2 pr-4">Portal and scrim come with it; callers never write them</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Content</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
-					<td class="py-2 pr-4">The viewport is narrower than sm (40rem)</td>
-					<td class="py-2 pr-4">It docks to the bottom edge as a sheet: full width, top corners, safe-area padding, rises on the spring</td>
-					<td class="py-2 text-ink-500"><code>overlayMotion(&#123; travel: "dock" &#125;)</code></td>
+					<td class="py-2 pr-4">The box (viewport or OverlayScope) is narrower than 40rem</td>
+					<td class="py-2 pr-4">It docks to the bottom edge: full width, top corners, safe-area padding, rises on the spring. Wider, it is centred.</td>
+					<td class="py-2 text-ink-500"><code>presentation="auto"</code>, <code>data-presentation</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
 					<td class="py-2 pr-4">The body is taller than the screen</td>
-					<td class="py-2 pr-4">The body scrolls inside; the footer sticks to the bottom edge and draws its hairline only while content continues under it</td>
-					<td class="py-2 text-ink-500"><code>Dialog.Footer, scrollEdge</code></td>
+					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the footer draws its hairline only while content continues under it</td>
+					<td class="py-2 text-ink-500"><code>Dialog.Body</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
-					<td class="py-2 pr-4">A child is wider than the surface</td>
-					<td class="py-2 pr-4">It shrinks instead of painting through the rounded edge</td>
-					<td class="py-2 text-ink-500"><code>grid-cols-[minmax(0,1fr)]</code></td>
+					<td class="py-2 pr-4">The dialog is open</td>
+					<td class="py-2 pr-4">Focus is trapped, the page behind is hidden from assistive technology, a toast stays pressable, focus returns to the trigger on close</td>
+					<td class="py-2 text-ink-500"><code>Keyboard</code>, <code>overlay-contract</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
-					<td class="py-2 pr-4">The footer holds Abbrechen and the act</td>
-					<td class="py-2 pr-4">Phone: stacked, the act last, nearest the thumb. From sm: one row, right-aligned; when the labels do not fit, the act wraps onto its own line above</td>
-					<td class="py-2 text-ink-500"><code>Dialog.Footer</code></td>
+					<td class="py-2 pr-4">Esc, the scrim, the X, Cancel or Back dismisses</td>
+					<td class="py-2 pr-4"><code>onDismiss</code> reports the first reason once per open cycle: <code>escape</code>, <code>outside</code>, <code>close-button</code>, <code>cancel</code>, <code>back</code></td>
+					<td class="py-2 text-ink-500"><code>onDismiss</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
-					<td class="py-2 pr-4">The footer holds two peer acts and no Abbrechen, and carries <code>equal</code></td>
-					<td class="py-2 pr-4">Both buttons equally wide: unequal widths would read as a recommendation. Abbrechen plus one act, every confirm included, never takes <code>equal</code></td>
-					<td class="py-2 text-ink-500"><code>Dialog.Footer equal</code></td>
+					<td class="py-2 pr-4"><code>pending</code> is set</td>
+					<td class="py-2 pr-4">Every dismissal refuses: the surface shakes once, the refusal is announced once, the X stays focusable with <code>aria-disabled</code></td>
+					<td class="py-2 text-ink-500"><code>pending</code>, <code>data-refused</code></td>
+				</tr>
+				<tr class="border-b border-hairline">
+					<td class="py-2 pr-4">A dialog is rendered inside another's Content</td>
+					<td class="py-2 pr-4">One scrim shows; the parent steps back (<code>data-nested-open</code>); Esc closes the top layer only</td>
+					<td class="py-2 text-ink-500"><code>Nested</code></td>
 				</tr>
 				<tr>
-					<td class="py-2 pr-4">showCloseButton stays at its default</td>
-					<td class="py-2 pr-4">A 32 px CloseButton (44 px to the touch) sits in the corner, centred on the title's first line</td>
-					<td class="py-2 text-ink-500"><code>CLOSE_PLACEMENT</code></td>
+					<td class="py-2 pr-4">The footer holds Cancel and the act</td>
+					<td class="py-2 pr-4">Docked: stacked, the act last, nearest the thumb. From 40rem: one row, end-aligned; when the labels do not fit, the act wraps above Cancel</td>
+					<td class="py-2 text-ink-500"><code>Dialog.Footer</code></td>
 				</tr>
 			</tbody>
 		</table>
 	{/snippet}
 </Story>
 
+<!-- States: the default open dialog, a request in flight (pending) and a dialog
+     that must be answered (not dismissible, an alert). Each opens a real
+     modal from its own button. -->
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
-		<StatesRow
-			states={["ruhe"]}
-			rule="Dialog: the overlay spring in (380ms), 150ms out on --ease-exit. Leaving is faster than arriving."
-			ruleSource="ui/overlay-motion/index.ts"
-		>
-			{#snippet specimen()}
-				<!-- A task dialog, not a confirm: a confirm is ConfirmDialog (the
-				     typed Festschreibung lives there and in Patterns/Confirm). -->
-				<Dialog.Root bind:open={statesOpen}>
-					<Button variant="secondary" onclick={() => (statesOpen = true)}>Kund:in anlegen…</Button>
+		<div class="flex flex-wrap items-start gap-6">
+			<figure class="m-0 flex flex-col items-start gap-1">
+				<Dialog.Root bind:open={statesDefault}>
+					<Button variant="secondary" onclick={() => (statesDefault = true)}>Rename category…</Button>
 					<Dialog.Content>
-						<form class="grid gap-4" onsubmit={(e) => { e.preventDefault(); statesOpen = false; }}>
+						<form class="grid gap-4" onsubmit={(e) => { e.preventDefault(); statesDefault = false; }}>
 							<Dialog.Header>
-								<Dialog.Title>Kund:in anlegen</Dialog.Title>
-								<Dialog.Description>Der Name reicht fürs Erste, Anschrift und Rechnungsdaten kommen später dazu.</Dialog.Description>
+								<Dialog.Title>Rename category</Dialog.Title>
+								<Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
 							</Dialog.Header>
 							<FieldGroup label="Name" for="dialog-states-name">
 								{#snippet children({ describedBy })}
-									<Input id="dialog-states-name" class="w-full sm:w-[min(100%,20rem)]" autocomplete="organization" aria-describedby={describedBy} />
+									<Input id="dialog-states-name" class="w-full" value="Seeds and seedlings" aria-describedby={describedBy} />
 								{/snippet}
 							</FieldGroup>
 							<Dialog.Footer>
-								<Button variant="ghost" size="cta" onclick={() => (statesOpen = false)}>Abbrechen</Button>
-								<Button type="submit" size="cta">Kund:in anlegen</Button>
+								<Button variant="ghost" size="cta" onclick={() => (statesDefault = false)}>Cancel</Button>
+								<Button type="submit" size="cta">Rename</Button>
 							</Dialog.Footer>
 						</form>
 					</Dialog.Content>
 				</Dialog.Root>
-			{/snippet}
-		</StatesRow>
-		<p class="text-meta mt-3 text-ink-500">Asking before an act that cannot be undone? That is ConfirmDialog, with its consequence sentence and, for DSGVO and irreversible bulk acts, the typed phrase.</p>
+				<figcaption class="text-ink-500 text-xs">Open, dismissible</figcaption>
+			</figure>
+
+			<figure class="m-0 flex flex-col items-start gap-1">
+				<Dialog.Root bind:open={statesPending}>
+					<Button variant="secondary" onclick={() => (statesPending = true)}>Save changes…</Button>
+					<Dialog.Content pending={statesPendingBusy}>
+						<Dialog.Header>
+							<Dialog.Title>Save changes</Dialog.Title>
+							<Dialog.Description>Press Save, then try Esc, the scrim or the X: while the request runs, the dialog refuses.</Dialog.Description>
+						</Dialog.Header>
+						<Dialog.Footer>
+							<Dialog.Close data-dialog-cancel>
+								{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+							</Dialog.Close>
+							<Button size="cta" disabled={statesPendingBusy} onclick={save}>{statesPendingBusy ? "Saving…" : "Save"}</Button>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+				<figcaption class="text-ink-500 text-xs">Pending: a request in flight</figcaption>
+			</figure>
+
+			<figure class="m-0 flex flex-col items-start gap-1">
+				<Dialog.Root alert bind:open={statesMustAnswer}>
+					<Button variant="secondary" onclick={() => (statesMustAnswer = true)}>Session expired…</Button>
+					<Dialog.Content dismissible={false} initialFocus="auto">
+						<Dialog.Header>
+							<Dialog.Title>Session expired</Dialog.Title>
+							<Dialog.Description>You were signed out after 30 minutes without activity. Sign in again to keep your changes.</Dialog.Description>
+						</Dialog.Header>
+						<Dialog.Footer>
+							<Button size="cta" onclick={() => (statesMustAnswer = false)}>Sign in again</Button>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+				<figcaption class="text-ink-500 text-xs">Not dismissible: it must be answered</figcaption>
+			</figure>
+		</div>
+		<p class="text-meta mt-3 max-w-[60ch] text-ink-500">Asking before an act that cannot be undone? That is ConfirmDialog, with its consequence sentence and, for irreversible bulk acts, the typed phrase.</p>
 	{/snippet}
 </Story>
 
-<Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
-	// bits-ui portals the content to document.body, OUTSIDE canvasElement, so
-	// the dialog is looked up on the document rather than through `canvas`.
-	// Two helpers rather than one with a boolean flag: a single function that
-	// returns an element OR a boolean cannot be narrowed at the callsite, which
-	// is exactly what svelte-check caught here.
-	const SELECTOR = '[data-slot="dialog-content"]';
+<Story
+	name="Keyboard"
+	exportName="Keyboard"
+	play={async ({ canvas, userEvent, step }) => {
+		// bits-ui portals the content to document.body, OUTSIDE canvasElement, so
+		// the dialog is looked up on the document rather than through `canvas`.
+		const trigger = canvas.getByRole("button", { name: "Create customer" });
 
-	function sleep(ms: number): Promise<void> {
-		return new Promise((r) => setTimeout(r, ms));
-	}
+		await step("Opening moves focus inside and traps it", async () => {
+			await userEvent.click(trigger);
+			const [surface] = await opened();
+			for (let i = 0; i < 6; i++) {
+				await userEvent.tab();
+				await expect(surface.contains(document.activeElement)).toBe(true);
+			}
+			for (let i = 0; i < 3; i++) {
+				await userEvent.tab({ shift: true });
+				await expect(surface.contains(document.activeElement)).toBe(true);
+			}
+		});
 
-	async function waitForSurface(): Promise<HTMLElement> {
-		for (let i = 0; i < 60; i++) {
-			const el = document.querySelector<HTMLElement>(SELECTOR);
-			if (el) return el;
-			await sleep(25);
-		}
-		throw new Error("Dialog did not open within 1.5s");
-	}
+		await step("Esc closes it and focus returns to the trigger", async () => {
+			await userEvent.keyboard("{Escape}");
+			await remaining(0);
+			await waitFor(() => expect(document.activeElement).toBe(trigger));
+		});
 
-	async function waitUntilGone(): Promise<void> {
-		for (let i = 0; i < 60; i++) {
-			if (!document.querySelector(SELECTOR)) return;
-			await sleep(25);
-		}
-		throw new Error("Escape must close the dialog");
-	}
-
-	await userEvent.click(canvas.getByRole("button", { name: "Kund:in anlegen" }));
-	const surface = await waitForSurface();
-
-	// The focus trap IS the reason this family exists: three hand-rolled
-	// `fixed inset-0` confirms let Tab walk into the page behind them.
-	await userEvent.tab();
-	if (!surface.contains(document.activeElement)) {
-		throw new Error("Tab must stay inside the dialog — the focus trap is the point");
-	}
-
-	await userEvent.keyboard("{Escape}");
-	await waitUntilGone();
-}}>
+		await step("An alert dialog starts on Cancel", async () => {
+			const alertTrigger = canvas.getByRole("button", { name: "Discard draft…" });
+			// The closed dialog hands the page its pointer back a moment after it
+			// leaves; a click before that lands on `pointer-events: none`.
+			await waitFor(() => expect(getComputedStyle(alertTrigger).pointerEvents).not.toBe("none"));
+			await userEvent.click(alertTrigger);
+			const [surface] = await opened();
+			await expect(surface.getAttribute("role")).toBe("alertdialog");
+			await waitFor(() => expect(document.activeElement?.hasAttribute("data-dialog-cancel")).toBe(true));
+			await userEvent.keyboard("{Escape}");
+			await remaining(0);
+			await waitFor(() => expect(document.activeElement).toBe(alertTrigger));
+		});
+	}}
+>
 	{#snippet template()}
-		<Dialog.Root bind:open={keyboardOpen}>
-			<Button onclick={() => (keyboardOpen = true)}>Kund:in anlegen</Button>
-			<Dialog.Content>
-				<Dialog.Header>
-					<Dialog.Title>Kund:in anlegen</Dialog.Title>
-					<Dialog.Description>Name und Anschrift reichen fürs Erste.</Dialog.Description>
-				</Dialog.Header>
-				<Dialog.Footer>
-					<Button variant="ghost" size="cta" onclick={() => (keyboardOpen = false)}>Abbrechen</Button>
-					<Button size="cta" onclick={() => (keyboardOpen = false)}>Kund:in anlegen</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
+		<div class="flex flex-wrap gap-3">
+			<Dialog.Root>
+				<Dialog.Trigger>
+					{#snippet child({ props })}<Button {...props}>Create customer</Button>{/snippet}
+				</Dialog.Trigger>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>Create customer</Dialog.Title>
+						<Dialog.Description>A name is enough for now.</Dialog.Description>
+					</Dialog.Header>
+					<Input aria-label="Name" />
+					<Dialog.Footer>
+						<Dialog.Close data-dialog-cancel>
+							{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+						</Dialog.Close>
+						<Dialog.Close>
+							{#snippet child({ props })}<Button {...props} size="cta">Create customer</Button>{/snippet}
+						</Dialog.Close>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
+			<Dialog.Root alert>
+				<Dialog.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Discard draft…</Button>{/snippet}
+				</Dialog.Trigger>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>Discard draft</Dialog.Title>
+						<Dialog.Description>The draft invoice INV-2026-0042 is deleted and cannot be restored.</Dialog.Description>
+					</Dialog.Header>
+					<Dialog.Footer>
+						<Dialog.Close data-dialog-cancel>
+							{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Keep draft</Button>{/snippet}
+						</Dialog.Close>
+						<Dialog.Close>
+							{#snippet child({ props })}<Button {...props} variant="critical" size="cta">Discard draft</Button>{/snippet}
+						</Dialog.Close>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
+		</div>
 	{/snippet}
 </Story>
 
 <!-- The three widths, each in its own frame (shown at the frame's own width only
-     from sm; below sm every size docks full width). -->
+     from 40rem; below it every size docks full width). -->
 <Story name="Widths" exportName="Widths">
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
-			<p class="text-meta text-ink-500 sm:hidden">The widths apply from sm (40rem). On a phone every size docks full width, so the three frames below look alike on purpose.</p>
-			{#each [["sm", "sm · 400 px · a short task, one or two fields"], ["md", "md · 520 px · the default"], ["lg", "lg · 640 px · a table or a list"]] as [size, label] (size)}
+			<p class="text-meta text-ink-500 sm:hidden">The widths apply from 40rem. Below it every size docks full width, so the three frames below look alike on purpose.</p>
+			{#each [["sm", "sm · 25rem · a short task, one or two fields"], ["md", "md · 32.5rem · the default"], ["lg", "lg · 40rem · a table or a list"]] as [size, label] (size)}
 				<OverlayFrame fit height="22rem" {label}>
 					{#snippet children(to)}
-						<Dialog.Root bind:open={sizesOpen}>
-							<Dialog.Content size={size as "sm" | "md" | "lg"} portalProps={{ to }} {...FRAMED}>
+						<Dialog.Root bind:open={widthsOpen}>
+							<Dialog.Content size={size as "sm" | "md" | "lg"} portal={to}>
 								<Dialog.Header>
-									<Dialog.Title>Kund:in anlegen</Dialog.Title>
-									<Dialog.Description>Der Name reicht fürs Erste, Anschrift und Rechnungsdaten kommen später dazu.</Dialog.Description>
+									<Dialog.Title>Create customer</Dialog.Title>
+									<Dialog.Description>A name is enough for now. Address and billing details can follow later.</Dialog.Description>
 								</Dialog.Header>
 								<FieldGroup label="Name" for="dialog-widths-name-{size}">
 									{#snippet children({ describedBy })}
-										<Input id="dialog-widths-name-{size}" class="w-full sm:w-[min(100%,20rem)]" autocomplete="organization" aria-describedby={describedBy} />
+										<Input id="dialog-widths-name-{size}" class="w-full" autocomplete="organization" aria-describedby={describedBy} />
 									{/snippet}
 								</FieldGroup>
 								<Dialog.Footer>
-									<Button variant="ghost" size="cta">Abbrechen</Button>
-									<Button size="cta">Kund:in anlegen</Button>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Create customer</Button>
 								</Dialog.Footer>
 							</Dialog.Content>
 						</Dialog.Root>
@@ -378,10 +501,10 @@
 			     it looks the same in a phone's frame. -->
 			<OverlayFrame fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
 				{#snippet children(to)}
-					<Dialog.Root bind:open={sizesOpen}>
-						<Dialog.Content size="lg" placement="top" showCloseButton={false} portalProps={{ to }} {...FRAMED}>
-							<Dialog.Title class="sr-only">Suchen</Dialog.Title>
-							<Input aria-label="Suchen" placeholder="Komponenten, Tokens, Begriffe suchen" />
+					<Dialog.Root bind:open={widthsOpen}>
+						<Dialog.Content size="lg" placement="top" showCloseButton={false} portal={to}>
+							<Dialog.Title class="sr-only">Search</Dialog.Title>
+							<Input aria-label="Search" placeholder="Search components, tokens, terms" />
 						</Dialog.Content>
 					</Dialog.Root>
 				{/snippet}
@@ -390,24 +513,320 @@
 	{/snippet}
 </Story>
 
+<!-- Right to left: the X moves to the inline end (the left corner), the title
+     keeps clear of it, the footer reads from the right. -->
+<Story name="RTL" exportName="RTL">
+	{#snippet template()}
+		<div dir="rtl" class="flex max-w-5xl flex-col gap-6">
+			<OverlayFrame fit height="18rem" label="dir=rtl · the X sits in the inline-end corner">
+				{#snippet children(to)}
+					<Dialog.Root bind:open={rtlOpen}>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								<Dialog.Title>إنشاء عميل</Dialog.Title>
+								<Dialog.Description>يكفي الاسم الآن، ويمكن إضافة العنوان وبيانات الفوترة لاحقًا.</Dialog.Description>
+							</Dialog.Header>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta">إلغاء</Button>
+								<Button size="cta">إنشاء عميل</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Nested by tree: the confirm is rendered INSIDE the parent's Content, so it
+     shares one scrim and the parent steps back. Real modals, closed at load. -->
+<Story
+	name="Nested"
+	exportName="Nested"
+	play={async ({ canvas, userEvent, step }) => {
+		const trigger = canvas.getByRole("button", { name: "Edit customer" });
+
+		await step("The parent opens", async () => {
+			await userEvent.click(trigger);
+			await opened(1);
+		});
+
+		await step("The confirm opens inside it: one visible scrim, the parent steps back", async () => {
+			await userEvent.click(document.querySelector<HTMLElement>('[data-slot="dialog-footer"] [data-nested-trigger]')!);
+			const [parent, child] = await opened(2);
+			await waitFor(() => expect(parent.hasAttribute("data-nested-open")).toBe(true));
+			await expect(child.hasAttribute("data-nested-open")).toBe(false);
+			const visible = [...document.querySelectorAll<HTMLElement>('[data-slot="dialog-overlay"]')].filter((scrim) => {
+				const bg = getComputedStyle(scrim).backgroundColor;
+				return bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+			});
+			await expect(visible.length).toBe(1);
+		});
+
+		await step("Esc closes the top layer only", async () => {
+			await userEvent.keyboard("{Escape}");
+			await remaining(1);
+			await waitFor(() => expect(surfaces()[0]!.hasAttribute("data-nested-open")).toBe(false));
+			await userEvent.keyboard("{Escape}");
+			await remaining(0);
+			await waitFor(() => expect(document.activeElement).toBe(trigger));
+		});
+	}}
+>
+	{#snippet template()}
+		<Dialog.Root bind:open={nestedParent}>
+			<Dialog.Trigger>
+				{#snippet child({ props })}<Button {...props}>Edit customer</Button>{/snippet}
+			</Dialog.Trigger>
+			<Dialog.Content onDismiss={({ reason }) => (nestedDismissals = [...nestedDismissals, reason])}>
+				<Dialog.Header>
+					<Dialog.Title>Edit customer</Dialog.Title>
+					<Dialog.Description>Kranich Café · customer since 2024</Dialog.Description>
+				</Dialog.Header>
+				<FieldGroup label="Name" for="dialog-nested-name">
+					{#snippet children({ describedBy })}
+						<Input id="dialog-nested-name" class="w-full" value="Kranich Café" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
+				<!-- The confirm sits inside the parent's Content: that is what nests it. -->
+				<Dialog.Root alert bind:open={nestedChild}>
+					<Dialog.Footer>
+						<Dialog.Trigger data-nested-trigger class="me-auto">
+							{#snippet child({ props })}<Button {...props} variant="critical-subtle" size="cta">Delete customer…</Button>{/snippet}
+						</Dialog.Trigger>
+						<Dialog.Close data-dialog-cancel>
+							{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+						</Dialog.Close>
+						<Dialog.Close>
+							{#snippet child({ props })}<Button {...props} size="cta">Save</Button>{/snippet}
+						</Dialog.Close>
+					</Dialog.Footer>
+					<Dialog.Content size="sm">
+						<Dialog.Header>
+							<Dialog.Title>Delete Kranich Café?</Dialog.Title>
+							<Dialog.Description>The customer and its 14 bookings are removed for good.</Dialog.Description>
+						</Dialog.Header>
+						<Dialog.Footer>
+							<Dialog.Close data-dialog-cancel>
+								{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Keep customer</Button>{/snippet}
+							</Dialog.Close>
+							<Button
+								variant="critical"
+								size="cta"
+								onclick={() => {
+									nestedChild = false;
+									nestedParent = false;
+								}}>Delete customer</Button
+							>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			</Dialog.Content>
+		</Dialog.Root>
+		<p class="text-meta mt-3 text-ink-500" aria-live="polite">Dismissals of the parent so far: {nestedDismissals.length ? nestedDismissals.join(", ") : "none"}</p>
+	{/snippet}
+</Story>
+
+<!-- A long form: Dialog.Body scrolls, the header with the X and the footer
+     stay pinned. -->
+<Story name="Long form" exportName="LongForm">
+	{#snippet template()}
+		<OverlayFrame height="28rem" label="Dialog.Body scrolls; header, X and footer stay in place">
+			{#snippet children(to)}
+				<Dialog.Root bind:open={longOpen}>
+					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)]">
+						<Dialog.Header>
+							<Dialog.Title>Customer details</Dialog.Title>
+							<Dialog.Description>Everything below scrolls; this header does not.</Dialog.Description>
+						</Dialog.Header>
+						<Dialog.Body>
+							{#each FIELDS as label, i (label)}
+								<FieldGroup {label} for="dialog-long-{i}">
+									{#snippet children({ describedBy })}
+										<Input id="dialog-long-{i}" class="w-full" aria-describedby={describedBy} />
+									{/snippet}
+								</FieldGroup>
+							{/each}
+						</Dialog.Body>
+						<Dialog.Footer>
+							<Button variant="ghost" size="cta">Cancel</Button>
+							<Button size="cta">Save customer</Button>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			{/snippet}
+		</OverlayFrame>
+	{/snippet}
+</Story>
+
+<!-- The four presentations in frames of a given width: auto follows the box. -->
+<Story name="Presentations" exportName="Presentations">
+	{#snippet template()}
+		<div class="flex max-w-5xl flex-col gap-6">
+			<p class="text-meta text-ink-500">A frame is a box of its own: <code>presentation="auto"</code> docks in the 22rem frame and centres in the 44rem one, whatever the window.</p>
+			{#each [
+				{ label: 'presentation="auto" · 22rem box: docked', width: "22rem", presentation: "auto" },
+				{ label: 'presentation="auto" · 44rem box: centred', width: "44rem", presentation: "auto" },
+				{ label: 'presentation="centered" · 22rem box: centred even when narrow', width: "22rem", presentation: "centered" },
+				{ label: 'presentation="docked" · 44rem box: docked even when wide', width: "44rem", presentation: "docked" },
+			] as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame fit height="20rem" label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root bind:open={presentationsOpen}>
+								<Dialog.Content portal={to} presentation={row.presentation as "auto" | "centered" | "docked"}>
+									<Dialog.Header>
+										<Dialog.Title>Create customer</Dialog.Title>
+										<Dialog.Description>A name is enough for now.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Create customer</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+			<!-- fullscreen fills the box, so it cannot size the frame (fit): fixed height. -->
+			<div style:width="min(100%, 22rem)">
+				<OverlayFrame height="24rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
+					{#snippet children(to)}
+						<Dialog.Root bind:open={presentationsOpen}>
+							<Dialog.Content portal={to} presentation="fullscreen">
+								<Dialog.Header>
+									<Dialog.Title>Customer details</Dialog.Title>
+									<Dialog.Description>A long form that deserves the whole screen.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Save customer</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Kiosk density: a shared touch screen never docks to an edge and the scrim
+     does not blur. The same 22rem box that docks a comfortable dialog. -->
+<Story name="Kiosk" exportName="Kiosk">
+	{#snippet template()}
+		<div class="flex max-w-5xl flex-wrap items-start gap-6">
+			{#each [["comfortable", "density=comfortable · 22rem box: docked"], ["kiosk", "density=kiosk · 22rem box: centred, no blur"]] as [density, label] (density)}
+				<div style:width="min(100%, 22rem)">
+					<OverlayFrame fit height="22rem" {label}>
+						{#snippet children(to)}
+							<Dialog.Root bind:open={kioskOpen}>
+								<Dialog.Content portal={to} density={density as "comfortable" | "kiosk"}>
+									<Dialog.Header>
+										<Dialog.Title>Collect your order</Dialog.Title>
+										<Dialog.Description>Hold your code under the reader.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Scan code</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A toast is pressable over a modal: the toaster takes presses again while a
+     modal's scroll lock is on, and the dialog stays open. Real modal. -->
+<Story name="Toast over a dialog" exportName="OverToast" tags={["!dev"]}>
+	{#snippet template()}
+		<Toaster />
+		<Dialog.Root bind:open={toastOpen}>
+			<Dialog.Trigger>
+				{#snippet child({ props })}<Button {...props} variant="secondary">Open dialog</Button>{/snippet}
+			</Dialog.Trigger>
+			<Dialog.Content>
+				<Dialog.Header>
+					<Dialog.Title>Draft invoice</Dialog.Title>
+					<Dialog.Description>Saving the draft raises a toast with Undo. Pressing it does not close this dialog.</Dialog.Description>
+				</Dialog.Header>
+				<p class="text-body m-0 text-ink-700" data-undone={undone}>Undone {undone} {undone === 1 ? "time" : "times"}</p>
+				<Dialog.Footer>
+					<Button
+						variant="secondary"
+						size="cta"
+						onclick={() => undoToast("Draft saved", { onUndo: () => void (undone += 1) })}>Save draft</Button
+					>
+					<Dialog.Close>
+						{#snippet child({ props })}<Button {...props} size="cta">Done</Button>{/snippet}
+					</Dialog.Close>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
-		<DoDont
-			goodWhy="A dialog halts the page, and that is right when nothing else should really go on: create, edit, confirm for good."
-			badWhy="A list of actions in a dialog. That is a DropdownMenu — it needs no scrim, no focus trap and no Esc, and it costs the reader two clicks more than necessary."
-		>
-			{#snippet good()}
-				<p class="text-xs text-ink-500">
-					„Kund:in anlegen“ · „Auslage ablehnen“ · „Buchungsjahr festschreiben“ — each a
-					decision that may halt the page.
-				</p>
-			{/snippet}
-			{#snippet bad()}
-				<p class="text-xs text-ink-500">
-					„Bearbeiten · Duplizieren · Löschen“ as a dialog. Three ways out of one row are a
-					menu, not a surface.
-				</p>
-			{/snippet}
-		</DoDont>
+		<div class="flex flex-col gap-8">
+			<DoDont
+				goodWhy="Name the act: the footer repeats the verb with its object, so nobody has to guess what the button does."
+				badWhy="OK says nothing about what happens. In a column of dialogs it is also the same word for every consequence."
+			>
+				{#snippet good()}
+					<div class="flex flex-wrap gap-2"><Button variant="ghost">Cancel</Button><Button>Create customer</Button></div>
+				{/snippet}
+				{#snippet bad()}
+					<div class="flex flex-wrap gap-2"><Button variant="secondary">No</Button><Button>OK</Button></div>
+				{/snippet}
+			</DoDont>
+
+			<DoDont
+				goodWhy="Let it dock on phones: the act lands under the thumb and the page behind stays one gesture away."
+				badWhy="A forced centred card on a 320 px screen leaves 1rem of scrim on each side and a footer the thumb has to stretch for."
+			>
+				{#snippet good()}
+					<code class="text-xs">&lt;Dialog.Content&gt;</code>
+				{/snippet}
+				{#snippet bad()}
+					<code class="text-xs">&lt;Dialog.Content presentation="centered"&gt;</code>
+				{/snippet}
+			</DoDont>
+
+			<DoDont
+				goodWhy="Use Dialog.Body for long content: it is the one scroll region, and the header, the X and the footer stay where the reader expects them."
+				badWhy="A max-h override on the Content scrolls everything together; on a phone the X and the act scroll out of reach."
+			>
+				{#snippet good()}
+					<code class="text-xs">&lt;Dialog.Body&gt;…&lt;/Dialog.Body&gt;</code>
+				{/snippet}
+				{#snippet bad()}
+					<code class="text-xs">&lt;Dialog.Content class="max-h-[60vh] overflow-y-auto"&gt;</code>
+				{/snippet}
+			</DoDont>
+
+			<DoDont
+				goodWhy="Render the confirm inside the dialog's Content: the stack nests by tree, so one scrim shows, the parent steps back and Esc closes one layer at a time."
+				badWhy="A confirm rendered beside the first dialog, after its closing tag, is a second modal over the first: two scrims, no step back, and a development warning."
+			>
+				{#snippet good()}
+					<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Root&gt;
+  &lt;Dialog.Content&gt;
+    …
+    &lt;Dialog.Root&gt;&lt;!-- the confirm --&gt;&lt;/Dialog.Root&gt;
+  &lt;/Dialog.Content&gt;
+&lt;/Dialog.Root&gt;</code></pre>
+				{/snippet}
+				{#snippet bad()}
+					<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Root&gt;…&lt;/Dialog.Root&gt;
+&lt;Dialog.Root&gt;&lt;!-- the confirm --&gt;&lt;/Dialog.Root&gt;</code></pre>
+				{/snippet}
+			</DoDont>
+		</div>
 	{/snippet}
 </Story>

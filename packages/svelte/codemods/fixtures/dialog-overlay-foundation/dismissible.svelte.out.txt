@@ -1,0 +1,4 @@
+<Dialog.Content pending>a</Dialog.Content>
+<Dialog.Content>b</Dialog.Content>
+<Dialog.Content pending={!canClose}>c</Dialog.Content>
+<Dialog.Content pending={!(form.valid && !busy)}>d</Dialog.Content>

@@ -110,6 +110,18 @@
 		 * side in a specimen, or in a form that has adopted the smart engine.
 		 */
 		engine?: DateEngine;
+		/**
+		 * Fires with the ISO date (or `""`) after the person changed `value`:
+		 * the field writes it, reads it back and fires only when it changed,
+		 * with the value read (a controlled `bind:value` that refuses the write
+		 * gets no call). The mask engine commits on leave, on Enter and on a
+		 * chip or calendar pick; the smart engine on every edit that changes the
+		 * date (a keystroke that completes or breaks it, a chip, the calendar,
+		 * the settle on leave). Never when the caller sets `value`, nor when a
+		 * new `min`, `max` or today re-judges the shown date. `onchange` fires
+		 * at the same moments with the same value.
+		 */
+		onValueChange?: (value: string) => void;
 	} & Partial<SmartDateOptionsProps>;
 </script>
 
@@ -118,6 +130,8 @@
 		size = 'field',
 		heroAnatomy = HERO_DATE_ANATOMY,
 		engine = DATE_ENGINE,
+		value = $bindable(''),
+		onValueChange,
 		today,
 		direction,
 		phrases,
@@ -166,6 +180,12 @@
 	/** The mask's chip pins (`date-field-quick-heute`), kept on the smart engine. */
 	const QUICK_TESTID_KEYS = { today: 'heute', yesterday: 'gestern' } as const;
 
+	/** Both engines call this after a write that changed `value`, with the value read back. */
+	const report = (iso: string) => {
+		props.onchange?.(iso);
+		onValueChange?.(iso);
+	};
+
 	// The smart engine names its quick chips in English (`today`), the core in
 	// German (`heute`): one list in, the engine's own keys out.
 	const smartQuick = $derived(
@@ -176,7 +196,7 @@
 {#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
 	<SmartDateField
 		name={props.name}
-		value={props.value}
+		bind:value
 		required={props.required}
 		disabled={props.disabled}
 		readonly={props.readonly}
@@ -192,7 +212,7 @@
 		aria-describedby={props['aria-describedby']}
 		aria-label={props['aria-label']}
 		class={props.class}
-		onchange={props.onchange}
+		onchange={report}
 		quickTestIdPrefix={props.quickTestIdPrefix ?? 'date-field-quick'}
 		quickTestIdKeys={QUICK_TESTID_KEYS}
 		size={smartSize}
@@ -231,7 +251,8 @@
 	{#if size === 'hero' && heroAnatomy === 'figure'}
 		<DateFieldCore
 			{...props}
-			onchange={props.onchange}
+			bind:value
+			onchange={report}
 			variant="hero"
 			inputTestId="date-field-input"
 			wrapperTestId="date-field"
@@ -239,14 +260,15 @@
 	{:else if size === 'hero'}
 		<DateFieldCore
 			{...props}
-			onchange={props.onchange}
+			bind:value
+			onchange={report}
 			size="pair"
 			variant="compact"
 			inputTestId="date-field-input"
 			wrapperTestId="date-field"
 		/>
 	{:else}
-		<DateFieldCore {...props} onchange={props.onchange} {size} variant="compact" inputTestId="datefield-input" />
+		<DateFieldCore {...props} bind:value onchange={report} {size} variant="compact" inputTestId="datefield-input" />
 	{/if}
 {/snippet}
 

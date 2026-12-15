@@ -310,6 +310,11 @@
       "svelte": "./src/lib/components/ui/option-grid/index.ts",
       "default": "./src/lib/components/ui/option-grid/index.ts"
     },
+    "./overlay": {
+      "types": "./src/lib/components/ui/overlay/index.ts",
+      "svelte": "./src/lib/components/ui/overlay/index.ts",
+      "default": "./src/lib/components/ui/overlay/index.ts"
+    },
     "./overlay-motion": {
       "types": "./src/lib/components/ui/overlay-motion/index.ts",
       "svelte": "./src/lib/components/ui/overlay-motion/index.ts",
@@ -473,7 +478,9 @@
     "./css": "./src/lib/styles/index.css",
     "./fonts.css": "./src/lib/styles/fonts.css",
     "./button/button.css": "./src/lib/components/ui/button/button.css",
+    "./dialog/dialog.css": "./src/lib/components/ui/dialog/dialog.css",
     "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
+    "./overlay/overlay.css": "./src/lib/components/ui/overlay/overlay.css",
     "./overlay-motion/overlay-motion.css": "./src/lib/components/ui/overlay-motion/overlay-motion.css",
     "./smart-field/refusable.css": "./src/lib/components/ui/smart-field/refusable.css",
     "./smart-field/smart-field.css": "./src/lib/components/ui/smart-field/smart-field.css",
@@ -751,6 +758,11 @@
         "svelte": "./dist/components/ui/option-grid/index.js",
         "default": "./dist/components/ui/option-grid/index.js"
       },
+      "./overlay": {
+        "types": "./dist/components/ui/overlay/index.d.ts",
+        "svelte": "./dist/components/ui/overlay/index.js",
+        "default": "./dist/components/ui/overlay/index.js"
+      },
       "./overlay-motion": {
         "types": "./dist/components/ui/overlay-motion/index.d.ts",
         "svelte": "./dist/components/ui/overlay-motion/index.js",
@@ -914,7 +926,9 @@
       "./css": "./dist/styles/index.css",
       "./fonts.css": "./dist/styles/fonts.css",
       "./button/button.css": "./dist/components/ui/button/button.css",
+      "./dialog/dialog.css": "./dist/components/ui/dialog/dialog.css",
       "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
+      "./overlay/overlay.css": "./dist/components/ui/overlay/overlay.css",
       "./overlay-motion/overlay-motion.css": "./dist/components/ui/overlay-motion/overlay-motion.css",
       "./smart-field/refusable.css": "./dist/components/ui/smart-field/refusable.css",
       "./smart-field/smart-field.css": "./dist/components/ui/smart-field/smart-field.css",

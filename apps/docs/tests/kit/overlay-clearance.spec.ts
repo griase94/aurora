@@ -103,7 +103,7 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await story(page, "components-overlays-dialog--playground");
-    await page.getByRole("button", { name: "Kund:in anlegen" }).click();
+    await page.getByRole("button", { name: "Create customer" }).click();
     const content = page.locator('[data-slot="dialog-content"]');
     await settled(page, '[data-slot="dialog-content"]');
     await inject(
@@ -140,7 +140,7 @@ test("a tall docked dialog keeps its close X in the corner while the body scroll
 }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await story(page, "components-overlays-dialog--playground");
-  await page.getByRole("button", { name: "Kund:in anlegen" }).click();
+  await page.getByRole("button", { name: "Create customer" }).click();
   const content = page.locator('[data-slot="dialog-content"]');
   await settled(page, '[data-slot="dialog-content"]');
   await inject(
@@ -241,7 +241,7 @@ test("a Sheet footer raises its edge when the region grows without a scroll", as
 // An Abbrechen wrapped in Dialog.Close carries bits-ui's
 // data-slot="dialog-close", and the docked ground keyed on data-slot=button
 // missed it in six app dialogs. The kit now keys on [data-button-size].
-test("docked at 390, an Abbrechen wrapped in Dialog.Close rests on the muted ground", async ({
+test("docked at 390, an Abbrechen wrapped in Dialog.Close rests on the neutral ink well", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -255,16 +255,17 @@ test("docked at 390, an Abbrechen wrapped in Dialog.Close rests on the muted gro
   await settled(page, '[data-slot="dialog-content"]');
   const m = await cancel.evaluate((el) => {
     const probe = document.createElement("div");
-    probe.style.background = "var(--muted)";
+    probe.style.background =
+      "color-mix(in oklab, var(--color-ink-900) 6%, transparent)";
     document.body.append(probe);
-    const muted = getComputedStyle(probe).backgroundColor;
+    const well = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return {
       slot: el.getAttribute("data-slot"),
       ground: getComputedStyle(el).backgroundColor,
-      muted,
+      well,
     };
   });
   expect(m.slot, "bits-ui renamed the slot").toBe("dialog-close");
-  expect(m.ground).toBe(m.muted);
+  expect(m.ground).toBe(m.well);
 });

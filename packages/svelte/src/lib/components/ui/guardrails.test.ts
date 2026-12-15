@@ -176,7 +176,7 @@ describe("ConfirmDialog", () => {
     expect(document.getElementById(described)?.textContent).toContain("EÜR");
   });
 
-  it("while loading nothing dismisses it: Abbrechen and the X are disabled", () => {
+  it("while loading nothing dismisses it: Abbrechen is disabled and the X refuses", () => {
     render(ConfirmDialog, {
       props: {
         open: true,
@@ -188,8 +188,10 @@ describe("ConfirmDialog", () => {
         onConfirm: () => {},
       },
     });
+    // A pending dialog keeps its X focusable and refusing (aria-disabled), so
+    // a keyboard user learns why it will not close.
     const close = document.querySelector<HTMLButtonElement>('[data-overlay-close="dialog"]')!;
-    expect(close.disabled).toBe(true);
+    expect(close.getAttribute("aria-disabled")).toBe("true");
     const cancel = screen.getByRole("button", { name: "Abbrechen" }) as HTMLButtonElement;
     expect(cancel.disabled).toBe(true);
   });

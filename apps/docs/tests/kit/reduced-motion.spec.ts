@@ -135,3 +135,24 @@ test("every kit test runs with prefers-reduced-motion: reduce by default (app#77
     ),
   ).toBe(true);
 });
+
+test("a nested dialog's parent steps back by brightness only under reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl("components-overlays-dialog--nested"), {
+    waitUntil: "load",
+  });
+  await page.getByRole("button", { name: "Edit customer" }).click();
+  await page.getByRole("button", { name: "Delete customer…" }).click();
+  const parent = page.locator('[data-slot="dialog-content"]').first();
+  await expect(parent).toHaveAttribute("data-nested-open", "");
+  const behind = await parent.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { property: cs.transitionProperty, scale: cs.scale };
+  });
+  // No travel: the step-back keeps no scale, and only opacity and filter move.
+  expect(behind.scale).toBe("none");
+  expect(behind.property).toBe("opacity, filter");
+});

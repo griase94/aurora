@@ -8,9 +8,12 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitM
 
 ## 01 Overview
 
-The surface that halts the page until a question is answered. From `sm` it is
-centred, 520 px by default; on a phone it docks to the bottom edge as a sheet,
-with the act last, nearest the thumb.
+The surface that halts the page until a question is answered. In a box of 40rem
+or more it is centred, 32.5rem wide by default; in a narrower one (a phone, or
+an OverlayScope) it docks to the bottom edge as a sheet, with the act last,
+nearest the thumb. It speaks the overlay foundation: see
+[Overlay](?path=/docs/foundations-overlay--docs) for layering, background
+hiding, dismiss reasons, Back and nesting.
 
 | You want to …                                   | Use                                        |
 | ----------------------------------------------- | ------------------------------------------ |
@@ -18,6 +21,7 @@ with the act last, nearest the thumb.
 | ask a short yes or no                           | `size="sm"`                                |
 | show a table or a list before a decision        | `size="lg"`                                |
 | a command palette or a search over everything   | `placement="top"` (with `size="lg"`)       |
+| a long form on a phone                          | `Dialog.Body`, or `presentation="fullscreen"` |
 | confirm something that cannot be undone         | ConfirmDialog                              |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
@@ -27,40 +31,44 @@ with the act last, nearest the thumb.
 ### Rules
 
 - Always give it a `Dialog.Title`; it names the surface for a screen reader.
-- Put „Abbrechen“ first and the act last in `Dialog.Footer`; never „OK“.
-  „Abbrechen“ is always `variant="ghost"` without an icon, in every dialog,
-  sheet and confirm; the act carries the only icon.
+- Put Cancel first and the act last in `Dialog.Footer`; never "OK". Cancel is
+  always `variant="ghost"` without an icon, in every dialog, sheet and confirm;
+  the act carries the only icon. Mark it `data-dialog-cancel` on a
+  `Dialog.Close`: it then reports `cancel`, and an alert dialog focuses it.
 - Pick a `size`, never a hand-written `max-w-*`.
-- Let it dock on phones; do not force a centred card below `sm`.
+- Let it dock on phones; do not force a centred card below 40rem.
 - Move it with `placement`, never with `top-*` or `translate-*`. `placement="top"`
   is for a field the reader types into first (a command palette): it floats at
   every width, 1rem clear of the sides, hangs from 12vh and hugs its content, so
   the field stays above a phone keyboard.
+- Long content goes in `Dialog.Body`, the one scroll region.
+- A confirm opened from a dialog is rendered inside that dialog's Content.
 
 ```svelte
-<Dialog.Content size="md">…</Dialog.Content>
+<Dialog.Root>
+  <Dialog.Trigger>{#snippet child({ props })}<Button {...props}>Create customer</Button>{/snippet}</Dialog.Trigger>
+  <Dialog.Content size="md">…</Dialog.Content>
+</Dialog.Root>
 ```
 
 ## 02 Anatomy
 
-Five parts are pinned; the title and the description sit inside the header. Portal and Overlay come along as soon
-as `Dialog.Content` renders, and no call site in
-the app names them, and they are still not deletion candidates.
+Five parts are pinned; the title and the description sit inside the header.
+Portal and Overlay come along as soon as `Dialog.Content` renders, so no call
+site names them.
 
 Every part is framed here, so the page is never covered by the dialog it
-explains. One class in `dialog-content.svelte` earns its own explanation,
-because it looks like tidying and is load-bearing:
+explains. One class on the content is load-bearing even though it looks like
+tidying:
 
 ```
 grid-cols-[minmax(0,1fr)]
 ```
 
 A grid item has `min-width: auto` by default, so the **widest child** may set
-the track — and a track wider than the box wins over `max-w-*`. Measured on the
-Pseudonymisierungs-Confirm in September 2026, whose footer label then read „Ja,
-unwiderruflich pseudonymisieren“, 434 px at min-content: the dialog stayed 460 px
-while its children rendered at 466 and painted through the rounded edge. No
-check could see it, because the markup was correct and only the TRACK was wrong.
+the track, and a track wider than the box wins over `max-w-*`: a long footer
+label then paints through the rounded edge. No check on the markup can see it,
+because the markup is correct and only the track is wrong.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -83,14 +91,14 @@ renders.
 
 - For a list of actions. A menu needs neither a scrim nor a focus trap.
 - For a one-line check-back.
-- As a hand-built `fixed inset-0`. Of the three that existed, **none** held
-  focus: Tab walked into the page behind, Esc did nothing.
+- As a hand-built `fixed inset-0`: none of those hold focus, so Tab walks into the
+  page behind and Esc does nothing.
 
 **Instead**
 
 - List of actions → `ui/dropdown-menu`.
 - One-line check-back → `ui/inline-confirm`, two gestures without a surface.
-- „What happens next?“ → `ui/ConfirmDialog`, which brings the consequence
+- "What happens next?" → `ui/ConfirmDialog`, which brings the consequence
   sentence, the lock and the separation of severity and button with it
   (see the Confirm pattern).
 - On the phone, spatial → `ui/bottom-sheet`.
@@ -100,66 +108,124 @@ renders.
 ## 04 Behaviour
 
 A composite has no variants-times-sizes matrix. What it has is a frozen
-contract — here as when/then with evidence.
+contract, here as when/then with evidence.
 
-A wrapped act lands _above_ „Abbrechen“ (`sm:flex-wrap-reverse`), so it is
-never the second thing a reader reaches. On a phone the pair stacks in reading
-order with the act last, at the bottom, nearest the thumb.
+A wrapped act lands _above_ Cancel, so it is never the second thing a reader
+reaches. On a phone the pair stacks in reading order with the act last, at the
+bottom, nearest the thumb.
+
+**Presentation.** `presentation="auto"` (the default) docks in a box narrower
+than 40rem and centres in a wider one; the box is the viewport, or the
+OverlayScope the dialog sits in. `centered` and `docked` force one;
+`fullscreen` fills the box below 40rem and centres above it, for a long phone
+form. The resolved value is stamped as `data-presentation`. Under
+`density="kiosk"` a dialog never docks and its scrim does not blur.
+
+<Canvas of={Stories.Presentations} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Kiosk} sourceState="none" withToolbar={false} />
+
+**A long form.** With a `Dialog.Body` only the body scrolls; the header, the X
+and the footer stay pinned.
+
+<Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
+
+**Nesting.** Render the confirm inside the parent's Content: one scrim shows,
+the parent steps back (`data-nested-open`), and Esc closes one layer at a time.
+
+<Canvas of={Stories.Nested} />
+
+**A toast stays pressable** over an open dialog: the toaster keeps its layer
+above the overlays and takes presses while the page behind is locked.
+
+<Canvas of={Stories.OverToast} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### Dismissal
+
+`onDismiss` fires once per open cycle, before `onOpenChange(false)`, with the
+first reason that arrived:
+
+| Reason         | Gesture                                                          |
+| -------------- | ---------------------------------------------------------------- |
+| `escape`       | the Esc key                                                      |
+| `outside`      | a press on the scrim                                             |
+| `close-button` | the X, or a `Dialog.Close`                                       |
+| `cancel`       | a `Dialog.Close` marked `data-dialog-cancel`                     |
+| `back`         | the platform Back, or Back over a history entry the dialog owns  |
+
+`closeOnBack` (default `true`) arms the platform Back where the browser has a
+CloseWatcher. `historyEntry="<key>"` makes the dialog own a shallow history
+entry through the Aurora router instead, so Back closes it in every browser.
+To keep a dialog open (unsaved changes), call `preventDefault()` in
+`onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.
+
 ## 05 States
 
-Open or closed, and the motion in between; the specimen is a task dialog
-(Kund:in anlegen), because a confirm is ConfirmDialog. A dialog arrives on the one spring
-(`--ease-spring` over `--dur-overlay`, 380 ms): from `sm` it zooms in place
-from 96 %, on a phone it rises from the bottom edge. It closes in 150 ms on
+Open or closed, and the motion in between. A dialog arrives on the one spring
+(`--ease-spring` over `--dur-overlay`, 380 ms): in a wide box it zooms in place
+from 96 %, docked it rises from the bottom edge. It closes in 150 ms on
 `--ease-exit`; leaving is always faster than arriving. Reduced motion fades
-only. The whole grammar is on OverlayMotion.
+only. The whole grammar is on [Overlay motion](?path=/docs/foundations-overlay-motion--docs).
+
+- **`pending`**: a request is in flight. Esc, the scrim, Back and the X refuse:
+  the surface shakes once (an edge flash under reduced motion), the refusal is
+  announced once, `data-pending` is set, and the X stays focusable with
+  `aria-disabled="true"` and a quiet look.
+- **`dismissible={false}`**: a dialog that must be answered. No X, no dismissal
+  by Esc, the scrim or Back; the caller closes it by setting `open`. Pair it
+  with `alert` on the Root for alertdialog semantics.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-Three widths from `sm`: 400, 520 (default) and 640 px, always 1 rem clear of
-the edges. Padding is 24 px (the card inset, `--card-pad`), 20 px docked. Depth
-is `--elev-4`, the modal level; the corner is the overlay corner knob. ConfirmDialog's `wide` is `size="lg"`.
+Three widths from 40rem: 25rem, 32.5rem (default) and 40rem, always 1rem clear
+of the edges. Padding is 1.5rem, 1.25rem docked. Depth is `--elev-4`, the modal
+level; the corner is the overlay corner knob. ConfirmDialog's `wide` is
+`size="lg"`.
 
 <KitCanon />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
+Right to left, the X moves to the inline-end corner and the footer reads from
+the right.
+
+<Canvas of={Stories.RTL} sourceState="none" withToolbar={false} />
+
 ## 07 Accessibility
 
-**Sets** everything essential through bits-ui: `role="dialog"`, `aria-modal`,
-the focus trap, focus return to the trigger, and Esc. A dialog opens at its
-top: once the initial focus has landed (and scrolled its control into view),
-the surface goes back to `scrollTop: 0`, so the title and the consequence are
-read first even at 320 or 200 % text. The close X rides in a
-sticky anchor, so it stays in the corner while a tall docked body scrolls.
-The sticky footer gives the dialog's scroller `scroll-padding-bottom` for the
-height it covers, so a field reached with Tab never ends up under it
-(WCAG 2.4.11). `dismissible={false}` (a request in flight) stops Esc and the
-scrim and disables the X. On an iPad with the docked keyboard open, a centred
-dialog moves above the keyboard and shrinks into the visible part. Title and description are
-wired automatically to `aria-labelledby` and `aria-describedby` — which is why
-`Dialog.Title` stands in all ten call sites and not in nine.
+**Sets** `role="dialog"` (`alertdialog` with `alert`), `aria-modal`, the focus
+trap, focus return to the trigger, and Esc, through bits-ui. While open the
+rest of the page is hidden from assistive technology (`aria-hidden`; a toast
+region stays reachable), and focus returns to the trigger once the page is
+restored. Title and description are wired to `aria-labelledby` and
+`aria-describedby`.
 
-**Expects** exactly that: a title. A dialog without `Dialog.Title` is, to a
-screen reader, a nameless surface that has just switched off the rest of the
-page. `dialog.test.ts` holds this repo-wide: no `.svelte` file may mount
-`Dialog.Content` without `Dialog.Title`.
+A dialog opens at its top: once the initial focus has landed, the surface goes
+back to `scrollTop: 0`, so the title and the consequence are read first even at
+320 px or 200 % text. By default focus lands on the first field under a fine
+pointer and on the title under a coarse one (so the keyboard does not cover
+half the dialog); `initialFocus` names `title`, `none` or a function, and
+`returnFocus` names where focus goes when the trigger is gone (a deleted row).
+The close X rides in a sticky anchor, so it stays in the corner while a tall
+docked body scrolls, and the sticky footer gives the scroller
+`scroll-padding-bottom` for the height it covers (WCAG 2.4.11). A `Dialog.Body`
+that overflows with nothing focusable in it takes focus itself as a named
+region, so a keyboard can scroll it. On an iPad with the docked keyboard open, a
+centred dialog moves above the keyboard.
 
-The scrim is a token of its own (`OVERLAY_SCRIM`, `--overlay-scrim`), not a
-hand-mixed black alpha. Before this token the app gave seven answers to „how dark
-is the backdrop“ — the kit's `bg-black/10`, the sheet's `bg-ink-900/40` and
-five hand-built chains on /40 and /50 — and nobody notices that two modals darken the page
-differently until they open them one after the other. `overlay-canon.test.ts`
-is the zero-token guard against that.
+**Expects** a title. A dialog without `Dialog.Title` is, to a screen reader, a
+nameless surface that has just switched off the rest of the page. `Dialog.Title`
+takes a `level` (default 2) so it fits the page's outline.
+
+The scrim is a token, not a hand-mixed black alpha, and is blurred for every
+modal (off under reduced transparency and in forced colours).
 
 The Keyboard story finds the dialog through `document`, not `canvas`: bits-ui
-portals the content to `document.body` and so out of Storybook's
-`canvasElement`.
+portals the content to `document.body`, outside Storybook's `canvasElement`.
 
 <KitKeymap />
 
@@ -167,15 +233,17 @@ portals the content to `document.body` and so out of Storybook's
 
 ## 08 Content & voice
 
-- The title names the **action**, not the object: „Kund:in anlegen“, not „Neue
-  Kund:in“.
-- The description says what happens — above all when it cannot be undone.
-- The act repeats the verb with its object: „Kund:in anlegen“, „Auslage
-  ablehnen“, „2025 festschreiben“. Never „OK“, and never a „Ja“ in front.
-- One footer rule: „Abbrechen“ first, the act last, right-aligned from `sm`,
-  each button its own width (on a phone stacked, the act nearest the thumb).
-  `equal` is only for two peer acts with no Abbrechen („Freigeben“ |
-  „Ablehnen“). A confirm is ConfirmDialog, which follows the same rule.
+- The title names the **action**, not the object: "Create customer", not "New
+  customer".
+- The description says what happens, above all when it cannot be undone.
+- The act repeats the verb with its object: "Create customer", "Decline
+  expense", "Close 2025". Never "OK", and never a "Yes" in front.
+- One footer rule: Cancel first, the act last, end-aligned from 40rem, each
+  button its own width (docked: stacked, the act nearest the thumb). `equal` is
+  only for two peer acts with no Cancel ("Approve" | "Decline"). A confirm is
+  ConfirmDialog, which follows the same rule.
+- Its own words (the X's name, the pending refusal) come from the `overlay`
+  message family; override one instance with `messages`.
 
 ## 09 Playground
 
@@ -189,12 +257,22 @@ The family is imported as a namespace:
 import * as Dialog from "@aurora/svelte/dialog";
 ```
 
-`Dialog.Root` binds `open`. Every part passes the bits-ui props through and
-puts its `data-slot` on them; `Dialog.Content` also takes `size` (`sm`, `md`,
-`lg`), `placement` (`center`, the default, or `top`), `portalProps`, `showCloseButton` (default `true`) and `dismissible`
-(default `true`). `Dialog.Footer`
-takes `equal` and `showCloseButton` (default `false`; renders a secondary
-„Schließen“ button). `motion` is a deprecated no-op.
+`Dialog.Root` binds `open` and takes `alert`. `Dialog.Trigger` renders the
+button that opens it (or your own element through `child`). `Dialog.Content`
+takes `size` (`sm`, `md`, `lg`), `presentation` (`auto`, `centered`, `docked`,
+`fullscreen`), `placement` (`center`, the default, or `top`), `density`,
+`showCloseButton` (default `true`), `pending`, `dismissible` (default `true`),
+`initialFocus`, `returnFocus`, `onDismiss`, `onEscapeKeydown`,
+`onInteractOutside`, `closeOnBack`, `historyEntry`, `portal` (default: the
+overlay portal in effect; `null` renders in place) and `messages`.
+`Dialog.Footer` takes `equal` and `showCloseButton` (default `false`; renders a
+secondary Close button). `Dialog.Body` is the scroll region.
+
+Deprecated aliases still work and warn once in development: `portalProps` (use
+`portal`), `onOpenAutoFocus` (use `initialFocus`), `onCloseAutoFocus` (use
+`returnFocus`), `trapFocus`, `preventScroll`, `interactOutsideBehavior` and
+`escapeKeydownBehavior` (use `setFramedOverlays()` in a frame), `motion`
+(a no-op) and the `DOCKED_CANCEL` constant (the Footer applies it).
 
 The first table is `Dialog.Root`'s, because that is this page's component;
 one table per part follows.
@@ -204,5 +282,20 @@ one table per part follows.
 ## 11 Tokens
 
 <KitTokens />
+
+Custom properties a host may set on or above the dialog:
+
+| Property                          | Default                  | Effect                                              |
+| --------------------------------- | ------------------------ | --------------------------------------------------- |
+| `--dialog-pad`                    | 1.5rem (1.25rem docked)  | padding; the footer and body bleed to the edges by it |
+| `--overlay-radius`                | the surface radius       | corner of a centred dialog                          |
+| `--overlay-radius-docked`         | the surface radius       | top corners of a docked dialog                      |
+| `--au-overlay-scrim`              | ink at 30 % (Light)      | the scrim colour                                    |
+| `--au-overlay-scrim-blur`         | 6px (8px Dark)           | the scrim's blur; 0 under reduced transparency      |
+| `--au-overlay-behind-scale`       | 0.98                     | how far a parent steps back while a nested one is open |
+| `--au-overlay-behind-brightness`  | 0.92 (0.85 Dark)         | the parent's dimming then                           |
+
+The layer ladder (`--au-sticky-layer` 40, `--au-overlay-layer` 50,
+`--au-toast-layer` 60) is on the Overlay page.
 
 <KitMaintainer />

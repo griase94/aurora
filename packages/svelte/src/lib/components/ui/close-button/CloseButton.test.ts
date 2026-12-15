@@ -7,8 +7,13 @@
  */
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
-import CloseButton from "./CloseButton.svelte";
-import { setAuroraFallback } from "../_shared/aurora-context.js";
+import CloseButton, { closeSize } from "./CloseButton.svelte";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+  setAuroraFallback,
+  type MessagePack,
+} from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -36,6 +41,25 @@ describe("ui/close-button — label and hit area", () => {
     expect(
       withLabel.container.querySelector("button")!.getAttribute("aria-label"),
     ).toBe("Beleg schließen");
+  });
+
+  it("speaks common.close; the deprecated overlay.close still wins where given", () => {
+    const withPack = (messages: MessagePack) =>
+      new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ messages })]]);
+    const name = (c: HTMLElement) => c.querySelector("button")!.getAttribute("aria-label");
+
+    expect(name(render(CloseButton, { context: withPack({ common: { close: "Dismiss" } }) }).container)).toBe(
+      "Dismiss",
+    );
+    cleanup();
+    const alias = withPack({ common: { close: "Dismiss" }, overlay: { close: "Shut" } });
+    expect(name(render(CloseButton, { context: alias }).container)).toBe("Shut");
+    cleanup();
+    const own = render(CloseButton, {
+      props: { messages: { close: "Put away" } },
+      context: withPack({ common: { close: "Dismiss" } }),
+    });
+    expect(name(own.container)).toBe("Put away");
   });
 
   it("draws 32px and keeps the 44px hit area after the merge with a placement", async () => {
@@ -76,5 +100,46 @@ describe("ui/close-button — label and hit area", () => {
     cleanup();
     const disabled = render(CloseButton, { props: { disabled: true } });
     expect(disabled.container.querySelector("button")!.disabled).toBe(true);
+  });
+});
+
+describe("ui/close-button — size ladder", () => {
+  it("draws xl as lg and routes the hit area through --au-hit-min", () => {
+    const { container } = render(CloseButton, { props: { size: "xl" } });
+    const classes = renderedClasses(container);
+    expect(classes).toContain("size-10");
+    expect(classes).toContain("[--hit-min:var(--au-hit-min,44px)]");
+    expect(closeSize("xl").box).toBe("size-10");
+    expect(closeSize(undefined).box).toBe("size-8");
+    expect(closeSize("sm").box).toBe("size-6");
+  });
+});
+
+describe("ui/close-button — deprecated props still map", () => {
+  it("maps the old Button icon sizes by drawn size and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const [old, now] of [
+      ["icon-sm", "md"],
+      ["icon", "lg"],
+      ["icon-lg", "lg"],
+    ] as const) {
+      // Not in the type any more (C-SIZE-1); still mapped at run time.
+      const { container } = render(CloseButton, { props: { size: old as never } });
+      const button = container.querySelector("button")!;
+      expect(button.dataset.closeSize).toBe(now);
+      expect(button.className).toContain(closeSize(now).box);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`size="${old}" is deprecated`));
+      cleanup();
+    }
+    warn.mockRestore();
+  });
+
+  it("ignores `variant` with a warning: always the ghost X", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(CloseButton, { props: { variant: "critical" } });
+    const button = container.querySelector("button")!;
+    expect(button.getAttribute("data-variant")).toBe("ghost");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("CloseButton `variant` is deprecated"));
+    warn.mockRestore();
   });
 });

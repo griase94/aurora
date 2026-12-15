@@ -1,0 +1,392 @@
+/**
+ * Dialog on the overlay foundation: how it was dismissed (and that the first
+ * reason wins), the pending refusal and its one announcement, where focus
+ * returns once the background is released, the nesting warning, the
+ * presentation it stamps, and the deprecated props that still map.
+ */
+import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/svelte";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import Harness from "./dialog.test.svelte";
+import PortalHarness from "./dialog-portal.test.svelte";
+import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
+import { UNNESTED_MODAL_WARNING } from "../overlay/modal-stack.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
+import { setAuroraFallback } from "../_shared/aurora-context.js";
+
+const announced = vi.hoisted(() => [] as string[]);
+vi.mock("../../../a11y/announce.js", () => ({
+  announce: (message: string) => announced.push(message),
+}));
+
+/** A CloseWatcher stand-in: the test fires `close` on the live one. */
+class FakeWatcher {
+  static live: FakeWatcher[] = [];
+  onclose: ((e: Event) => void) | null = null;
+  constructor() {
+    FakeWatcher.live.push(this);
+  }
+  destroy() {
+    FakeWatcher.live = FakeWatcher.live.filter((w) => w !== this);
+  }
+  fire() {
+    this.onclose?.(new Event("close"));
+  }
+}
+
+function stubMedia(matches: Record<string, boolean>) {
+  const fn = vi.fn((query: string) => ({
+    matches: matches[query] ?? false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+  vi.stubGlobal("matchMedia", fn);
+  window.matchMedia = fn as unknown as typeof window.matchMedia;
+}
+
+const realMedia = window.matchMedia;
+beforeEach(() => {
+  announced.length = 0;
+  resetPresentationQueries();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.matchMedia = realMedia;
+  resetPresentationQueries();
+  FakeWatcher.live = [];
+  document.querySelectorAll("[data-test-fallback]").forEach((n) => n.remove());
+});
+
+type Props = Record<string, unknown>;
+
+function content(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-slot="dialog-content"]');
+}
+
+async function openWith(props: Props = {}): Promise<HTMLElement> {
+  render(Harness, { props });
+  const opener = screen.getByTestId("dialog-opener");
+  opener.focus();
+  await fireEvent.click(opener);
+  await waitFor(() => expect(content()).toBeTruthy());
+  return opener;
+}
+
+describe("ui/dialog — dismiss reasons", () => {
+  it("reports escape", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+  });
+
+  it("reports close-button for the X", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "close-button" });
+  });
+
+  it("reports cancel for a Close part marked data-dialog-cancel", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ footer: true, content: { onDismiss } });
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "cancel" });
+  });
+
+  it("reports back through a CloseWatcher, and the first reason wins", async () => {
+    vi.stubGlobal("CloseWatcher", FakeWatcher);
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.live[0]!.fire();
+    // An Esc arriving in the same moment dismisses nothing more.
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "back" });
+  });
+
+  it("is not dismissed by Back with closeOnBack={false}", async () => {
+    vi.stubGlobal("CloseWatcher", FakeWatcher);
+    await openWith({ content: { closeOnBack: false } });
+    expect(FakeWatcher.live).toHaveLength(0);
+  });
+});
+
+describe("ui/dialog — historyEntry", () => {
+  afterEach(() => setAuroraFallback());
+
+  /**
+   * A router whose entries sit in browser history: `history.back()` lands
+   * later, as a real traversal does (popstate after the call returns).
+   */
+  function historyLikeRouter() {
+    const router = memoryRouter();
+    let index = 0;
+    const stack: Record<string, unknown>[] = [{}];
+    const push = router.pushState;
+    router.pushState = (href, state) => {
+      push(href, state);
+      stack.splice(++index, Infinity, state);
+    };
+    router.historyIndex = () => index;
+    router.hasShallowEntry = () => index > 0;
+    vi.spyOn(history, "back").mockImplementation(() => {
+      setTimeout(() => {
+        index = Math.max(0, index - 1);
+        router.replaceState("", stack[index]!);
+      }, 20);
+    });
+    return router;
+  }
+
+  it("Esc closes once with reason escape, and the pending Back does not reopen it", async () => {
+    const router = historyLikeRouter();
+    setAuroraFallback({ router });
+    const onDismiss = vi.fn();
+    await openWith({ content: { historyEntry: "rename", onDismiss } });
+    expect(router.state).toEqual({ rename: true });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    // Let the traversal land, then give a reopen every chance to happen.
+    await waitFor(() => expect(router.state).toEqual({}));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeNull();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+    expect(history.back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ui/dialog — pending and dismissible", () => {
+  it("refuses while pending, keeps the X focusable, and announces once", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { pending: true, onDismiss } });
+    const x = screen.getByRole("button", { name: "Close" });
+    expect(x.getAttribute("aria-disabled")).toBe("true");
+    expect(x.hasAttribute("disabled")).toBe(false);
+    expect(content()!.hasAttribute("data-pending")).toBe(true);
+
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await fireEvent.click(x);
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(announced).toEqual(["Still working. This closes when it is done."]);
+    await waitFor(() => expect(content()!.hasAttribute("data-refused")).toBe(true));
+  });
+
+  it("dismissible={false}: no X, Esc does nothing, no pending look", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ content: { dismissible: false, pending: true } });
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(content()!.hasAttribute("data-pending")).toBe(false);
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(content()).toBeTruthy();
+    expect(announced).toEqual([]);
+  });
+});
+
+describe("ui/dialog — focus", () => {
+  it("moves into the dialog and the X is the first tab stop", async () => {
+    await openWith({ field: true });
+    const c = content()!;
+    // Under a fine pointer `auto` lands on the first field.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("dialog-field")));
+    const first = c.querySelector("button, input");
+    expect(first?.closest('[data-slot="dialog-close-anchor"]')).toBeTruthy();
+  });
+
+  it("initialFocus='title' focuses the title", async () => {
+    await openWith({ field: true, content: { initialFocus: "title" } });
+    const title = document.querySelector<HTMLElement>('[data-slot="dialog-title"]')!;
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
+  it("returns focus to the opener only after the background is released", async () => {
+    const opener = await openWith();
+    let hiddenWhenFocused: boolean | null = null;
+    opener.addEventListener("focus", () => {
+      hiddenWhenFocused = !!opener.closest('[aria-hidden="true"]');
+    });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    expect(opener.closest('[aria-hidden="true"]'), "the background is hidden while open").toBeTruthy();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+    expect(hiddenWhenFocused).toBe(false);
+  });
+
+  it("falls back to [data-focus-fallback] when the opener is gone, never body", async () => {
+    const fallback = document.createElement("section");
+    fallback.setAttribute("data-focus-fallback", "");
+    fallback.setAttribute("data-test-fallback", "");
+    document.body.prepend(fallback);
+    await openWith({ removeOpener: true });
+    await waitFor(() => expect(screen.queryByTestId("dialog-opener")).toBeNull());
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(fallback));
+    expect(fallback.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it("returnFocus wins when the opener is still there but disabled", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    await openWith({ disableOpener: true, content: { returnFocus: () => target } });
+    await waitFor(() => expect(screen.getByTestId("dialog-opener").hasAttribute("disabled")).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+  });
+
+  it("returnFocus wins when the opener is gone", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    await openWith({ removeOpener: true, content: { returnFocus: () => target } });
+    await waitFor(() => expect(screen.queryByTestId("dialog-opener")).toBeNull());
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+  });
+});
+
+describe("ui/dialog — nesting", () => {
+  it("a dialog opened inside the parent's Content nests: no warning, the parent steps back", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ nested: true });
+    await fireEvent.click(screen.getByTestId("open-inner"));
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-slot="dialog-content"]')).toHaveLength(2),
+    );
+    const [parent, child] = document.querySelectorAll<HTMLElement>('[data-slot="dialog-content"]');
+    expect(child!.hasAttribute("data-nested")).toBe(true);
+    await waitFor(() => expect(parent!.hasAttribute("data-nested-open")).toBe(true));
+    expect(warn).not.toHaveBeenCalledWith(UNNESTED_MODAL_WARNING);
+  });
+
+  it("a dialog opened beside another warns once in development", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ sibling: true });
+    await fireEvent.click(screen.getByTestId("open-beside"));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith(UNNESTED_MODAL_WARNING));
+  });
+});
+
+describe("ui/dialog — presentation", () => {
+  it("auto docks in a compact box and stamps it", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    await openWith();
+    expect(content()!.dataset.presentation).toBe("docked");
+    expect(content()!.hasAttribute("data-overlay-surface")).toBe(true);
+    expect(document.querySelector('[data-slot="dialog-overlay"]')!.hasAttribute("data-overlay-scrim")).toBe(true);
+  });
+
+  it("fullscreen fills a compact box and centres in a wide one", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    await openWith({ content: { presentation: "fullscreen" } });
+    expect(content()!.dataset.presentation).toBe("fullscreen");
+    // A column even without a Body, so the footer's auto margin pins it to the block end.
+    expect(content()!.classList).toContain("flex-col");
+    expect(content()!.classList).not.toContain("grid");
+    cleanup();
+    stubMedia({});
+    resetPresentationQueries();
+    await openWith({ content: { presentation: "fullscreen" } });
+    expect(content()!.dataset.presentation).toBe("centered");
+  });
+
+  it("a forced presentation and a short box are stamped as given", async () => {
+    stubMedia({ "(height < 30rem)": true });
+    await openWith({ content: { presentation: "docked" } });
+    expect(content()!.dataset.presentation).toBe("docked");
+    expect(content()!.hasAttribute("data-short")).toBe(true);
+  });
+
+  it("alert sets role alertdialog and focuses the cancel", async () => {
+    await openWith({ alert: true, footer: true });
+    expect(content()!.getAttribute("role")).toBe("alertdialog");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })),
+    );
+  });
+});
+
+describe("ui/dialog — deprecated props map and warn", () => {
+  it("motion='overshoot' is a no-op that warns", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ content: { motion: "overshoot" } });
+    expect(content()!.classList).toContain("overlay-motion");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('motion="overshoot" is gone'));
+  });
+
+  it("portalProps={{ disabled: true }} renders in place, like portal={null}", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(Harness, {
+      props: { open: true, content: { portalProps: { disabled: true } } },
+    });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(container.contains(content())).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("portalProps"));
+  });
+
+  it("the FRAMED props make the dialog a picture: not modal, Esc ignored", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({
+      content: {
+        trapFocus: false,
+        preventScroll: false,
+        interactOutsideBehavior: "ignore",
+        escapeKeydownBehavior: "ignore",
+      },
+    });
+    expect(content()!.getAttribute("aria-modal")).toBe("false");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(content()).toBeTruthy();
+  });
+
+  it("onOpenAutoFocus still runs and can take over, with a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onOpenAutoFocus = vi.fn((e: Event) => e.preventDefault());
+    await openWith({ field: true, content: { onOpenAutoFocus } });
+    await waitFor(() => expect(onOpenAutoFocus).toHaveBeenCalled());
+    expect(document.activeElement).not.toBe(screen.getByTestId("dialog-field"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("onOpenAutoFocus"));
+  });
+
+  it("Dialog.Portal renders its children as they are, with a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(PortalHarness);
+    expect(screen.getByTestId("portal-child")).toBeTruthy();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Dialog.Portal is deprecated"));
+  });
+
+  it("Dialog.Portal's `to` still moves the Content: an element or a selector", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const target = document.createElement("div");
+    target.id = "portal-target";
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    render(PortalHarness, { props: { dialog: true, to: "#portal-target" } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(target.contains(content())).toBe(true);
+    cleanup();
+    render(PortalHarness, { props: { dialog: true, to: target } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(target.contains(content())).toBe(true);
+  });
+
+  it("Dialog.Portal's `disabled` still renders the Content in place", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(PortalHarness, { props: { dialog: true, disabled: true } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(screen.getByTestId("portal-host").contains(content())).toBe(true);
+  });
+});
