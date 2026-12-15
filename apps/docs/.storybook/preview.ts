@@ -359,6 +359,7 @@ const preview: Preview = {
           "Theming and brands",
           "Typography",
           "Spacing, radius, canon",
+          "Size and density",
           "Icons",
           "Motion",
           "Overlay motion",

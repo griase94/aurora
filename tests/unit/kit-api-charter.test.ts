@@ -36,6 +36,7 @@ import {
   CHARTER_PATH,
   checkKit,
   compareBaseline,
+  DENSITY_PENDING,
   diffProblems,
   publicComponents,
   readBaseline,
@@ -591,5 +592,86 @@ describe("CHARTER.md and the checker agree", () => {
 
   it("names the baseline it describes", () => {
     expect(charter).toContain(BASELINE_PATH);
+  });
+});
+
+describe("C-DENSITY-1: control heights come from the size tokens", () => {
+  const density = (code: string, key = "probe/Probe.svelte") =>
+    analyzeComponent({
+      source: code,
+      file: join(REPO, "packages/svelte/src/lib/components/ui", key),
+      key,
+      name: "Probe",
+      entry: "@aurora/svelte/probe",
+    }).violations.filter((v) => v.rule === "C-DENSITY-1");
+
+  it("finds a fixed height on a native control, a role and a control component", () => {
+    const found = density(`<script lang="ts">
+	import { Button } from "../button/index.js";
+</script>
+<button type="button" class="h-9 pointer-coarse:min-h-11">a</button>
+<div role="option" aria-selected="false" class="h-10">b</div>
+<Button class="size-11">c</Button>
+<span class="h-10">a label, not a control</span>`);
+    expect(found.map((v) => v.line).sort()).toEqual([4, 4, 5, 6]);
+    expect(found.find((v) => v.line === 4)!.message).toContain("h-9");
+  });
+
+  it("passes the size tokens", () => {
+    expect(
+      density(
+        `<button type="button" class="h-control-md min-h-option size-hit">a</button>`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes a waiver with a reason", () => {
+    expect(
+      density(`<!-- kit-api-allow C-DENSITY-1: a 40px chip that is no target -->
+<button type="button" class="h-10">a</button>`),
+    ).toEqual([]);
+  });
+
+  it("skips a component that has not moved onto the tokens yet", () => {
+    const [pending] = [...DENSITY_PENDING];
+    expect(
+      density(`<button type="button" class="h-10">a</button>`, pending),
+    ).toEqual([]);
+  });
+
+  it("keeps its pending list shrink-only: exactly these, never more", () => {
+    // Only delete lines: a component that moves onto the tokens leaves the
+    // list here and in kit-api.ts; never add one.
+    expect([...DENSITY_PENDING].sort()).toEqual([
+      "combobox/combobox.svelte",
+      "copy-field/CopyField.svelte",
+      "dropdown-menu/dropdown-menu-radio-item.svelte",
+      "field-messages/ErrorSummary.svelte",
+      "list-query/FacetMenu.svelte",
+      "list-query/FilterSheet.svelte",
+      "list-query/SearchField.svelte",
+      "list-query/ViewTabs.svelte",
+      "list-toolbar/ListHead.svelte",
+      "list-toolbar/ListStateLine.svelte",
+      "list-toolbar/SearchMode.svelte",
+      "pagination/pagination.svelte",
+      "selection-bar/SelectionBar.svelte",
+      "stat-card/StatCardStrip.svelte",
+    ]);
+  });
+
+  it("lists only components that still break the rule", () => {
+    const keys = new Set(report.components.map((c) => c.key));
+    for (const key of DENSITY_PENDING) {
+      expect(keys.has(key), `${key} is no public component`).toBe(true);
+      const source = readFileSync(
+        join(REPO, "packages/svelte/src/lib/components/ui", key),
+        "utf8",
+      );
+      expect(
+        density(source, "fresh/Fresh.svelte").length,
+        `${key} meets C-DENSITY-1 now: take it off DENSITY_PENDING`,
+      ).toBeGreaterThan(0);
+    }
   });
 });

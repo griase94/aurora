@@ -179,8 +179,11 @@ rules.
 			class={cn(
 				"rounded-md ps-3 pe-2 text-start",
 				"transition-colors duration-(--dur-fast)",
-				"pointer-coarse:min-h-11",
-				{ sm: "min-h-8", md: "min-h-9", lg: "min-h-11" }[size],
+				{
+					sm: "min-h-control-sm",
+					md: "min-h-option",
+					lg: "min-h-control-lg",
+				}[size],
 			)}
 			onclick={() => !off(it) && pick(getKey(it))}
 		>
@@ -1429,6 +1432,40 @@ Don't:
 ```svelte
 <span class="ml-2 pl-3 text-left border-l"></span>
 <span style="margin-left: 4px"></span>
+```
+
+### C-DENSITY-1: Control heights come from the size tokens
+
+Waivable. The height of anything a user operates (a native control, an
+element with an interactive role or a click handler, a `…Button`,
+`…Trigger` or `…Item` component) is a size token: `h-control-sm|md|lg|xl`,
+`h-field`, `min-h-row`, `min-h-option`, `size-hit` (the CSS custom
+properties `--au-control-h-*`, `--au-field-h`, `--au-row-h`,
+`--au-option-h`, `--au-hit-min`). A fixed `h-8` to `h-11`, `min-h-11` or
+`size-11` in its class is a finding: a pinned height ignores the coarse
+pointer, the density scope (`data-aurora-density`) and the row scope
+(`CONTROL_ROW_SCOPE` from `@aurora/svelte/density`), which move the tokens
+without the component knowing. A control's `size` picks the token; the
+tokens already reach 44 px under a coarse pointer, so no
+`pointer-coarse:min-h-11` is needed. Components that predate the tokens are
+listed in the checker (`DENSITY_PENDING`, shrink-only) until they move.
+
+Do:
+
+```svelte
+<button class="min-h-option ps-3 pe-2" type="button">Weekly</button>
+<div {...CONTROL_ROW_SCOPE.attrs}>
+	<Button size="md">Export</Button>
+</div>
+```
+
+Don't:
+
+```svelte
+<button class="h-9 pointer-coarse:min-h-11 ps-3" type="button">
+	Weekly
+</button>
+<Button class="h-10">Export</Button>
 ```
 
 ### C-MOTION-1: Durations come from the motion tokens
