@@ -237,7 +237,11 @@ export interface SmartDateOptions {
    * Default false.
    */
   yearRequired?: boolean;
-  /** The soft "stimmt das Jahr?" range. Default ±1 year from today; `false` switches it off. */
+  /**
+   * The soft "stimmt das Jahr?" range. Default ±1 year from today, so an
+   * ordinary past date (a birth date) gets the "unusual" hint:
+   * pass `false`, or a wide `{ from, to }`, for such a field.
+   */
   plausible?: { from: string; to: string } | false;
   /**
    * The years the field accepts at all, inclusive (rule c). Default

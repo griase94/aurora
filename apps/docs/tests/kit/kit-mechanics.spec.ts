@@ -7,7 +7,7 @@
  * rules has a test here that fails the moment the rule stops holding. These
  * run with or without the flag: they exercise the helpers directly.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { openDocsPage } from "./_helpers/docs-checks";
@@ -51,6 +51,64 @@ async function rendered(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Wait until the web fonts have loaded and the story's markup stands still
+ * across two frames.
+ *
+ * Some markup depends on text metrics: a md or cta Button with an icon sets
+ * `data-wrapped` from a ResizeObserver while its label wraps (button.svelte,
+ * `watchWrap`). A fresh load reaches `load` and first content while
+ * `document.fonts.status` is still "loading", so its labels are laid out in
+ * the fallback face. "Inter Fallback" is `local("Arial")` (tokens'
+ * tailwind.css); where Arial is missing the stack ends in a wider system
+ * sans, and the gated "Beitrag buchen" in its 11rem figure wraps until Inter
+ * arrives. The switched story's document had Inter already, so the two
+ * differed by `data-wrapped="lead"` alone (issue 157). After the fonts, a
+ * ResizeObserver delivers in the rendering step after the frame's rAF
+ * callbacks and Svelte writes the state in a microtask, so the markup read
+ * at the second rAF includes what the first frame's layout observed. Repeat
+ * until two reads agree with every font face loaded: `fonts.ready` covers
+ * only the faces requested so far, and the first look can come before the
+ * layout that requests Inter, so it is awaited on every pass and the status
+ * checked after the reads.
+ */
+async function settledMarkup(page: Page): Promise<void> {
+  const still = (await page.evaluate(`(async () => {
+    const read = () => document.querySelector("#storybook-root").innerHTML;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    for (let pass = 0; pass < 60; pass += 1) {
+      await document.fonts.ready;
+      const before = read();
+      await frame();
+      await frame();
+      if (read() === before && document.fonts.status === "loaded") return true;
+    }
+    return false;
+  })()`)) as boolean;
+  expect(
+    still,
+    "the story's markup or its fonts kept changing for 60 frame pairs",
+  ).toBe(true);
+}
+
+/**
+ * Assert two markups equal; on a mismatch, name the first differing offset
+ * with context from both sides instead of printing two 18 kB strings, which
+ * the CI annotation cuts off before the difference.
+ */
+function expectSameMarkup(actual: string, expected: string): void {
+  if (actual === expected) return;
+  let i = 0;
+  while (i < actual.length && i < expected.length && actual[i] === expected[i])
+    i += 1;
+  const around = (s: string) => s.slice(Math.max(0, i - 200), i + 200);
+  expect(
+    false,
+    `markup differs at offset ${i} (lengths ${actual.length} vs ${expected.length})\n` +
+      `switched: …${around(actual)}…\nfresh:    …${around(expected)}…`,
+  ).toBe(true);
+}
+
 /** What a scan sees of the story: markup without generated ids. */
 async function rootMarkup(page: Page): Promise<string> {
   return (
@@ -68,10 +126,13 @@ test.describe("kit mechanics", () => {
     ).toBeTruthy();
   });
 
-  test("a switched story renders what a fresh load of it renders", async ({
-    page,
-    browser,
-  }) => {
+  /** Switch from A to B in one document, then load B fresh; compare. */
+  async function compareSwitchedWithFresh(
+    page: Page,
+    browser: Browser,
+    prepareFresh?: (fresh: Page) => Promise<void>,
+    beforeSettle?: (fresh: Page) => Promise<void>,
+  ): Promise<void> {
     const nav = new StoryNavigator(page);
     expect(await nav.show(A!.id, A!.importPath, "Light", "fresh")).toBe(
       "fresh",
@@ -81,13 +142,76 @@ test.describe("kit mechanics", () => {
       "channel",
     );
     await rendered(page);
+    await settledMarkup(page);
     const switched = await rootMarkup(page);
 
     const fresh = await browser.newPage();
-    await fresh.goto(storyUrl(B!.id, "Light"), { waitUntil: "load" });
-    await rendered(fresh);
-    expect(switched).toBe(await rootMarkup(fresh));
-    await fresh.close();
+    try {
+      await prepareFresh?.(fresh);
+      await fresh.goto(storyUrl(B!.id, "Light"), { waitUntil: "load" });
+      await rendered(fresh);
+      await beforeSettle?.(fresh);
+      await settledMarkup(fresh);
+      expectSameMarkup(switched, await rootMarkup(fresh));
+    } finally {
+      await fresh.close();
+    }
+  }
+
+  test("a switched story renders what a fresh load of it renders", async ({
+    page,
+    browser,
+  }) => {
+    await compareSwitchedWithFresh(page, browser);
+  });
+
+  test("the fresh load is compared in the web font, not the fallback", async ({
+    page,
+    browser,
+  }) => {
+    // CI's case on any machine (issue 157): Inter arrives late, and until
+    // then the buttons are set in a face wide enough to wrap the gated
+    // label. size-adjust scales that face only, so once Inter is in, the
+    // story lays out as it does everywhere else. Inter is released only
+    // after the settle step has started, so the step must keep waiting while
+    // the fonts are loading. The other race, a settle that looks before
+    // Inter is even requested, is not staged here: the status check in
+    // settledMarkup covers it.
+    let release!: () => void;
+    const inter = new Promise<void>((r) => (release = r));
+    await compareSwitchedWithFresh(
+      page,
+      browser,
+      async (fresh) => {
+        await fresh.route(/\/inter-[^/]*\.woff2/, async (route) => {
+          await inter;
+          await route.continue();
+        });
+        await fresh.addInitScript(`document.addEventListener("DOMContentLoaded", () => {
+          const s = document.createElement("style");
+          s.textContent = "@font-face { font-family: kit-wide; size-adjust: 140%; " +
+            "src: local('DejaVu Sans'), local('Liberation Sans'), local('Arial'), local('Helvetica'), local('Verdana'); } " +
+            "[data-slot=button] { font-family: 'Inter Variable', kit-wide !important; }";
+          document.head.appendChild(s);
+        })`);
+      },
+      async (fresh) => {
+        // The guard is only worth its time while the fallback does wrap.
+        await fresh
+          .locator('[data-slot=button][data-wrapped="lead"]')
+          .first()
+          .waitFor({ state: "attached", timeout: 5_000 })
+          .catch((cause: unknown) => {
+            throw new Error(
+              "no button wrapped in the wide fallback: none of its local fonts " +
+                "is installed, or the fallback needs widening (see the cause)",
+              { cause },
+            );
+          });
+        expect(await fresh.evaluate(`document.fonts.status`)).toBe("loading");
+        setTimeout(release, 300);
+      },
+    );
   });
 
   test("a leftover on the body sends the next story to a fresh load", async ({

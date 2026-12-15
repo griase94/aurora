@@ -10,6 +10,9 @@
     "url": "git+https://github.com/griase94/aurora.git",
     "directory": "packages/svelte"
   },
+  "bin": {
+    "aurora-codemods": "./codemods/run.mjs"
+  },
   "sideEffects": [
     "**/*.css"
   ],

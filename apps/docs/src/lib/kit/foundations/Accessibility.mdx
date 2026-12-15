@@ -39,7 +39,7 @@ here, not in a silent exception.
       <td>Focus ring</td>
       <td>at least 2 px, 3:1</td>
       <td>
-        <code>packages/svelte/src/lib/styles/utilities.css:56-58</code>
+        <code>packages/svelte/src/lib/styles/utilities.css:59-61</code>
       </td>
     </tr>
     <tr>
@@ -74,6 +74,8 @@ written in the component itself — the fill is pink, and a ring without a gap
 would vanish into it; an outline's gap is transparent, so it shows whatever
 ground the button sits on. At the same time the glow gives way to the ring, so
 that two lights do not compete around the same edge.
+
+`focus-ring` is an unconditional outline: write it behind a focus-visible variant (`focus-visible:`, `peer-focus-visible:`, `group-focus-visible:`, `has-focus-visible:` and so on), never plainly, or it outlines links and buttons at rest and after a mouse click.
 
 <Canvas of={Stories.FocusRing} sourceState="none" withToolbar={false} />
 

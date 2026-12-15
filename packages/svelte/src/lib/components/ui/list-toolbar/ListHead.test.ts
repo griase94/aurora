@@ -343,3 +343,70 @@ describe("ListHead — the selection mode", () => {
     expect(screen.getByTestId("lens-content")).toBeTruthy();
   });
 });
+
+describe("ListHead — the title is optional", () => {
+  it("renders the page's h1 when it has a title", () => {
+    const { container } = render(Harness, { props: { title: "Ausgaben" } });
+    const h1s = container.querySelectorAll("h1");
+    expect(h1s.length).toBe(1);
+    expect(h1s[0]?.textContent?.trim()).toBe("Ausgaben");
+  });
+
+  it("renders no h1 at all without a title, in every mode", () => {
+    const { container, unmount } = render(Harness, {
+      props: { withTitle: false },
+    });
+    expect(container.querySelectorAll("h1").length).toBe(0);
+    expect(screen.getByTestId("meta-content")).toBeTruthy();
+    expect(screen.getByTestId("primary-content")).toBeTruthy();
+    unmount();
+    const sel = render(Harness, {
+      props: { withTitle: false, selection: selection() },
+    });
+    expect(sel.container.querySelectorAll("h1").length).toBe(0);
+    sel.unmount();
+    const searching = render(Harness, {
+      props: {
+        withTitle: false,
+        search: { value: "hub", placeholder: "Suchen", ariaLabel: "Suchen", testId: "s", onInput: () => {} },
+      },
+    });
+    expect(screen.getByTestId("list-head-search-bar")).toBeTruthy();
+    expect(searching.container.querySelectorAll("h1").length).toBe(0);
+  });
+
+  it("names the ⋯ menu with the short untitled message, not the sentence", () => {
+    render(Harness, {
+      props: { withTitle: false, actions: [action("csv", "never")] },
+    });
+    expect(
+      screen.getByTestId("list-head-overflow").getAttribute("aria-label"),
+    ).toBe("Weitere Aktionen");
+  });
+
+  it("gives the phone no 44px title line when nothing else sits on it", () => {
+    const line = (c: HTMLElement) =>
+      c.querySelector('[data-slot="list-head-title-line"]');
+    const bare = render(Harness, {
+      props: { withTitle: false, withPrimary: false },
+    });
+    expect(line(bare.container)?.className).not.toContain("max-md:min-h-11");
+    expect(
+      bare.container.querySelector('[data-slot="list-head-tools"]')?.className,
+    ).not.toContain("max-md:min-h-11");
+    bare.unmount();
+    const titled = render(Harness, { props: { withPrimary: false } });
+    expect(line(titled.container)?.className).toContain("max-md:min-h-11");
+    expect(
+      titled.container.querySelector('[data-slot="list-head-tools"]')?.className,
+    ).toContain("max-md:min-h-11");
+    titled.unmount();
+    const withPrimary = render(Harness, {
+      props: { withTitle: false, primaryPlacement: "square" },
+    });
+    expect(
+      withPrimary.container.querySelector('[data-slot="list-head-tools"]')
+        ?.className,
+    ).toContain("max-md:min-h-11");
+  });
+});

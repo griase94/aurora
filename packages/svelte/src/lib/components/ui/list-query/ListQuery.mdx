@@ -118,6 +118,12 @@ changing a pick is a one-line follow-up.
 
 </KitInternalOnly>
 
+## Labels in a def
+
+- **Read when rendered.** `label` (and `hint.label`) of a `SearchFieldDef` is read each time the field renders, not once. A getter backed by `$state` (`get label() { return msgs.name }`) therefore follows a language switch; a getter over a plain variable is read again only when something else re-renders the field, so back it with `$state`. The SearchField placeholder follows the same rule.
+- **The placeholder joins the short labels with ", "** („Name, E-Mail, Telefon“), taking each field's `hint.label`, else its `label`, each word once, in hint-rank order (ids, money, dates, then text), not declaration order. The first render keeps the first labels that fit 32 characters; once the input is on screen it is fitted to its measured width. Write labels as short nouns that read well in a comma list, and give a long label a shorter `hint.label`.
+- **Test the pure model from `query`.** The `list-query` entry re-exports `.svelte` components, so a plain Node unit test (Vitest without the Svelte plugin) cannot import it. The `query` entry (`./query`) is pure TypeScript: types, codec, tokens, fold, matcher, paging, columns. Import from there in unit tests.
+
 ## Rules the layer holds
 
 Settled for this layer: the phone sheet batches while the quick row applies at

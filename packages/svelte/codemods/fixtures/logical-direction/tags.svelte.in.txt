@@ -1,0 +1,6 @@
+<div onclick={() => a > b} style:padding-right="2rem"></div>
+<div style:padding-right="1rem" onclick={() => x > y} style:background-position="right"></div>
+<div style:background-position={"right"} style:margin-left="1px"></div>
+<div style:background-position={pos} style:margin-left="1px"></div>
+<div style:background-position="center" style:margin-left="1px"></div>
+<div style:background-position={'center'} style:margin-right="1px"></div>
