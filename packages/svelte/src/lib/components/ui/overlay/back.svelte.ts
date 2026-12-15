@@ -81,8 +81,15 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   /** The router's history index of the entry we pushed; null when none. */
   let pushedIndex: number | null = null;
   let pushed = false;
+  /**
+   * A dismissal called `history.back()`, which lands later (popstate). Until
+   * it does the router still shows our entry: it is not ours to adopt or
+   * restore.
+   */
+  let popping = false;
 
-  const ours = () => !!key && router.state[key] === true;
+  const present = () => !!key && router.state[key] === true;
+  const ours = () => !popping && present();
 
   function arm(): void {
     if (key || !closeOnBack) return;
@@ -112,8 +119,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     pushed = false;
     if (!ours()) return;
     const index = router.historyIndex();
-    if (index !== null && index === pushedIndex && router.hasShallowEntry()) history.back();
-    else router.replaceState("", { ...router.state, [key]: undefined });
+    if (index !== null && index === pushedIndex && router.hasShallowEntry()) {
+      popping = true;
+      history.back();
+    } else router.replaceState("", { ...router.state, [key]: undefined });
     pushedIndex = null;
   }
 
@@ -147,11 +156,16 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   if (key)
     stop = $effect.root(() => {
       $effect(() => {
-        const present = ours();
-        if (open && !dismissed && pushed && !present) {
+        const here = present();
+        if (popping) {
+          // Our own `history.back()`: wait until it has landed.
+          if (!here) popping = false;
+          return;
+        }
+        if (open && !dismissed && pushed && !here) {
           pushed = false;
           dismiss("back");
-        } else if (!open && present) options.onRestore?.();
+        } else if (!open && here) options.onRestore?.();
       });
     });
 

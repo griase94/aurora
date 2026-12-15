@@ -10,6 +10,8 @@ import Harness from "./dialog.test.svelte";
 import PortalHarness from "./dialog-portal.test.svelte";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 import { UNNESTED_MODAL_WARNING } from "../overlay/modal-stack.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
+import { setAuroraFallback } from "../_shared/aurora-context.js";
 
 const announced = vi.hoisted(() => [] as string[]);
 vi.mock("../../../a11y/announce.js", () => ({
@@ -117,6 +119,50 @@ describe("ui/dialog — dismiss reasons", () => {
     vi.stubGlobal("CloseWatcher", FakeWatcher);
     await openWith({ content: { closeOnBack: false } });
     expect(FakeWatcher.live).toHaveLength(0);
+  });
+});
+
+describe("ui/dialog — historyEntry", () => {
+  afterEach(() => setAuroraFallback());
+
+  /**
+   * A router whose entries sit in browser history: `history.back()` lands
+   * later, as a real traversal does (popstate after the call returns).
+   */
+  function historyLikeRouter() {
+    const router = memoryRouter();
+    let index = 0;
+    const stack: Record<string, unknown>[] = [{}];
+    const push = router.pushState;
+    router.pushState = (href, state) => {
+      push(href, state);
+      stack.splice(++index, Infinity, state);
+    };
+    router.historyIndex = () => index;
+    router.hasShallowEntry = () => index > 0;
+    vi.spyOn(history, "back").mockImplementation(() => {
+      setTimeout(() => {
+        index = Math.max(0, index - 1);
+        router.replaceState("", stack[index]!);
+      }, 20);
+    });
+    return router;
+  }
+
+  it("Esc closes once with reason escape, and the pending Back does not reopen it", async () => {
+    const router = historyLikeRouter();
+    setAuroraFallback({ router });
+    const onDismiss = vi.fn();
+    await openWith({ content: { historyEntry: "rename", onDismiss } });
+    expect(router.state).toEqual({ rename: true });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    // Let the traversal land, then give a reopen every chance to happen.
+    await waitFor(() => expect(router.state).toEqual({}));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeNull();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+    expect(history.back).toHaveBeenCalledTimes(1);
   });
 });
 

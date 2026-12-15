@@ -307,9 +307,13 @@ through `onDismiss`), and returns focus to the trigger.
 		back.destroy();
 		clearTimeout(refuseTimer);
 	});
-	// The history entry came back on mount (a reload): reopen.
+	// The history entry came back on mount (a reload): reopen. Read once, on
+	// mount only: after a close the entry is still current until the
+	// controller's own `history.back()` lands, and must not reopen it.
 	$effect(() => {
-		if (!isOpen && untrack(() => back.restored())) ctx?.setOpen(true);
+		untrack(() => {
+			if (!isOpen && back.restored()) ctx?.setOpen(true);
+		});
 	});
 
 	// ── the background: hidden from assistive technology while open ────────
