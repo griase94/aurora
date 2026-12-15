@@ -1,5 +1,6 @@
-// Every entry, found by a glob of `*.showcase.svelte` beside its component.
-// Adding a file is the whole registration.
+// Every entry, found by a glob of `*.showcase.svelte` beside its component
+// (the config's `specimens`, through virtual:atlas-specimens). Adding a file
+// is the whole registration.
 //
 // The glob is LAZY: the index (virtual:showcase-index) carries each entry's
 // light half, read at build time, and a page or tile imports the entry itself
@@ -9,15 +10,11 @@ import type { EntryMeta } from "./plugins/showcase-index";
 import type { ShowcaseEntry } from "./contract";
 import { GROUPS } from "./groups";
 import { globKey } from "./registry-keys";
+// After the imports above: the bundle keeps the module order it had when
+// the glob was written here.
+import { lazy as loaders } from "virtual:atlas-specimens";
 
 export { globKey, keyFile } from "./registry-keys";
-
-type Mod = { entry: ShowcaseEntry };
-// Aurora's own components only, in its workspace package. An
-// application's specimens are its own (its workshop shows them).
-const loaders = import.meta.glob<Mod>([
-  "../../../../../../packages/svelte/src/lib/components/**/*.showcase.svelte",
-]);
 
 const order = new Map(GROUPS.map((g, i) => [g.id as string, i]));
 

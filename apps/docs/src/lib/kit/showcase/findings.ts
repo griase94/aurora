@@ -8,7 +8,7 @@
 // showcase finds is filed on the component's Handbuch page, where both sites
 // read it. Loaded with the pages that show it, never in the first load.
 // Internal builds only: the public build swaps this file for
-// findings-public.ts (vite.config.ts `publicStubs`).
+// findings-public.ts (atlas-config.ts `publicStubs`).
 import facts from "virtual:kit-facts";
 import type { Loc } from "./contract";
 

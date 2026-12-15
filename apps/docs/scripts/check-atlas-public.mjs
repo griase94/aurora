@@ -5,7 +5,7 @@
 // A `{#if INTERNAL}` hides markup, but a module the page imports still ships:
 // the git history of every component and the review findings were once loaded
 // by every public visitor (about 0.5 MB, 2026-11-14 review). The public build
-// now swaps those modules for empty stand-ins (vite.config.ts `publicStubs`),
+// now swaps those modules for empty stand-ins (atlas-config.ts `publicStubs`),
 // and this check reads the built files to prove it. It fails with one line per
 // problem, so a regression (a new import that bypasses the stubs, a marker
 // that returns to the markup) cannot merge green.

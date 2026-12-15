@@ -1,7 +1,7 @@
 // The maintainer half of the heavy meta: each
 // target's callers and its git history, from kit:gen's changelog, usage and
 // callers files. Internal builds only: the public build never imports this
-// file (vite.config.ts `publicStubs` swaps in maintainer-public.ts), so the
+// file (atlas-config.ts `publicStubs` swaps in maintainer-public.ts), so the
 // history chunk is not in the public bundle at all.
 import { REGISTER } from "./meta";
 
