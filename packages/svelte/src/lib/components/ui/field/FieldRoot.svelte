@@ -1,0 +1,245 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { FieldWidth } from "../_shared/control-size.js";
+	import type { FieldOrientation } from "./context.svelte.js";
+
+	export type FieldRootProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
+		/**
+		 * The control's id; generated when absent. Set a custom id here, not on
+		 * the control: the label is written before the control.
+		 */
+		for?: string;
+		/** Form name handed to the control. */
+		name?: string;
+		required?: boolean;
+		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`. */
+		disabled?: boolean;
+		readonly?: boolean;
+		/** Invalid without a message of its own (the message is on the enclosing Fieldset, say). */
+		invalid?: boolean;
+		/** Quiet help under the control; a snippet for rich content (a link). */
+		description?: string | Snippet;
+		/** Keep the description visible while an error shows (password rules). Default false: the error replaces it. */
+		keepDescription?: boolean;
+		/** The message; a list renders one line per entry. Non-empty makes the field invalid. */
+		error?: string | readonly string[] | null;
+		/**
+		 * The identity of the answer that carries `error` (with SvelteKit
+		 * `use:enhance`, pass `page.form`): an error the person stepped back by
+		 * editing comes back when a new answer arrives, even with the same words.
+		 */
+		errorKey?: unknown;
+		/**
+		 * False for a one-value widget a `<label for>` cannot name (a radio
+		 * group, a segmented control): the label renders as text with an id and
+		 * the control is named by `aria-labelledby`. Default true.
+		 */
+		labelable?: boolean;
+		/**
+		 * Label above (`vertical`) or beside (`horizontal`) the control. `auto`:
+		 * above while the field is narrower than 34rem, beside from there.
+		 * Default: the nearest defaults, else `vertical`.
+		 */
+		orientation?: FieldOrientation;
+		/** Content-type width of the control: `xs` 6rem, `sm` 10rem, `md` 20rem, `lg` 28rem, `full` 100 % (default); sets `--au-field-width`. */
+		width?: FieldWidth;
+		/** Show the word "optional" after the label. Required draws nothing. */
+		optional?: boolean;
+		/** The `Field.Label` and one control. */
+		children: Snippet;
+	};
+</script>
+
+<!--
+@component
+One control with its label, description and error, wired by the field: the control joins through
+`useFieldControl` and gets its id, name, `aria-describedby`, `aria-invalid`, `required` and `disabled`
+without the caller writing one of them. Everything an attribute depends on is a prop of this root, so
+the server HTML is already wired.
+-->
+<script lang="ts">
+	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
+	import { cn } from "../../../utils.js";
+	import { FIELD_WIDTHS } from "../_shared/control-size.js";
+	import { formHasSummary } from "../field-messages/jump.js";
+	import {
+		errorState,
+		getFieldGroup,
+		readDefaults,
+		setFieldContext,
+		warnFieldOnce,
+		type FieldControlAttrs,
+	} from "./context.svelte.js";
+	import "./field.css";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		for: forId,
+		name,
+		required = false,
+		disabled,
+		readonly = false,
+		invalid: invalidProp = false,
+		description,
+		keepDescription = false,
+		error,
+		errorKey,
+		labelable = true,
+		orientation,
+		width,
+		optional = false,
+		children,
+		...rest
+	}: FieldRootProps = $props();
+
+	const uid = $props.id();
+	const controlId = $derived(forId ?? `${uid}-control`);
+	const labelId = `${uid}-label`;
+	const descriptionId = `${uid}-description`;
+	const errorId = `${uid}-error`;
+
+	const defaults = readDefaults();
+	const errors = errorState(
+		() => error,
+		() => errorKey,
+	);
+
+	const resolvedOrientation = $derived(orientation ?? defaults().orientation ?? "vertical");
+	const resolvedDisabled = $derived(disabled ?? defaults().disabled ?? false);
+	const errorShown = $derived(errors.messages.length > 0);
+	const invalid = $derived(invalidProp || errorShown);
+	const descriptionShown = $derived(!!description && (!errorShown || keepDescription));
+
+	const attrs = $derived<FieldControlAttrs>({
+		id: controlId,
+		name,
+		required: labelable ? required || undefined : undefined,
+		"aria-required": !labelable && required ? "true" : undefined,
+		disabled: resolvedDisabled || undefined,
+		readonly: readonly || undefined,
+		"aria-invalid": invalid ? "true" : undefined,
+		"aria-describedby":
+			[descriptionShown && descriptionId, errorShown && errorId].filter(Boolean).join(" ") || undefined,
+		"aria-labelledby": labelable ? undefined : labelId,
+	});
+
+	let joined = false;
+	let focusOf: (() => (() => void) | undefined) | null = null;
+
+	setFieldContext({
+		get controlId() {
+			return controlId;
+		},
+		labelId,
+		get labelable() {
+			return labelable;
+		},
+		get optional() {
+			return optional;
+		},
+		get attrs() {
+			return attrs;
+		},
+		get invalid() {
+			return invalid;
+		},
+		get disabled() {
+			return resolvedDisabled;
+		},
+		get required() {
+			return required;
+		},
+		get readonly() {
+			return readonly;
+		},
+		get orientation() {
+			return resolvedOrientation;
+		},
+		get width() {
+			return width ?? "full";
+		},
+		join(focus, controlLabelable) {
+			if (joined) return null;
+			joined = true;
+			focusOf = focus;
+			if (controlLabelable !== labelable)
+				warnFieldOnce("Field: the control's `labelable` differs from Field.Root `labelable`");
+			return () => {
+				joined = false;
+				focusOf = null;
+			};
+		},
+		focusControl() {
+			const focus = focusOf?.();
+			if (focus) focus();
+			else if (ref) ref.querySelector<HTMLElement>(`[id="${CSS.escape(controlId)}"]`)?.focus();
+		},
+	});
+
+	// A Fieldset counts the invalid Fields inside it (client state).
+	const group = getFieldGroup();
+	$effect(() => {
+		if (group && invalid) return group.invalid();
+	});
+
+	const summaryOwned = $derived(formHasSummary(ref));
+	const style = $derived(
+		[width && width !== "full" && `--au-field-width: ${FIELD_WIDTHS[width]}`, rest.style]
+			.filter(Boolean)
+			.join("; ") || undefined,
+	);
+</script>
+
+<div
+	bind:this={ref}
+	data-slot="field"
+	data-orientation={resolvedOrientation}
+	data-width={width ?? "full"}
+	data-invalid={invalid ? "" : undefined}
+	data-disabled={resolvedDisabled ? "" : undefined}
+	data-required={required ? "" : undefined}
+	data-readonly={readonly ? "" : undefined}
+	class={cn(className)}
+	{...rest}
+	{style}
+	oninput={(e) => {
+		rest.oninput?.(e);
+		// The server's error steps back on the next edit.
+		errors.dismiss();
+	}}
+>
+	{@render children()}
+	<div data-slot="field-line" data-empty={descriptionShown || errorShown ? undefined : ""}>
+		{#if descriptionShown && typeof description === "string"}
+			<p
+				id={descriptionId}
+				data-slot="field-description"
+				class="max-w-[70ch] text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
+			>
+				{description}
+			</p>
+		{:else if descriptionShown && typeof description === "function"}
+			<div id={descriptionId} data-slot="field-description" class="max-w-[70ch] text-meta text-ink-500 text-pretty">
+				{@render description()}
+			</div>
+		{/if}
+		<!-- Always mounted, so a message that appears after hydration is announced;
+		     quiet when the form's ErrorSummary speaks for every field. -->
+		<div
+			id={errorShown ? errorId : undefined}
+			aria-live={summaryOwned ? "off" : "polite"}
+			data-slot="field-error-live"
+		>
+			{#each errors.messages as message, i (i)}
+				<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+					<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
+						class="text-balance">{message}</span
+					>
+				</p>
+			{/each}
+		</div>
+	</div>
+</div>

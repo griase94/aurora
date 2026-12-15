@@ -16,13 +16,14 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
 	import { cn } from '../../../utils.js';
+	import { nativeOwn, useFieldControl } from '../field/context.svelte.js';
 
 	let {
 		ref = $bindable(null),
 		checked = $bindable(false),
 		indeterminate = false,
 		onCheckedChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		size = 'md',
 		label,
 		labelClass = '',
@@ -96,7 +97,11 @@
 	/** Checked and mixed share the filled box; only the glyph differs. */
 	const filled = $derived(checked || mixed);
 
-	const invalid = $derived(rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
+	// Inside a Field: id, name, required, disabled and the describedby and
+	// invalid wiring come from the field; a prop set here wins.
+	const field = useFieldControl(() => ({ ...nativeOwn(rest), disabled: disabledProp || undefined }));
+	const disabled = $derived(field.disabled);
+	const invalid = $derived(field.invalid);
 
 	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
 		onCheckedChange?.(e.currentTarget.checked);
@@ -139,6 +144,7 @@
 				? 'cursor-not-allowed'
 				: 'cursor-pointer'}"
 			{...rest}
+			{...field.attrs}
 			onchange={(e) => {
 				rest.onchange?.(e);
 				handleChange(e);

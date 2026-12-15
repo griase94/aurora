@@ -11,6 +11,7 @@
 	import type { HTMLTextareaAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { FIELD_SURFACE } from "../field-class/index.js";
+	import { nativeOwn, useFieldControl } from "../field/context.svelte.js";
 
 	/**
 	 * The field surface without the single-line height — a textarea grows by
@@ -28,6 +29,10 @@
 		"data-slot": dataSlot = "textarea",
 		...restProps
 	}: WithElementRef<HTMLTextareaAttributes> & { "data-slot"?: string } = $props();
+
+	// Inside a Field: id, name, required, disabled and the describedby and
+	// invalid wiring come from the field; a prop set here wins.
+	const field = useFieldControl(() => nativeOwn(restProps));
 </script>
 
 <textarea
@@ -51,4 +56,5 @@
 	)}
 	bind:value
 	{...restProps}
+	{...field.attrs}
 ></textarea>
