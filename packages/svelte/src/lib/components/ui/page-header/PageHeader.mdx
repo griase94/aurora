@@ -1,0 +1,129 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./PageHeader.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The top of a page: the way back or the trail, the title as the page's
+heading, the page's actions, a line of facts and local tabs. The title keeps
+a 14rem floor; the actions move below it rather than squeezing it.
+
+| You want to …                                   | Use                                           |
+| ----------------------------------------------- | --------------------------------------------- |
+| name the page                                   | `title` (an h1; `headingLevel` for a pane)    |
+| lead back to the parent page                    | `back={{ href, label }}`                      |
+| show where the page sits                        | `breadcrumbs`, a `BreadcrumbItem[]`           |
+| give the page its buttons                       | the `actions` snippet                         |
+| keep one icon button on the title line on phones| `actionsLayout="icon"`                        |
+| add facts or a status                           | the `meta` and `trailing` snippets            |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One primary action; put the rest into a menu.
+- Use `breadcrumbs` for deep pages and `back` for a page one level down. A
+  trail becomes a back link to its parent below a 40rem header.
+- The `back` label names the parent ("Jobs"), not the action.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- The top of every page inside a PageShell.
+- The header of a pane in a split layout, with `headingLevel={2}`.
+
+**No**
+
+- The hero of a list page with its numbers: that is the list's own head.
+- A dialog's title.
+
+**Instead**
+
+- A dialog's title → Dialog.
+- A record's identity with its facts → a record header.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Title handoff
+
+With `titleHandoff` (on by default) the header hands its title to the shell
+around it while the heading is scrolled under the top bar, and takes it back
+when the heading returns. A shell takes it by providing a sink with
+`providePageTitle`; outside such a shell nothing happens. The heading stays
+the accessible one: the bar shows the title `aria-hidden`.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Back line 13 px / 500 in `--au-ink-3`, 40 px tall (44 px under a coarse
+pointer), its chevron mirrored right to left. Title 24 px / 600, balanced,
+long compounds hyphenated. Meta 4 px under the title, tabs 16 px under it with
+a hairline, 24 px under the whole header.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: a `header` with the title as `h1` (or `h{headingLevel}`); the back
+link names the parent; a trail is a navigation landmark.
+
+**Expects**: one `h1` per page; `aria-label` on an icon-only action.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is the page's name in sentence case: "Open jobs", "Job 1042".
+- The back link's fallback text comes from the message family `pageHeader`
+  (`pageHeader.back`, the common family's word).
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

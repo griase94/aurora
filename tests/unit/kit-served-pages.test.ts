@@ -37,7 +37,9 @@ describe("Handbuch links reach only Handbuch pages", () => {
     expect(g.docsIdFor("EntityList")).toBe(
       "components-data-display-entitylist--docs",
     );
-    expect(g.docsIdFor("PageShell")).toBeNull();
+    expect(g.docsIdFor("PageShell")).toBe(
+      "components-page-frames-pageshell--docs",
+    );
     expect(g.servedDocsId(null)).toBeNull();
   });
 

@@ -1,0 +1,148 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./PageShell.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A page's column. It caps the content at one of four widths, centres it in the
+space it gets and owns the content gutter: 16 px, 24 px from a 40rem
+container and 32 px from a 64rem container. It answers to its own width, not
+the window's, so it pads the same inside a shell with a sidebar, a rail or
+none. A local navigation and a side pane become columns beside the content
+when there is room and stack with it when there is not.
+
+| You want to …                                   | Use                                        |
+| ----------------------------------------------- | ------------------------------------------ |
+| hold a list page                                | `<PageShell>` (`width="list"`, 1200 px)    |
+| hold a form                                     | `width="form"` (640 px)                    |
+| hold a dashboard or a wide table                | `width="wide"` (1680 px) or `"full"`       |
+| give a settings page a section navigation       | the `nav` snippet with a SideNav           |
+| show help or a summary beside the content       | the `aside` snippet                        |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One PageShell per page, inside the AppShell's main. The shell's main has no
+  inline padding: the gutter is PageShell's alone.
+- A full-bleed page (a map, a board) leaves PageShell out.
+- Do not pad around it: the column would no longer line up with the top bar.
+
+## 02 Anatomy
+
+A root that is the size container, the column inside it with the gutter, then
+the local navigation, the content and the side pane. The root publishes
+`--page-max`; the column publishes `--page-pad` to everything in it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Every page inside an app shell that reads as a column of content.
+- Settings pages with a section navigation beside the content.
+
+**No**
+
+- A full-bleed page such as a map or a board.
+- A dialog or a sheet: they have their own padding.
+
+**Instead**
+
+- A map or a board → render it straight into the AppShell.
+- Content in an overlay → Sheet or Dialog.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Widths
+
+The cap includes the gutter, so a `list` page and a centred table of
+1200 px share both edges. With `rail` a `list` column widens to 1680 px from
+a 140rem container, room for a docked rail beside the list.
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+### Inside an app shell
+
+<Canvas of={Stories.InShell} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Below a 56rem container the local navigation folds into one 44 px
+disclosure button above the content, labelled with `navLabel` (the current
+section). Opening it shows the same navigation in place; following a link in
+it closes it again. From 56rem the navigation is a 14rem start column; from
+72rem the side pane is a 20rem end column.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Inline padding 16 / 24 / 32 px at 0 / 40 / 64rem of its own width; block
+padding 24 px top and bottom, 32 px and 48 px from 48rem.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: the disclosure button's `aria-expanded` and `aria-controls`; the
+navigation and the side pane in reading order (navigation, content, pane).
+
+**Expects**: a named navigation inside `nav` (a SideNav with `aria-label`);
+an `aside` element with a name inside `aside` when the pane is a landmark.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+Under reduced motion the disclosure's chevron turns without movement.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- `navLabel` names where the reader is: "Settings: Billing".
+- The disclosure's fallback text comes from the message family `pageShell`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
