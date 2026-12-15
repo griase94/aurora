@@ -159,6 +159,16 @@ describe("loading and promise", () => {
     expect(sonnerMock.success).toHaveBeenCalledWith("Export ready: export.csv", expect.objectContaining({ id, duration: 8000 }));
   });
 
+  it("an update without a tone keeps a loading toast pending; a tone settles it", () => {
+    const id = toast.loading("Uploading");
+    toast.update(id, { message: "Uploading 2 of 3" });
+    expect(sonnerMock.loading).toHaveBeenLastCalledWith("Uploading 2 of 3", expect.objectContaining({ id }));
+    expect(last("loading").duration).toBe(Number.POSITIVE_INFINITY);
+    expect(sonnerMock).not.toHaveBeenCalled();
+    toast.update(id, { tone: "success", message: "Uploaded" });
+    expect(sonnerMock.success).toHaveBeenCalledWith("Uploaded", expect.objectContaining({ id, duration: 8000 }));
+  });
+
   it("a rejected promise turns critical and stays until closed", async () => {
     const id = toast.promise(() => Promise.reject(new Error("offline")), {
       loading: "Sending",

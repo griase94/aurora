@@ -232,7 +232,8 @@ function update(id: string, options: ToastOptions & { message?: string; tone?: T
   const entry = live.get(id);
   if (!entry) return;
   const { message, tone, ...rest } = options;
-  show(message ?? entry.message, tone ?? entry.tone, { ...entry.options, ...rest, id });
+  // A loading toast stays pending (spinner, no timer) until an update sets a tone.
+  show(message ?? entry.message, tone ?? entry.tone, { ...entry.options, ...rest, id }, entry.pending && !tone);
 }
 
 function dismiss(id?: string) {
