@@ -1,15 +1,15 @@
 // The numeric date order of a locale, and the digit engine read in each order.
 import { describe, expect, it } from "vitest";
-import { dateOrderOf } from "../../../packages/svelte/src/lib/engines/date/order.js";
 import {
   convertDateText,
+  dateOrderOf,
   displayToIso,
   formatDateTyping,
   impossibleDateGroup,
   isoToDisplay,
   maskDateInput,
   parseDateInput,
-} from "../../../packages/svelte/src/lib/engines/date/input.js";
+} from "@aurora/svelte/date";
 
 const US = dateOrderOf("en-US");
 const GB = dateOrderOf("en-GB");
