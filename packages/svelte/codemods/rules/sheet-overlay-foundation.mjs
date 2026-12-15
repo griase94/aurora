@@ -117,7 +117,8 @@ const FRAMING = new Set([
   "escapeKeydownBehavior",
 ]);
 
-const NAVIGATES = /\bhistory\b|\bgoto\s*\(|\bpushState\s*\(|\breplaceState\s*\(|\.back\s*\(/;
+const NAVIGATES =
+  /\bhistory\b|\bgoto\s*\(|\bpushState\s*\(|\breplaceState\s*\(|\.back\s*\(/;
 
 /** @type {import("../run.mjs").Rule} */
 const rule = {
@@ -185,7 +186,9 @@ const rule = {
         );
     };
 
-    for (const m of text.matchAll(/<(Sheet\.Content|SheetContent)(?=[\s/>])/g)) {
+    for (const m of text.matchAll(
+      /<(Sheet\.Content|SheetContent)(?=[\s/>])/g,
+    )) {
       const { attrs } = scanTag(text, m.index, m[0].length);
       for (const a of attrs) {
         if (a.name === "side") {
@@ -292,7 +295,10 @@ const rule = {
       const hasChipProps = attrs.some((a) => a.name === "chipProps");
       for (const a of attrs) {
         if (a.name === "ariaLabel")
-          swap({ start: a.start, end: a.start + "ariaLabel".length }, "aria-label");
+          swap(
+            { start: a.start, end: a.start + "ariaLabel".length },
+            "aria-label",
+          );
         else if (a.name === "chip" && a.value !== null) {
           if (hasChipProps)
             flag(
@@ -317,7 +323,9 @@ const rule = {
         m.index,
         'BOTTOM_SHEET_DISMISS is deprecated; closeButton defaults to "always" (type BottomSheetCloseButton)',
       );
-    for (const m of text.matchAll(/(?<![\w-])[A-Za-z][\w]*(?:-[\w]+)*-sheet-bottom\b/g))
+    for (const m of text.matchAll(
+      /(?<![\w-])[A-Za-z][\w]*(?:-[\w]+)*-sheet-bottom\b/g,
+    ))
       flag(
         m.index,
         `${m[0]} styles the old bottom sheet from outside; the surface's own tokens cover it now, so remove it by hand`,
@@ -364,7 +372,9 @@ function renameTypes(
   const svelte = path.endsWith(".svelte");
   for (const r of renames) {
     const imported = [
-      ...out.matchAll(/\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g),
+      ...out.matchAll(
+        /\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g,
+      ),
     ].filter(
       (m) =>
         r.source.test(m[2]) &&
