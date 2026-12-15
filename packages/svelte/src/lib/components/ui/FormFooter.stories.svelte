@@ -8,6 +8,9 @@
 	import { FieldGroup } from "./field-group/index.js";
 	import { Input } from "./input/index.js";
 	import { Select } from "./select/index.js";
+	import { Button } from "./button/index.js";
+
+	type Layout = "inline" | "stack" | "stack-reverse";
 
 	// One id per rendered specimen: a docs page renders the form several times.
 	let idSeq = 0;
@@ -82,12 +85,23 @@
 		component: FormFooter,
 		tags: ["status:stable"],
 		parameters: { kit },
+		argTypes: {
+			layout: { control: "inline-radio", options: ["inline", "stack", "stack-reverse"] },
+			missing: { control: "object" },
+			submitting: { control: "boolean" },
+			sticky: { control: "boolean" },
+			secondary: { control: false },
+			nonFieldError: { control: false },
+			messages: { control: false },
+		},
+		args: { layout: "stack" },
 	});
 </script>
 
-{#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string })}
+{#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
+{#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string }, layout?: Layout, fill = false)}
 	{@const id = nextId()}
-	<form class="flex max-w-md flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+	<form class={["flex flex-col gap-3", !fill && "max-w-md"]} onsubmit={(e) => e.preventDefault()}>
 		<!-- A filled Betrag unless it is one of the gaps, so „Complete“ and the
 		     server errors show a form that really is complete. -->
 		<FieldGroup label="Betrag" for={id}>
@@ -122,7 +136,11 @@
 				</div>
 			{/snippet}
 		</FieldGroup>
-		<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" />
+		{#if layout}
+			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" {layout} secondary={cancel} />
+		{:else}
+			<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" />
+		{/if}
 	</form>
 {/snippet}
 <!-- A sticky footer in a padded scroller, without and with a fixed bar at
@@ -167,7 +185,26 @@
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template()}{@render form(["Betrag"])}{/snippet}
+	{#snippet template(args)}{@render form(args.missing ?? ["Betrag"], undefined, args.layout ?? "stack")}{/snippet}
+</Story>
+
+<!-- A secondary action before the submit, at the four widths the footer is
+     checked at. The frames keep their real widths (scrolling inside this
+     block on a phone), so the footer answers to its own width, not the
+     window's. Switch `layout` in the controls to compare the three. -->
+<Story name="Widths" exportName="Widths">
+	{#snippet template(args)}
+		<div class="flex max-w-full flex-col gap-6 overflow-x-auto p-1">
+			{#each [320, 390, 768, 1280] as w (w)}
+				<figure class="m-0 flex flex-col gap-2" style="width: {w}px">
+					<figcaption class="text-meta text-ink-500">{w}px · layout {args.layout ?? "stack"}</figcaption>
+					<div class="rounded-surface border border-hairline bg-card p-4" data-testid="widths-frame">
+						{@render form(["Betrag"], undefined, args.layout ?? "stack", true)}
+					</div>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="States" exportName="States">

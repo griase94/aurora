@@ -32,6 +32,7 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { FormMessages } from './form-messages.js';
 	import { formMessages } from './form-messages.js';
 	import { useMessages } from './_shared/aurora-context.js';
@@ -46,8 +47,15 @@
 	 * failures, unique-constraint conflicts, and the Festschreibung race —
 	 * a server-side lock rejection should re-render the form read-only with
 	 * LockBanner instead.
+	 *
+	 * `secondary` puts a second action (Cancel, Back) before the submit; the
+	 * footer owns the order, the alignment and the phone stacking (`layout`).
+	 * DOM order is always secondary, submit, reason, so Tab follows the
+	 * inline reading order; the stacked phone layouts reorder with CSS `order`
+	 * only. The footer never disables the secondary: `submitting` and the gate
+	 * act on the submit alone, so Cancel stays usable while a request runs.
 	 */
-	import { Button } from './button/index.js';
+	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
 	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
 	import { cn } from '../../utils.js';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
@@ -60,6 +68,8 @@
 		submitting = false,
 		sticky = false,
 		messages: ownMessages,
+		secondary,
+		layout = 'stack',
 	}: {
 		/** The required fields still empty, by label; the footer names them instead of a disabled submit. */
 		missing?: string[];
@@ -73,6 +83,15 @@
 		sticky?: boolean;
 		/** Overrides of this instance's words (the form family). */
 		messages?: Partial<FormMessages>;
+		/** A second action before the submit (Cancel, Back): a `type="button"` Button the footer lays out; it is never disabled by `submitting` or the gate. */
+		secondary?: Snippet;
+		/**
+		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
+		 * sit on one line, secondary then submit, end-aligned: `stack` (default) full width,
+		 * submit on top; `stack-reverse` full width, secondary on top; `inline` side by side
+		 * at every width. Without `secondary` it has no effect.
+		 */
+		layout?: 'inline' | 'stack' | 'stack-reverse';
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
@@ -86,6 +105,33 @@
 		form?.querySelector<HTMLElement>('[data-missing="true"]')?.focus();
 	}
 </script>
+
+{#snippet submitButton(cls?: string)}
+	<!-- Never disabled for an incomplete form. Gated while something is
+	     missing (the reason says what), the click jumps to the gap;
+	     `submitting` is the request in flight. -->
+	<Button
+		type="submit"
+		size="cta"
+		class={cls}
+		loading={submitting}
+		gated={missing.length > 0}
+		aria-describedby={missing.length > 0 ? missingId : undefined}
+		onclick={onSubmitClick}
+	>
+		{submitting ? t.submitting : submitLabel}
+	</Button>
+{/snippet}
+
+{#snippet reason(cls?: string)}
+	<div class={cn('min-w-0', cls)} aria-live="polite" aria-atomic="true">
+		{#if missing.length > 0}
+			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
+				{t.missing} {missing.join(', ')}
+			</GateReason>
+		{/if}
+	</div>
+{/snippet}
 
 {#snippet body()}
 	{#if nonFieldError}
@@ -108,31 +154,49 @@
 		</div>
 	{/if}
 
-	<!-- The gated commit and its reason: beside it from `sm`, under it on a
-	     phone (GATED_ACTION_ROW). The live region stays mounted and only its
-	     text comes and goes, so screen readers announce the change. -->
-	<div class={GATED_ACTION_ROW}>
-		<!-- Never disabled for an incomplete form. Gated while something is
-		     missing (the reason says what), the click jumps to the gap;
-		     `submitting` is the request in flight. -->
-		<Button
-			type="submit"
-			size="cta"
-			loading={submitting}
-			gated={missing.length > 0}
-			aria-describedby={missing.length > 0 ? missingId : undefined}
-			onclick={onSubmitClick}
-		>
-			{submitting ? t.submitting : submitLabel}
-		</Button>
-		<div class="min-w-0" aria-live="polite" aria-atomic="true">
-			{#if missing.length > 0}
-				<GateReason id={missingId} live={false} data-testid="form-footer-missing">
-					{t.missing} {missing.join(', ')}
-				</GateReason>
-			{/if}
+	{#if secondary}
+		<!-- Secondary + submit + reason in one container-query row (C-RESP-1):
+		     from @md the reason takes the start edge and the buttons the end
+		     edge; below it `layout` decides. DOM order is the inline reading
+		     order; `stack` moves the submit (and its reason) above the
+		     secondary with CSS order only. -->
+		<div class="@container">
+			<div
+				class={cn(
+					BUTTON_FIT_CONTAINER,
+					layout === 'inline'
+						? 'flex flex-wrap items-center justify-end gap-x-3 gap-y-2'
+						: 'flex flex-col items-stretch gap-2 @md:flex-row @md:flex-wrap @md:items-center @md:justify-end @md:gap-x-3'
+				)}
+				data-layout={layout}
+				data-testid="form-footer-actions"
+			>
+				<div
+					data-slot="form-footer-secondary"
+					class={cn('flex max-w-full', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
+				>
+					{@render secondary()}
+				</div>
+				{@render submitButton(layout === 'stack' ? 'order-1 @md:order-none' : undefined)}
+				{@render reason(
+					cn(
+						// An empty (still mounted) live region must not leave a gap or a blank line.
+						'empty:-my-1 @md:order-first @md:flex-1 @md:basis-48 @md:empty:my-0 @md:empty:basis-0',
+						layout === 'inline' && 'order-first basis-full',
+						layout === 'stack' && 'order-2'
+					)
+				)}
+			</div>
 		</div>
-	</div>
+	{:else}
+		<!-- The gated commit and its reason: beside it from `sm`, under it on a
+		     phone (GATED_ACTION_ROW). The live region stays mounted and only its
+		     text comes and goes, so screen readers announce the change. -->
+		<div class={GATED_ACTION_ROW}>
+			{@render submitButton()}
+			{@render reason()}
+		</div>
+	{/if}
 {/snippet}
 
 {#if sticky}
