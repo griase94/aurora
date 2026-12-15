@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 
 	export type SheetProps = {
-		/** Open state; bindable (C-OPEN-1). */
+		/** Open state; bindable. */
 		open?: boolean;
 		/** Called when the sheet opens or closes. */
 		onOpenChange?: (open: boolean) => void;

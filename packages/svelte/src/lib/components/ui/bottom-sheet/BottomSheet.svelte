@@ -44,7 +44,7 @@
 		'title' | 'children'
 	> &
 		OverlayBackProps & {
-			/** Open state; bindable (C-OPEN-1). */
+			/** Open state; bindable. */
 			open?: boolean;
 			/** Called when the sheet opens or closes. */
 			onOpenChange?: (open: boolean) => void;
@@ -123,6 +123,7 @@ use `Sheet side="bottom"`.
 	import { DEV } from 'esm-env';
 	import { cn } from '../../../utils.js';
 	import * as Sheet from '../sheet/index.js';
+	import SheetContent from '../sheet/sheet-content.svelte';
 	import { setSheetPreset } from '../sheet/preset.js';
 	import { warnOnce } from '../dialog/context.js';
 	import { warnOverlayMotionProp } from '../overlay-motion/index.js';
@@ -205,7 +206,7 @@ use `Sheet side="bottom"`.
 		if (!next) onclose?.();
 	}}
 >
-	<Sheet.Content
+	<SheetContent
 		bind:ref
 		side="bottom"
 		size="md"
@@ -234,5 +235,5 @@ use `Sheet side="bottom"`.
 			<div aria-hidden="true" class="h-12 shrink-0"></div>
 		{/if}
 		{@render children()}
-	</Sheet.Content>
+	</SheetContent>
 </Sheet.Root>

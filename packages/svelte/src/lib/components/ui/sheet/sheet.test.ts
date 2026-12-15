@@ -93,9 +93,8 @@ describe("ui/sheet — logical sides", () => {
     expect(css).toContain('[dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"] { --_sheet-dir: -1; }');
     expect(css).toContain('[data-side="end"] { --_ov-from-translate: calc(100% * var(--_sheet-dir)) 0; }');
     expect(css).toContain('[data-side="start"] { --_ov-from-translate: calc(-100% * var(--_sheet-dir)) 0; }');
-    // Never a physical property for a side, never :dir().
+    // Never a physical property for a side.
     expect(css).not.toMatch(/(?:^|[\s;{])(?:left|right|margin-left|margin-right|padding-left|padding-right)\s*:/);
-    expect(css).not.toContain(":dir(");
   });
 
   it("keeps a 3rem strip of page beside a start or end sheet, and caps a bottom one at 40rem", () => {

@@ -114,7 +114,7 @@ and returns focus to the trigger.
 	import { announce } from "../../../a11y/announce.js";
 	import { aboveKeyboard } from "../sticky-action-bar/edges.js";
 	import { openAtTop } from "../overlay-motion/open-at-top.js";
-	import { warnOverlayMotionProp } from "../overlay-motion/index.js";
+	import { overlayMotion, warnOverlayMotionProp, type OverlayTravel } from "../overlay-motion/index.js";
 	import { CloseButton, CLOSE_PLACEMENT } from "../close-button/index.js";
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -198,6 +198,10 @@ and returns focus to the trigger.
 
 	const modal = $derived(!framed && !scoped);
 	const resolvedSide = $derived(resolveSheetSide(side));
+	const TRAVEL = { start: "left", end: "right", top: "top", bottom: "bottom" } as const satisfies Record<
+		string,
+		OverlayTravel
+	>;
 	/** Docked in a compact box (a phone): the tighter padding and a stacked footer. */
 	const presentation = $derived(pres.compact ? "docked" : "sheet");
 
@@ -416,7 +420,9 @@ and returns focus to the trigger.
 		}}
 		data-slot="sheet-content"
 		class={cn(
-			"overlay-motion",
+			// The travel class names the left-to-right edge; sheet.css keys the
+			// real one on data-side and the writing direction.
+			overlayMotion({ travel: TRAVEL[resolvedSide] }),
 			"bg-popover text-popover-foreground flex flex-col text-sm",
 			// The transparent outline is the edge forced colours paints, where
 			// every shadow is dropped; outside the box, so the sticky footer's
