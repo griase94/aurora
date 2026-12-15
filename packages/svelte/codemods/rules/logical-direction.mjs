@@ -23,7 +23,36 @@
  * previous.
  */
 
-/** @typedef {{ manual: { index: number, note: string }[] }} Ctx */
+/**
+ * @typedef {{
+ *   notes: { line: number, note: string }[],
+ *   text: string,
+ *   centred: boolean,
+ *   bg: boolean,
+ *   skipKeys: boolean,
+ * }} Ctx
+ * `text` is the text whose indices the scan reports; every rewrite keeps the
+ * newlines, so a line counted in it holds for the whole file.
+ */
+
+/** Records a manual note for the place at `index` of `cx.text`. */
+function note(
+  /** @type {Ctx} */ cx,
+  /** @type {number} */ index,
+  /** @type {string} */ msg,
+) {
+  const line = cx.text.slice(0, index).split("\n").length;
+  cx.notes.push({ line, note: msg });
+}
+
+/** What a class list as a whole says: centring and physical backgrounds. */
+function listFlags(/** @type {Ctx} */ cx, /** @type {string} */ raw) {
+  cx.centred = /\btranslate-x\b/.test(raw);
+  cx.bg =
+    /\bbg-(?:left|right)\b|\bbg-position-\[(?:left|right)|\bbg-\[position:(?:left|right)/.test(
+      raw,
+    );
+}
 
 /** Quote end: the index after the string that opens at `i`, or -1. */
 function skipString(/** @type {string} */ s, /** @type {number} */ i) {
@@ -106,7 +135,7 @@ function logical(/** @type {string} */ util, /** @type {boolean} */ centred) {
   if ((r = /^(scroll-)?([mp])([lr])-(.+)$/.exec(b)))
     out = `${r[1] ?? ""}${r[2]}${SIDE[r[3]]}-${r[4]}`;
   else if ((r = /^(left|right)-(.+)$/.exec(b))) {
-    if (!(centred && r[2] === "1/2"))
+    if (!(centred && /^(1\/2|\[.*\]|\(.*\))$/.test(r[2])))
       out = `${r[1] === "left" ? "start" : "end"}-${r[2]}`;
   } else if ((r = /^border-([lr])((?:-.+)?)$/.exec(b)))
     out = `border-${SIDE[r[1]]}${r[2]}`;
@@ -119,31 +148,44 @@ function logical(/** @type {string} */ util, /** @type {boolean} */ centred) {
   return pre + out + post;
 }
 
-/** One class token, rewritten. `at` is its index in the original text. */
+/** One class token, rewritten. `at` is its index in `cx.text`. */
 function rewriteToken(
   /** @type {string} */ tok,
   /** @type {number} */ at,
   /** @type {Ctx} */ cx,
-  /** @type {boolean} */ centred,
 ) {
   const vars = splitTop(tok);
   let util = /** @type {string} */ (vars.pop());
-  const i = vars.indexOf("md");
-  if (i >= 0 && vars[i + 1] === "pointer-fine") vars.splice(i, 1);
-  const next = logical(util, centred);
+  const md = vars.indexOf("md");
+  if (md >= 0 && vars[md + 1] === "pointer-fine") vars.splice(md, 1);
+  else if (md >= 0 && vars.includes("pointer-fine"))
+    note(
+      cx,
+      at,
+      `${tok} combines md: and pointer-fine: in an order the rule leaves; drop md: by hand`,
+    );
+  const next = logical(util, cx.centred);
   if (next !== util) {
     if (vars.includes("rtl") || vars.includes("ltr"))
-      cx.manual.push({
-        index: at,
-        note: `${tok} is physical under an rtl: or ltr: variant; check it by hand`,
-      });
+      note(
+        cx,
+        at,
+        `${tok} is physical under an rtl: or ltr: variant; check it by hand`,
+      );
+    else if (cx.bg)
+      note(
+        cx,
+        at,
+        `${tok} stays: the same class list positions a background to the left or right; move both by hand`,
+      );
     else util = next;
   }
   if (/^[!-]*translate-x/.test(util))
-    cx.manual.push({
-      index: at,
-      note: `${tok} does not follow the writing direction; flip it with an rtl: variant when it means a direction`,
-    });
+    note(
+      cx,
+      at,
+      `${tok} does not follow the writing direction; flip it with an rtl: variant when it means a direction`,
+    );
   return [...vars, util].join(":");
 }
 
@@ -153,10 +195,7 @@ function tokens(
   /** @type {number} */ base,
   /** @type {Ctx} */ cx,
 ) {
-  const centred = /(^|[\s:])[!-]*translate-x/.test(text);
-  return text.replace(/\S+/g, (t, off) =>
-    rewriteToken(t, base + off, cx, centred),
-  );
+  return text.replace(/\S+/g, (t, off) => rewriteToken(t, base + off, cx));
 }
 
 /** Every string literal in a JavaScript expression, as class tokens. */
@@ -172,7 +211,17 @@ function exprStrings(
     if (c === '"' || c === "'") {
       const e = skipString(s, i);
       if (e < 0) return out + s.slice(i);
-      out += c + tokens(s.slice(i + 1, e - 1), base + i + 1, cx) + c;
+      const word = s.slice(i + 1, e - 1);
+      // A string compared with something, or a key of a variants table,
+      // names a value, not a class.
+      const compared =
+        /(===|!==|==|!=)\s*$/.test(s.slice(0, i)) ||
+        /^\s*(===|!==|==|!=)/.test(s.slice(e));
+      const key =
+        cx.skipKeys &&
+        /[{,]\s*$/.test(s.slice(0, i)) &&
+        /^\s*:/.test(s.slice(e));
+      out += c + (compared || key ? word : tokens(word, base + i + 1, cx)) + c;
       i = e;
     } else if (c === "`") {
       const e = skipString(s, i);
@@ -252,20 +301,24 @@ function classes(/** @type {string} */ src, /** @type {Ctx} */ cx) {
   for (let m; (m = CONTEXT.exec(src)); ) {
     const at = m.index + m[0].length;
     const open = src[at - 1] === "(" ? "(" : src[at];
+    cx.skipKeys = /^(?:cva|tv)\b/.test(m[0]);
     /** @type {string} */
     let done;
     let end;
     if (open === "(") {
       end = balanced(src, at - 1, "(", ")");
       if (end < 0) continue;
+      listFlags(cx, src.slice(at, end - 1));
       done = exprStrings(src.slice(at, end - 1), at, cx) + ")";
     } else if (open === "{") {
       end = balanced(src, at, "{", "}");
       if (end < 0) continue;
+      listFlags(cx, src.slice(at, end));
       done = "{" + exprStrings(src.slice(at + 1, end - 1), at + 1, cx) + "}";
     } else if (open === "`") {
       end = skipString(src, at);
       if (end < 0) continue;
+      listFlags(cx, src.slice(at, end));
       done = exprStrings(src.slice(at, end), at, cx);
     } else {
       // A quote: an attribute value ends at the same quote outside `{}`.
@@ -280,6 +333,7 @@ function classes(/** @type {string} */ src, /** @type {Ctx} */ cx) {
         }
       }
       if (end < 0) continue;
+      listFlags(cx, src.slice(at, end));
       done = open + attrValue(src.slice(at + 1, end - 1), at + 1, cx) + open;
     }
     out += src.slice(last, at) + done;
@@ -317,8 +371,16 @@ const PROP_DIRECTIVE = new RegExp(`\\bstyle:(${PROPS})(?![\\w-])`, "g");
 const VALUE_DECL =
   /(?<![\w-])(text-align|float)(\s*:\s*)(left|right)(?![\w-])/g;
 
-/** CSS declarations (a block, a file or a `style` attribute value). */
-function css(/** @type {string} */ src, /** @type {Ctx} */ cx) {
+const OPAQUE = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+const BG_PHYSICAL =
+  /background(?:-position(?:-x)?)?\s*:[^;}]*(?:^|[\s:])(?:left|right)\b/;
+
+/** The declarations of one run of CSS text that holds no braces or strings. */
+function declarations(
+  /** @type {string} */ src,
+  /** @type {number} */ base,
+  /** @type {Ctx} */ cx,
+) {
   return src
     .replace(
       PROP_DECL,
@@ -332,62 +394,142 @@ function css(/** @type {string} */ src, /** @type {Ctx} */ cx) {
         (p === "float" ? "inline-" : "") +
         (v === "left" ? "start" : "end"),
     )
-    .replace(
-      /(@apply\s+)([^;}]*)/g,
-      (_, head, list, off) => head + tokens(list, off + head.length, cx),
+    .replace(/(@apply\s+)([^;}]*)/g, (_, head, list, off) => {
+      listFlags(cx, list);
+      return head + tokens(list, base + off + head.length, cx);
+    });
+}
+
+/**
+ * CSS text (a block, a file or a `style` attribute value). Strings and
+ * comments stay as they are; a block that also sets a physical background
+ * position is reported and left alone, declarations of nested blocks aside.
+ */
+function css(
+  /** @type {string} */ src,
+  /** @type {Ctx} */ cx,
+  /** @type {number} */ base,
+) {
+  /** @type {{ t: string, at: number, own: boolean }[]} */
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] !== "{") continue;
+    const e = balanced(src, i, "{", "}");
+    if (e < 0) break;
+    parts.push(
+      { t: src.slice(from, i + 1), at: base + from, own: true },
+      {
+        t: css(src.slice(i + 1, e - 1), cx, base + i + 1),
+        at: 0,
+        own: false,
+      },
+      { t: "}", at: 0, own: false },
     );
+    from = e;
+    i = e - 1;
+  }
+  parts.push({ t: src.slice(from), at: base + from, own: true });
+  const own = parts
+    .filter((p) => p.own)
+    .map((p) => p.t.replace(OPAQUE, " "))
+    .join("");
+  const blocked = BG_PHYSICAL.test(own);
+  if (
+    blocked &&
+    /(?<![\w-])(?:margin|padding|border)-(?:left|right)|(?<![\w.#:@&$-])(?:left|right)\s*:|(?:text-align|float)\s*:\s*(?:left|right)/.test(
+      own,
+    )
+  )
+    note(
+      cx,
+      base,
+      "this block sets a physical background position; its left and right properties stay, move them by hand",
+    );
+  return parts
+    .map((p) => {
+      if (!p.own || blocked) return p.t;
+      let out = "";
+      let last = 0;
+      for (const m of p.t.matchAll(OPAQUE)) {
+        out += declarations(p.t.slice(last, m.index), p.at + last, cx) + m[0];
+        last = m.index + m[0].length;
+      }
+      return out + declarations(p.t.slice(last), p.at + last, cx);
+    })
+    .join("");
 }
 
 /** Where `<style>` blocks and `style` attributes live in a Svelte file. */
 function svelteCss(/** @type {string} */ src, /** @type {Ctx} */ cx) {
-  return src
-    .replace(/(\bstyle\s*=\s*)("[^"]*"|'[^']*')/g, (_, head, val) => {
+  cx.text = src;
+  let out = src.replace(
+    /(\bstyle\s*=\s*)("[^"]*"|'[^']*')/g,
+    (_, head, val, off) => {
       const q = val[0];
-      return head + q + css(val.slice(1, -1), cx) + q;
-    })
-    .replace(
-      PROP_DIRECTIVE,
-      (_, p) => `style:${/** @type {Record<string, string>} */ (CSS_PROP)[p]}`,
-    )
-    .replace(
-      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
-      (_, a, body, z) => a + css(body, cx) + z,
-    );
+      return head + q + css(val.slice(1, -1), cx, off + head.length + 1) + q;
+    },
+  );
+  out = out.replace(
+    PROP_DIRECTIVE,
+    (_, p) => `style:${/** @type {Record<string, string>} */ (CSS_PROP)[p]}`,
+  );
+  cx.text = out;
+  return out.replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
+    (_, a, body, z, off) => a + css(body, cx, off + a.length) + z,
+  );
 }
 
 const ICON =
   /(?:\b(?:Chevron|Arrow)(?:Left|Right)\w*|\b(?:chevron|arrow)-(?:left|right)\b)/g;
 
-/** Notes for icons that point left or right. */
+/** Notes for icons that point left or right, one per use without a flip. */
 function icons(/** @type {string} */ src, /** @type {Ctx} */ cx) {
-  /** @type {Map<string, { name: string, index: number, imported: boolean, handled: boolean }>} */
-  const found = new Map();
+  cx.text = src;
+  /** @type {Map<string, { at: number, name: string, imported: boolean }[]>} */
+  const unflipped = new Map();
+  /** @type {Map<string, { at: number, name: string }>} */
+  const imports = new Map();
   for (const m of src.matchAll(ICON)) {
     const i = m.index;
     if (/["'`]/.test(src[i - 1] ?? "") && src[i - 1] === src[i + m[0].length])
       continue;
-    const from = src.lastIndexOf("\n", i - 1) + 1;
     const to = src.indexOf("\n", i);
-    const line = src.slice(from, to < 0 ? undefined : to);
+    const line = src.slice(
+      src.lastIndexOf("\n", i - 1) + 1,
+      to < 0 ? undefined : to,
+    );
+    if (line.includes("rtl:-scale-x")) continue;
     const key = m[0].toLowerCase().replace("-", "");
-    const imported = /^\s*import\b|\bfrom\s+["']/.test(line);
-    const had = found.get(key) ?? {
-      name: m[0],
-      index: i,
-      imported,
-      handled: false,
-    };
-    if (line.includes("rtl:-scale-x")) had.handled = true;
-    if (had.imported && !imported)
-      Object.assign(had, { name: m[0], index: i, imported });
-    found.set(key, had);
+    if (/^\s*import\b|\bfrom\s+["']/.test(line)) {
+      if (!imports.has(key)) imports.set(key, { at: i, name: m[0] });
+    } else
+      unflipped.set(key, [
+        ...(unflipped.get(key) ?? []),
+        { at: i, name: m[0], imported: false },
+      ]);
   }
-  for (const { name, index, handled } of found.values())
-    if (!handled)
-      cx.manual.push({
-        index,
-        note: `${name} points left or right; when it means next or previous, add rtl:-scale-x-100 by hand`,
-      });
+  const msg = (/** @type {string} */ name) =>
+    `${name} points left or right; when it means next or previous, add rtl:-scale-x-100 by hand`;
+  for (const uses of unflipped.values())
+    for (const u of uses) note(cx, u.at, msg(u.name));
+  // An icon only imported (its uses all flipped or elsewhere) needs no note.
+}
+
+/** `class:ml-2={…}` directives with a physical utility. */
+function directives(/** @type {string} */ src, /** @type {Ctx} */ cx) {
+  cx.text = src;
+  for (const m of src.matchAll(/\bclass:([^\s=>{}]+)/g)) {
+    const vars = splitTop(m[1]);
+    const util = /** @type {string} */ (vars.pop());
+    if (logical(util, false) !== util)
+      note(
+        cx,
+        m.index,
+        `class:${m[1]} names a physical utility; rename the directive by hand`,
+      );
+  }
 }
 
 /** @type {import("../run.mjs").Rule} */
@@ -398,30 +540,28 @@ const rule = {
   files: "**/*.{svelte,ts,js,css}",
   apply(text, path) {
     /** @type {Ctx} */
-    const cx = { manual: [] };
+    const cx = {
+      notes: [],
+      text,
+      centred: false,
+      bg: false,
+      skipKeys: false,
+    };
     let out = text;
-    if (path.endsWith(".css")) out = css(out, cx);
+    if (path.endsWith(".css")) out = css(out, cx, 0);
     else {
       out = classes(out, cx);
-      if (path.endsWith(".svelte")) out = svelteCss(out, cx);
-      const lineOf = (/** @type {number} */ i) =>
-        out.slice(0, i).split("\n").length;
-      const classNotes = cx.manual.splice(0);
-      // Class rewriting keeps every newline, so original and output lines agree.
-      const notes = classNotes.map((n) => ({
-        line: text.slice(0, n.index).split("\n").length,
-        note: n.note,
-      }));
+      if (path.endsWith(".svelte")) {
+        out = svelteCss(out, cx);
+        directives(out, cx);
+      }
       icons(out, cx);
-      for (const n of cx.manual)
-        notes.push({ line: lineOf(n.index), note: n.note });
-      notes.sort((a, b) => a.line - b.line || a.note.localeCompare(b.note));
-      return {
-        text: out,
-        manual: [...new Set(notes.map((n) => `line ${n.line}: ${n.note}`))],
-      };
     }
-    return { text: out, manual: [] };
+    cx.notes.sort((a, b) => a.line - b.line || a.note.localeCompare(b.note));
+    return {
+      text: out,
+      manual: [...new Set(cx.notes.map((n) => `line ${n.line}: ${n.note}`))],
+    };
   },
 };
 
