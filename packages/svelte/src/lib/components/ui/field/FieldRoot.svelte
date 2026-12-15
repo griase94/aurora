@@ -34,7 +34,8 @@
 		/**
 		 * False for a one-value widget a `<label for>` cannot name (a radio
 		 * group, a segmented control): the label renders as text with an id and
-		 * the control is named by `aria-labelledby`. Default true.
+		 * the control is named by `aria-labelledby`. Default true. A control
+		 * that joins as one (RadioGroup) switches the Field to this by itself.
 		 */
 		labelable?: boolean;
 		/**
@@ -115,22 +116,25 @@ the server HTML is already wired.
 	const invalid = $derived(invalidProp || errorShown);
 	const descriptionShown = $derived(!!description && (!errorShown || keepDescription));
 
+	// The controls that joined, in order; the first holds the slot. A later
+	// one (an outro swap) takes it when the holder is destroyed.
+	let controls = $state.raw<{ focus?: () => (() => void) | undefined; labelable: boolean }[]>([]);
+	// A control a label cannot name (a radio group's fieldset) makes the
+	// label name it by id, even under a root left at the default.
+	const named = $derived(labelable && (controls[0]?.labelable ?? true));
+
 	const attrs = $derived<FieldControlAttrs>({
 		id: controlId,
 		name,
-		required: labelable ? required || undefined : undefined,
-		"aria-required": !labelable && required ? "true" : undefined,
+		required: named ? required || undefined : undefined,
+		"aria-required": !named && required ? "true" : undefined,
 		disabled: resolvedDisabled || undefined,
 		readonly: readonly || undefined,
 		"aria-invalid": invalid ? "true" : undefined,
 		"aria-describedby":
 			[descriptionShown && descriptionId, errorShown && errorId].filter(Boolean).join(" ") || undefined,
-		"aria-labelledby": labelable ? undefined : labelId,
+		"aria-labelledby": named ? undefined : labelId,
 	});
-
-	// The controls that joined, in order; the first holds the slot. A later
-	// one (an outro swap) takes it when the holder is destroyed.
-	let controls = $state.raw<{ focus?: () => (() => void) | undefined }[]>([]);
 
 	setFieldContext({
 		get controlId() {
@@ -138,7 +142,7 @@ the server HTML is already wired.
 		},
 		labelId,
 		get labelable() {
-			return labelable;
+			return named;
 		},
 		get optional() {
 			return optional;
@@ -165,13 +169,13 @@ the server HTML is already wired.
 			return width ?? "full";
 		},
 		join(own, focus, controlLabelable = labelable) {
-			const me = { focus };
+			const me = { focus, labelable: controlLabelable };
 			untrack(() => {
 				if (controls.length) warnFieldOnce("Field holds two controls; use a Fieldset");
 				controls = [...controls, me];
 				const id = own().id;
 				if (id != null && id !== controlId) warnFieldOnce("Field: set the control's id on Field.Root `for`");
-				if (controlLabelable !== labelable)
+				if (controlLabelable && !labelable)
 					warnFieldOnce("Field: the control's `labelable` differs from Field.Root `labelable`");
 			});
 			onDestroy(() => (controls = controls.filter((c) => c !== me)));

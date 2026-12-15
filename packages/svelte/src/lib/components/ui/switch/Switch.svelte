@@ -124,7 +124,8 @@
 	// The value the person last chose; a caller write of the other value while
 	// pending (or as pending ends) is a refusal.
 	let chosen: boolean | undefined;
-	let wasPending = false;
+	// `pending` at mount is the initial state, not a save that started.
+	let wasPending = untrack(() => pending);
 	let refusals = $state(0);
 
 	$effect.pre(() => {
@@ -143,7 +144,13 @@
 	$effect(() => {
 		const owner = ref?.form;
 		if (!owner) return;
-		const reset = () => (checked = initial);
+		// The reset event fires before the browser resets the input to its
+		// default, which Svelte never sets: write the input after it.
+		const reset = () =>
+			queueMicrotask(() => {
+				checked = initial;
+				if (ref) ref.checked = checked;
+			});
 		owner.addEventListener("reset", reset);
 		return () => owner.removeEventListener("reset", reset);
 	});

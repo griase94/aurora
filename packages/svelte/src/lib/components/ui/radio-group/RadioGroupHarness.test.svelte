@@ -4,9 +4,15 @@
 
 	let {
 		inField = false,
+		labelable = false,
 		refuse = false,
 		onValueChange,
-	}: { inField?: boolean; refuse?: boolean; onValueChange?: (v: string | null) => void } = $props();
+	}: {
+		inField?: boolean;
+		labelable?: boolean;
+		refuse?: boolean;
+		onValueChange?: (v: string | null) => void;
+	} = $props();
 
 	const plans = [
 		{ value: "monthly", label: "Monthly", description: "Billed on the first." },
@@ -17,7 +23,7 @@
 </script>
 
 {#if inField}
-	<Field.Root labelable={false} required description="You can change it later.">
+	<Field.Root {labelable} required description="You can change it later.">
 		<Field.Label>Plan</Field.Label>
 		<RadioGroup items={plans} bind:value={plan} />
 	</Field.Root>

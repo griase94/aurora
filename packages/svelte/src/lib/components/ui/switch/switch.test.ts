@@ -105,4 +105,21 @@ describe("Switch", () => {
     await fireEvent.click(input());
     expect(state.textContent).toBe("On");
   });
+
+  it("form reset brings the input back to the initial state, even when it is already there", async () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const { container } = render(Switch, { props: { "aria-label": "x", checked: true }, target: form });
+    form.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(input().checked).toBe(true);
+    expect(container.querySelector('[data-slot="switch"]')!.getAttribute("data-state")).toBe("checked");
+    await fireEvent.click(input());
+    expect(input().checked).toBe(false);
+    form.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(input().checked).toBe(true);
+    form.remove();
+  });
 });

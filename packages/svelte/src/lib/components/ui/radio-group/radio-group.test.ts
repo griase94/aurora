@@ -88,4 +88,54 @@ describe("RadioGroup", () => {
     expect(container.querySelector('[data-slot="radio-group"]')!.getAttribute("data-layout")).toBe("cards");
     expect(container.querySelectorAll("[data-wide]")).toHaveLength(1);
   });
+
+  it("a Field left at the default labelable still names the group by aria-labelledby", () => {
+    render(Harness, { props: { inField: true, labelable: true } });
+    const group = screen.getByRole("radiogroup", { name: "Plan" });
+    expect(group.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(document.querySelector('label[data-slot="field-label"]')).toBeNull();
+  });
+
+  it("form reset brings the radios back to the initial value, even when it is already there", async () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const items = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    render(RadioGroup, { props: { label: "L", items, value: "a" }, target: form });
+    form.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(radio("A").checked).toBe(true);
+    await fireEvent.click(radio("B"));
+    form.reset();
+    await Promise.resolve();
+    flushSync();
+    expect(radio("A").checked).toBe(true);
+    expect(radio("B").checked).toBe(false);
+    form.remove();
+  });
+
+  it("the required message sits on the first enabled radio only, after a reorder too", async () => {
+    const a = { value: "a", label: "A", disabled: true };
+    const b = { value: "b", label: "B" };
+    const c = { value: "c", label: "C" };
+    const custom = (n: string) => radio(n).validity.customError;
+    const { rerender } = render(RadioGroup, { props: { label: "L", required: true, items: [a, b, c] } });
+    flushSync();
+    expect(custom("A")).toBe(false);
+    expect(radio("B").validationMessage).toBe("Choose one option");
+    expect(custom("C")).toBe(false);
+    await rerender({ items: [c, b, a] });
+    flushSync();
+    expect(radio("C").validationMessage).toBe("Choose one option");
+    expect(custom("B")).toBe(false);
+  });
+
+  it("the error is described on the group only, not again on each radio", () => {
+    const items = [{ value: "a", label: "A", description: "First" }];
+    render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });
+    expect(screen.getByRole("radiogroup", { description: "Pick one" })).toBeTruthy();
+    expect(radio("A").getAttribute("aria-describedby")!.split(" ")).toHaveLength(1);
+  });
 });

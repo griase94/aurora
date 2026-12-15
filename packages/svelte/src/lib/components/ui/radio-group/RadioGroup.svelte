@@ -164,16 +164,27 @@
 		onValueChange?.(value);
 	}
 
-	// The browser's bubble and the form's summary say the same words.
+	// The browser's bubble and the form's summary say the same words, on the
+	// first radio that can take focus; every other one stays clear. Reading
+	// `items` and `off` re-runs it when the order or the disabled set changes.
 	$effect(() => {
-		const first = inputs()[0];
-		first?.setCustomValidity(needed && value == null ? t.required : "");
+		void [items, off];
+		const message = needed && value == null ? t.required : "";
+		const all = inputs();
+		for (const r of all) r.setCustomValidity("");
+		all.find((r) => !r.disabled)?.setCustomValidity(message);
 	});
 
 	$effect(() => {
 		const owner = inputs()[0]?.form;
 		if (!owner) return;
-		const reset = () => (value = initial);
+		// The reset event fires before the browser resets each radio to its
+		// default, which Svelte never sets: write the radios after it.
+		const reset = () =>
+			queueMicrotask(() => {
+				value = initial;
+				for (const r of inputs()) r.checked = r.value === value;
+			});
 		owner.addEventListener("reset", reset);
 		return () => owner.removeEventListener("reset", reset);
 	});
@@ -235,8 +246,7 @@
 					required={needed}
 					disabled={itemOff}
 					aria-labelledby={item ? undefined : `${uid}-${index}-l`}
-					aria-describedby={[text && `${uid}-${index}-d`, error && `${uid}-e`].filter(Boolean).join(" ") ||
-						undefined}
+					aria-describedby={text ? `${uid}-${index}-d` : undefined}
 					onclick={(e) => locked && !checked && e.preventDefault()}
 					onchange={() => pick(key)}
 				/>

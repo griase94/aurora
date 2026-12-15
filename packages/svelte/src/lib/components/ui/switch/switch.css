@@ -89,9 +89,14 @@
   }
   /* A 44px target under a coarse pointer, the visible track unchanged. */
   @media (pointer: coarse), (any-pointer: coarse) {
+    /* Grow toward the label: the end in `inline`, the start in `row`
+       (never past the row's end). */
     [data-slot="switch-input"] {
-      /* Grow toward the label (the start), never past the row's end. */
       inset-block: min(0px, calc((var(--au-switch-h) - 2.75rem) / 2));
+      inset-inline-end: min(0px, calc(var(--au-switch-w) - 2.75rem));
+    }
+    [data-slot="switch"][data-layout="row"] [data-slot="switch-input"] {
+      inset-inline-end: 0;
       inset-inline-start: min(0px, calc(var(--au-switch-w) - 2.75rem));
     }
   }

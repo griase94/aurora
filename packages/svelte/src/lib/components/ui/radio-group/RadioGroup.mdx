@@ -114,8 +114,11 @@ item's text from a snippet with its state.
 
 ## 11 Tokens
 
-`--au-radio-on` sets the chosen disc and the card ring (default `--au-selected`);
-the dot is `--au-on-selected`, a chosen card's fill `--au-selected-tint`.
+`--au-radio-on` sets the chosen disc (default `--au-selected`) and the card ring
+(default `--au-selected-edge`, the edge role that holds its contrast on the
+tint); the dot is `--au-on-selected`, a chosen card's fill `--au-selected-tint`.
+A custom `--au-radio-on` draws the ring too, on that tint, with no edge variant
+of its own: check its contrast against `--au-selected-tint`.
 
 <KitTokens />
 
