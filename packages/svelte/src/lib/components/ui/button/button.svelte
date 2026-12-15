@@ -156,12 +156,6 @@
 	/** @deprecated Use `sm | md | lg | xl`, and IconButton for a square. */
 	export type LegacyButtonSize = keyof typeof BUTTON_SIZE_ALIASES | "icon-sm" | "icon";
 
-	function withAliases<T extends Record<string, string>, A extends Record<string, keyof T>>(canon: T, aliases: A) {
-		const out: Record<string, string> = { ...canon };
-		for (const [alias, target] of Object.entries(aliases)) out[alias] = canon[target as keyof T] as string;
-		return out as { [K in keyof T | keyof A]: string };
-	}
-
 	const tvButton = tv({
 		base:
 			"group/button inline-flex shrink-0 touch-manipulation items-center justify-center whitespace-nowrap select-none " +
@@ -172,7 +166,8 @@
 			"[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 ",
 		variants: {
 			look: LOOK,
-			size: withAliases(SIZE, BUTTON_SIZE_ALIASES),
+			// Old size names resolve before they get here (resolveButtonSize).
+			size: SIZE,
 		},
 		defaultVariants: {
 			look: "primary",
@@ -183,7 +178,7 @@
 	/** The Button's classes, for an element that must look like one (a bits-ui trigger). */
 	export const buttonVariants = Object.assign(
 		(o: { variant?: ButtonEmphasis | LegacyButtonVariant; tone?: ButtonTone; size?: ButtonSize | LegacyButtonSize; class?: string } = {}) =>
-			tvButton({ look: resolveButtonLook(o.variant, o.tone).look, size: o.size, class: o.class }),
+			tvButton({ look: resolveButtonLook(o.variant, o.tone).look, size: resolveButtonSize(o.size), class: o.class }),
 		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: { sm: SIZE.sm, md: SIZE.md, lg: SIZE.lg, xl: SIZE.xl } } }
 	);
 
