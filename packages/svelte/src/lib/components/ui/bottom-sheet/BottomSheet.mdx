@@ -8,11 +8,11 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer,
 
 ## 01 Overview
 
-The phone's menu of choices, rising from the bottom edge where the thumb already is. Its open state is a history entry, so Android Back and the iOS edge swipe close it; a drag on the grabber dismisses it (96 px or a flick).
+The phone's menu of choices, rising from the bottom edge where the thumb already is. A preset over `Sheet side="bottom"`: the same surface, grabber, drag, Back and focus rules, with a header built from `title` and `description` and no footer. Back closes it (with `historyEntry` it owns a history entry, so Android Back and the iOS edge swipe pop it); a drag on the grabber dismisses it (96 px or a flick).
 
 | You want to … | Use |
 | --- | --- |
-| offer three to six choices on a phone | `<BottomSheet isOpen={…} title="…">` |
+| offer three to six choices on a phone | `<BottomSheet bind:open title="…">` |
 | show filters beside a list | Sheet |
 | ask a question | ConfirmDialog |
 
@@ -22,17 +22,17 @@ The phone's menu of choices, rising from the bottom edge where the thumb already
 
 ### Rules
 
-- Pass `isOpen` as a getter of the sheet's own `page.state` flag.
+- Bind `open`; add `historyEntry="key"` when Back should close it over a history entry of its own.
 - Give it a `title`, visible or `srOnlyHeader`.
 - Keep it to choices; a form belongs on a page or in a Dialog.
 
 ```svelte
-<BottomSheet isOpen={() => page.state.create} title="Neu anlegen">…</BottomSheet>
+<BottomSheet bind:open historyEntry="create" title="Neu anlegen">…</BottomSheet>
 ```
 
 ## 02 Anatomy
 
-The docked surface and the grabber. Framed here, so the page stays usable.
+The surface, the grabber and the named X. Framed here, so the page stays usable.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -59,17 +59,31 @@ It arrives on the spring and leaves on `--ease-exit`; a released drag settles ba
 
 The content area has no padding of its own: only the header has inline padding (`ps-5` at the start, `pe-14` at the end, clear of the close button; the description has `px-5`) and the sheet has the bottom safe-area padding. Wrap the content in a padded container, `px-5`, so it aligns with the title's start.
 
+It stamps `data-presentation` like Sheet: `docked` in a compact box (a phone), `sheet` otherwise.
+
+**Back and `historyEntry`.** While open, Back closes the sheet (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet pushes a shallow history entry under that key on open; Back pops it, and Esc, the scrim, the X or a drag pop it once. Navigate out of an open sheet with `useNavigateFromSheet()`: it replaces that entry instead of leaving one Back would re-open.
+
+<Canvas of={Stories.HistoryEntry} />
+
 ## 05 States
 
 Open, and with the title for screen readers only.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+An action list: one 48 px row per act, the destructive one last.
+
+<Canvas of={Stories.ActionList} sourceState="none" withToolbar={false} />
+
+SheetTile: a create menu as a grid of tiles, an icon chip over a short label. `chipProps` tints the chip (its `class`); `aria-label` names a tile whose label alone is too short.
+
+<Canvas of={Stories.Tiles} sourceState="none" withToolbar={false} />
+
 ## 07 Accessibility
 
-Focus is trapped while open and returns to the element that had it at open time (the sheet opens without a bits-ui trigger). Dismissal is idempotent: Esc plus a drag pops history once.
+Focus is trapped while open and returns to the element that had it at open time (the sheet opens without a bits-ui trigger), or to `returnFocus()` when that element is gone. Dismissal is idempotent: Esc plus a drag pops history once.
 
-Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Schließen“, the overlay CloseButton: 32px drawn, 44px to the touch, last in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits in the corner, centred on the title line, or in the grabber row, which grows to hold it, when the title is for screen readers only. `dismiss="focus"` hides it until keyboard focus reaches it; the default is the owner's pick (`BOTTOM_SHEET_DISMISS`).
+Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Schließen“, the overlay CloseButton: 32px drawn, 44px to the touch, first in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits at the inline end of the title line, or in its own row when the title is for screen readers only. `closeButton="focus"` hides it until keyboard focus reaches it; the default is `always`.
 
 <KitKeymap />
 
@@ -86,7 +100,28 @@ Besides Esc, the scrim, the drag and Back, the sheet has a named close control (
 
 ## 10 API
 
-`isOpen` (getter), `onclose`, `title`, `description`, `srOnlyHeader`, `dismiss` (`button` or `focus`), `portalProps`, `data-testid`. `motion` is a deprecated no-op. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
+`open` (bindable), `onOpenChange`, `onDismiss`, `title`, `description`, `titleLevel` (default 2), `srOnlyHeader`, `closeButton` (`always` default, or `focus`), `historyEntry`, `closeOnBack`, `initialFocus`, `returnFocus`, `portal`, `messages`; every other prop (`class`, `data-testid`, `ref`) lands on the surface. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
+
+SheetTile: `href`, `label`, `icon`, `chipProps`, `aria-label`.
+
+### Migrating from 0.18
+
+Run the codemod `sheet-overlay-foundation` (`pnpm exec aurora-codemods --rule sheet-overlay-foundation --write src`); it rewrites what it can and lists the rest by line. The old names still work until 0.20, with a warning in development.
+
+| Old | New |
+| --- | --- |
+| `isOpen={() => page.state.key === true}` | `historyEntry="key" bind:open={keyOpen}`; the opener sets `keyOpen = true` instead of pushing the state (by hand) |
+| any other `isOpen` getter | `bind:open` with `onOpenChange`, and `closeOnBack={false}` while the caller owns the history entry (by hand) |
+| `onclose={…}` | `onOpenChange={…}`; a handler that navigates or goes Back is checked by hand |
+| `dismiss="button"` / `dismiss="focus"` | `closeButton="always"` / `closeButton="focus"` |
+| `BOTTOM_SHEET_DISMISS` | drop it; `closeButton` defaults to `always` |
+| `motion="…"` | drop it |
+| `portalProps={{ to: el }}` / `{{ disabled: true }}` | `portal={el}` / `portal={null}` |
+| `contentProps={…}` | the props on BottomSheet itself (by hand) |
+| SheetTile `ariaLabel=` | `aria-label=` |
+| SheetTile `chip="…"` | `chipProps={{ class: "…" }}` |
+| type `BottomSheetDismiss` | `BottomSheetCloseButton` |
+| an app's own `*-sheet-bottom` bridge class | remove it; the surface carries its own tokens (by hand) |
 
 <KitProps of={Stories.Playground} />
 

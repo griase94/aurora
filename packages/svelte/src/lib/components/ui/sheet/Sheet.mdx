@@ -12,7 +12,7 @@ A modal panel that slides in from an edge and keeps the page beside it in view: 
 
 | You want to … | Use |
 | --- | --- |
-| show filters beside a list | `<Sheet.Content side="right">` |
+| show filters beside a list | `<Sheet.Content side="end">` |
 | show a menu of choices from the bottom on a phone | BottomSheet |
 | ask one question | ConfirmDialog |
 
@@ -23,26 +23,31 @@ A modal panel that slides in from an edge and keeps the page beside it in view: 
 ### Rules
 
 - Give it a `Sheet.Title`.
-- Use `right` for desktop panels, BottomSheet for phone menus.
+- Name the side logically: `end` (the default) for a panel beside the page,
+  `start` for a navigation drawer; both follow `dir`, so a right-to-left page
+  mirrors them. `left` and `right` are deprecated aliases of `start` and `end`.
+- Use BottomSheet for a phone's menu of choices; `side="bottom"` for a panel
+  with its own footer act.
 - Put the panel's action in `Sheet.Footer`, `size="cta"`, last (the Dialog
   footer's rule: the act at the bottom on a phone, on the right from `sm`; a
   „Zurücksetzen“ or „Abbrechen“ before it is `ghost` without an icon).
 
-- Let a tall body scroll in its own region between header and footer
-  (`flex-1 min-h-0 overflow-y-auto`, marked `data-scroll-region`): the footer
-  reads that region and hands it its clearance.
+- Put a tall body in `Sheet.Body`, the sheet's one scroll region: header and
+  footer stay pinned, and the footer hands the body its clearance.
 
 ```svelte
-<Sheet.Content side="right">
-  <Sheet.Header>…</Sheet.Header>
-  <div data-scroll-region class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 sm:px-6">…</div>
+<Sheet.Content side="end" size="md">
+  <Sheet.Header>
+    <Sheet.Title>Filter</Sheet.Title>
+  </Sheet.Header>
+  <Sheet.Body>…</Sheet.Body>
   <Sheet.Footer>…</Sheet.Footer>
 </Sheet.Content>
 ```
 
 ## 02 Anatomy
 
-Scrim, surface, header, footer and the close button, framed so the page is never covered. The close button sits on the title's first line, its glyph on the content edge.
+Scrim, surface, header, body, footer and the close button, framed so the page is never covered. The close button sits on the title's first line, its glyph on the content edge, and comes first in the tab order: a keyboard reaches the way out before the content.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -65,7 +70,23 @@ Scrim, surface, header, footer and the close button, framed so the page is never
 
 ## 04 Behaviour
 
-Right and left run full height at three quarters of the width (max 24 rem from `sm`); top and bottom run full width at the height of their content. The edge that faces the page takes the overlay corner; the screen edge stays square.
+`start` and `end` run full height; `top` and `bottom` run full width up to 40rem. `start` and `end` follow `dir`: in a right-to-left page `start` is the right edge. The edge that faces the page takes the overlay corner; the screen edge stays square. Every sheet arrives on a critically damped spring and leaves on `--ease-exit`.
+
+<Canvas of={Stories.RTL} sourceState="none" withToolbar={false} />
+
+**Body.** With a `Sheet.Body`, only the body scrolls; header (with the X) and footer stay in place. Without one, the whole content scrolls.
+
+<Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
+
+**Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
+
+<Canvas of={Stories.Drag} />
+
+**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Pass `closeOnBack={false}` when the caller still owns the history entry.
+
+**Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding and a footer stacked full width), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
+
+**Dismissal.** Esc, the scrim, the X, Back and (bottom side) the drag each report through `onDismiss` with their reason, once per open cycle, before `onOpenChange(false)`. `pending` refuses all of them while a save is in flight; `dismissible={false}` makes a sheet that must be answered, with no X and no grabber.
 
 ## 05 States
 
@@ -73,12 +94,20 @@ Every side in its own frame.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Pending, and a sheet that must be answered.
+
+<Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
-| Side | Size | Corners |
+| Side | `size` | Corners |
 | --- | --- | --- |
-| `right`, `left` | three quarters of the screen, at most 384px (`sm:max-w-sm`), full height | the edge facing the page, `--overlay-radius` |
-| `bottom`, `top` | full width, as tall as its content | the edge facing the page; bottom reads `--overlay-radius-docked` |
+| `start`, `end` | inline size `sm` 20rem, `md` 24rem (default), `lg` 32rem, never wider than the box minus 3rem; full height | the edge facing the page, `--overlay-radius` |
+| `bottom`, `top` | full width up to 40rem; block size up to `sm` 50 %, `md` 85 % (default), `lg` the box minus 3rem | the edge facing the page; bottom reads `--overlay-radius-docked` |
+
+An exact size goes through `--au-sheet-size`.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 Header and footer pad 20px, 24px from `sm`. The footer sticks to the sheet's
 bottom edge, actions in reading order with the act last (stacked full width on
@@ -87,7 +116,7 @@ content continues under it.
 
 ## 07 Accessibility
 
-Focus is trapped inside while open and returns to the trigger; Esc closes. The title labels the surface. A field reached with Tab never ends up under the footer (WCAG 2.4.11): the footer stands after the scroll region (`data-scroll-region`), so the region ends where the footer begins and nothing scrolls under it. A footer placed inside its scroller instead gives that scroller `scroll-padding-bottom` while it is pinned (`scrollEdge`). In forced colours the sheet's edge is an outline outside its box, so the footer's ground cannot cut it.
+Focus is trapped inside while open and returns to the trigger (or to `returnFocus()` when the trigger is gone); Esc closes. `initialFocus` picks where focus lands: `auto` (a field under a fine pointer, the title under a coarse one), `title`, `none` or a function. The X is first in the tab order. The title labels the surface. A field reached with Tab never ends up under the footer (WCAG 2.4.11): the footer stands after `Sheet.Body`, so the body ends where the footer begins and nothing scrolls under it. A body that overflows and holds nothing focusable takes focus itself, so a keyboard can scroll it. In forced colours the sheet's edge is an outline outside its box, so the footer's ground cannot cut it.
 
 <KitKeymap />
 
@@ -104,7 +133,24 @@ Focus is trapped inside while open and returns to the trigger; Esc closes. The t
 
 ## 10 API
 
-`side` (`right` default, `left`, `top`, `bottom`), `showCloseButton` (default `true`), `portalProps`; every bits-ui Dialog prop passes through. `motion` is a deprecated no-op.
+Sheet.Content: `side` (`end` default, `start`, `top`, `bottom`), `size` (`sm`, `md` default, `lg`), `pending`, `dismissible`, `dragToDismiss`, `initialFocus`, `returnFocus`, `onDismiss`, `closeOnBack`, `historyEntry`, `portal` (an element, or `null` to render in place), `density`, `messages`, `showCloseButton` (default `true`). Parts: `Sheet.Root`, `Trigger`, `Close`, `Content`, `Header`, `Title` (`level`, default 2), `Description`, `Body`, `Footer`.
+
+### Migrating from 0.18
+
+Run the codemod `sheet-overlay-foundation` (`pnpm exec aurora-codemods --rule sheet-overlay-foundation --write src`); it rewrites what it can and lists the rest by line. The old names still work until 0.20, with a warning in development.
+
+| Old | New |
+| --- | --- |
+| `side="right"` / `side="left"` | `side="end"` / `side="start"` |
+| `motion="…"` | drop it; every sheet arrives on the spring |
+| `portalProps={{ to: el }}` | `portal={el}` |
+| `portalProps={{ disabled: true }}` | `portal={null}` |
+| `<Sheet.Portal>` around Content | drop it; Content portals itself |
+| `onOpenAutoFocus` | `initialFocus` (by hand) |
+| `onCloseAutoFocus` | `returnFocus` (by hand) |
+| `{...FRAMED}`, `trapFocus`, `preventScroll`, `interactOutsideBehavior`, `escapeKeydownBehavior` | `setFramedOverlays()` in the frame (by hand) |
+| a scroll `div` with `data-scroll-region` | `Sheet.Body` |
+| type `Side` | `SheetSide` |
 
 <KitProps of={Stories.Playground} />
 
