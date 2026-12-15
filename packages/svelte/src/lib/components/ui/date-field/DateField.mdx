@@ -168,9 +168,10 @@ shows in the field. A plain `value={date}` still seeds the field one way, and
 
 A one-way `value` is an initial value with a reset (Svelte's prop semantics):
 when the parent recomputes its source, say `value={data.dueDate}` after an
-invalidate, a form enhance or a poll, the field shows that value again and the
-person's unsent edit is gone. A form that keeps the typing binds the value:
-`bind:value={form.dueDate}`.
+invalidate, another form's enhance or a poll, the field shows that value again and the
+person's unsent edit is gone. A form that keeps the typing binds the value to its own `$state`:
+`bind:value={form.dueDate}`. Binding to `data.dueDate` itself would still be
+replaced by the next refresh.
 
 <Canvas of={Stories.BoundValue} sourceState="none" withToolbar={false} />
 
