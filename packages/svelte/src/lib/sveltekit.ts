@@ -12,6 +12,7 @@
  * navigates with SvelteKit's `goto`, `pushState` and `replaceState`, exactly
  * as when the components imported `$app/*` themselves.
  */
+import { DEV } from "esm-env";
 import { page } from "$app/state";
 import { goto, pushState, replaceState } from "$app/navigation";
 import { VERSION } from "@sveltejs/kit";
@@ -21,9 +22,15 @@ import type {
   AuroraRouter,
 } from "./components/ui/_shared/aurora-context.js";
 
-/** SvelteKit's own keys in `history.state` (its client router writes them). */
+/**
+ * SvelteKit's own keys in `history.state` (its client router writes them).
+ * Kit 2 keeps the entry index and the shallow states in two keys; kit 3 keeps
+ * one record, `sveltekit:metadata`, whose `pageUrl` only a shallow entry
+ * (`pushState`, `replaceState`) carries.
+ */
 const HISTORY_INDEX_KEY = "sveltekit:history";
 const STATES_KEY = "sveltekit:states";
+const METADATA_KEY = "sveltekit:metadata";
 
 /** SvelteKit's record of the current entry, or `undefined` (SSR, no entry). */
 function kitEntry(key: string): unknown {
@@ -32,6 +39,25 @@ function kitEntry(key: string): unknown {
   return typeof s === "object" && s !== null
     ? (s as Record<string, unknown>)[key]
     : undefined;
+}
+
+/** Kit 3's metadata record of the current entry, or `undefined`. */
+function kitMetadata(): Record<string, unknown> | undefined {
+  const m = kitEntry(METADATA_KEY);
+  return typeof m === "object" && m !== null
+    ? (m as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * Kit 3's `pushState` and `replaceState` return a promise that rejects (route
+ * missing, external URL). Aurora's router seam is synchronous, so the
+ * rejection is caught here and, in dev, logged: no unhandled rejection.
+ */
+function settle(result: unknown): void {
+  void Promise.resolve(result).catch((error: unknown) => {
+    if (DEV) console.warn("sveltekitRouter: navigation failed", error);
+  });
 }
 
 /**
@@ -45,7 +71,7 @@ export function kitGotoOptions(
   options: AuroraNavigateOptions | undefined,
   major: number,
 ): Record<string, unknown> | undefined {
-  if (options === undefined || major < 3) return options;
+  if (options === undefined || !(major >= 3)) return options;
   const { replaceState, keepFocus, noScroll } = options;
   const out: Record<string, unknown> = {};
   if (replaceState !== undefined) out.replace = replaceState;
@@ -77,19 +103,22 @@ export const sveltekitRouter: AuroraRouter = {
   },
   pushState(href, state) {
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    pushState(href, state as App.PageState);
+    settle(pushState(href, state as App.PageState));
   },
   replaceState(href, state) {
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    replaceState(href, state as App.PageState);
+    settle(replaceState(href, state as App.PageState));
   },
   historyIndex() {
-    const index = kitEntry(HISTORY_INDEX_KEY);
+    const index = kitMetadata()?.historyIndex ?? kitEntry(HISTORY_INDEX_KEY);
     return typeof index === "number" ? index : null;
   },
   hasShallowEntry() {
-    // SvelteKit's `pushState` leaves a non-empty `sveltekit:states`; a
-    // stand-in that only writes `page.state` leaves none.
+    // Kit 3: only a shallow entry carries `pageUrl`. Kit 2: SvelteKit's
+    // `pushState` leaves a non-empty `sveltekit:states`; a stand-in that
+    // only writes `page.state` leaves none.
+    const meta = kitMetadata();
+    if (meta !== undefined) return typeof meta.pageUrl === "string";
     const states = kitEntry(STATES_KEY);
     return (
       typeof states === "object" &&

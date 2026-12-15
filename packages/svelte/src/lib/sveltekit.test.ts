@@ -66,6 +66,54 @@ describe("sveltekitRouter", () => {
     }
   });
 
+  it("on a kit 3 prerelease goto sends the kit 3 options", async () => {
+    kit.VERSION = "3.0.0-next.1";
+    try {
+      await sveltekitRouter.goto("/a", { replaceState: true });
+      expect(nav.goto).toHaveBeenCalledWith("/a", { replace: true });
+    } finally {
+      kit.VERSION = "2.60.1";
+    }
+  });
+
+  it("on kit 3 keepFocus alone sends reset: false", async () => {
+    kit.VERSION = "3.5.3";
+    try {
+      await sveltekitRouter.goto("/a", { keepFocus: true });
+      expect(nav.goto).toHaveBeenCalledWith("/a", { reset: false });
+    } finally {
+      kit.VERSION = "2.60.1";
+    }
+  });
+
+  it("on kit 2 goto passes the flags through unchanged", async () => {
+    const o = { keepFocus: true, noScroll: true, replaceState: true };
+    await sveltekitRouter.goto("/a", o);
+    expect(nav.goto).toHaveBeenCalledWith("/a", o);
+  });
+
+  it("kitGotoOptions passes everything through for a non-numeric major", () => {
+    const o = { keepFocus: true };
+    expect(kitGotoOptions(o, Number.NaN)).toBe(o);
+  });
+
+  it("swallows a rejected pushState or replaceState promise", async () => {
+    nav.pushState.mockReturnValueOnce(Promise.reject(new Error("no route")));
+    nav.replaceState.mockReturnValueOnce(Promise.reject(new Error("external")));
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      sveltekitRouter.pushState("/x", {});
+      sveltekitRouter.replaceState("/y", {});
+      await new Promise((r) => setTimeout(r, 0));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      warn.mockRestore();
+    }
+  });
+
   it("kitGotoOptions maps per major", () => {
     const o = { keepFocus: true, replaceState: true };
     expect(kitGotoOptions(o, 2)).toBe(o);
@@ -81,6 +129,29 @@ describe("sveltekitRouter", () => {
     expect(sveltekitRouter.historyIndex()).toBeNull();
     history.replaceState({ "sveltekit:history": 4 }, "");
     expect(sveltekitRouter.historyIndex()).toBe(4);
+  });
+
+  it("historyIndex reads kit 3's sveltekit:metadata", () => {
+    history.replaceState({ "sveltekit:metadata": { historyIndex: 7 } }, "");
+    expect(sveltekitRouter.historyIndex()).toBe(7);
+    history.replaceState({ "sveltekit:metadata": {} }, "");
+    expect(sveltekitRouter.historyIndex()).toBeNull();
+  });
+
+  it.each<[string, unknown, boolean]>([
+    [
+      "a kit 3 shallow entry (pageUrl)",
+      { "sveltekit:metadata": { historyIndex: 2, pageUrl: "http://x/a" } },
+      true,
+    ],
+    [
+      "a kit 3 page entry (no pageUrl)",
+      { "sveltekit:metadata": { historyIndex: 2 } },
+      false,
+    ],
+  ])("hasShallowEntry with %s", (_name, state, owns) => {
+    history.replaceState(state, "");
+    expect(sveltekitRouter.hasShallowEntry()).toBe(owns);
   });
 
   // What used to live in BottomSheet: the sheet may go Back only over an
