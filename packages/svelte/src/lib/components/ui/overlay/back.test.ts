@@ -3,7 +3,7 @@
  * (stubbed here), re-armed after a refusal; a history entry through the
  * Aurora router when `historyEntry` is set; one dismissal per open cycle.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { memoryRouter } from "../_shared/aurora-router.js";
 import { createOverlayBack } from "./back.svelte.js";
@@ -211,5 +211,55 @@ describe("historyEntry (the Aurora router)", () => {
     // already ours: no second push
     expect(router.calls.filter((c) => c.kind === "pushState")).toHaveLength(1);
     ctl.destroy();
+  });
+});
+
+describe("a nested pair with mixed Back mechanisms", () => {
+  // The open cycles are module state: start from a fresh module, free of the
+  // cycles the tests above leave open.
+  let createOverlayBack: typeof import("./back.svelte.js").createOverlayBack;
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ createOverlayBack } = await import("./back.svelte.js"));
+  });
+
+  it("a parent's CloseWatcher is disarmed while a child owns a history entry, and re-armed after", () => {
+    stubWatcher();
+    const router = memoryRouter();
+    const parentReasons: OverlayDismissReason[] = [];
+    const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
+    const child = createOverlayBack({ router, historyEntry: "edit", onDismiss: () => {} });
+    parent.start();
+    expect(FakeWatcher.live).toHaveLength(1);
+    child.start();
+    // Back must reach the child's entry, not the parent's watcher.
+    expect(FakeWatcher.live).toHaveLength(0);
+    expect(FakeWatcher.back()).toBe(false);
+    expect(parentReasons).toEqual([]);
+    child.dismiss("escape");
+    child.end();
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.back();
+    expect(parentReasons).toEqual(["back"]);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("re-arms below in stack order, so the top watcher still gets Back first", () => {
+    stubWatcher();
+    const router = memoryRouter();
+    const order: string[] = [];
+    const bottom = createOverlayBack({ router, onDismiss: () => void order.push("bottom") });
+    const middle = createOverlayBack({ router, historyEntry: "m", onDismiss: () => {} });
+    const top = createOverlayBack({ router, onDismiss: () => void order.push("top") });
+    bottom.start();
+    middle.start();
+    top.start();
+    expect(FakeWatcher.live).toHaveLength(1); // the top's only
+    middle.end();
+    expect(FakeWatcher.live).toHaveLength(2);
+    FakeWatcher.back();
+    expect(order).toEqual(["top"]);
+    for (const c of [bottom, middle, top]) c.destroy();
   });
 });

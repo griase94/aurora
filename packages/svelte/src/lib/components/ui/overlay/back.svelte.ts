@@ -10,6 +10,11 @@
  *   through the Aurora router, and Back closes it in every browser. With it
  *   set no CloseWatcher is created (Back has one handler).
  *
+ * Mixed in a nested stack, Back has one handler too: while a surface higher
+ * up owns a history entry, the surfaces below it hold no armed CloseWatcher
+ * (Chromium would hand Back to the lowest watcher first). They re-arm when
+ * that surface closes.
+ *
  * Dismissal is idempotent per open cycle: the first reason wins, so Esc, a
  * drag and Back arriving together dismiss once and pop history once.
  */
@@ -72,6 +77,29 @@ function closeWatcher(): CloseWatcherCtor | undefined {
   return (globalThis as { CloseWatcher?: CloseWatcherCtor }).CloseWatcher;
 }
 
+/** One running open cycle, in the order the cycles started (bottom first). */
+interface Cycle {
+  /** The surface owns a history entry. */
+  readonly history: boolean;
+  /**
+   * Arm or disarm for the cycles above; `reorder` re-creates an armed
+   * watcher, so watchers stay in stack order. Returns whether a later cycle
+   * must re-create its own.
+   */
+  sync(reorder: boolean): boolean;
+}
+const cycles: Cycle[] = [];
+
+/** Whether a cycle above `cycle` owns a history entry. */
+function historyAbove(cycle: Cycle): boolean {
+  const i = cycles.indexOf(cycle);
+  return i >= 0 && cycles.slice(i + 1).some((c) => c.history);
+}
+function syncCycles(): void {
+  let reorder = false;
+  for (const c of [...cycles]) reorder = c.sync(reorder);
+}
+
 /** Create the Back controller of one surface. */
 export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const { router, historyEntry: key, closeOnBack = true } = options;
@@ -91,10 +119,23 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const present = () => !!key && router.state[key] === true;
   const ours = () => !popping && present();
 
-  function arm(): void {
-    if (key || !closeOnBack) return;
+  const cycle: Cycle = {
+    history: !!key,
+    sync(reorder) {
+      if (historyAbove(cycle)) {
+        disarm();
+        return reorder;
+      }
+      if (!open || dismissed || (watcher && !reorder)) return reorder;
+      return arm() || reorder;
+    },
+  };
+
+  /** Arm a fresh watcher; true when one was created. */
+  function arm(): boolean {
+    if (key || !closeOnBack || historyAbove(cycle)) return false;
     const Ctor = closeWatcher();
-    if (!Ctor) return;
+    if (!Ctor) return false;
     disarm();
     const w = new Ctor();
     w.onclose = () => {
@@ -102,6 +143,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       dismiss("back");
     };
     watcher = w;
+    return true;
   }
   function disarm(): void {
     const w = watcher;
@@ -150,6 +192,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   function rearm(): void {
     if (open && !dismissed) arm();
   }
+  function leave(): void {
+    const i = cycles.indexOf(cycle);
+    if (i < 0) return;
+    cycles.splice(i, 1);
+    syncCycles();
+  }
 
   // Back over our entry (popstate) dismisses; the entry coming back reopens.
   let stop: (() => void) | undefined;
@@ -177,6 +225,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       if (open) return;
       open = true;
       dismissed = false;
+      cycles.push(cycle);
+      if (key) syncCycles();
       if (key) {
         if (!ours()) push();
         else {
@@ -194,12 +244,14 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       if (!dismissed) pop();
       open = false;
       dismissed = false;
+      leave();
     },
     restored: ours,
     destroy() {
       disarm();
       stop?.();
       open = false;
+      leave();
     },
   };
 }

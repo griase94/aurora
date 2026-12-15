@@ -94,7 +94,10 @@ On a phone a modal covers the screen, so the platform Back should close it.
 where the browser has one (Chromium, with a system Back). `historyEntry="<key>"`
 makes the surface own a shallow history entry through the Aurora router
 instead: Back closes it in every browser, a dismissal pops it once, Forward
-reopens it. With `historyEntry` set no CloseWatcher is created.
+reopens it. With `historyEntry` set no CloseWatcher is created. While a
+surface higher in the open stack owns a history entry, the surfaces below it
+hold no CloseWatcher, so Back reaches that entry first; they re-arm when it
+closes.
 
 ## Nesting by tree
 
