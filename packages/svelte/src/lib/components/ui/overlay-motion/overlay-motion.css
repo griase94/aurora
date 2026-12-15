@@ -33,10 +33,12 @@
 
     /* @deprecated since 0.6, remove in 0.7: the spring is --ease-spring over
        --dur-overlay (packages/svelte/src/lib/styles/motion.css), the close
-       is --ease-exit. */
+       is --ease-exit over --dur-fast, the scrim fades over --dur-fast. */
     --ease-overlay-spring: var(--ease-spring);
     --dur-overlay-spring: var(--dur-overlay);
     --ease-overlay-exit: var(--ease-exit);
+    --dur-overlay-exit: var(--dur-fast);
+    --dur-overlay-scrim: var(--dur-fast);
     /* how far a zooming dialog or an anchored menu starts below its size */
     --overlay-zoom-from: 0.96;
     --overlay-anchored-from: 0.97;
