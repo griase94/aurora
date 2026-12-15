@@ -31,7 +31,7 @@
 {:else if view === "reference"}
 	<div data-kit-bare class="not-prose flex min-w-0 flex-col gap-4">
 		{#each data.reference ?? [] as block, i (i)}
-			<CodeBlock code={block.code} lang={block.lang} label={T.reference[i] ?? T.reference[1]} maxHeight={i === 0 ? "36rem" : undefined} />
+			<CodeBlock code={block.code} lang={block.lang} label={T.reference[i] ?? `${T.reference[1]} (${i + 1})`} maxHeight={i === 0 ? "36rem" : undefined} />
 		{/each}
 	</div>
 {:else if view === "numbers"}

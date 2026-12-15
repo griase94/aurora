@@ -18,6 +18,8 @@ import {
   cssValue,
   aliasTable,
   renderBrandCss,
+  renderCustomPropertiesJson,
+  renderDeprecatedJson,
   renderCoreCss,
   renderModeBlocks,
   renderThemeLines,
@@ -294,6 +296,73 @@ describe("deprecated names", () => {
   it("an alias note names a deprecated name that exists", () => {
     for (const alias of Object.keys(ALIAS_NOTES))
       expect(DEPRECATED_ALIASES[alias], alias).toBeDefined();
+  });
+});
+
+describe("deprecated.json and custom-properties.json", () => {
+  const deprecated = JSON.parse(read("deprecated.json"));
+  const properties = JSON.parse(read("custom-properties.json"));
+  const sorted = (o: object) => Object.keys(o).sort();
+
+  it("have the shape and sorted keys tools rely on", () => {
+    for (const doc of [deprecated, properties]) {
+      expect(doc.version).toBe(1);
+      expect(Object.keys(doc.names)).toEqual(sorted(doc.names));
+    }
+    for (const [name, entry] of Object.entries<Record<string, unknown>>(
+      deprecated.names,
+    )) {
+      expect(name).toMatch(/^--[\w-]+$/);
+      expect(typeof entry["since"]).toBe("string");
+      expect(typeof entry["removeIn"]).toBe("string");
+    }
+  });
+
+  it("name a replacement that is a token in tokens.json, or none", () => {
+    const light = JSON.parse(read("tokens.json"));
+    // Colours are keyed `au-x` under their tier, every other kind `--au-x`
+    // under an extension block: collect both, at any depth.
+    const known = new Set<string>();
+    const walk = (node: unknown) => {
+      if (typeof node !== "object" || node === null) return;
+      for (const [k, v] of Object.entries(node)) {
+        if (/^(--)?au-/.test(k)) known.add(k.replace(/^(--)?/, "--"));
+        walk(v);
+      }
+    };
+    walk(light);
+    for (const [name, entry] of Object.entries<{ replacedBy: string | null }>(
+      deprecated.names,
+    ))
+      if (entry.replacedBy !== null)
+        expect(known.has(entry.replacedBy), name).toBe(true);
+    expect(Object.keys(deprecated.names)).toEqual(
+      aliasTable()
+        .map((a) => a.old)
+        .sort(),
+    );
+  });
+
+  it("declare each custom property once, in the first sheet that does", () => {
+    expect(properties.source).toBeUndefined();
+    const sheets = {
+      "core.css": ".a{--x:1;--y:1}",
+      "brands/default.css": ".a{--y:2;--z:2}/* --hidden: 3 */",
+      "aliases.css": ".a{--z:3;--w:var(--x)}",
+    };
+    expect(JSON.parse(renderCustomPropertiesJson(sheets)).names).toEqual({
+      "--w": { source: "aliases.css" },
+      "--x": { source: "core.css" },
+      "--y": { source: "core.css" },
+      "--z": { source: "brands/default.css" },
+    });
+    expect(properties.names["--au-surface"]).toBeDefined();
+    expect(properties.names["--accent"].source).toBe("aliases.css");
+    expect(properties.names).not.toHaveProperty("--au-ref-nonexistent");
+  });
+
+  it("match a fresh render", () => {
+    expect(read("deprecated.json")).toBe(renderDeprecatedJson());
   });
 });
 

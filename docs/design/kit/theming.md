@@ -14,7 +14,7 @@ Source of truth:
 - `pnpm tokens:gen` writes from it: `core.css`, `brands/default.css`,
   `brands/neutral.css`, `aliases.css`, `product.css`, `aurora.css` (all of
   them in one file), the colour and shadow lines of `tailwind.css`, and
-  `tokens.json` (DTCG). Never edit a generated file.
+  `tokens.json` (DTCG), `deprecated.json` (`{ version, names: { "--old": { replacedBy, since, removeIn } } }`, `replacedBy` null when removed without successor) and `custom-properties.json` (`{ version, names: { "--x": { source } } }`, the first sheet that declares the name). Never edit a generated file.
 - `packages/tokens/src/lib/brand/`: `createBrand`, the contrast contract and
   the delivery helpers.
 - `packages/svelte/src/lib/styles/foundations.css`: spacing and icon roles.

@@ -21,3 +21,13 @@ export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & {
   ref?: U | null;
 };
+
+/**
+ * An accessible name, required: the visible label is elsewhere on the page
+ * (`aria-labelledby`) or there is none (`aria-label`). A component whose role
+ * always needs a name intersects its props with it (C-ARIA-1).
+ */
+export type Named = { "aria-label": string } | { "aria-labelledby": string };
+
+/** The level of a heading a component renders: `headingLevel`, `<h1>`–`<h6>`. */
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;

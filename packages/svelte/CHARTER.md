@@ -44,19 +44,9 @@ rules.
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
-	import type { WithElementRef } from "../../../utils.js";
-
-	export interface ChoiceListMessages {
-		empty: string;
-	}
-	const EN: ChoiceListMessages = { empty: "Nothing to choose" };
-
-	export type ChoiceItemState = {
-		selected: boolean;
-		disabled: boolean;
-		highlighted: boolean;
-		index: number;
-	};
+	import type { ItemState } from "../../../engines/collection/index.js";
+	import type { Named, WithElementRef } from "../../../utils.js";
+	import type { ChoiceListMessages } from "./messages.js";
 
 	type Root = Omit<HTMLAttributes<HTMLDivElement>, "children">;
 
@@ -83,15 +73,17 @@ rules.
 			/** Overrides the component's own words. */
 			messages?: Partial<ChoiceListMessages>;
 			/** Renders one choice; its label when absent. */
-			item?: Snippet<[T, ChoiceItemState]>;
+			item?: Snippet<[T, ItemState]>;
 			/** What an empty list shows. */
 			empty?: Snippet;
-		} & ({ "aria-label": string } | { "aria-labelledby": string });
+		} & Named;
 </script>
 
 <script lang="ts" generics="T, K extends string = string">
 	import { tick } from "svelte";
 	import { cn } from "../../../utils.js";
+	import { useMessages } from "../_shared/aurora-context.js";
+	import { choiceListMessages } from "./messages.js";
 
 	let {
 		ref = $bindable(null),
@@ -115,7 +107,7 @@ rules.
 		...rest
 	}: ChoiceListProps<T, K> = $props();
 
-	const m = $derived({ ...EN, ...messages });
+	const t = useMessages(choiceListMessages, () => messages);
 	const initial = value;
 	let input = $state<HTMLSelectElement | null>(null);
 
@@ -207,12 +199,12 @@ rules.
 		{#if empty}
 			{@render empty()}
 		{:else}
-			<p data-slot="choice-list-empty">{m.empty}</p>
+			<p data-slot="choice-list-empty">{t.empty}</p>
 		{/if}
 	{/each}
 	<select
 		bind:this={input}
-		data-slot="choice-list-input"
+		data-slot="choice-list-stand-in"
 		class="sr-only"
 		aria-hidden="true"
 		tabindex="-1"
@@ -252,6 +244,24 @@ rules.
 	getLabel={(v) => v.title}
 	bind:value={view}
 />
+```
+
+Its words live in the family module beside it, never in the component
+(C-MSG-1); the family is registered in the kit's message types and each
+locale's pack:
+
+```ts
+// messages.ts
+import { defineFamily } from "../../../locales/types.js";
+
+export interface ChoiceListMessages {
+  /** What an empty list says when the caller passes no `empty`. */
+  empty: string;
+}
+
+export const choiceListMessages = defineFamily("choiceList", {
+  empty: "Nothing to choose",
+});
 ```
 
 ## Values and state
@@ -381,6 +391,26 @@ Don't:
 
 ```svelte
 <BottomSheet isOpen={() => open} onclose={() => (open = false)} />
+```
+
+**Dismissible notices.** A notice the user can close (a Callout, a Banner)
+is open state too: `open` + `onOpenChange`, and `onDismiss` when the caller
+needs to know the user closed it. Never a `dismissed` prop.
+
+Do:
+
+```svelte
+<Banner bind:open={showNotice} onDismiss={rememberDismissal}>
+	Maintenance on Sunday
+</Banner>
+```
+
+Don't:
+
+```svelte
+<Banner dismissed={!showNotice} onclose={() => (showNotice = false)}>
+	Maintenance on Sunday
+</Banner>
 ```
 
 ### C-CHECKED-1: Checked state is checked + onCheckedChange
@@ -688,8 +718,12 @@ Every element a caller may style or a test may find carries
 `data-slot="<component>-<part>"`. The root carries the component's own name,
 kebab-cased: `StatusPill` is `data-slot="status-pill"` (any name the entry
 exports it under counts). A form control's frame (the element `class` lands
-on, C-ROOT-4) carries `<name>` and its native control `<name>-input`. A
-wrapper that renders another Aurora component sets its own slot on it, so
+on, C-ROOT-4) carries `<name>` and its native control a suffix that says
+what it is: `<name>-input` for the editable input, `<name>-trigger` for the
+button that opens a picker, `<name>-stand-in` for the hidden native control
+that submits the value (C-FORM-1). Content set before and after the main
+content is `<name>-leading` and `<name>-trailing`, after the snippets
+(C-SNIPPET-1). A wrapper that renders another Aurora component sets its own slot on it, so
 `[data-slot="close-button"]` finds the wrapper, not every button. A bits-ui
 `Root` renders nothing: its first rendered part is the root.
 
@@ -738,9 +772,9 @@ Don't:
 vocabulary where it applies: `open | closed`, `checked | unchecked |
 indeterminate`, `active | inactive`, `on | off` (toggles only). A
 component-specific machine uses its own lowercase words
-(`idle | scanning | denied`, a step's `done | current | blocked | upcoming |
-skipped`). Booleans get their own presence attribute, written as `""` when
-true and left out when false: `data-disabled`, `data-invalid`,
+(`idle | scanning | denied`; a step's `done`, `current`, `blocked`,
+`upcoming`, `skipped`, `failed` or `stopped`). Booleans get their own
+presence attribute, written as `""` when true and left out when false: `data-disabled`, `data-invalid`,
 `data-readonly`, `data-required`, `data-pending`, `data-selected`,
 `data-highlighted`; plus `data-orientation="horizontal|vertical"`.
 `data-disabled={disabled}` would render `data-disabled="false"`, which
@@ -762,6 +796,58 @@ Don't:
 	data-state={disabled ? "disabled" : "true"}
 	data-disabled={disabled}
 ></div>
+```
+
+**Pending and loading.** Two props name the two kinds of waiting, with
+these names on every component that waits. `pending` is an operation in flight on content that is shown (a
+save, a retry): the component dims, sets `aria-busy` and `data-pending`, and
+refuses to be dismissed until it ends. `loading` is content that is not
+there yet: the component shows a skeleton at the size the real content will
+have. No `busy`, `submitting`, `resolving` or `retrying` props. Three
+components predate this vocabulary: `Button` and `ConfirmDialog` call an
+operation in flight `loading`, and `FormFooter` calls it `submitting`.
+Each moves to `pending` in a later pull request, with the old name kept as
+a deprecated alias for a minor (R-SEMVER-1); a new component uses
+`pending` from its first commit.
+
+Do:
+
+```svelte
+<!-- a new component: SaveBar -->
+<SaveBar pending={saving} onCommit={save} />
+<DataTable loading={!rows} rows={rows ?? []} {columns} />
+```
+
+Don't:
+
+```svelte
+<SaveBar submitting={saving} onCommit={save} />
+<DataTable busy={!rows} rows={rows ?? []} {columns} />
+```
+
+**Failure.** A component that can fail to show its content takes
+`error?: string | true` (the message, or `true` for the component's own
+words) and `onRetry`; a retry in flight is `pending`. A list that tells
+being offline apart from failing adds `offline?: boolean`. No
+`status="ok | error | offline"` prop and no `retrying` flag. This `error`
+is content that failed to arrive; a field's `error?: string` is something
+else, the validation message for the value the user entered (C-FORM-1).
+
+Do:
+
+```svelte
+<EntityList
+	{items}
+	error={failed ? message : undefined}
+	onRetry={load}
+	{offline}
+/>
+```
+
+Don't:
+
+```svelte
+<EntityList {items} status="error" retrying={busy} onretry={load} />
 ```
 
 ### C-STATE-2: Tabs are active|inactive; on|off is for toggles
@@ -794,18 +880,27 @@ Don't:
 `size` is the control's own scale: `sm | md | lg`, default `md`. `xl` is
 reserved for kiosk-grade surfaces (large touch targets at arm's length).
 Never a number or an open string: a pixel size is a custom property
-(`--qr-code-size`, R-THEME-1) or a prop with its own name. Layout roles
+(`--au-qr-code-size`, R-THEME-1) or a prop with its own name. Layout roles
 (`hero`, `field`, `inline`, `page`) are not sizes: they are their own prop
 (`layout`). Spacing density is not a size either: it comes from the Aurora
-context's `density` (`compact | comfortable | touch | kiosk`), with a
-`density` prop to override it per instance.
+context's `density` (`compact | comfortable | touch | kiosk`).
+
+`density` is a prop only on a scope component, one that stamps a
+`data-aurora-density` scope over the controls inside it: Table, DataTable,
+EntityList, ListHead, Card, FactsTable, StatGroup, Fieldset, FormLayout, an
+overlay's Content, AppShell, AgendaList, MonthView, WeekView and
+ShiftEditor. A leaf control (a button, a field, a picker) never takes
+`density`: it reads the scope it sits in. `StatCardStrip` predates this
+rule: its `density` (`card | compact`) picks a layout, not a spacing
+density, and is renamed in a later pull request.
 
 Do:
 
 ```svelte
 <MoneyField size="lg" />
 <EmptyState layout="inline" />
-<QrCode size="lg" style="--qr-code-size: 12rem" />
+<QrCode size="lg" style="--au-qr-code-size: 12rem" />
+<DataTable density="compact" {rows} {columns} />
 ```
 
 Don't:
@@ -814,6 +909,7 @@ Don't:
 <MoneyField size="hero" />
 <EmptyState size="inline" />
 <QrCode size={192} />
+<Button density="compact">Save</Button>
 ```
 
 ### C-TONE-1: tone uses the Tone vocabulary
@@ -911,14 +1007,26 @@ Don't:
 
 The same job has the same snippet name everywhere:
 
-| Name                   | Job                                                            | Arguments                                                      |
-| ---------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
-| `children`             | the main content                                               | none, or the part's state                                      |
-| `item`                 | one entry of a collection                                      | `(item: T, state: { selected, disabled, highlighted, index })` |
-| `empty`                | what an empty collection shows                                 | `(query?: string)`                                             |
-| `leading` / `trailing` | content before / after the main content (icons, units, badges) | none                                                           |
-| `actions`              | the buttons of a row, card, dialog or bar                      | none, or `(item: T)` for a row                                 |
-| `child`                | render the part as another element (bits-ui, R-CHILD-1)        | `({ props })` to spread                                        |
+| Name                            | Job                                                            | Arguments                                                            |
+| ------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `children`                      | the main content                                               | none, or the part's state                                            |
+| `item`                          | one entry of a collection                                      | `(item: T, state: ItemState)`                                        |
+| `empty`                         | what an empty collection shows                                 | `(query?: string)`                                                   |
+| `leading` / `trailing`          | content before / after the main content (icons, units, badges) | none                                                                 |
+| `actions`                       | the buttons of a row, card, dialog, bar or shell               | none; `(item: T)` for a row; `(state: AppShellSlotState)` in a shell |
+| `child`                         | render the part as another element (bits-ui, R-CHILD-1)        | `({ props })` to spread                                              |
+| `item` in a navigation          | one link of a navigation tree                                  | `(item: T, state: NavItemState)`                                     |
+| `brand`, `workspace`, `account` | a shell's other areas                                          | `(state: AppShellSlotState)`                                         |
+| `fallback`                      | what a capture surface offers when it cannot capture           | `({ submit, state })`                                                |
+
+`ItemState` (`selected`, `disabled`, `highlighted`, `index`) comes from
+`@aurora/svelte/collection`; a component that hands out more extends it as
+`<Name>ItemState`. A navigation's item is not selected but current:
+`NavItemState` has `current`, `inTrail`, `disabled`, `index`, `depth`,
+`layout` and `open`. Every slot of a shell receives `AppShellSlotState`
+(`mode`, `layout`, `actionsMax`), so each slot can adapt to the shell's
+form. `fallback` is the manual way in when a camera or a reader is not
+available: `submit(code)` hands the typed value on as if it was captured.
 
 Not `prefix`, `suffix`, `footer`, `content`, `body`, `renderItem`,
 `emptyState`. `leading`, `trailing` and `actions` are only ever snippets: a
@@ -1003,32 +1111,31 @@ One item model for every collection:
 - `getDisabled?(item): boolean | string`, where a string is the reason,
   announced and shown.
 
-When `T` has the default shape `{ value: string; label: string; disabled?:
-boolean | string }`, the accessors are optional; for any other `T`, `getKey`
-and `getLabel` are required. The Do shows the type that says so. Not
+When `T` has the default shape `Option<K>` (`{ value: K; label: string;
+disabled?: boolean | string }`, plus optional `group`, `description` and
+`keywords`), the accessors are optional; for any other `T`, `getKey` and
+`getLabel` are required. More accessors read more of an item where a
+component shows it: `getDescription`, `getGroup`, `getHref`, `getCount`,
+`getIcon`. `@aurora/svelte/collection` exports `Option`, `ItemAccessors`,
+`OptionKey` (the default of `K`) and `Accessors`, the conditional type that
+says which are required; a
+component takes them from there and never declares its own. Not
 `itemToString`, `itemToId`, `getRowId`, `isItemDisabled`.
 
 Do:
 
 ```ts
-type Option<K extends string> = {
-  value: K;
-  label: string;
-  disabled?: boolean | string;
-};
-type Accessors<T, K extends string> = {
-  getKey?: (item: T) => K;
-  getLabel?: (item: T) => string;
-  getDisabled?: (item: T) => boolean | string;
-};
-type Required2<T, K extends string> = Accessors<T, K> &
-  Required<Pick<Accessors<T, K>, "getKey" | "getLabel">>;
+import type {
+  Accessors,
+  OptionKey,
+} from "../../../engines/collection/index.js";
 
-export type ComboboxProps<T, K extends string = string> = {
-  items: T[];
-  value?: K | null;
+// K defaults to the items' key type and is never inferred from value
+export type ComboboxProps<T, K extends string = OptionKey<T>> = {
+  items: readonly T[];
+  value?: NoInfer<K> | null;
   onValueChange?: (value: K | null) => void;
-} & ([T] extends [Option<K>] ? Accessors<T, K> : Required2<T, K>);
+} & Accessors<T, K>;
 ```
 
 ```svelte
@@ -1052,39 +1159,51 @@ Don't:
 />
 ```
 
+**A chart's period cursor.** A chart whose cursor rests on one period (a
+month of a series) holds that period's key as `value: K | undefined`, not
+`K | null`: the cursor is never empty, and `undefined` means "the latest
+period", where it rests until the user moves it.
+
+Do:
+
+```svelte
+<ColumnChart {series} bind:value={month} />
+<!-- month: "2026-11" | undefined; undefined shows the latest -->
+```
+
+Don't:
+
+```svelte
+<!-- a cursor on nothing: null is not a period -->
+<ColumnChart {series} value={null} />
+```
+
 ## Messages and locale
 
 ### C-MSG-1: No user-facing default strings in props
 
 A component's own words (button labels, empty texts, announcements,
-placeholders) come from the message pack of the Aurora context (English by
-default; other locales ship as packs). A component takes a `messages` prop,
-`Partial<XxxMessages>`, to override them per instance. A prop default is
-never a sentence in any language. Content the caller owns (a button's
-label, a dialog's title) is a prop or a snippet without a default.
-
-Until the context provides message packs, a component declares its
-`XxxMessages` type and an English default object in `<script module>` and
-merges the `messages` prop over it; reading from the context replaces that
-one line later.
+placeholders) come from a message family: a module beside the component that
+declares the family's `XxxMessages` type and defines it with `defineFamily`,
+English as the defaults. The component reads it through `useMessages` (or
+`messagesOf` outside a component), which lays the Aurora context's packs over
+the defaults. A `messages` prop, `Partial<XxxMessages>`, overrides the words
+per instance. No German or English literal stands in a component: not as a
+prop default, not in markup. Content the caller owns (a button's label, a
+dialog's title) is a prop or a snippet without a default.
 
 Do:
 
 ```svelte
-<script lang="ts" module>
-	export interface ComboboxMessages {
-		empty: string;
-		clear: string;
-	}
-	const EN: ComboboxMessages = { empty: "No results", clear: "Clear" };
-</script>
-
 <script lang="ts">
+	import { useMessages } from "../_shared/aurora-context.js";
+	import { comboboxMessages } from "./messages.js";
+
 	let { messages }: ComboboxProps = $props();
-	const m = $derived({ ...EN, ...messages });
+	const t = useMessages(comboboxMessages, () => messages);
 </script>
 
-<span>{m.empty}</span>
+<span>{t.empty}</span>
 ```
 
 Don't:
@@ -1093,6 +1212,28 @@ Don't:
 <script lang="ts">
 	let { emptyText = "Keine Treffer" }: Props = $props();
 </script>
+
+<button>Clear</button>
+```
+
+**Naming a family.** A family's id is the camelCase name of the component
+that owns the words (`dataTable`, `selectionBar`, `sortButton`); when several
+components of one entry share the words, the entry's name (`listQuery`); for
+an engine's words, the engine module's name (`duration`, `dateRange`). Never
+a bare noun that names a concept rather than an owner, and no key in two
+families.
+
+Do:
+
+```ts
+export const sortButtonMessages = defineFamily("sortButton", en);
+```
+
+Don't:
+
+```ts
+// "sort" names a concept: which component's words are these?
+export const sortMessages = defineFamily("sort", en);
 ```
 
 ### C-I18N-1: No literal locale in Intl or toLocaleString
@@ -1333,6 +1474,30 @@ Don't:
 </style>
 ```
 
+**Timers are not durations.** A wait that is not a transition (the delay
+before a busy mark appears, a debounce, a press-and-hold, a key repeat) is a
+named constant in a `timing.ts` file: the kit's shared one, or the family's
+own for a timer only that family uses. It is never a motion token, which is
+for movement, and never a number written where it is used.
+
+Do:
+
+```ts
+// timing.ts
+export const BUSY_DELAY_MS = 300;
+
+// the component
+setTimeout(showBusy, BUSY_DELAY_MS);
+```
+
+Don't:
+
+```ts
+setTimeout(showBusy, 300);
+// a motion token read as a timer
+setTimeout(showBusy, readToken("--au-dur-base"));
+```
+
 ### C-SSR-1: No browser globals at script top level
 
 A component renders in plain Node. `window`, `document`, `navigator`,
@@ -1528,23 +1693,33 @@ Don't:
 ### R-THEME-1: Styling hooks are tokens and named custom properties
 
 A component is themed through design tokens and, where it needs a knob of
-its own, a custom property named `--<component>-<property>`, the component's
-kebab-cased name first (`--sheet-max-height`, `--app-shell-sidebar-width`,
-`--qr-code-size`), read with a token or a value as the fallback and listed on
-its Handbook page. Tokens are `--au-*` (ADR L005): a component reads
-`--au-surface-raised`, never the deprecated unprefixed alias. Component
-properties are still unprefixed; they take the `--au-` prefix
-(`--au-sheet-max-height`) in one follow-up, due in the minor that removes the
-deprecated token aliases (L005, "Consequences"), never one by one. No raw
-colours, no reading another component's private properties. Token names and
-layers follow the design-token rules.
+its own, a custom property in Aurora's `--au-` namespace:
+
+- a component's knob is `--au-<component>-<property>`, the component's full
+  kebab-cased name first (`--au-sheet-max-height`,
+  `--au-app-shell-sidebar-width`, `--au-qr-code-size`), read with a token or
+  a value as the fallback and listed on its Handbook page;
+- a hook a whole family reads is `--au-<family>-<property>`, for the
+  families `list`, `field`, `overlay` and `chart` (`--au-field-edge`);
+- a value the component only passes between its own rules is private:
+  `--_<name>`, never read from outside.
+
+Tokens are `--au-*` (ADR L005): a component reads `--au-surface-raised`,
+never the deprecated unprefixed alias. A new knob takes the prefixed name
+from its first commit; the knobs still unprefixed move to it in one batched
+rename that keeps the old names as deprecated aliases for a minor
+(R-SEMVER-1). No raw colours, no reading another component's private
+properties. Token names and layers follow the design-token rules.
 
 Do:
 
 ```css
 .sheet {
-  max-height: var(--sheet-max-height, 85dvh);
+  max-height: var(--au-sheet-max-height, 85dvh);
   background: var(--au-surface-raised);
+}
+.sidebar {
+  width: var(--au-app-shell-sidebar-width, 16rem);
 }
 ```
 
@@ -1561,7 +1736,11 @@ Don't:
 }
 .sidebar {
   /* an abbreviation of the component and the property */
-  width: var(--shell-sidebar-w);
+  width: var(--au-shell-sidebar-w);
+}
+.sheet-body {
+  /* outside the namespace: whose knob is it? */
+  max-height: var(--sheet-max-height);
 }
 ```
 
@@ -1587,6 +1766,24 @@ Don't:
 <!-- no Home/End, no RTL, undocumented -->
 <div role="tablist" onkeydown={(e) => e.key === "ArrowRight" && next()}>
 </div>
+```
+
+**A chart's plot is a left-to-right island.** Time runs left to right on a
+chart's axis in every language, so the plot is `dir="ltr"` inside an RTL
+page, and its arrow keys follow the axis as drawn: ArrowRight is the later
+period. The chart's title, legend and table follow the page's direction.
+
+Do:
+
+```svelte
+<div data-slot="chart-plot" dir="ltr" onkeydown={moveAlongAxis}></div>
+```
+
+Don't:
+
+```svelte
+<!-- mirrored by the page: ArrowRight goes back in time -->
+<div data-slot="chart-plot" onkeydown={moveByReadingDirection}></div>
 ```
 
 ### R-MOTION-1: Reduced motion fades, nothing loops
@@ -1688,6 +1885,93 @@ type Props = {
 };
 ```
 
+**Deprecating and removing are two pull requests.** A pull request that
+renames or replaces something adds the `@deprecated since 0.x, remove in
+0.(x+1)` tag and keeps the old name working beside the new one; it never
+removes an alias. Aliases go in a batched removal pull request once the
+apps have moved. "Remove in" names the earliest version the alias may go,
+so a later removal keeps the promise.
+
+Do:
+
+```ts
+type Props = {
+  /** @deprecated since 0.8, remove in 0.9: use `description`. */
+  hint?: string;
+  description?: string;
+};
+```
+
+Don't:
+
+```ts
+// the rename and the removal in one pull request: apps break on update
+type Props = {
+  description?: string;
+};
+```
+
+### R-NAMES-1: One name per idea across the kit
+
+The same idea has the same prop name on every component:
+
+- `description` for the help or second line under a label: never `hint`,
+  `sub` or `subtitle`;
+- `headingLevel` (`HeadingLevel` from `@aurora/svelte/utils`) for the level
+  of a heading a component renders: never `level` or `as`;
+- `actionsLayout: "row" | "icon"` for the narrow form of a header's
+  actions (a row of buttons, or icon buttons);
+- `presentation` only on a component that opens a surface (a dialog, a
+  sheet, a popover), for the form that surface takes.
+
+Do:
+
+```svelte
+<FormField label="IBAN" description="Without spaces">
+	<IbanField />
+</FormField>
+<Card.Title headingLevel={3}>Payouts</Card.Title>
+```
+
+Don't:
+
+```svelte
+<FormField label="IBAN" hint="Without spaces">
+	<IbanField />
+</FormField>
+<Card.Title level={3} as="h3">Payouts</Card.Title>
+```
+
+### R-LOOKS-1: Design comparisons stay off the public API
+
+A look that exists only to compare candidates side by side, in a docs page
+or a design review, is not API. It lives in a module constant, or in a prop
+marked `@studio` and `@internal` whose names come from the unstable
+`studio-looks` entry (see "Comparison knobs live on the unstable
+`studio-looks` entry"). No public prop exists only to compare looks; once a
+look is chosen, the constant holds it and the knob goes.
+
+Do:
+
+```ts
+// problem-look.ts: the shipped look, a constant the docs page can vary
+export const PROBLEM_LOOK: ProblemLook = "red";
+
+type Props = {
+  /** @studio @internal The look under comparison. */
+  problemLook?: ProblemLook;
+};
+```
+
+Don't:
+
+```ts
+type Props = {
+  /** Which of the two looks to draw. */
+  problemStyle?: "red" | "amber";
+};
+```
+
 ## What this changes in the planned APIs
 
 The planned components follow the charter. Where an earlier sketch differs,
@@ -1711,9 +1995,10 @@ the charter wins:
   it holds; the same goes for `tabs` and `options`); `current` → `value` +
   `onValueChange`, generic over the key (`StepperProps<T, K>`, `value: K`),
   so a caller's literal step ids survive; `onStepSelect` is `onValueChange`
-  when `interactive`. Each step carries
-  `data-state="done | current | blocked | upcoming | skipped"`, not
-  `data-status` (C-STATE-1).
+  when `interactive`. Each step carries a `data-state` word (`done`,
+  `current`, `blocked`, `upcoming`, `skipped`, `failed`, `stopped`), not
+  `data-status` (C-STATE-1): `failed` for a step that ended in an error,
+  `stopped` for one the user or the process ended early.
 - **ResultSplash:** `open = $bindable()` with `onOpenChange`; `tone` from
   the Tone vocabulary; the glyph is `icon?: Component`, a custom glyph the
   `leading` snippet (C-SNIPPET-1).
@@ -1725,7 +2010,7 @@ the charter wins:
   provider); controls inside use `size="xl"`.
 - **QrCode:** `label` → `aria-label` (required): the code renders no visible
   text. `size` stays the `sm | md | lg` scale (C-SIZE-1); an exact pixel
-  size is the `--qr-code-size` custom property (R-THEME-1), not
+  size is the `--au-qr-code-size` custom property (R-THEME-1), not
   `size?: number | string`.
 - **TimeField / DateTimeField:** the ISO value goes into a visually hidden
   native stand-in that carries `required`, `min` and `max` (C-FORM-1), not a
@@ -1738,7 +2023,7 @@ the charter wins:
   file input.
 - **AppShell:** `sidebarCollapsed` is bindable with
   `onSidebarCollapsedChange`, per C-CALLBACK-1; its knob is
-  `--app-shell-sidebar-width`, not `--au-shell-sidebar-w` (R-THEME-1).
+  `--au-app-shell-sidebar-width`, not `--au-shell-sidebar-w` (R-THEME-1).
 
 ## Contributing: the checker
 

@@ -51,6 +51,9 @@ export const FAMILY_ROOT = `${SVELTE_LIB}/components/ui`;
  * `index.ts`; a file is the entry itself.
  *
  * - `/query`, `/date`, `/money`: the framework-free engines, server-safe.
+ * - `/collection`: the item model and sort contract every list-like
+ *   component shares (types, `parseSort`), server-safe.
+ * - `/value`: the value-format vocabulary and `formatValue`, server-safe.
  * - `/money-display`: the `<Money>` family (folder `ui/money`), whose natural
  *   name the money engine holds; the component and its helpers live here.
  * - `/parse/iban`: IBAN parsing without the field, server-safe.
@@ -68,6 +71,8 @@ export const NAMED_ENTRIES = {
   [`${SVELTE_PKG}/query`]: `${SVELTE_LIB}/engines/query`,
   [`${SVELTE_PKG}/date`]: `${SVELTE_LIB}/engines/date`,
   [`${SVELTE_PKG}/money`]: `${SVELTE_LIB}/engines/money`,
+  [`${SVELTE_PKG}/collection`]: `${SVELTE_LIB}/engines/collection`,
+  [`${SVELTE_PKG}/value`]: `${SVELTE_LIB}/engines/value`,
   [`${SVELTE_PKG}/money-display`]: `${FAMILY_ROOT}/money`,
   [`${SVELTE_PKG}/parse/iban`]: `${FAMILY_ROOT}/iban-field/iban.ts`,
   [`${SVELTE_PKG}/tone/vocabulary`]: `${SVELTE_LIB}/styles/tone.ts`,
@@ -112,6 +117,9 @@ export const LOCALES_ROOT = `${SVELTE_LIB}/locales`;
  * - `/core.css`, `/brands/*.css`, `/aliases.css`, `/product.css`: the same
  *   parts one by one, for a consumer that composes its own.
  * - `/tokens.json`, `/tokens.dark.json`: the DTCG export, Light and Dark.
+ * - `/deprecated.json`: the deprecated custom properties and their
+ *   successors; `/custom-properties.json`: every custom property the
+ *   stylesheets declare and the sheet it comes from.
  */
 export const TOKENS_ENTRIES = {
   [`${TOKENS_PKG}/tokens`]: `${TOKENS_ROOT}/tokens/index.ts`,
@@ -125,6 +133,8 @@ export const TOKENS_ENTRIES = {
   [`${TOKENS_PKG}/brands/neutral.css`]: `${TOKENS_ROOT}/brands/neutral.css`,
   [`${TOKENS_PKG}/tokens.json`]: `${TOKENS_ROOT}/tokens.json`,
   [`${TOKENS_PKG}/tokens.dark.json`]: `${TOKENS_ROOT}/tokens.dark.json`,
+  [`${TOKENS_PKG}/deprecated.json`]: `${TOKENS_ROOT}/deprecated.json`,
+  [`${TOKENS_PKG}/custom-properties.json`]: `${TOKENS_ROOT}/custom-properties.json`,
   [`${TOKENS_PKG}/tailwind.css`]: `${TOKENS_ROOT}/tailwind.css`,
   [TOKENS_PKG]: `${TOKENS_ROOT}/index.ts`,
 };

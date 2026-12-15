@@ -27,6 +27,8 @@ export const KIT_DIRS = ["apps/docs", "packages", "examples", "node_modules"];
  */
 export const KIT_ROOT_FILES = [
   "scripts/aurora-entries.mjs",
+  "scripts/lib/install-channel.mjs",
+  "scripts/lib/tarball-name.mjs",
   "scripts/slot.mjs",
   "scripts/ci-select/suites/kit-shape.ts",
   "scripts/codemods/aurora-exports.mjs",
