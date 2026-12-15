@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { Checkbox } from "./index.js";
+	import { Checkbox, CheckboxRow } from "./index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
@@ -8,8 +8,20 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
 	const SIZES = ["sm", "md"] as const;
+	const TOUCH_HEIGHTS = ["coarse", "always"] as const;
+	const WIDTHS = [320, 390, 768, 1280] as const;
+	const ROW_ARGTYPES = {
+		touchHeight: {
+			control: "inline-radio",
+			options: TOUCH_HEIGHTS,
+			description: "When a row holds the 44 px control height: coarse = only under a coarse pointer, always = on every pointer.",
+		},
+		disabled: { control: "boolean" },
+		label: { control: "text" },
+		description: { control: "text" },
+	} as const;
 
-	const IMPORT_LINE = 'import { Checkbox } from "@aurora/svelte/checkbox";';
+	const IMPORT_LINE = 'import { Checkbox, CheckboxRow } from "@aurora/svelte/checkbox";';
 
 	const kit: KitParameters = {
 		folder: "packages/svelte/src/lib/components/ui/checkbox",
@@ -33,13 +45,14 @@
 		related: ["Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts",
+			"packages/svelte/src/lib/components/ui/checkbox/CheckboxRow.test.ts",
 			"tests/unit/aurora-theme-contrast.test.ts",
 		],
 		knownIssues: [
 			{
 				kind: "note",
 				date: "2026-09-15",
-				what: "No data-slot and no data-testid. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page.",
+				what: "Checkbox emits data-slot only on the label and the drawn box (checkbox, checkbox-box) and has no data-testid of its own. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page. CheckboxRow adds checkbox-row (the frame), checkbox-row-input, checkbox-row-label and checkbox-row-description.",
 				where: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte",
 			},
 			{
@@ -58,6 +71,11 @@
 				date: "2026-09-15",
 				ruling:
 					"contentClass gets a name, because the level below had none. Row classes on labelClass wrapped the box AND the body, and the Mitglieder card broke into three bands on a phone.",
+			},
+			{
+				date: "2026-12-15",
+				ruling:
+					"A labelled checkbox list that must be easy to hit on a phone is the opt-in CheckboxRow in the same entry (#140). Checkbox keeps its API and its box-only 44 px hit area; touchHeight picks coarse pointers only or every pointer.",
 			},
 		],
 	};
@@ -82,6 +100,9 @@
 	let playground = $state(false);
 	let keyboard = $state(false);
 	let stage = $state(true);
+	let rowPlayground = $state(false);
+	let rowList = $state([true, false, false, false]);
+	let rowWidths = $state([true, false, false, false]);
 </script>
 
 <Story name="Playground" exportName="Playground">
@@ -148,7 +169,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
 			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
-			ruleSource="Checkbox.svelte:151-160"
+			ruleSource="Checkbox.svelte:156-165"
 		>
 			{#snippet specimen(state)}
 				{#if state === "ungueltig" || state === "fokus-ungueltig"}
@@ -211,5 +232,62 @@
 				</div>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+{#snippet rowList4(touchHeight: "coarse" | "always", checks: boolean[])}
+	<div class="flex flex-col divide-y divide-hairline rounded-card bg-card">
+		<CheckboxRow bind:checked={checks[0]} {touchHeight} label="Weekly digest" />
+		<CheckboxRow bind:checked={checks[1]} {touchHeight} label="Product news" description="Release notes, at most once a month." />
+		<CheckboxRow checked={false} {touchHeight} disabled label="Security alerts (managed by your admin)" />
+		<CheckboxRow checked={false} {touchHeight} indeterminate label="All notifications" />
+	</div>
+{/snippet}
+
+<Story
+	name="Row playground"
+	exportName="RowPlayground"
+	argTypes={ROW_ARGTYPES}
+	args={{ touchHeight: "coarse", disabled: false, label: "Weekly digest", description: "Sent on Mondays." }}
+>
+	{#snippet template(args)}
+		<div class="w-80 max-w-full">
+			<CheckboxRow
+				bind:checked={rowPlayground}
+				touchHeight={args.touchHeight}
+				disabled={args.disabled}
+				label={args.label}
+				description={args.description || undefined}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Row list"
+	exportName="RowList"
+	argTypes={{ touchHeight: ROW_ARGTYPES.touchHeight }}
+	args={{ touchHeight: "coarse" }}
+>
+	{#snippet template(args)}
+		<div class="w-80 max-w-full">{@render rowList4(args.touchHeight, rowList)}</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Row widths"
+	exportName="RowWidths"
+	argTypes={{ touchHeight: ROW_ARGTYPES.touchHeight }}
+	args={{ touchHeight: "coarse" }}
+>
+	{#snippet template(args)}
+		<div class="flex flex-col gap-6">
+			{#each WIDTHS as width (width)}
+				<div>
+					<p class="mb-1 text-meta font-medium text-ink-500">{width} px</p>
+					<div style:width="{width}px" class="max-w-full">{@render rowList4(args.touchHeight, rowWidths)}</div>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>

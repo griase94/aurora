@@ -1,0 +1,127 @@
+<script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '../../../utils.js';
+
+	/** Native input attributes reach the input (C-ROOT-4); `class` styles the row frame. */
+	type Native = Omit<
+		HTMLInputAttributes,
+		| 'children'
+		| 'checked'
+		| 'disabled'
+		| 'size'
+		| 'type'
+		| 'name'
+		| 'value'
+		| 'required'
+		| 'onchange'
+	>;
+
+	export type CheckboxRowProps = WithElementRef<Native, HTMLInputElement> & {
+		/** Whether the box is checked; bindable. */
+		checked?: boolean;
+		/** Mixed: some of what the box stands for is selected, shown while unchecked. */
+		indeterminate?: boolean;
+		/** Fires with the new state after a toggle. */
+		onCheckedChange?: (checked: boolean) => void;
+		disabled?: boolean;
+		/** The visible label, rendered as text. Use `children` for richer content. */
+		label?: string;
+		/** A second line under the label; it describes the box for screen readers. */
+		description?: string;
+		/** The form field name of the box. */
+		name?: string;
+		/** The value the form submits while checked. */
+		value?: string;
+		/** Whether the form needs the box checked. */
+		required?: boolean;
+		/** Marks the unchecked box as failing its question. */
+		invalid?: boolean;
+		/**
+		 * When the row holds at least the control height: `coarse` (default) only
+		 * under a coarse pointer, `always` on every pointer.
+		 */
+		touchHeight?: 'coarse' | 'always';
+		/** The visible label as markup; replaces `label`. */
+		children?: Snippet;
+	};
+</script>
+
+<script lang="ts">
+	/**
+	 * CheckboxRow — a checkbox that owns its whole row: the box, a visible
+	 * label, an optional description, the row as the click target and a row
+	 * at least as tall as the control height token. Use it for labelled
+	 * lists, where `Checkbox` alone leaves rows as tall as their text.
+	 */
+	import { cn } from '../../../utils.js';
+	import Checkbox from './Checkbox.svelte';
+
+	const uid = $props.id();
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		checked = $bindable(false),
+		indeterminate = false,
+		onCheckedChange,
+		disabled = false,
+		label,
+		description,
+		name,
+		value,
+		required,
+		invalid,
+		touchHeight = 'coarse',
+		children,
+		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
+		...rest
+	}: CheckboxRowProps = $props();
+
+	const labelId = $derived(`${uid}-label`);
+	const descriptionId = $derived(`${uid}-description`);
+
+	// The row's own ids first, then whatever the consumer points at.
+	const join = (...ids: (string | undefined | null | false)[]) => ids.filter(Boolean).join(' ') || undefined;
+	const labelledby = $derived(join(labelId, ariaLabelledby));
+	const describedby = $derived(join(description && descriptionId, ariaDescribedby));
+</script>
+
+<div
+	data-slot="checkbox-row"
+	data-touch-height={touchHeight}
+	data-disabled={disabled ? '' : undefined}
+	class={cn('flex w-full', className)}
+>
+	<Checkbox
+		bind:ref
+		bind:checked
+		{indeterminate}
+		{onCheckedChange}
+		{disabled}
+		{name}
+		{value}
+		{required}
+		{...rest}
+		data-slot="checkbox-row-input"
+		aria-invalid={invalid || (rest['aria-invalid'] !== undefined && rest['aria-invalid'] !== false && rest['aria-invalid'] !== 'false') ? 'true' : undefined}
+		aria-labelledby={labelledby}
+		aria-describedby={describedby}
+		labelClass={cn(
+			'flex w-full gap-3 py-2',
+			description ? 'items-start' : 'items-center',
+			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
+		)}
+		contentClass="flex min-w-0 flex-1 flex-col"
+	>
+		<span id={labelId} data-slot="checkbox-row-label" class={cn('text-sm', disabled ? 'text-ink-500' : 'text-ink-900')}>
+			{#if children}{@render children()}{:else}{label}{/if}
+		</span>
+		{#if description}
+			<span id={descriptionId} data-slot="checkbox-row-description" class="text-xs text-ink-500">
+				{description}
+			</span>
+		{/if}
+	</Checkbox>
+</div>
