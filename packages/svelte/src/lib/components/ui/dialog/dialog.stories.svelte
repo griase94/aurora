@@ -2,8 +2,6 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import * as Dialog from "./index.js";
-	// The overlay foundation's CSS (scrim blur, nesting, a pressable toaster): an app imports it once.
-	import "../overlay/overlay.css";
 	import { Button } from "../button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";

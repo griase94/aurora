@@ -196,6 +196,11 @@ describe("ui/dialog — density", () => {
     expect(content()!.getAttribute("data-presentation")).toBe("centered");
   });
 
+  it("loads the overlay foundation's CSS itself, so the dialog entry alone gets it", () => {
+    const source = readFileSync(join(__dirname, "dialog-content.svelte"), "utf8");
+    expect(source).toMatch(/import "\.\.\/overlay\/overlay\.css";/);
+  });
+
   it("blurs no scrim under kiosk density", () => {
     const css = readFileSync(
       join(__dirname, "../overlay/overlay.css"),

@@ -143,6 +143,9 @@ through `onDismiss`), and returns focus to the trigger.
 	import type { OverlayDismissReason } from "../overlay/types.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { getDialogContext, warnOnce } from "./context.js";
+	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
+	// first, so a page that only imports the dialog entry gets it too.
+	import "../overlay/overlay.css";
 	import "./dialog.css";
 
 	let {
