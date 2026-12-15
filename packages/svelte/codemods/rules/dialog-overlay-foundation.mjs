@@ -1,10 +1,14 @@
 /**
  * Moves dialog callers to the overlay foundation's props. Plain Node, no
- * dependencies.
+ * dependencies. Run it once per migration: `dismissible={false}` is a valid
+ * prop after it with another meaning, so a second run over code written for
+ * the foundation could misread it (a tag that already carries `pending` or
+ * `initialFocus` is taken as migrated and its `dismissible` left alone).
  *
  * Rewritten on `<Dialog.Content ...>`:
  *   `motion=...` is dropped.
- *   `portalProps={{ to: X }}` becomes `portal={X}`.
+ *   `portalProps={{ to: X }}` becomes `portal={X}` (not for a selector
+ *     string: `portal` takes an element, so that is reported).
  *   `onOpenAutoFocus` whose handler prevents the default and focuses the
  *     title or heading becomes `initialFocus="title"`.
  *   `dismissible={X}` becomes `pending={!X}` (`false` becomes `pending`,
@@ -88,9 +92,9 @@ function asProp(/** @type {string} */ x) {
 
 /** @type {import("../run.mjs").Rule} */
 const rule = {
-  id: "d1-1a",
+  id: "dialog-overlay-foundation",
   description:
-    "Moves Dialog.Content callers to the overlay foundation: drops motion, portalProps to portal, a title-focusing onOpenAutoFocus to initialFocus, dismissible to pending, and {...FRAMED}; reports the rest by hand.",
+    "Moves Dialog.Content callers to the overlay foundation: drops motion, portalProps to portal, a title-focusing onOpenAutoFocus to initialFocus, dismissible to pending, and {...FRAMED}; reports the rest by hand. Run once per migration.",
   files: "**/*.{svelte,ts,js}",
   apply(text) {
     const notes = [];
@@ -115,13 +119,23 @@ const rule = {
 
     for (const m of text.matchAll(/<Dialog\.Content(?=[\s/>])/g)) {
       const { attrs } = scanTag(text, m.index);
+      // Already on the foundation: its `dismissible` means what it says.
+      const migrated = attrs.some(
+        (a) => a.name === "pending" || a.name === "initialFocus",
+      );
       for (const a of attrs) {
         const x = expr(a.value);
         if (a.name === "motion") drop(a);
         else if (a.name === "portalProps") {
           const t = x && /^\{\s*to\s*(?::\s*([\s\S]*?))?\s*,?\s*\}$/.exec(x);
-          if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? ""))
-            swap(a, `portal=${asProp((t[1] ?? "to").trim())}`);
+          const to = (t?.[1] ?? "to").trim();
+          if (t && /^(["'`])[\s\S]*\1$/.test(to))
+            flag(
+              a.start,
+              "portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand",
+            );
+          else if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? ""))
+            swap(a, `portal=${asProp(to)}`);
           else
             flag(
               a.start,
@@ -139,7 +153,7 @@ const rule = {
               a.start,
               "onOpenAutoFocus has no initialFocus equivalent here; choose initialFocus by hand",
             );
-        } else if (a.name === "dismissible") {
+        } else if (a.name === "dismissible" && !migrated) {
           const v = a.value === null ? "true" : (x ?? a.value);
           if (v === "true") drop(a);
           else if (v === "false") swap(a, "pending");

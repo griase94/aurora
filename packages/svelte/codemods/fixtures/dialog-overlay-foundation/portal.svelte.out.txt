@@ -1,4 +1,4 @@
-<Dialog.Content portal="#overlays" class="wide">
+<Dialog.Content portalProps={{ to: "#overlays" }} class="wide">
   <p>Hello</p>
 </Dialog.Content>
 <Dialog.Content portal={host}>
