@@ -23,6 +23,8 @@
     },
     playground,
     tile,
+    codeScript: (a) =>
+      `import type { NavItem } from "@aurora/svelte/nav";\n${a["action"] === false ? "" : `import { Button } from "@aurora/svelte/button";\nimport Plus from "@lucide/svelte/icons/plus";\n`}\nconst items: NavItem[] = [\n  { id: "dashboard", label: "Dashboard", href: "/" },\n  { id: "jobs", label: "Jobs", href: "/jobs" },\n  { id: "schedule", label: "Schedule", href: "/schedule" },\n  { id: "invoices", label: "Invoices", href: "/invoices" },\n];`,
     code: (a) =>
       a["action"] === false
         ? `<BottomNav {items} bottomItems={["dashboard", "jobs", "schedule", "invoices"]} />`
