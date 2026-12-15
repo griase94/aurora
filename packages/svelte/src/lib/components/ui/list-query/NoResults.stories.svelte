@@ -57,7 +57,7 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template()}
 		<div class="w-full max-w-2xl">
-			<NoResults def={KIT_INBOX_DEF} q="Anna Mueler" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
+			<NoResults headingLevel={3} def={KIT_INBOX_DEF} q="Anna Mueler" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
 		</div>
 	{/snippet}
 </Story>
@@ -67,7 +67,7 @@
 		<Stage storyId={c.id} kit={c.parameters.kit}>
 			{#snippet specimen()}
 				<div class="w-full max-w-2xl">
-					<NoResults def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
+					<NoResults headingLevel={3} def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
 				</div>
 			{/snippet}
 		</Stage>
@@ -79,7 +79,7 @@
 		<Anatomy parts={c.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<div class="w-full max-w-2xl">
-					<NoResults def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
+					<NoResults headingLevel={3} def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
 				</div>
 			{/snippet}
 		</Anatomy>
@@ -100,11 +100,12 @@
 		>
 			{#snippet frame(id)}
 				{#if id === "search"}
-					<NoResults def={KIT_MEMBERS_DEF} q="Anna Mueler" items={[]} result={{ totalAll: 2000 }} onRemove={noop} onReset={noop} />
+					<NoResults headingLevel={3} def={KIT_MEMBERS_DEF} q="Anna Mueler" items={[]} result={{ totalAll: 2000 }} onRemove={noop} onReset={noop} />
 				{:else if id === "filters"}
-					<NoResults def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
+					<NoResults headingLevel={3} def={KIT_INBOX_DEF} q="" {items} result={{ totalAll: 1500, relax }} onRemove={noop} onReset={noop} onRelax={noop} />
 				{:else if id === "year"}
 					<NoResults
+						headingLevel={3}
 						def={KIT_INBOX_DEF}
 						q="Sommerfest"
 						items={[{ key: "q", label: "Suche", value: "„Sommerfest“", full: "Suche: „Sommerfest“" }]}
@@ -122,9 +123,10 @@
 						{/snippet}
 					</NoResults>
 				{:else if id === "inline"}
-					<NoResults def={KIT_INBOX_DEF} q="" items={items.slice(0, 1)} result={{ totalAll: 40, relax: relax.slice(0, 1) }} onRemove={noop} onReset={noop} onRelax={noop} size="inline" />
+					<NoResults headingLevel={3} def={KIT_INBOX_DEF} q="" items={items.slice(0, 1)} result={{ totalAll: 40, relax: relax.slice(0, 1) }} onRemove={noop} onReset={noop} onRelax={noop} size="inline" />
 				{:else}
 					<NoResults
+						headingLevel={3}
 						def={KIT_MEMBERS_DEF}
 						q="Maximiliane von Hohenzollern-Sigmaringen-Wittelsbach"
 						items={[
@@ -148,7 +150,7 @@
 			goodWhy="It names what was asked, shows what narrows it, and counts the way out („Ohne Eingereicht: 12 Treffer“)."
 			badWhy="„Keine Treffer.“ alone is a dead end: no echo to spot the typo, no chip to undo, no count for what would help."
 		>
-			{#snippet good()}<div class="w-80"><NoResults def={KIT_INBOX_DEF} q="" items={items.slice(0, 1)} result={{ totalAll: 1500, relax: relax.slice(0, 1) }} onRemove={noop} onReset={noop} onRelax={noop} size="inline" /></div>{/snippet}
+			{#snippet good()}<div class="w-80"><NoResults headingLevel={3} def={KIT_INBOX_DEF} q="" items={items.slice(0, 1)} result={{ totalAll: 1500, relax: relax.slice(0, 1) }} onRemove={noop} onReset={noop} onRelax={noop} size="inline" /></div>{/snippet}
 			{#snippet bad()}<p class="w-80 py-6 text-center text-body text-ink-500">Keine Treffer.</p>{/snippet}
 		</DoDont>
 	{/snippet}
