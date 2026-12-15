@@ -2610,9 +2610,21 @@ export function componentFacts(
     const facts = src
       ? sourceFacts(join(REPO, src))
       : { props: [], variants: [], sizes: [], axes: {} };
+    // A folder is named after itself, unless its index hands out no such
+    // name (the overlay foundation exports OverlayScope, not Overlay): then
+    // after its main component, so the import line names a real export.
+    const folderName = pascal(basename(target));
+    const index = join(REPO, target, "index.ts");
+    const mainName = src ? basename(src, ".svelte") : "";
     const name = target.endsWith(".svelte")
       ? basename(target, ".svelte")
-      : pascal(basename(target));
+      : existsSync(index) &&
+          !new RegExp(`\\b${folderName}\\b`).test(
+            readFileSync(index, "utf8"),
+          ) &&
+          /^[A-Z][A-Za-z0-9]*$/.test(mainName)
+        ? mainName
+        : folderName;
     const st = statusOf(target);
     const spec = target.endsWith(".svelte")
       ? asImport(target)
