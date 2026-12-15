@@ -363,7 +363,12 @@ test.describe("Toast: stack, lifetime and labels", () => {
           boxes[0]!.top >= frame.top && boxes.at(-1)!.bottom <= frame.bottom,
       };
     });
-    expect(new Set(m.gaps).size, `gaps ${m.gaps.join(", ")}`).toBe(1);
+    // Equal to the pixel: a toast's height can be fractional (its two lines),
+    // so a rounded gap reads 14 or 15.
+    expect(
+      Math.max(...m.gaps) - Math.min(...m.gaps),
+      `gaps ${m.gaps.join(", ")}`,
+    ).toBeLessThanOrEqual(1);
     expect(m.inside).toBe(true);
   });
 
