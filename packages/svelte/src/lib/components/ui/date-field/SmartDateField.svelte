@@ -516,6 +516,9 @@
 			if (v === lastIso) return;
 			lastIso = v;
 			seedValue = v;
+			// A reset to the value seeded before leaves `seedValue` as it was, so
+			// SmartField's own re-seed never hears it: write the text here too.
+			field?.reseed(isoToDisplay(v, order));
 		});
 	});
 

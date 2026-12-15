@@ -215,3 +215,36 @@ describe("DateField (mask): an error and a refused write", () => {
     expect(input().value).toBe("30.02.202");
   });
 });
+
+describe("DateField (smart): outside sets after an edit", () => {
+  it("a reset to the first value shows it again, also the second time", async () => {
+    render(Harness, { props: { engine: "smart", value: "2026-04-03" } });
+    await settle();
+    for (const typed of ["20.03.2026", "21.03.2026"]) {
+      await pasteIn("smart", typed);
+      await leave();
+      expect(input().value).toBe(typed);
+      await fireEvent.click(screen.getByTestId("outside"));
+      flushSync();
+      await settle();
+      expect(screen.getByTestId("bound").textContent).toBe("2026-04-03");
+      expect(input().value).toBe("03.04.2026");
+    }
+  });
+
+  it("a refused chip tapped twice still shows the caller's day", async () => {
+    render(Harness, {
+      props: { engine: "smart", value: "2026-03-15", refuse: true, quick: ["heute"] },
+    });
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      await fireEvent.click(screen.getByTestId("date-field-quick-heute"));
+      flushSync();
+      await settle();
+      flushSync();
+      expect(input().value).toBe("15.03.2026");
+    }
+    expect(screen.getByTestId("calls").textContent).toBe("");
+    expect(screen.getByTestId("bound").textContent).toBe("2026-03-15");
+  });
+});

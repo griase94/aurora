@@ -152,7 +152,9 @@
 		/**
 		 * Rewrite the text as a prefill: no undo step (the history is cleared,
 		 * since the old text may mean something else now), nothing said, no
-		 * take. For a host whose format changed under the field (a locale).
+		 * take. `value` follows the new text, with no `onValueChange`. For a
+		 * host whose format changed under the field (a locale) or whose value
+		 * was set from outside.
 		 */
 		reseed(text: string): void;
 		/** Speak through the field's throttled polite channel. */
@@ -193,7 +195,8 @@
 		/**
 		 * Fires from the person's own edit (typing, paste, a take, the settle on
 		 * leave) after `value` is written and read back, only when it changed,
-		 * with the value read and the engine's reading of the text. Never for a
+		 * with the value read (the canonical value when valid or unusual, else
+		 * the raw text) and the engine's reading of the text. Never for a
 		 * caller's `value`, a re-seed or a re-validation.
 		 */
 		onValueChange?: (value: string, validation: Validation<V>) => void;
@@ -1788,6 +1791,15 @@
 		binding?.write(r.raw);
 		binding?.history.clear();
 		const next = validate(r.raw);
+		// The value follows the text (canonical when valid or unusual, else the
+		// raw text), unreported: the next edit compares against what is shown.
+		const out =
+			(next.verdict === 'valid' || next.verdict === 'unusual') && next.canonical != null
+				? next.canonical
+				: r.raw;
+		lastEmitted = out;
+		lastSeed = undefined;
+		value = out;
 		progress = next.progress ?? NaN;
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
