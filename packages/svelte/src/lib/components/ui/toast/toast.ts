@@ -18,7 +18,7 @@ import { toast as sonner } from "svelte-sonner";
 import { announce } from "../../../a11y/announce.js";
 import type { Tone } from "../../../styles/tone.js";
 import { withProps } from "./bind.js";
-import ToastAction from "./ToastAction.svelte";
+import ToastActionButton from "./ToastAction.svelte";
 
 /** The tones a toast speaks. */
 export type ToastTone = Extract<Tone, "neutral" | "info" | "success" | "warn" | "critical">;
@@ -190,7 +190,7 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
     important,
     icon: options.icon,
     action: action
-      ? withProps(ToastAction, {
+      ? withProps(ToastActionButton, {
           label: action.label,
           onpress: () => {
             noteLeaving(id, "action");
