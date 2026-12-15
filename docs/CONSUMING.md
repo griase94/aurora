@@ -110,11 +110,16 @@ package's `aurora-codemods` bin, so it works under the `@aurora/<name>` alias th
 installs:
 
 ```sh
+pnpm exec aurora-codemods --help                      # the options
 pnpm exec aurora-codemods --list                      # the rules this version ships
-pnpm exec aurora-codemods --rule <id> src             # what would change
+pnpm exec aurora-codemods --rule <id> src             # dry run: what would change, nothing written
 pnpm exec aurora-codemods --rule <id> --write src     # rewrite the files
 pnpm exec aurora-codemods --rule <id> --check src      # CI: exit 1 while a file would change
 ```
+
+The summary line reads `N file(s) to rewrite, M manual note(s), K scanned`. Manual notes are places a
+rule reports but does not rewrite; they are listed apart as `path:line: note` and never fail `--check`.
+A run without `--write` ends with "dry run: nothing was written".
 
 Run `--check` on its own: with `--write` the files are already rewritten and it still exits 1.
 
