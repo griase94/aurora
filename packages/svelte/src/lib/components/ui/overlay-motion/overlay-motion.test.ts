@@ -56,7 +56,7 @@ describe("overlay motion", () => {
     },
   );
 
-  it("travels from its edge (sheets), or docks on phones and zooms from sm (dialog)", () => {
+  it("travels from its edge (sheets), or docks while docked and zooms while centred (dialog)", () => {
     render(Harness, { props: { kind: "bottom-sheet" } });
     expect(
       document.querySelector(SURFACE["bottom-sheet"])!.classList,
@@ -67,7 +67,7 @@ describe("overlay motion", () => {
       "overlay-travel-dock",
     );
     expect(flat).toMatch(
-      /@media \(width < 40rem\) \{ \.overlay-travel-dock \{ --_ov-from-translate: 0 100%;/,
+      /\.overlay-travel-dock:where\(\[data-presentation="docked"\], \[data-presentation="fullscreen"\]\) \{ --_ov-from-translate: 0 100%;/,
     );
   });
 

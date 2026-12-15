@@ -219,11 +219,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-3": 1
     },
-    "close-button/CloseButton.svelte": {
-      "C-RESP-1": 2,
-      "C-ROOT-1": 1,
-      "C-SLOT-1": 1
-    },
     "combobox/combobox.svelte": {
       "C-ARIA-1": 1,
       "C-COLL-1": 1,
@@ -273,33 +268,6 @@
       "C-SLOT-1": 1,
       "C-TESTID-1": 1,
       "C-VALUE-1": 1
-    },
-    "dialog/dialog-close.svelte": {
-      "C-DEP-1": 1
-    },
-    "dialog/dialog-content.svelte": {
-      "C-DEP-1": 1,
-      "C-DEPRECATED-1": 1,
-      "C-DOC-1": 2,
-      "C-RESP-1": 21
-    },
-    "dialog/dialog-description.svelte": {
-      "C-DEP-1": 1
-    },
-    "dialog/dialog-footer.svelte": {
-      "C-RESP-1": 7
-    },
-    "dialog/dialog-overlay.svelte": {
-      "C-DEP-1": 1
-    },
-    "dialog/dialog-portal.svelte": {
-      "C-DEP-1": 1
-    },
-    "dialog/dialog-title.svelte": {
-      "C-DEP-1": 1
-    },
-    "dialog/dialog.svelte": {
-      "C-DEP-1": 1
     },
     "doc-sheet/DocSheet.svelte": {
       "C-ROOT-1": 1,

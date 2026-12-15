@@ -57,21 +57,45 @@
 			portal?: HTMLElement | null;
 			/** Overrides of this instance's words (the overlay family). */
 			messages?: Partial<OverlayMessages>;
-			/** @deprecated since 0.4, remove in 0.5: a no-op; every dialog arrives on the spring. */
+			/**
+			 * Deprecated alias, still mapped: a no-op; every dialog arrives on the spring.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			motion?: "spring" | "overshoot";
-			/** @deprecated since 0.4, remove in 0.5: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`). */
+			/**
+			 * Deprecated alias, still mapped: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`).
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
-			/** @deprecated since 0.4, remove in 0.5: use `initialFocus`; a handler that calls `preventDefault()` still takes over. */
+			/**
+			 * Deprecated alias, still mapped: use `initialFocus`; a handler that calls `preventDefault()` still takes over.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			onOpenAutoFocus?: (event: Event) => void;
-			/** @deprecated since 0.4, remove in 0.5: use `returnFocus`; a handler that calls `preventDefault()` still takes over. */
+			/**
+			 * Deprecated alias, still mapped: use `returnFocus`; a handler that calls `preventDefault()` still takes over.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			onCloseAutoFocus?: (event: Event) => void;
-			/** @deprecated since 0.4, remove in 0.5: `false` makes the dialog a picture; call `setFramedOverlays()` instead. */
+			/**
+			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			trapFocus?: boolean;
-			/** @deprecated since 0.4, remove in 0.5: `false` makes the dialog a picture; call `setFramedOverlays()` instead. */
+			/**
+			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			preventScroll?: boolean;
-			/** @deprecated since 0.4, remove in 0.5: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead. */
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			interactOutsideBehavior?: string;
-			/** @deprecated since 0.4, remove in 0.5: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead. */
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.4, remove in 0.5
+			 */
 			escapeKeydownBehavior?: string;
 		};
 
@@ -376,6 +400,28 @@ through `onDismiss`), and returns focus to the trigger.
 			}
 			if (!attempt("outside")) e.preventDefault();
 		}}
+		data-slot="dialog-content"
+		class={cn(
+			overlayMotion({ travel: placement === "top" ? "zoom" : "dock" }),
+			"bg-popover text-popover-foreground text-sm",
+			// The transparent outline is the edge forced colours paints, where
+			// every shadow is dropped; important, because an alertdialog's
+			// inline `outline: none` (bits-ui) would remove it.
+			"outline! outline-transparent! outline-offset-0!",
+			ctx?.body
+				? // With a Body: a column whose body alone scrolls.
+					"flex flex-col gap-4"
+				: // One column pinned to the container: a grid item's
+					// `min-width: auto` would let the widest child set the track.
+					"grid grid-cols-[minmax(0,1fr)] content-start gap-4",
+			// The close X rides in a zero-height sticky anchor (first in the
+			// DOM, so it is the first tab stop) that shares the first row
+			// with the next child; a `display: contents` form hands its own
+			// first child to the grid instead.
+			"[&.grid>[data-slot=dialog-close-anchor]+*]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+*]:col-start-1",
+			"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
+			className
+		)}
 		{...restProps}
 	>
 		{#snippet child({ props })}
@@ -392,27 +438,6 @@ through `onDismiss`), and returns focus to the trigger.
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={refused ? "" : undefined}
-				class={cn(
-					overlayMotion({ travel: placement === "top" ? "zoom" : "dock" }),
-					"bg-popover text-popover-foreground text-sm",
-					// The transparent outline is the edge forced colours paints, where
-					// every shadow is dropped; important, because an alertdialog's
-					// inline `outline: none` (bits-ui) would remove it.
-					"outline! outline-transparent! outline-offset-0!",
-					ctx?.body
-						? // With a Body: a column whose body alone scrolls.
-							"flex flex-col gap-4"
-						: // One column pinned to the container: a grid item's
-							// `min-width: auto` would let the widest child set the track.
-							"grid grid-cols-[minmax(0,1fr)] content-start gap-4",
-					// The close X rides in a zero-height sticky anchor (first in the
-					// DOM, so it is the first tab stop) that shares the first row
-					// with the next child; a `display: contents` form hands its own
-					// first child to the grid instead.
-					"[&.grid>[data-slot=dialog-close-anchor]+*]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+*]:col-start-1",
-					"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
-					className
-				)}
 			>
 				{#if hasClose}
 					<!-- First in the DOM (the X is the first tab stop of the header),

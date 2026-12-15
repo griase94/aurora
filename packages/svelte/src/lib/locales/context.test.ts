@@ -303,6 +303,7 @@ describe("a runtime switch re-renders in place", () => {
     expect(messagesOf(ctx, overlayMessages)).toEqual({
       close: "Zumachen",
       cancel: "Abbrechen",
+      pendingRefuse: "Läuft noch. Das schließt sich, sobald es fertig ist.",
     });
     ctx.update({ locale: "de-AT" });
     locale = "en";

@@ -24,8 +24,6 @@ const TOKEN_DEFINITIONS = new Set(["overlay/overlay.css"]);
  */
 const BASELINE: Record<string, number> = {
   // the overlays themselves, moved by the Dialog, Sheet, Popover and menu work
-  "dialog/dialog-content.svelte": 1,
-  "dialog/dialog-overlay.svelte": 1,
   "sheet/sheet-content.svelte": 1,
   "sheet/sheet-overlay.svelte": 1,
   "popover/popover-content.svelte": 1,

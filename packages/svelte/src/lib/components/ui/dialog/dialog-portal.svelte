@@ -3,9 +3,15 @@
 
 	/** @deprecated since 0.4, remove in 0.5: Dialog.Content portals itself; set its `portal` prop. */
 	export type DialogPortalProps = {
-		/** @deprecated since 0.4, remove in 0.5: ignored; set `portal` on Dialog.Content. */
+		/**
+		 * Ignored: set `portal` on Dialog.Content.
+		 * @deprecated since 0.4, remove in 0.5
+		 */
 		to?: string | HTMLElement | null;
-		/** @deprecated since 0.4, remove in 0.5: ignored; set `portal={null}` on Dialog.Content. */
+		/**
+		 * Ignored: set `portal={null}` on Dialog.Content.
+		 * @deprecated since 0.4, remove in 0.5
+		 */
 		disabled?: boolean;
 		/** The content, rendered as is. */
 		children?: Snippet;
