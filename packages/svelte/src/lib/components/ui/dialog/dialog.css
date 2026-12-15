@@ -173,6 +173,11 @@
     padding-block-start: 0.5rem;
     cursor: grab;
     touch-action: none;
+    user-select: none;
+  }
+  /* A mouse drag selects nothing on its way down. */
+  [data-slot="dialog-content"][data-dragging] {
+    user-select: none;
   }
   [data-slot="dialog-content"][data-dragging] [data-slot="dialog-grabber"] {
     cursor: grabbing;
@@ -196,11 +201,6 @@
   /* In flight the grabber hides; a pull on its strip still refuses. */
   [data-slot="dialog-content"][data-pending] [data-slot="dialog-grabber-pill"] {
     opacity: 0;
-  }
-
-  /* ── focus not obscured: a field scrolled into view clears the footer ── */
-  [data-slot="dialog-content"] [data-slot="dialog-body"] {
-    scroll-padding-block-end: var(--_dialog-footer-h, 0px);
   }
 
   /* ── short viewport (data-short: block size under 30rem) ────────────────
