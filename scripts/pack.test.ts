@@ -228,6 +228,52 @@ describe("placeLicence", () => {
   });
 });
 
+describe("the tokens package's data files", () => {
+  const tokens = JSON.parse(
+    readFileSync(
+      new URL("../packages/tokens/package.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const published = tokens.publishConfig.exports;
+
+  it("are exported from dist, and a tarball that ships them passes", () => {
+    expect(published["./deprecated.json"]).toBe("./dist/deprecated.json");
+    expect(published["./custom-properties.json"]).toBe(
+      "./dist/custom-properties.json",
+    );
+    expect(tokens.exports["./deprecated.json"]).toBe(
+      "./src/lib/deprecated.json",
+    );
+    expect(tokens.exports["./custom-properties.json"]).toBe(
+      "./src/lib/custom-properties.json",
+    );
+    const files = [
+      ...rootFiles,
+      "package/dist/deprecated.json",
+      "package/dist/custom-properties.json",
+    ];
+    expect(
+      contentProblems(files.slice(0, -1), {
+        exports: { "./deprecated.json": published["./deprecated.json"] },
+      }),
+    ).toEqual([]);
+    expect(
+      contentProblems(files.slice(0, -1), { exports: published }).filter((p) =>
+        p.includes("custom-properties"),
+      ),
+    ).toEqual(["exports ./dist/custom-properties.json, which is missing"]);
+    expect(
+      contentProblems(files, {
+        exports: {
+          "./deprecated.json": published["./deprecated.json"],
+          "./custom-properties.json": published["./custom-properties.json"],
+        },
+      }),
+    ).toEqual([]);
+  });
+});
+
 describe("exportedFiles", () => {
   it("collects every target once", () => {
     expect(exportedFiles(manifest.exports)).toEqual([

@@ -117,6 +117,9 @@ export const LOCALES_ROOT = `${SVELTE_LIB}/locales`;
  * - `/core.css`, `/brands/*.css`, `/aliases.css`, `/product.css`: the same
  *   parts one by one, for a consumer that composes its own.
  * - `/tokens.json`, `/tokens.dark.json`: the DTCG export, Light and Dark.
+ * - `/deprecated.json`: the deprecated custom properties and their
+ *   successors; `/custom-properties.json`: every custom property the
+ *   stylesheets declare and the sheet it comes from.
  */
 export const TOKENS_ENTRIES = {
   [`${TOKENS_PKG}/tokens`]: `${TOKENS_ROOT}/tokens/index.ts`,
@@ -130,6 +133,8 @@ export const TOKENS_ENTRIES = {
   [`${TOKENS_PKG}/brands/neutral.css`]: `${TOKENS_ROOT}/brands/neutral.css`,
   [`${TOKENS_PKG}/tokens.json`]: `${TOKENS_ROOT}/tokens.json`,
   [`${TOKENS_PKG}/tokens.dark.json`]: `${TOKENS_ROOT}/tokens.dark.json`,
+  [`${TOKENS_PKG}/deprecated.json`]: `${TOKENS_ROOT}/deprecated.json`,
+  [`${TOKENS_PKG}/custom-properties.json`]: `${TOKENS_ROOT}/custom-properties.json`,
   [`${TOKENS_PKG}/tailwind.css`]: `${TOKENS_ROOT}/tailwind.css`,
   [TOKENS_PKG]: `${TOKENS_ROOT}/index.ts`,
 };
