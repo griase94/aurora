@@ -34,6 +34,7 @@ import { moneyMessagesDe } from "./money.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
+import { tableMessagesDe } from "./table.js";
 
 export * from "./chrome.js";
 export {
@@ -55,6 +56,7 @@ export { listMessagesDe } from "./list.js";
 export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
+export { tableMessagesDe } from "./table.js";
 
 /**
  * Names: a family's pack is `<family>MessagesDe`, after its key in `de`
@@ -86,6 +88,7 @@ export const de: CompletePack = {
   signCaption: signCaptionMessagesDe,
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
+  table: tableMessagesDe,
   toast: toastMessagesDe,
 };
 

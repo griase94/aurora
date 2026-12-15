@@ -1,0 +1,785 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { Named, WithElementRef } from "../../../utils.js";
+	import type { Density } from "../density/index.js";
+	import type { TableWords } from "./context.js";
+	import type { TableSort, TableVariant } from "./types.js";
+
+	type Root = Omit<
+		HTMLAttributes<HTMLDivElement>,
+		"children" | "aria-label" | "aria-labelledby"
+	>;
+
+	export type TableProps<C extends string = string> = WithElementRef<Root> & {
+		/** On its own surface (the card), or on the surface around it; default `surface`. */
+		variant?: TableVariant;
+		/** The density of the table's rows; without it the nearest scope's. */
+		density?: Density;
+		/** The active sort, bindable: a column key and a direction, or `null`. */
+		sort?: TableSort<C>;
+		/** Fires after a head's sort button changed the sort, with the sort read back. */
+		onSortChange?: (sort: TableSort<C>) => void;
+		/**
+		 * The column head stays in view while the rows scroll: under
+		 * `--au-table-sticky-top` of the page, or at the top of the table's own
+		 * height (`--au-table-max-height`).
+		 */
+		stickyHead?: boolean;
+		/** Work is in flight over the rows shown: `aria-busy` at once, a busy line after a short delay. */
+		pending?: boolean;
+		/** The rows failed to load: `true`, or a sentence that says why. */
+		error?: string | true;
+		/** Called by the failure's retry button; without it no button is shown. */
+		onRetry?: () => void;
+		/** Overrides the table's own words and the common ones it uses. */
+		messages?: Partial<TableWords>;
+		/** The parts: `Caption`, `Header`, one or more `Body`, `Footer`. */
+		children?: Snippet;
+	} & Named &
+		// Read apart from the rest: the name goes on the `<table>`.
+		{ "aria-label"?: string; "aria-labelledby"?: string };
+</script>
+
+<script lang="ts" generics="C extends string = string">
+	/**
+	 * Table: a native table on the kit's ledger look. Figures stand on one
+	 * ruler, rows share one height, hairlines run from text inset to text
+	 * inset, and the surface's edge stays whole over every state. The root
+	 * owns the sort, the column registry, the one status node, the scroll
+	 * region and the sticky head; the parts render the markup.
+	 */
+	import { untrack } from "svelte";
+	import { SvelteMap } from "svelte/reactivity";
+	import { cn } from "../../../utils.js";
+	import { BUSY_DELAY_MS } from "../_shared/timing.js";
+	import { useMessages } from "../_shared/aurora-context.js";
+	import { commonMessages } from "../_shared/common-messages.js";
+	import { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";
+	import { densityAttrs, useDensity } from "../density/index.js";
+	import TableFailure from "./TableFailure.svelte";
+	import { setTableContext, type TableRootContext } from "./context.js";
+	import { tableMessages } from "./messages.js";
+	import type { TableBodyState, TableColumnFacts } from "./types.js";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		variant = "surface",
+		density,
+		sort = $bindable(null),
+		onSortChange,
+		stickyHead = false,
+		pending = false,
+		error,
+		onRetry,
+		messages,
+		children,
+		"aria-label": ariaLabel,
+		"aria-labelledby": ariaLabelledby,
+		...rest
+	}: TableProps<C> = $props();
+
+	const own = useMessages(tableMessages, () => messages);
+	const common = useMessages(commonMessages, () => messages);
+	const d = useDensity(() => density);
+
+	const columnReads = new SvelteMap<string, () => TableColumnFacts>();
+	const bodyReads = new SvelteMap<symbol, () => TableBodyState>();
+	let status = $state("");
+
+	const bodyStates = $derived([...bodyReads.values()].map((read) => read()));
+	const hasRows = $derived(bodyStates.includes("ready"));
+	const loading = $derived(bodyStates.includes("loading"));
+
+	const ctx: TableRootContext = {
+		get sort() {
+			return sort as TableSort;
+		},
+		requestSort(column, label, first) {
+			const prev = sort;
+			const next =
+				prev?.key === column
+					? { key: column, direction: prev.direction === "asc" ? "desc" : "asc" }
+					: { key: column, direction: first };
+			sort = next as TableSort<C>;
+			// A function binding may refuse: read it back, fire only on a change.
+			const now = sort;
+			if (now?.key === prev?.key && now?.direction === prev?.direction) return;
+			onSortChange?.(now);
+			if (now)
+				status =
+					now.direction === "asc"
+						? own.sortedAscending({ column: label })
+						: own.sortedDescending({ column: label });
+		},
+		registerColumn(key, read) {
+			untrack(() => columnReads.set(key, read));
+			return () => columnReads.delete(key);
+		},
+		facts(column) {
+			return column === undefined ? undefined : columnReads.get(column)?.();
+		},
+		get columns() {
+			return [...columnReads.values()].map((read) => read());
+		},
+		registerBody(read) {
+			const key = Symbol("body");
+			untrack(() => bodyReads.set(key, read));
+			return { key, unregister: () => bodyReads.delete(key) };
+		},
+		get failedBody() {
+			if (!error || hasRows) return undefined;
+			return bodyReads.keys().next().value;
+		},
+		get error() {
+			return error;
+		},
+		get onRetry() {
+			return onRetry;
+		},
+		words: {
+			get sortedAscending() {
+				return own.sortedAscending;
+			},
+			get sortedDescending() {
+				return own.sortedDescending;
+			},
+			get total() {
+				return own.total;
+			},
+			get pageTotal() {
+				return own.pageTotal;
+			},
+			get empty() {
+				return own.empty;
+			},
+			get error() {
+				return own.error;
+			},
+			get loading() {
+				return common.loading;
+			},
+			get retry() {
+				return common.retry;
+			},
+			get noValue() {
+				return common.noValue;
+			},
+		},
+	};
+	setTableContext(ctx);
+
+	// The busy line waits, so a fast answer never flashes one.
+	let busy = $state(false);
+	$effect(() => {
+		if (!pending) {
+			busy = false;
+			return;
+		}
+		const id = setTimeout(() => (busy = true), BUSY_DELAY_MS);
+		return () => clearTimeout(id);
+	});
+
+	/**
+	 * How the scroller holds the table, measured after mount:
+	 *  - `fit`: it fits; nothing scrolls, so a sticky head sticks to the page;
+	 *  - `own`: `--au-table-max-height` gives it a height of its own;
+	 *  - `viewport`: a sticky table wider than its box, at most the screen tall;
+	 *  - `sideways`: wider than its box and scrolled sideways only.
+	 */
+	let scroll = $state<"fit" | "own" | "viewport" | "sideways">();
+	let region = $state(false);
+	let overflowStart = $state(false);
+	let overflowEnd = $state(false);
+
+	function measure(scroller: HTMLDivElement) {
+		const track = scroller.firstElementChild as HTMLElement;
+		const [start, end] = track.querySelectorAll<HTMLElement>(
+			'[data-slot="table-sentinel"]',
+		);
+		const sticky = stickyHead;
+		const read = () => {
+			const height = getComputedStyle(scroller)
+				.getPropertyValue("--au-table-max-height")
+				.trim();
+			const ownHeight = height !== "" && height !== "none";
+			const fits = track.offsetWidth <= scroller.clientWidth + 1;
+			scroll = ownHeight
+				? "own"
+				: fits
+					? "fit"
+					: sticky && height !== "none"
+						? "viewport"
+						: "sideways";
+			region =
+				!fits ||
+				(scroll !== "fit" && scroller.scrollHeight > scroller.clientHeight + 1);
+		};
+		const ro = new ResizeObserver(read);
+		ro.observe(scroller);
+		ro.observe(track);
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries) {
+					if (e.target === start) overflowStart = !e.isIntersecting;
+					else if (e.target === end) overflowEnd = !e.isIntersecting;
+				}
+			},
+			{ root: scroller },
+		);
+		if (start) io.observe(start);
+		if (end) io.observe(end);
+		read();
+		return () => {
+			ro.disconnect();
+			io.disconnect();
+		};
+	}
+</script>
+
+<div
+	bind:this={ref}
+	data-slot="table"
+	data-variant={variant}
+	data-scroll={scroll}
+	data-sticky-head={stickyHead ? "" : undefined}
+	data-overflow-start={overflowStart ? "" : undefined}
+	data-overflow-end={overflowEnd ? "" : undefined}
+	data-pending={pending ? "" : undefined}
+	data-kiosk={d.current === "kiosk" ? "" : undefined}
+	class={cn("au-table", className)}
+	{...densityAttrs(density)}
+	{...rest}
+>
+	{#if error && hasRows}
+		<div
+			data-slot="table-notice"
+			class={CONTROL_ROW_SCOPE.class}
+			{...CONTROL_ROW_SCOPE.attrs}
+		>
+			<TableFailure {error} {onRetry} words={ctx.words} />
+		</div>
+	{/if}
+	<div data-slot="table-frame">
+		<!-- A scroller is a tab stop only while it scrolls, so a keyboard can move it. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			{@attach measure}
+			data-slot="table-scroll"
+			role={region ? "region" : undefined}
+			tabindex={region ? 0 : undefined}
+			aria-label={region ? ariaLabel : undefined}
+			aria-labelledby={region ? ariaLabelledby : undefined}
+		>
+			<div data-slot="table-track">
+				<span data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
+				<table
+					aria-label={ariaLabel}
+					aria-labelledby={ariaLabelledby}
+					aria-busy={pending || loading ? "true" : undefined}
+				>
+					{@render children?.()}
+				</table>
+				<span data-slot="table-sentinel" data-edge="end" aria-hidden="true"></span>
+			</div>
+		</div>
+		<span data-slot="table-fade" data-edge="start" aria-hidden="true"></span>
+		<span data-slot="table-fade" data-edge="end" aria-hidden="true"></span>
+		{#if busy}
+			<span data-slot="table-busy" aria-hidden="true"><span></span></span>
+		{/if}
+	</div>
+	<div data-slot="table-status" role="status" class="sr-only">{status}</div>
+</div>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		.au-table {
+			/* Knobs a caller may set: */
+			/*   --au-table-sticky-top / --au-table-sticky-bottom: what the page docks above and below */
+			/*   --au-table-max-height: a height of its own (`none`: never the screen's) */
+			/*   --au-table-max-width: a cap, the table centred in the room left */
+			--au-table-inset: 1rem;
+			--au-table-pad: 0.75rem;
+			--au-table-ground: var(--card);
+			/* Whole pixels at any text size, so no hairline blurs. */
+			--au-table-row-height: round(var(--au-row-h), 1px);
+			--au-table-head-height: round(max(2rem, calc(var(--au-row-h) - 0.25rem)), 1px);
+			--au-table-rule: var(--au-edge-hairline);
+			--au-table-sum-rule: var(--au-ink-4);
+			position: relative;
+			max-inline-size: var(--au-table-max-width, none);
+			margin-inline: auto;
+			min-inline-size: 0;
+			color: var(--ink-900);
+			font-size: var(--text-body);
+			line-height: 1.25rem;
+		}
+		/* A row with a control is never shorter than the control's row. */
+		.au-table:has(:global(tbody [data-control-scope="row"])) {
+			--au-table-row-height: round(max(var(--au-row-h), 2.5rem), 1px);
+		}
+		.au-table[data-kiosk] {
+			--au-table-row-height: 4rem;
+			font-size: 1.25rem;
+			line-height: 1.75rem;
+		}
+		.au-table[data-variant="surface"] {
+			border-radius: var(--radius-surface);
+			background: var(--au-table-ground);
+			box-shadow: var(--au-elev-1-surface), var(--au-elev-1-drop);
+		}
+		/* The ring: over the cells, so no band, pin or stuck head breaks it. */
+		.au-table[data-variant="surface"]::after {
+			content: "";
+			position: absolute;
+			z-index: 4;
+			inset: 0;
+			border-radius: inherit;
+			box-shadow:
+				var(--au-elev-1-lip),
+				inset 0 0 0 1px var(--au-edge-hairline);
+			pointer-events: none;
+		}
+		[data-slot="table-frame"] {
+			position: relative;
+			border-radius: inherit;
+		}
+		[data-slot="table-scroll"] {
+			overflow-x: auto;
+			border-radius: inherit;
+			overscroll-behavior-inline: contain;
+		}
+		[data-scroll="fit"] [data-slot="table-scroll"] {
+			overflow: clip;
+		}
+		[data-scroll="own"] [data-slot="table-scroll"] {
+			overflow: auto;
+			max-block-size: var(--au-table-max-height);
+		}
+		[data-scroll="viewport"] [data-slot="table-scroll"] {
+			overflow: auto;
+			max-block-size: calc(
+				100dvh - var(--au-table-sticky-top, 0px) - var(--au-table-sticky-bottom, 0px)
+			);
+		}
+		[data-slot="table-scroll"]:focus-visible {
+			outline: 2px solid var(--ring);
+			outline-offset: -2px;
+		}
+		[data-slot="table-track"] {
+			position: relative;
+			inline-size: fit-content;
+			min-inline-size: 100%;
+		}
+		[data-slot="table-sentinel"] {
+			position: absolute;
+			inset-block: 0;
+			inline-size: 1px;
+			pointer-events: none;
+		}
+		[data-slot="table-sentinel"][data-edge="start"] {
+			inset-inline-start: 0;
+		}
+		[data-slot="table-sentinel"][data-edge="end"] {
+			inset-inline-end: 0;
+		}
+		table {
+			inline-size: 100%;
+			border-collapse: separate;
+			border-spacing: 0;
+		}
+
+		/* Cells: one inset, one height per table, a hairline from text inset to text inset. */
+		.au-table :global(:is(th, td)) {
+			position: relative;
+			padding-block: 0;
+			padding-inline: var(--au-table-pad);
+			text-align: start;
+			font-weight: 400;
+			vertical-align: middle;
+		}
+		.au-table :global(:is(th, td):first-child) {
+			padding-inline-start: var(--au-table-inset);
+		}
+		.au-table :global(:is(th, td):last-child) {
+			padding-inline-end: var(--au-table-inset);
+		}
+		.au-table :global(:is(tbody, thead) :is(th, td)::after) {
+			content: "";
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background: var(--au-table-rule);
+			pointer-events: none;
+		}
+		.au-table :global(:is(tbody, thead) :is(th, td):first-child::after) {
+			inset-inline-start: var(--au-table-inset);
+		}
+		.au-table :global(:is(tbody, thead) :is(th, td):last-child::after) {
+			inset-inline-end: var(--au-table-inset);
+		}
+		.au-table :global(tbody:last-of-type > tr:last-child > :is(th, td)::after) {
+			display: none;
+		}
+		.au-table :global(tbody tr),
+		.au-table :global(tfoot tr) {
+			block-size: var(--au-table-row-height);
+		}
+		.au-table :global([data-align="end"]),
+		.au-table :global([data-numeric]) {
+			text-align: end;
+		}
+		.au-table :global([data-align="center"]) {
+			text-align: center;
+		}
+		.au-table :global([data-numeric]) {
+			font-variant-numeric: tabular-nums;
+		}
+		.au-table :global(:is(td, th)[data-wrap="nowrap"]),
+		.au-table :global(:is(td, th)[data-numeric]:not([data-wrap])) {
+			white-space: nowrap;
+		}
+		.au-table :global(:is(td, th)[data-wrap="wrap"]) {
+			overflow-wrap: break-word;
+		}
+		.au-table :global([data-slot="table-cell-text"]) {
+			display: block;
+			max-inline-size: var(--au-table-truncate-width, 16rem);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.au-table :global([data-slot="table-empty-value"]) {
+			color: var(--au-ink-4);
+		}
+
+		/* The column head: sentence case, 12 px at 600, one line. */
+		.au-table :global(thead th) {
+			block-size: var(--au-table-head-height);
+			background: var(--au-table-ground);
+			color: var(--ink-500);
+			font-size: var(--text-meta);
+			font-weight: 600;
+			line-height: 1rem;
+			white-space: nowrap;
+		}
+		.au-table[data-variant="surface"] :global(thead tr:first-child > th:first-child) {
+			border-start-start-radius: var(--radius-surface);
+		}
+		.au-table[data-variant="surface"] :global(thead tr:first-child > th:last-child) {
+			border-start-end-radius: var(--radius-surface);
+		}
+		.au-table :global(thead th[aria-sort]) {
+			color: var(--ink-900);
+		}
+		/* The caps treatment, for the head-type comparison (`data-head-type`). */
+		.au-table:global([data-head-type="caps"]) :global(thead th) {
+			font-size: 0.6875rem;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+		}
+		.au-table :global([data-slot="table-head-trailing"]) {
+			display: inline-flex;
+			margin-inline-start: 0.25rem;
+			vertical-align: middle;
+		}
+		.au-table :global([data-slot="table-sort"]) {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			block-size: var(--au-table-head-height);
+			margin-inline: -0.375rem;
+			padding-inline: 0.375rem;
+			border-radius: var(--radius-inner);
+			color: inherit;
+			font: inherit;
+			text-align: inherit;
+		}
+		.au-table :global([data-slot="table-sort"]::after) {
+			content: "";
+			position: absolute;
+			inset: -0.125rem 0;
+		}
+		/* An end-aligned column carries its arrow before the label, so the
+		   label keeps the digits' edge in every sort state. */
+		.au-table :global(:is([data-align="end"], [data-numeric]) [data-slot="table-sort"]) {
+			flex-direction: row-reverse;
+		}
+		.au-table :global([data-slot="table-sort-icon"]) {
+			display: inline-grid;
+			flex: none;
+			inline-size: 0.875rem;
+			opacity: 0;
+		}
+		.au-table :global([data-slot="table-sort-icon"] svg) {
+			inline-size: 0.875rem;
+			block-size: 0.875rem;
+		}
+		.au-table :global([data-slot="table-sort"][data-sorted] [data-slot="table-sort-icon"]) {
+			opacity: 1;
+		}
+		.au-table :global([data-slot="table-sort"]:focus-visible) {
+			outline: 2px solid var(--ring);
+			outline-offset: -2px;
+		}
+		.au-table :global([data-slot="table-sort"]:focus-visible [data-slot="table-sort-icon"]) {
+			opacity: 0.55;
+		}
+		.au-table :global([data-slot="table-sort"][data-sorted]:focus-visible [data-slot="table-sort-icon"]) {
+			opacity: 1;
+		}
+
+		/* The row header: the row's name, and its link or action. */
+		.au-table :global(tbody th[scope="row"]) {
+			color: var(--ink-900);
+			font-weight: 500;
+		}
+		.au-table :global([data-slot="table-row-action"]) {
+			display: flex;
+			align-items: center;
+			min-block-size: var(--au-table-row-height);
+			margin-inline: calc(-1 * var(--au-table-pad));
+			padding-inline: var(--au-table-pad);
+			color: inherit;
+			font: inherit;
+			text-align: start;
+			text-decoration: none;
+			outline: none;
+		}
+		.au-table :global(th:first-child > [data-slot="table-row-action"]) {
+			margin-inline-start: calc(-1 * var(--au-table-inset));
+			padding-inline-start: var(--au-table-inset);
+		}
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]):not([aria-disabled])) {
+			cursor: pointer;
+		}
+		/* Keyboard focus rings the whole row, not the link. */
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible)) {
+			outline: 2px solid var(--ring);
+			outline-offset: -2px;
+		}
+
+		/* Row states. Grounds are opaque, so a pinned cell hides what scrolls under it. */
+		.au-table :global([data-pin]) {
+			position: sticky;
+			z-index: 1;
+			background-color: var(--au-table-ground);
+		}
+		.au-table :global([data-pin="start"]) {
+			inset-inline-start: 0;
+			border-inline-end: 1px solid transparent;
+		}
+		.au-table :global([data-pin="end"]) {
+			inset-inline-end: 0;
+			border-inline-start: 1px solid transparent;
+		}
+		.au-table[data-overflow-start] :global([data-pin="start"]) {
+			border-inline-end-color: var(--au-table-sum-rule);
+		}
+		.au-table[data-overflow-end] :global([data-pin="end"]) {
+			border-inline-start-color: var(--au-table-sum-rule);
+		}
+		.au-table :global(tbody tr[data-current] > :is(th, td)) {
+			background-color: var(--au-current-fill);
+		}
+		.au-table :global(tbody tr[aria-disabled] > :is(th, td)) {
+			color: var(--ink-500);
+		}
+		.au-table :global(tbody tr[data-summary] > :is(th, td)) {
+			color: var(--ink-900);
+			font-weight: 600;
+		}
+		@media (hover: hover) and (pointer: fine) {
+			.au-table :global(tbody tr[data-slot="table-row"]:not([aria-disabled]):hover > :is(th, td)) {
+				background-image: linear-gradient(var(--au-state-hover), var(--au-state-hover));
+				background-color: var(--au-table-ground);
+			}
+			.au-table :global(tbody tr[data-current]:not([aria-disabled]):hover > :is(th, td)) {
+				background-color: var(--au-current-fill);
+			}
+			.au-table :global([data-slot="table-sort"]:hover) {
+				color: var(--ink-900);
+			}
+			.au-table :global([data-slot="table-sort"]:not([data-sorted]):hover [data-slot="table-sort-icon"]) {
+				opacity: 0.55;
+			}
+		}
+		@media (pointer: coarse) {
+			.au-table :global([data-slot="table-sort"]) {
+				min-inline-size: 2.75rem;
+			}
+			.au-table :global([data-slot="table-sort"]::after) {
+				inset: -0.25rem 0;
+			}
+			/* Nothing can be hovered: every sortable head shows a faint arrow. */
+			.au-table :global([data-slot="table-sort"]:not([data-sorted]) [data-slot="table-sort-icon"]) {
+				opacity: 0.4;
+			}
+			.au-table :global([data-slot="table-row-action"]) {
+				min-inline-size: 2.75rem;
+			}
+		}
+
+		/* Group heading row, totals footer and its sum line. */
+		.au-table :global([data-slot="table-group"] > th) {
+			color: var(--ink-700);
+			font-size: var(--text-meta);
+			font-weight: 600;
+		}
+		.au-table :global(tfoot :is(th, td)) {
+			color: var(--ink-900);
+			font-weight: 600;
+		}
+		.au-table :global(tfoot tr:first-child > :is(th, td)::before) {
+			content: "";
+			position: absolute;
+			inset-inline: 0;
+			inset-block-start: 0;
+			block-size: 1px;
+			background: var(--au-table-sum-rule);
+		}
+		.au-table :global(tfoot tr:first-child > :is(th, td):first-child::before) {
+			inset-inline-start: var(--au-table-inset);
+		}
+		.au-table :global(tfoot tr:first-child > :is(th, td):last-child::before) {
+			inset-inline-end: var(--au-table-inset);
+		}
+
+		/* The caption: what the table is, or a note under it. */
+		.au-table :global(caption) {
+			padding-block: 0.75rem 0.5rem;
+			padding-inline: var(--au-table-inset);
+			font-size: var(--text-lead);
+			font-weight: 600;
+			text-align: start;
+		}
+		.au-table :global(caption[data-side="bottom"]) {
+			caption-side: bottom;
+			padding-block: 0.5rem 0.75rem;
+			color: var(--ink-500);
+			font-size: var(--text-meta);
+			font-weight: 400;
+		}
+
+		/* Sticky head: to the page while the table fits, else to the table's own top. */
+		.au-table:is([data-sticky-head], [data-scroll="own"]) :global(thead th) {
+			position: sticky;
+			z-index: 2;
+			inset-block-start: var(--au-table-sticky-top, 0px);
+		}
+		.au-table:is([data-scroll="own"], [data-scroll="viewport"]) :global(thead th) {
+			inset-block-start: 0;
+		}
+		.au-table:is([data-scroll="own"], [data-scroll="viewport"]) :global(tfoot :is(th, td)) {
+			position: sticky;
+			z-index: 2;
+			inset-block-end: 0;
+			background: var(--au-table-ground);
+		}
+		.au-table :global(thead th[data-pin]) {
+			z-index: 3;
+		}
+
+		/* Skeleton rows, empty row, failure row. */
+		.au-table :global([data-slot="table-skeleton-bar"]) {
+			display: inline-block;
+			block-size: 0.625rem;
+			border-radius: 999px;
+			background: var(--skeleton);
+			vertical-align: middle;
+		}
+		.au-table :global([data-slot="table-empty"] > td) {
+			block-size: calc(var(--au-table-row-height) * 3);
+			color: var(--ink-500);
+			text-align: center;
+		}
+		.au-table :global([data-slot="table-error-row"] > td) {
+			padding-block: 0.75rem;
+		}
+		[data-slot="table-notice"] {
+			padding: 0.75rem var(--au-table-inset) 0.25rem;
+		}
+
+		/* The scroll fade, on a side that holds no pinned column. */
+		[data-slot="table-fade"] {
+			position: absolute;
+			z-index: 3;
+			inset-block: 0;
+			inline-size: 1.5rem;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity var(--dur-fast) var(--ease-out);
+		}
+		[data-slot="table-fade"][data-edge="start"] {
+			inset-inline-start: 0;
+			background: linear-gradient(to right, var(--au-table-ground), transparent);
+		}
+		[data-slot="table-fade"][data-edge="end"] {
+			inset-inline-end: 0;
+			background: linear-gradient(to left, var(--au-table-ground), transparent);
+		}
+		:global([dir="rtl"]) [data-slot="table-fade"][data-edge="start"] {
+			background: linear-gradient(to left, var(--au-table-ground), transparent);
+		}
+		:global([dir="rtl"]) [data-slot="table-fade"][data-edge="end"] {
+			background: linear-gradient(to right, var(--au-table-ground), transparent);
+		}
+		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) [data-slot="table-fade"][data-edge="start"],
+		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) [data-slot="table-fade"][data-edge="end"] {
+			opacity: 1;
+		}
+
+		/* The busy line of `pending`: still under reduced motion. */
+		[data-slot="table-busy"] {
+			position: absolute;
+			z-index: 3;
+			inset-block-start: 0;
+			inset-inline: var(--radius-surface);
+			block-size: 2px;
+			overflow: clip;
+			background: color-mix(in oklab, var(--au-current-indicator) 25%, transparent);
+		}
+		[data-slot="table-busy"] > span {
+			display: block;
+			inline-size: 40%;
+			block-size: 100%;
+			background: var(--au-current-indicator);
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			[data-slot="table-busy"] > span {
+				animation: au-table-busy calc(var(--dur-overlay) * 4) linear infinite;
+			}
+			:global([dir="rtl"]) [data-slot="table-busy"] > span {
+				animation-direction: reverse;
+			}
+		}
+		@keyframes au-table-busy {
+			from {
+				translate: -100% 0;
+			}
+			to {
+				translate: 250% 0;
+			}
+		}
+	}
+
+	@layer aurora-states {
+		@media (forced-colors: active) {
+			.au-table :global([data-slot="table-row-action"]:focus-visible) {
+				outline: 2px solid CanvasText;
+				outline-offset: -2px;
+			}
+			.au-table :global(tbody tr[data-current] > :is(th, td)) {
+				forced-color-adjust: none;
+				background-color: Highlight;
+				color: HighlightText;
+			}
+		}
+	}
+</style>
