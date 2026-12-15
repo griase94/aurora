@@ -632,6 +632,74 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "ui",
     lcPin: [79, 54],
   }),
+  // ── Selected and current ──
+  // Both are drawn from the brand, so colour alone cannot tell them apart:
+  // selected also carries a check, a fill or a weight change, current a pill
+  // or an underline. Each mark must still clear the non-text bar on the card
+  // (WCAG 1.4.11), and the text on each ground the text bar.
+  (m) => ({
+    name: "selected fill on card (checked box, switch on)",
+    fg: px("--au-selected", m),
+    bg: px("--au-surface-raised", m),
+    role: "ui",
+    lcPin: [73, 28],
+  }),
+  (m) => ({
+    name: "on-selected on selected fill",
+    fg: px("--au-on-selected", m),
+    bg: px("--au-selected", m),
+    role: "nonbody",
+    lcPin: [78, 78],
+  }),
+  (m) => ({
+    name: "on-selected on selected hover",
+    fg: px("--au-on-selected", m),
+    bg: px("--au-selected-hover", m),
+    role: "nonbody",
+    lcPin: [84, 87],
+  }),
+  (m) => ({
+    name: "selected text on card",
+    fg: px("--au-selected-text", m),
+    bg: px("--au-surface-raised", m),
+    role: "body",
+    lcPin: [75, 51],
+  }),
+  (m) => ({
+    name: "selected text on selected tint",
+    fg: px("--au-selected-text", m),
+    bg: px("--au-selected-tint", m),
+    role: "body",
+    lcPin: [64, 49],
+  }),
+  (m) => ({
+    name: "selected edge on card (option card ring)",
+    fg: px("--au-selected-edge", m),
+    bg: px("--au-surface-raised", m),
+    role: "ui",
+    lcPin: [75, 51],
+  }),
+  (m) => ({
+    name: "current indicator on card (tab underline, nav pill)",
+    fg: px("--au-current-indicator", m),
+    bg: px("--au-surface-raised", m),
+    role: "ui",
+    lcPin: [73, 51],
+  }),
+  (m) => ({
+    name: "current indicator on current fill",
+    fg: px("--au-current-indicator", m),
+    bg: px("--au-current-fill", m),
+    role: "ui",
+    lcPin: [61, 49],
+  }),
+  (m) => ({
+    name: "current ink on current fill",
+    fg: px("--au-current-ink", m),
+    bg: px("--au-current-fill", m),
+    role: "body",
+    lcPin: [64, 49],
+  }),
 ];
 
 /** Every pair, resolved against one palette. */

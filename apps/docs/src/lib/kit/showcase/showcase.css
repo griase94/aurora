@@ -9,9 +9,6 @@
 /* The brand layer: one widened file per brand stylesheet in the consuming app's theme folder
    (plugins/brand-css.ts); empty while aurora.css is the only brand. */
 @import "atlas:brands";
-/* Decided but not yet in the kit: proposed tokens and the density preview,
-   each labelled on the page that shows it. */
-@import "./proposals.css";
 
 /* The display cut: Inter's optical-size axis at its display end, for the
    H1s and the chapter numerals only. Tighter apertures and spacing than the

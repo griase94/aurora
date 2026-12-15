@@ -243,7 +243,6 @@
     <h2 id="adopt-density" class={h2}>{t("adopt.density")}</h2>
     <div class="flex flex-col gap-3">
       <!-- The density axis is decided, not shipped: no kit CSS reads it yet. -->
-      {#if INTERNAL}<p><span class="inline-flex rounded-full border border-(--sc-chrome-edge) px-2 py-0.5 text-meta font-semibold text-ink-700" data-proposal="density-axis" data-proposed>{t("f.proposedPlain")}</span></p>{/if}
       <p class="sc-prose text-lead leading-7 text-ink-700"><Prose text={t("adopt.density.note")} /></p>
       <a href="#/f/density" class="inline-flex min-h-11 items-center gap-1.5 self-start text-lead font-semibold text-ink-900 underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900"
         >{t("adopt.density.more")}<ArrowRight class="size-4" aria-hidden="true" /></a

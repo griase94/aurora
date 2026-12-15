@@ -70,6 +70,36 @@ export interface TokenDef {
    * 0.2 (`ALIAS_WINDOW`).
    */
   aliases?: readonly string[];
+  /**
+   * The value under a coarse pointer (`@media (pointer: coarse)`), where it
+   * differs: a touch target's floor. Dimensions only.
+   */
+  coarse?: string;
+  /**
+   * The value inside a density scope (`data-aurora-density`), where it
+   * differs from the comfortable value. A density the map leaves out
+   * restates the comfortable value, so the nearest scope always decides.
+   * Dimensions only.
+   */
+  density?: Partial<Record<ScopedDensity, DensityValue>>;
+}
+
+/**
+ * The densities of the attribute `data-aurora-density`, the same four
+ * values as the Svelte package's `Density` (a test keeps them equal).
+ * `comfortable` is the default and is what a token's own value holds.
+ */
+export const DENSITIES = ["comfortable", "compact", "touch", "kiosk"] as const;
+export type TokenDensity = (typeof DENSITIES)[number];
+/** The densities a token can restate: every one but the default. */
+export type ScopedDensity = Exclude<TokenDensity, "comfortable">;
+
+/** A token's value inside one density scope. */
+export interface DensityValue {
+  /** Under a fine pointer, or any pointer when `coarse` is absent. */
+  value: string;
+  /** Under a coarse pointer. */
+  coarse?: string;
 }
 
 /** A brand's value for one slot of the brand contract. */
