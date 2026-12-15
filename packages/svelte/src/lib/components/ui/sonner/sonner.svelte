@@ -1,3 +1,4 @@
+<!-- @kit-internal: deprecated alias of the toast Toaster, removed in 0.17; the documented Toaster is ui/toast. -->
 <script lang="ts" module>
 	import type { ComponentProps } from "svelte";
 	import type { ToasterProps as SonnerProps } from "svelte-sonner";
