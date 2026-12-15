@@ -4,6 +4,12 @@
  *
  * Read from `Intl.DateTimeFormat#formatToParts`, so it is the runtime's own
  * answer for the locale, never a table of ours. Pure and server-safe.
+ *
+ * Only a locale WITH a region chooses the order: `en-US` is month first,
+ * `en-GB` and `de-DE` day first. A bare language (`en`, `de`, the core's
+ * default `en`) keeps day first with dots, the order every field had before:
+ * Intl would read a bare `en` as US English and flip every app that never
+ * named a region.
  */
 
 /** Which group comes first in a numeric date. */
@@ -26,13 +32,21 @@ const cache = new Map<string, DateDisplayOrder>();
 /** A day whose day, month and year differ in every digit count (15, 03, 2026). */
 const PROBE = new Date(Date.UTC(2026, 2, 15));
 
-/** The order and separator of `locale`'s numeric date; day first with dots when unknown. */
+/**
+ * The order and separator of `locale`'s numeric date. Day first with dots
+ * for a locale without a region (`en`, `de`) and for an invalid tag; give
+ * the provider a region (`en-US`) to choose the order.
+ */
 export function dateOrderOf(locale: string | undefined): DateDisplayOrder {
   const key = locale ?? "";
   const hit = cache.get(key);
   if (hit) return hit;
   let result: DateDisplayOrder = DMY_DOT;
   try {
+    if (!locale || !new Intl.Locale(locale).region) {
+      cache.set(key, DMY_DOT);
+      return DMY_DOT;
+    }
     const parts = new Intl.DateTimeFormat(locale || undefined, {
       day: "2-digit",
       month: "2-digit",

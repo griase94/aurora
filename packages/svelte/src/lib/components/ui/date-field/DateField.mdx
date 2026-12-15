@@ -131,7 +131,10 @@ order follows the context's locale (below).
 
 **Order follows the locale.** Both engines type, show and read digits in the
 order of `provideAurora({ locale })`, read from `Intl` by `dateOrderOf`:
-`de-DE` types `15.03.2026`, `en-GB` `15/03/2026`, `en-US` `03/15/2026`. Any
+`de-DE` types `15.03.2026`, `en-GB` `15/03/2026`, `en-US` `03/15/2026`.
+Give the provider a region, e.g. `en-US`, to choose the order; a bare
+language (`en`, `de`, and the default without a provider) keeps day first
+with dots. Any
 separator works while typing (`.`, `/`, `-`, a space, the comma of a decimal
 keyboard) and the field shows the locale's own; ISO typed year first
 (`2026-03-15`) is read in every locale, and a paste goes through the same

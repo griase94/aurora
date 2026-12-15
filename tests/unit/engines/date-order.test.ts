@@ -30,6 +30,12 @@ describe("dateOrderOf", () => {
     expect(dateOrderOf("sv-SE")).toEqual({ order: "ymd", separator: "-" });
   });
 
+  it("keeps day first with dots for a locale without a region", () => {
+    expect(dateOrderOf("en")).toEqual({ order: "dmy", separator: "." });
+    expect(dateOrderOf("de")).toEqual({ order: "dmy", separator: "." });
+    expect(dateOrderOf(undefined)).toEqual({ order: "dmy", separator: "." });
+  });
+
   it("is day first with dots for an invalid locale", () => {
     expect(dateOrderOf("not a locale!")).toEqual({
       order: "dmy",
