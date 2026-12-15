@@ -559,6 +559,7 @@ on-screen keyboard on a coarse pointer.
 		scale: 0.96;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:focus-visible) {
+		box-shadow: none;
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
