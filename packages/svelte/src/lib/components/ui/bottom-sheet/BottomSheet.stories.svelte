@@ -4,6 +4,7 @@
 	import { BottomSheet, SheetTile } from "./index.js";
 	import { Button } from "../button/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
+	import { AuroraRoot, historyRouter } from "../context/index.js";
 	import Receipt from "@lucide/svelte/icons/receipt";
 	import HandCoins from "@lucide/svelte/icons/hand-coins";
 	import Copy from "@lucide/svelte/icons/copy";
@@ -204,21 +205,24 @@
 
 <!-- historyEntry: the sheet owns a shallow history entry while open, so
      Back closes it instead of leaving the page, and a dismissal pops the
-     entry once. -->
+     entry once. The Handbook's own router keeps no history, so this story
+     runs under the History API router an app without a client router gets. -->
 <Story name="History entry" exportName="HistoryEntry">
 	{#snippet template()}
-		<div class="flex flex-col gap-3">
-			<Button onclick={() => (historyOpen = true)}>Actions</Button>
-			<p class="text-meta m-0 text-ink-500" aria-live="polite" data-history-changes={historyChanges.join(" ")}>Open changes: {historyChanges.length ? historyChanges.join(", ") : "none"}</p>
-		</div>
-		<BottomSheet
-			bind:open={historyOpen}
-			historyEntry="actions"
-			title="Invoice INV-2026-1004"
-			onOpenChange={(next) => (historyChanges = [...historyChanges, next ? "open" : "closed"])}
-		>
-			{@render actions()}
-		</BottomSheet>
+		<AuroraRoot router={historyRouter()}>
+			<div class="flex flex-col gap-3">
+				<Button onclick={() => (historyOpen = true)}>Actions</Button>
+				<p class="text-meta m-0 text-ink-500" aria-live="polite" data-history-changes={historyChanges.join(" ")}>Open changes: {historyChanges.length ? historyChanges.join(", ") : "none"}</p>
+			</div>
+			<BottomSheet
+				bind:open={historyOpen}
+				historyEntry="actions"
+				title="Invoice INV-2026-1004"
+				onOpenChange={(next) => (historyChanges = [...historyChanges, next ? "open" : "closed"])}
+			>
+				{@render actions()}
+			</BottomSheet>
+		</AuroraRoot>
 	{/snippet}
 </Story>
 
