@@ -7,9 +7,13 @@
  * whether it works on a given major. tests/sveltekit/ then drives the built
  * app (`playwright.sveltekit.config.ts`).
  *
- *   pnpm aurora:pack --out .pack
- *   node scripts/sveltekit-consumer.mjs .pack 3 .sveltekit-3
- *   SVELTEKIT_CONSUMER=.sveltekit-3 pnpm test:sveltekit
+ *   pnpm aurora:pack --out "$TMPDIR/aurora-pack"
+ *   node scripts/sveltekit-consumer.mjs "$TMPDIR/aurora-pack" 3 "$TMPDIR/aurora-sveltekit-3"
+ *   SVELTEKIT_CONSUMER="$TMPDIR/aurora-sveltekit-3" pnpm test:sveltekit
+ *
+ * `<out>` must lie outside the repository (it is emptied first, and inside
+ * the checkout Node would find the workspace's node_modules and hide a
+ * dependency the tarballs forgot).
  *
  * SvelteKit, its adapter and Svelte come from MAJORS below (each major with
  * the Svelte it needs); every other direct dependency is pinned to the
@@ -29,7 +33,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseName } from "./lib/packages.mjs";
 
@@ -158,6 +162,9 @@ function main() {
   }
 
   const out = resolve(outArg);
+  const rel = relative(REPO, out);
+  if (!rel.startsWith("..") && !isAbsolute(rel))
+    throw new Error(`<out> must lie outside the repository: ${out}`);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const tracked = execFileSync("git", ["ls-files", FIXTURE], {
