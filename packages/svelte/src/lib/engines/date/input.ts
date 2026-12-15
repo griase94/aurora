@@ -76,7 +76,10 @@ export function dateTextToDots(text: string, order?: DateDisplayOrder): string {
 }
 
 /** Positional dots of `order` turned day first (`03.15.2026` → `15.03.2026`). */
-export function dateDotsToDayFirst(dots: string, order?: DateDisplayOrder): string {
+export function dateDotsToDayFirst(
+  dots: string,
+  order?: DateDisplayOrder,
+): string {
   return dotsToDayFirst(dots, typingOrder(order));
 }
 
@@ -205,7 +208,9 @@ function maskDots(
     const c = /^0(2)\.(\d{2})\.(\d)(\d{2})(\d{2})$/.exec(walked);
     const cIso = c ? `${c[1]}${c[2]}${c[3]}-${c[4]}-${c[5]}` : null;
     const display =
-      !iso && cIso && isValidIsoDate(cIso) ? `${c![4]}.${c![5]}.${cIso.slice(0, 4)}` : walked;
+      !iso && cIso && isValidIsoDate(cIso)
+        ? `${c![4]}.${c![5]}.${cIso.slice(0, 4)}`
+        : walked;
     const nextCaret =
       iso || display !== walked
         ? display.length
@@ -666,7 +671,9 @@ export function formatDateTyping(
 
   const yearFirst = yearFirstTyping(raw, order);
   if (yearFirst !== null) {
-    const shown = yearFirst.includes(".") ? fromDots(yearFirst, order) : yearFirst;
+    const shown = yearFirst.includes(".")
+      ? fromDots(yearFirst, order)
+      : yearFirst;
     return {
       display: shown,
       caret: shown.length,

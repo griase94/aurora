@@ -1006,7 +1006,9 @@ function readNumeric(
   // The grammar reads the order's groups in place with dots (`03/15/2026` in
   // en-US is `03.15.2026`); below, the day-month reading turns them day first.
   const monthFirst = order.order === "mdy";
-  const o: DateDisplayOrder = monthFirst ? { order: "mdy", separator: "." } : DMY_DOT;
+  const o: DateDisplayOrder = monthFirst
+    ? { order: "mdy", separator: "." }
+    : DMY_DOT;
   const text = dateTextToDots(typed, order);
   // Year first (`2026-10-0`): on its way, never a day-month the auto-dot made up.
   const yearFirst = yearFirstTyping(text, o);

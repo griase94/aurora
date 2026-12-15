@@ -40,7 +40,9 @@ export function dateOrderOf(locale: string | undefined): DateDisplayOrder {
       timeZone: "UTC",
     }).formatToParts(PROBE);
     const fields = parts
-      .filter((p) => p.type === "day" || p.type === "month" || p.type === "year")
+      .filter(
+        (p) => p.type === "day" || p.type === "month" || p.type === "year",
+      )
       .map((p) => p.type[0])
       .join("");
     const literal = parts.find((p) => p.type === "literal")?.value.trim();
