@@ -109,11 +109,14 @@
   /* ── refusal: a damped inline shake ──────────────────────────────────
      5px toward the inline end, 3px back, rest; mirrored in RTL. `transform`
      composes after the surface's own `translate`, so a centred surface keeps
-     its centring. */
+     its centring. RTL is read from a `dir` attribute, not the dir
+     pseudo-class: the build lowers that to a language match, which misses
+     `dir="rtl"` set without an RTL language. */
   [data-overlay-surface] {
     --_ov-refuse-dir: 1;
   }
-  [data-overlay-surface]:dir(rtl) {
+  [dir="rtl"] [data-overlay-surface],
+  [data-overlay-surface][dir="rtl"] {
     --_ov-refuse-dir: -1;
   }
   [data-overlay-surface][data-refused] {
