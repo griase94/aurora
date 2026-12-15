@@ -159,6 +159,26 @@ Wednesday 14.10.2026 in every frame.
 
 <Canvas of={Stories.SmartMoments} sourceState="none" withToolbar={false} />
 
+### Bound value
+
+`value` is bindable on both engines: `bind:value={date}` writes the ISO date
+(or `""`) back when the field commits, and a change of `date` from outside
+shows in the field. A plain `value={date}` still seeds the field one way, and
+`onchange` still reports each committed change.
+
+A one-way `value` is an initial value with a reset (Svelte's prop semantics):
+when the parent recomputes its source, say `value={data.dueDate}` after an
+invalidate, another form's enhance or a poll, the field shows that value again and the
+person's unsent edit is gone. A form that keeps the typing binds the value to its own `$state`:
+`bind:value={form.dueDate}`. Binding to `data.dueDate` itself would still be
+replaced by the next refresh.
+
+<Canvas of={Stories.BoundValue} sourceState="none" withToolbar={false} />
+
+```svelte
+<DateField bind:value={date} />
+```
+
 ## 05 States
 
 Every state at each form size, and for the figure anatomy. Invalid follows

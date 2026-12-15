@@ -7,7 +7,7 @@
  * | enum        | `<key>=a,b`         | OR within the facet                    |
  * | entity      | `<key>=<id>[,<id>]` | UUIDs unless the facet says otherwise  |
  * | money range | `<key>Min/<key>Max` | integer cents (`betragMin=1250`)       |
- * | date range  | `<key>Von/<key>Bis` | ISO dates                              |
+ * | date range  | `<key>From/<key>To` | ISO dates                              |
  * | flag        | `<key>=true`        |                                        |
  * | view        | `ansicht=<id>`      | `view` stays Mitglieder's list/matrix  |
  * | sort        | `sort`, `dir`       |                                        |
@@ -53,9 +53,9 @@ const VIEW_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
  * The id ViewTabs uses for „Alle“ (no view). A view may never take it, or its
  * tab would read as „Alle“ and clicking it would drop the view.
  */
-export const ALL_VIEW_ID = "alle";
+export const ALL_VIEW_ID = "all";
 
-/** Whether `id` may name a view: the URL-safe shape, and never `alle`. */
+/** Whether `id` may name a view: the URL-safe shape, and never `all`. */
 export function isViewId(id: string): boolean {
   return VIEW_ID.test(id) && id.toLowerCase() !== ALL_VIEW_ID;
 }
@@ -177,7 +177,7 @@ export function facetParams(facet: FacetDef): string[] {
     case "money-range":
       return keys.flatMap((k) => [`${k}Min`, `${k}Max`]);
     case "date-range":
-      return keys.flatMap((k) => [`${k}Von`, `${k}Bis`]);
+      return keys.flatMap((k) => [`${k}From`, `${k}To`]);
     default:
       return keys;
   }
@@ -280,8 +280,8 @@ function parseFacet(
       };
     }
     case "date-range": {
-      const von = parseIso(readValue(params, facet, "Von"));
-      const bis = parseIso(readValue(params, facet, "Bis"));
+      const von = parseIso(readValue(params, facet, "From"));
+      const bis = parseIso(readValue(params, facet, "To"));
       if (von === undefined && bis === undefined) return null;
       if (von !== undefined && bis !== undefined && von > bis) return null;
       return {
@@ -450,8 +450,8 @@ export function serialize(
         if (v.max !== undefined) out.set(`${k}Max`, String(v.max));
         break;
       case "date-range":
-        if (v.von) out.set(`${k}Von`, v.von);
-        if (v.bis) out.set(`${k}Bis`, v.bis);
+        if (v.von) out.set(`${k}From`, v.von);
+        if (v.bis) out.set(`${k}To`, v.bis);
         break;
       case "flag":
         out.set(k, "true");

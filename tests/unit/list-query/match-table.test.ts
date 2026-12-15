@@ -43,7 +43,7 @@ describe("shared match table (TS matcher)", () => {
         const used = MATCH_CASES.some(
           (c) =>
             c.list === list &&
-            new RegExp(`(^|&)${f.key}(Min|Max|Von|Bis)?=`).test(c.url),
+            new RegExp(`(^|&)${f.key}(Min|Max|From|To)?=`).test(c.url),
         );
         expect(used, `${def.key}: facet ${f.key} has no case`).toBe(true);
       }

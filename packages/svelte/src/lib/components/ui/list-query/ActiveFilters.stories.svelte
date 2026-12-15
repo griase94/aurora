@@ -43,7 +43,7 @@
 
 	const v = kitVerein();
 	const ctx = { scopeYear: 2026, today: "2026-10-28" };
-	const SEARCH = "?q=Bewirtung&eingereichtVon=2026-10-01&eingereichtBis=2026-10-31&betragMin=5000&belegFehlt=true";
+	const SEARCH = "?q=Bewirtung&eingereichtFrom=2026-10-01&eingereichtTo=2026-10-31&betragMin=5000&belegFehlt=true";
 </script>
 
 {#snippet live(form: "band" | "summary", search: string)}
