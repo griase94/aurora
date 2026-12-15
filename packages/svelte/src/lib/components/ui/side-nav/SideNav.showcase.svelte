@@ -8,6 +8,8 @@
     id: "side-nav",
     title: "SideNav",
     group: "frames",
+    // A sidebar is a column: a 1×1 cell scaled its links under the wall's text floor.
+    tileShape: "tall",
     source: "packages/svelte/src/lib/components/ui/side-nav/SideNav.svelte",
     importFrom: "@aurora/svelte/side-nav",
     importName: "SideNav",
