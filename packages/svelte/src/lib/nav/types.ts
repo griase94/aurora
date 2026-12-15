@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { Tone } from "../styles/tone";
+import type { Tone } from "../styles/tone.js";
 
 /**
  * How an item decides it is the current one: `"exact"` (the path equals the
@@ -52,6 +52,13 @@ export interface NavMatchResult {
   current: NavItem | null;
   /** The path from the top level to the current item, sections excluded. */
   trail: NavItem[];
+  /**
+   * How the current item matched: `"exact"` (the path equals its href),
+   * `"prefix"` (the path lies below its href), `"represents"` (the path lies
+   * below one of its `represents` entries) or `"function"` (its `match`
+   * function said so). Null when nothing is current.
+   */
+  via: "exact" | "prefix" | "represents" | "function" | null;
 }
 
 /** One breadcrumb: a label and, unless it is the page itself, a link. */

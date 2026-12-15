@@ -1,4 +1,10 @@
-import type { BreadcrumbItem, NavItem, NavMatchResult } from "./types";
+import type { Tone } from "../styles/tone.js";
+import type {
+  BreadcrumbItem,
+  NavBadgeTone,
+  NavItem,
+  NavMatchResult,
+} from "./types.js";
 
 /** Strips a trailing slash and keeps the empty string for the root. */
 function clean(path: string): string {
@@ -17,6 +23,8 @@ function pathOf(href: string): string {
 
 /** A score: the tier (2 function, 1 exact, 0 prefix), then the matched length. */
 type Score = readonly [number, number];
+
+type Via = "exact" | "prefix" | "represents" | "function";
 
 function better(a: Score, b: Score): boolean {
   return a[0] !== b[0] ? a[0] > b[0] : a[1] > b[1];
@@ -51,15 +59,15 @@ export function matchNav(
 ): NavMatchResult {
   const path = clean(url.pathname);
   const root = clean(base);
-  let best: { score: Score; trail: NavItem[] } | null = null;
+  let best: { score: Score; trail: NavItem[]; via: Via } | null = null;
 
-  const consider = (score: Score, trail: NavItem[]): void => {
+  const consider = (score: Score, via: Via, trail: NavItem[]): void => {
     if (
       best === null ||
       better(score, best.score) ||
       (!better(best.score, score) && trail.length > best.trail.length)
     ) {
-      best = { score, trail: [...trail] };
+      best = { score, via, trail: [...trail] };
     }
   };
 
@@ -67,39 +75,49 @@ export function matchNav(
     for (const item of list) {
       const here = item.kind === "section" ? trail : [...trail, item];
       if (item.kind !== "section" && !item.external) {
-        let found: Score | null = null;
-        const take = (score: Score): void => {
-          if (found === null || better(score, found)) found = score;
+        let found: { score: Score; via: Via } | null = null;
+        const take = (score: Score, via: Via): void => {
+          if (found === null || better(score, found.score))
+            found = { score, via };
         };
-        const test = (href: string, mode: "exact" | "prefix"): void => {
+        const test = (
+          href: string,
+          mode: "exact" | "prefix",
+          extra: boolean,
+        ): void => {
           const target = clean(pathOf(href));
           const isRoot = target === "" || target === root;
-          if (path === target) take([1, target.length]);
+          if (path === target)
+            take([1, target.length], extra ? "represents" : "exact");
           else if (
             mode === "prefix" &&
             !isRoot &&
             path.startsWith(target + "/")
           )
-            take([0, target.length]);
+            take([0, target.length], extra ? "represents" : "prefix");
         };
         if (typeof item.match === "function") {
-          if (item.match(url)) take([2, item.href?.length ?? 0]);
+          if (item.match(url)) take([2, item.href?.length ?? 0], "function");
         } else if (item.href !== undefined) {
-          test(item.href, item.match ?? "prefix");
+          test(item.href, item.match ?? "prefix", false);
         }
-        for (const extra of item.represents ?? []) test(extra, "prefix");
-        if (found !== null) consider(found, here);
+        for (const extra of item.represents ?? []) test(extra, "prefix", true);
+        if (found !== null) {
+          const hit = found as { score: Score; via: Via };
+          consider(hit.score, hit.via, here);
+        }
       }
       if (item.children) walk(item.children, here);
     }
   };
 
   walk(items, []);
-  const result = best as { score: Score; trail: NavItem[] } | null;
-  if (result === null) return { current: null, trail: [] };
+  const result = best as { score: Score; trail: NavItem[]; via: Via } | null;
+  if (result === null) return { current: null, trail: [], via: null };
   return {
     current: result.trail[result.trail.length - 1],
     trail: result.trail,
+    via: result.via,
   };
 }
 
@@ -129,17 +147,86 @@ export function findNavItems(
 
 /**
  * Turns a match result into breadcrumbs. The last crumb is the current page
- * and has no href; an item without an href stays without one.
+ * and has no href when the page is the item itself (`via` is "exact" or
+ * "function"); when the page lies below the item (`"prefix"` or
+ * `"represents"`) the last crumb keeps the item's href so it links back to
+ * it. An item without an href stays without one.
  */
 export function navTrailToBreadcrumbs(
   result: NavMatchResult,
 ): BreadcrumbItem[] {
   const last = result.trail.length - 1;
+  const isPage = result.via === "exact" || result.via === "function";
   return result.trail.map((item, index) =>
-    index === last || item.href === undefined
+    (index === last && isPage) || item.href === undefined
       ? { label: item.label }
       : { label: item.label, href: item.href },
   );
+}
+
+/**
+ * The `aria-current` value of an item: `"page"` for the current item when the
+ * page is the item itself (`via` is "exact" or "function"), `"true"` for the
+ * current item when the page lies below it, and undefined for every other
+ * item, trail ancestors included.
+ */
+export function navCurrentAttr(
+  result: NavMatchResult,
+  item: NavItem,
+): "page" | "true" | undefined {
+  if (result.current === null || result.current.id !== item.id)
+    return undefined;
+  return result.via === "exact" || result.via === "function" ? "page" : "true";
+}
+
+/**
+ * Tone severity, most severe first: critical, warn, open, info, success,
+ * brand, neutral. A badge without a tone counts as neutral.
+ */
+const TONE_SEVERITY: readonly NavBadgeTone[] = [
+  "critical",
+  "warn",
+  "open",
+  "info",
+  "success",
+  "brand",
+  "neutral",
+];
+
+/** The more severe of two tones by the order above; `null` stands for none. */
+export function moreSevereTone(a: Tone | null, b: Tone): Tone {
+  return a === null || TONE_SEVERITY.indexOf(b) < TONE_SEVERITY.indexOf(a)
+    ? b
+    : a;
+}
+
+/**
+ * One badge for an item and all its descendants: the sum of their counts, the
+ * most severe tone among the badges that count (see the order in
+ * `TONE_SEVERITY`: critical, warn, open, info, success, brand, neutral) and
+ * the item's own `badgeLabel` when it has one. Null when the sum is 0.
+ */
+export function rollupBadge(
+  item: NavItem,
+): { count: number; tone: Tone; label?: string } | null {
+  let count = 0;
+  let tone: Tone | null = null;
+  const walk = (node: NavItem): void => {
+    const n = node.badge ?? 0;
+    if (n > 0) {
+      count += n;
+      tone = moreSevereTone(tone, node.badgeTone ?? "neutral");
+    }
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(item);
+  if (count === 0) return null;
+  const out: { count: number; tone: Tone; label?: string } = {
+    count,
+    tone: tone ?? "neutral",
+  };
+  if (item.badgeLabel !== undefined) out.label = item.badgeLabel;
+  return out;
 }
 
 /**
@@ -147,7 +234,5 @@ export function navTrailToBreadcrumbs(
  * for a collapsed group or a rail parent that shows one number for the lot.
  */
 export function navBadgeTotal(item: NavItem): number {
-  let total = item.badge ?? 0;
-  for (const child of item.children ?? []) total += navBadgeTotal(child);
-  return total;
+  return rollupBadge(item)?.count ?? 0;
 }

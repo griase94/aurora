@@ -5,14 +5,24 @@ export type {
   NavMatch,
   NavMatchResult,
   ShellSlotLayout,
-} from "./types";
+} from "./types.js";
 export {
   findNavItems,
   matchNav,
   navBadgeTotal,
+  navCurrentAttr,
   navTrailToBreadcrumbs,
-} from "./match";
-export { splitBottomNav } from "./bottom";
-export type { BottomCell, BottomNavOptions, BottomNavSplit } from "./bottom";
-export { NAV_THRESHOLDS, NAV_THRESHOLD_PX, navMode } from "./modes";
-export type { NavMode, NavModeOptions } from "./modes";
+  rollupBadge,
+} from "./match.js";
+export { moreSummary, splitBottomNav } from "./bottom.js";
+export type { BottomCell, BottomNavOptions, BottomNavSplit } from "./bottom.js";
+export {
+  NAV_THRESHOLDS,
+  NAV_THRESHOLD_PX,
+  NAV_WIDTHS,
+  NAV_WIDTH_PX,
+  actionsMax,
+  barLabelsVisible,
+  navMode,
+} from "./modes.js";
+export type { NavMode, NavModeOptions } from "./modes.js";

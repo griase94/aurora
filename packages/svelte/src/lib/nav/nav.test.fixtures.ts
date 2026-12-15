@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { NavItem } from "./types";
+import type { NavItem } from "./types.js";
 
 /** A stand-in icon: the model never renders it. */
 export const icon = (() => {}) as unknown as Component;

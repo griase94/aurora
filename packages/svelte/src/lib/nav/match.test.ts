@@ -4,7 +4,9 @@ import {
   findNavItems,
   matchNav,
   navBadgeTotal,
+  navCurrentAttr,
   navTrailToBreadcrumbs,
+  rollupBadge,
 } from "./match";
 import { appTree } from "./nav.test.fixtures.ts";
 import type { NavItem } from "./types";
@@ -141,6 +143,7 @@ describe("matchNav", () => {
     expect(matchNav(appTree(), at("/nope"))).toEqual({
       current: null,
       trail: [],
+      via: null,
     });
   });
 
@@ -184,6 +187,31 @@ describe("navTrailToBreadcrumbs", () => {
     ]);
   });
 
+  it("keeps the href of the last crumb for a page below the item", () => {
+    const crumbs = navTrailToBreadcrumbs(
+      matchNav(appTree(), at("/jobs/open/42")),
+    );
+    expect(crumbs).toEqual([
+      { label: "Jobs", href: "/jobs" },
+      { label: "Open", href: "/jobs/open" },
+    ]);
+    const rep: NavItem[] = [
+      { id: "a", label: "A", href: "/a", represents: ["/x"] },
+    ];
+    expect(navTrailToBreadcrumbs(matchNav(rep, at("/x")))).toEqual([
+      { label: "A", href: "/a" },
+    ]);
+  });
+
+  it("drops the href of the last crumb for a function match", () => {
+    const fn: NavItem[] = [
+      { id: "a", label: "A", href: "/a", match: (u) => u.pathname === "/z" },
+    ];
+    expect(navTrailToBreadcrumbs(matchNav(fn, at("/z")))).toEqual([
+      { label: "A" },
+    ]);
+  });
+
   it("keeps a parent without href without one", () => {
     const items: NavItem[] = [
       {
@@ -199,7 +227,86 @@ describe("navTrailToBreadcrumbs", () => {
   });
 
   it("is empty without a match", () => {
-    expect(navTrailToBreadcrumbs({ current: null, trail: [] })).toEqual([]);
+    expect(
+      navTrailToBreadcrumbs({ current: null, trail: [], via: null }),
+    ).toEqual([]);
+  });
+});
+
+describe("matchNav via", () => {
+  it("names how the current item matched", () => {
+    const items: NavItem[] = [
+      { id: "a", label: "A", href: "/a", represents: ["/x"] },
+      { id: "f", label: "F", href: "/f", match: (u) => u.pathname === "/z" },
+    ];
+    const via = (p: string) => matchNav(items, at(p)).via;
+    expect(via("/a")).toBe("exact");
+    expect(via("/a/1")).toBe("prefix");
+    expect(via("/x/1")).toBe("represents");
+    expect(via("/z")).toBe("function");
+    expect(via("/nowhere")).toBeNull();
+  });
+});
+
+describe("navCurrentAttr", () => {
+  it("gives page, true or nothing", () => {
+    const tree = appTree();
+    const exact = matchNav(tree, at("/jobs/open"));
+    const open = findNavItems(tree, ["open"])[0];
+    const jobs = findNavItems(tree, ["jobs"])[0];
+    expect(navCurrentAttr(exact, open)).toBe("page");
+    expect(navCurrentAttr(exact, jobs)).toBeUndefined();
+    const below = matchNav(tree, at("/jobs/open/7"));
+    expect(navCurrentAttr(below, open)).toBe("true");
+    expect(navCurrentAttr(below, jobs)).toBeUndefined();
+    expect(navCurrentAttr(matchNav(tree, at("/none")), open)).toBeUndefined();
+  });
+});
+
+describe("rollupBadge", () => {
+  it("sums, takes the most severe tone and the item's label", () => {
+    const item: NavItem = {
+      id: "p",
+      label: "P",
+      badge: 1,
+      badgeTone: "info",
+      badgeLabel: "1 new",
+      children: [
+        { id: "c", label: "C", badge: 2, badgeTone: "critical" },
+        { id: "d", label: "D", badge: 3 },
+      ],
+    };
+    expect(rollupBadge(item)).toEqual({
+      count: 6,
+      tone: "critical",
+      label: "1 new",
+    });
+  });
+
+  it("orders every tone and is null at zero", () => {
+    const order = [
+      "critical",
+      "warn",
+      "open",
+      "info",
+      "success",
+      "brand",
+      "neutral",
+    ] as const;
+    for (let i = 0; i < order.length; i++) {
+      const item: NavItem = {
+        id: "p",
+        label: "P",
+        children: order.slice(i).map((tone, k) => ({
+          id: `c${k}`,
+          label: "C",
+          badge: 1,
+          badgeTone: tone,
+        })),
+      };
+      expect(rollupBadge(item)?.tone).toBe(order[i]);
+    }
+    expect(rollupBadge({ id: "p", label: "P" })).toBeNull();
   });
 });
 

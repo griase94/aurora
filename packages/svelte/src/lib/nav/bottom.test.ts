@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { splitBottomNav } from "./bottom";
+import { moreSummary, splitBottomNav } from "./bottom";
 import { appTree, icon } from "./nav.test.fixtures.ts";
 import { findNavItems } from "./match";
 import type { NavItem } from "./types";
@@ -41,31 +41,107 @@ describe("splitBottomNav", () => {
     },
   );
 
-  it.each([
-    [2, 3, 1, 2],
-    [3, 4, 2, 2],
-    [4, 5, 2, 3],
-    [5, 6, 3, 3],
-  ])(
-    "splits %i cells + More around an action into %i -> %i / %i",
-    (n, total, start, end) => {
-      const picks = [
-        "dashboard",
-        "jobs",
-        "schedule",
-        "customers",
-        "invoices",
-      ].slice(0, n);
-      const split = splitBottomNav(appTree(), {
-        bottomItems: picks,
+  describe("centring an action", () => {
+    const names = ["dashboard", "jobs", "schedule", "customers", "invoices"];
+    const cases: [number, boolean, boolean][] = [];
+    for (const n of [2, 3, 4, 5])
+      for (const extra of [false, true]) cases.push([n, extra, true]);
+    it.each(cases)(
+      "%i items, extra %s: both halves hold equally many cells",
+      (n, extra) => {
+        // A tree where nothing else is reachable, so only `extra` forces More.
+        const items: NavItem[] = names
+          .slice(0, n)
+          .map((id) => ({ id, label: id, href: `/${id}`, icon }));
+        const split = splitBottomNav(items, {
+          bottomItems: names.slice(0, n),
+          action: true,
+          hasExtra: extra,
+        });
+        expect(split.start.length).toBe(split.end.length);
+        expect(split.start.length + split.end.length).toBeGreaterThan(0);
+        expect(split.start.length + split.end.length).toBeLessThanOrEqual(4);
+        if (split.more) expect(ids(split.end).at(-1)).toBe("more");
+        // The same tree with a reachable item outside the bar.
+        const withOther = splitBottomNav(
+          [...items, { id: "x", label: "X", href: "/x" }],
+          { bottomItems: names.slice(0, n), action: true, hasExtra: extra },
+        );
+        expect(withOther.more).toBe(true);
+        expect(withOther.start.length).toBe(withOther.end.length);
+      },
+    );
+
+    it.each([
+      [2, false, 2, false],
+      [2, true, 1, true],
+      [3, false, 3, true],
+      [3, true, 3, true],
+      [4, false, 4, false],
+      [4, true, 3, true],
+      [5, false, 3, true],
+      [5, true, 3, true],
+    ])(
+      "%i items, extra %s: keeps %i cells, More %s",
+      (n, extra, kept, more) => {
+        const items: NavItem[] = names
+          .slice(0, n)
+          .map((id) => ({ id, label: id, href: `/${id}`, icon }));
+        const split = splitBottomNav(items, {
+          bottomItems: names.slice(0, n),
+          action: true,
+          hasExtra: extra,
+        });
+        expect(split.cells).toHaveLength(kept);
+        expect(split.more).toBe(more);
+      },
+    );
+
+    it("reports the items moved behind More", () => {
+      const tree = appTree();
+      const split = splitBottomNav(tree, {
+        bottomItems: ["dashboard", "jobs", "schedule", "customers"],
         action: true,
       });
-      expect(split.start.length + split.end.length).toBe(total);
-      expect(split.start).toHaveLength(start);
-      expect(split.end).toHaveLength(end);
-      expect(ids(split.end).at(-1)).toBe("more");
-    },
-  );
+      expect(split.problems).toContain(
+        'bottom item "customers" moved behind More to keep the action centred',
+      );
+    });
+
+    it("counts a moved item as hidden and for moreCurrent", () => {
+      const tree = appTree();
+      findNavItems(tree, ["customers"])[0].badge = 2;
+      const split = splitBottomNav(tree, {
+        bottomItems: ["dashboard", "jobs", "schedule", "customers"],
+        action: true,
+        current: findNavItems(tree, ["customers"])[0],
+      });
+      expect(split.hidden.map((i) => i.id)).toContain("customers");
+      expect(split.moreCurrent).toBe(true);
+      expect(split.currentCellId).toBeNull();
+    });
+  });
+
+  it("forces More with hasExtra", () => {
+    const items: NavItem[] = "abc"
+      .split("")
+      .map((id) => ({ id, label: id, href: `/${id}`, icon }));
+    const base = { bottomItems: ["a", "b", "c"] };
+    expect(splitBottomNav(items, base).more).toBe(false);
+    expect(splitBottomNav(items, { ...base, hasExtra: true }).more).toBe(true);
+  });
+
+  it("names the cell that holds the current trail", () => {
+    const tree = appTree();
+    const base = { bottomItems: ["dashboard", "jobs", "schedule"] };
+    const at = (id: string) =>
+      splitBottomNav(tree, { ...base, current: findNavItems(tree, [id])[0] });
+    expect(at("jobs").currentCellId).toBe("jobs");
+    expect(at("open").currentCellId).toBe("jobs");
+    expect(at("open").moreCurrent).toBe(false);
+    expect(at("revenue").currentCellId).toBeNull();
+    expect(splitBottomNav(tree, base).currentCellId).toBeNull();
+  });
 
   it("splits without More when everything is a cell", () => {
     const items: NavItem[] = [
@@ -210,5 +286,30 @@ describe("splitBottomNav", () => {
         bottomItems: ["dashboard", "jobs", "schedule"],
       }).problems,
     ).toEqual([]);
+  });
+
+  it("summarises More: current label and hidden badges", () => {
+    const tree = appTree();
+    findNavItems(tree, ["invoices"])[0].badge = 4;
+    findNavItems(tree, ["invoices"])[0].badgeTone = "warn";
+    findNavItems(tree, ["open"])[0].badgeTone = "info";
+    const current = findNavItems(tree, ["revenue"])[0];
+    const split = splitBottomNav(tree, {
+      bottomItems: ["dashboard", "schedule", "customers"],
+      current,
+    });
+    expect(moreSummary(split, current)).toEqual({
+      currentLabel: "Revenue",
+      badgeCount: 9,
+      tone: "warn",
+    });
+    const quiet = splitBottomNav(appTree(), {
+      bottomItems: ["dashboard", "jobs", "open"],
+    });
+    expect(moreSummary(quiet, null)).toEqual({
+      currentLabel: null,
+      badgeCount: 0,
+      tone: null,
+    });
   });
 });

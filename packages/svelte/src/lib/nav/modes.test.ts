@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { NAV_THRESHOLDS, NAV_THRESHOLD_PX, navMode } from "./modes";
+import {
+  NAV_THRESHOLDS,
+  NAV_THRESHOLD_PX,
+  NAV_WIDTHS,
+  NAV_WIDTH_PX,
+  actionsMax,
+  barLabelsVisible,
+  navMode,
+} from "./modes";
 
 describe("thresholds", () => {
   it("derives pixels at 16px per rem", () => {
@@ -58,5 +66,20 @@ describe("navMode", () => {
   it("scales the thresholds with the root font size", () => {
     expect(navMode(700, { rootFontPx: 20 })).toBe("drawer");
     expect(navMode(800, { rootFontPx: 20 })).toBe("rail");
+  });
+});
+
+describe("NAV_WIDTHS", () => {
+  it("lists every width with its pixel equivalent at 16px", () => {
+    for (const key of Object.keys(NAV_WIDTHS) as (keyof typeof NAV_WIDTHS)[])
+      expect(NAV_WIDTH_PX[key]).toBe(parseFloat(NAV_WIDTHS[key]) * 16);
+  });
+
+  it("limits trailing actions and bottom-bar labels by width", () => {
+    expect(actionsMax(415)).toBe(1);
+    expect(actionsMax(416)).toBe(2);
+    expect(actionsMax(415, 18)).toBe(1);
+    expect(barLabelsVisible(303)).toBe(false);
+    expect(barLabelsVisible(304)).toBe(true);
   });
 });
