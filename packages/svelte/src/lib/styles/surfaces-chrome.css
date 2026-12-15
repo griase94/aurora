@@ -185,7 +185,7 @@
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
   }
   &:is([data-scrolled], [data-stuck])::before {
-    opacity: 1;
+    opacity: var(--pinned-fade-shown, 1);
   }
 }
 @utility pinned-fade-below {
@@ -208,20 +208,21 @@
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
   }
   &:is([data-scrolled], [data-stuck])::after {
-    opacity: 1;
+    opacity: var(--pinned-fade-shown, 1);
   }
 }
 
 /* Pinned chrome stacked on pinned chrome: while a list's column head is
    stuck right under a stuck ListHead bar, the bar's fade would wash over
    the column names. The column head is opaque already; the bar's fade
-   stands down and the column head's own fade takes over. */
-@layer aurora-states {
+   stands down (`--pinned-fade-shown`, read by the ramp) and the column
+   head's own fade takes over. */
+@layer aurora.components {
   [data-testid="list-head-scope"]:has(
       [data-slot="entity-list-header"][data-stuck]
     )
-    [data-slot="list-head-bar"]::after {
-    opacity: 0;
+    [data-slot="list-head-bar"] {
+    --pinned-fade-shown: 0;
   }
 }
 
