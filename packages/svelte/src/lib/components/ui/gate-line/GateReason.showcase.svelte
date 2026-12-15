@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { GateReason, GATED_ACTION_ROW } from "./index.js";
   import { Button } from "../button/index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "gate-reason",

@@ -1,0 +1,231 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import * as Field from "./index.js";
+	import { Input } from "../input/index.js";
+	import { Textarea } from "../textarea/index.js";
+	import { Select } from "../select/index.js";
+	import { Checkbox } from "../checkbox/index.js";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import Stage from "$kit/handbuch/Stage.svelte";
+	import Anatomy from "$kit/handbuch/Anatomy.svelte";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+
+	const IMPORT_LINE = 'import * as Field from "@aurora/svelte/field";';
+
+	const kit: KitParameters = {
+		importLine: IMPORT_LINE,
+		status: "unverified",
+		purpose: "Wires one control to its label, description and error, on the server too.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/field/FieldRoot.svelte",
+		anatomy: [
+			{ n: 1, label: "Root: a grid of label, control and line", selector: '[data-slot="field"]' },
+			{ n: 2, label: "Label: a <label for>, or a named text for a control a label cannot name", selector: '[data-slot="field-label"]' },
+			{ n: 3, label: "Line: the description, and the error in an always-mounted polite region", selector: '[data-slot="field-line"]' },
+		],
+		keymap: [],
+		canon: [
+			{ size: "only", classes: "label text-body font-medium; line text-meta; row gap 0.375rem; column gap 1rem", guard: "field.test.ts" },
+		],
+		tokens: ["--au-field-width"],
+		related: ["Components/Fields/Fieldset", "Components/Fields/Label", "Components/Fields/Input"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/field/field.test.ts",
+			"packages/svelte/src/lib/components/ui/field/field.ssr.test.ts",
+		],
+	};
+
+	const { Story } = defineMeta({
+		title: "Components/Fields/Field",
+		component: Field.Root,
+		tags: ["status:unverified"],
+		parameters: { kit },
+		argTypes: {
+			orientation: { control: "inline-radio", options: ["vertical", "horizontal", "auto"] },
+			width: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "full"] },
+			description: { control: "text" },
+			error: { control: "text" },
+		},
+		args: {
+			orientation: "vertical",
+			width: "full",
+			required: false,
+			optional: false,
+			disabled: false,
+			description: "Shown on the bank statement.",
+			error: "",
+		},
+	});
+</script>
+
+{#snippet amount(id: string, props: Record<string, unknown> = {})}
+	<Field.Root for={id} name="purpose" description="Shown on the bank statement." {...props}>
+		<Field.Label>Purpose</Field.Label>
+		<Input placeholder="Membership fee 2026" />
+	</Field.Root>
+{/snippet}
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args)}
+		<div class="w-full max-w-xl">
+			<Field.Root {...args} error={args.error || undefined}>
+				<Field.Label>Purpose</Field.Label>
+				<Input placeholder="Membership fee 2026" />
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
+			{#snippet specimen()}
+				<div class="flex w-72 max-w-full flex-col gap-4">
+					{@render amount(`${ctx.id}-a`)}
+					<Field.Root for="{ctx.id}-b" optional width="sm">
+						<Field.Label>Reference</Field.Label>
+						<Input />
+					</Field.Root>
+				</div>
+			{/snippet}
+		</Stage>
+	{/snippet}
+</Story>
+
+<Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
+			{#snippet specimen()}<div class="w-72">{@render amount(`${ctx.id}-a`)}</div>{/snippet}
+		</Anatomy>
+	{/snippet}
+</Story>
+
+<!-- Every state a Field carries itself; the control keeps its own look. -->
+<Story name="States" exportName="States" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="grid max-w-4xl gap-6 sm:grid-cols-2">
+			{@render amount(`${ctx.id}-rest`)}
+			{@render amount(`${ctx.id}-optional`, { optional: true })}
+			{@render amount(`${ctx.id}-required`, { required: true })}
+			{@render amount(`${ctx.id}-disabled`, { disabled: true })}
+			{@render amount(`${ctx.id}-readonly`, { readonly: true })}
+			{@render amount(`${ctx.id}-error`, { error: "Enter what the payment is for." })}
+			{@render amount(`${ctx.id}-keep`, {
+				description: "Eight characters or more.",
+				error: "Two characters short.",
+				keepDescription: true,
+			})}
+			{@render amount(`${ctx.id}-long`, {
+				description: undefined,
+				error: [
+					"The purpose is longer than the bank allows on one statement line, so it would be cut off.",
+					"It also holds a character the bank does not accept.",
+				],
+			})}
+			<Field.Root for="{ctx.id}-notes" description="Only the treasurer sees this.">
+				<Field.Label>A label long enough to wrap onto a second line in a narrow column</Field.Label>
+				<Textarea />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-category" required>
+				<Field.Label>Category</Field.Label>
+				<Select>
+					<option value="">Choose a category</option>
+					<option value="fees">Fees</option>
+				</Select>
+			</Field.Root>
+			<Field.Root for="{ctx.id}-receipt" description="By email, as a PDF.">
+				<Checkbox>Send a receipt</Checkbox>
+			</Field.Root>
+			<Field.Root for="{ctx.id}-colour" labelable={false} description="A control a label cannot name: the label names it by id.">
+				<Field.Label>Badge colour</Field.Label>
+				<Field.Control>
+					{#snippet children({ props })}
+						<div role="radiogroup" class="flex gap-2" {...props}>
+							<button type="button" role="radio" aria-checked="true" class="size-8 rounded-full bg-primary" aria-label="Pink"></button>
+							<button type="button" role="radio" aria-checked="false" tabindex={-1} class="size-8 rounded-full bg-ink-500" aria-label="Grey"></button>
+						</div>
+					{/snippet}
+				</Field.Control>
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Orientation" exportName="Orientation" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="flex max-w-full flex-col gap-6">
+			{#each [280, 600, 960] as w (w)}
+				<figure class="m-0 flex max-w-full flex-col gap-3" style="width: {w}px">
+					<figcaption class="text-meta text-ink-500">{w}px</figcaption>
+					{#each ["vertical", "horizontal", "auto"] as const as o (o)}
+						{@render amount(`${ctx.id}-${w}-${o}`, { orientation: o, description: `orientation="${o}"` })}
+					{/each}
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Width presets" exportName="WidthPresets" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="flex max-w-2xl flex-col gap-4">
+			{#each ["xs", "sm", "md", "lg", "full"] as const as w (w)}
+				<Field.Root for="{ctx.id}-{w}" width={w} description={`width="${w}"`}>
+					<Field.Label>Postcode</Field.Label>
+					<Input />
+				</Field.Root>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Widths" exportName="Widths">
+	{#snippet template(_args, ctx)}
+		<div class="flex max-w-full flex-col gap-6">
+			{#each [280, 360, 600, 960, 1400] as w (w)}
+				<figure class="m-0 flex max-w-full flex-col gap-2" style="width: {w}px">
+					<figcaption class="text-meta text-ink-500">{w}px</figcaption>
+					<div data-fit-part="field">
+						{@render amount(`${ctx.id}-${w}`, {
+							orientation: "auto",
+							optional: true,
+							error: "Enter what the payment is for, as it should appear on the statement.",
+						})}
+					</div>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Containers" exportName="Containers">
+	{#snippet template(_args, ctx)}
+		<div class="grid max-w-full gap-4 sm:grid-cols-[1fr_2fr]">
+			{#each ["narrow", "wide"] as box (box)}
+				<div class="min-w-0 rounded-surface border border-hairline bg-card p-4">
+					{@render amount(`${ctx.id}-${box}`, { orientation: "horizontal", width: "md" })}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<DoDont
+			goodWhy="The Field wires the label, the description and the error to the control, in the server HTML too; the caller writes no id."
+			badWhy="Hand-wired ids drift: one rename and the label names nothing, the error is never read."
+		>
+			{#snippet good()}
+				<div class="w-64">{@render amount(`${ctx.id}-good`)}</div>
+			{/snippet}
+			{#snippet bad()}
+				<div class="flex w-64 flex-col gap-1.5">
+					<label for="{ctx.id}-bad" class="text-body font-medium">Purpose</label>
+					<Input id="{ctx.id}-bad" />
+					<p class="text-meta text-ink-500">Shown on the bank statement.</p>
+				</div>
+			{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>

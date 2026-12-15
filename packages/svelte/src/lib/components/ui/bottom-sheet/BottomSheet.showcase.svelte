@@ -3,12 +3,12 @@
   import { Button } from "../button/index.js";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { FRAMED } from "../overlay-motion/framed";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
+  import Stateful from "$atlas/demo/Stateful.svelte";
   import Receipt from "@lucide/svelte/icons/receipt-euro";
   import HandCoins from "@lucide/svelte/icons/hand-coins";
   import Heart from "@lucide/svelte/icons/heart";
   import FileText from "@lucide/svelte/icons/file-text";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "bottom-sheet",

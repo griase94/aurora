@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { CopyField, CopyAnnouncer } from "./index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // The bank form's order. The visible label is the value itself where the
   // value is short and exact (IBAN, Betrag), the field's name where the value

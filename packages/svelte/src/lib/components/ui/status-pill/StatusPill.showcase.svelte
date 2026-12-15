@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { StatusPill } from "./index.js";
   import { TONES } from "../../../styles/tone";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // One true word per tone (STATUS_WORD_TONE in domain/status-tone.ts), so
   // no matrix ever shows „Bezahlt" in red (the audit).

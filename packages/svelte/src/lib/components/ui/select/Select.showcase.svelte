@@ -2,7 +2,7 @@
   import { Select } from "./index.js";
   import { FieldGroup } from "../field-group/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const KAT = ["Saatgut & Jungpflanzen", "Werkzeug & Geräte", "Gartenfest", "Porto & Büro", "Wasser & Strom"];
   export const entry: ShowcaseEntry = {

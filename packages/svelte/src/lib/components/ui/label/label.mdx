@@ -52,6 +52,12 @@ opacity step, so a dead field's name stays readable.
 - Label for a checkbox → the checkbox itself, through `label` or `children`
   (`Checkbox.svelte`).
 
+Inside a `Field.Root` (`@aurora/svelte/field`), use `Field.Label` instead of this
+component: it takes its `for`, its id and the word „optional“ from the field, so the
+label names the control without an id written by hand, and a control a `<label for>`
+cannot name is named through `aria-labelledby`. This `Label` stays for a control that
+stands alone.
+
 The FieldGroup grammar holds for a hand-built label too: no asterisk on a
 required field, and `optional` draws the quiet word „optional“ in `text-meta`
 on the label's baseline, inside the label so it is heard with the name.
