@@ -1,0 +1,10 @@
+line 1: -translate-x-1/2 does not follow the writing direction; flip it with an rtl: variant when it means a direction
+line 2: -translate-x-1/2 does not follow the writing direction; flip it with an rtl: variant when it means a direction
+line 3: translate-x-1/2 does not follow the writing direction; flip it with an rtl: variant when it means a direction
+line 4: -translate-x-1/2 does not follow the writing direction; flip it with an rtl: variant when it means a direction
+line 5: aria-invalid:pr-3 stays: the same class list positions a background to the left or right; move both by hand
+line 5: pl-2 stays: the same class list positions a background to the left or right; move both by hand
+line 6: pr-4 stays: the same class list positions a background to the left or right; move both by hand
+line 7: md:hover:pointer-fine:h-9 combines md: and pointer-fine: in an order the rule leaves; drop md: by hand
+line 7: pointer-fine:md:h-9 combines md: and pointer-fine: in an order the rule leaves; drop md: by hand
+line 8: class:ml-2 names a physical utility; rename the directive by hand

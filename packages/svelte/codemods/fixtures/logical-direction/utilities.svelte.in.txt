@@ -1,0 +1,7 @@
+<div class="ml-2 mr-4 pl-3 pr-1 -ml-1 !mr-2 left-0 right-2 -right-1">
+  <span class="border-l border-r-2 border-l-red-500 rounded-l rounded-r-lg text-left text-right"></span>
+  <span class="rounded-tl rounded-tr-md rounded-bl-lg rounded-br-full scroll-ml-2 scroll-pr-4"></span>
+  <span class="hover:ml-2 sm:pl-4 pointer-fine:pr-2 group-hover:sm:text-left [&>li]:ml-1 data-[state=open]:mr-2 ml-[3px] pl-(--gap)"></span>
+  <span class={cn("mr-2 flex", active && "pl-3", { "text-right": wide })}></span>
+  <span class="flex {open ? 'ml-1' : 'mr-1'} border-l"></span>
+</div>
