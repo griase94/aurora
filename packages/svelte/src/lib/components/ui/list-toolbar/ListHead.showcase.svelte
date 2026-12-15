@@ -57,11 +57,12 @@
     controls: {
       state: { type: "boolean", default: false, label: { en: "filtered (state line)", de: "gefiltert (Zustandszeile)" } },
       actions: { type: "boolean", default: true, label: { en: "toolbar actions", de: "Werkzeuge" } },
+      titled: { type: "boolean", default: true, label: { en: "title (off: the page owns its h1)", de: "Titel (aus: die Seite hat ihre eigene h1)" } },
     },
     playground,
     tile,
     code: (a) =>
-      `<ListHead\n  title="Mitglieder"\n  meta={metaLine}\n  primary={primaryAction}\n  search={{ value: q, placeholder: "Name oder E-Mail", ariaLabel: "Mitglieder durchsuchen", testId: "member-search", onInput: (v) => (q = v) }}\n  lens={lensChips}\n  sort={sortControl}${a["actions"] === false ? "" : "\n  {actions}"}${a["state"] ? '\n  state={{ resultCount: 1, totalCount: 3, onReset: () => (q = "") }}' : ""}\n>\n  <EntityList label="Mitgliederliste"><!-- one EntityRow per member --></EntityList>\n</ListHead>\n\n{#snippet metaLine()}<span>20 Mitglieder</span><span>3 offene Beiträge</span>{/snippet}\n{#snippet primaryAction()}<Button size="row">Neues Mitglied</Button>{/snippet}\n{#snippet lensChips()}<FilterChips paramName="lens" active={page.url.searchParams.get("lens") ?? "offen"} ariaLabel="Beitragsstatus" options={lenses} />{/snippet}\n{#snippet sortControl(placement: "row" | "bar")}\n  <SortButton options={sortOptions} value={sort} onValueChange={(v) => (sort = v)} ariaLabel="Mitglieder sortieren" testId="member-sort" {placement} />\n{/snippet}`,
+      `<ListHead${a["titled"] === false ? "" : '\n  title="Mitglieder"'}\n  meta={metaLine}\n  primary={primaryAction}\n  search={{ value: q, placeholder: "Name oder E-Mail", ariaLabel: "Mitglieder durchsuchen", testId: "member-search", onInput: (v) => (q = v) }}\n  lens={lensChips}\n  sort={sortControl}${a["actions"] === false ? "" : "\n  {actions}"}${a["state"] ? '\n  state={{ resultCount: 1, totalCount: 3, onReset: () => (q = "") }}' : ""}\n>\n  <EntityList label="Mitgliederliste"><!-- one EntityRow per member --></EntityList>\n</ListHead>\n\n{#snippet metaLine()}<span>20 Mitglieder</span><span>3 offene Beiträge</span>{/snippet}\n{#snippet primaryAction()}<Button size="row">Neues Mitglied</Button>{/snippet}\n{#snippet lensChips()}<FilterChips paramName="lens" active={page.url.searchParams.get("lens") ?? "offen"} ariaLabel="Beitragsstatus" options={lenses} />{/snippet}\n{#snippet sortControl(placement: "row" | "bar")}\n  <SortButton options={sortOptions} value={sort} onValueChange={(v) => (sort = v)} ariaLabel="Mitglieder sortieren" testId="member-sort" {placement} />\n{/snippet}`,
     codeScript: () =>
       `import { SortButton, type ToolbarAction } from "@aurora/svelte/list-toolbar";\nimport { EntityList } from "@aurora/svelte/entity-row";\nimport { Button } from "@aurora/svelte/button";\nimport { FilterChips } from "@aurora/svelte/filter-chips";\nimport { page } from "$app/state";\nimport Send from "@lucide/svelte/icons/send";\nlet q = $state("");\nlet sort = $state("name");\nconst lenses = [{ value: "", label: "Alle" }, { value: "offen", label: "Offen" }, { value: "bezahlt", label: "Bezahlt" }];\nconst sortOptions = [{ value: "name", label: "Name A–Z" }, { value: "offen", label: "Offener Betrag" }];\nfunction remind() {}\nconst actions: ToolbarAction[] = [{ id: "members-remind", label: "Erinnern", icon: Send, count: 3, inlineFrom: "lg", onclick: remind }];`,
     a11y: {
@@ -111,8 +112,11 @@
 {/snippet}
 {#snippet playground(a: Args)}
   <div class="min-h-dvh w-screen px-4 py-4 sm:px-6">
+    {#if a.titled === false}
+      <h1 class="mb-4 text-display font-semibold text-ink-900">Mitglieder</h1>
+    {/if}
     <ListHead
-      title="Mitglieder"
+      title={a.titled === false ? undefined : "Mitglieder"}
       meta={metaLine}
       primary={primaryAction}
       search={{ value: a.state ? "Huber" : "", placeholder: "Name oder E-Mail", ariaLabel: "Mitglieder durchsuchen", testId: "sc-member-search", onInput: () => {} }}
