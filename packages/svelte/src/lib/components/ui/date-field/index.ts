@@ -49,6 +49,8 @@ export {
   type DateMessages,
   type DateReading,
   type SmartDateOptions,
+  // The type of `plausible`: a named window, `false` or an own range.
+  type PlausibleOption,
 } from "./smart-date.js";
 export { createDateMask } from "./date-mask.js";
 
