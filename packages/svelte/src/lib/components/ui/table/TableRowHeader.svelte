@@ -78,6 +78,7 @@
 	{...rest}
 >
 	{#if href !== undefined && !row.disabled}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the part forwards a caller-supplied in-app href -->
 		<a {...linkProps} {href} data-slot="table-row-action">{@render name()}</a>
 	{:else if onAction && !row.disabled}
 		<button type="button" data-slot="table-row-action" onclick={onAction}

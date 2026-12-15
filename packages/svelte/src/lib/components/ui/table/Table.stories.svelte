@@ -33,7 +33,7 @@
 			{ keys: "Tab", effect: "Moves through the sort buttons, then each row's link or action, then the controls of the rows. A table wider than its box adds its scroll region as one stop.", provenBy: "Keyboard" },
 			{ keys: "Enter / Space on a sort button", effect: "Sorts by the column; again, the other direction. The status announces the sort.", provenBy: "Keyboard" },
 			{ keys: "Enter on a row's link or action", effect: "Opens the row. A click anywhere on the row does the same, unless it lands on a control of its own or ends a text selection.", provenBy: "Keyboard" },
-			{ keys: "Arrow keys in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
+			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer", guard: "table.test.ts" },

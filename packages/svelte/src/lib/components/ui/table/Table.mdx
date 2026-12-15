@@ -26,7 +26,7 @@ columns and a stuck head. The table holds no data model: you render the rows.
 
 | You want to …                               | Use                                             |
 | ------------------------------------------- | ----------------------------------------------- |
-| columns of records a reader compares        | `Table.Root` with `Header`, `Body`, `Row`       |
+| columns of records a reader compares        | `Table.Root` with `Table.Header` and `Table.Body` |
 | figures on one ruler                        | `numeric` on the column's `Table.Head`          |
 | a sortable column                           | `sortable` and `column` on the head, `bind:sort` |
 | a row that opens a record                   | `href` or `onAction` on its `Table.RowHeader`   |
@@ -142,6 +142,8 @@ its edge only while content passes under it; a side without a pin fades.
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
 
 The table works from 320 px up without the page scrolling sideways; its own
 region scrolls. Pinned columns, insets, hairlines and fades follow the writing
