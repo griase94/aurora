@@ -5,7 +5,7 @@
 	import { Button } from "../button/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import { AuroraRoot, historyRouter } from "../context/index.js";
-	import Receipt from "@lucide/svelte/icons/receipt";
+	import Receipt from "@lucide/svelte/icons/receipt-euro";
 	import HandCoins from "@lucide/svelte/icons/hand-coins";
 	import Copy from "@lucide/svelte/icons/copy";
 	import Share from "@lucide/svelte/icons/share";
