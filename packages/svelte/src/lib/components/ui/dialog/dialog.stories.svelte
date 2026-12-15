@@ -410,6 +410,9 @@
 
 		await step("An alert dialog starts on Cancel", async () => {
 			const alertTrigger = canvas.getByRole("button", { name: "Discard draft…" });
+			// The closed dialog hands the page its pointer back a moment after it
+			// leaves; a click before that lands on `pointer-events: none`.
+			await waitFor(() => expect(getComputedStyle(alertTrigger).pointerEvents).not.toBe("none"));
 			await userEvent.click(alertTrigger);
 			const [surface] = await opened();
 			await expect(surface.getAttribute("role")).toBe("alertdialog");
