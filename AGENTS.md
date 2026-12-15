@@ -41,6 +41,10 @@ pnpm -C apps/docs site:atlas
 pnpm aurora:exports       # rewrite both exports maps from scripts/aurora-entries.mjs
 pnpm examples:from-pack && pnpm examples:build && pnpm test:examples
                           # the example apps on the packed tarballs
+pnpm aurora:pack --out <dir> && node scripts/sveltekit-consumer.mjs <dir> 3 <app>
+SVELTEKIT_CONSUMER=<app> pnpm test:sveltekit
+                          # examples/sveltekit on SvelteKit 3 (or 2) from the tarballs,
+                          # built, and the router adapter driven in it (CI: `sveltekit`)
 pnpm slot status          # the machine-wide CPU budget the test and build scripts queue for
 ```
 
@@ -166,7 +170,9 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
   (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
   shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
   `atlas` and `site` on a pull request; adding it re-runs CI. `kit-nightly.yml` runs the whole kit on
-  `main` every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
+  supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
+  dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.
