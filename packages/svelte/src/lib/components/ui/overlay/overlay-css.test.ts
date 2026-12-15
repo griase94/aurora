@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(join(__dirname, "overlay.css"), "utf8");
 
 describe("overlay.css", () => {
-  it("reads RTL from a dir attribute, never from :dir() (the build lowers it to :lang())", () => {
+  it("reads RTL from a dir attribute, never from the direction pseudo-class (the build lowers it to a language match)", () => {
     expect(css).not.toMatch(/:dir\(/);
   });
 
