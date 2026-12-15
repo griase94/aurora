@@ -84,7 +84,7 @@ export const ALLOWED: AllowedGerman[] = [
   {
     file: "engines/query/codec.ts",
     text: ["alle", "Von", "Bis"],
-    why: "URL keys of the list query (`<key>Von`/`<key>Bis`, the view id `alle`): bookmarks and links of apps already depend on them; renaming them is a URL migration, not copy",
+    why: "read-only legacy URL words of the list query (`<key>Von`/`<key>Bis`, the old view id `alle`): links already written still parse; the codec writes the neutral `From`/`To` and `all`",
   },
   {
     file: "components/ui/email-field/EmailField.svelte",

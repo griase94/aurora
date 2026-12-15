@@ -191,6 +191,13 @@ export interface ListQueryDef {
     rank?: boolean;
   };
   facets: readonly FacetDef[];
+  /**
+   * The words a date range writes after its key: `<key>From` / `<key>To` by
+   * default. Set `{ from: "Von", to: "Bis" }` to keep writing the German
+   * words. Reading always accepts these words, the defaults and the legacy
+   * German `Von` / `Bis`, so links written earlier stay valid.
+   */
+  urlWords?: { from?: string; to?: string };
   /** Facet keys shown inline, at most 4, in this fixed order. */
   primary?: readonly string[];
   sort?: readonly SortDef[];

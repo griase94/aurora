@@ -79,7 +79,8 @@
 	 * The hairline runs under the whole bar, actions included, at one length
 	 * in every state.
 	 *
-	 * The view id `alle` is reserved for the „Alle“ tab (`isViewId`).
+	 * The view ids `all` and the older `alle` are reserved for the „Alle“ tab (`isViewId`);
+	 * `alle` selects it too.
 	 */
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -94,7 +95,7 @@
 	import FilterChips from '../FilterChips.svelte';
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
 	import { cn } from '../../../utils.js';
-	import { ALL_VIEW_ID } from '../../../engines/query/codec.js';
+	import { ALL_VIEW_ID, isAllViewId } from '../../../engines/query/codec.js';
 	import { VIEW_PLACEMENT, VIEW_SHARING } from './knobs.js';
 	import { viewIdFor } from './prefs.js';
 	import { useMessages } from '../_shared/aurora-context.js';
@@ -131,7 +132,11 @@
 	]);
 	/** No tab: the question is neither a view nor the named home. */
 	const NO_TAB = '\u0000none';
-	const activeId = $derived(active ?? (homeActive ? ALL : NO_TAB));
+	const activeId = $derived(
+		active !== undefined && isAllViewId(active)
+			? ALL
+			: (active ?? (homeActive ? ALL : NO_TAB))
+	);
 	const activeLabel = $derived(
 		all.find((v) => v.id === activeId)?.label ?? (activeId === NO_TAB ? t.viewNone : homeLabel)
 	);

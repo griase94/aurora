@@ -66,7 +66,7 @@ same rows.
 | --- | --- | --- |
 | `q` | the search, as typed | `?q=anna%20mueller` |
 | `<facet>` | an enum or entity facet, comma-separated (OR within the facet) | `?status=offen,geprueft` |
-| `<facet>Von` / `<facet>Bis` | a date range, ISO days | `?eingereichtVon=2026-01-01` |
+| `<facet>From` / `<facet>To` | a date range, ISO days (`urlWords` renames them) | `?submittedFrom=2026-01-01` |
 | `<facet>Min` / `<facet>Max` | a money range, integer cents | `?betragMin=5000` (ab 50,00 €) |
 | `<flag>=true` | a flag | `?belegFehlt=true` |
 | `sort`, `dir` | the sort, when it is not the default | `?sort=betragCents&dir=desc` |
@@ -77,6 +77,12 @@ Facets combine with AND. Unknown params and legacy keys are kept or mapped
 (`legacyKeys`), never guessed at: every legacy URL resolves to the same rows.
 The search writes with `replace` after its debounce; a facet, a view or a
 reset pushes one history entry.
+
+**Migrating.** Date ranges used to be written `<facet>Von` / `<facet>Bis`, and
+the „Alle“ view id was `alle`. An app with live German links needs nothing:
+`Von` / `Bis` are still read (the written words win when both are present) and
+`ansicht=alle` still reads as the all view. To keep writing the German words,
+set `urlWords: { from: "Von", to: "Bis" }` on the `ListQueryDef`.
 
 ## A shared link grants nothing
 
