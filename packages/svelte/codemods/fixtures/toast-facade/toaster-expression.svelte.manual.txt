@@ -1,0 +1,1 @@
+line 5: clearTabBar is deprecated (still mapped until 0.17) and was removed: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height

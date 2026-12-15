@@ -1,0 +1,3 @@
+line 2: TOASTER_LABELS is not in the facade; it stays on @aurora/svelte/sonner (deprecated): replace it by hand
+line 3: ExternalToast is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand
+line 3: useSonner is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand

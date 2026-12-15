@@ -3,20 +3,23 @@
  * no dependencies. Safe to run twice.
  *
  * Rewritten:
- *   imports from `svelte-sonner` and from the deprecated `<aurora>/sonner`
- *     entry come from `<aurora>/toast` (`@aurora/svelte/...` or a published
- *     `@<scope>/aurora-svelte/...`, whichever the file used; a bare
- *     `svelte-sonner` import becomes `@aurora/svelte/toast`);
- *   in a file that imports the facade's `toast`: `toast.message(` becomes
- *     `toast(`, `toast.error(` becomes `toast.critical(`, `toast.warning(`
- *     becomes `toast.warn(`;
+ *   names the facade exports, imported from `svelte-sonner` or from the
+ *     deprecated `<aurora>/sonner` entry, come from `<aurora>/toast`
+ *     (`@aurora/svelte/...` or a published `@<scope>/aurora-svelte/...`,
+ *     whichever the file used; a bare `svelte-sonner` import becomes
+ *     `@aurora/svelte/toast`). Every other name stays on its old source, in
+ *     an import of its own;
+ *   in a file that imports the facade's `toast` (under any local name):
+ *     `toast.message(` becomes `toast(`, `toast.error(` becomes
+ *     `toast.critical(`, `toast.warning(` becomes `toast.warn(`;
  *   on `<Toaster`: the deprecated `clearTabBar` (still mapped until 0.17)
  *     is dropped, `visibleToasts=` becomes `limit=`.
  *
  * Reported and left as written: the dropped `clearTabBar` (inside AppShell
  * nothing to do; otherwise set `--au-toast-inset`), an app-set
  * `--toaster-inset`, svelte-sonner's other Toaster props, names the facade
- * does not export, and `toast.promise` (its failure state is `critical`).
+ * does not export, `toast.promise` (its failure state is `critical`) and an
+ * `action: { onClick }` (the facade's action takes `onAction`).
  *
  * The facade's own sources (`components/ui/toast/`, and the deprecated
  * entry's aliases in `components/ui/sonner/index.ts`) import svelte-sonner on
@@ -41,7 +44,6 @@ const FACADE = new Set([
   "UndoOutcome",
   "UndoToastOptions",
   "ToastMessages",
-  "UndoSnackOptions",
 ]);
 
 /** svelte-sonner Toaster props that are no Toaster prop any more. */
@@ -68,7 +70,27 @@ const SONNER_PROPS = [
 const IMPORT =
   /(import\s+(?:type\s+)?)(\{[^}]*\}|[\w$]+|\*\s+as\s+[\w$]+)(\s*from\s*)(["'])(svelte-sonner|(@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/sonner)\4/g;
 const FACADE_IMPORT =
-  /import\s+\{[^}]*\btoast\b[^}]*\}\s*from\s*["'](?:@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/toast["']/;
+  /import\s+(\{[^}]*\})\s*from\s*["'](?:@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/toast["']/g;
+
+/**
+ * Where the tag that starts at `from` ends: its `>`, skipping any `>`
+ * inside a `{…}` expression or a quoted value. -1 when it does not end.
+ */
+function tagEnd(/** @type {string} */ text, /** @type {number} */ from) {
+  let depth = 0;
+  /** @type {string | null} */
+  let quote = null;
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === "{") depth++;
+    else if (c === "}") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && (c === '"' || c === "'")) quote = c;
+    else if (depth === 0 && c === ">") return i;
+  }
+  return -1;
+}
 
 /** @type {import("../run.mjs").Rule} */
 const rule = {
@@ -91,53 +113,95 @@ const rule = {
     /** @type {{ start: number, end: number, to: string }[]} */
     const edits = [];
 
+    /** Local names the facade's `toast` goes by in this file. */
+    const toastNames = new Set();
+    const localToast = (/** @type {string} */ names) => {
+      for (const part of names.slice(1, -1).split(",")) {
+        const [name, local] = part
+          .trim()
+          .replace(/^type\s+/, "")
+          .split(/\s+as\s+/);
+        if (name === "toast") toastNames.add(local ?? name);
+      }
+    };
+    for (const m of text.matchAll(FACADE_IMPORT)) localToast(m[1]);
+
     for (const m of text.matchAll(IMPORT)) {
       const [whole, head, names, mid, q, source, aurora] = m;
       const base = aurora ?? "@aurora/svelte";
-      edits.push({
-        start: m.index,
-        end: m.index + whole.length,
-        to: `${head}${names}${mid}${q}${base}/toast${q}`,
-      });
-      if (source === "svelte-sonner" && names.startsWith("{")) {
-        for (const part of names.slice(1, -1).split(",")) {
-          const name = part
-            .trim()
-            .replace(/^type\s+/, "")
-            .split(/\s+as\s+/)[0];
-          if (name && !FACADE.has(name))
-            flag(
-              m.index,
-              `${name} is svelte-sonner's own; the facade has no such export, replace it by hand`,
-            );
-        }
-      } else if (!names.startsWith("{")) {
+      const moved = `${head}${names}${mid}${q}${base}/toast${q}`;
+      if (!names.startsWith("{")) {
+        edits.push({ start: m.index, end: m.index + whole.length, to: moved });
         flag(
           m.index,
           "a default or namespace import: import the facade's names by hand",
         );
+        continue;
       }
-    }
-
-    const facade = edits.length > 0 || FACADE_IMPORT.test(text);
-    if (facade) {
-      for (const m of text.matchAll(/\btoast\.(message|error|warning)\(/g)) {
-        const to = {
-          message: "toast(",
-          error: "toast.critical(",
-          warning: "toast.warn(",
-        }[m[1]];
-        edits.push({ start: m.index, end: m.index + m[0].length, to });
-      }
-      for (const m of text.matchAll(/\btoast\.promise\(/g))
+      const parts = names
+        .slice(1, -1)
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      const nameOf = (/** @type {string} */ part) =>
+        part.replace(/^type\s+/, "").split(/\s+as\s+/)[0];
+      const keep = parts.filter((part) => !FACADE.has(nameOf(part)));
+      const move = parts.filter((part) => FACADE.has(nameOf(part)));
+      for (const part of keep)
         flag(
           m.index,
-          "toast.promise takes { loading, success, critical } now: rename its error state by hand",
+          source === "svelte-sonner"
+            ? `${nameOf(part)} is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand`
+            : `${nameOf(part)} is not in the facade; it stays on ${source} (deprecated): replace it by hand`,
+        );
+      if (move.length === 0) continue;
+      localToast(`{${move.join(",")}}`);
+      if (keep.length === 0) {
+        edits.push({ start: m.index, end: m.index + whole.length, to: moved });
+        continue;
+      }
+      const lineStart = text.lastIndexOf("\n", m.index) + 1;
+      const indent = /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "";
+      const list = (/** @type {string[]} */ xs) => `{ ${xs.join(", ")} }`;
+      edits.push({
+        start: m.index,
+        end: m.index + whole.length,
+        to:
+          `${head}${list(move)}${mid}${q}${base}/toast${q};\n` +
+          `${indent}${head}${list(keep)}${mid}${q}${source}${q}`,
+      });
+    }
+
+    if (toastNames.size > 0) {
+      for (const local of toastNames) {
+        const name = local.replace(/\$/g, "\\$");
+        for (const m of text.matchAll(
+          new RegExp(`(?<![\\w$.])${name}\\.(message|error|warning)\\(`, "g"),
+        )) {
+          const to = {
+            message: `${local}(`,
+            error: `${local}.critical(`,
+            warning: `${local}.warn(`,
+          }[m[1]];
+          edits.push({ start: m.index, end: m.index + m[0].length, to });
+        }
+        for (const m of text.matchAll(
+          new RegExp(`(?<![\\w$.])${name}\\.promise\\(`, "g"),
+        ))
+          flag(
+            m.index,
+            "toast.promise takes { loading, success, critical } now: rename its error state by hand",
+          );
+      }
+      for (const m of text.matchAll(/\baction\s*:\s*\{[^{}]*?\bonClick\b/g))
+        flag(
+          m.index,
+          "a toast's action is { label, onAction } now: rename onClick to onAction by hand",
         );
     }
 
     for (const m of text.matchAll(/<Toaster(?=[\s/>])/g)) {
-      const end = text.indexOf(">", m.index);
+      const end = tagEnd(text, m.index);
       const tag = text.slice(m.index, end < 0 ? text.length : end);
       for (const a of tag.matchAll(
         /(\s+)clearTabBar(?:=\{[^}]*\})?(?=[\s/>]|$)/g,

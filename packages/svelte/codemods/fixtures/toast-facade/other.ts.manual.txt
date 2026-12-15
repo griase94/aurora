@@ -1,2 +1,2 @@
-line 1: ExternalToast is svelte-sonner's own; the facade has no such export, replace it by hand
+line 1: ExternalToast is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand
 line 4: toast.promise takes { loading, success, critical } now: rename its error state by hand
