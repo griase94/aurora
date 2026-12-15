@@ -118,7 +118,7 @@
 			<Callout tone="warn" title="Drei Beiträge ohne Zahlungseingang" subtitle="Die Frist lief am 31. März ab." />
 		</div>
 		<div data-specimen="empty-state">
-			<EmptyState title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
+			<EmptyState headingLevel={3} title="Noch keine Mitglieder" description="Leg das erste Mitglied an.">
 				{#snippet icon()}<UsersIcon />{/snippet}
 			</EmptyState>
 		</div>

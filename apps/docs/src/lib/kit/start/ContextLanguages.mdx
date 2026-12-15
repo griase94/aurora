@@ -150,8 +150,11 @@ words as an argument and speaks English without them:
   and `phrases` (the words it reads, such as "yesterday" or "last friday").
   A server that reads dates the way the field does passes the same packs;
   `@aurora/svelte/locales/de-engines` has the German ones and loads no
-  component, so it is safe in server code:
-  `parseDateText(text, { today, phrases: DATE_PHRASES_DE, messages: dateEngineMessagesDe })`.
+  component, so it is safe in server code. The typed order (day first or
+  month first) follows the locale: pass `order: dateOrderOf(locale)`, from
+  `@aurora/svelte/date`, or `en-US` text reads day first:
+  `parseDateText(text, { today, order: dateOrderOf(locale), phrases: DATE_PHRASES_DE, messages: dateEngineMessagesDe })`.
+  `readDateTimeForm` and `readDateRangeForm` already do this from their `locale`.
 
 ## Switch at runtime
 
@@ -198,6 +201,14 @@ browser only.
   it; a nested provider that names a locale recomputes it from that locale, as
   `weekStart` does. A server on a runtime with small ICU data may not know the
   locale's clock: pass `hourCycle` explicitly there.
+- **Duration style.** `durationStyle` is `units` ("7 hr, 30 min"), `clock`
+  ("7:30") or `decimal` ("7.5 hr") and is the app-wide default for how a
+  duration is written; it defaults to `clock`, and a nested provider inherits
+  it. A table or a single column can override it, most specific first: the
+  column's `durationStyle`, the table's, this field, `clock`. The table engine
+  takes it as `FormatCellOptions.durationStyle`; no Table component exists
+  yet, and a future DataTable reads `useAurora().durationStyle` into those
+  options.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither

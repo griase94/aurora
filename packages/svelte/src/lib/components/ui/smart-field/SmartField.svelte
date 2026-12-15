@@ -149,6 +149,12 @@
 		refuseNow(glyph: string, text: string): void;
 		/** The current raw value. */
 		getRaw(): string;
+		/**
+		 * Rewrite the text as a prefill: no undo step (the history is cleared,
+		 * since the old text may mean something else now), nothing said, no
+		 * take. For a host whose format changed under the field (a locale).
+		 */
+		reseed(text: string): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 	}
@@ -1762,6 +1768,21 @@
 	/** The current raw value. */
 	export function getRaw() {
 		return raw;
+	}
+	/** Rewrite the text as a prefill, with no undo step (see SmartFieldApi.reseed). */
+	export function reseed(text: string) {
+		const r = applyWhole(mask, '', text);
+		raw = r.raw;
+		binding?.write(r.raw);
+		binding?.history.clear();
+		const next = validate(r.raw);
+		progress = next.progress ?? NaN;
+		tstate = reduceTiming(tstate, {
+			type: 'edit',
+			snap: snapOf(r.raw, next),
+			source: 'prefill',
+			now: now()
+		});
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {

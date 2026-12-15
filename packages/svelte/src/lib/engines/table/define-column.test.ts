@@ -190,3 +190,20 @@ describe("defineColumn: values", () => {
     expect(c.id).toBe("name");
   });
 });
+
+describe("defineColumn: duration fields", () => {
+  it("keeps durationStyle and durationUnit as written, undefined otherwise", () => {
+    const c = column({
+      id: "minutes",
+      header: "M",
+      kind: "duration",
+      durationStyle: "units",
+      durationUnit: "second",
+    });
+    expect(c.durationStyle).toBe("units");
+    expect(c.durationUnit).toBe("second");
+    const d = column({ id: "minutes", header: "M", kind: "duration" });
+    expect(d.durationStyle).toBeUndefined();
+    expect(d.durationUnit).toBeUndefined();
+  });
+});

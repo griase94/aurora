@@ -27,15 +27,16 @@ here yet“; drop zones keep their dashes.
 character; a page that a filter emptied shows a plain search glyph in `ink-500`;
 an inline state shows no picture at all. The character is one constant,
 `EMPTY_CHARACTER`: `illustration` (shipped) draws the application's own
-picture, posed per context (`start` for a fresh start, `beleg` for a receipt,
-`suche` for a search); `words` draws nothing; `tile` puts the caller's icon on
-a dawn-wash tile. The old pink disc is gone.
+picture; `words` draws nothing; `tile` puts the caller's icon on a dawn-wash
+tile. The old pink disc is gone.
 
 **The illustration is the application's.** Aurora ships no picture: it hands a
 slot to the app. Set it once at the root, and every first-use EmptyState draws
 it; one EmptyState can pass its own through the `illustration` prop, which
-wins. Both receive the state they illustrate: `pose` (`suche` on a no-results
-page), `variant` and `size`. With neither, the page draws no picture and its
+wins. Both receive the state they illustrate: `variant` and `size`. What the
+picture shows is the application's own vocabulary, so it stays in the
+application: the root default draws by `variant`, and a state that needs
+another picture passes it. With neither, the page draws no picture and its
 layout closes the gap. The pictures on this page are the Handbook's neutral
 sample, set by the preview the same way.
 
@@ -45,8 +46,14 @@ sample, set by the preview the same way.
   provideAurora(() => ({ emptyIllustration: picture }));
 </script>
 
-{#snippet picture(state)}<img src="/empty/{state.pose}.svg" alt="" />{/snippet}
+{#snippet picture(state)}<img src="/empty/{state.variant}.svg" alt="" />{/snippet}
+{#snippet receipts()}<img src="/empty/receipts.svg" alt="" />{/snippet}
+
+<EmptyState headingLevel={2} title="No receipts yet" illustration={receipts} />
 ```
+
+`pose` is deprecated since 0.7 and goes in 0.8: pass the picture through
+`illustration` instead.
 
 A line drawing reads on both grounds when its stroke is `ink-500` (5.5:1 Light
 and 6.3:1 Dark on the card, at least 4.8:1 Light and 7.1:1 Dark on every wash
@@ -78,6 +85,9 @@ the wrapper sets `text-ink-500`, so a `currentColor` stroke gets it.
 - An error → `ui/callout` with `tone="critical"`, or `layout/ErrorScreen`.
 - Loading → `ui/skeleton`.
 - A blocking gap with a jump target → `ui/ProblemFlag`.
+- A guided first-use tour or a coachmark → a pattern, not a component: the
+  application points at its own controls with `ui/popover`, one step at a
+  time, and the first-use EmptyState stays the page's resting answer.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -114,12 +124,27 @@ Karten-Kanon fill and resting elevation, so it reads as a card among cards.
 
 ## 07 Accessibility
 
-**Sets** `role="status"`. When someone changes a filter and the list goes
-empty, the surface announces it. Without the role, nothing changes at all for a
-screen-reader user.
+**Announces only when asked.** An empty list that is simply empty is static
+content: no live region, nothing spoken. When the state answers the user's own
+search or filter, pass `live`: its title and sentence go to the shared polite
+announcer when it mounts (hydration included) or its words change while `live`
+is on, so pass `live` only once the user's own search or filter produced the
+state; leave it off on a page that loads already filtered, and where a `ResultLine` already says the
+count (`NoResults` sits under one). `GateReason`'s `live` differs: it is its
+own region and defaults to true.
 
-**Sets** a selectable heading level. `headingLevel` exists because otherwise the
-outline skips a level. The default is 3.
+```svelte
+{#if rows.length}
+  <List {rows} />
+{:else}
+  <EmptyState headingLevel={2} variant="no-results" live={filteredByUser} {onReset} />
+{/if}
+```
+
+**Expects** a heading level. `headingLevel` is required: 2 directly under the
+page h1 (an empty list body), 3 under a section h2, 1 when the state is the
+page. Left out, the title still renders an h3 and development warns; that
+fallback goes in 0.8.
 
 **Expects** the action to be the same one the full list offers. A special
 button just for the empty case is a second road to the same place.
@@ -150,21 +175,24 @@ More in Foundations/Voice and tone.
 
 ## 10 API
 
-`title`, `description`, `size` (`page` | `inline`), `variant` (`empty` |
-`no-results`), `pose` (`start` | `beleg` | `suche` | `check` | `hoppla` |
-`gewitter`), `illustration` (a snippet that receives `{ pose, variant, size }`;
-default: the Aurora context's `emptyIllustration`), `character` (overrides
-`EMPTY_CHARACTER`), `onReset` and `resetLabel` (no-results), `headingLevel`,
+`headingLevel` (`1` | `2` | `3` | `4`, required), `title`, `description`,
+`size` (`page` | `inline`), `variant` (`empty` | `no-results`), `illustration`
+(a snippet that receives `{ variant, size }`; default: the Aurora context's
+`emptyIllustration`), `character` (overrides `EMPTY_CHARACTER`), `onReset` and
+`resetLabel` (no-results; the label defaults to the list messages'
+`resetFilters`, the no-results title to `nothingFound`, and `messages`
+overrides both for one instance), `live` (speak the state; default false),
 `surface` (`plain` | `card`: `plain`, the default, sits on whatever is under
 it; `card` lends a lone state on the page ground the card surface; `well` is a
 deprecated alias of `plain`).
-`icon` and `action` are snippets (`cta` is the deprecated name of `action`;
-`tone` the deprecated switch that `variant` replaces). `EmptyStateProps` extends
+`icon` and `action` are snippets. Deprecated: `cta` (use `action`), `tone`
+(use `variant`), `pose` and the `pose` field of the illustration state (since
+0.7, remove in 0.8: use `illustration`). `EmptyStateProps` extends
 `HTMLAttributes<HTMLDivElement>`, and `ref` is bindable.
 
 Module exports: `EmptyState`, `EMPTY_CHARACTER`, `NO_RESULTS_CHARACTER`,
 `EmptyCharacter`, `EmptyIllustration`, `EmptyIllustrationState`,
-`EmptyStatePose`, `EmptyStateProps`, `EmptyStateSize`, `EmptyStateSurface`,
+`EmptyStatePose` (deprecated), `EmptyStateProps`, `EmptyStateSize`, `EmptyStateSurface`,
 `EmptyStateVariant`.
 
 <KitProps of={Stories.Playground} />
@@ -180,9 +208,8 @@ An illustration's accent stroke is `--primary-text`; its outline is `--ink-500`,
 One of the most widely used components in the kit; the generated list below
 names every caller.
 
-Two guards: `empty-state.test.ts` renders the surface, and
-`c9-empty-state-ctas.test.ts` holds that the four admin lists (members,
-customers, projects, invoices) use `EmptyState` and fill its `cta` snippet with
-the one obvious next step.
+Two guards: `empty-state.test.ts` renders the surface, the picture, the
+heading level and the live answer to a filter; `empty-state.ssr.test.ts` holds
+the server markup.
 
 </KitMaintainer>
