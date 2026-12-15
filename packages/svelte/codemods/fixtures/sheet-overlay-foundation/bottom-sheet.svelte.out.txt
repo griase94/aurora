@@ -1,0 +1,17 @@
+<script lang="ts">
+  import { BottomSheet, SheetTile } from "$lib/components/ui/bottom-sheet";
+  import { FRAMED } from "./framed";
+  let open = $state(false);
+  let { host, tint } = $props();
+</script>
+
+<BottomSheet isOpen={() => open} onclose={() => (open = false)} title="Create">
+  <SheetTile href="/a" label="A" icon={Plus} aria-label="Create A" chipProps={{ class: "bg-brand-100" }} />
+</BottomSheet>
+<BottomSheet bind:open onOpenChange={() => (open = false)} title="More" closeButton="always" portal={host} contentProps={FRAMED}>
+  <SheetTile href="/b" label="B" icon={Plus} chipProps={{ class: tint }} />
+  <SheetTile href="/c" label="C" icon={Plus} chip="x" chipProps={{ id: "c" }} />
+</BottomSheet>
+<BottomSheet bind:open title="Data" dismiss={mode} contentProps={{ "data-testid": "s" }}>
+  <p>x</p>
+</BottomSheet>

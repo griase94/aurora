@@ -1,0 +1,6 @@
+line 8: isOpen is deprecated; pass bind:open={...} with onOpenChange, and closeOnBack={false} while the caller still owns the history entry
+line 8: onclose stays while isOpen does; move it to onOpenChange together with isOpen
+line 11: contentProps={FRAMED} is deprecated; call setFramedOverlays() in the frame and drop it
+line 13: chip is deprecated; merge its classes into chipProps.class by hand
+line 15: contentProps is deprecated; pass its props to BottomSheet itself by hand
+line 15: dismiss is deprecated; pass closeButton ("always" or "focus") by hand

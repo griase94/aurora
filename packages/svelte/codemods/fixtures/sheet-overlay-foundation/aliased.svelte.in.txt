@@ -1,0 +1,6 @@
+<script lang="ts">
+  import { Root, type Side as Edge } from "$lib/components/ui/sheet/index.js";
+  let edge: Edge = "top";
+</script>
+
+<p>Side panel</p>

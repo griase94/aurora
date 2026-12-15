@@ -1,0 +1,19 @@
+<script lang="ts">
+  import { page } from "$app/state";
+  import { pushState } from "$app/navigation";
+  import { BottomSheet } from "$lib/components/ui/bottom-sheet";
+
+  function openCreate() {
+    pushState("", { create: true });
+  }
+</script>
+
+<button onclick={openCreate}>New</button>
+<BottomSheet
+  isOpen={() => page.state.create === true}
+  onclose={() => history.back()}
+  title="Create"
+  dismiss="focus"
+>
+  <p>Choices</p>
+</BottomSheet>
