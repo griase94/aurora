@@ -1,3 +1,5 @@
 {
-  "pagination/pagination.svelte": 7
+  "pagination/pagination.svelte": {
+    "viewport": 7
+  }
 }

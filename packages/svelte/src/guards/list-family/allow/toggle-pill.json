@@ -1,3 +1,5 @@
 {
-  "pill-class.ts": 1
+  "pill-class.ts": {
+    "viewport": 1
+  }
 }

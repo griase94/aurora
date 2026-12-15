@@ -4,9 +4,10 @@
  *
  * Fails on a container threshold off the scale and on any viewport variant or
  * width query, in the family's source files. What the family does today is in
- * `allow/<folder>.json` (file, then count), one file per component folder. The
- * allowlist only shrinks: a file that gains an offender fails, and one that
- * loses an offender fails until its count is lowered to match.
+ * `allow/<folder>.json` (file, then a count per kind: viewport, threshold, script), one file per
+ * component folder. The allowlist only shrinks: a file that gains an offender
+ * fails, one that loses an offender fails until its count is lowered to match,
+ * and one kind of offender never pays for another.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,9 @@ import {
   FAMILY_FOLDERS,
   LOOSE_FILES,
   familyFiles,
+  KINDS,
+  type OffenderKind,
+  countsIn,
   offendersIn,
   onScale,
   readFamilyFile,
@@ -27,10 +31,12 @@ import {
 
 const ALLOW_DIR = join(import.meta.dirname, "allow");
 
-function allowlist(folder: string): Record<string, number> {
+type Counts = Partial<Record<OffenderKind, number>>;
+
+function allowlist(folder: string): Record<string, Counts> {
   const p = join(ALLOW_DIR, `${folder}.json`);
   return existsSync(p)
-    ? (JSON.parse(readFileSync(p, "utf8")) as Record<string, number>)
+    ? (JSON.parse(readFileSync(p, "utf8")) as Record<string, Counts>)
     : {};
 }
 
@@ -63,17 +69,32 @@ describe("the scanner", () => {
     ]);
   });
 
-  it("flags CSS container conditions off the scale", () => {
-    expect(
-      kinds(`@container (min-width: 40rem) { a {} }
-@container pg (width >= 41rem) { a {} }`),
-    ).toEqual(["@container (width >= 41rem)"]);
-  });
-
-  it("flags viewport variants and width queries", () => {
+  it("flags a threshold it cannot read as off the scale", () => {
     expect(
       kinds(
-        `class="md:flex dark:lg:p-2 max-md:hidden min-[40rem]:grid class:sm:x" @media (min-width: 40rem) { } matchMedia("(max-width: 600px)") new MediaQuery('(width < 48rem)')`,
+        `class="@[30ch]:flex @[var(--w)]:grid @min-[calc(100%-2rem)]:p-1 @[40rem]:p-2"`,
+      ),
+    ).toEqual(["@[30ch]", "@[var(--w)]", "@min-[calc(100%-2rem)]"]);
+  });
+
+  it("flags CSS container conditions off the scale or unreadable", () => {
+    expect(
+      kinds(`@container (min-width: 40rem) { a {} }
+@container pg (width >= 41rem) { a {} }
+@container (min-inline-size: 41rem) { a {} }
+@container (min-width: calc(40rem + 1px)) { a {} }
+@container (40rem <= width <= 64rem) { a {} }`),
+    ).toEqual([
+      "@container (width >= 41rem)",
+      "@container (min-inline-size: 41rem)",
+      "@container (min-width: calc(40rem + 1px))",
+    ]);
+  });
+
+  it("flags viewport variants, also in a template literal", () => {
+    expect(
+      kinds(
+        'class="md:flex dark:lg:p-2 max-md:hidden min-[40rem]:grid class:sm:x" cn(`md:${x}`, `p-1 lg:${y}`)',
       ),
     ).toEqual([
       "md:flex",
@@ -81,18 +102,52 @@ describe("the scanner", () => {
       "max-md:hidden",
       "min-[40rem]:grid",
       "class:sm:x",
-      "@media (min-width: 40rem)",
-      `matchMedia("(max-width: 600px)"`,
-      `MediaQuery('(width < 48rem)'`,
+      "md:${x}",
+      "lg:${y}",
     ]);
   });
 
-  it("leaves other media queries, pointer variants and comments alone", () => {
+  it("flags width queries in CSS and in script", () => {
+    expect(
+      kinds(
+        `@media (min-width: 40rem) { } @media (max-inline-size: 40rem) { } @media (hover: hover) { } matchMedia("(max-width: 600px)") new MediaQuery('(width < 48rem)') matchMedia(query) new MediaQuery(q, true) matchMedia("(prefers-reduced-motion: reduce)")`,
+      ),
+    ).toEqual([
+      "@media (min-width: 40rem)",
+      "@media (max-inline-size: 40rem)",
+      `matchMedia("(max-width: 600px)"`,
+      `MediaQuery('(width < 48rem)'`,
+      "matchMedia(",
+      "MediaQuery(",
+    ]);
+  });
+
+  it("flags the window's width read in script", () => {
+    expect(
+      kinds(`<svelte:window bind:innerWidth={w} bind:scrollY={y} />
+import { innerWidth } from "svelte/reactivity/window";
+import { scrollY } from "svelte/reactivity/window";`),
+    ).toEqual([
+      "<svelte:window bind:innerWidth",
+      `import { innerWidth } from "svelte/reactivity/window"`,
+    ]);
+  });
+
+  it("counts per kind", () => {
+    expect(
+      countsIn(`class="md:flex @[41rem]:p-1 lg:hidden" matchMedia(q)`),
+    ).toEqual({ viewport: 2, threshold: 1, script: 1 });
+  });
+
+  it("leaves other media queries, pointer variants, values and comments alone", () => {
     expect(
       kinds(`<!-- md:flex @[41rem]: -->
 // @[41rem]:flex
 /* sm:p-2 */
-class="pointer-coarse:min-h-11 @container/x" matchMedia("(prefers-reduced-motion: reduce)")`),
+const a = 1; // md:flex @[41rem]:p-1
+const url = "https://example.test/lg:x";
+<div data-variant="lg:x" aria-label="md:y" class="pointer-coarse:min-h-11 @container/x"></div>
+matchMedia("(prefers-reduced-motion: reduce)")`),
     ).toEqual([]);
   });
 });
@@ -100,7 +155,7 @@ class="pointer-coarse:min-h-11 @container/x" matchMedia("(prefers-reduced-motion
 describe("the family's source", () => {
   const files = familyFiles();
   const counted = new Map(
-    files.map((f) => [f.file, offendersIn(readFamilyFile(f.file)).length]),
+    files.map((f) => [f.file, countsIn(readFamilyFile(f.file))]),
   );
 
   it("finds the family's files", () => {
@@ -124,16 +179,17 @@ describe("the family's source", () => {
       });
 
       for (const { file } of mine)
-        it(`${file} has no more offenders than its allowance`, () => {
-          const found = counted.get(file)!;
-          const allowed = allow[file] ?? 0;
-          expect(
-            found,
-            found > allowed
-              ? `${file}: ${found} threshold or viewport offenders, ${allowed} allowed. Use a container threshold of the scale (ui/list-query/layout.ts); the allowlist never grows.`
-              : `${file}: ${found} offenders, ${allowed} allowed. Lower allow/${folder}.json to ${found}${found === 0 ? " (delete the entry)" : ""}.`,
-          ).toBe(allowed);
-        });
+        for (const kind of KINDS)
+          it(`${file} has no more ${kind} offenders than its allowance`, () => {
+            const found = counted.get(file)![kind] ?? 0;
+            const allowed = allow[file]?.[kind] ?? 0;
+            expect(
+              found,
+              found > allowed
+                ? `${file}: ${found} ${kind} offenders, ${allowed} allowed. Use a container threshold of the scale (ui/list-query/layout.ts); the allowlist never grows, and one kind never pays for another.`
+                : `${file}: ${found} ${kind} offenders, ${allowed} allowed. Lower allow/${folder}.json to ${found}${found === 0 ? " (delete the entry)" : ""}.`,
+            ).toBe(allowed);
+          });
     });
 
   it("has an allowlist file for no other folder", () => {

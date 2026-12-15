@@ -14,7 +14,7 @@ export type FitOptions = {
   allowClip?: string[];
   /** Selectors of controls the target-size rule leaves out (a link in a sentence). */
   exemptTargets?: string[];
-  /** Lay the story root out in this direction (`dir` on `#storybook-root`). */
+  /** Lay the page out in this direction (`dir` on `<html>`, set before the story loads). */
   dir?: "rtl";
   /** Replaces the sampled matrix with these cells (a pointer kind runs its own). */
   cells?: readonly FitCell[];
@@ -88,7 +88,8 @@ export const measureCollapsedContainers = (): string[] => {
   )) {
     if (getComputedStyle(el).containerType === "normal") continue;
     if (el.getClientRects().length === 0) continue;
-    if (el.getBoundingClientRect().width < 1)
+    // A container with nothing in it may be empty on purpose.
+    if (el.getBoundingClientRect().width < 1 && el.scrollWidth > 1)
       out.push(
         `${el.getAttribute("data-slot") ?? el.tagName.toLowerCase()} is a container ${Math.round(el.getBoundingClientRect().width * 10) / 10}px wide`,
       );
@@ -158,7 +159,12 @@ export const measureTargets = ({
     if (r.width <= 1 && r.height <= 1) continue;
     if (r.width >= min && r.height >= min) continue;
     // elementFromPoint answers null outside the viewport: bring it in view.
-    el.scrollIntoView({ block: "center", inline: "center" });
+    // `instant`: a page with smooth scrolling would answer from a rect still moving.
+    el.scrollIntoView({
+      block: "center",
+      inline: "center",
+      behavior: "instant",
+    });
     r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;

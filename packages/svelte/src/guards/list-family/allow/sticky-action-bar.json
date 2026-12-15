@@ -1,3 +1,5 @@
 {
-  "sticky-action-bar/StickyActionBar.svelte": 17
+  "sticky-action-bar/StickyActionBar.svelte": {
+    "viewport": 17
+  }
 }

@@ -1,3 +1,5 @@
 {
-  "tabs/Tabs.svelte": 3
+  "tabs/Tabs.svelte": {
+    "viewport": 3
+  }
 }

@@ -1,13 +1,38 @@
 {
-  "list-query/EnumFacet.svelte": 1,
-  "list-query/FacetTrigger.svelte": 1,
-  "list-query/FilterSheet.svelte": 4,
-  "list-query/ListContinuation.svelte": 14,
-  "list-query/MoneyRangeFacet.svelte": 1,
-  "list-query/NoResults.svelte": 2,
-  "list-query/QueryRow.svelte": 42,
-  "list-query/ResultLine.svelte": 11,
-  "list-query/SearchField.svelte": 1,
-  "list-query/SelectAllMatching.svelte": 1,
-  "list-query/ViewTabs.svelte": 12
+  "list-query/EnumFacet.svelte": {
+    "viewport": 1
+  },
+  "list-query/FacetTrigger.svelte": {
+    "viewport": 1
+  },
+  "list-query/FilterSheet.svelte": {
+    "threshold": 4
+  },
+  "list-query/ListContinuation.svelte": {
+    "threshold": 13,
+    "viewport": 1
+  },
+  "list-query/MoneyRangeFacet.svelte": {
+    "threshold": 1
+  },
+  "list-query/NoResults.svelte": {
+    "viewport": 2
+  },
+  "list-query/QueryRow.svelte": {
+    "threshold": 4,
+    "viewport": 38
+  },
+  "list-query/ResultLine.svelte": {
+    "viewport": 11
+  },
+  "list-query/SearchField.svelte": {
+    "viewport": 1
+  },
+  "list-query/SelectAllMatching.svelte": {
+    "viewport": 1
+  },
+  "list-query/ViewTabs.svelte": {
+    "threshold": 9,
+    "viewport": 3
+  }
 }

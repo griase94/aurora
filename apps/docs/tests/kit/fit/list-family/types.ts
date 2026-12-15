@@ -4,6 +4,10 @@ export type FamilyStories = {
   folder: string;
   /** Story ids. */
   stories: string[];
-  /** `<variant>:<pointer>:<story id>` of a case that fails today, and why. */
-  fixme: Record<string, string>;
+  /**
+   * Problems that stand today, by `<variant>:<pointer>:<story id>`: each is a
+   * problem as the sweep words it with its numbers as `N`. The case fails on a
+   * problem that is not listed and on a listed one that no longer occurs.
+   */
+  known: Record<string, string[]>;
 };

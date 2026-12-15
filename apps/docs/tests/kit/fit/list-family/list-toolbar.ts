@@ -7,28 +7,46 @@ export const listToolbar: FamilyStories = {
     "components-data-display-listhead--all-variants",
     "components-data-display-listhead--states",
   ],
-  fixme: {
-    "matrix:coarse:components-data-display-listhead--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways; story root overflows: N > N",
-    "matrix:coarse:components-data-display-listhead--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways; story root overflows: N > N",
-    "matrix:fine:components-data-display-listhead--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways; story root overflows: N > N",
-    "matrix:fine:components-data-display-listhead--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways; story root overflows: N > N",
-    "narrow rtl:fine:components-data-display-listhead--states":
+  known: {
+    "matrix:fine:components-data-display-listhead--states": [
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
       "story root overflows: N > N",
-    "narrow:fine:components-data-display-listhead--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "narrow:fine:components-data-display-listhead--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways; story root overflows: N > N",
-    "rtl:coarse:components-data-display-listhead--all-variants":
+    ],
+    "matrix:fine:components-data-display-listhead--all-variants": [
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
       "story root overflows: N > N",
-    "rtl:coarse:components-data-display-listhead--states":
-      "story root overflows: N > N; button \u2019\u2026\u2019 is NxNpx, under N",
-    "rtl:fine:components-data-display-listhead--all-variants":
+    ],
+    "matrix:coarse:components-data-display-listhead--all-variants": [
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
       "story root overflows: N > N",
-    "rtl:fine:components-data-display-listhead--states":
+    ],
+    "matrix:coarse:components-data-display-listhead--states": [
+      'button "Reset" is NxNpx, under N',
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
       "story root overflows: N > N",
+    ],
+    "rtl:fine:components-data-display-listhead--all-variants": [
+      "story root overflows: N > N",
+    ],
+    "rtl:fine:components-data-display-listhead--states": [
+      "story root overflows: N > N",
+    ],
+    "rtl:coarse:components-data-display-listhead--all-variants": [
+      "story root overflows: N > N",
+    ],
+    "rtl:coarse:components-data-display-listhead--states": [
+      'button "Reset" is NxNpx, under N',
+      "story root overflows: N > N",
+    ],
+    "narrow:fine:components-data-display-listhead--all-variants": [
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
+    ],
+    "narrow:fine:components-data-display-listhead--states": [
+      'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
+      "story root overflows: N > N",
+    ],
+    "narrow rtl:fine:components-data-display-listhead--states": [
+      "story root overflows: N > N",
+    ],
   },
 };

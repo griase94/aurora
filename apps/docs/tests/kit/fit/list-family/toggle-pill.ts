@@ -7,5 +7,5 @@ export const togglePill: FamilyStories = {
     "components-choice-togglepill--all-variants",
     "components-choice-togglepill--states",
   ],
-  fixme: {},
+  known: {},
 };

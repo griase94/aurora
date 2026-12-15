@@ -1,3 +1,5 @@
 {
-  "selection-bar/SelectionBar.svelte": 11
+  "selection-bar/SelectionBar.svelte": {
+    "viewport": 11
+  }
 }

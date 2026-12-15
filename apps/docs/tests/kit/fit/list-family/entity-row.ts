@@ -8,24 +8,33 @@ export const entityRow: FamilyStories = {
     "components-data-display-entityrow--all-variants",
     "components-data-display-entityrow--states",
   ],
-  fixme: {
-    "matrix:coarse:components-data-display-entitylist--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "matrix:coarse:components-data-display-entityrow--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "matrix:coarse:components-data-display-entityrow--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "matrix:fine:components-data-display-entitylist--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "matrix:fine:components-data-display-entityrow--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "matrix:fine:components-data-display-entityrow--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "narrow:fine:components-data-display-entitylist--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "narrow:fine:components-data-display-entityrow--all-variants":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
-    "narrow:fine:components-data-display-entityrow--states":
-      "entity-list \u2019\u2026\u2019 clips Npx sideways",
+  known: {
+    "matrix:fine:components-data-display-entityrow--all-variants": [
+      'entity-list "Huber, Anna  M-N Ordentlich" clips Npx sideways',
+    ],
+    "matrix:fine:components-data-display-entitylist--all-variants": [
+      'entity-list "Anna Huber  RE-N-N Mitgli" clips Npx sideways',
+    ],
+    "matrix:coarse:components-data-display-entitylist--all-variants": [
+      'entity-list "Anna Huber  RE-N-N Mitgli" clips Npx sideways',
+    ],
+    "matrix:coarse:components-data-display-entityrow--all-variants": [
+      'entity-list "Huber, Anna  M-N Ordentlich" clips Npx sideways',
+    ],
+    "matrix:fine:components-data-display-entityrow--states": [
+      'entity-list "Rest — the whole area is the l" clips Npx sideways',
+    ],
+    "matrix:coarse:components-data-display-entityrow--states": [
+      'entity-list "Rest — the whole area is the l" clips Npx sideways',
+    ],
+    "narrow:fine:components-data-display-entitylist--all-variants": [
+      'entity-list "Anna Huber  RE-N-N Mitgli" clips Npx sideways',
+    ],
+    "narrow:fine:components-data-display-entityrow--all-variants": [
+      'entity-list "Huber, Anna  M-N Ordentlich" clips Npx sideways',
+    ],
+    "narrow:fine:components-data-display-entityrow--states": [
+      'entity-list "Rest — the whole area is the l" clips Npx sideways',
+    ],
   },
 };

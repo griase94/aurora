@@ -7,12 +7,15 @@ export const pagination: FamilyStories = {
     "components-data-display-pagination--all-variants",
     "components-data-display-pagination--states",
   ],
-  fixme: {
-    "matrix:coarse:components-data-display-pagination--all-variants":
+  known: {
+    "matrix:fine:components-data-display-pagination--all-variants": [
       "page scrolls sideways: N > N",
-    "matrix:coarse:components-data-display-pagination--states":
+    ],
+    "matrix:coarse:components-data-display-pagination--all-variants": [
+      "page scrolls sideways: N > N",
+    ],
+    "matrix:coarse:components-data-display-pagination--states": [
       "story root overflows: N > N",
-    "matrix:fine:components-data-display-pagination--all-variants":
-      "page scrolls sideways: N > N",
+    ],
   },
 };

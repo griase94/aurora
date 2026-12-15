@@ -5,7 +5,7 @@
  *
  * C-RESP-1: the family answers to the width of the box it sits in, never to
  * the window. A threshold is a Tailwind container variant written as a
- * literal (`@[40rem]:`, `@max-[28rem]/pg:`) or a CSS `@container (width …)`
+ * literal (`@[40rem]:`, `@max-[40rem]/pg:`) or a CSS `@container (width …)`
  * condition. Tailwind reads class names as text, so nothing imports this file
  * at runtime; the guard in `src/guards/list-family/thresholds.test.ts` reads
  * it and fails on a threshold that is not on the scale.
@@ -38,7 +38,7 @@
  *
  * A part that needs to react to a width it cannot be a container for (its own
  * root is shrink-to-fit) asks the nearest container above it, by name
- * (`@max-[28rem]/pg:`), or wraps its content in a full-width element that is
+ * (`@max-[40rem]/pg:`), or wraps its content in a full-width element that is
  * one.
  */
 

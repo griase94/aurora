@@ -7,5 +7,5 @@ export const multiselectChip: FamilyStories = {
     "components-choice-multiselectchip--all-variants",
     "components-choice-multiselectchip--states",
   ],
-  fixme: {},
+  known: {},
 };

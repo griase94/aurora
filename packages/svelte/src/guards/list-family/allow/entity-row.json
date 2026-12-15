@@ -1,5 +1,11 @@
 {
-  "entity-row/EntityRow.svelte": 1,
-  "entity-row/row-fit.ts": 1,
-  "entity-row/RowActionsMenu.svelte": 1
+  "entity-row/EntityRow.svelte": {
+    "viewport": 1
+  },
+  "entity-row/row-fit.ts": {
+    "script": 1
+  },
+  "entity-row/RowActionsMenu.svelte": {
+    "viewport": 1
+  }
 }

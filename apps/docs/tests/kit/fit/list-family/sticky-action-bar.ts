@@ -7,5 +7,5 @@ export const stickyActionBar: FamilyStories = {
     "components-page-frames-stickyactionbar--playground",
     "components-page-frames-stickyactionbar--states",
   ],
-  fixme: {},
+  known: {},
 };

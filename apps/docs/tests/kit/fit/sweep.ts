@@ -87,15 +87,13 @@ async function measureCell(
       `#storybook-root { inline-size: ${cell.container}rem; max-inline-size: 100%; container-type: inline-size; }`,
     ].join("\n"),
   });
-  if (options.dir)
-    await page.evaluate(
-      (dir) =>
-        document.querySelector("#storybook-root")?.setAttribute("dir", dir),
-      options.dir,
-    );
   await page.evaluate(() => document.fonts.ready);
   const parts = ["[data-fit-part]", ...(options.parts ?? [])];
   const problems = [
+    ...(options.dir &&
+    (await page.evaluate(() => document.documentElement.dir)) !== options.dir
+      ? [`the page lost dir="${options.dir}"`]
+      : []),
     ...(await page.evaluate(measureOverflow)),
     ...(await page.evaluate(measureClipped, {
       allowClip: options.allowClip ?? [],
@@ -179,17 +177,32 @@ export function fitCases(
   );
 }
 
-/** The body of one case's test: walks the cells and fails with every problem. */
-export async function runFitCase(
+/** Sets `dir` on `<html>` before any script of the story runs. */
+async function setDirBeforeLoad(page: Page, dir: string): Promise<void> {
+  await page.addInitScript((value) => {
+    const set = () => document.documentElement.setAttribute("dir", value);
+    if (document.documentElement) set();
+    else
+      new MutationObserver((_, observer) => {
+        if (!document.documentElement) return;
+        set();
+        observer.disconnect();
+      }).observe(document, { childList: true });
+  }, dir);
+}
+
+/** Walks the cells of a case and returns every problem, each with its cell. */
+async function collectFitProblems(
   page: Page,
   info: TestInfo,
   c: FitCase,
-): Promise<void> {
+): Promise<string[]> {
   expect(
     workersWithinBudget(info.config.workers),
     `fit specs run on at most ${FIT_BUDGET.workers} workers; pass --workers=${FIT_BUDGET.workers}`,
   ).toBe(true);
   test.setTimeout(FIT_BUDGET.seconds * 1000);
+  if (c.options.dir) await setDirBeforeLoad(page, c.options.dir);
   const problems: string[] = [];
   const cells = c.options.cells
     ? c.options.cells.filter((cell) => cell.pointer === c.pointer)
@@ -201,5 +214,53 @@ export async function runFitCase(
     }
     problems.push(...(await measureCell(page, c.id, cell, c.options)));
   }
-  expect(problems).toEqual([]);
+  return problems;
+}
+
+/** The body of one case's test: walks the cells and fails with every problem. */
+export async function runFitCase(
+  page: Page,
+  info: TestInfo,
+  c: FitCase,
+): Promise<void> {
+  expect(await collectFitProblems(page, info, c)).toEqual([]);
+}
+
+/**
+ * A problem without its cell, numbers as `N`: what a known problem is recorded
+ * as (`story root overflows: N > N`), so a width that moves with the cell or
+ * the font does not change it.
+ */
+export function problemSignature(problem: string): string {
+  return problem.replace(/^[^:]*:\s/, "").replace(/\d+(?:\.\d+)?/g, "N");
+}
+
+/**
+ * Like `runFitCase` for a story with problems that stand today: `known` is the
+ * set of problem signatures recorded for it. Fails on a problem that is not
+ * recorded, and on a recorded one that no longer occurs, so a regression in a
+ * known story is seen and a fixed row asks to be removed.
+ */
+export async function runKnownFitCase(
+  page: Page,
+  info: TestInfo,
+  c: FitCase,
+  known: readonly string[],
+  record: string,
+): Promise<void> {
+  const problems = await collectFitProblems(page, info, c);
+  const found = new Set(problems.map(problemSignature));
+  const expected = new Set(known);
+  const report = [
+    ...[...found]
+      .filter((p) => !expected.has(p))
+      .map(
+        (p) =>
+          `new: ${p} (first at ${problems.find((q) => problemSignature(q) === p)})`,
+      ),
+    ...[...expected]
+      .filter((p) => !found.has(p))
+      .map((p) => `now passes: remove it from ${record}: ${p}`),
+  ];
+  expect(report, `${c.id}: known problems (${record})`).toEqual([]);
 }
