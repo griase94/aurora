@@ -28,6 +28,7 @@ import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { emailMessagesDe } from "./email.js";
 import { fieldMessagesDe } from "./field-messages.js";
 import { ibanMessagesDe } from "./iban.js";
+import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
 import { moneyMessagesDe } from "./money.js";
 import { postcodeMessagesDe } from "./postcode.js";
@@ -49,6 +50,7 @@ export { emailMessagesDe } from "./email.js";
 export { fieldMessagesDe } from "./field-messages.js";
 export { GATE_WORDS_DE } from "./gate.js";
 export { ibanMessagesDe } from "./iban.js";
+export { kbdMessagesDe } from "./kbd.js";
 export { listMessagesDe } from "./list.js";
 export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
@@ -73,6 +75,7 @@ export const de: CompletePack = {
   field: fieldMessagesDe,
   form: formMessagesDe,
   iban: ibanMessagesDe,
+  kbd: kbdMessagesDe,
   list: listMessagesDe,
   money: moneyMessagesDe,
   overlay: overlayMessagesDe,

@@ -64,6 +64,8 @@ export const FAMILY_ROOT = `${SVELTE_LIB}/components/ui`;
  * - `/studio-looks`: the comparison knobs of the smart fields (the names their
  *   `@studio` props take and the look each ships with). UNSTABLE by design:
  *   it may change in any 0.x minor and the Handbook does not list it.
+ * - `/nav`: the framework-free navigation model: matching a URL against a
+ *   tree, the bottom-bar split and the navigation mode for a width.
  * - `/utils`, `/a11y`, `/motion`, `/actions`: the framework-level helpers
  *   core ships beside the components (`cn`, the announcer, springs, actions).
  */
@@ -82,6 +84,7 @@ export const NAMED_ENTRIES = {
   [`${SVELTE_PKG}/a11y`]: `${SVELTE_LIB}/a11y`,
   [`${SVELTE_PKG}/motion`]: `${SVELTE_LIB}/motion`,
   [`${SVELTE_PKG}/actions`]: `${SVELTE_LIB}/actions`,
+  [`${SVELTE_PKG}/nav`]: `${SVELTE_LIB}/nav`,
 };
 
 /**

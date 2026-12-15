@@ -113,7 +113,7 @@
 					<span
 						class={[
 							// Ink, not pink: a folded count is no notification.
-							'absolute right-1.5 top-1.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]',
+							'absolute end-1.5 top-1.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]',
 							dotClass
 						]}
 						data-testid="toolbar-overflow-dot"
@@ -140,7 +140,7 @@
 							{:else}
 								<button {...props} type="button" aria-label={action.ariaLabel}>
 									<action.icon class="size-4 text-ink-500" aria-hidden="true" />
-									<span class="flex-1 text-left">{action.label}</span>
+									<span class="flex-1 text-start">{action.label}</span>
 									{#if action.count}<CountBadge count={action.count} />{/if}
 								</button>
 							{/if}
@@ -172,7 +172,7 @@
 				     and said less than the sheet's own count beside the action.
 				     The accessible name carries the counts. -->
 				<span
-					class="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]"
+					class="pointer-events-none absolute top-0.5 end-0.5 size-2 rounded-full bg-ink-500 forced-colors:bg-[CanvasText]"
 					data-testid="list-head-overflow-dot"
 					aria-hidden="true"
 				></span>
@@ -215,7 +215,7 @@
 								aria-label={action.ariaLabel}
 								disabled={action.disabled}
 								onclick={() => runFromSheet(action)}
-								class="flex h-12 w-full items-center gap-3 rounded-control px-2 text-left text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring disabled:pointer-events-none disabled:text-ink-500"
+								class="flex h-12 w-full items-center gap-3 rounded-control px-2 text-start text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring disabled:pointer-events-none disabled:text-ink-500"
 							>
 								<action.icon class="size-5 text-ink-500" aria-hidden="true" />
 								<span class="flex-1">{action.label}</span>

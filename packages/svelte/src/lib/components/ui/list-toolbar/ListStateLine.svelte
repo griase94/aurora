@@ -103,7 +103,7 @@
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"
-	class="flex w-full items-center gap-2 max-md:h-11 max-md:rounded-t-2xl max-md:bg-secondary max-md:pl-2 max-md:pr-1 md:min-h-7 md:flex-wrap"
+	class="flex w-full items-center gap-2 max-md:h-11 max-md:rounded-t-2xl max-md:bg-secondary max-md:ps-2 max-md:pe-1 md:min-h-7 md:flex-wrap"
 >
 	<!-- < md: the whole reading, tappable when there is a filter surface. -->
 	{#if onEdit}
@@ -112,7 +112,7 @@
 			data-testid="toolbar-state-edit"
 			onclick={onEdit}
 			title={mobileText}
-			class="md:hidden flex h-11 min-w-0 flex-1 items-center rounded-control px-1 text-left text-sm text-ink-700 focus-visible:focus-ring"
+			class="md:hidden flex h-11 min-w-0 flex-1 items-center rounded-control px-1 text-start text-sm text-ink-700 focus-visible:focus-ring"
 		>
 			<span class="truncate" aria-live="polite" aria-atomic="true">{mobileText}</span>
 			<span class="sr-only">{t.editFiltersSuffix}</span>
@@ -158,7 +158,7 @@
 	<button
 		type="button"
 		data-testid="toolbar-state-reset"
-		class="ml-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring md:-me-2 md:h-8 md:px-2 md:hover:underline"
+		class="ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring md:-me-2 md:h-8 md:px-2 md:hover:underline"
 		onclick={onReset}>{t.reset}</button
 	>
 </div>
