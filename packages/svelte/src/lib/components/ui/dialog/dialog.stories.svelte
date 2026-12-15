@@ -364,7 +364,7 @@
 			<figure class="m-0 flex flex-col items-start gap-1">
 				<Dialog.Root alert bind:open={statesMustAnswer}>
 					<Button variant="secondary" onclick={() => (statesMustAnswer = true)}>Session expired…</Button>
-					<Dialog.Content dismissible={false}>
+					<Dialog.Content dismissible={false} initialFocus="auto">
 						<Dialog.Header>
 							<Dialog.Title>Session expired</Dialog.Title>
 							<Dialog.Description>You were signed out after 30 minutes without activity. Sign in again to keep your changes.</Dialog.Description>
