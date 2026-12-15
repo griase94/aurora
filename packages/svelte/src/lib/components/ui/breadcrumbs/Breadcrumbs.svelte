@@ -80,9 +80,10 @@
 	}
 </script>
 
-{#snippet crumb(item: BreadcrumbItem, current: boolean)}
+{#snippet crumb(item: BreadcrumbItem, current: boolean, sep: boolean)}
 	{@const long = item.label.length >= LONG_LABEL}
 	<li data-slot="breadcrumbs-item">
+		{#if sep}{@render separator()}{/if}
 		{#if current || item.href === undefined}
 			<span
 				data-slot="breadcrumbs-current"
@@ -115,8 +116,9 @@
 	{/each}
 {/snippet}
 
+<!-- Inside the item, so the list holds one item per crumb. -->
 {#snippet separator()}
-	<li data-slot="breadcrumbs-separator" class="sep" aria-hidden="true"><ChevronRight /></li>
+	<span data-slot="breadcrumbs-separator" class="sep" aria-hidden="true"><ChevronRight /></span>
 {/snippet}
 
 <nav
@@ -128,12 +130,11 @@
 >
 	<ol data-slot="breadcrumbs-list" class="list">
 		{#each parts.head as item, i (i)}
-			{#if i > 0}{@render separator()}{/if}
-			{@render crumb(item, parts.hidden.length === 0 && i === lastIndex)}
+			{@render crumb(item, parts.hidden.length === 0 && i === lastIndex, i > 0)}
 		{/each}
 		{#if parts.hidden.length > 0}
-			{@render separator()}
 			<li data-slot="breadcrumbs-overflow">
+				{@render separator()}
 				<DropdownMenu.Root bind:open={() => overflowOpen, setOverflow}>
 					<DropdownMenu.Trigger
 						data-slot="breadcrumbs-overflow-trigger"
@@ -148,8 +149,7 @@
 				</DropdownMenu.Root>
 			</li>
 			{#each parts.tail as item, i (i)}
-				{@render separator()}
-				{@render crumb(item, i === parts.tail.length - 1)}
+				{@render crumb(item, i === parts.tail.length - 1, true)}
 			{/each}
 		{/if}
 	</ol>
@@ -189,6 +189,7 @@
 		.list > li {
 			display: flex;
 			align-items: center;
+			gap: 0.25rem;
 			min-inline-size: 0;
 		}
 
@@ -231,6 +232,8 @@
 		}
 
 		.sep {
+			display: inline-flex;
+			flex: none;
 			color: var(--au-ink-3);
 		}
 

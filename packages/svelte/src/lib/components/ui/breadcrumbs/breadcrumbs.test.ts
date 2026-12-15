@@ -30,9 +30,12 @@ describe("Breadcrumbs on the server", () => {
 
   it("hides every separator from assistive technology", () => {
     const out = html({ items: TRAIL.slice(0, 4) });
-    const seps = out.match(/<li data-slot="breadcrumbs-separator"[^>]*>/g) ?? [];
+    const seps = out.match(/<span data-slot="breadcrumbs-separator"[^>]*>/g) ?? [];
     expect(seps).toHaveLength(3);
     for (const s of seps) expect(s).toContain('aria-hidden="true"');
+    // One list item per crumb: the separators sit inside the items.
+    expect(out.match(/<li\b/g)).toHaveLength(4);
+    expect(out).not.toMatch(/<li data-slot="breadcrumbs-separator"/);
   });
 
   it("collapses the middle over maxVisible into one menu button that counts the hidden levels", () => {
