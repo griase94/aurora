@@ -1,11 +1,11 @@
 <script module lang="ts">
   import { GateLine } from "./index.js";
   import { Textarea } from "../textarea/index.js";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
+  import Stateful from "$atlas/demo/Stateful.svelte";
   import Upload from "@lucide/svelte/icons/upload";
   import FileText from "@lucide/svelte/icons/file-text";
   import { Input } from "../input/index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const OPTIONS = [
     { value: "beleg", label: "Beleg hochladen" },

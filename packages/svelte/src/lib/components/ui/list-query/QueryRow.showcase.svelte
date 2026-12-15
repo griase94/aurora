@@ -1,8 +1,8 @@
 <script module lang="ts">
   import QueryScreen, { type ScreenKind } from "../../../../../../../apps/docs/src/lib/kit/list-query/QueryScreen.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
-  import ViewportBox from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/ViewportBox.svelte";
-  import type { Loc } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+  import ViewportBox from "$atlas/demo/ViewportBox.svelte";
+  import type { Loc } from "$atlas/contract";
 
   // The list query family on the kit's large Verein: the real controller
   // over the fixture rows, with an in-memory URL in place of the router
