@@ -175,6 +175,9 @@
     "--au-elev-4-surface": {
       "source": "brands/default.css"
     },
+    "--au-field-disabled-ground": {
+      "source": "brands/default.css"
+    },
     "--au-field-edge": {
       "source": "brands/default.css"
     },
@@ -1170,6 +1173,9 @@
     },
     "--fab-overhang": {
       "source": "tailwind.css"
+    },
+    "--field-disabled-ground": {
+      "source": "aliases.css"
     },
     "--field-edge": {
       "source": "aliases.css"

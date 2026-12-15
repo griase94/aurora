@@ -673,6 +673,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [64, 49],
   }),
   (m) => ({
+    name: "disabled field value on the disabled field ground",
+    fg: px("--au-ink-3", m),
+    bg: px("--au-field-disabled-ground", m),
+    role: "body",
+    lcPin: [70, 47],
+  }),
+  (m) => ({
     name: "selected edge on card (option card ring)",
     fg: px("--au-selected-edge", m),
     bg: px("--au-surface-raised", m),
