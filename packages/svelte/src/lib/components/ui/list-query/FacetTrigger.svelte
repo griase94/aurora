@@ -85,7 +85,7 @@
 	data-slot="facet-trigger"
 	data-active={active ? '' : undefined}
 	data-tone={active ? tone : undefined}
-	class={cn('inline-flex min-h-11 max-w-full min-w-0 items-center md:pointer-fine:min-h-10', className)}
+	class={cn('inline-flex min-h-11 max-w-full min-w-0 items-center pointer-fine:min-h-10', className)}
 >
 	<span
 		class={cn(

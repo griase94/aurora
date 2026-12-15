@@ -530,7 +530,6 @@
       "C-COLL-2": 1,
       "C-DOC-1": 6,
       "C-OPEN-1": 1,
-      "C-RESP-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
@@ -557,7 +556,7 @@
       "C-VALUE-1": 1
     },
     "list-query/FacetTrigger.svelte": {
-      "C-RESP-1": 2,
+      "C-RESP-1": 1,
       "C-ROOT-3": 1,
       "C-SLOT-1": 1,
       "C-TONE-1": 1,
@@ -581,7 +580,7 @@
     },
     "list-query/ListContinuation.svelte": {
       "C-OPEN-1": 1,
-      "C-RESP-1": 3,
+      "C-RESP-1": 2,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
@@ -621,7 +620,7 @@
       "C-CALLBACK-2": 1,
       "C-FORM-1": 1,
       "C-MOTION-1": 1,
-      "C-RESP-1": 5,
+      "C-RESP-1": 1,
       "C-ROOT-3": 1,
       "C-SLOT-1": 1,
       "C-TESTID-1": 2,
@@ -636,7 +635,7 @@
       "C-ROOT-3": 1
     },
     "list-query/ViewTabs.svelte": {
-      "C-RESP-1": 14,
+      "C-RESP-1": 3,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
@@ -896,7 +895,7 @@
       "C-COLL-2": 1,
       "C-DEPRECATED-1": 2,
       "C-DOC-1": 3,
-      "C-RESP-1": 4,
+      "C-RESP-1": 3,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
       "C-RTL-1": 1,

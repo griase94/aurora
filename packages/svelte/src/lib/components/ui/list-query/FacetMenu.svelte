@@ -178,7 +178,7 @@
 							type="button"
 							data-facet={facet.key}
 							data-testid="list-query-menu-{facet.key}"
-							class="flex min-h-11 w-full items-center gap-3 rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+							class="flex min-h-11 w-full items-center gap-3 rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 							onpointerenter={() => preloadFacetBody(facet.kind)}
 							onfocus={() => preloadFacetBody(facet.kind)}
 							onclick={() => (drilled = facet.key)}

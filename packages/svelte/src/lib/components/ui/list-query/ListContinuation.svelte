@@ -442,7 +442,7 @@
 										aria-label={t.page(item)}
 										class={cn(
 											LINK,
-											'min-w-11 justify-center px-2 tabular-nums md:pointer-fine:min-w-10 @max-[28rem]/pg:hidden',
+											'min-w-11 justify-center px-2 tabular-nums pointer-fine:min-w-10 @max-[28rem]/pg:hidden',
 											inRun(item) ? 'bg-secondary font-semibold text-ink-900' : 'text-ink-700 hover:bg-muted'
 										)}
 										onclick={(e) => pageClick(e, item)}

@@ -405,7 +405,7 @@
 			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring',
 			// 44 on touch, 40 with a fine pointer from md: the row's one box
 			// height, the same as its switch, sort and tools.
-			tokenMode ? 'flex-wrap py-1' : 'h-11 md:pointer-fine:h-10',
+			tokenMode ? 'flex-wrap py-1' : 'h-11 pointer-fine:h-10',
 			disabled && 'cursor-not-allowed border-hairline bg-secondary'
 		)}
 		onpointerdown={onBoxPointerDown}
@@ -463,7 +463,7 @@
 			{value}
 			placeholder={tokenMode && tokens?.length ? m.searchMorePlaceholder : shortHint || m.searchPlaceholder}
 			title={hint ? m.searchesIn(hint) : undefined}
-			class="{tokenMode ? 'h-9 min-w-[8ch]' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed md:pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
+			class="{tokenMode ? 'h-9 min-w-[8ch]' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
 			style:outline-style|important="none"
 			data-testid={inputTestId}
 			data-slot="search-input"
@@ -524,7 +524,7 @@
 				aria-selected={i === active}
 				data-active={i === active ? activeVia : undefined}
 				data-testid="list-query-suggestion-{i}"
-				class="group flex min-h-11 cursor-default items-center gap-2 rounded-inner px-3 py-1.5 text-body text-ink-900 select-none data-active:bg-muted data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring) md:pointer-fine:min-h-10 forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-[active=key]:outline-[HighlightText]"
+				class="group flex min-h-11 cursor-default items-center gap-2 rounded-inner px-3 py-1.5 text-body text-ink-900 select-none data-active:bg-muted data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring) pointer-fine:min-h-10 forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-[active=key]:outline-[HighlightText]"
 				onpointerdown={(e) => e.preventDefault()}
 				onclick={() => accept(s)}
 				onmousemove={() => {
@@ -565,7 +565,7 @@
 				aria-selected={i === active}
 				data-active={i === active ? activeVia : undefined}
 				data-testid="list-query-suggestion-all"
-				class="group relative mt-1 flex min-h-11 cursor-default items-center gap-2 rounded-inner px-3 py-1.5 text-body text-ink-700 select-none before:pointer-events-none before:absolute before:inset-x-3 before:-top-[3px] before:h-px before:bg-hairline data-active:bg-muted data-active:text-ink-900 data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring) md:pointer-fine:min-h-10 forced-colors:before:bg-[CanvasText] forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-[active=key]:outline-[HighlightText]"
+				class="group relative mt-1 flex min-h-11 cursor-default items-center gap-2 rounded-inner px-3 py-1.5 text-body text-ink-700 select-none before:pointer-events-none before:absolute before:inset-x-3 before:-top-[3px] before:h-px before:bg-hairline data-active:bg-muted data-active:text-ink-900 data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring) pointer-fine:min-h-10 forced-colors:before:bg-[CanvasText] forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-[active=key]:outline-[HighlightText]"
 				onpointerdown={(e) => e.preventDefault()}
 				onclick={acceptAll}
 				onmousemove={() => {

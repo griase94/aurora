@@ -457,7 +457,7 @@
 	     vertically under touch. -->
 	<div
 		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 overflow-x-clip px-1 md:pointer-fine:min-h-10', className)}
+		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 overflow-x-clip px-1 pointer-fine:min-h-10', className)}
 	>
 		{@render chevron('start', chevronStart, 'start-1.5 hover:bg-card')}
 		{@render chevron('end', chevronEnd, 'end-1.5 hover:bg-card')}
@@ -539,11 +539,11 @@
 		>
 			<!-- The sliding rule: the active tab's rule hands over to this one
 			     once the strip is measured, and it moves on `translate`. It sits at
-			     `left-0` on purpose: `--ind-x` is an offsetLeft, from the left edge. -->
+			     `left-0` in both directions on purpose: `--ind-x` is an offsetLeft, from the left edge. -->
 			<span
 				data-slot="tab-indicator"
 				aria-hidden="true"
-				class="pointer-events-none absolute bottom-0 left-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-x)+0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
+				class="pointer-events-none absolute bottom-0 ltr:left-0 rtl:left-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-x)+0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
 			></span>
 			{#each tabs as tab, i (tab.id)}
 				{@const isActive = tab.id === active}

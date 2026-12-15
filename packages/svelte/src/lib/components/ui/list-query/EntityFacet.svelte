@@ -204,7 +204,7 @@
 					data-active={i === active ? activeVia : undefined}
 					data-testid="{idPrefix}-option-{opt.value}"
 					class={cn(
-						'group -mx-2 flex min-h-11 cursor-default items-center gap-3 rounded-inner px-2 py-1.5 text-body select-none hover:bg-muted md:pointer-fine:min-h-10',
+						'group -mx-2 flex min-h-11 cursor-default items-center gap-3 rounded-inner px-2 py-1.5 text-body select-none hover:bg-muted pointer-fine:min-h-10',
 						'data-active:bg-muted data-active:text-ink-900',
 						'data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring)',
 						'forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText]',
