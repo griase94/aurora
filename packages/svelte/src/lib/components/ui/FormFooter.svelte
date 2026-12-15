@@ -18,14 +18,15 @@
 	 * the form continues under it, and gives the scroller the clearance that
 	 * keeps a field reached with Tab out from under it (WCAG 2.4.11), and
 	 * sits it on the tab bar where the shell's bottom padding is taller than
-	 * the bar (`--sticky-overhang`, edges.ts restOverhang).
+	 * the bar (`--sticky-overhang`), or flush on the scroller's bottom edge
+	 * where no bar is (`--sticky-bottom`; edges.ts restOverhang).
 	 * `<FormFooter sticky>` does both itself. A unit test fails a file that
 	 * uses STICKY_FOOTER without `use:stickyFooter`.
 	 */
 	import { stickyFooter as pinnedFooter } from './sticky-action-bar/edges.js';
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
-		'sticky bottom-[calc(0px-var(--sticky-overhang,0px))] z-10 border-t border-transparent bg-background pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
+		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 border-t border-transparent bg-background pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
 		'transition-[box-shadow,border-color] duration-(--dur-fast) ease-out data-scrolled:border-hairline data-scrolled:shadow-elev-3 ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
 </script>

@@ -142,7 +142,7 @@ export function matchNav(
   const result = best as { score: Score; trail: NavItem[]; via: Via } | null;
   if (result === null) return { current: null, trail: [], via: null };
   return {
-    current: result.trail[result.trail.length - 1],
+    current: result.trail[result.trail.length - 1] ?? null,
     trail: result.trail,
     via: result.via,
   };
