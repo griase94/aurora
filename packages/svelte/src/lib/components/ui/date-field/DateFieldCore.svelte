@@ -149,7 +149,8 @@
 	/**
 	 * The locale switched under the field: the shown text is rewritten group
 	 * for group in the new order (`03.04.2026` → `04/03/2026`), so the next
-	 * blur reads the same day, never its mirror.
+	 * blur reads the same day, never its mirror. A half-typed date goes back
+	 * to the committed value, and the native validity is recomputed.
 	 */
 	// svelte-ignore state_referenced_locally
 	let shownOrder = order;
@@ -157,8 +158,16 @@
 		const next = order;
 		untrack(() => {
 			if (next === shownOrder) return;
-			display = convertDateText(display, shownOrder, next);
+			const converted = convertDateText(display, shownOrder, next);
 			shownOrder = next;
+			// A date still being typed is dropped for the committed value.
+			display = converted ?? isoToDisplay(iso, next);
+			if (converted === null) errorMessage = null;
+			else if (errorMessage !== null) {
+				const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome, order: next });
+				errorMessage = result.ok || result.kind === 'empty' ? null : result.message;
+			}
+			revalidate();
 		});
 	});
 	const formatHintId = `${uid}-date-format`;

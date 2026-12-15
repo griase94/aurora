@@ -132,7 +132,15 @@ describe("convertDateText", () => {
     expect(convertDateText("03.04.2026", DE, US)).toBe("04/03/2026");
     expect(convertDateText("04/03/2026", US, DE)).toBe("03.04.2026");
     expect(convertDateText("15/03/2026", GB, DE)).toBe("15.03.2026");
-    expect(convertDateText("03.1", DE, US)).toBe("1/03");
+    expect(convertDateText("03.04.26", DE, US)).toBe("04/03/26");
     expect(convertDateText("gestern", DE, US)).toBe("gestern");
+    expect(convertDateText("", DE, US)).toBe("");
+  });
+
+  it("never converts a date still being typed: null, the caller drops it", () => {
+    expect(convertDateText("03.", DE, US)).toBeNull();
+    expect(convertDateText("03.1", DE, US)).toBeNull();
+    expect(convertDateText("03/", US, DE)).toBeNull();
+    expect(convertDateText("03.04.202", DE, US)).toBeNull();
   });
 });

@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import Harness from "./DateFieldLocale.test.svelte";
+import { isoToDisplay } from "../../../engines/date/input.js";
+import { dateOrderOf } from "../../../engines/date/order.js";
 
 vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
 
@@ -79,5 +81,105 @@ describe("DateField (mask): en-US", () => {
     await leave();
     expect(input().value).toBe("03/15/2026");
     expect(screen.getByTestId("iso").textContent).toBe("2026-03-15");
+  });
+});
+
+/** Type `text` as a person does: key by key (smart), one input event (mask). */
+async function typeIn(engine: "smart" | "mask", text: string) {
+  const el = input();
+  el.focus();
+  if (engine === "mask") {
+    await fireEvent.input(el, { target: { value: text } });
+    return;
+  }
+  for (const c of text) {
+    el.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: c,
+        cancelable: true,
+      }),
+    );
+    flushSync();
+  }
+}
+
+for (const engine of ["smart", "mask"] as const) {
+  describe(`DateField (${engine}): a half-typed date when the locale switches`, () => {
+    const cases = [
+      { from: "de-DE", to: "en-US", typed: "03." },
+      { from: "de-DE", to: "en-US", typed: "03.1" },
+      { from: "en-US", to: "de-DE", typed: "03/" },
+    ];
+    for (const { from, to, typed } of cases) {
+      it(`${from} „${typed}" is dropped, never re-read in ${to}`, async () => {
+        const { rerender } = render(Harness, {
+          props: { locale: from, engine, value: "" },
+        });
+        await typeIn(engine, typed);
+        expect(input().value).toBe(typed);
+        // The value the field holds before the switch (the smart engine
+        // reports a day while typing, the mask engine only on leave).
+        const before = screen.getByTestId("iso").textContent ?? "";
+        await rerender({ locale: to, engine, value: "" });
+        await tick();
+        flushSync();
+        expect(input().value).toBe(isoToDisplay(before, dateOrderOf(to)));
+        await leave();
+        expect(screen.getByTestId("iso").textContent).toBe(before);
+        expect(input().getAttribute("aria-invalid")).not.toBe("true");
+      });
+    }
+
+    it("a half-typed edit over a value goes back to the value", async () => {
+      const { rerender } = render(Harness, {
+        props: { locale: "de-DE", engine, value: "2026-04-03" },
+      });
+      await settle();
+      flushSync();
+      input().focus();
+      input().setSelectionRange(0, input().value.length);
+      if (engine === "mask") await typeIn(engine, "05.");
+      else {
+        input().dispatchEvent(
+          new InputEvent("beforeinput", {
+            inputType: "deleteContentBackward",
+            cancelable: true,
+          }),
+        );
+        flushSync();
+        await typeIn(engine, "05.");
+      }
+      const before = screen.getByTestId("iso").textContent ?? "";
+      await rerender({ locale: "en-US", engine, value: "2026-04-03" });
+      await tick();
+      flushSync();
+      // The committed value again: the mask's 2026-04-03 (it commits on
+      // leave); the smart engine's value went empty with the deletion.
+      expect(before).toBe(engine === "mask" ? "2026-04-03" : "");
+      expect(input().value).toBe(isoToDisplay(before, dateOrderOf("en-US")));
+      expect(input().validationMessage).toBe("");
+    });
+  });
+}
+
+describe("DateField (smart): the switch is no undo step", () => {
+  it("Ctrl+Z after a switch never brings back the old order's text", async () => {
+    const { rerender } = render(Harness, {
+      props: { locale: "de-DE", engine: "smart", value: "2026-04-03" },
+    });
+    await settle();
+    flushSync();
+    await rerender({ locale: "en-US", engine: "smart", value: "2026-04-03" });
+    await tick();
+    flushSync();
+    input().focus();
+    input().dispatchEvent(
+      new InputEvent("beforeinput", { inputType: "historyUndo", cancelable: true }),
+    );
+    flushSync();
+    expect(input().value).toBe("04/03/2026");
+    await leave();
+    expect(screen.getByTestId("iso").textContent).toBe("2026-04-03");
   });
 });

@@ -271,19 +271,25 @@
 	/**
 	 * The locale switched under the field: the text is rewritten group for
 	 * group in the new order (`03.04.2026` → `04/03/2026`), quietly, so the
-	 * next leave reads the same day, never its mirror. Words stay as typed.
+	 * next leave reads the same day, never its mirror. A half-typed date goes
+	 * back to the committed value; words stay as typed.
 	 */
 	// svelte-ignore state_referenced_locally
 	let shownOrder = order;
-	$effect(() => {
+	// Before the field re-reads its text with the new mask: the rewrite has to
+	// land first, or the old order's text is read once in the new order.
+	$effect.pre(() => {
 		const next = order;
 		untrack(() => {
 			if (next === shownOrder) return;
 			const prev = shownOrder;
 			shownOrder = next;
 			const raw = field?.getRaw() ?? '';
-			const rewritten = convertDateText(raw, prev, next);
-			if (rewritten !== raw) field?.replace(rewritten, undefined, undefined, { rest: 'quiet' });
+			// A date still being typed is dropped for the committed value: its
+			// groups mean something else in the new order.
+			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
+			// A prefill, never an edit: no undo step back to the old order's text.
+			if (rewritten !== raw) field?.reseed(rewritten);
 		});
 	});
 	/** The calendar (shared with the field) still names its chips heute / gestern. */

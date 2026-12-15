@@ -75,16 +75,23 @@ export function dateTextToDots(text: string, order?: DateDisplayOrder): string {
  * locale switches under a field, `03.04.2026` (de-DE) becomes `04/03/2026`
  * (en-US) and is never re-read as 3 April's mirror. Text with a letter (a
  * phrase) is returned as it is.
+ *
+ * Only a COMPLETE date converts (day, month and a two- or four-digit year).
+ * A date still being typed (`03.`, `03.1`) gives `null`: its groups mean
+ * something else in the new order, so the caller drops it and shows the
+ * committed value again.
  */
 export function convertDateText(
   text: string,
   from: DateDisplayOrder | undefined,
   to: DateDisplayOrder | undefined,
-): string {
+): string | null {
   const a = typingOrder(from);
   const b = typingOrder(to);
-  if (a === b || /\p{L}/u.test(text)) return text;
-  const dayFirst = dotsToDayFirst(toDots(text, a), a);
+  if (a === b || text.trim() === "" || /\p{L}/u.test(text)) return text;
+  const dots = toDots(text.trim(), a);
+  if (!/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(dots)) return null;
+  const dayFirst = dotsToDayFirst(dots, a);
   // The swap is its own inverse: day first → the target's positions.
   return fromDots(dotsToDayFirst(dayFirst, b), b);
 }
