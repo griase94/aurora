@@ -6,9 +6,9 @@
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
 	import { OverlayScope } from "./index.js";
-	import { sheetFor, overlayPresentation } from "./presentation.svelte.js";
 	// Internal: the kit's own stories read the policy relatively to show its options.
-	import { setOverlayPolicy, SHEET_RULE, type OverlaySheetRule } from "./policy.js";
+	import { SHEET_RULE, type OverlaySheetRule } from "./policy.js";
+	import SheetRuleProbe from "./SheetRuleProbe.svelte";
 
 	/** The sheet rules, as the policy names them. */
 	const SHEET_RULES: OverlaySheetRule[] = ["touch-small", "never", "narrow-viewport"];
@@ -29,21 +29,10 @@
 </script>
 
 <script lang="ts">
-	import { MediaQuery } from "svelte/reactivity";
-
 	let narrowOpen = $state(true);
 	let wideOpen = $state(true);
 	let parentOpen = $state(true);
 	let childOpen = $state(true);
-
-	// The rule is the story's arg. The policy lives in context and is read once
-	// per component, so the page applies it through the pure rule function the
-	// policy resolves with, over the live viewport and pointer.
-	setOverlayPolicy({ sheetRule: SHEET_RULE });
-	const pres = overlayPresentation();
-	const narrowQuery = new MediaQuery("(width < 768px)", false);
-	const verdict = (rule: OverlaySheetRule): boolean =>
-		sheetFor(rule, { compact: pres.compact, short: pres.short, coarse: pres.coarse, narrow: narrowQuery.current });
 
 	const LAYERS = [
 		{ layer: 60, name: "Toasts", note: "stay pressable over a modal" },
@@ -186,37 +175,10 @@
 >
 	{#snippet template(args)}
 		{@const rule = (args["sheetRule"] as OverlaySheetRule | undefined) ?? SHEET_RULE}
-		{@const sheet = verdict(rule)}
-		<div class="flex max-w-xl flex-col gap-3" data-sheet-rule={rule}>
-			<p class="text-body m-0 text-ink-900">
-				Rule <code>{rule}</code>: an anchored surface opens as
-				<strong data-sheet-verdict>{sheet ? "a bottom sheet" : "an anchored popover"}</strong>.
-			</p>
-			<dl class="text-meta m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ink-500">
-				<dt>Inline size under 40rem</dt>
-				<dd class="m-0">{pres.compact ? "yes" : "no"}</dd>
-				<dt>Block size under 30rem</dt>
-				<dd class="m-0">{pres.short ? "yes" : "no"}</dd>
-				<dt>Inline size under 768px</dt>
-				<dd class="m-0">{narrowQuery.current ? "yes" : "no"}</dd>
-				<dt>Coarse pointer</dt>
-				<dd class="m-0">{pres.coarse ? "yes" : "no"}</dd>
-			</dl>
-			<div class="relative h-24 overflow-hidden rounded-surface bg-card shadow-elev-1" aria-hidden="true">
-				{#if sheet}
-					<div class="absolute inset-x-0 bottom-0 flex h-14 items-start justify-center rounded-t-surface bg-popover pt-2 shadow-elev-4">
-						<div class="h-1 w-10 rounded-full bg-ink-300"></div>
-					</div>
-				{:else}
-					<div class="absolute start-6 top-4 h-9 w-24 rounded-control bg-primary"></div>
-					<div class="absolute start-6 top-16 h-8 w-40 rounded-control bg-popover shadow-elev-4"></div>
-				{/if}
-			</div>
-			<p class="text-meta m-0 text-ink-500">
-				Under a mouse, <code>touch-small</code> keeps the anchored surface at any width; try
-				<code>narrow-viewport</code> and narrow the window below 768px.
-			</p>
-		</div>
+		<!-- The policy is read once per component: a new rule mounts a new probe. -->
+		{#key rule}
+			<SheetRuleProbe sheetRule={rule} />
+		{/key}
 	{/snippet}
 </Story>
 
