@@ -388,7 +388,7 @@
 							{#if activeCustom && onSave}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
 									onclick={() => {
 										saveOver();
 										menuOpen = false;
@@ -399,7 +399,7 @@
 							{#if onSave}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
 									onclick={() => (menuPane = 'save')}
 									data-testid="list-query-view-add-menu">{t.viewSaveAsNewMenu}</button
 								>
@@ -407,7 +407,7 @@
 							{#if onDiscard}
 								<button
 									type="button"
-									class="flex min-h-11 items-center rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
 									onclick={() => {
 										menuOpen = false;
 										onDiscard?.();
@@ -453,7 +453,7 @@
 			<Popover.Trigger>
 				{#snippet child({ props })}
 					<button {...props} type="button" class={PILL_HULL} data-testid="list-query-view-menu">
-						<span class={cn(PILL_CAP, PILL_OFF, 'pr-2.5')}>
+						<span class={cn(PILL_CAP, PILL_OFF, 'pe-2.5')}>
 							<span class="font-normal text-ink-500">{t.viewPrefix}</span>
 							<span class="max-w-[24ch] truncate">{activeLabel}</span>
 							<ChevronDown class="size-3.5" aria-hidden="true" strokeWidth={2} />

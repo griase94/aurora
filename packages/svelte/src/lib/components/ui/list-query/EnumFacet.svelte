@@ -109,7 +109,7 @@
 		<!-- The one facet search input: the magnifier inside, as EntityFacet's. -->
 		<div class="relative">
 			<Search
-				class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-ink-500"
+				class="pointer-events-none absolute top-1/2 start-2 size-4 -translate-y-1/2 text-ink-500"
 				aria-hidden="true"
 				strokeWidth={2}
 			/>

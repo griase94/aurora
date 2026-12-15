@@ -640,8 +640,8 @@
 							: isZero
 								? PILL_OFF_ZERO
 								: PILL_OFF,
-						opt.count === undefined ? 'pr-[13px]' : 'pr-1.5',
-						opt.count !== undefined && countHidden && 'max-md:pr-[13px]'
+						opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
+						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
 					>{opt.label}{#if opt.count !== undefined}<span
 							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}

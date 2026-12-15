@@ -154,7 +154,7 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 8,
+      "C-RTL-1": 5,
       "C-VALUE-1": 1,
       "C-VALUE-2": 1
     },
@@ -534,7 +534,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 3,
       "C-SLOT-1": 1,
       "C-TESTID-1": 1,
       "C-VALUE-1": 1
@@ -560,7 +559,6 @@
     "list-query/FacetTrigger.svelte": {
       "C-RESP-1": 2,
       "C-ROOT-3": 1,
-      "C-RTL-1": 3,
       "C-SLOT-1": 1,
       "C-TONE-1": 1,
       "C-VALUE-2": 1
@@ -609,7 +607,6 @@
       "C-RESP-1": 38,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 6,
       "C-TESTID-1": 2,
       "C-TONE-1": 1
     },
@@ -618,8 +615,7 @@
       "C-RESP-1": 11,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
-      "C-ROOT-3": 1,
-      "C-RTL-1": 1
+      "C-ROOT-3": 1
     },
     "list-query/SearchField.svelte": {
       "C-CALLBACK-2": 1,
@@ -627,7 +623,6 @@
       "C-MOTION-1": 1,
       "C-RESP-1": 5,
       "C-ROOT-3": 1,
-      "C-RTL-1": 2,
       "C-SLOT-1": 1,
       "C-TESTID-1": 2,
       "C-VALUE-2": 1
@@ -645,7 +640,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 4,
       "C-VALUE-1": 1
     },
     "list-toolbar/ListHead.svelte": {
@@ -653,7 +647,6 @@
       "C-RESP-1": 83,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 2,
       "C-SLOT-1": 1,
       "C-SNIPPET-1": 1
     },
@@ -663,7 +656,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 4,
       "C-SLOT-1": 1
     },
     "list-toolbar/SearchMode.svelte": {
@@ -673,7 +665,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 4,
       "C-SLOT-1": 1,
       "C-TESTID-1": 1
     },
@@ -688,7 +679,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 2,
       "C-SLOT-1": 1,
       "C-TESTID-1": 1,
       "C-VALUE-1": 1,
@@ -708,7 +698,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 4,
       "C-SLOT-1": 1,
       "C-SNIPPET-1": 1
     },
@@ -801,7 +790,7 @@
       "C-RESP-1": 11,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 4
+      "C-RTL-1": 2
     },
     "selection-bar/SelectionBarMessagesProvider.svelte": {
       "C-DOC-1": 1
@@ -899,7 +888,6 @@
       "C-RESP-1": 17,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 2,
       "C-TESTID-1": 1
     },
     "tabs/Tabs.svelte": {

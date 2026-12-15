@@ -60,12 +60,12 @@
 				/** In the flow, e.g. replacing a list head. */
 				inline: {
 					root: 'rounded-surface px-2 py-1.5',
-					trail: 'ml-auto'
+					trail: 'ms-auto'
 				},
 				/** A sticky foot on phones, a floating bar from md. */
 				dock: {
 					root: 'selection-dock sticky rounded-surface px-3 pt-2 pb-2 md:mx-auto md:w-fit md:max-w-full',
-					trail: 'md:ml-auto'
+					trail: 'md:ms-auto'
 				}
 			}
 		},

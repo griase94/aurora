@@ -402,7 +402,7 @@
 	<div
 		class={cn(
 			FIELD_SURFACE,
-			'flex min-h-11 cursor-text items-center gap-1.5 pr-1 pl-3 has-[input:focus-visible]:focus-ring',
+			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring',
 			// 44 on touch, 40 with a fine pointer from md: the row's one box
 			// height, the same as its switch, sort and tools.
 			tokenMode ? 'flex-wrap py-1' : 'h-11 md:pointer-fine:h-10',

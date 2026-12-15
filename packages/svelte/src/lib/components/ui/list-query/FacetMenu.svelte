@@ -108,7 +108,7 @@
 				aria-label={activeCount > 0 ? t.filterActive({ label, n: activeCount }) : label}
 				class={PILL_HULL}
 			>
-				<span class={cn(PILL_CAP, PILL_OFF, 'pr-[13px] pl-2.5')}>
+				<span class={cn(PILL_CAP, PILL_OFF, 'pe-[13px] ps-2.5')}>
 					{#if label.startsWith('+')}
 						<Plus class="size-3.5" aria-hidden="true" strokeWidth={2.25} />
 						<span>{label.replace(/^\+\s*/, '')}</span>
@@ -152,7 +152,7 @@
 					aria-label={t.backToFilters}
 					onclick={back}
 				>
-					<ChevronLeft class="size-4" aria-hidden="true" strokeWidth={2} />
+					<ChevronLeft class="size-4 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 				</button>
 				<p class="text-body font-semibold text-ink-900">{current.label}</p>
 			</div>
@@ -178,7 +178,7 @@
 							type="button"
 							data-facet={facet.key}
 							data-testid="list-query-menu-{facet.key}"
-							class="flex min-h-11 w-full items-center gap-3 rounded-inner px-3 text-left text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
+							class="flex min-h-11 w-full items-center gap-3 rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset md:pointer-fine:min-h-10"
 							onpointerenter={() => preloadFacetBody(facet.kind)}
 							onfocus={() => preloadFacetBody(facet.kind)}
 							onclick={() => (drilled = facet.key)}
@@ -191,7 +191,7 @@
 									</span>
 								{/if}
 							</span>
-							<ChevronRight class="size-4 shrink-0 text-ink-300" aria-hidden="true" strokeWidth={2} />
+							<ChevronRight class="size-4 shrink-0 text-ink-300 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 						</button>
 					</li>
 				{:else}

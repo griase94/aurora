@@ -440,9 +440,9 @@
 		class={cn(CHEVRON, at)}
 	>
 		{#if side === 'end'}
-			<ChevronRight class="size-4" />
+			<ChevronRight class="size-4 rtl:-scale-x-100" />
 		{:else}
-			<ChevronLeft class="size-4" />
+			<ChevronLeft class="size-4 rtl:-scale-x-100" />
 		{/if}
 	</button>
 {/snippet}
@@ -538,7 +538,8 @@
 			class={cn('group/track scroll-x-quiet relative flex min-w-0 gap-1 sm:gap-2', FADE)}
 		>
 			<!-- The sliding rule: the active tab's rule hands over to this one
-			     once the strip is measured, and it moves on `translate`. -->
+			     once the strip is measured, and it moves on `translate`. It sits at
+			     `left-0` on purpose: `--ind-x` is an offsetLeft, from the left edge. -->
 			<span
 				data-slot="tab-indicator"
 				aria-hidden="true"

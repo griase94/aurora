@@ -568,7 +568,7 @@
 		aria-label={nonQuickActive > 0 ? t.filterActive({ label: t.filter, n: nonQuickActive }) : t.filter}
 		data-testid="list-query-filter-button"
 	>
-		<span class={cn(PILL_CAP, PILL_OFF, nonQuickActive > 0 ? 'pr-1.5' : 'pr-[13px]', 'pl-2.5')}>
+		<span class={cn(PILL_CAP, PILL_OFF, nonQuickActive > 0 ? 'pe-1.5' : 'pe-[13px]', 'ps-2.5')}>
 			<ListFilter class="size-3.5" aria-hidden="true" strokeWidth={2} />
 			{t.filter}
 			{#if nonQuickActive > 0}
@@ -851,7 +851,7 @@
 					bind:this={measureEl}
 					aria-hidden="true"
 					inert
-					class="pointer-events-none invisible absolute top-0 left-0 flex h-0 gap-1 overflow-hidden"
+					class="pointer-events-none invisible absolute top-0 start-0 flex h-0 gap-1 overflow-hidden"
 				>
 					{#each parts.inline as facet (facet.key)}
 						<FacetTrigger
@@ -863,7 +863,7 @@
 							{tone}
 						/>
 					{/each}
-					<span class={cn(PILL_CAP, PILL_OFF, 'pr-[13px] pl-2.5')}>
+					<span class={cn(PILL_CAP, PILL_OFF, 'pe-[13px] ps-2.5')}>
 						<span class="size-3.5"></span>{anatomy === 'B' ? t.addFilter : t.filter}
 						{#if menuActive > 0}<span class={PILL_COUNT}>{menuActive}</span>{/if}
 					</span>
