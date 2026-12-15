@@ -25,7 +25,7 @@
 <button type="button" data-testid="before">Before</button>
 <Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} data-testid="root">
 	The hourly rate excludes tax.
-	{#if link}<a href="/rates">Read how rates work</a>{/if}
+	{#if link}<a href="#rates">Read how rates work</a>{/if}
 	{#if extra}<button type="button">Extra</button>{/if}
 </Toggletip>
 <button type="button" data-testid="after">After</button>

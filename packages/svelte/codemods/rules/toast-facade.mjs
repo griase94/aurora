@@ -76,9 +76,11 @@ const rule = {
     "Moves svelte-sonner and <aurora>/sonner imports to <aurora>/toast; renames toast.message, toast.error and toast.warning; drops clearTabBar and renames visibleToasts on <Toaster>; reports the rest by hand.",
   files: "**/*.{svelte,ts,js}",
   apply(text, path = "") {
-    if (/components\/ui\/toast\//.test(path.replaceAll("\\", "/"))) return { text, manual: [] };
+    if (/components\/ui\/toast\//.test(path.replaceAll("\\", "/")))
+      return { text, manual: [] };
     const notes = [];
-    const lineOf = (/** @type {number} */ i) => text.slice(0, i).split("\n").length;
+    const lineOf = (/** @type {number} */ i) =>
+      text.slice(0, i).split("\n").length;
     const flag = (/** @type {number} */ i, /** @type {string} */ msg) =>
       notes.push({ line: lineOf(i), note: msg });
     /** @type {{ start: number, end: number, to: string }[]} */
@@ -94,29 +96,47 @@ const rule = {
       });
       if (source === "svelte-sonner" && names.startsWith("{")) {
         for (const part of names.slice(1, -1).split(",")) {
-          const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0];
+          const name = part
+            .trim()
+            .replace(/^type\s+/, "")
+            .split(/\s+as\s+/)[0];
           if (name && !FACADE.has(name))
-            flag(m.index, `${name} is svelte-sonner's own; the facade has no such export, replace it by hand`);
+            flag(
+              m.index,
+              `${name} is svelte-sonner's own; the facade has no such export, replace it by hand`,
+            );
         }
       } else if (!names.startsWith("{")) {
-        flag(m.index, "a default or namespace import: import the facade's names by hand");
+        flag(
+          m.index,
+          "a default or namespace import: import the facade's names by hand",
+        );
       }
     }
 
     const facade = edits.length > 0 || FACADE_IMPORT.test(text);
     if (facade) {
       for (const m of text.matchAll(/\btoast\.(message|error|warning)\(/g)) {
-        const to = { message: "toast(", error: "toast.critical(", warning: "toast.warn(" }[m[1]];
+        const to = {
+          message: "toast(",
+          error: "toast.critical(",
+          warning: "toast.warn(",
+        }[m[1]];
         edits.push({ start: m.index, end: m.index + m[0].length, to });
       }
       for (const m of text.matchAll(/\btoast\.promise\(/g))
-        flag(m.index, "toast.promise takes { loading, success, critical } now: rename its error state by hand");
+        flag(
+          m.index,
+          "toast.promise takes { loading, success, critical } now: rename its error state by hand",
+        );
     }
 
     for (const m of text.matchAll(/<Toaster(?=[\s/>])/g)) {
       const end = text.indexOf(">", m.index);
       const tag = text.slice(m.index, end < 0 ? text.length : end);
-      for (const a of tag.matchAll(/(\s+)clearTabBar(?:=\{[^}]*\})?(?=[\s/>]|$)/g)) {
+      for (const a of tag.matchAll(
+        /(\s+)clearTabBar(?:=\{[^}]*\})?(?=[\s/>]|$)/g,
+      )) {
         const at = m.index + a.index;
         edits.push({ start: at, end: at + a[0].length, to: "" });
         flag(
@@ -126,11 +146,18 @@ const rule = {
       }
       for (const a of tag.matchAll(/(\s)visibleToasts=/g)) {
         const at = m.index + a.index + 1;
-        edits.push({ start: at, end: at + "visibleToasts=".length, to: "limit=" });
+        edits.push({
+          start: at,
+          end: at + "visibleToasts=".length,
+          to: "limit=",
+        });
       }
       for (const p of SONNER_PROPS)
         for (const a of tag.matchAll(new RegExp(`\\s${p}(?=[\\s=/>]|$)`, "g")))
-          flag(m.index + a.index + 1, `${p} is no Toaster prop any more; drop it by hand`);
+          flag(
+            m.index + a.index + 1,
+            `${p} is no Toaster prop any more; drop it by hand`,
+          );
     }
 
     for (const m of text.matchAll(/--toaster-inset\b/g))
@@ -141,7 +168,8 @@ const rule = {
 
     edits.sort((a, b) => b.start - a.start);
     let out = text;
-    for (const e of edits) out = out.slice(0, e.start) + e.to + out.slice(e.end);
+    for (const e of edits)
+      out = out.slice(0, e.start) + e.to + out.slice(e.end);
 
     notes.sort((a, b) => a.line - b.line || a.note.localeCompare(b.note));
     return {

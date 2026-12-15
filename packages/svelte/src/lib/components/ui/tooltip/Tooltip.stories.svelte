@@ -204,13 +204,11 @@
 	{#snippet template()}
 		<!-- The two knobs, --au-tooltip-surface and --au-tooltip-ink; the bubble is in a portal, so they are set on it. -->
 		<OverlayFrame height="9rem" label="The ink bubble, a raised card and the brand">
-			{#snippet children()}
-				<div class="absolute inset-0 flex items-end justify-center gap-16 pb-4">
-					{#each Object.keys(LOOKS) as name (name)}
-						{@render pinned(name, "top", { style: lookStyle(name) })}
-					{/each}
-				</div>
-			{/snippet}
+			<div class="absolute inset-0 flex items-end justify-center gap-16 pb-4">
+				{#each Object.keys(LOOKS) as name (name)}
+					{@render pinned(name, "top", { style: lookStyle(name) })}
+				{/each}
+			</div>
 		</OverlayFrame>
 	{/snippet}
 </Story>

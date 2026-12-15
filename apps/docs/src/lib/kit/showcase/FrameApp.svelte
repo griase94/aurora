@@ -6,7 +6,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import FrameView from "./pages/FrameView.svelte";
-  import { ui, startRouter } from "./route.svelte";
+  import { startRouter } from "./route.svelte";
   import { startFrameHost } from "./frame/host";
   import { watchToastSpecimen } from "./frame/toast-watch";
 

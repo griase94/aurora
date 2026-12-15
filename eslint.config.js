@@ -267,7 +267,10 @@ export default [
       "svelte/no-navigation-without-resolve": "off",
       "no-restricted-imports": [
         "error",
-        { paths: [...RESTRICTED_PATHS, NO_SONNER], patterns: KIT_SITE_PATTERNS },
+        {
+          paths: [...RESTRICTED_PATHS, NO_SONNER],
+          patterns: KIT_SITE_PATTERNS,
+        },
       ],
     },
   },

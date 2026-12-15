@@ -72,7 +72,8 @@ export function kitGotoOptions(
   major: number,
 ): Record<string, unknown> | undefined {
   // An interface has no index signature; the options are a plain record.
-  if (options === undefined || !(major >= 3)) return options as Record<string, unknown> | undefined;
+  if (options === undefined || !(major >= 3))
+    return options as Record<string, unknown> | undefined;
   const { replaceState, keepFocus, noScroll } = options;
   const out: Record<string, unknown> = {};
   if (replaceState !== undefined) out.replace = replaceState;
