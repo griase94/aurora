@@ -19,6 +19,7 @@ export const overlayMessagesDe: OverlayMessages = {
   close: "Schließen",
   cancel: "Abbrechen",
   pendingRefuse: "Läuft noch. Das schließt sich, sobald es fertig ist.",
+  dragHandle: "Zum Schließen nach unten ziehen",
 };
 
 export const checklistMessagesDe: ChecklistMessages = {

@@ -190,6 +190,11 @@
       "svelte": "./src/lib/components/ui/facts-table/index.ts",
       "default": "./src/lib/components/ui/facts-table/index.ts"
     },
+    "./field": {
+      "types": "./src/lib/components/ui/field/index.ts",
+      "svelte": "./src/lib/components/ui/field/index.ts",
+      "default": "./src/lib/components/ui/field/index.ts"
+    },
     "./field-class": {
       "types": "./src/lib/components/ui/field-class/index.ts",
       "svelte": "./src/lib/components/ui/field-class/index.ts",
@@ -204,6 +209,11 @@
       "types": "./src/lib/components/ui/field-messages/index.ts",
       "svelte": "./src/lib/components/ui/field-messages/index.ts",
       "default": "./src/lib/components/ui/field-messages/index.ts"
+    },
+    "./fieldset": {
+      "types": "./src/lib/components/ui/fieldset/index.ts",
+      "svelte": "./src/lib/components/ui/fieldset/index.ts",
+      "default": "./src/lib/components/ui/fieldset/index.ts"
     },
     "./filter-chips": {
       "types": "./src/lib/components/ui/filter-chips/index.ts",
@@ -490,6 +500,8 @@
     "./button/button.css": "./src/lib/components/ui/button/button.css",
     "./dialog/dialog.css": "./src/lib/components/ui/dialog/dialog.css",
     "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
+    "./field/field.css": "./src/lib/components/ui/field/field.css",
+    "./fieldset/fieldset.css": "./src/lib/components/ui/fieldset/fieldset.css",
     "./overlay/overlay.css": "./src/lib/components/ui/overlay/overlay.css",
     "./overlay-motion/overlay-motion.css": "./src/lib/components/ui/overlay-motion/overlay-motion.css",
     "./smart-field/refusable.css": "./src/lib/components/ui/smart-field/refusable.css",
@@ -650,6 +662,11 @@
         "svelte": "./dist/components/ui/facts-table/index.js",
         "default": "./dist/components/ui/facts-table/index.js"
       },
+      "./field": {
+        "types": "./dist/components/ui/field/index.d.ts",
+        "svelte": "./dist/components/ui/field/index.js",
+        "default": "./dist/components/ui/field/index.js"
+      },
       "./field-class": {
         "types": "./dist/components/ui/field-class/index.d.ts",
         "svelte": "./dist/components/ui/field-class/index.js",
@@ -664,6 +681,11 @@
         "types": "./dist/components/ui/field-messages/index.d.ts",
         "svelte": "./dist/components/ui/field-messages/index.js",
         "default": "./dist/components/ui/field-messages/index.js"
+      },
+      "./fieldset": {
+        "types": "./dist/components/ui/fieldset/index.d.ts",
+        "svelte": "./dist/components/ui/fieldset/index.js",
+        "default": "./dist/components/ui/fieldset/index.js"
       },
       "./filter-chips": {
         "types": "./dist/components/ui/filter-chips/index.d.ts",
@@ -950,6 +972,8 @@
       "./button/button.css": "./dist/components/ui/button/button.css",
       "./dialog/dialog.css": "./dist/components/ui/dialog/dialog.css",
       "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
+      "./field/field.css": "./dist/components/ui/field/field.css",
+      "./fieldset/fieldset.css": "./dist/components/ui/fieldset/fieldset.css",
       "./overlay/overlay.css": "./dist/components/ui/overlay/overlay.css",
       "./overlay-motion/overlay-motion.css": "./dist/components/ui/overlay-motion/overlay-motion.css",
       "./smart-field/refusable.css": "./dist/components/ui/smart-field/refusable.css",

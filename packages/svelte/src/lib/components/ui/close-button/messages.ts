@@ -18,12 +18,15 @@ export interface OverlayMessages {
   cancel: string;
   /** Announced once when a dialog that is still working refuses to close. */
   pendingRefuse: string;
+  /** The grabber's tooltip on a surface docked to the bottom edge (the grabber itself is hidden from assistive technology). */
+  dragHandle: string;
 }
 
 export const overlayMessagesEn: OverlayMessages = {
   close: "Close",
   cancel: "Cancel",
   pendingRefuse: "Still working. This closes when it is done.",
+  dragHandle: "Drag down to close",
 };
 
 /** The overlay family: its name and English defaults. */

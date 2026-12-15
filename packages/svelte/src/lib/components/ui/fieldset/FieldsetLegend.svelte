@@ -1,0 +1,49 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+
+	export type FieldsetLegendProps = WithElementRef<Omit<HTMLAttributes<HTMLLegendElement>, "children">> & {
+		children: Snippet;
+	};
+</script>
+
+<!--
+@component
+The fieldset's name: a label for a `group`, a real heading (`h2`–`h6`) for a `section`, so heading
+navigation finds every section of a long form. The fieldset's description and error follow it.
+-->
+<script lang="ts">
+	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
+	import { cn } from "../../../utils.js";
+	import { getFieldsetContext } from "./context.js";
+
+	let { ref = $bindable(null), class: className, children, ...rest }: FieldsetLegendProps = $props();
+
+	const fieldset = getFieldsetContext();
+	fieldset?.legend();
+	const section = $derived(fieldset?.variant === "section");
+</script>
+
+<legend
+	bind:this={ref}
+	data-slot="fieldset-legend"
+	class={cn(section ? "text-title-s font-semibold text-ink-900" : "text-body font-medium", className)}
+	{...rest}
+>
+	{#if section}
+		<svelte:element
+			this={`h${fieldset?.headingLevel ?? 2}`}
+			data-slot="fieldset-heading"
+			class="flex items-start gap-2 text-balance"
+			>{#if fieldset?.invalid}<CircleAlertIcon
+					data-slot="fieldset-invalid-icon"
+					class="mt-[0.2em] size-3.5 flex-none text-severity-critical-accent"
+					aria-hidden="true"
+				/>{/if}<span>{@render children()}</span></svelte:element
+		>
+	{:else}
+		{@render children()}
+	{/if}
+</legend>
+{#if fieldset}{@render fieldset.line()}{/if}
