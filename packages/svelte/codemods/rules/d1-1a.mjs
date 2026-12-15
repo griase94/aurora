@@ -157,10 +157,7 @@ const rule = {
             a.start,
             "onCloseAutoFocus has no foundation prop; check where focus returns by hand",
           );
-        else if (
-          a.name === null &&
-          /^\{\s*\.\.\.FRAMED\s*\}$/.test(a.value)
-        ) {
+        else if (a.name === null && /^\{\s*\.\.\.FRAMED\s*\}$/.test(a.value)) {
           drop(a);
           framed = true;
           flag(
