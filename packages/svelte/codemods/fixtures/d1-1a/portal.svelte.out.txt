@@ -1,0 +1,9 @@
+<Dialog.Content portal="#overlays" class="wide">
+  <p>Hello</p>
+</Dialog.Content>
+<Dialog.Content portal={host}>
+  <p>Hello</p>
+</Dialog.Content>
+<Dialog.Content portalProps={{ to: host, disabled: true }}>
+  <p>Hello</p>
+</Dialog.Content>

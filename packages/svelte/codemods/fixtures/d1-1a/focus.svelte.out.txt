@@ -1,0 +1,8 @@
+<Dialog.Content
+  initialFocus="title"
+>
+  <h2 bind:this={titleEl}>Settings</h2>
+</Dialog.Content>
+<Dialog.Content onOpenAutoFocus={(e) => { e.preventDefault(); saveButton.focus(); }}>
+  <p>Other</p>
+</Dialog.Content>

@@ -1,0 +1,10 @@
+<Dialog.Root bind:open>
+  <Dialog.Content class="wide">
+    <p>Hello</p>
+  </Dialog.Content>
+</Dialog.Root>
+<Dialog.Content
+  class="narrow"
+>
+  <p>Again</p>
+</Dialog.Content>

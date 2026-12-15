@@ -1,0 +1,21 @@
+<script lang="ts">
+  import { FRAMED } from "$lib/overlay";
+  let { open = $bindable(), host } = $props();
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content
+    {...FRAMED}
+    motion="slide"
+    portalProps={{ to: host }}
+    dismissible={!saving}
+    onOpenAutoFocus={(e) => {
+      e.preventDefault();
+      heading.focus();
+    }}
+    class="wide"
+  >
+    <p>Hello</p>
+  </Dialog.Content>
+</Dialog.Root>
+<ConfirmDialog bind:open={sure} />
