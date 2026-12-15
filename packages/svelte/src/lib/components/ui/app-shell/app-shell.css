@@ -573,7 +573,9 @@
       display: inline-grid;
     }
 
-    [data-slot="app-shell"] {
+    /* The shell is the query container and cannot match its own query:
+       the gutter steps on the frame, which holds every row that reads it. */
+    [data-slot="app-shell-frame"] {
       --_gutter: 1.5rem;
     }
 
@@ -622,7 +624,7 @@
   }
 
   @container app-shell (min-width: 75rem) {
-    [data-slot="app-shell"] {
+    [data-slot="app-shell-frame"] {
       --_gutter: 2rem;
     }
 
