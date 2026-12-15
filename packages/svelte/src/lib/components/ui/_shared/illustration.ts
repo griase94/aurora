@@ -1,16 +1,18 @@
 import type { Snippet } from "svelte";
 
 /**
- * What an empty state asks its illustration to show: holding a Beleg,
- * searching, a fresh start, holding a check (a hand-off), and two faces for a
- * failure on our side (`hoppla`: the retry arrow; `gewitter`: a small bolt).
- * The keys are identifiers, never shown.
+ * The pose keys of one application's illustration, from before the picture
+ * became the application's own snippet. The keys are identifiers, never shown.
+ * @deprecated since 0.7, remove in 0.8: use the `illustration` snippet; it draws whatever the application's picture needs.
  */
 export type EmptyStatePose = "beleg" | "suche" | "start" | "check" | "hoppla" | "gewitter";
 
-/** The state an illustration draws: what the pose was derived from. */
+/** The state an illustration draws. */
 export interface EmptyIllustrationState {
-  /** `suche` on a no-results page, else the EmptyState's `pose`. */
+  /**
+   * `suche` on a no-results page, else the EmptyState's `pose`.
+   * @deprecated since 0.7, remove in 0.8: use `variant` and `size`, or pass the picture through the EmptyState's own `illustration`.
+   */
   readonly pose: EmptyStatePose;
   readonly variant: "empty" | "no-results";
   readonly size: "page" | "inline";

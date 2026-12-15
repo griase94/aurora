@@ -23,6 +23,7 @@ import {
   statusMessagesDe,
   toastMessagesDe,
 } from "./chrome.js";
+import { commonMessagesDe } from "./common.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { emailMessagesDe } from "./email.js";
 import { fieldMessagesDe } from "./field-messages.js";
@@ -40,6 +41,7 @@ export {
   smartFieldMessagesDe,
   smartMessagesDe,
 } from "./smart-field.js";
+export { commonMessagesDe } from "./common.js";
 export { dateChromeDe, dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
@@ -61,6 +63,7 @@ export { selectionBarMessagesDe } from "./selection-bar.js";
 /** Every family in German. */
 export const de: CompletePack = {
   checklist: checklistMessagesDe,
+  common: commonMessagesDe,
   confirm: confirmMessagesDe,
   copy: copyMessagesDe,
   date: dateMessagesDe,

@@ -108,6 +108,11 @@ export const RULES: readonly Rule[] = [
     waivable: true,
   },
   { id: "C-RTL-1", title: "Logical direction, not left and right" },
+  {
+    id: "C-DENSITY-1",
+    title: "Control heights come from the size tokens",
+    waivable: true,
+  },
   { id: "C-MOTION-1", title: "Durations come from the motion tokens" },
   { id: "C-SSR-1", title: "No browser globals at script top level" },
   {
@@ -181,6 +186,44 @@ export interface KitApiReport {
 // ---------------------------------------------------------------------------
 
 const SIZES = new Set(["sm", "md", "lg", "xl"]);
+
+/** C-DENSITY-1: the elements a user operates, and the heights that pin one. */
+const INTERACTIVE_TAGS = new Set([
+  "button",
+  "a",
+  "input",
+  "select",
+  "textarea",
+  "summary",
+]);
+const INTERACTIVE_ROLES =
+  /^(?:button|link|option|menuitem(?:radio|checkbox)?|tab|checkbox|radio|switch|combobox|slider|spinbutton|treeitem)$/;
+const INTERACTIVE_COMPONENT = /(?:Button|Trigger|Item|Link|Input|Option)$/;
+const FIXED_HEIGHT = /^(?:h-(?:8|9|10|11)|min-h-11|size-11)$/;
+
+/**
+ * C-DENSITY-1 does not apply to these components yet: they predate the size
+ * tokens and move onto them one by one. The list only shrinks: a component
+ * leaves it when it moves, and no component joins it
+ * (tests/unit/kit-api-charter.test.ts pins its size). A new component meets
+ * the rule from its first commit.
+ */
+export const DENSITY_PENDING: ReadonlySet<string> = new Set<string>([
+  "combobox/combobox.svelte",
+  "copy-field/CopyField.svelte",
+  "dropdown-menu/dropdown-menu-radio-item.svelte",
+  "field-messages/ErrorSummary.svelte",
+  "list-query/FacetMenu.svelte",
+  "list-query/FilterSheet.svelte",
+  "list-query/SearchField.svelte",
+  "list-query/ViewTabs.svelte",
+  "list-toolbar/ListHead.svelte",
+  "list-toolbar/ListStateLine.svelte",
+  "list-toolbar/SearchMode.svelte",
+  "pagination/pagination.svelte",
+  "selection-bar/SelectionBar.svelte",
+  "stat-card/StatCardStrip.svelte",
+]);
 const TONE_SET = new Set<string>(TONES);
 
 /** Value-change spellings the charter retired in favour of onValueChange. */
@@ -2138,6 +2181,62 @@ export function analyzeComponent(
       `physical \`${h.text}\` ${h.where} (line ${h.line}): use the logical property`,
       h.line,
     );
+
+  // C-DENSITY-1: a fixed control height on an interactive element. The
+  // height of a control is a size token (`h-control-md`, `min-h-option`,
+  // `size-hit`), so a coarse pointer, a density scope and the row scope
+  // reach it; `h-8` to `h-11`, `min-h-11` and `size-11` pin it. Read from
+  // the class attribute of an element a user operates: a native control, an
+  // element with an interactive role or a click handler, or a component
+  // whose name says it is one (`…Button`, `…Trigger`, `…Item`).
+  if (!DENSITY_PENDING.has(input.key ?? relative(REPO, file)))
+    walk(ast, (n) => {
+      if (
+        n.type !== "RegularElement" &&
+        n.type !== "SvelteElement" &&
+        n.type !== "Component"
+      )
+        return;
+      const attrs = (n["attributes"] as SvelteNode[] | undefined) ?? [];
+      const named = (name: string) =>
+        attrs.find((a) => a.type === "Attribute" && a.name === name);
+      const roleText = (() => {
+        const v = named("role")?.["value"];
+        return Array.isArray(v)
+          ? (v as SvelteNode[]).map((t) => String(t["data"] ?? "")).join("")
+          : "";
+      })();
+      const interactive =
+        (n.type === "RegularElement" && INTERACTIVE_TAGS.has(String(n.name))) ||
+        INTERACTIVE_ROLES.test(roleText) ||
+        named("onclick") !== undefined ||
+        (n.type === "Component" && INTERACTIVE_COMPONENT.test(String(n.name)));
+      if (!interactive) return;
+      const cls = named("class");
+      if (!cls) return;
+      walk(cls, (t) => {
+        const text =
+          t.type === "Literal" && typeof t["value"] === "string"
+            ? (t["value"] as string)
+            : t.type === "TemplateElement"
+              ? (t["value"] as { raw: string }).raw
+              : t.type === "Text"
+                ? String(t["data"])
+                : null;
+        if (text === null) return;
+        const at = t.type === "Literal" ? t.start + 1 : t.start;
+        for (const m of text.matchAll(/[^\s"'`]+/g)) {
+          if (!FIXED_HEIGHT.test(m[0].replace(/^.*:/, "").replace(/^!/, "")))
+            continue;
+          const line = lineOf(source, at + m.index!);
+          add(
+            "C-DENSITY-1",
+            `fixed height \`${m[0]}\` on an interactive <${String(n.name)}> (line ${line}): use a size token (h-control-md, min-h-option, size-hit)`,
+            line,
+          );
+        }
+      });
+    });
 
   // C-EXPORT-1: the entry exports the props type.
   if (input.exportedTypes) {

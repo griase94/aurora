@@ -116,7 +116,7 @@
 				{:else if id === "empty"}
 					<NoResults def={KIT_INBOX_DEF} q="" items={[]} result={{ totalAll: 0 }} onRemove={noop} onReset={noop}>
 						{#snippet empty()}
-							<EmptyState title="Noch keine Auslagen" description="Sobald jemand eine Auslage einreicht, landet sie hier.">
+							<EmptyState headingLevel={3} title="Noch keine Auslagen" description="Sobald jemand eine Auslage einreicht, landet sie hier.">
 								{#snippet action()}<Button size="cta">Auslage erfassen</Button>{/snippet}
 							</EmptyState>
 						{/snippet}
