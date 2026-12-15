@@ -35,6 +35,24 @@ describe("toggle", () => {
   });
 });
 
+describe("a disabled key already selected", () => {
+  // "c" is disabled and was selected before (by the server, say).
+  it("stays when a key replaces the selection, in both modes", () => {
+    for (const mode of ["single", "multiple"] as const) {
+      expect(list(selectSingle(set("c", "a"), "b", off, mode))).toEqual([
+        "b",
+        "c",
+      ]);
+      expect(
+        list(selectRange(set("c", "a"), "a", "e", order, off, mode)),
+      ).toEqual(mode === "single" ? ["c", "e"] : ["a", "b", "c", "d", "e"]);
+    }
+    expect(list(toggle(set("c", "a"), "b", off, "single"))).toEqual(["b", "c"]);
+    expect(list(toggle(set("c", "a"), "a", off, "single"))).toEqual(["c"]);
+    expect(list(toggle(set("c", "a"), "b", off))).toEqual(["a", "b", "c"]);
+  });
+});
+
 describe("selectSingle", () => {
   it("replaces the selection with one key", () => {
     expect(list(selectSingle(set("a", "b"), "d"))).toEqual(["d"]);

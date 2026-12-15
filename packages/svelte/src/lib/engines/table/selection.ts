@@ -2,8 +2,10 @@
  * Selection as set math over row keys. Every function takes the current
  * selection as a `ReadonlySet<K>` and returns a new `Set<K>`; nothing is
  * changed in place. Each respects the `SelectionMode`: `none` changes
- * nothing, `single` keeps at most one key. A disabled row is never added or
- * removed by these functions.
+ * nothing, `single` keeps at most one enabled key. A disabled row is never
+ * added or removed by these functions: a disabled key already in the
+ * selection stays, also where a key replaces the selection, so `single`
+ * mode may hold it beside the one enabled key.
  *
  * Selecting every row a query matches, beyond the loaded page, is not set
  * math: the component keeps that as the `allMatching` flag of a
@@ -16,12 +18,23 @@ export type IsDisabled<K extends string> = (key: K) => boolean;
 
 const never = () => false;
 
+/** The disabled keys of a selection (they never change), plus `key`. */
+function lockedWith<K extends string>(
+  selection: ReadonlySet<K>,
+  key: K,
+  isDisabled: IsDisabled<K>,
+): Set<K> {
+  const next = new Set<K>();
+  for (const k of selection) if (isDisabled(k)) next.add(k);
+  return next.add(key);
+}
+
 /** What the header checkbox shows for the rows on the page. */
 export type HeaderState = "none" | "some" | "all";
 
 /**
  * Adds the key, or takes it out when it is selected. In `single` mode the
- * key replaces the selection.
+ * key replaces the enabled keys of the selection.
  */
 export function toggle<K extends string>(
   selection: ReadonlySet<K>,
@@ -35,11 +48,14 @@ export function toggle<K extends string>(
     next.delete(key);
     return next;
   }
-  if (mode === "single") return new Set([key]);
+  if (mode === "single") return lockedWith(selection, key, isDisabled);
   return new Set(selection).add(key);
 }
 
-/** The key alone, replacing the selection (a plain click on a row). */
+/**
+ * The key alone, replacing the enabled keys of the selection (a plain click
+ * on a row); disabled keys stay.
+ */
 export function selectSingle<K extends string>(
   selection: ReadonlySet<K>,
   key: K,
@@ -47,14 +63,14 @@ export function selectSingle<K extends string>(
   mode: SelectionMode = "multiple",
 ): Set<K> {
   if (mode === "none" || isDisabled(key)) return new Set(selection);
-  return new Set([key]);
+  return lockedWith(selection, key, isDisabled);
 }
 
 /**
  * Adds every enabled key from `anchor` to `target`, both included, in the
  * current row order (`orderedKeys`), in either direction. An anchor that is
  * not in the order (it was filtered away) makes the range the target alone.
- * In `single` mode the target replaces the selection.
+ * In `single` mode the target replaces the enabled keys of the selection.
  */
 export function selectRange<K extends string>(
   selection: ReadonlySet<K>,
