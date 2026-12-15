@@ -1,0 +1,9 @@
+<Dialog.Content portalProps={{ to: "#overlays" }} class="wide">
+  <p>Hello</p>
+</Dialog.Content>
+<Dialog.Content portalProps={{ to: host }}>
+  <p>Hello</p>
+</Dialog.Content>
+<Dialog.Content portalProps={{ to: host, disabled: true }}>
+  <p>Hello</p>
+</Dialog.Content>

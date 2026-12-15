@@ -100,7 +100,7 @@ export const KIT_MEMBERS_DEF: ListQueryDef = {
     {
       id: "neu",
       label: "Neu dieses Jahr",
-      params: `eintrittVon=${Y}-01-01&eintrittBis=${Y}-12-31`,
+      params: `eintrittFrom=${Y}-01-01&eintrittTo=${Y}-12-31`,
     },
     { id: "ohne-email", label: "Ohne E-Mail", params: "ohneEmail=true" },
     { id: "ausgetreten", label: "Ausgetreten", params: "status=ausgetreten" },

@@ -47,6 +47,7 @@ export const FOUNDATIONS_ORDER = [
   "Size and density",
   "Icons",
   "Motion",
+  "Overlay",
   "Overlay motion",
   "States",
   "Data visualization",

@@ -171,17 +171,28 @@ test.describe("Handbuch doc blocks", () => {
     await expect(openRow.first()).toContainText("false");
     await expect(openRow.first()).not.toContainText("...");
     const content = parts.locator('[data-kit-part="Dialog.Content"]');
+    // In source order: `portal` is the prop, `portalProps` its deprecated alias after it.
     await expect(content.locator("tbody tr td:first-child")).toContainText([
-      "portalProps",
       "children",
       "size",
       "placement",
       "showCloseButton",
+      "pending",
       "dismissible",
+      "portal",
+      "portalProps",
     ]);
+    // Dialog.Title declares its heading `level`, so it gets a table of its own.
+    await expect(
+      parts
+        .locator('[data-kit-part="Dialog.Title"]')
+        .locator("tbody tr td:first-child"),
+    ).toContainText(["level"]);
     // The parts that only pass a primitive's props through are listed once, with their type.
     await expect(
-      parts.locator('[data-kit-part="passthrough"]').getByText("Dialog.Title"),
+      parts
+        .locator('[data-kit-part="passthrough"]')
+        .getByText("Dialog.Description"),
     ).toBeVisible();
   });
 

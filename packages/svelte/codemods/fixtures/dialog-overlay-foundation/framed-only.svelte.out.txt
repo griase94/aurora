@@ -1,0 +1,9 @@
+<script lang="ts">
+  import { Dialog } from "bits-ui";
+</script>
+
+<Dialog.Content
+  class="wide"
+>
+  <p>Hello</p>
+</Dialog.Content>

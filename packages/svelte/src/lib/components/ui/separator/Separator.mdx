@@ -1,0 +1,138 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Separator.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A hairline between groups that space cannot separate. It is decorative by
+default, so a screen reader skips it; turn that off only for a boundary a
+listener should hear.
+
+| You want to …                        | Use                              |
+| ------------------------------------ | -------------------------------- |
+| split two groups of different kinds  | `<Separator />`                  |
+| split a row of inline actions        | `orientation="vertical"`         |
+| mark a change inside a form ("or")   | `<Separator>or</Separator>`      |
+| line up under leading icons in a list | `inset="start"`                 |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Group with space first; add a line only where space cannot carry the split.
+- Never put a line between every row of a list.
+- Keep it decorative unless the boundary carries meaning.
+- Set the spacing around it on the parent: the line has no margin of its own.
+- Keep a label short: "or", a date, a section word.
+
+```svelte
+<Separator inset="start" />
+```
+
+## 02 Anatomy
+
+One element draws a plain line. A labelled separator is a row of two lines
+around the label, and the lines are hidden from assistive technology so the
+label reads as text.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Between two groups of a different kind, where spacing alone leaves them looking like one.
+
+**No**
+
+- Between every row of a list or table: the rows already have a rhythm.
+- To fake a heading. A section needs a heading, not a line.
+
+**Instead**
+
+- A group of facts with its own heading → FactsTable.
+- A shortcut shown beside an action → Kbd.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+A separator has two directions and three insets. A label belongs to the
+horizontal line.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A separator has no interaction state. Its one choice is whether it is exposed
+to assistive technology.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The line is 1 px at every scale; its length is its parent's. The `inset`
+distance is the knob `--au-separator-inset`.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+The line fills its parent from 320 px up; a label wraps only when the lines
+have shrunk to their minimum. The inset and the start edge follow the writing
+direction. At 200 % text size nothing clips or scrolls sideways.
+
+## 07 Accessibility
+
+**Sets**: `role="none"` and `aria-hidden="true"` by default. With
+`decorative={false}` it sets `role="separator"`, and `aria-orientation` when
+vertical. A labelled, exposed separator is named by its label.
+
+**Expects**: the groups it divides to have their own headings or labels.
+
+In forced colours the line is drawn in `CanvasText`. No focus, no key, no
+motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- A label is one or two words: "or", "Today", "Continue with".
+- No punctuation at the end of a label. Case is set by the component.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

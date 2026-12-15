@@ -18,6 +18,7 @@ import type { ToastMessages } from "../../components/ui/sonner/messages.js";
 export const overlayMessagesDe: OverlayMessages = {
   close: "Schließen",
   cancel: "Abbrechen",
+  pendingRefuse: "Läuft noch. Das schließt sich, sobald es fertig ist.",
 };
 
 export const checklistMessagesDe: ChecklistMessages = {

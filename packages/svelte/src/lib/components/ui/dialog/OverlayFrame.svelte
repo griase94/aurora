@@ -1,15 +1,17 @@
 <!-- @kit-internal: a Handbuch helper, not a kit component (Atlas's register skips it). -->
 <script lang="ts">
 	/**
-	 * Handbuch helper (not exported from the kit): a frame an overlay can open
+	 * Handbook helper (not exported from the kit): a frame an overlay can open
 	 * inside, so a docs page shows a dialog, sheet or menu without the overlay
 	 * covering the page, trapping focus or locking its scroll.
 	 *
-	 * `contain: layout paint` makes the frame the containing block of the
-	 * surface's `position: fixed`, so the scrim and the surface stay inside it.
-	 * The snippet receives the element to portal into (`portalProps={{ to }}`);
-	 * pass `{...FRAMED}` to the content so it neither traps focus nor locks the
-	 * page.
+	 * A thin wrapper over OverlayScope plus `setFramedOverlays()`: the scope
+	 * is the containing block of the surface's `position: fixed` and the
+	 * portal target of every overlay inside, and measures its own box (a
+	 * narrow frame docks a dialog like a phone does); the framed marker makes
+	 * a Dialog in it a picture (no trap, no lock, no dismissal by Esc or a
+	 * press elsewhere, no autofocus). The snippet still receives the frame's
+	 * element, for surfaces that take a portal target (`portalProps={{ to }}`).
 	 *
 	 * `fit`: the frame grows to the surface's own height plus 3rem of scrim
 	 * (`height` is then the minimum), so a specimen is never clipped at any
@@ -26,6 +28,10 @@
 	 * ground and reads as a grey slab (Atlas's wall tiles).
 	 */
 	import type { Snippet } from "svelte";
+	import OverlayScope from "../overlay/OverlayScope.svelte";
+	import { setFramedOverlays } from "../overlay/framed.js";
+
+	setFramedOverlays();
 
 	let {
 		children,
@@ -46,7 +52,7 @@
 	const SURFACE = '[data-slot="dialog-content"], [data-slot="sheet-content"][data-side="bottom"], [data-slot="sheet-content"][data-side="top"]';
 	const SCRIM_PX = 48;
 
-	let el = $state<HTMLElement>();
+	let el = $state<HTMLDivElement | null>(null);
 	let surfacePx = $state(0);
 
 	$effect(() => {
@@ -77,12 +83,14 @@
      window drew a 3400px band of scrim around a 520px dialog. -->
 <figure class="m-0 flex w-full min-w-0 max-w-5xl flex-col gap-2">
 	{#if label}<figcaption class="text-meta text-ink-500">{label}</figcaption>{/if}
-	<div
-		bind:this={el}
+	<!-- Forced colours draw no frame, so its rounding would only cut the
+	     corners off the edge of a docked surface at its bottom. -->
+	<OverlayScope
+		bind:ref={el}
 		data-overlay-frame={motion ? "motion" : "still"}
 		data-fit={fit ? "" : undefined}
-		class="relative isolate w-full overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint]"
-		style:height={shownHeight}
+		class="w-full overflow-hidden rounded-surface bg-background shadow-elev-1 forced-colors:rounded-none"
+		style="height: {shownHeight}"
 	>
 		{#if page}
 			<!-- Shapes large and inked enough to survive the scrim's blur: a
@@ -105,5 +113,5 @@
 			</div>
 		{/if}
 		{#if el}{@render children(el)}{/if}
-	</div>
+	</OverlayScope>
 </figure>

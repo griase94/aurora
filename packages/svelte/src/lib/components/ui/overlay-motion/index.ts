@@ -12,8 +12,8 @@ import "./overlay-motion.css";
  *    as TRANSITIONS from a @starting-style, so a close during the open, a drag
  *    release or a re-open during the close retargets from wherever the surface
  *    is. `overlayMotion({ travel })` composes the class: an edge for sheets,
- *    `zoom` in place, or `dock` (zoom from `sm`, up from the bottom edge below
- *    it, where the Dialog docks as a sheet).
+ *    `zoom` in place, or `dock` (zoom while centred, up from the bottom edge
+ *    while the surface is `data-presentation="docked"`).
  *
  * 2. Anchored surfaces (Popover, DropdownMenu): `OVERLAY_ANCHORED` fades and
  *    scales from .97 out of their trigger (the transform origin bits-ui
@@ -27,11 +27,11 @@ import "./overlay-motion.css";
  * in dev, so no caller breaks before the next major version removes it.
  */
 
-/** @deprecated The spring is the only curve; kept so old imports compile. */
+/** @deprecated since 0.6, remove in 0.7: the spring is the only curve; drop the import. */
 export const OVERLAY_MOTIONS = ["spring"] as const;
-/** @deprecated `"overshoot"` is accepted and ignored (dev warning). */
+/** @deprecated since 0.6, remove in 0.7: `"overshoot"` is accepted and ignored (dev warning); drop the `motion` prop. */
 export type OverlayMotion = "spring" | "overshoot";
-/** @deprecated The only curve. */
+/** @deprecated since 0.6, remove in 0.7: the spring is the only curve; drop the import. */
 export const DEFAULT_OVERLAY_MOTION: OverlayMotion = "spring";
 
 /** Warn once per surface that a caller still passes the removed `motion` prop. */
@@ -100,7 +100,7 @@ export const OVERLAY_SCRIM_MOTION = "overlay-scrim-motion";
  * transform origin beside it (`origin-(--bits-popover-content-transform-origin)`).
  */
 export const OVERLAY_ANCHORED = "overlay-anchored";
-/** @deprecated alias of OVERLAY_ANCHORED. */
+/** @deprecated since 0.6, remove in 0.7: use `OVERLAY_ANCHORED`. */
 export const OVERLAY_MOTION = OVERLAY_ANCHORED;
 
 /**

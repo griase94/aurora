@@ -1,194 +1,502 @@
 <script lang="ts" module>
-	/** Dialog widths: 400, 520 (default) and 640px; always 1rem clear of the edges. */
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { OverlayBackProps } from "../overlay/back.svelte.js";
+	import type { OverlayDismissDetails, OverlayInitialFocus } from "../overlay/types.js";
+	import type { OverlayMessages } from "../close-button/messages.js";
+	import type { Density } from "../density/index.js";
+
+	/** sm 25rem · md 32.5rem · lg 40rem. */
 	export type DialogSize = "sm" | "md" | "lg";
-	const SIZE: Record<DialogSize, string> = {
-		sm: "sm:max-w-[25rem]",
-		md: "sm:max-w-[32.5rem]",
-		lg: "sm:max-w-[40rem]",
-	};
-	/** The same widths at every viewport, for `placement="top"` (it never docks). */
-	const SIZE_FLOATING: Record<DialogSize, string> = {
-		sm: "max-w-[25rem]",
-		md: "max-w-[32.5rem]",
-		lg: "max-w-[40rem]",
-	};
 	/**
-	 * `center` (default): centred from `sm`, docked to the bottom edge below it.
-	 * `top`: a command palette or a search. It floats at every width, 1rem
-	 * clear of the sides, hangs from 12vh (never closer than 1rem to the top),
-	 * hugs its content and is never taller than the visible part: the field
-	 * stays where the eye and an open phone keyboard leave room for it.
+	 * `auto` (default): centred from 40rem, docked to the bottom edge below it.
+	 * `centered` | `docked`: forced. `fullscreen`: fills the box below 40rem
+	 * (long phone forms), centred above it.
 	 */
+	export type DialogPresentation = "auto" | "centered" | "docked" | "fullscreen";
+	/** `center` (default) or `top`: a command palette; floats at every width, hangs from 12vh. */
 	export type DialogPlacement = "center" | "top";
+
+	export type DialogContentProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, "children">,
+		HTMLElement
+	> &
+		OverlayBackProps & {
+			/** The header, body and footer. */
+			children: Snippet;
+			/** The width: sm 25rem · md 32.5rem (default) · lg 40rem. */
+			size?: DialogSize;
+			/**
+			 * The density of this dialog; absent, the surrounding scope's. Under
+			 * `kiosk` the dialog never docks and the scrim does not blur.
+			 */
+			density?: Density;
+			/** Where the surface sits; default `auto` (docks in a box under 40rem). */
+			presentation?: DialogPresentation;
+			/** `center` (default) or `top` (a command palette: floats at every width, hangs from 12vh). */
+			placement?: DialogPlacement;
+			/** The X in the inline-end corner; default `true` (never rendered when `dismissible` is false). */
+			showCloseButton?: boolean;
+			/**
+			 * In flight: Esc, the scrim, Back and the X refuse (the surface shakes
+			 * once and the refusal is announced once), `data-pending` is set, the X
+			 * stays focusable with `aria-disabled="true"`. Default `false`.
+			 */
+			pending?: boolean;
+			/**
+			 * `false` for a dialog that must be answered: no X, no dismissal by Esc,
+			 * the scrim or Back, and no pending look. Default `true`.
+			 */
+			dismissible?: boolean;
+			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
+			initialFocus?: OverlayInitialFocus;
+			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
+			returnFocus?: () => HTMLElement | null;
+			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
+			onDismiss?: (details: OverlayDismissDetails) => void;
+			/** Esc was pressed; `preventDefault()` keeps the dialog open. */
+			onEscapeKeydown?: (event: KeyboardEvent) => void;
+			/** A press or a focus move landed outside; `preventDefault()` keeps the dialog open. */
+			onInteractOutside?: (event: PointerEvent | FocusEvent) => void;
+			/** Portal target; default the overlay portal in effect. `null` renders in place. */
+			portal?: HTMLElement | null;
+			/** Overrides of this instance's words (the overlay family). */
+			messages?: Partial<OverlayMessages>;
+			/**
+			 * Deprecated alias, still mapped: a no-op; every dialog arrives on the spring.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			motion?: "spring" | "overshoot";
+			/**
+			 * Deprecated alias, still mapped: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`).
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
+			/**
+			 * Deprecated alias, still mapped: use `initialFocus`; a handler that calls `preventDefault()` still takes over.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			onOpenAutoFocus?: (event: Event) => void;
+			/**
+			 * Deprecated alias, still mapped: use `returnFocus`; a handler that calls `preventDefault()` still takes over.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			onCloseAutoFocus?: (event: Event) => void;
+			/**
+			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			trapFocus?: boolean;
+			/**
+			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			preventScroll?: boolean;
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			interactOutsideBehavior?: string;
+			/**
+			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * @deprecated since 0.6, remove in 0.7
+			 */
+			escapeKeydownBehavior?: string;
+		};
+
+	const TABBABLE =
+		'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+	const FIELD =
+		'input:not([disabled]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"]';
 </script>
 
+<!--
+@component
+The dialog's surface. It portals itself with its scrim, docks or centres by
+`presentation`, holds focus inside while open, hides the background from
+assistive technology, closes on Esc, the scrim, the X and Back (each reported
+through `onDismiss`), and returns focus to the trigger.
+-->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
-	import DialogPortal from "./dialog-portal.svelte";
-	import type { Snippet } from "svelte";
-	import * as Dialog from "./index.js";
-	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import type { ComponentProps } from "svelte";
+	import { DEV } from "esm-env";
+	import { untrack } from "svelte";
 	import type { Attachment } from "svelte/attachments";
+	import { cn } from "../../../utils.js";
+	import { announce } from "../../../a11y/announce.js";
 	import { aboveKeyboard } from "../sticky-action-bar/edges.js";
 	import { openAtTop } from "../overlay-motion/open-at-top.js";
+	import { overlayMotion, warnOverlayMotionProp } from "../overlay-motion/index.js";
 	import { CloseButton, CLOSE_PLACEMENT } from "../close-button/index.js";
-	import {
-		overlayMotion,
-		warnOverlayMotionProp,
-		OVERLAY_RADIUS_DOCKED,
-		type OverlayMotion,
-	} from "../overlay-motion/index.js";
+	import { overlayMessages } from "../close-button/messages.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { densityAttrs, useDensity } from "../density/index.js";
+	import { overlayPresentation } from "../overlay/presentation.svelte.js";
+	import { useOverlayPortal } from "../overlay/portal.js";
+	import { framedOverlays } from "../overlay/framed.js";
+	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
+	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { createOverlayBack } from "../overlay/back.svelte.js";
+	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import type { OverlayDismissReason } from "../overlay/types.js";
+	import DialogOverlay from "./dialog-overlay.svelte";
+	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "./context.js";
+	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
+	// first, so a page that only imports the dialog entry gets it too.
+	import "../overlay/overlay.css";
+	import "./dialog.css";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		portalProps,
 		children,
 		size = "md",
+		presentation = "auto",
+		density,
 		placement = "center",
 		showCloseButton = true,
+		pending = false,
 		dismissible = true,
-		motion,
+		initialFocus = "auto",
+		returnFocus,
+		onDismiss,
 		onEscapeKeydown,
 		onInteractOutside,
+		closeOnBack = true,
+		historyEntry,
+		portal,
+		messages: ownMessages,
+		motion,
+		portalProps,
 		onOpenAutoFocus,
+		onCloseAutoFocus,
+		trapFocus,
+		preventScroll,
+		interactOutsideBehavior,
+		escapeKeydownBehavior,
 		...restProps
-	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
-		children: Snippet;
-		/** sm 400 · md 520 (default) · lg 640, from `sm` up; below `sm` the dialog docks full width. */
-		size?: DialogSize;
-		/** `center` (default) or `top` (a command palette: floats at every width, hangs from 12vh). */
-		placement?: DialogPlacement;
-		/** Shows the close X in the corner (default `true`). */
-		showCloseButton?: boolean;
-		/**
-		 * `false` while a request is in flight: Esc and the scrim do nothing and
-		 * the close X is disabled, so the dialog cannot vanish under its own
-		 * spinner. The caller disables its own Abbrechen the same way.
-		 */
-		dismissible?: boolean;
-		/** @deprecated No-op: every dialog arrives on the spring (dev warning). */
-		motion?: OverlayMotion;
-	} = $props();
+	}: DialogContentProps = $props();
 
-	$effect(() => warnOverlayMotionProp("Dialog.Content", motion));
+	const ctx = getDialogContext();
+	const t = useMessages(overlayMessages, () => ownMessages);
+	const dens = useDensity(() => density);
+	const pres = overlayPresentation(() => ref);
+	const resolvePortal = useOverlayPortal();
+	/** A deprecated Dialog.Portal above with `disabled`. */
+	const portalInPlace = getDialogPortalInPlace();
+	const framedByContext = framedOverlays();
+	/** Inside an OverlayScope: covers, locks and measures the scope only. */
+	const scoped = getScopeBox() !== undefined;
+	const { router } = useAurora();
 
-	// Docked (below `sm`), the dialog rides on the iOS keyboard instead of
-	// hiding its footer behind it. Centred (an iPad with its docked keyboard),
-	// it moves to sit 1rem above the keyboard and shrinks into the visible part.
+	// ── deprecated props: map the value, warn once in development ──────────
+	const legacyFramed = $derived(
+		trapFocus === false ||
+			preventScroll === false ||
+			interactOutsideBehavior === "ignore" ||
+			escapeKeydownBehavior === "ignore",
+	);
+	if (DEV) {
+		$effect(() => {
+			const warn = (name: string, instead: string) =>
+				warnOnce(`Aurora: Dialog.Content \`${name}\` is deprecated (remove in 0.7): ${instead}`);
+			warnOverlayMotionProp("Dialog.Content", motion);
+			if (portalProps !== undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
+			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");
+			if (onCloseAutoFocus) warn("onCloseAutoFocus", "use `returnFocus`.");
+			if (legacyFramed)
+				warn("trapFocus/preventScroll/…Behavior", "call `setFramedOverlays()` in the frame instead of spreading FRAMED.");
+			if (dismissible === false && !pending)
+				warnOnce(
+					"Aurora: Dialog.Content `dismissible={false}` now means a dialog that must be answered (no X, no dismissal). For a request in flight use `pending` instead.",
+				);
+		});
+	}
+
+	/** A picture: no trap, no lock, no dismissal, no autofocus, no Back. */
+	const framed = $derived(framedByContext || legacyFramed);
+	const modal = $derived(!framed && !scoped);
+
+	const resolved = $derived.by(() => {
+		if (placement === "top") return "centered";
+		// A kiosk is a shared screen at arm's length: it never docks to an edge.
+		if (dens.current === "kiosk") return "centered";
+		if (presentation === "auto") return pres.compact ? "docked" : "centered";
+		if (presentation === "fullscreen") return pres.compact ? "fullscreen" : "centered";
+		return presentation;
+	});
+
+	const portalDisabled = $derived(
+		portal === null || (portal === undefined && (portalProps?.disabled === true || portalInPlace())),
+	);
+	const portalTo = $derived.by(() => {
+		if (portal) return portal;
+		if (portalProps?.to) return portalProps.to;
+		return resolvePortal() ?? undefined;
+	});
+
+	const isOpen = $derived(ctx ? ctx.open : !!ref);
+	const hasClose = $derived(showCloseButton && dismissible);
+
+	// ── one open cycle: the first dismissal reason wins ────────────────────
+	let cycleReason: OverlayDismissReason | null = null;
+	let announced = false;
+	let refused = $state(false);
+	let refuseTimer: ReturnType<typeof setTimeout> | undefined;
+	let trigger: HTMLElement | null = null;
+	let restoreHide: (() => void) | null = null;
+
+	function refuse(): void {
+		refused = false;
+		clearTimeout(refuseTimer);
+		requestAnimationFrame(() => {
+			refused = true;
+			refuseTimer = setTimeout(() => (refused = false), 400);
+		});
+		if (!announced) {
+			announced = true;
+			announce(t.pendingRefuse, { from: ref });
+		}
+	}
+
+	/** The gate every gesture goes through: false when the dialog refuses. */
+	function gate(reason: OverlayDismissReason): boolean {
+		if (!dismissible) return false;
+		if (pending) {
+			refuse();
+			return false;
+		}
+		if (cycleReason) return true;
+		cycleReason = reason;
+		onDismiss?.({ reason });
+		return true;
+	}
+
+	// Read once: Back is armed per surface, not per render.
+	const back = createOverlayBack({
+		router,
+		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
+		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
+		onDismiss: ({ reason }) => {
+			const ok = gate(reason);
+			if (ok && reason === "back") ctx?.setOpen(false);
+			return ok;
+		},
+		onRestore: () => ctx?.setOpen(true),
+	});
+
+	/** Ask to dismiss for `reason`; false when refused (the gesture is then cancelled). */
+	function attempt(reason: OverlayDismissReason): boolean {
+		if (cycleReason) return true;
+		if (back.open) {
+			back.dismiss(reason);
+			return cycleReason !== null;
+		}
+		return gate(reason);
+	}
+	if (ctx) ctx.attempt = attempt;
+
+	$effect(() => {
+		if (!isOpen) return;
+		untrack(() => {
+			cycleReason = null;
+			announced = false;
+			back.start();
+		});
+		return () => back.end();
+	});
+	$effect(() => () => {
+		back.destroy();
+		clearTimeout(refuseTimer);
+	});
+	// The history entry came back on mount (a reload): reopen. Read once, on
+	// mount only: after a close the entry is still current until the
+	// controller's own `history.back()` lands, and must not reopen it.
+	$effect(() => {
+		untrack(() => {
+			if (!isOpen && back.restored()) ctx?.setOpen(true);
+		});
+	});
+
+	// ── the background: hidden from assistive technology while open ────────
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || !modal) return;
+		const restore = hideOutside(node);
+		restoreHide = restore;
+		return () => {
+			restore();
+			if (restoreHide === restore) restoreHide = null;
+		};
+	});
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return pushOpenModal(node);
+	});
+	// Inside a scope: lock the scope's scroll, not the page's.
+	$effect(() => {
+		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
+		if (!isOpen || !scope || framed) return;
+		return lockScopeScroll(scope);
+	});
+
+	// ── focus ───────────────────────────────────────────────────────────────
+	function focusEl(el: HTMLElement | null | undefined): boolean {
+		if (!el) return false;
+		if (el.tabIndex < 0 && !el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+		el.focus({ preventScroll: true });
+		return true;
+	}
+	function focusInitial(node: HTMLElement): void {
+		const title = node.querySelector<HTMLElement>('[data-slot="dialog-title"]');
+		const self = () => focusEl(node);
+		if (typeof initialFocus === "function") {
+			if (!focusEl(initialFocus())) self();
+			return;
+		}
+		if (initialFocus === "none") return void self();
+		if (initialFocus === "title") return void (focusEl(title) || self());
+		const own = (el: Element) => !el.closest('[data-slot="dialog-close-anchor"]');
+		const tabbables = [...node.querySelectorAll<HTMLElement>(TABBABLE)].filter(own);
+		const field = [...node.querySelectorAll<HTMLElement>(FIELD)].find(own);
+		const footerButton = node.querySelector<HTMLElement>('[data-slot="dialog-footer"] button:not([disabled])');
+		const isAlert = ctx?.alert ?? node.getAttribute("role") === "alertdialog";
+		if (isAlert) {
+			const cancel = node.querySelector<HTMLElement>("[data-dialog-cancel]");
+			if (focusEl(cancel ?? field ?? footerButton ?? tabbables[0])) return;
+		} else if (pres.coarse) {
+			// A finger: the title, so the keyboard does not cover half the dialog.
+			if (focusEl(title)) return;
+		} else if (focusEl(field ?? tabbables[0] ?? footerButton)) return;
+		if (!focusEl(title)) self();
+	}
+
 	const keyboardEdge: Attachment<HTMLElement> = (node) => aboveKeyboard(node).destroy;
-
-	// Where the surface sits. One string per placement, so a caller never
-	// overrides `top-*`, `translate-*` or `max-w-*` to move a dialog.
-	const PLACED_CENTER = cn(
-		// Docked, a 24px bleed of the surface's ground below its edge (a
-		// shadow, so it adds nothing to the scroll area): the spring's 1 %
-		// past rest never uncovers the screen edge (BottomSheet's rule).
-		"max-sm:shadow-[var(--elev-4),0_1.5rem_0_var(--popover)]",
-		// Below `sm` the dialog docks to the bottom edge as a sheet: full width,
-		// top corners only, clear of the home indicator, and it scrolls inside
-		// once it would reach the top (3rem of page stays visible above it).
-		"inset-x-0 bottom-0 max-h-[calc(var(--vv-h,100dvh)-3rem)] overflow-y-auto overscroll-contain pb-[max(var(--dialog-pad),env(safe-area-inset-bottom))]",
-		// With the iOS keyboard open the docked dialog rides on it (aboveKeyboard).
-		// The cap is a variant of its own, so a caller's `max-h-[90vh]` (which
-		// tailwind-merge lets replace the base cap) never lifts the header
-		// above the visible part. The keyboard padding is for a dialog
-		// without a footer only: a footer owns the bottom padding and adds
-		// its own under the keyboard (`not-has-`, so the two never stack).
-		"max-sm:data-keyboard:bottom-(--kb-inset) max-sm:data-keyboard:not-has-[[data-slot=dialog-footer]]:pb-(--dialog-pad) max-sm:data-keyboard:max-h-[calc(var(--vv-h)-3rem)]",
-		// Centred (an iPad with its docked keyboard): 1rem above the keyboard,
-		// never taller than the visible part.
-		"sm:data-keyboard:top-auto sm:data-keyboard:bottom-[calc(var(--kb-inset)+1rem)] sm:data-keyboard:translate-y-0 sm:data-keyboard:max-h-[calc(var(--vv-h)-2rem)]",
-		OVERLAY_RADIUS_DOCKED,
-		// From `sm`: centred, a size, every corner.
-		"sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[calc(100dvh-4rem)] sm:rounded-(--overlay-radius)"
-	);
-	const PLACED_TOP = cn(
-		// Centred by auto margins, not a translate: the overlay's zoom never
-		// fights a centring transform, and the box hugs its content.
-		"inset-x-0 mx-auto w-[calc(100%-2rem)] top-[max(1rem,12vh)] bottom-auto rounded-(--overlay-radius)",
-		// Never taller than the visible part below it (an open phone keyboard
-		// shrinks --vv-h); a long list scrolls inside.
-		"max-h-[calc(var(--vv-h,100dvh)-max(1rem,12vh)-1rem)] overflow-y-auto overscroll-contain"
-	);
 </script>
 
-<DialogPortal {...portalProps}>
-	<Dialog.Overlay />
+<DialogPrimitive.Portal to={portalTo} disabled={portalDisabled}>
+	<DialogOverlay {...densityAttrs(dens.current)} />
 	<DialogPrimitive.Content
 		bind:ref
-		{@attach keyboardEdge}
-		data-slot="dialog-content"
-		data-size={size}
-		data-placement={placement}
-		data-has-close={showCloseButton ? "" : undefined}
-		onEscapeKeydown={(e) => {
-			if (!dismissible) e.preventDefault();
-			onEscapeKeydown?.(e);
-		}}
+		trapFocus={modal}
+		preventScroll={modal}
 		onOpenAutoFocus={(e) => {
+			trigger =
+				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 			onOpenAutoFocus?.(e);
-			openAtTop(ref ?? (e.currentTarget as HTMLElement | null));
+			if (!e.defaultPrevented) {
+				e.preventDefault();
+				if (ref && !framed) focusInitial(ref);
+			}
+			openAtTop(ref);
+		}}
+		onCloseAutoFocus={(e) => {
+			// Release the background first, so focus never lands in a subtree
+			// that is still hidden.
+			restoreHide?.();
+			restoreHide = null;
+			onCloseAutoFocus?.(e);
+			if (e.defaultPrevented) return;
+			e.preventDefault();
+			if (framed) return;
+			// The trigger when it can take focus; else the caller's target (a
+			// disabled or hidden trigger counts as gone), then the page's fallback.
+			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
+			returnFocusTo(target);
+		}}
+		onEscapeKeydown={(e) => {
+			onEscapeKeydown?.(e);
+			if (e.defaultPrevented) return back.rearm();
+			if (framed || (scoped && !ref?.contains(document.activeElement))) return e.preventDefault();
+			if (!attempt("escape")) e.preventDefault();
 		}}
 		onInteractOutside={(e) => {
-			if (!dismissible) e.preventDefault();
+			if (ignoreToasterPress(e)) return;
 			onInteractOutside?.(e);
+			if (e.defaultPrevented) return;
+			if (framed || ctx?.alert) return e.preventDefault();
+			if (scoped) {
+				const scope = ref?.closest("[data-overlay-scope]");
+				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
+			}
+			if (!attempt("outside")) e.preventDefault();
 		}}
+		data-slot="dialog-content"
 		class={cn(
 			overlayMotion({ travel: placement === "top" ? "zoom" : "dock" }),
-			// One column pinned to the container: a grid item's `min-width: auto`
-			// would let the widest child (a long confirm label) set the track and
-			// paint through the rounded edge.
-			"bg-popover text-popover-foreground fixed z-50 grid grid-cols-[minmax(0,1fr)] content-start gap-4 text-sm",
-			// --elev-4 draws the hairline edge (the footer repeats it where it
-			// covers it). The transparent outline is the edge forced colours
-			// paints, where every shadow is dropped: outside the box (offset 0),
-			// where the sticky footer's ground cannot cover it, and important,
-			// because an alertdialog's inline `outline: none` (bits-ui) would
-			// remove it.
-			"shadow-elev-4 outline! outline-transparent! outline-offset-0!",
-			// The edge a footer repeats where it covers this surface's own.
-			"[--dialog-footer-edge:inset_1px_0_0_var(--hairline),inset_-1px_0_0_var(--hairline),inset_0_-1px_0_var(--hairline)]",
-			// The padding, as a variable the footer reads to reach the edges:
-			// 20px docked, 24px (= --card-pad) from `sm`.
-			"[--dialog-pad:1.25rem] sm:[--dialog-pad:1.5rem] p-(--dialog-pad)",
-			// A footer owns the bottom padding, so it can stick to the very edge:
-			// anywhere inside, a footer in a <form> included.
-			"has-[[data-slot=dialog-footer]]:pb-0",
-			// The close X rides in a zero-height sticky anchor that shares the
-			// first row with the first child, so it stays in the corner while a
-			// tall body scrolls and adds no row (see the anchor below).
-			"[&.grid>:first-child]:row-start-1 [&.grid>:first-child]:col-start-1",
-			// A `display: contents` form as the first child hands its own first
-			// child to the grid, so that one shares the anchor's row instead.
-			"[&.grid>.contents:first-child>:first-child]:row-start-1 [&.grid>.contents:first-child>:first-child]:col-start-1",
-			placement === "top" ? PLACED_TOP : [PLACED_CENTER, SIZE[size]],
-			placement === "top" && SIZE_FLOATING[size],
+			"bg-popover text-popover-foreground text-sm",
+			// The transparent outline is the edge forced colours paints, where
+			// every shadow is dropped; important, because an alertdialog's
+			// inline `outline: none` (bits-ui) would remove it.
+			"outline! outline-transparent! outline-offset-0!",
+			ctx?.body || resolved === "fullscreen"
+				? // With a Body: a column whose body alone scrolls. Fullscreen is
+					// always a column, so its footer can sit at the block end.
+					"flex flex-col gap-4"
+				: // One column pinned to the container: a grid item's
+					// `min-width: auto` would let the widest child set the track.
+					"grid grid-cols-[minmax(0,1fr)] content-start gap-4",
+			// The close X rides in a zero-height sticky anchor (first in the
+			// DOM, so it is the first tab stop) that shares the first row
+			// with the next child; a `display: contents` form hands its own
+			// first child to the grid instead.
+			"[&.grid>[data-slot=dialog-close-anchor]+*]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+*]:col-start-1",
+			"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
 			className
 		)}
-		{...restProps}
+		{...restProps as Omit<DialogPrimitive.ContentProps, "ref" | "class" | "child" | "children">}
 	>
-		{@render children?.()}
-		{#if showCloseButton}
-			<!-- Last in the DOM (the X is the last tab stop), first in the
-			     layout. In the default grid the anchor is sticky: it spans the
-			     padding box at the top edge (negative margins, top = -padding),
-			     so CLOSE_PLACEMENT measures from the same corner as before and
-			     the X never scrolls out of a tall docked dialog. A caller that
-			     turns the content into a flex column scrolls inside it, so
-			     there the anchor stays absolute. -->
+		{#snippet child({ props })}
 			<div
-				data-slot="dialog-close-anchor"
-				class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0 [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
+				{...props}
+				{@attach keyboardEdge}
+				aria-modal={scoped || framed ? "false" : "true"}
+				data-slot="dialog-content"
+				data-overlay-surface=""
+				{...densityAttrs(density ?? dens.current)}
+				data-presentation={resolved}
+				data-short={pres.short ? "" : undefined}
+				data-size={size}
+				data-placement={placement}
+				data-has-close={hasClose ? "" : undefined}
+				data-pending={pending && dismissible ? "" : undefined}
+				data-refused={refused ? "" : undefined}
 			>
-				<DialogPrimitive.Close data-slot="dialog-close" disabled={!dismissible}>
-					{#snippet child({ props })}
-						<CloseButton class="pointer-events-auto {CLOSE_PLACEMENT}" {...props} data-overlay-close="dialog" />
-					{/snippet}
-				</DialogPrimitive.Close>
+				{#if hasClose}
+					<!-- First in the DOM (the X is the first tab stop of the header),
+					     pinned to the corner. In the default grid the anchor is
+					     sticky: it spans the padding box at the top edge, so the X
+					     never scrolls out of a tall dialog. With a Body, or a caller
+					     that turns the content into a flex column, it stays absolute. -->
+					<div
+						data-slot="dialog-close-anchor"
+						class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0 [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
+					>
+						<DialogPrimitive.Close
+							onclick={(e: MouseEvent) => {
+								if (!attempt("close-button")) e.preventDefault();
+							}}
+							onkeydown={(e: KeyboardEvent) => {
+								if ((e.key === "Enter" || e.key === " ") && !attempt("close-button")) e.preventDefault();
+							}}
+						>
+							{#snippet child({ props: closeProps })}
+								<CloseButton
+									{...closeProps}
+									messages={ownMessages}
+									class="pointer-events-auto {CLOSE_PLACEMENT}"
+									aria-disabled={pending ? "true" : undefined}
+									data-overlay-close="dialog"
+								/>
+							{/snippet}
+						</DialogPrimitive.Close>
+					</div>
+				{/if}
+				{@render children?.()}
 			</div>
-		{/if}
+		{/snippet}
 	</DialogPrimitive.Content>
-</DialogPortal>
+</DialogPrimitive.Portal>
