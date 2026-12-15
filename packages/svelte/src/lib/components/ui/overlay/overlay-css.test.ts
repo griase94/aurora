@@ -10,7 +10,16 @@ const css = readFileSync(join(__dirname, "overlay.css"), "utf8");
 describe("overlay.css", () => {
   it("reads RTL from a dir attribute, never from :dir() (the build lowers it to :lang())", () => {
     expect(css).not.toMatch(/:dir\(/);
-    expect(css).toContain('[dir="rtl"] [data-overlay-surface]');
-    expect(css).toContain('[data-overlay-surface][dir="rtl"]');
+  });
+
+  it("sets the refusal direction on the dir elements themselves, so the nearest one wins", () => {
+    const rule = (selector: string) =>
+      new RegExp(`(^|\\n)\\s*${selector.replace(/[[\]"]/g, "\\$&")}\\s*\\{\\s*--_ov-refuse-dir:\\s*(-?1);`).exec(css)?.[2];
+    expect(rule(":root")).toBe("1");
+    expect(rule('[dir="ltr"]')).toBe("1");
+    expect(rule('[dir="rtl"]')).toBe("-1");
+    // The surface inherits it and never sets it itself (that would beat an LTR island).
+    expect(css).not.toMatch(/\[data-overlay-surface\][^{]*\{[^}]*--_ov-refuse-dir:/);
+    expect(css).not.toMatch(/\[dir="rtl"\]\s+\[data-overlay-surface\]/);
   });
 });
