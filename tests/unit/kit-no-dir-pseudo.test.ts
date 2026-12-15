@@ -20,6 +20,7 @@ const REPO = resolve(__dirname, "..", "..");
 const SOURCES = [
   "packages/svelte/src/**/*.svelte",
   "packages/svelte/src/**/*.css",
+  "packages/svelte/src/**/*.ts",
   "packages/tokens/src/**/*.css",
 ];
 
