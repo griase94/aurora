@@ -91,6 +91,13 @@ describe("an override of the rules", () => {
     expect(dropped.status).toBe(0);
   });
 
+  it("names the rules file on success, and allows a note", () => {
+    const rules = rulesFile({ note: "n", markers: ["x"], prose: [] });
+    const r = run(build("/* clean */"), rules);
+    expect(r.status).toBe(0);
+    expect(r.stdout + r.stderr).toContain(rules);
+  });
+
   it.each([
     ["a missing file", "/nonexistent/atlas-public-rules.json"],
     ["malformed JSON", "{ not json"],
@@ -104,6 +111,9 @@ describe("an override of the rules", () => {
     ],
     ["prose that is no list", { markers: [], prose: "no" }],
     ["a file that lists no rules", {}],
+    ["no markers and no prose at all", { markers: [], prose: [] }],
+    ["a misspelled key", { markers: ["x"], Prose: [HOUSE] }],
+    ["a prose entry that is no object", { prose: [null] }],
   ])("fails loudly on %s", (_name, content) => {
     const rules =
       typeof content === "string" && content.startsWith("/")

@@ -412,4 +412,9 @@ if (problems.length) {
   for (const p of problems) console.error("  " + p);
   process.exit(1);
 }
-console.log(`check-atlas-public: ${files} files, no maintainer content`);
+console.log(
+  `check-atlas-public: ${files} files, no maintainer content` +
+    (process.env.ATLAS_PUBLIC_RULES
+      ? ` (rules: ${resolve(process.env.ATLAS_PUBLIC_RULES)})`
+      : ""),
+);

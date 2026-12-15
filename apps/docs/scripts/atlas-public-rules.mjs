@@ -7,7 +7,8 @@
  * `ATLAS_PUBLIC_RULES` at its own file; that file REPLACES the default, or,
  * with `"extends": "default"`, adds to it (a rule of the same `id` replaces
  * the default's). The maintainers' own names are not here: they come from
- * private-names.mjs.
+ * private-names.mjs. A relative `ATLAS_PUBLIC_RULES` resolves from the working
+ * directory (the package scripts run from apps/docs), not from this file.
  *
  *   {
  *     "extends": "default",                  // optional; omit to replace
@@ -19,8 +20,10 @@
  *     ]
  *   }
  *
- * A missing, malformed or invalid file throws: a check that cannot read its
- * rules must not pass.
+ * `note` is free text. Any other key is an error, and so is a file whose
+ * markers and prose are both empty once merged (`"prose": []` beside markers
+ * is fine). A missing, malformed or invalid file throws: a check that cannot
+ * read its rules must not pass.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -56,6 +59,12 @@ function readRules(file) {
     fail("the file is not an object");
   if (raw.extends !== undefined && raw.extends !== "default")
     fail('"extends" is "default" or absent');
+  for (const key of Object.keys(raw)) {
+    if (!["note", "extends", "markers", "prose"].includes(key))
+      fail(
+        `unknown key ${JSON.stringify(key)} (known: extends, markers, prose, note)`,
+      );
+  }
   if (raw.markers === undefined && raw.prose === undefined && !raw.extends)
     fail('it lists no "markers" and no "prose"');
   if (raw.markers !== undefined) {
@@ -69,6 +78,13 @@ function readRules(file) {
   }
   if (raw.prose !== undefined && !Array.isArray(raw.prose))
     fail('"prose" is a list of rules');
+  if (
+    raw.prose?.some(
+      (/** @type {unknown} */ r) =>
+        !r || typeof r !== "object" || Array.isArray(r),
+    )
+  )
+    fail('"prose" is a list of rule objects');
   return raw;
 }
 
@@ -116,16 +132,21 @@ export function loadRules(env = process.env) {
     override && own.extends === "default"
       ? readRules(DEFAULT_RULES_FILE)
       : null;
-  const rules = [...(base?.prose ?? []), ...(own.prose ?? [])];
+  const rules = [
+    ...(base?.prose ?? []).map((rule) => ({ rule, from: DEFAULT_RULES_FILE })),
+    ...(own.prose ?? []).map((rule) => ({ rule, from: file })),
+  ];
   /** @type {Map<string, ProseRule>} */
   const byId = new Map();
-  for (const rule of rules) {
-    const compiled = compile(rule, file);
+  for (const { rule, from } of rules) {
+    const compiled = compile(rule, from);
     // a rule of the same id replaces the earlier one, in its place
     byId.set(compiled.id, compiled);
   }
-  return {
-    markers: [...(base?.markers ?? []), ...(own.markers ?? [])],
-    prose: [...byId.values()],
-  };
+  const markers = [...(base?.markers ?? []), ...(own.markers ?? [])];
+  if (!markers.length && !byId.size)
+    throw new Error(
+      `invalid rules ${file}: markers and prose are both empty, so the check would flag nothing`,
+    );
+  return { markers, prose: [...byId.values()] };
 }
