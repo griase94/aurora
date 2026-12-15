@@ -183,6 +183,9 @@ function settle(id: string, reason: ToastDismissReason) {
 /** Draw a toast through svelte-sonner (also used for an update: same id). */
 function show(message: string, tone: ToastTone, options: ToastOptions, pending = false): string {
   const id = options.id ?? nextToastId();
+  // On the server there is no stack to draw in and no reader to tell: keep
+  // no state (it would leak across requests) and announce nothing.
+  if (typeof window === "undefined") return id;
   const was = live.get(id);
   live.set(id, { message, tone, options, pending });
   const important = options.important ?? tone === "critical";

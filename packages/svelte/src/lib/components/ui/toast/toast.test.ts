@@ -146,6 +146,20 @@ describe("ids, update and dismiss", () => {
   });
 });
 
+describe("on the server", () => {
+  it("returns an id and keeps no state, draws nothing and announces nothing", () => {
+    vi.stubGlobal("window", undefined);
+    const id = toast.critical("Server side", { id: "ssr" });
+    vi.unstubAllGlobals();
+    expect(id).toBe("ssr");
+    expect(announceMock).not.toHaveBeenCalled();
+    expect(sonnerMock.error).not.toHaveBeenCalled();
+    toast.update("ssr", { message: "still nothing" });
+    expect(sonnerMock).not.toHaveBeenCalled();
+    expect(sonnerMock.error).not.toHaveBeenCalled();
+  });
+});
+
 describe("loading and promise", () => {
   it("loading has no timer; promise settles the same toast to success", async () => {
     const id = toast.promise(Promise.resolve({ name: "export.csv" }), {
