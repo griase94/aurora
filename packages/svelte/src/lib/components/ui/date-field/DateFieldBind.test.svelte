@@ -13,6 +13,7 @@
 		refuse = false,
 		max,
 		locale = 'de-DE',
+		quick,
 		bound = $bindable(value)
 	}: {
 		engine?: 'mask' | 'smart';
@@ -21,6 +22,7 @@
 		refuse?: boolean;
 		max?: string;
 		locale?: string;
+		quick?: ('heute' | 'gestern')[];
 		bound?: string;
 	} = $props();
 
@@ -46,12 +48,13 @@
 		{engine}
 		today="2026-09-30"
 		{max}
+		{quick}
 		bind:value={() => bound, () => {}}
 		{onchange}
 		{onValueChange}
 	/>
 {:else}
-	<DateField id="datum" name="datum" {engine} today="2026-09-30" {max} bind:value={bound} {onchange} {onValueChange} />
+	<DateField id="datum" name="datum" {engine} today="2026-09-30" {max} {quick} bind:value={bound} {onchange} {onValueChange} />
 {/if}
 <input data-testid="other" aria-label="Zweck" />
 <output data-testid="changed">{changed}</output>
