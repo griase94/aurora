@@ -10,6 +10,7 @@
     importFrom: "@aurora/svelte/table",
     importName: "Table",
     importNamespace: true,
+    tileShape: "hero",
     line: { en: "Columns of records on one ruler, written by hand" },
     parts: [
       "table-caption",
