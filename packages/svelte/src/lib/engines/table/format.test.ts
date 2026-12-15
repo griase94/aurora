@@ -1,0 +1,124 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  formatValue,
+  MissingCurrencyError,
+  ValueFormatNotWiredError,
+  type PlainDate,
+} from "../value/index.js";
+import { defineColumn } from "./define-column";
+import { CellFormatNotWiredError, formatCell } from "./format";
+
+type Line = {
+  name: string | null;
+  qty: number | null;
+  price: number;
+  day: PlainDate;
+  minutes: number;
+  at: string;
+  start: string;
+  done: boolean;
+};
+
+const column = defineColumn<Line>();
+const line: Line = {
+  name: "Sample",
+  qty: 1234.5,
+  price: 129900,
+  day: "2000-01-31",
+  minutes: 90,
+  at: "2000-01-31T10:00:00Z",
+  start: "09:30",
+  done: false,
+};
+const en = { locale: "en" };
+
+describe("formatCell", () => {
+  it("prints text kinds as they are", () => {
+    expect(formatCell(column({ id: "name", header: "N" }), line, en)).toEqual(
+      { empty: false, value: "Sample", text: "Sample" },
+    );
+  });
+
+  it("formats number, money and date through the value engine", () => {
+    const qty = column({ id: "qty", header: "Q", kind: "number" });
+    expect(formatCell(qty, line, { locale: "de" }).text).toBe("1.234,5");
+    const price = column({ id: "price", header: "P", kind: "money" });
+    expect(formatCell(price, line, { locale: "en", currency: "EUR" }).text).toBe(
+      formatValue(129900, { kind: "money" }, { locale: "en", currency: "EUR" }),
+    );
+    const day = column({ id: "day", header: "D", kind: "date" });
+    expect(formatCell(day, line, en).text).toBe(
+      formatValue("2000-01-31", { kind: "date" }, en),
+    );
+  });
+
+  it("lets money without a currency throw", () => {
+    const price = column({ id: "price", header: "P", kind: "money" });
+    expect(() => formatCell(price, line, en)).toThrow(MissingCurrencyError);
+  });
+
+  it("marks null, undefined and the empty string as empty, never 0 or false", () => {
+    const name = column({ id: "name", header: "N" });
+    for (const value of [null, ""])
+      expect(formatCell(name, { ...line, name: value }, en)).toEqual({
+        empty: true,
+        value,
+        text: undefined,
+      });
+    const missing = column({ id: "gone", header: "G" });
+    expect(formatCell(missing, line, en).empty).toBe(true);
+    const qty = column({ id: "qty", header: "Q", kind: "number" });
+    expect(formatCell(qty, { ...line, qty: 0 }, en)).toEqual({
+      empty: false,
+      value: 0,
+      text: "0",
+    });
+  });
+
+  it("never calls format with an empty value", () => {
+    const calls: unknown[] = [];
+    const name = column({
+      id: "name",
+      header: "N",
+      value: (l) => l.name,
+      format: (v) => {
+        calls.push(v);
+        return v.toUpperCase();
+      },
+    });
+    expect(formatCell(name, line, en).text).toBe("SAMPLE");
+    expect(formatCell(name, { ...line, name: null }, en).empty).toBe(true);
+    expect(calls).toEqual(["Sample"]);
+  });
+
+  it("leaves boolean text to the component", () => {
+    const done = column({ id: "done", header: "D", kind: "boolean" });
+    expect(formatCell(done, line, en)).toEqual({
+      empty: false,
+      value: false,
+      text: undefined,
+    });
+  });
+
+  it("throws for duration, datetime and time without format", () => {
+    const cols = [
+      column({ id: "minutes", header: "M", kind: "duration" }),
+      column({ id: "at", header: "A", kind: "datetime" }),
+      column({ id: "start", header: "S", kind: "time" }),
+    ];
+    for (const c of cols) {
+      const run = () => formatCell(c, line, en);
+      expect(run).toThrow(CellFormatNotWiredError);
+      expect(run).toThrow(ValueFormatNotWiredError);
+      expect(run).toThrow(`"${c.id}"`);
+    }
+    const withFormat = column({
+      id: "minutes",
+      header: "M",
+      kind: "duration",
+      format: (m) => `${m}`,
+    });
+    expect(formatCell(withFormat, line, en).text).toBe("90");
+  });
+});

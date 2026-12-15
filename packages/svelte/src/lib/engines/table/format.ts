@@ -1,0 +1,106 @@
+/**
+ * `formatCell`: one cell's raw value and its text. The engine never writes
+ * an empty mark or a word of its own: an empty cell comes back `empty`, and
+ * the component draws the mark from its messages.
+ */
+import {
+  formatValue,
+  ValueFormatNotWiredError,
+  type PlainDate,
+  type ValueKind,
+} from "../value/index.js";
+import type { ColumnKind, TableColumn } from "./types.js";
+
+/** What `formatCell` needs besides the cell: nothing is assumed. */
+export interface FormatCellOptions {
+  /** BCP 47 locale, from the app (the Aurora context). Required. */
+  locale: string;
+  /** ISO 4217 code for `money` columns. */
+  currency?: string;
+}
+
+/**
+ * One cell, read and formatted.
+ *
+ * - `empty`: the value is `null`, `undefined` or `""`; there is no text.
+ * - `text`: the cell's text; `undefined` for a `boolean` column without
+ *   `format`, whose words (yes, no, a check mark's label) are the
+ *   component's messages: it reads `value`.
+ */
+export type FormattedCell =
+  | { readonly empty: true; readonly value: null | undefined | ""; readonly text: undefined }
+  | { readonly empty: false; readonly value: unknown; readonly text: string | undefined };
+
+/**
+ * A column kind with no default text in this version: `duration`,
+ * `datetime` and `time` until the date engine wires them. Give the column a
+ * `format` meanwhile. The base's `kind` holds the column kind.
+ */
+export class CellFormatNotWiredError extends ValueFormatNotWiredError {
+  readonly column: string;
+  readonly columnKind: ColumnKind;
+  constructor(column: string, kind: ColumnKind) {
+    // `datetime` and `time` are not value kinds yet; the base only stores it.
+    super(kind as ValueKind);
+    this.name = "CellFormatNotWiredError";
+    this.message =
+      `formatCell: column "${column}" is a "${kind}" column, which has no ` +
+      "default text yet; give it a `format`.";
+    this.column = column;
+    this.columnKind = kind;
+  }
+}
+
+/** `null`, `undefined` and `""` are empty; `0` and `false` are values. */
+export function isEmptyValue(value: unknown): value is null | undefined | "" {
+  return value === null || value === undefined || value === "";
+}
+
+/**
+ * Reads one cell and formats it: the column's `format` when it has one,
+ * else the kind's default (`number`, `money` and `date` through
+ * `formatValue`; `text`, `id` and `status` as they are). A `duration`,
+ * `datetime` or `time` column without `format` throws
+ * `CellFormatNotWiredError`; money without a currency throws the value
+ * engine's `MissingCurrencyError`.
+ */
+export function formatCell<T>(
+  column: TableColumn<T, string>,
+  row: T,
+  options: FormatCellOptions,
+): FormattedCell {
+  const value = column.value(row);
+  if (isEmptyValue(value)) return { empty: true, value, text: undefined };
+  return { empty: false, value, text: cellText(column, value, row, options) };
+}
+
+function cellText<T>(
+  column: TableColumn<T, string>,
+  value: unknown,
+  row: T,
+  { locale, currency }: FormatCellOptions,
+): string | undefined {
+  if (column.format) return column.format(value, row);
+  switch (column.kind) {
+    case "text":
+    case "id":
+    case "status":
+      return String(value);
+    case "number":
+      return formatValue(value as number, { kind: "number" }, { locale });
+    case "money":
+      return formatValue(
+        value as number,
+        { kind: "money" },
+        { locale, currency },
+      );
+    case "date":
+      return formatValue(value as PlainDate, { kind: "date" }, { locale });
+    case "boolean":
+      return undefined;
+    case "duration":
+    case "datetime":
+    case "time":
+      throw new CellFormatNotWiredError(column.id, column.kind);
+  }
+}
