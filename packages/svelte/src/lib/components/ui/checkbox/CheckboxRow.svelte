@@ -1,11 +1,23 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { HTMLAttributes } from 'svelte/elements';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import type { WithElementRef } from '../../../utils.js';
 
-	type Root = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange'>;
+	/** Native input attributes reach the input (C-ROOT-4); `class` styles the row frame. */
+	type Native = Omit<
+		HTMLInputAttributes,
+		| 'children'
+		| 'checked'
+		| 'disabled'
+		| 'size'
+		| 'type'
+		| 'name'
+		| 'value'
+		| 'required'
+		| 'onchange'
+	>;
 
-	export type CheckboxRowProps = WithElementRef<Root, HTMLDivElement> & {
+	export type CheckboxRowProps = WithElementRef<Native, HTMLInputElement> & {
 		/** Whether the box is checked; bindable. */
 		checked?: boolean;
 		/** Mixed: some of what the box stands for is selected, shown while unchecked. */
@@ -62,22 +74,28 @@
 		invalid,
 		touchHeight = 'coarse',
 		children,
+		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
 		...rest
 	}: CheckboxRowProps = $props();
 
 	const labelId = $derived(`${uid}-label`);
 	const descriptionId = $derived(`${uid}-description`);
+
+	// The row's own ids first, then whatever the consumer points at.
+	const join = (...ids: (string | undefined | null | false)[]) => ids.filter(Boolean).join(' ') || undefined;
+	const labelledby = $derived(join(labelId, ariaLabelledby));
+	const describedby = $derived(join(description && descriptionId, ariaDescribedby));
 </script>
 
 <div
-	bind:this={ref}
 	data-slot="checkbox-row"
 	data-touch-height={touchHeight}
 	data-disabled={disabled ? '' : undefined}
 	class={cn('flex w-full', className)}
-	{...rest}
 >
 	<Checkbox
+		bind:ref
 		bind:checked
 		{indeterminate}
 		{onCheckedChange}
@@ -85,15 +103,19 @@
 		{name}
 		{value}
 		{required}
+		{...rest}
+		data-slot="checkbox-row-input"
 		aria-invalid={invalid ? 'true' : undefined}
-		aria-labelledby={labelId}
-		aria-describedby={description ? descriptionId : undefined}
-		labelClass="flex w-full items-center gap-3 py-2 {touchHeight === 'always'
-			? 'min-h-control-md'
-			: 'pointer-coarse:min-h-control-md'}"
+		aria-labelledby={labelledby}
+		aria-describedby={describedby}
+		labelClass={cn(
+			'flex w-full gap-3 py-2',
+			description ? 'items-start' : 'items-center',
+			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
+		)}
 		contentClass="flex min-w-0 flex-1 flex-col"
 	>
-		<span id={labelId} data-slot="checkbox-row-label" class="text-sm text-ink-900">
+		<span id={labelId} data-slot="checkbox-row-label" class={cn('text-sm', disabled ? 'text-ink-500' : 'text-ink-900')}>
 			{#if children}{@render children()}{:else}{label}{/if}
 		</span>
 		{#if description}

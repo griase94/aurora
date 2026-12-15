@@ -21,7 +21,7 @@
 		description: { control: "text" },
 	} as const;
 
-	const IMPORT_LINE = 'import { Checkbox } from "@aurora/svelte/checkbox";';
+	const IMPORT_LINE = 'import { Checkbox, CheckboxRow } from "@aurora/svelte/checkbox";';
 
 	const kit: KitParameters = {
 		folder: "packages/svelte/src/lib/components/ui/checkbox",
@@ -45,13 +45,14 @@
 		related: ["Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts",
+			"packages/svelte/src/lib/components/ui/checkbox/CheckboxRow.test.ts",
 			"tests/unit/aurora-theme-contrast.test.ts",
 		],
 		knownIssues: [
 			{
 				kind: "note",
 				date: "2026-09-15",
-				what: "No data-slot and no data-testid. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page.",
+				what: "Checkbox emits data-slot only on the label and the drawn box (checkbox, checkbox-box) and has no data-testid of its own. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page. CheckboxRow adds checkbox-row (the frame), checkbox-row-input, checkbox-row-label and checkbox-row-description.",
 				where: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte",
 			},
 			{
@@ -70,6 +71,11 @@
 				date: "2026-09-15",
 				ruling:
 					"contentClass gets a name, because the level below had none. Row classes on labelClass wrapped the box AND the body, and the Mitglieder card broke into three bands on a phone.",
+			},
+			{
+				date: "2026-12-15",
+				ruling:
+					"A labelled checkbox list that must be easy to hit on a phone is the opt-in CheckboxRow in the same entry (#140). Checkbox keeps its API and its box-only 44 px hit area; touchHeight picks coarse pointers only or every pointer.",
 			},
 		],
 	};
@@ -163,7 +169,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
 			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
-			ruleSource="Checkbox.svelte:151-160"
+			ruleSource="Checkbox.svelte:156-165"
 		>
 			{#snippet specimen(state)}
 				{#if state === "ungueltig" || state === "fokus-ungueltig"}

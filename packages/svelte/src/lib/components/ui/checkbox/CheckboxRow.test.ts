@@ -102,4 +102,82 @@ describe("CheckboxRow", () => {
       /(^|\s)min-h-control-md/,
     );
   });
+
+  it("id, data-testid, form and aria attributes reach the native input", () => {
+    render(CheckboxRow, {
+      props: { label: "x", id: "digest", "data-testid": "digest-box", form: "f1" } as never,
+    });
+    const input = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(input.id).toBe("digest");
+    expect(input.getAttribute("data-testid")).toBe("digest-box");
+    expect(input.getAttribute("form")).toBe("f1");
+    expect(input.getAttribute("data-slot")).toBe("checkbox-row-input");
+  });
+
+  it("an external label points at the input through its id", () => {
+    const { container } = render(CheckboxRow, { props: { id: "digest", label: "x" } });
+    const label = document.createElement("label");
+    label.htmlFor = "digest";
+    label.textContent = "Outside";
+    container.appendChild(label);
+    expect(container.querySelector("#digest")).toBe(screen.getByRole("checkbox"));
+    expect((label as HTMLLabelElement).control).toBe(screen.getByRole("checkbox"));
+  });
+
+  it("merges the consumer's aria-describedby and aria-labelledby with the row's own ids", () => {
+    render(CheckboxRow, {
+      props: {
+        label: "Weekly digest",
+        description: "Mondays",
+        "aria-describedby": "extra-hint",
+        "aria-labelledby": "extra-name",
+      },
+    });
+    const input = screen.getByRole("checkbox");
+    const labelId = screen.getByText("Weekly digest").id;
+    const descId = screen.getByText("Mondays").id;
+    expect(input.getAttribute("aria-labelledby")).toBe(`${labelId} extra-name`);
+    expect(input.getAttribute("aria-describedby")).toBe(`${descId} extra-hint`);
+  });
+
+  it("ref is the native input", async () => {
+    let ref: HTMLInputElement | null = null;
+    render(CheckboxRow, {
+      props: {
+        label: "x",
+        get ref() {
+          return ref;
+        },
+        set ref(v: HTMLInputElement | null) {
+          ref = v;
+        },
+      },
+    });
+    await Promise.resolve();
+    expect(ref).toBe(screen.getByRole("checkbox"));
+    ref!.focus();
+    expect(document.activeElement).toBe(ref);
+  });
+
+  it("class styles the frame, not the input", () => {
+    const { container } = render(CheckboxRow, { props: { label: "x", class: "mt-4" } });
+    expect(container.querySelector('[data-slot="checkbox-row"]')!.className).toContain("mt-4");
+    expect(screen.getByRole("checkbox").className).not.toContain("mt-4");
+  });
+
+  it("a disabled row keeps its label in the disabled ink", () => {
+    render(CheckboxRow, { props: { label: "Managed", disabled: true } });
+    const cls = screen.getByText("Managed").className;
+    expect(cls).toContain("text-ink-500");
+    expect(cls).not.toContain("text-ink-900");
+  });
+
+  it("the row's label classes win deterministically over the checkbox's own", () => {
+    const { container } = render(CheckboxRow, { props: { label: "x", description: "y" } });
+    const cls = container.querySelector('[data-slot="checkbox"]')!.className;
+    expect(cls).not.toContain("inline-flex");
+    expect(cls).toContain("gap-3");
+    expect(cls).not.toContain("gap-2");
+    expect(cls).toContain("items-start");
+  });
 });
