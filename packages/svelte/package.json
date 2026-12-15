@@ -280,6 +280,11 @@
       "svelte": "./src/lib/components/ui/multiselect-chip/index.ts",
       "default": "./src/lib/components/ui/multiselect-chip/index.ts"
     },
+    "./nav": {
+      "types": "./src/lib/nav/index.ts",
+      "svelte": "./src/lib/nav/index.ts",
+      "default": "./src/lib/nav/index.ts"
+    },
     "./option-grid": {
       "types": "./src/lib/components/ui/option-grid/index.ts",
       "svelte": "./src/lib/components/ui/option-grid/index.ts",
@@ -685,6 +690,11 @@
         "types": "./dist/components/ui/multiselect-chip/index.d.ts",
         "svelte": "./dist/components/ui/multiselect-chip/index.js",
         "default": "./dist/components/ui/multiselect-chip/index.js"
+      },
+      "./nav": {
+        "types": "./dist/nav/index.d.ts",
+        "svelte": "./dist/nav/index.js",
+        "default": "./dist/nav/index.js"
       },
       "./option-grid": {
         "types": "./dist/components/ui/option-grid/index.d.ts",
