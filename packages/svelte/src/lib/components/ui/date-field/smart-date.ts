@@ -210,6 +210,39 @@ export function localTodayIso(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Years either side of today in the `recent` plausibility window (the default). */
+export const PLAUSIBLE_RECENT_YEARS = 1;
+/** Years back from today in the `past` window: birth dates, start dates. */
+export const PLAUSIBLE_PAST_YEARS = 120;
+/** Years ahead of today in the `future` window: due dates, deadlines. */
+export const PLAUSIBLE_FUTURE_YEARS = 10;
+
+/** A named plausibility window, `false` for none, or an own `{ from, to }`. */
+export type PlausibleOption =
+  | "recent"
+  | "past"
+  | "future"
+  | false
+  | { from: string; to: string };
+
+/** The window a `plausible` option means on `today`; `false` for no window. */
+export function plausibleRange(
+  option: PlausibleOption | undefined,
+  today: string,
+): { from: string; to: string } | false {
+  if (option === false) return false;
+  if (option === "past")
+    return { from: addYears(today, -PLAUSIBLE_PAST_YEARS), to: today };
+  if (option === "future")
+    return { from: today, to: addYears(today, PLAUSIBLE_FUTURE_YEARS) };
+  if (option === undefined || option === "recent")
+    return {
+      from: addYears(today, -PLAUSIBLE_RECENT_YEARS),
+      to: addYears(today, PLAUSIBLE_RECENT_YEARS),
+    };
+  return option;
+}
+
 export interface SmartDateOptions {
   /** The day „today" is, ISO. Default: the device's calendar day (`localTodayIso`). */
   today?: string;
@@ -239,11 +272,12 @@ export interface SmartDateOptions {
    */
   yearRequired?: boolean;
   /**
-   * The soft "stimmt das Jahr?" range. Default ±1 year from today, so an
-   * ordinary past date (a birth date) gets the "unusual" hint:
-   * pass `false`, or a wide `{ from, to }`, for such a field.
+   * The soft "stimmt das Jahr?" range: a named window, `false` for none, or
+   * your own `{ from, to }`. Default `"recent"`, one year either side of
+   * today, so an ordinary past date (a birth date) gets the "unusual" hint:
+   * name `"past"` for such a field, `"future"` for a due date.
    */
-  plausible?: { from: string; to: string } | false;
+  plausible?: PlausibleOption;
   /**
    * The years the field accepts at all, inclusive (rule c). Default
    * 1900–2100. A year outside is the field's own problem, never confirmed.
@@ -605,11 +639,11 @@ export function readDate(
       },
     };
   }
-  const custom = options.plausible !== undefined;
-  const plausible =
-    options.plausible === undefined
-      ? { from: addYears(today, -1), to: addYears(today, 1) }
-      : options.plausible;
+  // `recent` (also the default) keeps the one-year wording; every other window
+  // names its bound in the sentence.
+  const custom =
+    options.plausible !== undefined && options.plausible !== "recent";
+  const plausible = plausibleRange(options.plausible, today);
   if (plausible && r.iso < plausible.from) {
     return {
       ...common,

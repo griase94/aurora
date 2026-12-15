@@ -13,11 +13,15 @@ import {
   dateMessagesEn,
   datePayload as datePayloadCore,
   localTodayIso,
+  PLAUSIBLE_FUTURE_YEARS,
+  PLAUSIBLE_PAST_YEARS,
+  plausibleRange,
   readDate as readDateCore,
   stepDate as stepDateCore,
   type SmartDateOptions,
 } from "./smart-date.js";
 import { dateMessagesDe } from "../../../locales/de/index.js";
+import { addYears } from "../../../engines/date/calendar.js";
 
 // These tests pin the German pack of the reference configuration.
 const readDate = (text: string, o: SmartDateOptions = {}) =>
@@ -414,6 +418,50 @@ describe("Copy", () => {
   it("a custom plausible range is named instead of the one-year wording", () => {
     const r = readDate("01.01.2026", { today: TODAY, plausible: { from: "2026-06-01", to: "2026-12-31" } });
     expect(r.problem?.text).toBe("Das liegt vor dem 01.06.2026 – stimmt das Jahr?");
+  });
+
+  it("the named windows flag the day after their edge and nothing inside", () => {
+    // TODAY is 2026-09-29: past reaches back to 1906-09-29, future ahead to 2036-09-29.
+    const at = (text: string, plausible: SmartDateOptions["plausible"]) =>
+      readDate(text, { today: TODAY, plausible }).verdict;
+    expect(at("29.09.1906", "past")).toBe("valid");
+    expect(at("28.09.1906", "past")).toBe("unusual");
+    expect(at("29.09.2026", "past")).toBe("valid");
+    expect(at("30.09.2026", "past")).toBe("unusual");
+    expect(at("29.09.2026", "future")).toBe("valid");
+    expect(at("28.09.2026", "future")).toBe("unusual");
+    expect(at("29.09.2036", "future")).toBe("valid");
+    expect(at("30.09.2036", "future")).toBe("unusual");
+    expect(at("29.09.2025", "recent")).toBe("valid");
+    expect(at("28.09.2025", "recent")).toBe("unusual");
+    expect(at("29.09.2027", "recent")).toBe("valid");
+    expect(at("30.09.2027", "recent")).toBe("unusual");
+    expect(at("15.03.1989", "past")).toBe("valid");
+    expect(at("15.03.1989", false)).toBe("valid");
+  });
+
+  it("recent is the default, wording included; the other windows name their edge", () => {
+    expect(readDate("15.03.2024", { today: TODAY, plausible: "recent" })).toEqual(
+      readDate("15.03.2024", { today: TODAY }),
+    );
+    expect(readDate("01.01.1900", { today: TODAY, plausible: "past" }).problem?.text).toBe(
+      "Das liegt vor dem 29.09.1906 – stimmt das Jahr?",
+    );
+    expect(readDate("15.03.2040", { today: TODAY, plausible: "future" }).problem?.text).toBe(
+      "Das liegt nach dem 29.09.2036 – stimmt das Jahr?",
+    );
+  });
+
+  it("the window constants are the spans the named windows use", () => {
+    expect(plausibleRange("past", TODAY)).toEqual({
+      from: addYears(TODAY, -PLAUSIBLE_PAST_YEARS),
+      to: TODAY,
+    });
+    expect(plausibleRange("future", TODAY)).toEqual({
+      from: TODAY,
+      to: addYears(TODAY, PLAUSIBLE_FUTURE_YEARS),
+    });
+    expect(plausibleRange(false, TODAY)).toBe(false);
   });
 
   it("English bound sentences write the date in English", () => {

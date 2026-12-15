@@ -31,7 +31,7 @@
 	} from '../smart-field/index.js';
 	/** A quick-pick chip under the field; its label comes from the message pack. */
 	export type SmartDateQuick = 'today' | 'yesterday';
-	import type { DateMessages, DateReading } from './smart-date.js';
+	import type { DateMessages, DateReading, PlausibleOption } from './smart-date.js';
 	import type { DateStatusAt } from './date-trail.js';
 
 	export interface SmartDateFieldProps {
@@ -95,8 +95,8 @@
 		phrases?: boolean;
 		/** Never infer the year: `15.3.` asks for it (a birth date). Default false. */
 		yearRequired?: boolean;
-		/** Range outside which a valid date gets the soft hint. Default ±1 year. */
-		plausible?: { from: string; to: string } | false;
+		/** Range outside which a valid date gets the soft hint: `"recent"` (default, ±1 year), `"past"`, `"future"`, `false` or `{ from, to }`. */
+		plausible?: PlausibleOption;
 		/** Arrow-key stepping. Default true. */
 		stepKeys?: boolean;
 		/**
