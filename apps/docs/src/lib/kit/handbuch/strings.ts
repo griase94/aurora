@@ -168,7 +168,7 @@ export const STRINGS = {
     good: "Do",
     bad: "Don't",
     code: (id: string, which: string) => `${id}: ${which}`,
-    reference: ["ChoiceList.svelte", "A caller"],
+    reference: ["ChoiceList.svelte", "A caller", "messages.ts"],
   },
 
   choose: {

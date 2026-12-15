@@ -33,7 +33,8 @@ import { deriveBrandCss, showcaseBrands } from "./plugins/brand-css";
 import { showcaseIndex } from "./plugins/showcase-index";
 import { bootHtml } from "./plugins/boot-html";
 import { kitTreeGuard } from "../../../../scripts/kit-tree";
-import { packageFacts } from "./install";
+import { auroraPackages } from "./install";
+import { npmPublishFromEnv } from "../../../../../../scripts/lib/install-channel.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "../../../../../..");
@@ -54,9 +55,7 @@ const PUBLIC = process.env["KIT_PUBLIC"] === "1";
  * change there and never a string in the Atlas (install.ts).
  */
 function readPackage(dir: string) {
-  return packageFacts(
-    JSON.parse(readFileSync(join(REPO, dir, "package.json"), "utf8")),
-  );
+  return JSON.parse(readFileSync(join(REPO, dir, "package.json"), "utf8"));
 }
 /**
  * Where the Handbook lives. Deployed, the showcase sits in
@@ -190,10 +189,13 @@ export default defineConfig({
     __SC_SINGLE__: JSON.stringify(SINGLE),
     __SC_HANDBOOK__: JSON.stringify(HANDBOOK),
     __SC_PUBLIC__: JSON.stringify(PUBLIC),
-    __SC_PACKAGES__: JSON.stringify({
-      svelte: readPackage("packages/svelte"),
-      tokens: readPackage("packages/tokens"),
-    }),
+    __SC_PACKAGES__: JSON.stringify(
+      auroraPackages(
+        readPackage("packages/svelte"),
+        readPackage("packages/tokens"),
+        npmPublishFromEnv(),
+      ),
+    ),
   },
   plugins: [
     // A module from outside Aurora's tree fails the build.

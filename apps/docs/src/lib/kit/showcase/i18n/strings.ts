@@ -1558,6 +1558,10 @@ export const STRINGS = {
     en: "Not on npm yet: {svelte} and {tokens} are consumed as workspace packages inside the app's monorepo until their first release. The command in step 1 is the one to run once they are published; steps 2 to 4 are what the app does today.",
     de: "Noch nicht auf npm: {svelte} und {tokens} werden bis zu ihrem ersten Release als Workspace-Pakete im Monorepo der App genutzt. Der Befehl in Schritt 1 ist der, den du nach der Veröffentlichung ausführst; Schritte 2 bis 4 macht die App schon heute so.",
   },
+  "adopt.releaseAssets": {
+    en: "Not on the npm registry: {svelte} and {tokens} are installed from the tarballs of the GitHub release v{version} ({repository}). The entries in step 1 go into the app's package.json; steps 2 to 4 follow as written.",
+    de: "Nicht auf der npm-Registry: {svelte} und {tokens} werden aus den Tarballs des GitHub-Releases v{version} ({repository}) installiert. Die Einträge in Schritt 1 gehören in die package.json der App; Schritte 2 bis 4 folgen wie beschrieben.",
+  },
   "adopt.step.install": {
     en: "Install the packages",
     de: "Pakete installieren",
@@ -1565,6 +1569,10 @@ export const STRINGS = {
   "adopt.step.install.note": {
     en: "The components and the tokens, under the names every import on these pages uses (`{svelte}`, `{tokens}`), then the peers your app brings itself.",
     de: "Die Komponenten und die Tokens, unter den Namen, die jeder Import auf diesen Seiten nutzt (`{svelte}`, `{tokens}`), dann die Peers, die deine App selbst mitbringt.",
+  },
+  "adopt.step.install.release.note": {
+    en: "The components and the tokens, under the names every import on these pages uses (`{svelte}`, `{tokens}`), each by its release tarball. Keep every override, list only the packages the app imports, then add the peers your app brings itself.",
+    de: "Die Komponenten und die Tokens, unter den Namen, die jeder Import auf diesen Seiten nutzt (`{svelte}`, `{tokens}`), je über ihren Release-Tarball. Behalte jeden Override, trage nur die Pakete ein, die die App importiert, und ergänze die Peers, die deine App selbst mitbringt.",
   },
   "adopt.step.css": { en: "Import the CSS", de: "CSS einbinden" },
   "adopt.step.css.note": {

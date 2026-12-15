@@ -189,7 +189,7 @@ export default [
   {
     files: [
       "apps/docs/src/lib/kit/**/*.svelte.ts",
-      "packages/svelte/src/lib/**/*.svelte.ts",
+      "packages/svelte/src/**/*.svelte.ts",
     ],
     languageOptions: { parserOptions: { parser: ts.parser } },
   },

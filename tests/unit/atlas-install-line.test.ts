@@ -10,6 +10,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   ALIAS,
+  auroraPackages,
   installCommand,
   isPublished,
   packageFacts,
@@ -19,14 +20,15 @@ import {
 const ROOT = resolve(__dirname, "..", "..");
 const SC = join(ROOT, "apps/docs/src/lib/kit/showcase");
 /** The same function the build calls (vite.config.ts), over the same files. */
-function facts(dir: string) {
-  return packageFacts(
-    JSON.parse(readFileSync(join(ROOT, dir, "package.json"), "utf8")),
-  );
-}
+const manifest = (dir: string) =>
+  JSON.parse(readFileSync(join(ROOT, dir, "package.json"), "utf8"));
+// Released with npm on, so the command under test is the registry one.
 const real: AuroraPackages = {
-  svelte: facts("packages/svelte"),
-  tokens: facts("packages/tokens"),
+  ...auroraPackages(
+    { ...manifest("packages/svelte"), private: false, version: "0.1.1" },
+    { ...manifest("packages/tokens"), private: false, version: "0.1.1" },
+    true,
+  ),
 };
 
 describe("Atlas install line", () => {
@@ -67,6 +69,7 @@ describe("Atlas install line", () => {
     // as a stale name after a rename.
     const other = (name: string) => `@someone/${"aurora"}-${name}`;
     const renamed: AuroraPackages = {
+      ...real,
       svelte: { ...real.svelte, name: other("svelte") },
       tokens: { ...real.tokens, name: other("tokens") },
     };
@@ -74,15 +77,18 @@ describe("Atlas install line", () => {
     expect(installCommand(renamed)).not.toContain(real.svelte.name);
   });
   it("pins a version only once the packages are published", () => {
-    const unpublished = { ...real.svelte, private: true, version: "0.0.0" };
-    expect(isPublished({ svelte: unpublished, tokens: unpublished })).toBe(
-      false,
-    );
-    expect(
-      installCommand({ svelte: unpublished, tokens: unpublished }),
-    ).not.toMatch(/@\^/);
+    const unpublished = {
+      ...real,
+      svelte: { ...real.svelte, private: true, version: "0.0.0" },
+      tokens: { ...real.tokens, private: true, version: "0.0.0" },
+      channel: "workspace" as const,
+    };
+    expect(isPublished(unpublished)).toBe(false);
+    expect(installCommand(unpublished)).not.toMatch(/@\^/);
     const out = { ...real.svelte, private: false, version: "1.2.0" };
-    expect(installCommand({ svelte: out, tokens: out })).toContain("@^1.2.0");
+    expect(installCommand({ ...real, svelte: out, tokens: out })).toContain(
+      "@^1.2.0",
+    );
   });
   it("no Atlas source spells a published package scope", () => {
     const scope = real.svelte.name.split("/")[0]!;

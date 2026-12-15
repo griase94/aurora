@@ -29,11 +29,12 @@ import {
   copyFileSync,
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -77,6 +78,128 @@ function exportedFiles(/** @type {Record<string, unknown>} */ exports) {
   };
   walk(exports);
   return [...new Set(out)];
+}
+
+/**
+ * Dependencies whose types a packed `.d.ts` must not name. A consumer who
+ * imports a type from them needs them installed and in step with the version
+ * Aurora was built against; Aurora's own types stand in front of them. A name
+ * ending in `/` stands for the whole scope (`@tanstack/`).
+ */
+export const NO_DEPENDENCY_TYPES = [
+  "bits-ui",
+  "@tanstack/",
+  "svelte-sonner",
+  "@lucide/svelte",
+];
+
+/** Whether a module specifier is one of `deps` (or inside a listed scope). */
+function inDeps(
+  /** @type {string} */ spec,
+  /** @type {readonly string[]} */ deps,
+) {
+  return deps.some((d) =>
+    d.endsWith("/")
+      ? spec.startsWith(d)
+      : spec === d || spec.startsWith(`${d}/`),
+  );
+}
+
+/**
+ * The modules of `deps` a declaration file takes types from: `import … from`,
+ * `export … from`, `import("…")` types, `import x = require("…")` and
+ * `/// <reference types="…" />`. A bare side-effect import
+ * (`import "x.css"`) names no type and is not counted.
+ * @param {string} dtsText
+ * @param {readonly string[]} [deps]
+ * @returns {string[]} the module specifiers, sorted, each once
+ */
+export function dependencyTypeLeaks(dtsText, deps = NO_DEPENDENCY_TYPES) {
+  const found = new Set();
+  const patterns = [
+    /\b(?:import|export)\b[^;'"`]*?\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\(\s*["']([^"']+)["']\s*\)/g,
+    /\bimport\s+\w+\s*=\s*require\(\s*["']([^"']+)["']\s*\)/g,
+    /\/\/\/\s*<reference\s+types\s*=\s*["']([^"']+)["']/g,
+  ];
+  for (const re of patterns)
+    for (const m of dtsText.matchAll(re))
+      if (inDeps(String(m[1]), deps)) found.add(String(m[1]));
+  return [...found].sort();
+}
+
+/** Every `.d.ts` under a folder: `{ [path relative to base]: text }`. */
+export function readDeclarations(
+  /** @type {string} */ dir,
+  /** @type {string} */ base = dir,
+) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (!existsSync(dir)) return out;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) Object.assign(out, readDeclarations(p, base));
+    else if (e.name.endsWith(".d.ts"))
+      out[relative(base, p).split("\\").join("/")] = readFileSync(p, "utf8");
+  }
+  return out;
+}
+
+/**
+ * The pack guard: declarations that name a type of `NO_DEPENDENCY_TYPES`,
+ * minus the ones on the allow list, and allow-list rows that no longer leak.
+ *
+ * The allow list (scripts/pack-type-leaks.json) only shrinks, and this is how
+ * it is held to that: a leak that is not on it fails the pack, and a row that
+ * no longer leaks fails the pack until it is deleted, so the list always
+ * equals today's leaks and a fix always shrinks it. tests/unit/aurora-pack.test.ts
+ * pins its size, so adding a row to excuse a new leak needs a visible edit of
+ * that number too, which a reviewer refuses.
+ * @param {Record<string, string>} declarations `.d.ts` path (inside the
+ *   package) to its text
+ * @param {Record<string, string[]>} allow `.d.ts` path to the modules it may
+ *   leak
+ * @param {readonly string[]} [deps]
+ * @returns {string[]}
+ */
+export function typeLeakProblems(
+  declarations,
+  allow,
+  deps = NO_DEPENDENCY_TYPES,
+) {
+  const problems = [];
+  for (const [file, text] of Object.entries(declarations)) {
+    const allowed = new Set(allow[file] ?? []);
+    for (const spec of dependencyTypeLeaks(text, deps))
+      if (!allowed.has(spec))
+        problems.push(
+          `${file} takes a type from ${spec}; export an Aurora type instead (a dependency's types may not reach a consumer)`,
+        );
+  }
+  for (const [file, specs] of Object.entries(allow)) {
+    const text = declarations[file];
+    const now = new Set(
+      text === undefined ? [] : dependencyTypeLeaks(text, deps),
+    );
+    for (const spec of specs)
+      if (!now.has(spec))
+        problems.push(
+          `${file} no longer takes a type from ${spec}; delete its row from scripts/pack-type-leaks.json (the list only shrinks)`,
+        );
+  }
+  return problems;
+}
+
+/**
+ * The allow list of the pack guard (scripts/pack-type-leaks.json): per
+ * package name, the `.d.ts` paths inside it and the modules each may leak.
+ */
+export function readTypeLeakAllow(
+  /** @type {string} */ file = join(REPO, "scripts/pack-type-leaks.json"),
+) {
+  /** @type {Record<string, Record<string, string[]>>} */
+  const rows = JSON.parse(readFileSync(file, "utf8"));
+  return rows;
 }
 
 /**
@@ -245,6 +368,17 @@ export function writeAgentIndex(scratch) {
   return written;
 }
 
+/**
+ * The pack guard over a built package: its `dist` declarations against the
+ * allow list rows of that package.
+ * @param {string} cwd the package folder (its `dist` is the packed tree)
+ * @param {string} name the package name
+ */
+export function packedTypeLeaks(cwd, name) {
+  const own = readTypeLeakAllow()[name] ?? {};
+  return typeLeakProblems(readDeclarations(join(cwd, "dist")), own);
+}
+
 function main() {
   const keep = process.argv.includes("--keep");
   const out = mkdtempSync(join(tmpdir(), "aurora-pack-"));
@@ -270,6 +404,7 @@ function main() {
         run("tar", ["-xzOf", tgz, "package/package.json"], out),
       );
       const problems = contentProblems(files, manifest, pkg.extra);
+      problems.push(...packedTypeLeaks(cwd, name));
       for (const p of problems) console.error(`${name}: ${p}`);
       failed += problems.length;
       // publint packs with pnpm itself, so it reads the same manifest.
