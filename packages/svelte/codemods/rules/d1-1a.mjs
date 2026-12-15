@@ -14,7 +14,7 @@
  *
  * Reported and left as written: any other `onOpenAutoFocus`, `dismissible`
  * (its meaning flips), the dropped `{...FRAMED}` (the frame calls
- * `setFramedOverlays()` now), `<Dialog.Portal`, `onCloseAutoFocus`,
+ * `setFramedOverlays()` now), `<Dialog.Portal`, `onCloseAutoFocus` on `<Dialog.Content`,
  * `DOCKED_CANCEL`, an `onInteractOutside` handler typed with a `bits-ui` type,
  * and a `<ConfirmDialog` or `<Dialog.Root` rendered right after
  * `</Dialog.Root>`.
@@ -152,7 +152,12 @@ const rule = {
             a.start,
             "dismissible now means 'no X and no dismissal'; pending is the refusing state",
           );
-        } else if (
+        } else if (a.name === "onCloseAutoFocus")
+          flag(
+            a.start,
+            "onCloseAutoFocus has no foundation prop; check where focus returns by hand",
+          );
+        else if (
           a.name === null &&
           /^\{\s*\.\.\.FRAMED\s*\}$/.test(a.value)
         ) {
@@ -192,11 +197,6 @@ const rule = {
       flag(
         m.index,
         "<Dialog.Portal> is in the foundation's Content now; drop it by hand",
-      );
-    for (const m of text.matchAll(/\bonCloseAutoFocus\b/g))
-      flag(
-        m.index,
-        "onCloseAutoFocus has no foundation prop; check where focus returns by hand",
       );
     for (const m of text.matchAll(/\bDOCKED_CANCEL\b/g))
       flag(
