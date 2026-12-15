@@ -1,0 +1,159 @@
+/* ── The overlay foundation: layers, scrim, nesting, refusal ─────────────
+   Hooks a surface stamps (the overlay parts set them):
+     [data-overlay-surface]  a modal or anchored surface (Content)
+     [data-overlay-scrim]    a modal's scrim (Overlay)
+     [data-nested]           this surface (or its scrim) opened inside another
+     [data-nested-open]      a surface opened inside this one is open
+     [data-refused]          a dismissal was refused just now (pending)
+     [data-overlay-scope]    an OverlayScope (container mode)
+
+   LAYERS. One ladder: sticky bars 40, overlays 50, toasts 60. Every surface
+   portals into the same target in DOM order, so a later surface stacks above
+   an earlier one at the same layer. No other z-index of 40 or more in the
+   kit (tests/unit/overlay-layers.test.ts). The ladder lives here until the
+   token generator carries it.
+
+   Everything sits in aurora.components, so a utility on the host still wins.
+   The layer order is declared first: this file is imported from JS and can
+   reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  :where(:root) {
+    --au-sticky-layer: 40;
+    --au-overlay-layer: 50;
+    --au-toast-layer: 60;
+    /* The scrim's blur. Light dims the page toward ink; Dark lifts it toward
+       a grey fog instead of pushing it to black, so the page stays
+       recognisable and the surface still parts from it. */
+    --au-overlay-scrim-blur: 6px;
+    --au-overlay-scrim: color-mix(in oklab, var(--au-ink-1) 30%, transparent);
+    --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.85);
+    /* How far a parent surface steps back while a nested one is open. */
+    --au-overlay-behind-scale: 0.98;
+    --au-overlay-behind-brightness: 0.92;
+  }
+  :where(.dark, [data-aurora-mode="dark"]) {
+    --au-overlay-scrim-blur: 8px;
+    --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
+    --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72);
+    --au-overlay-behind-brightness: 0.85;
+  }
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-mode="system"]) {
+      --au-overlay-scrim-blur: 8px;
+      --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
+      --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72);
+      --au-overlay-behind-brightness: 0.85;
+    }
+  }
+  /* A blur is transparency: off when the reader asks for less of it, and in
+     forced colours, where the scrim is a plain system colour anyway. */
+  @media (prefers-reduced-transparency: reduce) {
+    :where(:root, .dark, [data-aurora-mode]) {
+      --au-overlay-scrim-blur: 0px;
+      --au-overlay-scrim-filter: none;
+    }
+  }
+  @media (forced-colors: active) {
+    :where(:root, .dark, [data-aurora-mode]) {
+      --au-overlay-scrim-blur: 0px;
+      --au-overlay-scrim-filter: none;
+    }
+  }
+
+  /* ── the scrim: blurred for every modal ──────────────────────────────── */
+  [data-overlay-scrim] {
+    z-index: var(--au-overlay-layer);
+    background: var(--au-overlay-scrim);
+    backdrop-filter: var(--au-overlay-scrim-filter);
+  }
+  /* One scrim: a nested modal's own scrim is transparent. */
+  [data-overlay-scrim][data-nested] {
+    background: transparent;
+    backdrop-filter: none;
+  }
+  [data-overlay-surface] {
+    z-index: var(--au-overlay-layer);
+  }
+
+  /* ── the toaster stays pressable over a modal ─────────────────────────
+     The modal's scroll lock sets `pointer-events: none` on body; the
+     toaster and its visible toasts take presses again, so an Undo runs. */
+  [data-slot="toaster"],
+  [data-slot="toaster"] [data-sonner-toast][data-visible="true"] {
+    pointer-events: auto;
+  }
+
+  /* ── nesting: the parent steps back ──────────────────────────────────── */
+  [data-overlay-surface] {
+    transition-property: translate, scale, opacity, filter;
+  }
+  [data-overlay-surface][data-nested-open] {
+    scale: var(--au-overlay-behind-scale);
+    filter: brightness(var(--au-overlay-behind-brightness));
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  /* ── refusal: a damped inline shake ──────────────────────────────────
+     5px toward the inline end, 3px back, rest; mirrored in RTL. `transform`
+     composes after the surface's own `translate`, so a centred surface keeps
+     its centring. */
+  [data-overlay-surface] {
+    --_ov-refuse-dir: 1;
+  }
+  [data-overlay-surface]:dir(rtl) {
+    --_ov-refuse-dir: -1;
+  }
+  [data-overlay-surface][data-refused] {
+    animation: au-overlay-refuse var(--dur-fast) var(--ease-out);
+  }
+
+  /* ── reduced motion: brightness only, and an edge flash for a refusal ── */
+  @media (prefers-reduced-motion: reduce) {
+    [data-overlay-surface] {
+      transition-property: opacity, filter;
+    }
+    [data-overlay-surface][data-nested-open] {
+      scale: none;
+    }
+    [data-overlay-surface][data-refused] {
+      animation-name: au-overlay-refuse-flash;
+    }
+  }
+  :where([data-motion-reduce]) [data-overlay-surface] {
+    transition-property: opacity, filter;
+  }
+  :where([data-motion-reduce]) [data-overlay-surface][data-nested-open] {
+    scale: none;
+  }
+  :where([data-motion-reduce]) [data-overlay-surface][data-refused] {
+    animation-name: au-overlay-refuse-flash;
+  }
+}
+
+@keyframes au-overlay-refuse {
+  33% {
+    transform: translateX(calc(5px * var(--_ov-refuse-dir, 1)));
+  }
+  66% {
+    transform: translateX(calc(-3px * var(--_ov-refuse-dir, 1)));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* A 1px edge in the focus-ring colour that fades out: a refusal you can see
+   without movement. */
+@keyframes au-overlay-refuse-flash {
+  0% {
+    outline: 1px solid var(--au-focus-ring);
+    outline-offset: -1px;
+  }
+  100% {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+}
