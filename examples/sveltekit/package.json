@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Aurora consumer fixture: a minimal SvelteKit 2 app.",
+  "description": "Aurora consumer fixture: a minimal SvelteKit app (kit 2 here; kit 3 in the SvelteKit consumer lane).",
   "type": "module",
   "scripts": {
     "build": "svelte-kit sync && vite build",
