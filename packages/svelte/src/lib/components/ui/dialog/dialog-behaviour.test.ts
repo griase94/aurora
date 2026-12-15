@@ -377,6 +377,30 @@ describe("ui/dialog — grabber and drag to dismiss", () => {
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
   });
 
+  it("an Esc mid-drag closes with reason escape and drops the drag's inline styles", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    const el = grabber()!;
+    const surface = content()!;
+    const at = (type: string, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientY: y });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      el.dispatchEvent(e);
+    };
+    at("pointerdown", 10, 1);
+    at("pointermove", 60, 100);
+    expect(surface.style.getPropertyValue("transition")).toBe("none");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" }));
+    await waitFor(() => {
+      expect(surface.style.getPropertyValue("transition")).toBe("");
+      expect(surface.style.getPropertyValue("translate")).toBe("");
+    });
+    at("pointerup", 200, 120);
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
   it("a short pull settles back and keeps the dialog open", async () => {
     stubMedia({ "(width < 40rem)": true });
     const onDismiss = vi.fn();

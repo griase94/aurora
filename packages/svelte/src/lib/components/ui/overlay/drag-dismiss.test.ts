@@ -1,8 +1,9 @@
 /**
- * Drag to dismiss: the travel and flick thresholds, the velocity sampled from
- * two moves, a grab mid-transition that starts where the motion has the
- * surface, the settle below the threshold, the refusal while pending, and
- * the handle zone (never the body).
+ * Drag to dismiss: the travel and flick thresholds, the velocity over the
+ * last 100 ms of moves (0 once the finger held still), a grab mid-transition
+ * that starts where the motion has the surface, the settle below the
+ * threshold (none under reduced motion), a cancelled or lost pointer, a close
+ * mid-drag, the refusal while pending, and the handle zone (never the body).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,6 +12,8 @@ import {
   DRAG_FLICK_PX_PER_MS,
   dragCommits,
   dragDismiss,
+  motionOffsetY,
+  releaseVelocity,
   translateY,
   type DragDismissOptions,
 } from "./drag-dismiss.js";
@@ -39,6 +42,34 @@ describe("translateY", () => {
     expect(translateY("0 50%", 400)).toBe(200);
     expect(translateY("0px -3px", 400)).toBe(0);
     expect(translateY("12px", 400)).toBe(0);
+  });
+
+  it("reads a calc() mid-transition instead of dropping it to 0", () => {
+    expect(translateY("0px calc(50% + 12px)", 400)).toBe(212);
+    expect(translateY("0px calc(25% - 10px)", 400)).toBe(90);
+    expect(translateY("0px calc(-8px + 10%)", 400)).toBe(32);
+  });
+});
+
+describe("motionOffsetY", () => {
+  it("adds the block offset a transform carries", () => {
+    expect(motionOffsetY({ translate: "0px 40px", transform: "none" }, 400)).toBe(40);
+    expect(motionOffsetY({ translate: "none", transform: "matrix(1, 0, 0, 1, 5, 30)" }, 400)).toBe(30);
+  });
+});
+
+describe("releaseVelocity", () => {
+  it("is the travel over the last 100 ms of moves", () => {
+    expect(releaseVelocity([{ t: 0, y: 0 }, { t: 50, y: 10 }, { t: 100, y: 60 }], 100)).toBe(0.6);
+    // The sample 150 ms before the last falls out of the window.
+    expect(releaseVelocity([{ t: 0, y: 0 }, { t: 150, y: 0 }, { t: 200, y: 50 }], 200)).toBe(1);
+  });
+
+  it("is 0 once the last move is older than 80 ms, and for a single move", () => {
+    expect(releaseVelocity([{ t: 0, y: 0 }, { t: 20, y: 40 }], 101)).toBe(0);
+    expect(releaseVelocity([{ t: 0, y: 0 }, { t: 20, y: 40 }], 100)).toBe(2);
+    expect(releaseVelocity([{ t: 20, y: 40 }], 20)).toBe(0);
+    expect(releaseVelocity([], 20)).toBe(0);
   });
 });
 
@@ -76,10 +107,19 @@ function rig(over: Partial<DragDismissOptions> = {}): Rig {
   };
 }
 
-function fire(el: Element, type: string, clientY: number, timeStamp = 0): void {
-  const e = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY });
+function fire(el: Element, type: string, clientY: number, timeStamp = 0, pointerType = "touch"): PointerEvent {
+  const e = new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientY, pointerType });
   if (timeStamp) Object.defineProperty(e, "timeStamp", { value: timeStamp });
   el.dispatchEvent(e);
+  return e;
+}
+
+/** Reduced motion from an ancestor, as the overlay CSS reads it. */
+function reduceMotion(surface: HTMLElement): void {
+  const wrap = document.createElement("div");
+  wrap.setAttribute("data-motion-reduce", "");
+  document.body.append(wrap);
+  wrap.append(surface);
 }
 
 /** Press at 100, move to `to` in two steps `dt` ms apart, release. */
@@ -137,7 +177,12 @@ describe("dragDismiss", () => {
   it("takes a surface mid-transition from where the motion has it", () => {
     const { surface, handle, opts } = rig();
     Object.defineProperty(surface, "offsetHeight", { value: 400 });
-    vi.spyOn(window, "getComputedStyle").mockReturnValue({ translate: "0px 60px" } as CSSStyleDeclaration);
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      translate: "0px 60px",
+      transform: "none",
+      transition: "",
+      getPropertyValue: () => "",
+    } as unknown as CSSStyleDeclaration);
     fire(handle, "pointerdown", 100, 1);
     expect(surface.style.getPropertyValue("translate")).toBe("0 60px");
     fire(handle, "pointermove", 110, 500);
@@ -178,5 +223,105 @@ describe("dragDismiss", () => {
     fire(handle, "pointermove", 300, 110);
     fire(handle, "pointercancel", 300, 110);
     expect(opts.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("a lost pointer capture settles instead of dismissing", () => {
+    const { surface, handle, opts } = rig();
+    fire(handle, "pointerdown", 100, 1);
+    fire(handle, "pointermove", 200, 100);
+    fire(handle, "pointermove", 300, 110);
+    fire(handle, "lostpointercapture", 300, 110);
+    expect(opts.dismiss).not.toHaveBeenCalled();
+    expect(surface.style.getPropertyValue("translate")).toBe("");
+    expect(surface.hasAttribute("data-dragging")).toBe(false);
+    // The drag is over: a later release does nothing.
+    fire(handle, "pointerup", 300, 120);
+    expect(opts.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("a flick that then holds still settles back", () => {
+    const { handle, opts } = rig();
+    fire(handle, "pointerdown", 100, 1);
+    fire(handle, "pointermove", 110, 1000);
+    fire(handle, "pointermove", 150, 1020); // 2 px/ms...
+    fire(handle, "pointerup", 150, 1200); // ...then 180 ms still
+    expect(opts.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("a slow drag with one jittery last sample settles back", () => {
+    const { handle, opts } = rig();
+    fire(handle, "pointerdown", 100, 1);
+    // 0.1 px/ms for 300 ms, 16 ms apart...
+    let y = 100;
+    let t = 1000;
+    for (; t <= 1300; t += 16, y += 1.6) fire(handle, "pointermove", y, t);
+    // ...then a 10 px jump in 2 ms.
+    fire(handle, "pointermove", y + 10, t + 2);
+    fire(handle, "pointerup", y + 10, t + 2);
+    expect(y + 10 - 100).toBeGreaterThan(24);
+    expect(opts.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("a close mid-drag (Esc) ends it and hands the surface to its exit", async () => {
+    const { surface, handle, opts } = rig();
+    surface.setAttribute("data-state", "open");
+    fire(handle, "pointerdown", 100, 1);
+    fire(handle, "pointermove", 160, 100);
+    surface.setAttribute("data-state", "closed");
+    await Promise.resolve();
+    expect(surface.style.getPropertyValue("translate")).toBe("");
+    expect(surface.style.getPropertyValue("transition")).toBe("");
+    expect(surface.hasAttribute("data-dragging")).toBe(false);
+    fire(handle, "pointermove", 300, 120);
+    fire(handle, "pointerup", 300, 130);
+    expect(opts.dismiss).not.toHaveBeenCalled();
+    expect(surface.style.getPropertyValue("translate")).toBe("");
+  });
+
+  it("a mouse press keeps text unselected and focus put; a touch keeps its default", () => {
+    const { handle } = rig();
+    expect(fire(handle, "pointerdown", 100, 1, "mouse").defaultPrevented).toBe(true);
+    fire(handle, "pointerup", 100, 2, "mouse");
+    expect(fire(handle, "pointerdown", 100, 3, "touch").defaultPrevented).toBe(false);
+  });
+
+  it("joins the surface's own transitions when it settles", () => {
+    const { surface, handle } = rig();
+    surface.style.transition = "";
+    const real = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
+      const cs = real(el);
+      return new Proxy(cs, {
+        get: (t, k) =>
+          k === "transition" ? "opacity 0.38s ease 0s, filter 0.15s ease 0s" : Reflect.get(t, k, t),
+      });
+    });
+    drag(handle, 140, 400);
+    const v = surface.style.getPropertyValue("transition");
+    expect(v).toContain("opacity 0.38s");
+    expect(v).toMatch(/filter .*, translate var\(--dur-overlay\)/);
+  });
+
+  describe("under reduced motion", () => {
+    it("settles back at once, with no translate transition", () => {
+      const { surface, handle, opts } = rig();
+      reduceMotion(surface);
+      drag(handle, 140, 400);
+      expect(opts.dismiss).not.toHaveBeenCalled();
+      expect(surface.style.getPropertyValue("translate")).toBe("");
+      expect(surface.style.getPropertyValue("transition")).toBe("");
+    });
+
+    it("a committed drag keeps its offset for the fade, until unmount", () => {
+      const { surface, handle, opts, destroy } = rig();
+      reduceMotion(surface);
+      drag(handle, 220, 400);
+      expect(opts.dismiss).toHaveBeenCalledOnce();
+      expect(surface.style.getPropertyValue("translate")).toBe("0 120px");
+      expect(surface.style.getPropertyValue("transition")).toBe("");
+      expect(surface.hasAttribute("data-dragging")).toBe(false);
+      destroy();
+      expect(surface.style.getPropertyValue("translate")).toBe("");
+    });
   });
 });
