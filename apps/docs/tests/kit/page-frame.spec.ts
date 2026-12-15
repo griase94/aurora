@@ -56,6 +56,53 @@ for (const width of [320, 390, 768, 1280, 1920]) {
   });
 }
 
+// topbarAlign="column": the top bar's content edges and the notice's line up
+// with the PageShell column's content edges, the sidebar shown or collapsed.
+// 1100 and 1220 px are where the shell's gutter and the column's pad differ.
+for (const [width, sidebar] of [
+  [768, "rail"],
+  [1100, "rail"],
+  [1220, "shown"],
+  [1280, "shown"],
+  [1280, "collapsed"],
+  [1920, "shown"],
+  [1920, "collapsed"],
+] as const) {
+  test(`at ${width}px (${sidebar}) the top bar and the notice line up with the page column`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl(IN_SHELL), { waitUntil: "load" });
+    const shell = page.locator('[data-slot="app-shell"]');
+    await expect(shell).toHaveAttribute("data-measured", "");
+    await expect(shell).toHaveAttribute("data-topbar-align", "column");
+    if (sidebar === "collapsed") {
+      await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
+      await expect(shell).toHaveAttribute("data-sidebar", "collapsed");
+    }
+    const e = await page.evaluate(() => {
+      const content = (sel: string) => {
+        const el = document.querySelector(sel)!;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return {
+          start: r.left + parseFloat(cs.paddingLeft),
+          end: r.right - parseFloat(cs.paddingRight),
+        };
+      };
+      return {
+        column: content('[data-slot="page-shell-column"]'),
+        bar: content('[data-slot="app-shell-topbar-row"]'),
+        notice: content('[data-slot="app-shell-notice"]'),
+      };
+    });
+    for (const part of [e.bar, e.notice]) {
+      expect(Math.abs(part.start - e.column.start)).toBeLessThanOrEqual(1);
+      expect(Math.abs(part.end - e.column.end)).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
 test("below 56rem the local nav is a disclosure that opens in place", async ({
   page,
 }) => {

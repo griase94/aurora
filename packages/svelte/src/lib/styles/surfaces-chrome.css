@@ -75,8 +75,8 @@
  * properties only inherit downwards), so the root takes it from the shell
  * with :has(); on a route without a PageShell it is not set and the
  * topbar's fallback (100%) reproduces align="window" exactly. --page-pad is
- * not lifted: PageShell sets it by its own container width, and the shell
- * pads its bars by its own per-mode gutter. The widths mirror PageShell. */
+ * not lifted: AppShell steps it on its page column, the container as wide
+ * as PageShell's (app-shell.css). The widths mirror PageShell. */
 @layer aurora.tokens {
   :root:has([data-page-shell][data-width="form"]) {
     --page-max: 640px;

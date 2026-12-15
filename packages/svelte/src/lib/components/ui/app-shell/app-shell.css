@@ -136,6 +136,30 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
+    container: app-shell-page / inline-size;
+  }
+
+  /* The page column's pad. A PageShell pads its column by its own width,
+     which is the main area's, and the main area is as wide as this column.
+     So the bars take the pad from this column, on PageShell's steps (16px,
+     24px from 40rem, 32px from 64rem), and the top bar and the notice line up
+     with the page at every width, sidebar shown or not. Without a PageShell
+     the pad is not set and the bars keep the shell's gutter. The steps mirror
+     PageShell; page-frame.spec.ts holds both to the same edges. */
+  [data-slot="app-shell-column"]:has([data-page-shell]) > * {
+    --page-pad: 1rem;
+  }
+
+  @container app-shell-page (min-width: 40rem) {
+    [data-slot="app-shell-column"]:has([data-page-shell]) > * {
+      --page-pad: 1.5rem;
+    }
+  }
+
+  @container app-shell-page (min-width: 64rem) {
+    [data-slot="app-shell-column"]:has([data-page-shell]) > * {
+      --page-pad: 2rem;
+    }
   }
 
   /* ── Skip links ── */
@@ -191,7 +215,7 @@
     padding-inline: max(var(--_gutter), var(--au-app-shell-safe-start, 0px)) max(var(--_gutter), var(--au-app-shell-safe-end, 0px));
   }
 
-  [data-slot="app-shell"][data-topbar-align="column"] [data-slot="app-shell-topbar-row"] {
+  [data-slot="app-shell"][data-topbar-align="column"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-notice"]) {
     padding-inline: max(var(--page-pad, var(--_gutter)), calc((100% - var(--page-max, 100%)) / 2 + var(--page-pad, var(--_gutter))));
   }
 

@@ -291,6 +291,9 @@
 
 {#snippet shellApp(key: string)}
 	<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf(key, "/jobs/open")} onclick={follow(key)}>
+		{#snippet notice()}
+			<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">Two jobs were moved to tomorrow.</div>
+		{/snippet}
 		<PageShell>{@render listPage()}</PageShell>
 	</AppShell>
 {/snippet}
