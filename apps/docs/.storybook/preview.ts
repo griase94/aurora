@@ -4,6 +4,7 @@ import { addons } from "storybook/preview-api";
 import { action } from "storybook/actions";
 import { GLOBALS_UPDATED, SET_GLOBALS } from "storybook/internal/core-events";
 import type { Preview } from "@storybook/svelte-vite";
+import type { Component } from "svelte";
 import { docsTheme } from "./theme";
 import {
   isAtlasAddress,
@@ -12,7 +13,6 @@ import {
 import { setAuroraFallback } from "@aurora/svelte/context";
 import { sampleIllustration } from "../src/lib/kit/empty-state/sample-illustration";
 import RouterProvider from "./RouterProvider.svelte";
-import Speaks from "../src/lib/kit/handbuch/Speaks.svelte";
 import {
   beginStory,
   storybookRouter,
@@ -33,6 +33,9 @@ setAuroraFallback({
   currency: "EUR",
   emptyIllustration: sampleIllustration,
 });
+
+/** Speaks.svelte, loaded by the preview's loader once a story speaks German. */
+let speaks: Component<{ lang?: "de" | "en" }> | undefined;
 
 const routerParameters = (parameters: Record<string, unknown>) =>
   parameters["auroraRouter"] as RouterParameters | undefined;
@@ -444,16 +447,32 @@ const preview: Preview = {
       config: { rules: [{ id: "color-contrast", enabled: true }] },
     },
   },
+  // The German wrapper (Speaks.svelte) carries both locale packs, the German
+  // date phrases and every family's English messages: about 70 KB. Imported
+  // here statically, the bundler hoisted all of it into the preview entry,
+  // which every reader loads for every story although only the Language
+  // toolbar's German needs it. It loads before the first German render
+  // instead; the decorator below reads it synchronously.
+  loaders: [
+    async (ctx) => {
+      if (ctx.globals["locale"] === "de" && !speaks)
+        speaks = (await import("../src/lib/kit/handbuch/Speaks.svelte"))
+          .default;
+      return {};
+    },
+  ],
   beforeEach: (ctx) => {
     beginStory(routerParameters(ctx.parameters));
   },
   decorators: [
     // English is the fallback's own language, so only German wraps the story
     // (a provider, no box of its own).
-    (Story, ctx) =>
-      ctx.globals["locale"] === "de"
-        ? { Component: Speaks, props: { lang: "de" } }
-        : Story(),
+    (Story, ctx) => {
+      if (ctx.globals["locale"] !== "de") return Story();
+      if (!speaks)
+        throw new Error("Speaks.svelte did not load before a German story");
+      return { Component: speaks, props: { lang: "de" } };
+    },
     (_Story, ctx) => ({
       Component: RouterProvider,
       props: { hrefs: routerParameters(ctx.parameters)?.hrefs },

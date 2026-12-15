@@ -456,6 +456,17 @@ describe("the preview", () => {
     );
   });
 
+  it("loads the locale packs only for a German story, never in the preview entry", () => {
+    const src = readFileSync(
+      resolve("apps/docs/.storybook/preview.ts"),
+      "utf8",
+    );
+    // A static import put both packs (about 70 KB) into the entry every
+    // reader loads; the Language toolbar's German loads them on demand.
+    expect(src).not.toMatch(/^import\s[^;]*(Speaks\.svelte|\/locales\/)/m);
+    expect(src).toMatch(/await import\("[^"]*Speaks\.svelte"\)/);
+  });
+
   it("starts in the reader's system mode as an INITIAL global, never a user global", () => {
     const src = readFileSync(
       resolve("apps/docs/.storybook/preview.ts"),
