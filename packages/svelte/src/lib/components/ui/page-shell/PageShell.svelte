@@ -64,6 +64,7 @@
 	const uid = $props.id();
 	const t = useMessages(pageShellMessages, () => messages);
 	const navId = `${uid}-nav`;
+	let toggleEl = $state<HTMLButtonElement | null>(null);
 
 	function setNavOpen(next: boolean) {
 		const prev = navOpen;
@@ -74,7 +75,11 @@
 	function followed(e: MouseEvent) {
 		if (!navOpen || e.defaultPrevented) return;
 		const a = (e.target as Element | null)?.closest("a[href]");
-		if (a) setNavOpen(false);
+		if (!a) return;
+		// Hiding the disclosure would drop focus to the body: hand it to the toggle first.
+		const area = e.currentTarget as HTMLElement;
+		if (area.contains(document.activeElement)) toggleEl?.focus();
+		setNavOpen(false);
 	}
 </script>
 
@@ -94,6 +99,7 @@
 		{#if nav}
 			<div class="nav-area">
 				<button
+					bind:this={toggleEl}
 					type="button"
 					data-slot="page-shell-nav-toggle"
 					class="nav-toggle"

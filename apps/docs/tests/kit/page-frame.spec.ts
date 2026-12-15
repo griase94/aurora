@@ -125,6 +125,25 @@ test("below 56rem the local nav is a disclosure that opens in place", async ({
   await expect(wide.locator('[data-slot="page-shell-nav"]')).toBeVisible();
 });
 
+test("following a link in the open disclosure closes it and hands focus to its toggle", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+  const frame = page.getByTestId("nav-closed");
+  const toggle = frame.locator('[data-slot="page-shell-nav-toggle"]');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  // Keep the story in place: the page's own handler runs first.
+  await page.evaluate(() =>
+    window.addEventListener("click", (e) => e.preventDefault()),
+  );
+  const link = frame.locator('[data-slot="page-shell-nav"] a[href]:visible');
+  await link.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});
+
 test("the header renders its title at headingLevel and keeps an icon action on the title line", async ({
   page,
 }) => {
