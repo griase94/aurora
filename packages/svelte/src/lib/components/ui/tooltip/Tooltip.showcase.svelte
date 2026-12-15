@@ -27,6 +27,7 @@
     tile,
     code: (a) =>
       `<Tooltip label="${a["label"] ?? "Copy link"}"${a["type"] === "label" ? ' type="label"' : ""}${a["side"] && a["side"] !== "top" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "center" ? ` align="${a["align"]}"` : ""}${a["shortcut"] ? ' shortcut={["mod", "L"]}' : ""}>\n  {#snippet child({ props })}\n    <Button {...props} size="icon">…</Button>\n  {/snippet}\n</Tooltip>`,
+    codeScript: () => `import { Button } from "@aurora/svelte/button";`,
     rules: [
       {
         good: ruleDo,
