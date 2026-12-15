@@ -159,6 +159,19 @@ Wednesday 14.10.2026 in every frame.
 
 <Canvas of={Stories.SmartMoments} sourceState="none" withToolbar={false} />
 
+### Bound value
+
+`value` is bindable on both engines: `bind:value={date}` writes the ISO date
+(or `""`) back when the field commits, and a change of `date` from outside
+shows in the field. A plain `value={date}` still seeds the field one way, and
+`onchange` still reports each committed change.
+
+<Canvas of={Stories.BoundValue} sourceState="none" withToolbar={false} />
+
+```svelte
+<DateField bind:value={date} />
+```
+
 ## 05 States
 
 Every state at each form size, and for the figure anatomy. Invalid follows

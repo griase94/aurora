@@ -54,7 +54,7 @@
 		messages?: Partial<DateChromeMessages>;
 		/** Name of the hidden ISO input submitted with the form. */
 		name: string;
-		/** An ISO date (`2026-09-28`); an empty string means no value. */
+		/** `$bindable` ISO date (`2026-09-28`); an empty string means no value. */
 		value?: string;
 		required?: boolean;
 		disabled?: boolean;
@@ -111,7 +111,7 @@
 <script lang="ts">
 	let {
 		name,
-		value = '',
+		value = $bindable(''),
 		required = false,
 		disabled = false,
 		readonly = false,
@@ -186,6 +186,10 @@
 	function commit(next: string) {
 		if (next !== iso) {
 			iso = next;
+			// What we write back is not news to the sync below: it must not
+			// re-seed the text the person is still fixing.
+			lastSynced = next;
+			value = next;
 			onchange?.(next);
 		}
 	}

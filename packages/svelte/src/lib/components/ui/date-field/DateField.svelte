@@ -110,6 +110,12 @@
 		 * side in a specimen, or in a form that has adopted the smart engine.
 		 */
 		engine?: DateEngine;
+		/**
+		 * Fires with the ISO date (or `""`) when the person commits a change,
+		 * after `value` is written; never when the caller sets `value`. Pairs
+		 * with `bind:value`; `onchange` reports the same moments.
+		 */
+		onValueChange?: (value: string) => void;
 	} & Partial<SmartDateOptionsProps>;
 </script>
 
@@ -118,6 +124,8 @@
 		size = 'field',
 		heroAnatomy = HERO_DATE_ANATOMY,
 		engine = DATE_ENGINE,
+		value = $bindable(''),
+		onValueChange,
 		today,
 		direction,
 		phrases,
@@ -168,6 +176,11 @@
 
 	// The smart engine names its quick chips in English (`today`), the core in
 	// German (`heute`): one list in, the engine's own keys out.
+	const report = (iso: string) => {
+		props.onchange?.(iso);
+		onValueChange?.(iso);
+	};
+
 	const smartQuick = $derived(
 		props.quick?.map((k) => (k === 'heute' ? ('today' as const) : ('yesterday' as const)))
 	);
@@ -176,7 +189,7 @@
 {#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
 	<SmartDateField
 		name={props.name}
-		value={props.value}
+		bind:value
 		required={props.required}
 		disabled={props.disabled}
 		readonly={props.readonly}
@@ -192,7 +205,7 @@
 		aria-describedby={props['aria-describedby']}
 		aria-label={props['aria-label']}
 		class={props.class}
-		onchange={props.onchange}
+		onchange={report}
 		quickTestIdPrefix={props.quickTestIdPrefix ?? 'date-field-quick'}
 		quickTestIdKeys={QUICK_TESTID_KEYS}
 		size={smartSize}
@@ -231,7 +244,8 @@
 	{#if size === 'hero' && heroAnatomy === 'figure'}
 		<DateFieldCore
 			{...props}
-			onchange={props.onchange}
+			bind:value
+			onchange={report}
 			variant="hero"
 			inputTestId="date-field-input"
 			wrapperTestId="date-field"
@@ -239,14 +253,15 @@
 	{:else if size === 'hero'}
 		<DateFieldCore
 			{...props}
-			onchange={props.onchange}
+			bind:value
+			onchange={report}
 			size="pair"
 			variant="compact"
 			inputTestId="date-field-input"
 			wrapperTestId="date-field"
 		/>
 	{:else}
-		<DateFieldCore {...props} onchange={props.onchange} {size} variant="compact" inputTestId="datefield-input" />
+		<DateFieldCore {...props} bind:value onchange={report} {size} variant="compact" inputTestId="datefield-input" />
 	{/if}
 {/snippet}
 
