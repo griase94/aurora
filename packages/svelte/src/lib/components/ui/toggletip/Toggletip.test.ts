@@ -126,6 +126,12 @@ describe("Toggletip", () => {
     render(Host, { props: { size: "xl" } });
     expect(trigger().getAttribute("data-size")).toBe("xl");
   });
+
+  it("grows the tap target to the shared hit floor token", () => {
+    render(Host);
+    expect(trigger().classList.contains("hit-area")).toBe(true);
+    expect(trigger().classList.contains("[--hit-min:var(--au-hit-min,44px)]")).toBe(true);
+  });
 });
 
 describe("Toggletip messages", () => {

@@ -189,7 +189,7 @@
 						type="button"
 						data-slot="toggletip-trigger"
 						data-size={scale}
-						class="hit-area focus-visible:focus-ring"
+						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
 						<InfoMark size={GLYPH[scale]} />
 					</button>
