@@ -22,6 +22,8 @@
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import { FRAMED } from "../overlay-motion/framed.js";
 
+	import BoundDemo from "./DateFieldBound.demo.svelte";
+
 	// Invented dates inside the fixture year. The Handbuch renders every
 	// VariantMatrix cell twice (Light and Dark), so each rendered field takes
 	// its own id: a fixed one would appear twice in one document.
@@ -158,6 +160,13 @@
 				{/snippet}
 			</FieldGroup>
 		</div>
+	{/snippet}
+</Story>
+
+<!-- `bind:value` on both engines: the shared state shows beside each field. -->
+<Story name="Bound value" exportName="BoundValue">
+	{#snippet template()}
+		<BoundDemo />
 	{/snippet}
 </Story>
 
