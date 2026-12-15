@@ -21,11 +21,12 @@
 	/** The sizes a close button draws; the shared `xl` clamps to `lg`. */
 	const CLOSE_SIZES: readonly ControlSize[] = ["sm", "md", "lg"];
 
-	const warned = new Set<string>();
+	/** The messages already warned, per module: not state, nothing renders it. */
+	const warned: Record<string, true> = {};
 	/** Warn once per message (dev only; the caller checks `DEV`). */
 	function warnOnce(message: string): void {
-		if (warned.has(message)) return;
-		warned.add(message);
+		if (warned[message]) return;
+		warned[message] = true;
 		console.warn(message);
 	}
 
