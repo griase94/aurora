@@ -15,11 +15,11 @@
 		 * inherit `align`, `numeric`, `wrap` and `pin`.
 		 */
 		column?: string;
-		/** Where the column's content stands; `end` for `numeric` columns, else `start`. */
+		/** Where the column's content stands; figures stand at the end unless this says otherwise. */
 		align?: TableAlign;
 		/** Figures: tabular digits on one ruler at the end. */
 		numeric?: boolean;
-		/** How long text behaves in the column's cells; `nowrap` for figures, else `wrap`. */
+		/** How long text behaves in the column's cells; figures stay on one line, text wraps, unless this says otherwise. */
 		wrap?: TableWrap;
 		/** Keeps the column in view while the table scrolls sideways: the first column at `start`, the last at `end`. */
 		pin?: TablePin;

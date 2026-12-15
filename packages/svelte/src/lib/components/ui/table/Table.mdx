@@ -1,0 +1,192 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Table.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A native table on the ledger look, written by hand: a matrix, a permission
+grid, a block of figures. Figures stand end-aligned on one ruler with tabular
+digits, every row of a table has one height, hairlines run from text inset to
+text inset, and the surface's edge stays whole over hover bands, pinned
+columns and a stuck head. The table holds no data model: you render the rows.
+
+| You want to …                               | Use                                             |
+| ------------------------------------------- | ----------------------------------------------- |
+| columns of records a reader compares        | `Table.Root` with `Header`, `Body`, `Row`       |
+| figures on one ruler                        | `numeric` on the column's `Table.Head`          |
+| a sortable column                           | `sortable` and `column` on the head, `bind:sort` |
+| a row that opens a record                   | `href` or `onAction` on its `Table.RowHeader`   |
+| totals under a sum line                     | `Table.Footer` with `scope`                     |
+| a head that stays while the rows scroll     | `stickyHead` on the root                        |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Name every table: `aria-label`, or `aria-labelledby` on a heading.
+- Declare a column's facts once, on its `Table.Head` (`column`, `numeric`,
+  `align`, `wrap`, `pin`); a cell that names the `column` inherits them.
+- Give every figure of a column the same fraction digits, so the decimal
+  separators line up. A negative takes the true minus (U+2212) in the same
+  ink as a positive; never red for "less than zero".
+- Leave an empty value out: a `Table.Cell` without children draws the
+  no-value dash and says "No value" to a screen reader.
+- One row header per row names it; its link or action is the row's, and a
+  click anywhere on the row follows it.
+- Brand colour marks the current row and the primary action, never numbers or
+  status.
+
+```svelte
+<Table.Head label="Hours" column="hours" numeric sortable />
+```
+
+## 02 Anatomy
+
+`Table.Root` is the surface and owns the sort, the column registry, the scroll
+region, the sticky head and one status node. Inside it a native `<table>`:
+caption, column head, one or more bodies, the totals footer.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Records a reader compares column by column, at a desk.
+- Figures that must line up: hours, amounts, counts.
+
+**No**
+
+- A list a person scans for one record on a phone: the rows have one or two
+  facts each.
+- A few labelled values about one thing.
+
+**Instead**
+
+- A list of records with one or two facts each → EntityList.
+- Labelled values about one record → FactsTable.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`surface` draws the table on its own card; `plain` sits on the surface
+around it, for a table inside a card or a sheet.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Rows: hover (a fine pointer only), current (the brand tint and
+`aria-current`), disabled (no band, the name as plain text) and summary.
+Bodies: `loading` keeps the real head and draws skeleton rows shaped by the
+column, the same on every load; `empty` stands three rows tall. `pending`
+sets `aria-busy` at once and draws a busy line after a short delay. `error`
+without rows replaces the first body with the failure; with rows they stay
+and the notice stands above them. The retry button shows only with
+`onRetry`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The row height comes from the density in effect (`--au-row-h`); a table's
+`density` prop makes it a density scope of its own. A compact table whose
+rows hold a control keeps rows of the control's height. Under a coarse
+pointer rows grow to 44 px.
+
+<Canvas of={Stories.Densities} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Sticky head
+
+With `stickyHead` the column head stays in view, in one of four ways the
+table measures itself:
+
+1. The table fits its box: the head sticks to the page, under
+   `--au-table-sticky-top` (what the page docks above it).
+2. `--au-table-max-height` gives it a height of its own: the head stays at its
+   top and the totals at its bottom.
+3. It is wider than its box and has no height of its own: it becomes at most
+   the screen tall (less `--au-table-sticky-top` and `--au-table-sticky-bottom`)
+   and scrolls inside, the page scrolling on at its ends. The trade-off is a
+   scroller inside the page.
+4. `--au-table-max-height: none` opts out of case 3: the table scrolls
+   sideways only and its head scrolls away with the page.
+
+<Canvas of={Stories.StickyHead} sourceState="none" withToolbar={false} />
+
+### Layout
+
+A table wider than its box scrolls sideways inside its region, which becomes a
+named tab stop. A pinned first column (`pin="start"`) stays in view and draws
+its edge only while content passes under it; a side without a pin fades.
+
+<Canvas of={Stories.Wide} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+The table works from 320 px up without the page scrolling sideways; its own
+region scrolls. Pinned columns, insets, hairlines and fades follow the writing
+direction. `--au-table-max-width` caps a table on a very wide screen and
+centres it.
+
+## 07 Accessibility
+
+**Sets**: a native `<table>` named by the root's `aria-label` or
+`aria-labelledby`; `scope` on every head and row header; `aria-sort` on the
+sorted column only; `aria-busy` while loading or pending; `aria-current` on
+the current row and `aria-disabled` on a disabled one. One polite status node
+announces a sort ("Sorted by Hours, descending"). The scroll region is a
+named `region` and a tab stop only while it scrolls.
+
+**Expects**: one row header per row, unique names for rows that open
+something, and a label on every control inside a row.
+
+Keyboard focus on a row's link rings the whole row. The sort arrow sits in a
+reserved slot, so a label never moves between sort states; in an end-aligned
+column it stands before the label. In forced colours the current row takes
+the system highlight.
+
+<KitKeymap />
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Heads are sentence case, short, and name a unit where it is not obvious
+  ("Hours", "Amount").
+- Row headers are the record's name, never "View" or "Open".
+- An empty body says what will appear: "No entries yet", not "No data".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

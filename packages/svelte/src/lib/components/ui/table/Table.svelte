@@ -34,7 +34,7 @@
 		onRetry?: () => void;
 		/** Overrides the table's own words and the common ones it uses. */
 		messages?: Partial<TableWords>;
-		/** The parts: `Caption`, `Header`, one or more `Body`, `Footer`. */
+		/** The caption, the column head, one or more bodies and the totals. */
 		children?: Snippet;
 	} & Named &
 		// Read apart from the rest: the name goes on the `<table>`.
