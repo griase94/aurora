@@ -1,0 +1,105 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./IconButton.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A kit `Button` drawn as a square: the side comes from the control token of its
+size, so an IconButton beside an Input or a Button of the same size shares their
+edges. The glyph is passed as a component (`icon={Download}`), rendered
+`aria-hidden` and sized per step (16, 20, 24, 28 px).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A tool whose glyph is widely understood (edit, export, more), where a row or a
+  toolbar has no room for a word.
+
+**No**
+
+- For the one action a screen is for. That is a labelled `Button`.
+- To close an overlay: `CloseButton` is the one dismiss gesture.
+
+**Instead**
+
+- An action with words → `ui/button`.
+- Close → `ui/close-button`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Button's `variant` (`primary`, `secondary`, `ghost`; default `ghost`) and
+`tone`. An invalid pair renders neutral, as on Button.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Button's states: hover, focus, disabled, `pending` (the spinner replaces the
+glyph; the side never changes) and `gated`.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+`sm` 32 px (44 px hit area under a coarse pointer), `md` 44 px (40 px inside a
+row scope), `lg` 52 px, `xl` 64 px: the same map as Button and Input.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Expects** a name: `aria-label` or `aria-labelledby` is required by the type,
+because the button shows no words. Name the action and its object ("Beleg
+exportieren"), not the glyph ("Pfeil").
+
+Keyboard: a `<button>`; Enter and Space activate it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The name is a verb first, with the object when the row does not say it.
+- Two IconButtons on one surface never share a name.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+Button's props without the words (`children`, `done*`, `charge*`) and with
+`icon` and a required name. `size` takes `sm | md | lg | xl`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+The square sizes leave Button: `size="icon*"` there still renders but is
+deprecated; the `button-variant-tone` codemod reports each site.
+
+</KitMaintainer>

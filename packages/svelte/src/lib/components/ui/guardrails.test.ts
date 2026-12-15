@@ -234,7 +234,7 @@ describe("ConfirmDialog", () => {
     ).toBe("primary");
     // The safe way on wears the duo, never the warn tint.
     const act = screen.getByTestId("confirm-dialog-confirm").className;
-    expect(act).toContain("bg-(image:--c-duo)");
+    expect(act).toContain("var(--c-duo)");
     expect(act).not.toContain("bg-severity-warn-tint");
     // The warning stays on the badge.
     const badge = document.querySelector('[data-slot="confirm-dialog-badge"]')!;

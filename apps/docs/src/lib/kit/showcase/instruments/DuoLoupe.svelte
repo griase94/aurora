@@ -193,7 +193,7 @@
       <div class="grid place-items-center overflow-hidden {compact ? 'h-[7.5rem]' : 'h-40'}">
         <div class="origin-center scale-[1.6] @md:scale-[2.1]" lang="de" inert>
           <Xr name="Button">
-            <Button size="cta" style="background-position: {scrub}% 0"><Check class="size-4" />Freigeben</Button>
+            <Button size="md" style="background-position: {scrub}% 0"><Check class="size-4" />Freigeben</Button>
           </Xr>
         </div>
       </div>

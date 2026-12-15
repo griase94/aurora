@@ -216,7 +216,7 @@
         <div class="sc-ground-wash flex h-40 items-center justify-center gap-4 px-3" data-specimen="gesture-duo" lang="de">
           {#each ["rest", "hover"] as st (st)}
             <div class="flex flex-col items-center gap-2">
-              <div data-force-state={st === "hover" ? "hover" : undefined} inert={st === "hover" ? true : undefined}><Button size="cta" class="whitespace-nowrap"><Check class="size-4" />Freigeben</Button></div>
+              <div data-force-state={st === "hover" ? "hover" : undefined} inert={st === "hover" ? true : undefined}><Button size="md" class="whitespace-nowrap"><Check class="size-4" />Freigeben</Button></div>
               <span class="sc-mono text-micro text-ink-700" lang={ui.lang}>{t(st === "hover" ? "motion.state.hover" : "motion.state.rest")}</span>
             </div>
           {/each}
@@ -228,7 +228,7 @@
           <div class="flex flex-col items-center gap-2">
             <div data-force-state={pressed ? "pressed" : undefined}>
               <Button
-                size="cta"
+                size="md"
                 class="whitespace-nowrap"
                 onpointerdown={() => (pressed = true)}
                 onpointerup={() => (pressed = false)}
@@ -243,7 +243,7 @@
             <span class="sc-mono text-micro text-ink-700" lang={ui.lang}>{t("motion.state.rest")}</span>
           </div>
           <div class="flex flex-col items-center gap-2">
-            <div data-force-state="pressed" inert><Button size="cta" class="whitespace-nowrap">Buchen</Button></div>
+            <div data-force-state="pressed" inert><Button size="md" class="whitespace-nowrap">Buchen</Button></div>
             <span class="sc-mono text-micro text-ink-700" lang={ui.lang}>{t("motion.state.pressed")}</span>
           </div>
         </div>

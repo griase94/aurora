@@ -54,6 +54,16 @@ describe("toolbar-class — one control scale", () => {
     }
   });
 
+  it("the Kit Button a row's primary action wears takes the row height from the scope", () => {
+    // The Button no longer carries the 44/40 pair itself: at size md it
+    // rides `--au-control-md`, which CONTROL_ROW_SCOPE re-points to the
+    // row height (44 on touch, 40 from md). A fixed height here would
+    // break the row again, so pin the token and the absence of one.
+    const cls = buttonVariants({ size: "md" });
+    expect(cls).toMatch(/(^|\s)min-h-control-md(\s|$)/);
+    expect(cls).not.toMatch(/(^|\s)(md:)?(min-)?h-1[01](\s|$)/);
+  });
+
   it("uses the md breakpoint, never lg", () => {
     for (const cls of [TOOLBAR_CONTROL, TOOLBAR_BUTTON]) {
       expect(cls).not.toMatch(/\blg:h-/);

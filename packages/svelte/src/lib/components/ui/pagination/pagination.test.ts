@@ -108,10 +108,18 @@ describe("ui/pagination", () => {
     expect(next.getAttribute("aria-label")).toBeNull();
   });
 
-  it("keeps the row-control canon: h-11, md:h-10 and md:min-h-10", () => {
+  it("keeps the row-control canon: 44px on touch, 40px from md", () => {
     render(Pagination, {
       props: { page: 2, pageSize: 50, total: 230, onPageChange: vi.fn() },
     });
+    // The Button takes its height from `--au-control-h-md`; the row scope
+    // re-points it to the row height (44px on touch, 40px from md).
+    const prev = screen.getByRole("button", { name: "Zurück" });
+    const tokens = prev.className.split(/\s+/);
+    // A minimum, not a height: the label may wrap at 200 % text.
+    expect(tokens).toContain("min-h-control-md");
+    expect(prev.closest('[data-control-scope="row"]')).not.toBeNull();
+  });
     // The trap: `min-h-11` has no md variant of its own, so without
     // `md:min-h-10` the control stays 44px at desktop.
     const tokens = screen

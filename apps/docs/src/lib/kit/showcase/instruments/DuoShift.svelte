@@ -33,7 +33,7 @@
           <div class="flex h-40 flex-col items-center justify-center gap-3 px-2 {only ? '@xl:h-56' : ''}" data-specimen="duo-{o.shift}-{st}">
             <span class="rounded-full bg-card px-2 py-0.5 text-meta font-semibold text-ink-700" data-chrome>{st === "rest" ? t("duo.rest") : t("duo.hover")}</span>
             <div data-force-state={st === "hover" ? "hover" : undefined} inert={st === "hover" ? true : undefined} lang="de">
-              <Xr name="Button"><Button size="cta" style="--au-button-primary-shift: {o.shift}; --c-duo-shift: {o.shift}"><Check class="size-4" />Freigeben</Button></Xr>
+              <Xr name="Button"><Button size="md" style="--au-button-primary-shift: {o.shift}; --c-duo-shift: {o.shift}"><Check class="size-4" />Freigeben</Button></Xr>
             </div>
           </div>
         {/each}

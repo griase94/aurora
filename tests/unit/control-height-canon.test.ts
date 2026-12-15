@@ -290,3 +290,32 @@ describe("ProblemFlag — a chip at StatusPill md; only the link's target grows"
     expect(source).not.toMatch(/focus-visible:ring-2/);
   });
 });
+
+describe("on the tokens: Input and Textarea", () => {
+  // Their size tables are not exported: read them from the source, one line
+  // per size (`sm: "…",`).
+  const sizeTable = (file: string) => {
+    const src = readFileSync(file, "utf8");
+    const block = /const SIZE: Record<ControlSize, string> = \{([\s\S]*?)\};/.exec(src)?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/^\s*(sm|md|lg|xl): "([^"]*)"/gm)].map((m) => [m[1]!, m[2]!]),
+    ) as Record<string, string>;
+  };
+  const INPUT = sizeTable("packages/svelte/src/lib/components/ui/input/input.svelte");
+  const TEXTAREA = sizeTable("packages/svelte/src/lib/components/ui/textarea/textarea.svelte");
+  const SIZES = ["sm", "md", "lg", "xl"] as const;
+
+  it.each(SIZES)("Input size=%s reads --au-control-h-%s as a minimum, with no pixel height or breakpoint step", (size) => {
+    const cls = INPUT[size]!;
+    expect(cls.split(/\s+/)).toContain(`min-h-control-${size}`);
+    expect(cls).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
+    expect(cls).not.toMatch(/\b(md|lg):(min-)?h-/);
+  });
+
+  it.each(SIZES)("Textarea size=%s sets the same type as Input size=%s, and no control height", (size) => {
+    const cls = TEXTAREA[size]!;
+    const type = (c: string) => c.split(/\s+/).filter((t) => /^(pointer-(fine|coarse):)?text-/.test(t));
+    expect(type(cls)).toEqual(type(INPUT[size]!));
+    expect(cls).not.toMatch(/(^|\s)(min-)?h-control-/);
+  });
+});

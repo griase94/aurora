@@ -9,6 +9,8 @@
 	} from "./index.js";
 	import { GateReason } from "../gate-line/index.js";
 	import FileText from "@lucide/svelte/icons/file-text";
+	import { Input } from "../input/index.js";
+	import { IconButton } from "../icon-button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -22,8 +24,7 @@
 
 	// Enumerated from the component, never typed: the matrix can only show what
 	// the Button really has. Aliases are `kit.aliases`, a closed table after the props (chapter 10).
-	const TEXT_SIZES = BUTTON_SIZES.filter((s: string) => !s.startsWith("icon"));
-	const ICON_SIZES = BUTTON_SIZES.filter((s: string) => s.startsWith("icon"));
+	const ROW_SIZES = ["sm", "md", "lg", "xl"] as const;
 	const ALIASES = [
 		...Object.entries(BUTTON_VARIANT_ALIASES).map(([from, to]) => ({ kind: "variant", from, to })),
 		...Object.entries(BUTTON_SIZE_ALIASES).map(([from, to]) => ({ kind: "size", from, to })),
@@ -278,29 +279,33 @@
 	{/snippet}
 </Story>
 
-<Story name="Sizes" exportName="Sizes">
-	{#snippet template()}
-		<div class="flex flex-col gap-5">
-			<div class="flex flex-wrap items-end gap-3">
-				{#each TEXT_SIZES as size (size)}
-					<figure class="m-0 flex flex-col items-start gap-1.5">
-						<Button size={size}>Buchen</Button>
-						<figcaption class="text-meta text-ink-500"><code>{size}</code></figcaption>
-					</figure>
-				{/each}
-			</div>
-			<div class="flex flex-wrap items-end gap-3">
-				{#each ICON_SIZES as size (size)}
-					<figure class="m-0 flex flex-col items-start gap-1.5">
-						<Button size={size} variant="ghost" aria-label="Exportieren"><Download /></Button>
-						<figcaption class="text-meta text-ink-500"><code>{size}</code></figcaption>
-					</figure>
-				{/each}
-				<figure class="m-0 flex flex-col items-start gap-1.5">
-					<Button size="icon" aria-label="Neue Ausgabe"><Plus /></Button>
-					<figcaption class="text-meta text-ink-500"><code>icon</code> primary</figcaption>
+<!--
+	Owner question: what `size="lg"` means. `lgMeaning`: "step-52" (shipped: lg
+	is the 52px step, one height across Input and Button) or "alias-md" (lg
+	stays the 44px md for one more minor). Each row stands an Input and a
+	Button of one size on a guide line, so the edges must meet.
+-->
+<Story
+	name="Sizes"
+	exportName="Sizes"
+	argTypes={{ lgMeaning: { control: "inline-radio", options: ["step-52", "alias-md"] } }}
+	args={{ lgMeaning: "step-52" } as never}
+>
+	{#snippet template(args)}
+		{@const lgMeaning = (args as unknown as { lgMeaning?: string }).lgMeaning}
+		<div class="flex flex-col gap-5" data-lg-meaning={lgMeaning}>
+			{#each ROW_SIZES as size (size)}
+				{@const drawn = size === "lg" && lgMeaning === "alias-md" ? "md" : size}
+				<figure class="relative m-0 flex flex-wrap items-center gap-3" data-size-row={size}>
+					<!-- The guide line: the row's top and bottom edges. -->
+					<span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-ink-300"></span>
+					<span aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 border-b border-dashed border-ink-300"></span>
+					<div class="w-48"><Input size={drawn} value="Beitrag 2026" aria-label="Verwendungszweck, {size}" /></div>
+					<Button size={drawn}>Buchen</Button>
+					<IconButton size={drawn} icon={Download} aria-label="Exportieren" />
+					<figcaption class="text-meta text-ink-500"><code>{size}</code>{drawn !== size ? ` → ${drawn}` : ""}</figcaption>
 				</figure>
-			</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

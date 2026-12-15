@@ -329,6 +329,7 @@ function placeOverlay(btn: HTMLElement, rect: { left: number; right: number }, l
 
 describe("InlineConfirm overlay flip", () => {
   const props = {
+    "data-testid": "inline-confirm",
     label: "Stornieren",
     onConfirm: () => {},
     consequence: "Bucht eine Gegenzeile und hebt den Beitrag auf.",

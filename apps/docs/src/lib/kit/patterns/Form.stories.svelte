@@ -166,8 +166,8 @@
 	     CTA's label is wider than the row, and a button that may not shrink
 	     ran 33px past the screen. -->
 	<div class="flex min-w-0 flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
-		<Button variant="ghost" size="cta" class="min-w-0 flex-1 basis-40 md:flex-none md:basis-auto" onclick={fn()}>Abbrechen</Button>
-		<Button size="cta" class="min-w-0 flex-1 basis-40 whitespace-normal md:flex-none md:basis-auto" gated={gapOpen} onclick={gapOpen ? goToGap : fn()}>{cta}</Button>
+		<Button variant="ghost" size="md" class="min-w-0 flex-1 basis-40 md:flex-none md:basis-auto" onclick={fn()}>Abbrechen</Button>
+		<Button size="md" class="min-w-0 flex-1 basis-40 whitespace-normal md:flex-none md:basis-auto" gated={gapOpen} onclick={gapOpen ? goToGap : fn()}>{cta}</Button>
 	</div>
 {/snippet}
 
@@ -547,8 +547,8 @@
 	<div class="flex flex-col gap-3">
 		<FormGateLine ok={false} text="Fehlt noch: Kategorie." />
 		<div class="flex gap-2">
-			<Button variant="ghost" size="cta" onclick={fn()}>Abbrechen</Button>
-			<Button size="cta" gated onclick={fn()}>Speichern</Button>
+			<Button variant="ghost" size="md" onclick={fn()}>Abbrechen</Button>
+			<Button size="md" gated onclick={fn()}>Speichern</Button>
 		</div>
 	</div>
 {/snippet}
@@ -556,8 +556,8 @@
 {#snippet dodontBad()}
 	<div class="flex flex-col gap-3">
 		<div class="flex gap-2">
-			<Button variant="ghost" size="cta" onclick={fn()}>Abbrechen</Button>
-			<Button size="cta" disabled>Speichern</Button>
+			<Button variant="ghost" size="md" onclick={fn()}>Abbrechen</Button>
+			<Button size="md" disabled>Speichern</Button>
 		</div>
 	</div>
 {/snippet}

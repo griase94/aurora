@@ -105,8 +105,39 @@
 	{/snippet}
 </Story>
 
-<Story name="States" exportName="States" tags={["!dev"]}>
-	{#snippet template()}
+<!--
+	Two owner questions render here. `disabledGround`: "recessed" (the shipped
+	value, the page ground under the card in Dark) or "well" (the lighter well
+	of before). `readonlyLook`: "bare-lock" (shipped: no frame, no ground, the
+	lock at the inline end), "quiet-edge" (the quiet read-only edge, no glyph)
+	or "quiet-edge-lock" (the edge and the lock). The other options are drawn
+	by overriding the shipped classes from the story only.
+-->
+<Story
+	name="States"
+	exportName="States"
+	tags={["!dev"]}
+	argTypes={{
+		disabledGround: { control: "inline-radio", options: ["recessed", "well"] },
+		readonlyLook: { control: "inline-radio", options: ["bare-lock", "quiet-edge", "quiet-edge-lock"] },
+	}}
+	args={{ disabledGround: "recessed", readonlyLook: "bare-lock" } as never}
+>
+	{#snippet template(args)}
+		{@const knobs = args as unknown as { disabledGround?: string; readonlyLook?: string }}
+		{@const edge = knobs.readonlyLook === "quiet-edge" || knobs.readonlyLook === "quiet-edge-lock"}
+		<div
+			class="flex flex-col gap-6"
+			data-disabled-ground={knobs.disabledGround}
+			data-readonly-look={knobs.readonlyLook}
+			style:--au-field-disabled-ground={knobs.disabledGround === "well" ? "var(--au-surface-sunken)" : undefined}
+		>
+		<div
+			class={edge
+				? "contents [&_[data-readonly]:not([data-invalid])]:border-field-edge-readonly! [&_[data-readonly]:not([data-invalid])]:bg-card!" +
+					(knobs.readonlyLook === "quiet-edge" ? " [&_[data-status=readonly]]:hidden!" : "")
+				: "contents"}
+		>
 		<!--
 			Every state with a typed value, inside the FieldGroup a form gives it,
 			so Invalid shows what the person meets: the red edge and the icon in
@@ -141,6 +172,24 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+		<div class="grid gap-4 sm:grid-cols-3" data-testid="input-disabled-compare">
+			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">enabled</span><Input value="Beitrag 2026" aria-label="enabled" /></div>
+			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, filled</span><Input value="Beitrag 2026" disabled aria-label="disabled, filled" /></div>
+			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, empty</span><Input placeholder="z. B. Beitrag 2026" disabled aria-label="disabled, empty" /></div>
+		</div>
+		<div class="grid max-w-md gap-3" data-testid="input-readonly-form">
+			<FieldGroup label="Mitgliedsnummer" for="input-ro-nr">
+				{#snippet children({ describedBy })}<Input id="input-ro-nr" value="M-0412" readonly aria-describedby={describedBy} />{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Verwendungszweck" for="input-ro-zweck">
+				{#snippet children({ describedBy })}<Input id="input-ro-zweck" value="Beitrag 2026" aria-describedby={describedBy} />{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Eintritt" for="input-ro-eintritt">
+				{#snippet children({ describedBy })}<Input id="input-ro-eintritt" value="01.03.2021" readonly aria-describedby={describedBy} />{/snippet}
+			</FieldGroup>
+		</div>
+		</div>
+		</div>
 	{/snippet}
 </Story>
 

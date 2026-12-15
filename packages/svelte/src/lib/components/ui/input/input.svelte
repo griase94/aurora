@@ -241,7 +241,7 @@ button and a trailing unit or action. Joins the nearest Field.
 			tabindex="-1"
 			data-slot="input-clear"
 			aria-label={messages?.clear ?? clearWord()}
-			class="-mx-1 inline-flex size-6 shrink-0 cursor-default items-center justify-center rounded-sm text-ink-500 hover:text-ink-900 pointer-coarse:size-11"
+			class="-mx-1 inline-flex size-6 shrink-0 cursor-default items-center justify-center rounded-sm text-ink-500 hover:text-ink-900 pointer-coarse:size-hit"
 			onclick={clear}><X aria-hidden="true" /></button
 		>
 	{/if}

@@ -24,17 +24,17 @@
 		<div class="flex flex-col gap-4">
 			<div class="flex flex-wrap items-center gap-3">
 				<Button>Beitrag buchen</Button>
-				<Button variant="safe">Als bezahlt markieren</Button>
-				<Button variant="outline">Beleg öffnen</Button>
+				<Button variant="primary" tone="success">Als bezahlt markieren</Button>
+				<Button variant="secondary">Beleg öffnen</Button>
 			</div>
 			<p class="text-ink-500 text-xs">
 				Verb first, object after it. The label says what happens when you press
 				it — not where you end up.
 			</p>
 			<div class="flex flex-wrap items-center gap-3 opacity-60">
-				<Button variant="outline">Absenden</Button>
-				<Button variant="outline">OK</Button>
-				<Button variant="outline">Zahlung</Button>
+				<Button variant="secondary">Absenden</Button>
+				<Button variant="secondary">OK</Button>
+				<Button variant="secondary">Zahlung</Button>
 			</div>
 			<p class="text-ink-500 text-xs">
 				Not these three: „Absenden“ hides the object, „OK“ hides everything,

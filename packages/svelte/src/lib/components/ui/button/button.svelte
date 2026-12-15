@@ -326,7 +326,10 @@
 			tone?: ButtonTone;
 			/** Submit in flight: spinner, keeps focus and width, refuses a second press; announced. */
 			pending?: boolean;
-			/** @deprecated Use `pending`. */
+			/**
+			 * The old name of `pending`.
+			 * @deprecated Use `pending`.
+			 */
 			loading?: boolean;
 			/**
 			 * The commit waits for something (a selection, a missing field): it stays
@@ -472,6 +475,7 @@
 		});
 
 	const look = $derived(resolveButtonLook(variant, tone));
+	// The old `row` keeps its 40px at md: the button scopes itself as a row.
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));
 
 	// Only the explicit prop disables natively. Busy is aria-disabled and
@@ -854,6 +858,7 @@
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
+		data-control-scope={size === "row" ? "row" : undefined}
 		{...restProps}
 		data-variant={look.variant}
 		data-tone={look.tone}
@@ -881,6 +886,7 @@
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
+		data-control-scope={size === "row" ? "row" : undefined}
 		{...restProps}
 		data-variant={look.variant}
 		data-tone={look.tone}
