@@ -191,7 +191,7 @@
 		<div
 			data-inset-frame
 			class="relative isolate h-[28rem] w-full max-w-[30rem] overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]"
-			style="--au-app-shell-inset-bottom: 56px; --au-toast-inset: calc(56px + 64px);"
+			style="--au-app-shell-inset-bottom: 56px; --au-toast-inset: calc(var(--au-app-shell-inset-bottom) + 64px);"
 		>
 			<Toaster specimen />
 			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center justify-end gap-2 border-t border-hairline bg-popover px-4">
