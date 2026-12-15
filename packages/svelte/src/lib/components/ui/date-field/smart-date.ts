@@ -64,6 +64,15 @@ export interface DateMessages extends DateChromeMessages {
   farFuture(to: string | null): string;
   /** Both far questions where they do not fit (half a phone column). */
   farShort: string;
+  /**
+   * A day after today where the field expects the past (`plausible: "past"`)
+   * or before today where it expects the future (`"future"`): the year is
+   * not the likely slip there, so the question is the day itself.
+   */
+  inFuture: string;
+  inPast: string;
+  /** Both of those where they do not fit (half a phone column). */
+  sideShort: string;
   /** Only a day was typed and no month within one fits it: ask, don't guess. */
   dayOnly: string;
   /**
@@ -144,6 +153,9 @@ export const dateMessagesEn: DateMessages = {
       ? `That's after ${dayEn(to)}. Is the year right?`
       : "That's over a year away. Is the year right?",
   farShort: "Is the year right?",
+  inFuture: "That's in the future. Is that right?",
+  inPast: "That's in the past. Is that right?",
+  sideShort: "Is that right?",
   dayOnly: "Which month? Add it too.",
   yearNeeded: "With the year, please – e.g. 15.03.1989.",
   weekdayMismatch: (iso, stated) =>
@@ -644,6 +656,16 @@ export function readDate(
   const custom =
     options.plausible !== undefined && options.plausible !== "recent";
   const plausible = plausibleRange(options.plausible, today);
+  // `future` starts today and `past` ends today: a day on the wrong side of
+  // today is a wrong side, not a wrong year.
+  const before =
+    options.plausible === "future"
+      ? { text: messages.inPast, short: messages.sideShort }
+      : null;
+  const after =
+    options.plausible === "past"
+      ? { text: messages.inFuture, short: messages.sideShort }
+      : null;
   if (plausible && r.iso < plausible.from) {
     return {
       ...common,
@@ -653,8 +675,8 @@ export function readDate(
       echo,
       problem: {
         key: "dateFarPast",
-        text: messages.farPast(custom ? plausible.from : null),
-        short: messages.farShort,
+        text: before?.text ?? messages.farPast(custom ? plausible.from : null),
+        short: before?.short ?? messages.farShort,
       },
     };
   }
@@ -667,8 +689,8 @@ export function readDate(
       echo,
       problem: {
         key: "dateFarFuture",
-        text: messages.farFuture(custom ? plausible.to : null),
-        short: messages.farShort,
+        text: after?.text ?? messages.farFuture(custom ? plausible.to : null),
+        short: after?.short ?? messages.farShort,
       },
     };
   }

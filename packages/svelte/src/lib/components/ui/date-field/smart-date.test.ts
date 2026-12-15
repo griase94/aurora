@@ -464,6 +464,22 @@ describe("Copy", () => {
     expect(plausibleRange(false, TODAY)).toBe(false);
   });
 
+  it("a day on the wrong side of today asks about the day, never the year", () => {
+    const past = readDate("30.09.2026", { today: TODAY, plausible: "past" });
+    expect(past.problem?.text).toBe("Das liegt in der Zukunft – stimmt das?");
+    expect(past.problem?.short).toBe("Stimmt das?");
+    const future = readDate("28.09.2026", { today: TODAY, plausible: "future" });
+    expect(future.problem?.text).toBe("Das liegt in der Vergangenheit – stimmt das?");
+    expect(future.problem?.short).toBe("Stimmt das?");
+    const en = { today: TODAY, messages: dateMessagesEn };
+    expect(readDate("30.09.2026", { ...en, plausible: "past" }).problem?.text).toBe(
+      "That's in the future. Is that right?",
+    );
+    expect(readDate("28.09.2026", { ...en, plausible: "future" }).problem?.text).toBe(
+      "That's in the past. Is that right?",
+    );
+  });
+
   it("English bound sentences write the date in English", () => {
     const r = readDate("01.10.2026", { today: TODAY, min: "2026-10-15", messages: dateMessagesEn });
     expect(r.problem?.text).toBe("No earlier than 15 October 2026.");

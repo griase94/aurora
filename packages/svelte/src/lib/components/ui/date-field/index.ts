@@ -49,10 +49,7 @@ export {
   type DateMessages,
   type DateReading,
   type SmartDateOptions,
-  // The named `plausible` windows and their spans, in years.
-  PLAUSIBLE_RECENT_YEARS,
-  PLAUSIBLE_PAST_YEARS,
-  PLAUSIBLE_FUTURE_YEARS,
+  // The type of `plausible`: a named window, `false` or an own range.
   type PlausibleOption,
 } from "./smart-date.js";
 export { createDateMask } from "./date-mask.js";
