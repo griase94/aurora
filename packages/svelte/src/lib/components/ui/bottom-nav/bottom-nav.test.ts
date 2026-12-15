@@ -1,0 +1,86 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { createRawSnippet } from "svelte";
+import { render as renderServer } from "svelte/server";
+import BottomNav from "./BottomNav.svelte";
+import { NAV_WIDTHS } from "../../../nav/index.js";
+import { ITEMS } from "./bottom-nav.test.fixtures.js";
+
+const at = (path: string) => new URL(path, "https://app.example.test");
+const bare = (body: string) => body.replace(/<!--.*?-->/g, "");
+const action = createRawSnippet(() => ({ render: () => `<button type="button" aria-label="New">+</button>` }));
+const html = (props: Record<string, unknown>) =>
+  bare(renderServer(BottomNav, { props: { items: ITEMS, bottomItems: ["home", "jobs", "schedule", "invoices"], ...props } }).body);
+
+/** The opening tag of the element whose attribute `attr` equals `value`. */
+const tagWith = (out: string, attr: string, value: string) =>
+  out.match(new RegExp(`<[a-z]+[^>]*${attr}="${value}"[^>]*>`))?.[0] ?? "";
+
+describe("BottomNav on the server", () => {
+  it("renders a nav of links named Main, and More as a dialog button", () => {
+    const out = html({ url: at("/") });
+    expect(out).toMatch(/^<nav[^>]*data-slot="bottom-nav"/);
+    expect(out).toContain('aria-label="Main"');
+    expect(out).not.toContain('role="tab');
+    const more = tagWith(out, "data-cell", "more");
+    expect(more).toMatch(/^<button/);
+    expect(more).toContain('aria-haspopup="dialog"');
+    expect(more).toContain('aria-expanded="false"');
+    expect(html({ url: at("/"), moreOpen: true })).toMatch(/data-cell="more"[^>]*aria-expanded="true"/);
+  });
+
+  it("marks the current cell: page when exact, true when the page lies below the cell", () => {
+    let out = html({ url: at("/schedule") });
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    expect(tagWith(out, "href", "/schedule")).toContain('aria-current="page"');
+    out = html({ url: at("/jobs/open") });
+    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    expect(tagWith(out, "href", "/jobs")).toContain('aria-current="true"');
+    expect(tagWith(out, "href", "/jobs")).toContain("data-current");
+  });
+
+  it("makes More current and names it by the page behind it and the waiting badges", () => {
+    const out = html({ url: at("/reports") });
+    expect(out).not.toContain("aria-current=");
+    const more = tagWith(out, "data-cell", "more");
+    expect(more).toContain("data-current");
+    expect(more).toContain('aria-label="More, current: Reports, 2 new"');
+    expect(out).toMatch(/data-cell="more".*?data-variant="dot" data-tone="info"/s);
+    expect(tagWith(html({ url: at("/") }), "data-cell", "more")).toContain('aria-label="More, 2 new"');
+  });
+
+  it("caps a badge at 99+ and speaks the exact count in the cell's name", () => {
+    const out = html({ url: at("/") });
+    expect(out).toMatch(/data-variant="count" data-tone="critical"[^>]*>99\+</);
+    expect(out).toContain("140 new items");
+    // Jobs rolls up its child's badge.
+    expect(out).toMatch(/href="\/jobs".*?data-tone="warn"[^>]*>3</s);
+  });
+
+  it("puts the action in the middle of two equal halves", () => {
+    const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], action });
+    const cells = [...out.matchAll(/data-cell="([^"]+)"|data-slot="bottom-nav-action"/g)].map((m) => m[1] ?? "action");
+    expect(cells).toEqual(["home", "jobs", "action", "schedule", "more"]);
+    expect(out).toContain("grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr))");
+    expect(out).toContain("data-has-action");
+  });
+
+  it("shares the width equally without an action", () => {
+    const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
+    expect(out).not.toContain('data-cell="more"');
+    expect(out).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+  });
+
+  it("hides every label together below the bar-labels width, by one container rule on the bar", () => {
+    const out = html({ url: at("/") });
+    expect(out).toMatch(/<nav[^>]*class="bottom-nav/);
+    expect(out.match(/data-slot="bottom-nav-label"/g)).toHaveLength(5);
+    const source = readFileSync(new URL("./BottomNav.svelte", import.meta.url), "utf8");
+    expect(NAV_WIDTHS.barLabels).toBe("19rem");
+    expect(source).toContain("container: bottom-nav / inline-size;");
+    expect(source).toMatch(
+      new RegExp(`@container bottom-nav \\(inline-size < ${NAV_WIDTHS.barLabels}\\) \\{\\s*\\[data-slot="bottom-nav-label"\\] \\{`),
+    );
+  });
+});

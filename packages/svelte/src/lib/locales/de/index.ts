@@ -33,6 +33,7 @@ import { listMessagesDe } from "./list.js";
 import { moneyMessagesDe } from "./money.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
+import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 
@@ -56,6 +57,7 @@ export { listMessagesDe } from "./list.js";
 export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
+export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { sideNavMessagesDe } from "./side-nav.js";
 
 /**
@@ -66,6 +68,7 @@ export { sideNavMessagesDe } from "./side-nav.js";
 
 /** Every family in German. */
 export const de: CompletePack = {
+  bottomNav: bottomNavMessagesDe,
   checklist: checklistMessagesDe,
   common: commonMessagesDe,
   confirm: confirmMessagesDe,

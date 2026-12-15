@@ -1,0 +1,155 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./BottomNav.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+An app's main navigation on a phone: a bar of three to five equal cells,
+each an icon over a label, with an optional centre action and a More button
+for everything that has no cell. It reads the tree of the navigation model
+(`NavItem` from `@aurora/svelte/nav`); `bottomItems` names the items that
+get a cell, and `splitBottomNav` decides the rest.
+
+| You want to …                                  | Use                                       |
+| ---------------------------------------------- | ----------------------------------------- |
+| show the main destinations on a phone          | `<BottomNav {items} {bottomItems} />`     |
+| put a "New" button in the middle               | the `action` snippet                      |
+| open the full navigation from More             | `onMore` and `moreOpen`                   |
+| force More for content outside the bar         | `hasExtra`                                |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give the bar three to five items, each with an href and an icon. Outside
+  that range the bar warns in development (`console.warn`, once per problem).
+- Everything else is reached through More: other items, footer items, a
+  workspace switcher or an account (`hasExtra`).
+- **Positioning is yours.** The BottomNav is a normal block, not fixed. An
+  app shell fixes it to the bottom of the screen or places it in the flow; it
+  pads its own bottom edge by the safe area (`env(safe-area-inset-bottom)`).
+
+### The centre action
+
+Pass a `Button` (icon size, with an `aria-label`) or a link in the `action`
+snippet. The action gets its own grid column between two halves of equal
+cells, so its centre is the bar's centre at every width. With an action the
+row holds two or four cells, More counted: three items and More, or four
+items when nothing else needs More. The cell styles its
+direct child button or link (`> :is(button, a)`) through the
+`--au-bottom-nav-action-*` hooks: size, fill, ink, radius, elevation and
+lift. The icon inside is 20 px.
+
+```svelte
+<BottomNav {items} bottomItems={["dashboard", "jobs", "schedule"]}>
+  {#snippet action()}
+    <Button size="icon" aria-label="New job"><Plus /></Button>
+  {/snippet}
+</BottomNav>
+```
+
+<Canvas of={Stories.Centring} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.ActionSize} sourceState="none" withToolbar={false} />
+
+## 02 When to use
+
+Use the bar on a phone for three to five destinations people switch between
+all the time. Beyond five, or for a deep tree, keep the most used ones in the
+bar and the rest behind More; on wider screens use the SideNav.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 03 Variants
+
+<Canvas of={Stories.NoAction} sourceState="none" withToolbar={false} />
+
+## 04 States
+
+The current cell shows a heavier icon, its label in the active ink and a
+short indicator on the bar's top edge that slides between cells. A page below
+a cell's item marks that cell (`aria-current="true"`). When the page lies
+behind More, More looks current and says so in its name. A cell's badge adds
+up its children's; More shows a dot when an item behind it has a badge.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 05 Sizes & canon
+
+The bar is `--au-bottom-nav-height` (3.5rem) tall plus the safe area. Cells
+share the width equally, never by label length, and are at least 48 px wide
+and 56 px tall. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
+screen-reader-only at once, by a container query on the bar; the bar is never
+half labelled. Minimum width: 280 px.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Accessibility
+
+**Sets**: a `nav` named "Main" unless you pass `aria-label`; each cell is a
+link, not a tab (it changes pages); `aria-current="page"` on the cell of the
+page, `"true"` on the cell a deeper page belongs to. More is a button with
+`aria-haspopup="dialog"` and `aria-expanded` from `moreOpen`; its name adds
+the current page behind it and the number of new items ("More, current:
+Reports, 2 new"). A badge is hidden and its count read after the label.
+Re-activating the page's own cell scrolls the page to the top (smoothly,
+unless reduced motion is set) instead of reloading it.
+
+**Expects**: a label on the action button; a distinct `aria-label` when a
+page has a second navigation named "Main".
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+In forced colours the current cell is drawn in Highlight and the focus ring
+stays visible. Under reduced motion the indicator jumps.
+
+<KitKnownGaps />
+
+## 07 Content & voice
+
+- Labels are short nouns in sentence case: "Jobs", "Invoices". Long labels
+  are cut with an ellipsis; the full label stays the cell's name.
+- The words the bar adds (its name, More, the badge notes) come from the
+  message family `bottomNav`.
+
+## 08 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 09 API
+
+<KitProps of={Stories.Playground} />
+
+## 10 Tokens
+
+The bar's colours are read through the app shell's navigation hooks, each
+with a role token as its fallback; the action's look through its own hooks.
+
+<KitTokens />
+
+<KitMaintainer />

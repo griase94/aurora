@@ -1,0 +1,12 @@
+Dashboard 4 Jobs 4 neue Einträge Schedule Mehr Dashboard 4 Jobs 4 neue Einträge Schedule 3 Invoices 3 overdue Mehr Dashboard 4 Jobs 4 neue Einträge Dashboard 4 Jobs 4 neue Einträge Schedule Mehr
+--
+aria-label=Hauptnavigation
+aria-label=New job
+aria-label=Mehr, 3 neu
+aria-label=Main (do)
+aria-label=Mehr
+aria-label=Main (don't)
+aria-label=New job
+aria-label=Hauptnavigation
+aria-label=New job
+aria-label=Mehr, 3 neu
