@@ -11,7 +11,7 @@
 	import OverlayFrame from "./OverlayFrame.svelte";
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
-	import { Toaster, undoToast } from "../sonner/index.js";
+	import { Toaster, undoToast } from "../toast/index.js";
 
 	// Every part of the family, in nesting order. A part nothing names directly
 	// is still exported: Portal and Overlay come along as soon as Content renders.

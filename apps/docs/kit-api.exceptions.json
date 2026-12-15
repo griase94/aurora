@@ -118,8 +118,6 @@
     "skeleton/Skeleton.svelte",
     "smart-field/SmartField.svelte",
     "smart-field/SmartSuggestion.svelte",
-    "sonner/ToastSpecimen.svelte",
-    "sonner/sonner.svelte",
     "stat-card/StatCard.svelte",
     "stat-card/StatCardStrip.svelte",
     "status-pill/StatusPill.svelte",
@@ -128,6 +126,7 @@
     "textarea/textarea.svelte",
     "timeline/Timeline.svelte",
     "timeline/TimelineItem.svelte",
+    "toast/Toaster.svelte",
     "toggle-pill/TogglePill.svelte"
   ],
   "exceptions": {
@@ -805,20 +804,6 @@
       "C-ROOT-3": 1,
       "C-SLOT-1": 1
     },
-    "sonner/ToastSpecimen.svelte": {
-      "C-DOC-1": 1,
-      "C-ROOT-1": 1,
-      "C-ROOT-3": 1,
-      "C-SLOT-1": 1
-    },
-    "sonner/sonner.svelte": {
-      "C-DEP-1": 1,
-      "C-MOTION-1": 1,
-      "C-RESP-1": 1,
-      "C-ROOT-1": 1,
-      "C-ROOT-2": 1,
-      "C-SLOT-1": 1
-    },
     "stat-card/StatCard.svelte": {
       "C-PART-1": 1,
       "C-RESP-1": 21,
@@ -868,5 +853,8 @@
       "C-SLOT-1": 1
     }
   },
-  "waivers": {}
+  "waivers": {},
+  "renamed": {
+    "sonner/sonner.svelte": "toast/Toaster.svelte"
+  }
 }

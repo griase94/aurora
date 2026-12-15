@@ -1,0 +1,7 @@
+import { toast as t } from "@aurora/svelte/toast";
+
+t.critical("The upload failed");
+t.warn("Receipt missing");
+t("Draft kept");
+t.promise(load(), { loading: "Loading", success: "Done", error: "Failed" });
+toast.error("another toast, not the import");

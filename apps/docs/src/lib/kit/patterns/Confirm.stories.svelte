@@ -9,7 +9,7 @@
 	import { Button } from "@aurora/svelte/button";
 	import { FactsTable } from "@aurora/svelte/facts-table";
 	import { formatMoney } from "../../../../../../packages/svelte/src/lib/components/ui/money/money.svelte";
-	import { Toaster, undoToast } from "@aurora/svelte/sonner";
+	import { Toaster, undoToast } from "@aurora/svelte/toast";
 	import OverlayFrame from "../../../../../../packages/svelte/src/lib/components/ui/dialog/OverlayFrame.svelte";
 	import { FRAMED } from "../../../../../../packages/svelte/src/lib/components/ui/overlay-motion/framed.js";
 
