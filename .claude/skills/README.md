@@ -15,6 +15,7 @@ format: a short, rule-first `SKILL.md`, worked examples and longer material in
 | [writing-agent-ready-docs](writing-agent-ready-docs/SKILL.md) | change `llms.txt`, `kit.json`, the per-component Markdown, examples or install facts     |
 | [building-atlas-specimens](building-atlas-specimens/SKILL.md) | write specimens or change the Atlas stage, frames, scale, wall or pages                  |
 | [shipping-the-docs-site](shipping-the-docs-site/SKILL.md)     | change caching, budgets, fonts, data loading, the Storybook version, or measure the site |
+| [release](release/SKILL.md)                                   | label or merge a pull request, handle a release run, roll back, or deprecate a name      |
 
 ## How skills relate to AGENTS.md
 
