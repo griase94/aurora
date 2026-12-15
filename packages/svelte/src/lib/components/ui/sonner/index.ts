@@ -6,10 +6,10 @@
  * `toast.warning` and `toast.message`.
  */
 import type { ComponentProps } from "svelte";
-import { DEV } from "esm-env";
 import { toast as sonnerToast } from "svelte-sonner";
 import { toneVar, type Tone } from "../_shared/tone.js";
-import type Root from "../toast/Toaster.svelte";
+import DeprecatedToaster, { type DeprecatedToasterProps } from "./sonner.svelte";
+import { warnOnce } from "./warn.js";
 import ToastSpecimenNext from "../toast/ToastSpecimen.svelte";
 import {
   TOAST_FACE as TOAST_FACE_NEXT,
@@ -20,7 +20,6 @@ import { toastMessages as toastMessagesNext, toastMessagesEn as toastMessagesEnN
 import { currentToastMessages as currentWords } from "../toast/words.svelte.js";
 import { UNDO_DURATION as UNDO_DURATION_NEXT, UNDO_METER_CLASS as UNDO_METER_CLASS_NEXT } from "../toast/undo-toast.js";
 import {
-  Toaster as ToasterNext,
   toast as toastNext,
   toastFacts as toastFactsNext,
   undoToast as undoToastNext,
@@ -34,10 +33,14 @@ import {
   type UndoToastOptions as UndoToastOptionsNext,
 } from "../toast/index.js";
 
+/**
+ * The new Toaster, with svelte-sonner's props mapped (`visibleToasts` to
+ * `limit`, `face="loud"` to `tint`) or dropped, each with a dev warning.
+ * @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast".
+ */
+export const Toaster = DeprecatedToaster;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
-export const Toaster = ToasterNext;
-/** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
-export type ToasterProps = ComponentProps<typeof Root>;
+export type ToasterProps = DeprecatedToasterProps;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
 export const toast = toastNext;
 /** @deprecated since 0.16, remove in 0.17: import from "@aurora/svelte/toast". */
@@ -62,13 +65,6 @@ export type UndoOutcome = UndoOutcomeNext;
 export type UndoToastOptions = UndoToastOptionsNext;
 /** @deprecated since 0.16, remove in 0.17: use `UndoToastOptions` from "@aurora/svelte/toast". */
 export type UndoSnackOptions = UndoToastOptionsNext;
-
-const warned = new Set<string>();
-function warnOnce(name: string, instead: string): void {
-  if (!DEV || warned.has(name)) return;
-  warned.add(name);
-  console.warn(`Aurora: \`${name}\` from "@aurora/svelte/sonner" is deprecated (remove in 0.17): ${instead}`);
-}
 
 /** @deprecated since 0.16, remove in 0.17: a docs specimen, no longer part of the public API. */
 export const ToastSpecimen = ToastSpecimenNext;

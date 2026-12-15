@@ -22,8 +22,8 @@
  * `action: { onClick }` (the facade's action takes `onAction`).
  *
  * The facade's own sources (`components/ui/toast/`, and the deprecated
- * entry's aliases in `components/ui/sonner/index.ts`) import svelte-sonner on
- * purpose and are skipped. Every manual note counts lines in the file as it
+ * entry's aliases in `components/ui/sonner/index.ts` and `sonner.svelte`)
+ * import svelte-sonner on purpose and are skipped. Every manual note counts lines in the file as it
  * was before the rewrite.
  */
 
@@ -100,7 +100,7 @@ const rule = {
   files: "**/*.{svelte,ts,js}",
   apply(text, path = "") {
     if (
-      /components\/ui\/(toast\/|sonner\/index\.ts$)/.test(
+      /components\/ui\/(toast\/|sonner\/(index\.ts|sonner\.svelte)$)/.test(
         path.replaceAll("\\", "/"),
       )
     )
