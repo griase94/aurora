@@ -70,6 +70,27 @@ export function pickFitStories(titles: string[]): string[] {
     .sort();
 }
 
+/**
+ * Waits until the web fonts have loaded and the story's markup stands still
+ * across two frames, as the switched-story check does (a fresh load reaches
+ * `load` while Inter is still loading, and `fonts.ready` covers only the faces
+ * requested so far). Without it a text-width problem depends on which face the
+ * runner had by then: Arial-less Linux wraps where a Mac does not.
+ */
+async function settleFonts(page: Page): Promise<void> {
+  await page.evaluate(`(async () => {
+    const read = () => document.querySelector("#storybook-root").innerHTML;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    for (let pass = 0; pass < 60; pass += 1) {
+      await document.fonts.ready;
+      const before = read();
+      await frame();
+      await frame();
+      if (read() === before && document.fonts.status === "loaded") return;
+    }
+  })()`);
+}
+
 /** Opens a story in one cell and returns what is wrong there. */
 async function measureCell(
   page: Page,
@@ -87,7 +108,7 @@ async function measureCell(
       `#storybook-root { inline-size: ${cell.container}rem; max-inline-size: 100%; container-type: inline-size; }`,
     ].join("\n"),
   });
-  await page.evaluate(() => document.fonts.ready);
+  await settleFonts(page);
   const parts = ["[data-fit-part]", ...(options.parts ?? [])];
   const problems = [
     ...(options.dir &&
