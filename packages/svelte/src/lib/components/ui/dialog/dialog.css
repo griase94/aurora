@@ -105,7 +105,12 @@
     min-height: calc(3.5rem - max(env(safe-area-inset-top), 0.75rem));
     justify-content: center;
   }
+  /* Header at the top, a Body fills and scrolls, the footer at the block
+     end (Dialog.Content makes fullscreen a flex column): the auto margin
+     takes what the content leaves, so a short form still has its actions at
+     the bottom, above the home indicator. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-footer"] {
+    margin-block-start: auto;
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
 

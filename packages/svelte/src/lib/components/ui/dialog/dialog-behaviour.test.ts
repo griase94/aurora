@@ -237,6 +237,9 @@ describe("ui/dialog — presentation", () => {
     stubMedia({ "(width < 40rem)": true });
     await openWith({ content: { presentation: "fullscreen" } });
     expect(content()!.dataset.presentation).toBe("fullscreen");
+    // A column even without a Body, so the footer's auto margin pins it to the block end.
+    expect(content()!.classList).toContain("flex-col");
+    expect(content()!.classList).not.toContain("grid");
     cleanup();
     stubMedia({});
     resetPresentationQueries();
