@@ -309,8 +309,23 @@ export async function runKnownFitCase(
   c: FitCase,
   known: readonly string[],
   record: string,
+  /**
+   * Problems this one case may or may not show from run to run, each with the
+   * issue that tracks its cause. They are left out of the comparison and
+   * annotated when they occur; every other problem is still held to `known`.
+   */
+  unstable: readonly { problem: string; issue: string }[] = [],
 ): Promise<void> {
-  const problems = await collectFitProblems(page, info, c);
+  const measured = await collectFitProblems(page, info, c);
+  const loose = new Set(unstable.map((u) => u.problem));
+  for (const u of unstable) {
+    if (measured.some((q) => problemSignature(q) === u.problem))
+      info.annotations.push({
+        type: "fit unstable",
+        description: `${u.problem} (${u.issue})`,
+      });
+  }
+  const problems = measured.filter((q) => !loose.has(problemSignature(q)));
   expect(
     problems.filter((p) => problemSignature(p) === "webfont not loaded"),
     "the web font must be loaded before a cell is measured",

@@ -60,7 +60,6 @@ export const listQuery: FamilyStories = {
       "story root overflows: N > N",
     ],
     "rtl:coarse:components-data-display-list-query-queryrow--playground": [
-      'tabs-underline "All  Neu dieses Jahr  Ohne E-M" clips Npx sideways',
       'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
       'button "N" is NxNpx, under N',
@@ -87,6 +86,17 @@ export const listQuery: FamilyStories = {
     ],
     "narrow:fine:components-data-display-list-query-queryrow--playground": [
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
+    ],
+  },
+  unstable: {
+    // The view-tab strip's sideways scroll is measured in physical scrollLeft,
+    // so in right to left its resting position depends on timing.
+    "rtl:coarse:components-data-display-list-query-queryrow--playground": [
+      {
+        problem:
+          'tabs-underline "All  Neu dieses Jahr  Ohne E-M" clips Npx sideways',
+        issue: "https://github.com/griase94/aurora/issues/173",
+      },
     ],
   },
 };

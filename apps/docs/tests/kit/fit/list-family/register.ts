@@ -80,6 +80,7 @@ export function folderCases({
   folder,
   stories: listed,
   known,
+  unstable = {},
 }: FamilyStories): FolderCase[] {
   const pages = [...new Set(listed.map((id) => id.split("--")[0]!))];
   const stories = [...new Set([...listed, ...pickFitStories(pages)])];
@@ -106,6 +107,7 @@ export function folderCases({
               c,
               known[key] ?? [],
               `${folder}.ts ${key}`,
+              unstable[key] ?? [],
             ),
         };
       }),

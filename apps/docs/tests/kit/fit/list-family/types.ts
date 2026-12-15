@@ -11,4 +11,10 @@ export type FamilyStories = {
    * the Linux CI container: elsewhere a mismatch is only reported (sweep.ts).
    */
   known: Record<string, string[]>;
+  /**
+   * Problems that come and go between runs of the same case, by the same key,
+   * each with the issue that tracks the cause. Only the named problem is let
+   * through; the case's other problems are still held to `known`.
+   */
+  unstable?: Record<string, { problem: string; issue: string }[]>;
 };
