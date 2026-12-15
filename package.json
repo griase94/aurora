@@ -71,7 +71,7 @@
     "prettier": "^3.8.3",
     "publint": "0.3.25",
     "storybook": "10.6.3",
-    "svelte": "^5.55.2",
+    "svelte": "^5.57.3",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "tsx": "^4.22.2",
@@ -82,6 +82,11 @@
     "yaml": "^2.9.1"
   },
   "pnpm": {
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "runed>@sveltejs/kit": "3"
+      }
+    },
     "auditConfig": {
       "ignoreGhsas": [
         "GHSA-3r8g-jcqq-3p5j"
