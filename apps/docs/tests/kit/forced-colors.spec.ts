@@ -434,6 +434,17 @@ test("forced colours: an open dialog keeps an edge, and its footer draws no line
   expect(footerBorder).toBe(0);
 });
 
+test("forced colours: the Dialog story's open surface keeps an edge", async ({
+  page,
+}) => {
+  await open(page, "components-overlays-dialog--playground");
+  await page.getByRole("button", { name: "Create customer" }).click();
+  await page.locator('[data-slot="dialog-content"]').first().waitFor();
+  const dialog = await outlineOf(page, '[data-slot="dialog-content"]');
+  expect(dialog.style).toBe("solid");
+  expect(dialog.width).toBeGreaterThanOrEqual(1);
+});
+
 /**
  * The edge must run unbroken past the sticky footer: the
  * inset outline painted under the footer's ground, so the sides stopped where

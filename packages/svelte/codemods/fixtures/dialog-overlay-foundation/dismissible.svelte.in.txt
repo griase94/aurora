@@ -1,0 +1,4 @@
+<Dialog.Content dismissible={false}>a</Dialog.Content>
+<Dialog.Content dismissible={true}>b</Dialog.Content>
+<Dialog.Content dismissible={canClose}>c</Dialog.Content>
+<Dialog.Content dismissible={form.valid && !busy}>d</Dialog.Content>

@@ -1,0 +1,2 @@
+line 1: portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand
+line 7: portalProps carries more than `to`; move it to portal={...} by hand

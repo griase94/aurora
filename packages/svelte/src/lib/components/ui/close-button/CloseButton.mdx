@@ -21,9 +21,12 @@ thumb still finds it.
 
 `CLOSE_PLACEMENT` puts it in the corner of a Dialog or Sheet: the button's
 centre on the centre of the title's first line, the X's edge on the content's
-edge. Dialog and Sheet render it themselves.
+edge. The insets are logical (`end`, not `right`), so in a right-to-left page
+the X moves to the left corner. Dialog and Sheet render it themselves.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Placement} sourceState="none" withToolbar={false} />
 
 ## 03 When to use
 
@@ -35,9 +38,9 @@ edge. Dialog and Sheet render it themselves.
 
 **No**
 
-- For „Abbrechen“ in a footer. That is a labelled `Button`, because cancelling
+- For Cancel in a footer. That is a labelled `Button`, because cancelling
   is a decision and an × carries none.
-- For „Entfernen“ on a chip. The × there means something else and has its own
+- For "Remove" on a chip. The × there means something else and has its own
   accessible name (`multiselect-chip`).
 - With its hit area clipped: it needs room around it to reach 44 px to the touch.
 
@@ -53,12 +56,10 @@ edge. Dialog and Sheet render it themselves.
 
 One. And that is what this page has to say.
 
-Seven versions of this button were in circulation before it existed: the old
-kit size `icon-sm` (28 × 28, under the touch floor and the only control in a
-dialog that was), two bordered 36 px ones in the Kunden dialogs, one in
-RejectDialog, an unbordered one in BelegViewer, one in the Festschreibung modal,
-and EntryFormShell's, which drew the × as text, so it sat on the text baseline
-instead of the optical centre.
+Seven versions of this button were in circulation before it existed: a 28 × 28
+one under the touch floor, several bordered 36 px ones, and one that drew the ×
+as text, so it sat on the text baseline instead of the optical centre. Sizes
+(`sm`, `md`, `lg`) change how big it is drawn, never what it looks like.
 
 Offering a second variant would reopen a question that is already settled.
 
@@ -66,15 +67,23 @@ Offering a second variant would reopen a question that is already settled.
 
 ## 05 States
 
-Four, and all of them come from the button underneath: `variant="ghost"` gives
-hover and focus, the base chain gives the disabled state.
+Four come from the button underneath: `variant="ghost"` gives hover and focus,
+the base chain gives the disabled state. A fifth belongs to the overlay: while
+it refuses to close (a request in flight) the X carries `aria-disabled="true"`,
+stays focusable so a keyboard user hears why nothing happened, and looks quiet:
+a faint glyph, a not-allowed cursor, no hover disc.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-32 × 32 drawn, 44 × 44 to the touch (the hit area under a coarse pointer), with
-no `md:` step. It is not a row control; it is the target someone reaches for
+`size` draws it at 24 (`sm`, toasts and chips), 32 (`md`, the default, every
+overlay) or 40 px (`lg`). Whatever the drawn size, the hit area reaches 44 × 44
+under a coarse pointer, with no `md:` step.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+Every overlay uses `md`. It is not a row control; it is the target someone reaches for
 with a thumb while reading something else, and on a desktop a quiet corner.
 
 <KitCanon />
@@ -87,7 +96,7 @@ it the button would have no name for a screen reader.
 
 **Expects** nothing from its surroundings, with one exception: when several
 things on one surface can be closed, each needs its own distinct name.
-„Schließen“ twice on a page is the same word in a screen reader's list.
+"Close" twice on a page is the same word in a screen reader's list.
 
 Keyboard: nothing of its own. It is a `<button>`, so Enter and Space activate
 it. The page proves it is reachable by Tab and leaves activation to the browser
@@ -102,9 +111,9 @@ Focus: the 2 px `focus-ring` outline from the Button base.
 ## 08 Content & voice
 
 - `label` is the only copy on this component, and it is invisible. It says WHAT
-  is being closed when that is not obvious: „Beleg-Vorschau schließen“.
+  is being closed when that is not obvious: "Close receipt preview".
 - Verb first, no full stop.
-- Never „Abbrechen“ as the label of an ×. Closing and cancelling are different
+- Never Cancel as the label of an ×. Closing and cancelling are different
   promises: closing leaves everything as it was, cancelling discards something.
 
 ## 09 Playground

@@ -1,0 +1,3 @@
+line 8: {...FRAMED} is gone; call setFramedOverlays() in the frame
+line 11: dismissible now means 'no X and no dismissal'; pending is the refusing state
+line 21: move this inside the parent's Content so one scrim shows

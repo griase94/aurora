@@ -269,7 +269,10 @@
 </script>
 
 <!-- Every toast can be closed by hand (WCAG 2.2.1): the close button is on
-     by default, named from the toast family, with a 24px box and a 44px touch target. -->
+     by default, named from the toast family, with a 24px box and a 44px touch target.
+     The wrapper names the toaster for the overlays: an open modal keeps it in
+     the accessibility tree and pressable, so a toast's Undo still runs. -->
+<div data-slot="toaster" class="contents">
 <Sonner
 	theme={aurora.mode}
 	class="toaster group"
@@ -313,6 +316,7 @@
 		<TriangleAlertIcon class="size-4" />
 	{/snippet}
 </Sonner>
+</div>
 
 <style>
 	/*

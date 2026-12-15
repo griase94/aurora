@@ -1,0 +1,22 @@
+<script lang="ts">
+  import type { InteractOutsideEvent } from "bits-ui";
+  import { DOCKED_CANCEL } from "$lib/dock";
+
+  function outside(e: InteractOutsideEvent) {}
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Portal>
+    <Dialog.Content
+      onCloseAutoFocus={() => {}}
+      onInteractOutside={outside}
+      class={DOCKED_CANCEL}
+    >
+      <p>Hello</p>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
+<ConfirmDialog bind:open={confirming} />
+<Dialog.Root>
+  <p>Next to it</p>
+</Dialog.Root>

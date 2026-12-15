@@ -365,6 +365,7 @@ const preview: Preview = {
           "Size and density",
           "Icons",
           "Motion",
+          "Overlay",
           "Overlay motion",
           "States",
           "Data visualization",
