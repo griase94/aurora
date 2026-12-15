@@ -203,6 +203,42 @@
     scroll-padding-block-end: var(--_dialog-footer-h, 0px);
   }
 
+  /* ── short viewport (data-short: block size under 30rem) ────────────────
+     Nothing pinned but the X: the whole surface scrolls as one, so a reader
+     at 400 % zoom gets the height for the form. The header compacts, the
+     footer stands at the end of the content and takes one row when its
+     buttons fit; the description is never hidden. */
+  [data-slot="dialog-content"][data-short] {
+    --dialog-pad: 1rem;
+    padding-block-start: 0.75rem;
+  }
+  [data-slot="dialog-content"][data-short]:has(
+      > [data-slot="dialog-body"],
+      > .contents > [data-slot="dialog-body"]
+    ) {
+    overflow-y: auto;
+  }
+  [data-slot="dialog-content"][data-presentation="centered"][data-short] {
+    max-height: calc(100dvh - 2rem);
+  }
+  [data-slot="dialog-content"][data-presentation="docked"][data-short] {
+    max-height: calc(var(--vv-h, 100dvh) - 1rem);
+  }
+  [data-slot="dialog-content"][data-presentation="docked"][data-short][data-keyboard] {
+    max-height: calc(var(--vv-h) - 1rem);
+  }
+  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+    [data-slot="dialog-footer"] {
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+  }
+  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
+    [data-slot="dialog-footer"]
+    > [data-button-size] {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
   /* Forced colours drop every shadow: the surface's edge is its transparent
      outline (Dialog.Content), painted CanvasText outside the box where the
      sticky footer's ground cannot cover it. A docked or fullscreen surface
@@ -223,5 +259,27 @@
       outline: 1px solid ButtonText;
       outline-offset: -1px;
     }
+  }
+}
+
+/* Short viewport, over the parts' own utilities (the Body's scroll, the
+   footer's stickiness, the title's size and the stack's gap): in
+   aurora-states, which comes after utilities. */
+@layer aurora-states {
+  [data-slot="dialog-content"][data-short] {
+    row-gap: 0.75rem;
+  }
+  [data-slot="dialog-content"][data-short] [data-slot="dialog-body"] {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+  [data-slot="dialog-content"][data-short] [data-slot="dialog-footer"] {
+    position: static;
+  }
+  [data-slot="dialog-content"][data-short] [data-slot="dialog-title"] {
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    font-weight: 600;
   }
 }

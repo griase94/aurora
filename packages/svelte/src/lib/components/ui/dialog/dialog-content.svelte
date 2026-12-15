@@ -463,9 +463,11 @@ through `onDismiss`), and returns focus to the trigger.
 			// every shadow is dropped; important, because an alertdialog's
 			// inline `outline: none` (bits-ui) would remove it.
 			"outline! outline-transparent! outline-offset-0!",
-			ctx?.body || resolved === "fullscreen"
-				? // With a Body: a column whose body alone scrolls. Fullscreen is
-					// always a column, so its footer can sit at the block end.
+			(ctx?.body && !pres.short) || resolved === "fullscreen"
+				? // With a Body: a column whose body alone scrolls (short: the
+					// grid below, the whole surface scrolls and the X stays
+					// pinned). Fullscreen is always a column, so its footer can
+					// sit at the block end.
 					"flex flex-col gap-4"
 				: // One column pinned to the container: a grid item's
 					// `min-width: auto` would let the widest child set the track.
