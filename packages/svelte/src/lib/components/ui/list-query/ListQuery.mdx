@@ -80,7 +80,7 @@ reset pushes one history entry.
 
 **Migrating.** Date ranges used to be written `<facet>Von` / `<facet>Bis`, and
 the „Alle“ view id was `alle`. An app with live German links needs nothing:
-`Von` / `Bis` are still read (the written words win when both are present) and
+`<facet>Von` / `<facet>Bis` are still read (the written words win when both are present) and
 `ansicht=alle` still reads as the all view. To keep writing the German words,
 set `urlWords: { from: "Von", to: "Bis" }` on the `ListQueryDef`.
 
