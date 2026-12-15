@@ -9,7 +9,8 @@ import { KitAgentLinks } from "$kit-blocks";
 Every Aurora component reads the same few facts from one place, AuroraContext:
 the locale, the currency, the time zone, the first day of the week, today, the
 router, the writing direction, the message packs, the brand's name and logo,
-the density and the colour mode. An app provides them once at its root.
+the density, the colour mode, the clock (12 or 24 hours), the keyboard family
+and the overlay portal. An app provides them once at its root.
 Without a provider Aurora speaks English, names no currency, counts today in
 the runtime's time zone and starts the week where the locale does.
 
@@ -17,14 +18,50 @@ the runtime's time zone and starts the week where the locale does.
 
 ## Adopt in five steps
 
-1. Call `provideAurora` once in your root layout with `locale`, `currency`,
-   `timeZone` and `messages`.
+1. Render `<AuroraRoot>` once in your root layout with `locale`, `currency`,
+   `timeZone` and `messages` (or call `provideAurora` where you have no element
+   to put it on).
 2. Import the pack you speak (`@aurora/svelte/locales/de`); English is built in.
-3. Set `lang` and `dir` on `<html>` from the same values.
+3. Set `lang` and `dir` on `<html>` from the same values (`AuroraRoot` sets
+   them on its own element).
 4. Name the time zone, so a server and a browser count the same "today".
 5. Pass `mode` if your app has a theme switch, so the toaster follows it.
 
 ## Provide once at the root
+
+`<AuroraRoot>` provides the context and renders one element that carries what
+the page needs to match it. It takes the same input as `provideAurora`:
+
+```svelte
+<script lang="ts">
+  import { AuroraRoot } from "@aurora/svelte/context";
+  import { de } from "@aurora/svelte/locales/de";
+
+  let { children } = $props();
+</script>
+
+<AuroraRoot
+  locale="de-DE"
+  currency="EUR"
+  timeZone="Europe/Berlin"
+  messages={de}
+  density="comfortable"
+  mode="system"
+  brand={{ id: "default", name: "Demo" }}
+>
+  {@render children()}
+</AuroraRoot>
+```
+
+The element gets `lang` and `dir` from the locale, `data-aurora-density`,
+`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The colour
+scheme is the token layer's: `mode` repaints surfaces and ink on an element
+that carries a brand, and an inner root restamps the brand it inherits. They are part of the server's HTML,
+so the first paint has the right words, direction and scheme. `class`, `ref`
+and every other attribute pass through to that element. A nested `AuroraRoot`
+provides again and stamps its own subtree.
+
+Without an element, call `provideAurora` yourself:
 
 ```svelte
 <script lang="ts">
@@ -45,9 +82,9 @@ store's current value. A subtree can provide again to change a few values;
 what it leaves out is inherited. A single component still takes its own prop
 (`currency` on Money and MoneyField, `messages` on any component that speaks).
 
-Aurora does not touch your document. Set the page's language and direction
-from the same context, so assistive technology reads the words in the right
-voice and the layout runs the right way:
+`provideAurora` does not touch your document. Set the page's language and
+direction from the same context, so assistive technology reads the words in the
+right voice and the layout runs the right way (`AuroraRoot` does this for you):
 
 ```svelte
 <script lang="ts">
@@ -154,6 +191,32 @@ change). Hosts with no root component of their own (a Storybook preview, a
 test setup) set a realm-wide fallback with `setAuroraFallback(...)`, in the
 browser only.
 
+## Clock, keyboard and portal
+
+- **Hour cycle.** `hourCycle` is `12` or `24`. It follows the locale (from
+  `Intl`: `h11` and `h12` are 12, `h23` and `h24` are 24) unless the app names
+  it; a nested provider that names a locale recomputes it from that locale, as
+  `weekStart` does. A server on a runtime with small ICU data may not know the
+  locale's clock: pass `hourCycle` explicitly there.
+- **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
+  drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
+  (the request's user agent header), and is `other` without one. When neither
+  `platform` nor `userAgent` is named, the outermost provider reads the browser
+  once after mount, so hydration matches the server and no box changes size;
+  nested providers inherit it.
+- **Portal.** `portal` is an element, or a function that returns one, that
+  overlays render into before they fall back to `document.body`. It is only
+  the slot for now: overlays adopt it in a later release.
+
+All three take part in nesting and in `update()` like the other fields.
+
+## Common words
+
+The `common` message family holds the plain words several components need:
+`close`, `cancel`, `retry`, `loading`, `noValue`, `clear`, `more`, `back` and
+`optional`. `@aurora/svelte/locales/de` has the German pack; override single
+words with `messages: { common: { retry: "Again" } }`.
+
 ## What else rides along
 
 - **Router.** URL, shallow state and navigation reach a component only
@@ -163,8 +226,11 @@ browser only.
   Persian, ...) unless the app names it. Aurora reports it; the app applies
   it (see "Provide once at the root"). Icons do not mirror yet, and not every
   component uses logical layout yet.
-- **Brand.** `brand: { name, logo }`: the tenant's name and logo for shells
-  and print previews. Colours belong to the theme.
+- **Brand.** `brand: { id, name, logo }`: the tenant's name and logo for shells
+  and print previews; `id` is what `AuroraRoot` writes to `data-aurora-brand`.
+  A logo may name its intrinsic size in pixels (`width`, `height`, and
+  `markWidth`, `markHeight` for the square mark), so the space is reserved
+  before the image loads. Colours belong to the theme.
 - **Mode and density.** The app names its colour mode (`light`, `dark`,
   `system`); the toaster follows it. `density` is `comfortable` unless set;
   no component reads it yet (density tokens are not shipped yet).
