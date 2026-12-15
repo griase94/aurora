@@ -59,7 +59,9 @@ describe("a prop's note", () => {
   it("lists every value of a discriminated union and says which type is allowed", () => {
     const type = prop("Input", "type");
     expect(type.values).toBeUndefined();
-    expect(type.description).toMatch(/Any HTML input type/);
+    // Input's `type` is `Exclude<InputType, NoClearType>` in one arm (clearable)
+    // and NoClearType in the other: no arm is a plain literal list.
+    expect(type.description).toMatch(/The input type; default `text`/);
   });
 
   it("extracts the props of wrappers that pass a type from another file on", () => {

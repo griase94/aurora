@@ -14,7 +14,7 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 ## 02 Anatomy
 
-One node. The class chain (`label.svelte:50`) holds three things that are not
+One node, a native `<label>`. The class chain (`label.svelte:59`) holds three things that are not
 obvious: `select-none`, so a double click on the label focuses the field
 instead of selecting the word; the `disabled` prop, which marks the label
 itself (`data-disabled`) and quiets it to `ink-500`; and two branches that
@@ -123,7 +123,7 @@ link is not something you can get right, it is something the component does.
 ## 10 API
 
 The props are a native `<label>`'s attributes, passed through unchanged,
-plus `disabled` and `optional` (`label.svelte:6-27`). `ref` is bindable.
+plus `disabled`, `optional`, `size` and `messages` (`label.svelte:16-34`). `ref` is bindable.
 
 <KitProps of={Stories.Playground} />
 

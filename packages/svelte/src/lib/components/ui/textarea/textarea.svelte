@@ -2,15 +2,9 @@
 	import type { HTMLAttributes, HTMLTextareaAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+	import type { TextareaMessages } from "./messages.js";
 
-	export interface TextareaMessages {
-		/** The visible count; default "{count} / {limit}". */
-		count: (a: { count: number; limit: number }) => string;
-		/** Announced after a pause in typing when a fifth of the limit or less is left. */
-		remaining: (a: { left: number }) => string;
-		/** Announced, and the form's validity message, over the limit. */
-		over: (a: { over: number }) => string;
-	}
+	export type { TextareaMessages } from "./messages.js";
 
 	export type TextareaProps = WithElementRef<
 		Omit<HTMLTextareaAttributes, "value" | "children">,
@@ -34,12 +28,6 @@
 		messages?: Partial<TextareaMessages>;
 		/** Overrides the frame's `data-slot` hook, for styling and tests. */
 		"data-slot"?: string;
-	};
-
-	const DEFAULTS: TextareaMessages = {
-		count: ({ count, limit }) => `${count} / ${limit}`,
-		remaining: ({ left }) => `${left} characters left`,
-		over: ({ over }) => `${over} characters too many`,
 	};
 
 	const FRAME = [
@@ -88,6 +76,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	import { cn } from "../../../utils.js";
 	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
+	import { messageKey } from "../_shared/message-key.js";
+	import { textareaMessagesEn } from "./messages.js";
 
 	let {
 		ref = $bindable(null),
@@ -105,7 +95,15 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		...restProps
 	}: TextareaProps = $props();
 
-	const m = $derived({ ...DEFAULTS, ...messages });
+	// Only the textarea family's keys, not the whole messages machinery.
+	const countWord = messageKey("textarea", "count", textareaMessagesEn.count);
+	const remainingWord = messageKey("textarea", "remaining", textareaMessagesEn.remaining);
+	const overWord = messageKey("textarea", "over", textareaMessagesEn.over);
+	const m = $derived({
+		count: messages?.count ?? countWord(),
+		remaining: messages?.remaining ?? remainingWord(),
+		over: messages?.over ?? overWord(),
+	});
 	const count = $derived((value ?? "").length);
 	const over = $derived(limit === undefined ? 0 : Math.max(0, count - limit));
 

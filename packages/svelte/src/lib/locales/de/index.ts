@@ -24,6 +24,7 @@ import {
   toastMessagesDe,
 } from "./chrome.js";
 import { commonMessagesDe } from "./common.js";
+import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { emailMessagesDe } from "./email.js";
 import { fieldMessagesDe } from "./field-messages.js";
@@ -58,6 +59,7 @@ export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { tableMessagesDe } from "./table.js";
+export { textareaMessagesDe } from "./textarea.js";
 export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
@@ -91,6 +93,7 @@ export const de: CompletePack = {
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
   table: tableMessagesDe,
+  textarea: textareaMessagesDe,
   toast: toastMessagesDe,
   toggletip: toggletipMessagesDe,
 };

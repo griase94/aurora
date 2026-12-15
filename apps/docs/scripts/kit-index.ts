@@ -933,15 +933,28 @@ function tvAxes(sf: ts.SourceFile): {
 } {
   const axes: Record<string, string[]> = {};
   const deprecated: Record<string, Record<string, string>> = {};
+  // The public axes a component publishes beside its tv() call
+  // (`buttonVariants = Object.assign(fn, { variants: { variant, tone, size } })`)
+  // win over the internal ones: Button's tv() keys a private `look`.
+  const published: Record<string, string[]> = {};
   const visit = (node: ts.Node) => {
-    if (
+    const isTv =
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
-      node.expression.text === "tv" &&
-      node.arguments[0] &&
-      ts.isObjectLiteralExpression(node.arguments[0])
-    ) {
-      for (const p of node.arguments[0].properties) {
+      node.expression.text === "tv";
+    const isAssign =
+      ts.isCallExpression(node) &&
+      node.expression.getText(sf) === "Object.assign";
+    const options =
+      isTv && ts.isCallExpression(node)
+        ? [node.arguments[0]]
+        : isAssign && ts.isCallExpression(node)
+          ? node.arguments.slice(1)
+          : [];
+    for (const arg of options) {
+      if (!arg || !ts.isObjectLiteralExpression(arg)) continue;
+      const into = isAssign ? published : axes;
+      for (const p of arg.properties) {
         if (
           ts.isPropertyAssignment(p) &&
           p.name.getText(sf) === "variants" &&
@@ -958,7 +971,7 @@ function tvAxes(sf: ts.SourceFile): {
             const key = axis.name.getText(sf).replace(/["']/g, "");
             const old = axisAliases(sf, axis.initializer);
             if (Object.keys(old).length) deprecated[key] ??= old;
-            axes[key] ??= objects
+            into[key] ??= objects
               .flatMap((o) =>
                 o.properties.map(
                   (k) => k.name?.getText(sf).replace(/["']/g, "") ?? "",
@@ -969,10 +982,37 @@ function tvAxes(sf: ts.SourceFile): {
         }
       }
     }
+    // A deprecated alias table (`BUTTON_VARIANT_ALIASES`, `BUTTON_SIZE_ALIASES`):
+    // old name → the value it renders, or `[variant, tone]` for a pair.
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      ts.getJSDocDeprecatedTag(node.parent.parent)
+    ) {
+      const m = /^[A-Z]+_([A-Z]+)_ALIASES$/.exec(node.name.text);
+      const [o] = m ? axisObjects(sf, node.initializer) : [];
+      if (m && o) {
+        const map: Record<string, string> = {};
+        for (const p of o.properties) {
+          if (!ts.isPropertyAssignment(p)) continue;
+          const name = p.name.getText(sf).replace(/["']/g, "");
+          const v = p.initializer;
+          if (ts.isStringLiteral(v)) map[name] = v.text;
+          else if (ts.isArrayLiteralExpression(v)) {
+            const [e, t] = v.elements.map((x) =>
+              ts.isStringLiteral(x) ? x.text : "",
+            );
+            map[name] = !t || t === "neutral" ? e! : `${e} tone="${t}"`;
+          }
+        }
+        deprecated[m[1]!.toLowerCase()] = map;
+      }
+    }
     ts.forEachChild(node, visit);
   };
   visit(sf);
-  return { axes, deprecated };
+  return { axes: { ...axes, ...published }, deprecated };
 }
 
 /** The file a relative or `$lib/` import names (a .ts, an index, a .svelte), or null. */
@@ -1096,6 +1136,9 @@ function literalUnion(
     const refName = type.typeName.getText();
     if (!aliases.has(refName)) pull?.(refName);
     const alias = aliases.get(refName);
+    // A deprecated alias in a union (`ButtonSize | LegacyButtonSize`) names
+    // no valid value: its old names are listed apart, from the alias table.
+    if (alias && ts.getJSDocDeprecatedTag(alias.parent)) return [];
     if (alias) return literalUnion(alias, aliases, axes, sf, depth + 1, pull);
   }
   if (ts.isIndexedAccessTypeNode(type)) {
@@ -2311,7 +2354,7 @@ export function messageFamilies(): Map<string, MessageFacts> {
 /**
  * The families a component's source reads (`useMessages(x)`, `x.provided()`;
  * `useListFormat()` reads the list family, `getFieldMessages()` the field
- * family). A wrapper that hands its `messages` prop to a child component
+ * family, `messageKey("form", …)` the family it names). A wrapper that hands its `messages` prop to a child component
  * (`<SmartDateField {messages} />`) lists the child's families too, one
  * level deep, so DateField says which keys it takes. Pass the component's
  * path (from the repo root) to follow its children.
@@ -2330,6 +2373,9 @@ export function componentMessages(
     }
     if (/\buseListFormat\(/.test(code)) used.add("listMessages");
     if (/\bgetFieldMessages\(/.test(code)) used.add("fieldMessages");
+    // `messageKey("form", "done", …)` reads one key of a family by its name.
+    for (const m of code.matchAll(/\bmessageKey\(\s*["'](\w+)["']/g))
+      for (const [v, f] of table) if (f.family === m[1]) used.add(v);
   };
   read(source);
   if (file) {

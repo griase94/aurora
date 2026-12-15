@@ -1,9 +1,10 @@
 /**
  * Kit components that still use a deprecated Button name or prop, or FIELD_HEIGHT.
  *
- * Calls from inside the package are exempt from Button's dev warning, so an app's console
- * shows only its own call sites. The price is this list: every internal call site, with the
- * family that owns the file, so each owner migrates in its next pull request. The list only
+ * There is no runtime warning for these names: the `@deprecated` tags and
+ * `aurora-codemods --check` show an app its own call sites. This list keeps the package honest:
+ * every internal call site, with the family that owns the file, so each owner migrates in its
+ * next pull request. The list only
  * shrinks: a new deprecated use fails, and so does an entry whose use is gone (delete it).
  * The aliases are removed in a cleanup release once the list is empty.
  */

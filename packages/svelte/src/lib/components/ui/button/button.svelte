@@ -184,7 +184,7 @@
 	export const buttonVariants = Object.assign(
 		(o: { variant?: ButtonEmphasis | LegacyButtonVariant; tone?: ButtonTone; size?: ButtonSize | LegacyButtonSize; class?: string } = {}) =>
 			tvButton({ look: resolveButtonLook(o.variant, o.tone).look, size: o.size, class: o.class }),
-		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: tvButton.variants.size } }
+		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: { sm: SIZE.sm, md: SIZE.md, lg: SIZE.lg, xl: SIZE.xl } } }
 	);
 
 	/** The size a Button renders at: old names map through the alias table. */
@@ -209,23 +209,6 @@
 		| { variant?: "primary"; tone?: "neutral" | "critical" | "success" }
 		| { variant: "secondary"; tone?: "neutral" | "critical" | "warn" }
 		| { variant: "ghost" | "link"; tone?: "neutral" | "critical" };
-
-	// The deprecated names: one dev warning per name and page, none for a call from inside the
-	// package (tests/unit/deprecated-internal-callers.test.ts lists those call sites).
-	const warned = new Set<string>();
-	const INTERNAL = /(?:aurora-svelte\/dist|packages\/svelte\/src\/lib)\/components\/ui\//;
-	export function warnDeprecatedButton(name: string, use: string): void {
-		if (warned.has(name)) return;
-		const limit = Error.stackTraceLimit;
-		Error.stackTraceLimit = 50;
-		const stack = new Error().stack ?? "";
-		Error.stackTraceLimit = limit;
-		// The first component frame that is not the button's own is the caller.
-		const caller = stack.split("\n").find((l) => /\.svelte\b/.test(l) && !/\/ui\/(?:icon-)?button\//.test(l));
-		if (caller && INTERNAL.test(caller)) return;
-		warned.add(name);
-		console.warn(`[Button] ${name} is deprecated: ${use}. Codemod: aurora-codemods (rule button-variant-tone).`);
-	}
 
 	/**
 	 * The charge props are a union, so a misuse is a TYPE error before it is a
@@ -465,15 +448,6 @@
 	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
 	// `loading` is the old name of `pending`.
 	const pending = $derived(pendingProp ?? loading);
-	if (DEV)
-		untrack(() => {
-			if (variant && variant in BUTTON_VARIANT_ALIASES)
-				warnDeprecatedButton(`variant="${variant}"`, `use ${BUTTON_VARIANT_ALIASES[variant as LegacyButtonVariant].map((x, i) => (i ? `tone="${x}"` : `variant="${x}"`)).join(" ")}`);
-			if (size && (size in BUTTON_SIZE_ALIASES || size.startsWith("icon")))
-				warnDeprecatedButton(`size="${size}"`, size.startsWith("icon") ? "use IconButton" : `use size="${resolveButtonSize(size)}"`);
-			if (loading !== undefined) warnDeprecatedButton("loading", "use pending");
-		});
-
 	const look = $derived(resolveButtonLook(variant, tone));
 	// The old `row` keeps its 40px at md: the button scopes itself as a row.
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));

@@ -333,7 +333,7 @@
 		     icon stays beside the first line of a wrapped label. -->
 		<div class="flex max-w-88 flex-col gap-3">
 			<Button size="cta"><FileText />Zuwendungsbestätigung erneut ausstellen</Button>
-			<Button variant="critical-subtle"><X />Ablehnen</Button>
+			<Button variant="secondary" tone="critical"><X />Ablehnen</Button>
 			<Button variant="secondary" loading={true}>Wird gespeichert …</Button>
 		</div>
 	{/snippet}
@@ -402,13 +402,13 @@
 			{#snippet good()}
 				<div class="flex flex-wrap gap-2">
 					<Button variant="ghost">Abbrechen</Button>
-					<Button variant="critical">Person pseudonymisieren</Button>
+					<Button variant="primary" tone="critical">Person pseudonymisieren</Button>
 				</div>
 			{/snippet}
 			{#snippet bad()}
 				<div class="flex flex-wrap gap-2">
-					<Button variant="critical">Abbrechen</Button>
-					<Button variant="critical">Person pseudonymisieren</Button>
+					<Button variant="primary" tone="critical">Abbrechen</Button>
+					<Button variant="primary" tone="critical">Person pseudonymisieren</Button>
 				</div>
 			{/snippet}
 		</DoDont>

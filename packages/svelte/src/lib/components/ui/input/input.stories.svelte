@@ -34,8 +34,8 @@
 		knownIssues: [
 			{
 				date: "2026-09-15",
-				what: "No render test, and no guard reads input.svelte itself. control-height-canon.test.ts and field-class.test.ts pin FIELD_CLASS, the constant; field-primitives-guard.test.ts leaves <input> alone on purpose. Rebuild BASE (the disabled branch) and nothing turns red.",
-				where: "packages/svelte/src/lib/components/ui/input/input.svelte:46-51",
+				what: "No render test, and no guard reads the frame's states: control-height-canon.test.ts reads only the size table, and field-class.test.ts pins FIELD_CLASS, the constant. Rebuild FRAME (the disabled branch) and nothing turns red.",
+				where: "packages/svelte/src/lib/components/ui/input/input.svelte:84",
 			},
 		],
 		history: [

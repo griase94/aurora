@@ -28,6 +28,8 @@
 			icon: Component;
 			/** The square's side on the size map; default `md` (44px; 40px in a row scope). */
 			size?: ButtonSize;
+			/** Emphasis, with Button's `tone`; default `ghost` (a bare glyph). */
+			variant?: ButtonProps["variant"];
 		};
 
 	/** The square per size: side from the control token, glyph optically sized. */
