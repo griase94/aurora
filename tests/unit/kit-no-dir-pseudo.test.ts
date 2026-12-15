@@ -1,18 +1,16 @@
 /**
  * Writing direction in kit CSS comes from a `[dir]` ancestor, never from the
- * `:dir()` pseudo-class.
+ * `:dir()` pseudo-class (CHARTER.md, C-RTL-1, "Direction selectors").
  *
  * Tailwind 4 compiles every stylesheet that passes through it with
  * lightningcss, and its browser targets sit below the first versions with
  * `:dir()`. lightningcss then rewrites `X:dir(rtl)` into
- * `X:is(:lang(ar), :lang(he), …)`, which reads the `lang` attribute, not
- * `dir`, so the rule never applies to a page that sets `dir="rtl"`. An app
+ * `X:is(:lang(ar), :lang(he), …)`, which matches by language, not by
+ * direction: the rule is wrong whenever the two disagree (`dir="rtl"` on a
+ * page whose `lang` is not an RTL language, a forced-RTL story or test, a
+ * nested `dir` container, an RTL language shown left to right). An app
  * compiles the package's CSS with its own Tailwind, so no setting in this
  * repository can keep `:dir()` alive: the sources must not use it.
- *
- * Write `:global([dir="rtl"]) .part` in a Svelte <style> block and
- * `[dir="rtl"] .part` in a stylesheet instead; logical properties
- * (`margin-inline-start`, `inset-inline-end`, …) need neither.
  */
 import { describe, expect, it } from "vitest";
 import { globSync, readFileSync } from "node:fs";
@@ -24,6 +22,13 @@ const SOURCES = [
   "packages/svelte/src/**/*.css",
   "packages/tokens/src/**/*.css",
 ];
+
+/** The failure message: what is wrong and what to write instead. */
+const CONVENTION =
+  ":dir() is lowered to :lang() by the CSS build and then matches by language, not direction, " +
+  "so it is wrong whenever dir and lang disagree. Prefer logical properties; where a direction " +
+  'selector is needed, write [dir="rtl"] .part (in Svelte: :global([dir="rtl"]) .part). ' +
+  'See packages/svelte/CHARTER.md, C-RTL-1, "Direction selectors".';
 
 /**
  * Files still waiting for their own fix. Each entry is removed by the change
@@ -85,6 +90,7 @@ describe("writing direction in kit CSS", () => {
         files.filter((f) => !PENDING.has(f)),
         read,
       ),
+      CONVENTION,
     ).toEqual([]);
   });
 
