@@ -27,11 +27,11 @@ import "./overlay-motion.css";
  * in dev, so no caller breaks before the next major version removes it.
  */
 
-/** @deprecated since 0.6, remove in 0.7: the spring is the only curve; drop the import. */
+/** @deprecated since 0.13, remove in 0.14: the spring is the only curve; drop the import. */
 export const OVERLAY_MOTIONS = ["spring"] as const;
-/** @deprecated since 0.6, remove in 0.7: `"overshoot"` is accepted and ignored (dev warning); drop the `motion` prop. */
+/** @deprecated since 0.13, remove in 0.14: `"overshoot"` is accepted and ignored (dev warning); drop the `motion` prop. */
 export type OverlayMotion = "spring" | "overshoot";
-/** @deprecated since 0.6, remove in 0.7: the spring is the only curve; drop the import. */
+/** @deprecated since 0.13, remove in 0.14: the spring is the only curve; drop the import. */
 export const DEFAULT_OVERLAY_MOTION: OverlayMotion = "spring";
 
 /** Warn once per surface that a caller still passes the removed `motion` prop. */
@@ -100,7 +100,7 @@ export const OVERLAY_SCRIM_MOTION = "overlay-scrim-motion";
  * transform origin beside it (`origin-(--bits-popover-content-transform-origin)`).
  */
 export const OVERLAY_ANCHORED = "overlay-anchored";
-/** @deprecated since 0.6, remove in 0.7: use `OVERLAY_ANCHORED`. */
+/** @deprecated since 0.13, remove in 0.14: use `OVERLAY_ANCHORED`. */
 export const OVERLAY_MOTION = OVERLAY_ANCHORED;
 
 /**

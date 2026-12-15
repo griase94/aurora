@@ -700,6 +700,41 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "body",
     lcPin: [64, 49],
   }),
+  // ── Tooltip and Toggletip ──
+  // The tooltip bubble inverts the page: in Light the card surface on ink-1,
+  // in Dark ink-1 on the overlay surface (tooltip.css, light-dark()). Each
+  // pair is the bubble of one mode; the other mode measures the same tokens
+  // as they resolve there, which stays a readable inverse.
+  (m) => ({
+    name: "tooltip ink on tooltip surface (Light: card on ink-1)",
+    fg: px("--au-surface-raised", m),
+    bg: px("--au-ink-1", m),
+    role: "body",
+    lcPin: [107, 97],
+  }),
+  (m) => ({
+    name: "tooltip ink on tooltip surface (Dark: ink-1 on overlay)",
+    fg: px("--au-ink-1", m),
+    bg: px("--au-surface-overlay", m),
+    role: "body",
+    lcPin: [105, 97],
+  }),
+  // The toggletip trigger's glyph is its graphical object (WCAG 1.4.11): on
+  // its sunken disc at rest, the card surface on the ink-1 fill when open.
+  (m) => ({
+    name: "toggletip glyph on its disc (rest)",
+    fg: px("--au-ink-2", m),
+    bg: px("--au-surface-sunken", m),
+    role: "ui",
+    lcPin: [91, 72],
+  }),
+  (m) => ({
+    name: "toggletip glyph on its fill (open)",
+    fg: px("--au-surface-raised", m),
+    bg: px("--au-ink-1", m),
+    role: "ui",
+    lcPin: [107, 97],
+  }),
 ];
 
 /** Every pair, resolved against one palette. */

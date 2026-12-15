@@ -1,0 +1,25 @@
+/**
+ * Text checks on the overlay foundation's stylesheet.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(join(__dirname, "overlay.css"), "utf8");
+
+describe("overlay.css", () => {
+  it("reads RTL from a dir attribute, never from the direction pseudo-class (the build lowers it to a language match)", () => {
+    expect(css).not.toMatch(/:dir\(/);
+  });
+
+  it("sets the refusal direction on the dir elements themselves, so the nearest one wins", () => {
+    const rule = (selector: string) =>
+      new RegExp(`(^|\\n)\\s*${selector.replace(/[[\]"]/g, "\\$&")}\\s*\\{\\s*--_ov-refuse-dir:\\s*(-?1);`).exec(css)?.[2];
+    expect(rule(":root")).toBe("1");
+    expect(rule('[dir="ltr"]')).toBe("1");
+    expect(rule('[dir="rtl"]')).toBe("-1");
+    // The surface inherits it and never sets it itself (that would beat an LTR island).
+    expect(css).not.toMatch(/\[data-overlay-surface\][^{]*\{[^}]*--_ov-refuse-dir:/);
+    expect(css).not.toMatch(/\[dir="rtl"\]\s+\[data-overlay-surface\]/);
+  });
+});

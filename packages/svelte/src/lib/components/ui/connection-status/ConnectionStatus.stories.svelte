@@ -12,7 +12,7 @@
 		keymap: [],
 		canon: [{ size: "pill", classes: "h-7 rounded-full px-2.5 text-body font-medium hit-area; focus-visible:focus-ring", guard: "ConnectionStatus.test.ts" }],
 		tokens: ["--sev-warn-tint", "--sev-warn-edge", "--sev-warn-on-tint", "--sev-warn-accent", "--positive-tint", "--sev-success-edge", "--sev-success-on-tint", "--dur-base", "--dur-fast", "--ease-out-expo"],
-		related: ["Components/Feedback/Sonner", "Components/Feedback/Callout"],
+		related: ["Components/Feedback/Toast", "Components/Feedback/Callout"],
 		guards: ["packages/svelte/src/lib/components/ui/connection-status/ConnectionStatus.test.ts"],
 		knownIssues: [],
 		history: [],

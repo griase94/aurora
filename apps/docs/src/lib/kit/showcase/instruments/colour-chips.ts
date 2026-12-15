@@ -355,10 +355,6 @@ export const TRACKS: Track[] = [
 export const UNPINNED: Record<string, string> = {
   "--ink-900 on --background":
     "the table pins ink-500 on the page, the weaker ink; ink-900 clears it by construction",
-  "--ink-900 on --popover":
-    "the popover ground is not in the table; ink-900 on card is",
-  "--ink-700 on --secondary":
-    "the table pins ink-500 on secondary, the weaker ink",
 };
 
 /** Key of a chip in UNPINNED and in the test's messages. */

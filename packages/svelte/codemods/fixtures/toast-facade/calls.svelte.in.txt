@@ -1,0 +1,12 @@
+<script lang="ts">
+	import { toast } from "svelte-sonner";
+	import { undoToast } from "@aurora/svelte/sonner";
+
+	function save() {
+		toast.success("Saved");
+		toast.error("The upload failed");
+		toast.warning("Receipt missing");
+		toast.message("Draft kept");
+		undoToast("Entry archived", { onUndo: () => {} });
+	}
+</script>

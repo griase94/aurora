@@ -40,8 +40,6 @@
     "components/ui/sheet/sheet-portal.svelte.d.ts": ["bits-ui"],
     "components/ui/sheet/sheet-title.svelte.d.ts": ["bits-ui"],
     "components/ui/sheet/sheet-trigger.svelte.d.ts": ["bits-ui"],
-    "components/ui/sheet/sheet.svelte.d.ts": ["bits-ui"],
-    "components/ui/sonner/sonner.svelte.d.ts": ["svelte-sonner"],
-    "components/ui/sonner/toast-defaults.d.ts": ["svelte-sonner"]
+    "components/ui/sheet/sheet.svelte.d.ts": ["bits-ui"]
   }
 }
