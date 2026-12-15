@@ -4,12 +4,14 @@
 	/** @deprecated since 0.6, remove in 0.7: Dialog.Content portals itself; set its `portal` prop. */
 	export type DialogPortalProps = {
 		/**
-		 * Ignored: set `portal` on Dialog.Content.
+		 * Deprecated alias, still mapped: the Content below portals into this
+		 * target (an element or a selector); set `portal` on Dialog.Content.
 		 * @deprecated since 0.6, remove in 0.7
 		 */
 		to?: string | HTMLElement | null;
 		/**
-		 * Ignored: set `portal={null}` on Dialog.Content.
+		 * Deprecated alias, still mapped: the Content below renders in place; set
+		 * `portal={null}` on Dialog.Content.
 		 * @deprecated since 0.6, remove in 0.7
 		 */
 		disabled?: boolean;
@@ -20,17 +22,28 @@
 
 <!--
 @component
-@deprecated since 0.6, remove in 0.7: Dialog.Content portals itself. A pass-through that warns in development.
+@deprecated since 0.6, remove in 0.7: Dialog.Content portals itself. Its
+`to` and `disabled` still reach the Content below; warns in development.
 -->
 <script lang="ts">
 	import { DEV } from "esm-env";
-	import { warnOnce } from "./context.js";
+	import { setOverlayPortal, useOverlayPortal } from "../overlay/portal.js";
+	import { setDialogPortalInPlace, warnOnce } from "./context.js";
 
-	let { children }: DialogPortalProps = $props();
+	let { to, disabled = false, children }: DialogPortalProps = $props();
+
+	// `to` becomes the overlay portal below; without it the one above holds.
+	const outer = useOverlayPortal();
+	setOverlayPortal(() => {
+		if (typeof document === "undefined") return null;
+		const target = typeof to === "string" ? document.querySelector<HTMLElement>(to) : to;
+		return target ?? outer();
+	});
+	setDialogPortalInPlace(() => disabled);
 
 	if (DEV)
 		warnOnce(
-			"Aurora: Dialog.Portal is deprecated and renders its children as they are: Dialog.Content portals itself (set its `portal` prop). Drop Dialog.Portal.",
+			"Aurora: Dialog.Portal is deprecated (remove in 0.7): Dialog.Content portals itself. Set `portal={target}` (or `portal={null}`) on Dialog.Content and drop Dialog.Portal.",
 		);
 </script>
 

@@ -357,4 +357,26 @@ describe("ui/dialog — deprecated props map and warn", () => {
     expect(screen.getByTestId("portal-child")).toBeTruthy();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Dialog.Portal is deprecated"));
   });
+
+  it("Dialog.Portal's `to` still moves the Content: an element or a selector", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const target = document.createElement("div");
+    target.id = "portal-target";
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    render(PortalHarness, { props: { dialog: true, to: "#portal-target" } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(target.contains(content())).toBe(true);
+    cleanup();
+    render(PortalHarness, { props: { dialog: true, to: target } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(target.contains(content())).toBe(true);
+  });
+
+  it("Dialog.Portal's `disabled` still renders the Content in place", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(PortalHarness, { props: { dialog: true, disabled: true } });
+    await waitFor(() => expect(content()).toBeTruthy());
+    expect(screen.getByTestId("portal-host").contains(content())).toBe(true);
+  });
 });

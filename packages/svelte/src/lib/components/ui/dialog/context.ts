@@ -39,6 +39,21 @@ export function getDialogContext(): DialogContext | undefined {
   return hasContext(KEY) ? getContext<DialogContext>(KEY) : undefined;
 }
 
+const IN_PLACE = Symbol.for("aurora.dialog.portal-in-place");
+
+/**
+ * The deprecated Dialog.Portal's `disabled`: the Content below renders in
+ * place. Call during component initialisation.
+ */
+export function setDialogPortalInPlace(inPlace: () => boolean): void {
+  setContext(IN_PLACE, inPlace);
+}
+
+/** Whether a Dialog.Portal above asked for rendering in place. Call during component initialisation. */
+export function getDialogPortalInPlace(): () => boolean {
+  return hasContext(IN_PLACE) ? getContext<() => boolean>(IN_PLACE) : () => false;
+}
+
 const warned = new Set<string>();
 
 /** Warn once per message (dev only; the caller checks `DEV`). */

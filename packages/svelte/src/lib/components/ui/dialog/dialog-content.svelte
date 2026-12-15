@@ -142,7 +142,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import type { OverlayDismissReason } from "../overlay/types.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
-	import { getDialogContext, warnOnce } from "./context.js";
+	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
 	// first, so a page that only imports the dialog entry gets it too.
 	import "../overlay/overlay.css";
@@ -184,6 +184,8 @@ through `onDismiss`), and returns focus to the trigger.
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
 	const resolvePortal = useOverlayPortal();
+	/** A deprecated Dialog.Portal above with `disabled`. */
+	const portalInPlace = getDialogPortalInPlace();
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
@@ -226,7 +228,9 @@ through `onDismiss`), and returns focus to the trigger.
 		return presentation;
 	});
 
-	const portalDisabled = $derived(portal === null || (portal === undefined && portalProps?.disabled === true));
+	const portalDisabled = $derived(
+		portal === null || (portal === undefined && (portalProps?.disabled === true || portalInPlace())),
+	);
 	const portalTo = $derived.by(() => {
 		if (portal) return portal;
 		if (portalProps?.to) return portalProps.to;
