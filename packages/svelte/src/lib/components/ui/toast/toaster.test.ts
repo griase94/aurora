@@ -108,7 +108,9 @@ describe("<Toaster>", () => {
   });
 
   it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
-    expect(TOAST_BOTTOM_OFFSET).toContain("var(--au-toast-inset, var(--au-app-shell-inset-bottom, 0px))");
+    expect(TOAST_BOTTOM_OFFSET).toContain(
+      "var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px)))",
+    );
     expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
     stubMatchMedia();
     render(Toaster);

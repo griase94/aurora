@@ -91,9 +91,11 @@
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
 	 * AppShell publishes), and the on-screen keyboard on a coarse pointer.
+	 * The old `--toaster-inset` is still read between the two: deprecated
+	 * since 0.16, remove in 0.17.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--au-app-shell-inset-bottom, 0px)) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px))) + var(--_au-toast-kb, 0px))";
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_DURATION.neutral;
