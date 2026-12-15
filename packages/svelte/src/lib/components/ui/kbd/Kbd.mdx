@@ -1,0 +1,147 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Kbd.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Show a keyboard shortcut as one cap per key. Keys are named, not typed as
+symbols: the platform decides whether `mod` is a Command symbol or Ctrl, and a
+screen reader hears each key as a word.
+
+| You want to …                               | Use                              |
+| ------------------------------------------- | -------------------------------- |
+| show a shortcut in prose or docs            | `<Kbd keys={["mod", "K"]} />`    |
+| show the shortcut trailing a menu item      | `variant="plain"`                |
+| show a shortcut on a dark surface           | `variant="inverse"`              |
+| show one literal key                        | `<Kbd>?</Kbd>`                   |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Name keys (`mod`, `shift`, `arrowUp`); never type a symbol such as ⌘.
+- Use `mod` for the primary modifier, so each platform sees its own.
+- Give a printable key as it is printed: "K", "/", "?".
+- Use `plain` inside a menu: no caps there.
+- Leave `platform` unset unless a page documents one platform.
+
+```svelte
+<Kbd keys={["mod", "shift", "P"]} />
+```
+
+## 02 Anatomy
+
+A combination is one `kbd` holding one `kbd` per key, which is how HTML marks
+up a combination. A symbol is hidden from assistive technology and its name is
+spoken once; a printable key is its own name. Off Apple, a plus joins the
+keys and is hidden too.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Beside the action it triggers, in prose, a hint, a command list or a tooltip.
+
+**No**
+
+- As a button. A key cap is a picture of a key, not something to press.
+- For a long sequence the reader must memorise; link to a list instead.
+
+**Instead**
+
+- A key trailing a menu item → DropdownMenu.
+- A line between groups → Separator.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`cap` is the default keycap. `plain` is text only, for a menu item's trailing
+shortcut. `inverse` is a cap on a dark surface.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Platform
+
+<Canvas of={Stories.Platform} sourceState="none" withToolbar={false} />
+
+### In a menu
+
+<Canvas of={Stories.InMenu} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A key cap has no interaction state. What varies is the key it names.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+A combination never wraps inside itself; in prose it wraps as one word. A
+combination keeps its key order in a right-to-left page, and arrows stay literal
+directions. The cap reserves room for `mod` as a symbol or as Ctrl, so the swap
+after mount moves nothing; on Apple the missing plus shifts following inline
+text by one glyph.
+
+## 07 Accessibility
+
+**Sets**: nested `kbd` elements. Each symbol is `aria-hidden` and followed by
+its visually hidden name, so "⌘" is heard once, as "Command". The joiner is
+hidden; the names are read with a space between them.
+
+**Expects**: the action the shortcut triggers to be named next to it.
+
+In forced colours a cap keeps a one pixel `CanvasText` border. No focus, no
+motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Key names come from the message family `kbd`; override a name with the
+  `messages` prop or a language pack.
+- Write a combination as keys, in the order they are pressed.
+- `mod` is "Ctrl" off Apple; the German pack shows "Strg".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

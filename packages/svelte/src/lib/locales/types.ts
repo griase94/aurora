@@ -26,6 +26,7 @@ import type { EntityRowMessages } from "../components/ui/entity-row/messages.js"
 import type { FieldMessages } from "../components/ui/field-messages/messages.js";
 import type { FormMessages } from "../components/ui/form-messages.js";
 import type { IbanMessages } from "../components/ui/iban-field/iban-messages.js";
+import type { KbdMessages } from "../components/ui/kbd/messages.js";
 import type { ListMessages } from "../components/ui/list-query/messages.js";
 import type { MoneyMessages } from "../components/ui/money-field/money-messages.js";
 import type { OverlayMessages } from "../components/ui/close-button/messages.js";
@@ -51,6 +52,7 @@ export interface AuroraMessages {
   field: FieldMessages;
   form: FormMessages;
   iban: IbanMessages;
+  kbd: KbdMessages;
   list: ListMessages;
   money: MoneyMessages;
   overlay: OverlayMessages;
