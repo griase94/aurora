@@ -1,0 +1,4 @@
+line 1: -translate-x-1/2 does not follow the writing direction; flip it with an rtl: variant when it means a direction
+line 3: ltr:pr-1 is physical under an rtl: or ltr: variant; check it by hand
+line 3: rtl:ml-2 is physical under an rtl: or ltr: variant; check it by hand
+line 3: rtl:right-0 is physical under an rtl: or ltr: variant; check it by hand

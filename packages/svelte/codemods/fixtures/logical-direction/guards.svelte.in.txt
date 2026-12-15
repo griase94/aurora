@@ -1,0 +1,9 @@
+<div class={cn("absolute left-1/2", "-translate-x-1/2")}></div>
+<div class="absolute left-[50%] -translate-x-1/2 ml-2"></div>
+<div class="absolute right-1/2 translate-x-1/2"></div>
+<div class="absolute left-(--x) -translate-x-1/2"></div>
+<input class="aria-invalid:bg-position-[right_2.25rem_center] aria-invalid:pr-3 pl-2 hover:md:pointer-fine:h-9" />
+<div class="bg-left pr-4"></div>
+<div class="md:hover:pointer-fine:h-9 pointer-fine:md:h-9"></div>
+<span class:ml-2={on} class:flex={x}></span>
+<div class={tone === "left" ? "pl-2" : "pr-2"} data-x={side == "ml-2" ? "pr-1" : ""}></div>
