@@ -4,10 +4,10 @@
  * nested provider, and a runtime `update()`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hourCycleOf as engineHourCycleOf } from "../../../engines/date/time.js";
 import {
   adoptDevicePlatform,
   createAuroraContext,
-  hourCycleOf,
   platformOf,
   type AuroraBrand,
 } from "./aurora-context.svelte.js";
@@ -26,9 +26,13 @@ describe("hourCycle", () => {
     expect(createAuroraContext().hourCycle).toBe(12);
     expect(createAuroraContext({ locale: "en-US" }).hourCycle).toBe(12);
     expect(createAuroraContext({ locale: "de-DE" }).hourCycle).toBe(24);
-    expect(hourCycleOf("ja-JP-u-hc-h11")).toBe(12);
-    expect(hourCycleOf("en-US-u-hc-h23")).toBe(24);
-    expect(hourCycleOf("not a locale")).toBe(24);
+    expect(createAuroraContext({ locale: "ja-JP-u-hc-h11" }).hourCycle).toBe(12);
+    expect(createAuroraContext({ locale: "en-US-u-hc-h23" }).hourCycle).toBe(24);
+  });
+
+  it("is the engine's own answer, so a field and a formatted instant agree", () => {
+    for (const locale of ["de-US", "ar-DE", "en-BR", "en-US", "de-DE", "ja-JP"])
+      expect(createAuroraContext({ locale }).hourCycle, locale).toBe(engineHourCycleOf(locale));
   });
 
   it("the input wins over the locale", () => {

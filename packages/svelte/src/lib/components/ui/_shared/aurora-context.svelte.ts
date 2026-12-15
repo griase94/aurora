@@ -10,7 +10,8 @@
  * Resolution, last wins: built-in default -> the provider above -> this
  * provider's input -> `update()` -> a component's own prop.
  */
-import { weekStartOf, type IsoWeekday } from "../../../engines/date/locale.js";
+import { hourCycleOf } from "../../../engines/date/hour-cycle.js";
+import { weekStartOf, type IsoWeekday } from "../../../engines/date/week-start.js";
 import { runtimeTimeZone, todayIn } from "../../../engines/date/zone.js";
 import { BROWSER, DEV } from "esm-env";
 import {
@@ -193,16 +194,6 @@ export function dirOf(locale: string): AuroraDir {
     return RTL.has(l.language) ? "rtl" : "ltr";
   } catch {
     return "ltr";
-  }
-}
-
-/** The clock of `locale`: `h11` and `h12` are 12 hours, `h23` and `h24` are 24. */
-export function hourCycleOf(locale: string): AuroraHourCycle {
-  try {
-    const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
-    return cycle === "h11" || cycle === "h12" ? 12 : 24;
-  } catch {
-    return 24;
   }
 }
 

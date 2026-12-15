@@ -1,0 +1,6 @@
+<EmptyState title="No members yet" pose="start" />
+<EmptyState
+  variant="no-results"
+  onReset={reset}
+/>
+<EmptyState {...props} />
