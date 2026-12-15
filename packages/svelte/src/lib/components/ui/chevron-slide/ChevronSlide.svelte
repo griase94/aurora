@@ -105,7 +105,8 @@
 			--_dx: 0;
 			--_dy: 1;
 		}
-		.chevron-slide[data-dir="right"]:dir(rtl) {
+		/* A [dir] ancestor, not :dir(): the CSS build lowers :dir() to :lang() selectors that never match. */
+		:global([dir="rtl"]) .chevron-slide[data-dir="right"] {
 			--_dx: -1;
 		}
 		.chevron-slide[data-state="open"] {

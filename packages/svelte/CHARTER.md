@@ -1434,6 +1434,22 @@ Don't:
 <span style="margin-left: 4px"></span>
 ```
 
+**Direction selectors.** Logical properties come first; a selector on the
+direction is only for what they cannot express: a mirrored icon, a
+transform, a `transform-origin`, an animation's travel. That selector reads
+a `[dir]` ancestor, never the `:dir()` pseudo-class: `[dir="rtl"] .part` in
+a stylesheet, `:global([dir="rtl"]) .part` in a Svelte `<style>` block, in
+place of `.part:dir(rtl)`. The CSS build lowers `:dir(rtl)` to
+`:is(:lang(ar), :lang(he), …)`, which matches by language, not direction: it
+is wrong whenever the two disagree (`dir="rtl"` on a page whose `lang` is
+not an RTL language, a forced-RTL story or test, a `dir` container inside
+the page, or an RTL language shown left to right). An app compiles the
+package's CSS with its own Tailwind, so no setting here keeps `:dir()`;
+`tests/unit/kit-no-dir-pseudo.test.ts` fails on it in the sources.
+A `dir="ltr"` island inside an RTL page is not supported: `[dir="rtl"] .part`
+still matches inside it. Set the direction once, on the page or the
+component's own root.
+
 ### C-DENSITY-1: Control heights come from the size tokens
 
 Waivable. The height of anything a user operates (a native control, an
