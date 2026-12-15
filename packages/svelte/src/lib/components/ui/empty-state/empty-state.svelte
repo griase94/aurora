@@ -6,7 +6,10 @@
 	import { CARD_SURFACE } from "../card-class.js";
 	import type * as Illustration from "../_shared/illustration.js";
 
-	/** What an empty state asks its illustration to show (`pose` keys). */
+	/**
+	 * The pose keys of one application's illustration.
+	 * @deprecated since 0.6, remove in 0.7: use the `illustration` snippet; it draws whatever the application's picture needs.
+	 */
 	export type EmptyStatePose = Illustration.EmptyStatePose;
 	/** The state an illustration draws: `pose`, `variant`, `size`. */
 	export type EmptyIllustrationState = Illustration.EmptyIllustrationState;
@@ -34,17 +37,18 @@
 	export type EmptyStateVariant = "empty" | "no-results";
 
 	/**
-	 * @deprecated use `variant`. `brand` was the first-use invitation, `neutral`
-	 * the quiet answer; `neutral` still draws the quiet glyph.
+	 * `brand` was the first-use invitation, `neutral` the quiet answer;
+	 * `neutral` still draws the quiet glyph.
+	 * @deprecated since 0.1, remove in 0.2: use `variant`.
 	 */
 	export type EmptyStateTone = "brand" | "neutral";
 
 	/**
 	 * The character of a first-use page:
 	 *  - `words`: one warm sentence and the action, no picture;
-	 *  - `illustration`: the application's illustration in a pose for the
-	 *    context (the `illustration` prop, else the Aurora context's
-	 *    `emptyIllustration`; with neither, no picture);
+	 *  - `illustration`: the application's illustration (the `illustration`
+	 *    prop, else the Aurora context's `emptyIllustration`; with neither, no
+	 *    picture);
 	 *  - `tile`: the caller's icon on a dawn-wash tile.
 	 */
 	export type EmptyCharacter = "words" | "illustration" | "tile";
@@ -72,19 +76,26 @@
 		size?: EmptyStateSize;
 		/** `empty`: nothing exists yet; `no-results`: the filter hides everything, with the way back. */
 		variant?: EmptyStateVariant;
-		/** @deprecated use `variant`. */
+		/**
+		 * The old switch between the first-use invitation and the quiet answer.
+		 * @deprecated since 0.1, remove in 0.2: use `variant`.
+		 */
 		tone?: EmptyStateTone;
 		/**
 		 * The glyph for the quiet states, and for the `tile` character. Pass the
 		 * icon itself, not a circle around it.
 		 */
 		icon?: Snippet;
-		/** The illustration's pose on a first-use page. Default `start`. */
+		/**
+		 * A key handed to the illustration as `state.pose`. Default `start`.
+		 * @deprecated since 0.6, remove in 0.7: use the `illustration` snippet; pass the picture this state needs.
+		 */
 		pose?: EmptyStatePose;
 		/**
 		 * The picture of a first-use page: a snippet that receives the state it
-		 * illustrates (`pose`, `variant`, `size`). Default: the Aurora context's
-		 * `emptyIllustration`; with neither, no picture and no gap.
+		 * illustrates (`variant`, `size`). Pass it here for a picture that only
+		 * this state shows; default: the Aurora context's `emptyIllustration`;
+		 * with neither, no picture and no gap.
 		 */
 		illustration?: EmptyIllustration;
 		/**
@@ -96,7 +107,10 @@
 		noResultsCharacter?: boolean;
 		/** The way forward: usually one Button (inline: `size="sm"` with `hit-area`, the reset's step). */
 		action?: Snippet;
-		/** @deprecated use `action`. */
+		/**
+		 * The old name of `action`.
+		 * @deprecated since 0.1, remove in 0.2: use `action`.
+		 */
 		cta?: Snippet;
 		/**
 		 * `no-results` only: resets the filter. Renders the outline Button
@@ -106,13 +120,21 @@
 		/** The reset button's label; default: the list family's `resetFilters` ("Reset filters" in English). */
 		resetLabel?: string;
 		/**
-		 * Heading level of the title. Defaults to 3, which is right wherever the
-		 * empty state sits under a section h2 — most callsites. Pass 2 when it
-		 * sits directly under the page h1, otherwise the outline skips a level
-		 * (the member detail with no Beitragsdaten read h1 → h3). Pass 1 when
-		 * the empty state IS the page (an error screen inside a shell).
+		 * Heading level of the title, a choice every caller makes: 2 when the
+		 * state sits directly under the page h1 (an empty list body), 3 under a
+		 * section h2, 1 when the empty state IS the page (an error screen inside
+		 * a shell). Left out, it still renders an h3 and warns in development;
+		 * that fallback goes in 0.7.
 		 */
-		headingLevel?: 1 | 2 | 3 | 4;
+		headingLevel: 1 | 2 | 3 | 4;
+		/**
+		 * Speak the state through the shared polite live region when it appears
+		 * or its words change. Opt in only for a state that answers the user's
+		 * own action (a search or a filter that leaves nothing); a list that is
+		 * simply empty, or a page that loads already filtered, stays silent.
+		 * Default false: the state is static content, no live region.
+		 */
+		live?: boolean;
 		/**
 		 * What the state sits on. `plain` (default) has no ground of its own:
 		 * inside a card or panel it sits on the card's surface, and where it is
@@ -149,8 +171,10 @@
 </script>
 
 <script lang="ts">
+	import { DEV } from "esm-env";
 	import { listMessages } from "../list-query/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { announce } from "../../../a11y/announce.js";
 	/**
 	 * EmptyState — what a list or a screen says when it has nothing to show.
 	 *
@@ -180,7 +204,8 @@
 		cta,
 		onReset,
 		resetLabel: resetLabelProp,
-		headingLevel = 3,
+		headingLevel: headingLevelProp,
+		live = false,
 		surface: surfaceProp = "plain",
 		messages: ownMessages,
 		...restProps
@@ -190,6 +215,15 @@
 	const drawn = $derived(illustration ?? aurora.emptyIllustration);
 	const resetLabel = $derived(resetLabelProp ?? t.resetFilters);
 
+	/** Left out, the title stays an h3 until 0.7, and development says so. */
+	const headingLevel = $derived(headingLevelProp ?? 3);
+	$effect(() => {
+		if (DEV && headingLevelProp === undefined)
+			console.warn(
+				"EmptyState: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until 0.7.",
+			);
+	});
+
 	const surface = $derived<"plain" | "card">(surfaceProp === "card" ? "card" : "plain");
 
 	const noResults = $derived(variant === "no-results");
@@ -197,6 +231,17 @@
 	const drawnPose = $derived<EmptyStatePose>(noResults ? "suche" : pose);
 	const heading = $derived(title ?? (noResults ? t.nothingFound : ""));
 	const actionSnippet = $derived(action ?? cta);
+
+	/**
+	 * `live`: the state is spoken through the shared polite region, outside
+	 * this element, when it appears and whenever its words change. A region
+	 * inserted already filled is announced unreliably, and static content
+	 * should not be announced at all, so the root itself is no live region.
+	 */
+	$effect(() => {
+		if (!live || !heading) return;
+		announce(description ? `${heading}. ${description}` : heading, { from: ref });
+	});
 	/**
 	 * Which picture, if any. A first-use page shows the character; a quiet
 	 * page (no-results, or the deprecated neutral tone) shows its plain glyph;
@@ -218,7 +263,6 @@
 	data-surface={surface}
 	data-variant={variant}
 	data-character={picture === "character" ? character : undefined}
-	role="status"
 	class={cn(
 		"flex flex-col items-center justify-center text-center",
 		SIZE[size],

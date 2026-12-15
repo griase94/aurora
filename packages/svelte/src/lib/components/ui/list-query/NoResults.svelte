@@ -30,7 +30,7 @@
 		empty?: Snippet;
 		/** `page` fills the list's place with the full message; `inline` is a compact line for a short list or a panel. */
 		size?: 'page' | 'inline';
-		/** The title's level: 2 directly under the page's h1 (a list body), else 3. */
+		/** The title's level: 2 directly under the page's h1 (a list body), else 3 (the default). */
 		headingLevel?: 2 | 3 | 4;
 		/**
 		 * Under a QueryRow the filters already stand above (triggers, the phone's
@@ -81,7 +81,7 @@
 		yearHref,
 		empty,
 		size = 'page',
-		headingLevel,
+		headingLevel = 3,
 		underQueryRow = false,
 		messages: ownMessages,
 	}: NoResultsProps = $props();

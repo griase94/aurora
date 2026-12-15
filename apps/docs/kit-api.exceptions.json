@@ -353,8 +353,6 @@
       "C-VALUE-2": 1
     },
     "empty-state/empty-state.svelte": {
-      "C-DEPRECATED-1": 3,
-      "C-DOC-1": 2,
       "C-SIZE-1": 1,
       "C-SNIPPET-1": 1
     },

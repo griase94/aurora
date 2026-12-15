@@ -1,0 +1,3 @@
+line 1: EmptyState without headingLevel: choose one (2 under the page h1, 3 under a section h2)
+line 1: EmptyState pose is deprecated: pass the picture through illustration
+line 2: EmptyState without headingLevel: choose one (2 under the page h1, 3 under a section h2)
