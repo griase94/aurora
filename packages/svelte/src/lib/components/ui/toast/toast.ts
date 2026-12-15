@@ -8,9 +8,9 @@
  * an optional action). The mounted `<Toaster>` resolves every word of its own
  * at render time.
  *
- * Every toast is announced once through the shared announcer: assertive for
- * critical and `important`, polite otherwise (svelte-sonner's own live
- * regions are kept silent by the Toaster).
+ * Every toast is announced once, by svelte-sonner's own live region (the
+ * toast list): critical and `important` toasts assertively, the rest
+ * politely. The facade announces nothing of its own.
  *
  * Lifetimes (WCAG 2.2.1): neutral, info and success stay 8 s, warn 12 s;
  * critical and any toast with an action stay until closed (a toast that
@@ -19,7 +19,6 @@
  */
 import type { Component } from "svelte";
 import { toast as sonner } from "svelte-sonner";
-import { announce } from "../../../a11y/announce.js";
 import type { Tone } from "../../../styles/tone.js";
 import { withProps } from "./bind.js";
 import ToastActionButton from "./ToastAction.svelte";
@@ -51,7 +50,7 @@ export interface ToastOptions {
   action?: ToastAction;
   /** Replaces the tone's icon. */
   icon?: Component;
-  /** Announce assertively; the default only for `critical`. */
+  /** Announce assertively; `critical` toasts always are. */
   important?: boolean;
   /** Runs once when the toast leaves, with why. */
   onDismiss?: (details: { reason: ToastDismissReason }) => void;
@@ -183,12 +182,12 @@ function settle(id: string, reason: ToastDismissReason) {
 /** Draw a toast through svelte-sonner (also used for an update: same id). */
 function show(message: string, tone: ToastTone, options: ToastOptions, pending = false): string {
   const id = options.id ?? nextToastId();
-  // On the server there is no stack to draw in and no reader to tell: keep
-  // no state (it would leak across requests) and announce nothing.
+  // On the server there is no stack to draw in: keep no state (it would leak
+  // across requests).
   if (typeof window === "undefined") return id;
-  const was = live.get(id);
   live.set(id, { message, tone, options, pending });
-  const important = options.important ?? tone === "critical";
+  // A critical toast is always spoken assertively.
+  const important = tone === "critical" || options.important === true;
   const action = options.action;
   const data = {
     id,
@@ -216,14 +215,6 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
     else if (tone === "neutral") sonner(message, data);
     else sonner[SONNER_TYPE[tone]](message, data);
   });
-  // The one path to the reader: the Toaster keeps svelte-sonner's own live
-  // regions silent, so every toast is spoken once, here.
-  const changed = !was || was.message !== message || was.tone !== tone;
-  if (changed) {
-    announce(options.description ? `${message}. ${options.description}` : message, {
-      politeness: important ? "assertive" : "polite",
-    });
-  }
   return id;
 }
 

@@ -119,11 +119,11 @@ story shows a stand-in shell bar and sticky bar.
 ## 07 Accessibility
 
 Exactly **one** `<Toaster>` per document: a second logs a warning in
-development and renders nothing. It creates the polite live region at start.
-Every toast is announced once, through that shared announcer: politely, or
-assertively for `critical` toasts and toasts with `important`; the stack itself
-is no live region, so nothing is read twice. Toasts
-never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
+development and renders nothing. Each toast is announced once, by the toast
+list's own live region: politely, or assertively for `critical` toasts and
+toasts with `important`. The toast functions announce nothing of their own, so
+nothing is read twice, and an update that changes a toast's text is read from
+the toast itself. Toasts never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
 the stack fans the deck out and holds every timer, Escape lets go, and when the
 focused toast leaves, focus moves to the next toast or back to where it came
 from. Every toast can be closed by hand, and its close X and action are 44px

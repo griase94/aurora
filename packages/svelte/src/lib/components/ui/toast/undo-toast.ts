@@ -15,13 +15,11 @@
  */
 import { DEV } from "esm-env";
 import { toast as sonner } from "svelte-sonner";
-import { announce } from "../../../a11y/announce.js";
 import { withProps } from "./bind.js";
 import type { ToastMessages } from "./messages.js";
 import { deliver, nextToastId, TOAST_DURATION } from "./toast.js";
 import ToastAction from "./ToastAction.svelte";
 import ToastWord from "./ToastWord.svelte";
-import { currentToastMessages } from "./words.svelte.js";
 
 /** What a revert reports: it worked, or it did not and why. */
 export type UndoOutcome = { ok: true } | { ok: false; error?: string };
@@ -106,7 +104,6 @@ export function undoToast(message: string, options: UndoToastOptions): string {
       return;
     }
     if (outcome.ok) {
-      announce(words.undone ?? currentToastMessages().undone);
       deliver(() =>
         sonner.success(withProps(ToastWord, { word: "undone", text: words.undone }), {
           id,
@@ -127,7 +124,6 @@ export function undoToast(message: string, options: UndoToastOptions): string {
         ...NONE,
       }),
     );
-    announce(text ?? currentToastMessages().undoFailed, { politeness: "assertive" });
   };
 
   const undo = () => {
@@ -170,6 +166,5 @@ export function undoToast(message: string, options: UndoToastOptions): string {
     onDismiss: expire,
   };
   deliver(() => sonner(message, first));
-  announce(description ? `${message}. ${description}` : message);
   return id;
 }

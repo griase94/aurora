@@ -15,8 +15,23 @@ import Toaster, {
   SECOND_TOASTER_WARNING,
   TOAST_BOTTOM_OFFSET,
 } from "./Toaster.svelte";
+import { toast as sonnerToast } from "svelte-sonner";
 import { toast } from "./toast.js";
+import { undoToast } from "./undo-toast.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
+
+const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
+// The real announcer, watched: nothing under ui/toast may call it.
+vi.mock("../../../a11y/announce.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../../a11y/announce.js")>();
+  return {
+    ...real,
+    announce: (...args: Parameters<typeof real.announce>) => {
+      announceSpy(...args);
+      return real.announce(...args);
+    },
+  };
+});
 
 function stubMatchMedia(compact = false) {
   resetPresentationQueries();
@@ -42,6 +57,9 @@ const settle = async () => {
 afterEach(async () => {
   toast.dismiss();
   await settle();
+  // svelte-sonner removes a dismissed toast 200 ms later: let that pass
+  // before the next test mounts its own Toaster.
+  await new Promise((r) => setTimeout(r, 250));
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -131,21 +149,87 @@ describe("<Toaster>", () => {
     expect(warn).toHaveBeenCalledWith(CLEAR_TAB_BAR_WARNING);
   });
 
-  it("speaks a critical toast once, through the announcer; the toast list holds no live region", async () => {
+  it("draws two toasts raised in one tick, both inside a live region", async () => {
     stubMatchMedia();
     render(Toaster);
+    toast("First");
+    toast.success("Second");
+    await settle();
+    for (const text of ["First", "Second"]) {
+      const item = [...document.querySelectorAll("[data-sonner-toast]")].find((el) => el.textContent?.includes(text));
+      expect(item, text).toBeTruthy();
+      expect(item!.parentElement!.closest('[aria-live]:not([aria-live="off"])'), text).toBeTruthy();
+    }
+  });
+
+  it("speaks a critical toast assertively, from its own list item", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    toast.critical("Disk full", { important: false });
+    toast.info("Heads up");
+    await settle();
+    const item = (text: string) =>
+      [...document.querySelectorAll("[data-sonner-toast]")].find((el) => el.textContent?.includes(text))!;
+    expect(item("Disk full").getAttribute("aria-live")).toBe("assertive");
+    expect(item("Heads up").getAttribute("aria-live")).toBe("polite");
+    expect(document.querySelector("section[aria-live]")!.getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("changes the text inside the toast's list item on a description-only update", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const id = toast("Uploading", { description: "1 of 3" });
+    await settle();
+    toast.update(id, { description: "2 of 3" });
+    await settle();
+    const item = document.querySelector<HTMLElement>("[data-sonner-toast]")!;
+    expect(item.tagName).toBe("LI");
+    expect(item.textContent).toContain("2 of 3");
+    expect(item.textContent).not.toContain("1 of 3");
+    expect(item.closest("section")!.getAttribute("aria-relevant")).toBe("additions text");
+  });
+
+  it("makes no announcement of its own: the toast list speaks", async () => {
+    announceSpy.mockClear();
+    stubMatchMedia();
+    render(Toaster);
+    // One toast at a time: svelte-sonner 1.1.1 files a toast's height under
+    // its index in the list, which breaks when several change at once.
+    const gone = async () => {
+      toast.dismiss();
+      await settle();
+      await new Promise((r) => setTimeout(r, 250));
+    };
+    toast("Saved");
+    await settle();
+    await gone();
     toast.critical("Disk full");
     await settle();
-    await new Promise((r) => setTimeout(r, 200));
-    const toaster = document.querySelector('[data-slot="toaster"]')!;
-    expect(toaster.querySelectorAll("[data-sonner-toast]").length).toBeGreaterThan(0);
-    expect(toaster.querySelectorAll('[aria-live]:not([aria-live="off"])')).toHaveLength(0);
-    const speaking = [...document.querySelectorAll('[aria-live]:not([aria-live="off"])')].filter((el) =>
-      el.textContent?.includes("Disk full"),
+    await gone();
+    const id = toast.loading("Sending");
+    await settle();
+    toast.update(id, { tone: "success", message: "Sent" });
+    await settle();
+    await gone();
+    undoToast("Archived", { onUndo: () => ({ ok: true }) });
+    await settle();
+    const undo = [...document.querySelectorAll<HTMLButtonElement>('[data-slot="toast-action"]')].find((b) =>
+      b.textContent?.includes("Undo"),
     );
-    expect(speaking).toHaveLength(1);
-    expect(speaking[0]!.getAttribute("data-slot")).toBe("announcer");
-    expect(speaking[0]!.getAttribute("aria-live")).toBe("assertive");
+    expect(undo).toBeTruthy();
+    undo!.click();
+    await settle();
+    expect(announceSpy).not.toHaveBeenCalled();
+  });
+
+  it("still speaks a toast raised through svelte-sonner directly", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    sonnerToast("Direct");
+    await settle();
+    const item = [...document.querySelectorAll("[data-sonner-toast]")].find((el) => el.textContent?.includes("Direct"));
+    expect(item).toBeTruthy();
+    expect(item!.closest('[aria-live]:not([aria-live="off"])')).toBeTruthy();
   });
 
   it("caps the visible toasts at `limit`", async () => {

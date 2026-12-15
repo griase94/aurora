@@ -325,25 +325,6 @@ on-screen keyboard on a coarse pointer.
 		return attachToaster();
 	});
 
-	/*
-	 * One path to the reader: the facade announces every toast through the
-	 * shared announcer (assertive for critical and important). svelte-sonner
-	 * marks its section and each toast as live regions too, which would speak
-	 * a toast twice, so they are kept silent here, also for toasts added later.
-	 */
-	function silenceLiveRegions(root: HTMLElement) {
-		for (const el of root.querySelectorAll("[aria-live]"))
-			if (el.getAttribute("aria-live") !== "off") el.setAttribute("aria-live", "off");
-	}
-	onMount(() => {
-		const root = ref;
-		if (!active || !root) return;
-		silenceLiveRegions(root);
-		const observer = new MutationObserver(() => silenceLiveRegions(root));
-		observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-live"] });
-		return () => observer.disconnect();
-	});
-
 	// The colour mode and the words come from AuroraContext.
 	const aurora = useAurora();
 	const t = useMessages(toastMessages, () => ownMessages);
