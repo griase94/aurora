@@ -10,12 +10,14 @@
  * (Without a bin link: `node node_modules/<installed name>/codemods/run.mjs`,
  * e.g. `@aurora/svelte` when the app was pinned with aurora-pin.)
  *
- *   --write         write the changed files (without it: list what would change)
+ *   --write         write the changed files (without it: a dry run that lists what
+ *                   would change and writes nothing)
  *   --check         exit 1 when a rule would change a file (for CI)
  *   --rule <id>     run only this rule; repeat the option or separate ids with
  *                   commas (default: every rule)
  *   --list          print the rules and stop
  *   --rules-dir <d> read the rules from this folder (the runner's own tests)
+ *   -h, --help      print this usage and stop
  *
  * Paths are files or folders (folders are walked; node_modules, dist, build,
  * .git and .svelte-kit are skipped). Rules are the modules in `rules/`, each
@@ -30,7 +32,9 @@
  *                list of places only a person can finish. Pure and idempotent:
  *                applying a rule to its own output changes nothing.
  *
- * Manual notes print as `path: note` and never fail `--check`. Exit codes: 0
+ * Manual notes (places a rule reports but does not rewrite) are listed apart from
+ * the files to rewrite, as `path:line: note`, with their own count in the summary,
+ * and never fail `--check`. Exit codes: 0
  * nothing to do (or done), 1 `--check` found a file to rewrite, 2 a usage error,
  * a missing path or a rule that threw.
  */
@@ -203,6 +207,7 @@ export function parseArgs(argv) {
     write: false,
     check: false,
     list: false,
+    help: false,
     /** @type {string | undefined} */ rulesDir: undefined,
     /** @type {string[]} */ ruleIds: [],
     /** @type {string[]} */ paths: [],
@@ -219,6 +224,7 @@ export function parseArgs(argv) {
     if (a === "--write") o.write = true;
     else if (a === "--check") o.check = true;
     else if (a === "--list") o.list = true;
+    else if (a === "--help" || a === "-h") o.help = true;
     else if (a === "--rules-dir") o.rulesDir = resolve(value(a));
     else if (a === "--rule") o.ruleIds.push(...value(a).split(","));
     else if (a.startsWith("--rule=")) o.ruleIds.push(...a.slice(7).split(","));
@@ -228,6 +234,20 @@ export function parseArgs(argv) {
   return o;
 }
 
+export const USAGE = `usage: aurora-codemods [options] <paths...>
+
+  --write         write the changed files (without it: a dry run, nothing is written)
+  --check         exit 1 when a rule would change a file (for CI)
+  --rule <id>     run only this rule; repeat the option or separate ids with commas
+  --list          print the rules and stop
+  -h, --help      print this usage and stop`;
+
+/** A manual note as `path:line: note` (rules prefix a note with `line N: `). */
+export function formatManual(/** @type {{ path: string, note: string }} */ m) {
+  const at = /^line (\d+): ([\s\S]*)$/.exec(m.note);
+  return at ? `${m.path}:${at[1]}: ${at[2]}` : `${m.path}: ${m.note}`;
+}
+
 async function main() {
   let o;
   try {
@@ -235,6 +255,10 @@ async function main() {
   } catch (e) {
     console.error(String(/** @type {Error} */ (e).message));
     process.exit(2);
+  }
+  if (o.help) {
+    console.log(USAGE);
+    return;
   }
   const all = await loadRules(o.rulesDir);
   if (o.list) {
@@ -270,10 +294,17 @@ async function main() {
     console.log(
       `${o.write ? "rewrote" : "would rewrite"} ${c.path} (${c.rules.join(", ")})`,
     );
-  for (const m of res.manual) console.log(`manual ${m.path}: ${m.note}`);
+  if (res.manual.length) {
+    console.log(`manual, finish by hand (${res.manual.length}):`);
+    for (const m of res.manual) console.log(`  ${formatManual(m)}`);
+  }
   console.log(
     `${res.changed.length} file(s) ${o.write ? "rewritten" : "to rewrite"}, ${res.manual.length} manual note(s), ${res.scanned} scanned`,
   );
+  if (!o.write)
+    console.log(
+      "dry run: nothing was written; add --write to apply the changes",
+    );
   if (o.check && res.changed.length) process.exit(1);
 }
 
