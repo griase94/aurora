@@ -103,7 +103,7 @@ const QUERIES = [
   "beitrag=offen,ueberfaellig&status=aktiv",
   "q=mu&beitrag=offen",
   "role=vorstand,kassenwart",
-  "eintrittsDatumVon=2020-01-01",
+  "eintrittsDatumFrom=2020-01-01",
   "q=zz",
   "q=xyzzy",
   "q=j%C3%B6rg&sort=nachname",

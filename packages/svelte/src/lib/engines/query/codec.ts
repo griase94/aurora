@@ -7,7 +7,7 @@
  * | enum        | `<key>=a,b`         | OR within the facet                    |
  * | entity      | `<key>=<id>[,<id>]` | UUIDs unless the facet says otherwise  |
  * | money range | `<key>Min/<key>Max` | integer cents (`betragMin=1250`)       |
- * | date range  | `<key>From/<key>To` | ISO dates; `urlWords` renames them     |
+ * | date range  | `<key>From/<key>To` | ISO dates                              |
  * | flag        | `<key>=true`        |                                        |
  * | view        | `ansicht=<id>`      | `view` stays Mitglieder's list/matrix  |
  * | sort        | `sort`, `dir`       |                                        |
@@ -21,13 +21,6 @@
  * are dropped, never guessed at. `parse(serialize(s))` equals `s` for every
  * normalised state, and `serialize` writes params in one canonical order, so
  * equal states give equal URLs.
- *
- * Date ranges are written as `<key>From` / `<key>To`. A def sets `urlWords`
- * (`{ from: "Von", to: "Bis" }`) to write other words. Reading always also
- * accepts the older German `Von` / `Bis`, so links written before stay valid:
- * for each key (the key, then its `legacyKeys`) the def's write words come
- * first, then the other known suffixes, and the first PRESENT one wins.
- * `ownedParams` lists every suffix read, so `withState` drops stale ones.
  *
  * A URL carries filters, never access: role checks stay on the server.
  */
@@ -61,48 +54,10 @@ const VIEW_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
  * tab would read as „Alle“ and clicking it would drop the view.
  */
 export const ALL_VIEW_ID = "all";
-/**
- * The „Alle“ tab's id before it was `all`. Read-only: it stays reserved and
- * reads as the all view, so old links and saved prefs keep working.
- */
-export const LEGACY_ALL_VIEW_ID = "alle";
 
-/** Whether `id` names the all view, in its current or its legacy spelling. */
-export function isAllViewId(id: string): boolean {
-  const lower = id.toLowerCase();
-  return lower === ALL_VIEW_ID || lower === LEGACY_ALL_VIEW_ID;
-}
-
-/** Whether `id` may name a view: the URL-safe shape, and never the all id. */
+/** Whether `id` may name a view: the URL-safe shape, and never `all`. */
 export function isViewId(id: string): boolean {
-  return VIEW_ID.test(id) && !isAllViewId(id);
-}
-
-/** The date-range suffixes older URLs carry (read, never written by default). */
-const LEGACY_RANGE_WORDS = { from: "Von", to: "Bis" } as const;
-
-/**
- * The suffix pairs a date range reads, in precedence order: the def's write
- * words, the defaults, then the legacy German words.
- */
-function rangeWords(
-  def?: Pick<ListQueryDef, "urlWords">,
-): { from: string; to: string }[] {
-  const write = rangeWriteWords(def);
-  const all = [write, { from: "From", to: "To" }, LEGACY_RANGE_WORDS];
-  return all.filter(
-    (w, i) => all.findIndex((x) => x.from === w.from && x.to === w.to) === i,
-  );
-}
-
-function rangeWriteWords(def?: Pick<ListQueryDef, "urlWords">): {
-  from: string;
-  to: string;
-} {
-  return {
-    from: def?.urlWords?.from ?? "From",
-    to: def?.urlWords?.to ?? "To",
-  };
+  return VIEW_ID.test(id) && id.toLowerCase() !== ALL_VIEW_ID;
 }
 
 type ViewSource = readonly { id: string; params: string }[];
@@ -215,24 +170,14 @@ export function normaliseQ(raw: string | null | undefined): string {
   return SAYS_SOMETHING.test(q) ? q : "";
 }
 
-/**
- * The URL params one facet owns, legacy names and every range suffix it
- * reads included. Pass `def` so its custom `urlWords` are listed too.
- */
-export function facetParams(
-  facet: FacetDef,
-  def?: Pick<ListQueryDef, "urlWords">,
-): string[] {
+/** The URL params one facet owns, legacy names included. */
+export function facetParams(facet: FacetDef): string[] {
   const keys = [facet.key, ...(facet.legacyKeys ?? [])];
   switch (facet.kind) {
     case "money-range":
       return keys.flatMap((k) => [`${k}Min`, `${k}Max`]);
     case "date-range":
-      return keys.flatMap((k) =>
-        [...new Set(rangeWords(def).flatMap((w) => [w.from, w.to]))].map(
-          (w) => `${k}${w}`,
-        ),
-      );
+      return keys.flatMap((k) => [`${k}From`, `${k}To`]);
     default:
       return keys;
   }
@@ -241,7 +186,7 @@ export function facetParams(
 /** Every param this def reads and writes. */
 export function ownedParams(def: ListQueryDef): Set<string> {
   const owned = new Set(["q", VIEW_PARAM, "sort", "dir", "page", SIZE_PARAM]);
-  for (const f of def.facets) for (const p of facetParams(f, def)) owned.add(p);
+  for (const f of def.facets) for (const p of facetParams(f)) owned.add(p);
   return owned;
 }
 
@@ -254,14 +199,11 @@ export function ownedParams(def: ListQueryDef): Set<string> {
 function read(
   params: URLSearchParams,
   facet: FacetDef,
-  suffix: string | readonly string[] = "",
+  suffix = "",
 ): string | null {
-  const suffixes = typeof suffix === "string" ? [suffix] : suffix;
   for (const k of [facet.key, ...(facet.legacyKeys ?? [])]) {
-    for (const s of suffixes) {
-      const v = params.get(`${k}${s}`);
-      if (v !== null) return v;
-    }
+    const v = params.get(`${k}${suffix}`);
+    if (v !== null) return v;
   }
   return null;
 }
@@ -270,7 +212,7 @@ function read(
 function readValue(
   params: URLSearchParams,
   facet: FacetDef,
-  suffix: string | readonly string[] = "",
+  suffix = "",
 ): string | null {
   const v = read(params, facet, suffix);
   return v === "" ? null : v;
@@ -301,7 +243,6 @@ function splitList(v: string): string[] {
 function parseFacet(
   facet: FacetDef,
   params: URLSearchParams,
-  def: ListQueryDef,
 ): FacetValue | null {
   switch (facet.kind) {
     case "enum": {
@@ -339,21 +280,8 @@ function parseFacet(
       };
     }
     case "date-range": {
-      const words = rangeWords(def);
-      const von = parseIso(
-        readValue(
-          params,
-          facet,
-          words.map((w) => w.from),
-        ),
-      );
-      const bis = parseIso(
-        readValue(
-          params,
-          facet,
-          words.map((w) => w.to),
-        ),
-      );
+      const von = parseIso(readValue(params, facet, "From"));
+      const bis = parseIso(readValue(params, facet, "To"));
       if (von === undefined && bis === undefined) return null;
       if (von !== undefined && bis !== undefined && von > bis) return null;
       return {
@@ -406,7 +334,7 @@ function parseOwn(def: ListQueryDef, params: URLSearchParams): ListQueryState {
   const state = emptyState();
   state.q = normaliseQ(params.get("q"));
   for (const facet of def.facets) {
-    const value = parseFacet(facet, params, def);
+    const value = parseFacet(facet, params);
     if (value) state.filters[facet.key] = value;
   }
   const sort = params.get("sort");
@@ -466,25 +394,6 @@ export function parse(
   return state;
 }
 
-/**
- * The key a view param is written under: a date-range suffix (any word read,
- * on the key or a legacy key) maps to the facet's write key, so a view stored
- * with `Von`/`Bis` neither adds dead legacy params nor escapes its cancel.
- */
-function writeKeyOf(def: ListQueryDef, param: string): string {
-  const write = rangeWriteWords(def);
-  for (const f of def.facets) {
-    if (f.kind !== "date-range") continue;
-    for (const k of [f.key, ...(f.legacyKeys ?? [])]) {
-      for (const w of rangeWords(def)) {
-        if (param === `${k}${w.from}`) return `${f.key}${write.from}`;
-        if (param === `${k}${w.to}`) return `${f.key}${write.to}`;
-      }
-    }
-  }
-  return param;
-}
-
 function findView(
   def: ListQueryDef,
   id: string,
@@ -510,7 +419,6 @@ export function serialize(
   if (state.view) out.set(VIEW_PARAM, state.view);
   const q = normaliseQ(state.q);
   if (q) out.set("q", q);
-  const write = rangeWriteWords(def);
   const view = state.view
     ? findView(def, state.view, options.customViews)
     : undefined;
@@ -542,8 +450,8 @@ export function serialize(
         if (v.max !== undefined) out.set(`${k}Max`, String(v.max));
         break;
       case "date-range":
-        if (v.von) out.set(`${k}${write.from}`, v.von);
-        if (v.bis) out.set(`${k}${write.to}`, v.bis);
+        if (v.von) out.set(`${k}From`, v.von);
+        if (v.bis) out.set(`${k}To`, v.bis);
         break;
       case "flag":
         out.set(k, "true");
@@ -576,8 +484,7 @@ export function serialize(
           k === SIZE_PARAM
         )
           continue;
-        const w = writeKeyOf(def, k);
-        if (!out.has(w)) out.set(w, "");
+        if (!out.has(k)) out.set(k, "");
       }
     }
   }

@@ -8,7 +8,7 @@
  * `setSlashShortcut`).
  */
 
-import { isAllViewId, isViewId } from "../../../engines/query/codec.js";
+import { ALL_VIEW_ID, isViewId } from "../../../engines/query/codec.js";
 import { defaultPageSize, pageSizesOf } from "../../../engines/query/paging.js";
 import type { ListQueryDef, ViewDef } from "../../../engines/query/types.js";
 
@@ -161,8 +161,8 @@ export function createLocalViewStore(listKey: string): ViewStore {
 
 /**
  * A fresh view id from a name: `beitrag-offen-2026`, made unique against
- * `taken` and never `all` or the older `alle` (the „Alle“ tab's ids): a view
- * named „Alle“ becomes `alle-2`.
+ * `taken` and never `all` (the „Alle“ tab's id): a view
+ * named „All“ becomes `all-2`.
  */
 export function viewIdFor(label: string, taken: readonly string[]): string {
   const base =
@@ -175,7 +175,7 @@ export function viewIdFor(label: string, taken: readonly string[]): string {
       .replace(/^-+|-+$/g, "")
       .slice(0, 48) || "ansicht";
   let id = base;
-  const busy = (x: string) => isAllViewId(x) || taken.includes(x);
+  const busy = (x: string) => x === ALL_VIEW_ID || taken.includes(x);
   for (let n = 2; busy(id); n++) id = `${base}-${n}`;
   return id;
 }

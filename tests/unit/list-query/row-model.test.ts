@@ -165,8 +165,7 @@ describe("fitRow (the field lends its growth before any trigger folds)", () => {
 });
 
 describe("viewIdFor and the „Alle“ tab", () => {
-  it("never hands out alle", () => {
-    expect(viewIdFor("Alle", [])).toBe("alle-2");
+  it("never hands out all", () => {
     expect(viewIdFor("All", [])).toBe("all-2");
   });
 
@@ -195,30 +194,6 @@ describe("viewIdFor and the „Alle“ tab", () => {
           JSON.parse(store.get("aurora.listQuery.views.t")!) as { id: string }[]
         ).map((v) => v.id),
       ).toEqual(["all-3", "all-2", "x"]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("skips a stored view with the reserved id alle", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-    });
-    try {
-      store.set(
-        "aurora.listQuery.views.t",
-        JSON.stringify([
-          { id: "alle", label: "A", params: "" },
-          { id: "ok", label: "C", params: "" },
-        ]),
-      );
-      expect(
-        createLocalViewStore("t")
-          .list()
-          .map((v) => v.id),
-      ).toEqual(["ok"]);
     } finally {
       vi.unstubAllGlobals();
     }
