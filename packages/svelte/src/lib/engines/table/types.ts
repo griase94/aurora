@@ -1,0 +1,212 @@
+/**
+ * The table vocabulary: the kinds a column can hold, the raw value of each
+ * kind, the column a caller writes (`ColumnInput`) and the sealed column the
+ * factory returns (`TableColumn`).
+ *
+ * Types only. A component layer adds its own fields by extending both
+ * interfaces (see `ColumnInput`).
+ */
+import type { SortDirection } from "../collection/index.js";
+import type { PlainDate } from "../value/index.js";
+
+/** What a column holds; it sets the default alignment, wrap, sort and text. */
+export type ColumnKind =
+  | "text"
+  | "id"
+  | "status"
+  | "number"
+  | "money"
+  | "duration"
+  | "date"
+  | "datetime"
+  | "time"
+  | "boolean";
+
+/** The raw value each kind reads. */
+export interface KindValue {
+  text: string;
+  id: string;
+  status: string;
+  number: number;
+  /** An amount in integer minor units (cents). */
+  money: number;
+  /** Whole minutes. */
+  duration: number;
+  date: PlainDate;
+  /**
+   * A point in time: a `Date`, or an ISO 8601 string with an offset.
+   * Narrows to the date engine's `Instant` when that type lands.
+   */
+  datetime: Date | string;
+  /**
+   * A wall-clock time, `HH:mm` or `HH:mm:ss`, zero-padded.
+   * Narrows to the date engine's time type when that type lands.
+   */
+  time: string;
+  boolean: boolean;
+}
+
+/**
+ * The kinds a value of type `V` may be declared as: `kind: "money"` on a
+ * string value is a compile error. A column whose value type is unknown (no
+ * `value` and an id that is not a field of the row) may take any kind.
+ */
+export type KindFor<V> = unknown extends V
+  ? ColumnKind
+  : {
+      [K in ColumnKind]: NonNullable<V> extends KindValue[K] ? K : never;
+    }[ColumnKind];
+
+/**
+ * The value type of a column without `value`: the row's field of the same
+ * name, else `unknown`.
+ */
+export type DefaultValue<T, C extends string> = C extends keyof T
+  ? T[C]
+  : unknown;
+
+/** Where a cell's content sits, in the writing direction. */
+export type ColumnAlign = "start" | "center" | "end";
+
+/**
+ * What a column becomes when the table folds into a list (one card per
+ * row): the card's `title`, a `trailing` figure or status, a `meta` line, a
+ * `labeled` field with its header, or `hidden`.
+ */
+export type ListRole = "title" | "trailing" | "meta" | "labeled" | "hidden";
+
+/** What an export writes for one cell. */
+export type ExportCell = string | number | boolean | null;
+
+/** How a column sorts, as the caller writes it. */
+export interface ColumnSortInput<T, V> {
+  /** The direction of the first press on the header. Default `asc`. */
+  first?: SortDirection;
+  /**
+   * Replaces the kind's comparison, for ascending order. Empty values
+   * (`null`, `undefined`, `""`) never reach it: they sort last in both
+   * directions.
+   */
+  compare?: (a: NonNullable<V>, b: NonNullable<V>, rowA: T, rowB: T) => number;
+  /**
+   * The name this sort travels under outside the table (a URL parameter, a
+   * server's sort field). Default: the column id. The table's `SortState`
+   * always holds the column id.
+   */
+  key?: string;
+}
+
+/**
+ * A column as the caller writes it, for `defineColumn`.
+ *
+ * `C` is the column id (a literal), `V` the type `value` returns; `kind`,
+ * `format` and `sortable.compare` are checked against `V`.
+ *
+ * A component layer extends this interface with its own fields (cell
+ * snippets, totals) and wraps the factory:
+ *
+ * ```ts
+ * interface GridColumnInput<T, C extends string, V>
+ *   extends ColumnInput<T, C, V> {
+ *   cell?: Snippet<[{ row: T; value: V }]>;
+ * }
+ * interface GridColumn<T, C extends string = string>
+ *   extends TableColumn<T, C> {
+ *   readonly cell: Snippet<[{ row: T; value: unknown }]> | undefined;
+ * }
+ * function defineGridColumn<T>() {
+ *   const base = defineColumn<T>();
+ *   return <const C extends string, V = DefaultValue<T, C>>(
+ *     input: GridColumnInput<T, C, V>,
+ *   ): GridColumn<T, C> =>
+ *     Object.freeze({ ...base(input), cell: input.cell as GridColumn<T, C>["cell"] });
+ * }
+ * ```
+ *
+ * The engine reads only its own fields; `resolveColumns` keeps every other
+ * field of the columns it is given.
+ */
+export interface ColumnInput<T, C extends string, V> {
+  /** The column's identity: the sort key, the visibility key. */
+  id: C;
+  /** The header text, from the caller (the engine has no words). */
+  header: string;
+  /** Reads the cell's raw value. Default: the row's field named `id`. */
+  value?: (row: T) => V;
+  /** What the value is. Default `text`. Must fit `V` (`KindFor`). */
+  kind?: KindFor<V>;
+  /**
+   * The cell's text. Empty values (`null`, `undefined`, `""`) never reach
+   * it: the component draws the empty mark.
+   */
+  format?: (value: NonNullable<V>, row: T) => string;
+  /** `true` sorts by the kind's order; an object tunes it. Default off. */
+  sortable?: boolean | ColumnSortInput<T, V>;
+  /**
+   * This column names the row (`<th scope="row">`, the list card's title).
+   * At most one column; without one, the first column is the row header.
+   */
+  rowHeader?: boolean;
+  /** Default by kind: figures and dates `end`, boolean `center`, else `start`. */
+  align?: ColumnAlign;
+  /** Lets the text wrap. Default: on for `text` and `status`, else off. */
+  wrap?: boolean;
+  /** The column's place in the list form. Default: derived (`resolveColumns`). */
+  listRole?: ListRole;
+  /** The user may hide the column. Default: on, except for the row header. */
+  hideable?: boolean;
+  /** The cell's value in an export. Default: the raw value. */
+  exportValue?: (row: T) => ExportCell;
+}
+
+/** A column's sort, sealed: values are no longer typed. */
+export interface ColumnSort<T> {
+  readonly first: SortDirection;
+  readonly compare:
+    | ((a: unknown, b: unknown, rowA: T, rowB: T) => number)
+    | undefined;
+  readonly key: string;
+}
+
+/**
+ * A column made by `defineColumn`. Its handlers are sealed (their value type
+ * is gone), so `C` appears only as `id`: a `TableColumn<T, "a">` is a
+ * `TableColumn<T, "a" | "b">`, and a list of columns keeps the union of its
+ * ids. A hand-written object is refused: `definedWith` is set only by the
+ * factory.
+ */
+export interface TableColumn<T, C extends string = string> {
+  /** Set by `defineColumn`; write columns with it, not as object literals. */
+  readonly definedWith: "defineColumn";
+  readonly id: C;
+  readonly header: string;
+  readonly kind: ColumnKind;
+  readonly value: (row: T) => unknown;
+  readonly format: ((value: unknown, row: T) => string) | undefined;
+  /** `null` when the column does not sort. */
+  readonly sort: ColumnSort<T> | null;
+  readonly rowHeader: boolean;
+  /** As written; `resolveColumns` fills the default. */
+  readonly align: ColumnAlign | undefined;
+  /** As written; `resolveColumns` fills the default. */
+  readonly wrap: boolean | undefined;
+  /** As written; `resolveColumns` derives the rest. */
+  readonly listRole: ListRole | undefined;
+  /** As written; `resolveColumns` fills the default. */
+  readonly hideable: boolean | undefined;
+  readonly exportValue: ((row: T) => ExportCell) | undefined;
+}
+
+/** The id union of a list of columns. */
+export type ColumnId<Cols extends readonly { readonly id: string }[]> =
+  Cols[number]["id"];
+
+/**
+ * Which rows a selection covers. The component keeps `allMatching`: `true`
+ * when the user chose every row the query matches, beyond the loaded page;
+ * `keys` then holds the loaded rows only, and the action runs on the query.
+ */
+export interface TableSelection<K extends string> {
+  readonly keys: ReadonlySet<K>;
+  readonly allMatching: boolean;
+}
