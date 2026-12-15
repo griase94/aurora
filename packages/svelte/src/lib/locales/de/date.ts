@@ -20,7 +20,7 @@ export const dateChromeMessagesDe: DateChromeMessages = {
   locale: "de-DE",
   pickerLabel: "Datum",
   digitsHint: "Tag, Monat, Jahr – Ziffern reichen, die Punkte setzt das Feld.",
-  placeholder: "TT.MM.JJJJ",
+  placeholderLetters: { day: "TT", month: "MM", year: "JJJJ" },
   quickLabel: (key) => (key === "today" ? "Heute" : "Gestern"),
   openCalendar: "Kalender öffnen",
   prevMonth: "Vorheriger Monat",

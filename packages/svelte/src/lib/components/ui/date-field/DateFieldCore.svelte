@@ -44,7 +44,8 @@
 		quickPickIso,
 		type DateQuickPick
 	} from './quick-picks.js';
-	import { dateChromeMessages } from './date-chrome.js';
+	import { dateChromeMessages, datePlaceholder } from './date-chrome.js';
+	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 
 	export interface DateFieldCoreProps {
@@ -142,6 +143,8 @@
 	 * the quick picks all count from it.
 	 */
 	const aurora = useAurora();
+	/** The order digits are typed and shown in: the context locale's (en-US `03/15/2026`). */
+	const order = $derived(dateOrderOf(aurora.locale));
 	const formatHintId = `${uid}-date-format`;
 	const errorId = `${uid}-date-error`;
 
@@ -169,7 +172,7 @@
 	 */
 	function revalidate() {
 		if (!inputEl) return;
-		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome });
+		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome, order });
 		inputEl.setCustomValidity(
 			result.ok || result.kind === 'empty' ? '' : result.message
 		);
@@ -190,7 +193,7 @@
 		// `inputType` is an InputEvent field; jsdom's fireEvent.input omits it, and
 		// a plain Event carries nothing — so it is read defensively rather than cast.
 		const inputType = (event as Event & { inputType?: string }).inputType;
-		let masked = maskDateInput(raw, caret);
+		let masked = maskDateInput(raw, caret, order);
 
 		if (
 			typeof inputType === 'string' &&
@@ -198,7 +201,7 @@
 			masked.display === display
 		) {
 			const head = raw.slice(0, caret).replace(/\d(?=\D*$)/, '');
-			masked = maskDateInput(head + raw.slice(caret), head.length);
+			masked = maskDateInput(head + raw.slice(caret), head.length, order);
 		}
 
 		display = masked.display;
@@ -221,7 +224,7 @@
 	 * lived on the keyboard path.
 	 */
 	function commitTyped() {
-		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome });
+		const result = parseDateInput(display, { min, max, minError, maxError, today: aurora.today(), messages: chrome, order });
 		if (result.ok) {
 			errorMessage = null;
 			display = result.display;
@@ -254,7 +257,7 @@
 	 */
 	function setFromPicker(next: string) {
 		errorMessage = null;
-		display = isoToDisplay(next);
+		display = isoToDisplay(next, order);
 		commit(next);
 		revalidate();
 		inputEl?.focus();
@@ -286,7 +289,7 @@
 		if (normalisedProp !== lastSynced && errorMessage === null) {
 			lastSynced = normalisedProp;
 			iso = normalisedProp;
-			display = isoToDisplay(normalisedProp);
+			display = isoToDisplay(normalisedProp, order);
 			inputEl?.setCustomValidity('');
 		}
 	});
@@ -433,7 +436,7 @@
 				type="text"
 				inputmode="numeric"
 				autocomplete="off"
-				placeholder={chrome.placeholder}
+				placeholder={datePlaceholder(chrome, order)}
 				maxlength={MASK_MAX}
 				bind:this={inputEl}
 				value={display}
@@ -474,7 +477,7 @@
 				type="text"
 				inputmode="numeric"
 				autocomplete="off"
-				placeholder={chrome.placeholder}
+				placeholder={datePlaceholder(chrome, order)}
 				maxlength={MASK_MAX}
 				bind:this={inputEl}
 				value={display}

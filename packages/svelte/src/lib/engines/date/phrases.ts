@@ -47,9 +47,12 @@ import {
   toIso,
   type DateDirection,
 } from "./calendar.js";
+import { DMY_DOT, type DateDisplayOrder } from "./order.js";
 import {
   DATE_ENGINE_MESSAGES_EN,
+  dateDotsToDayFirst,
   dateTextMode,
+  dateTextToDots,
   DEFAULT_YEAR_WINDOW,
   expandTwoDigitYear,
   impossibleDateGroup,
@@ -994,13 +997,19 @@ export type DateTextRead =
     };
 
 function readNumeric(
-  text: string,
+  typed: string,
   today: string,
   direction: DateDirection,
+  order: DateDisplayOrder = DMY_DOT,
 ): DateTextRead {
   const mode = "numeric" as const;
+  // The grammar reads the order's groups in place with dots (`03/15/2026` in
+  // en-US is `03.15.2026`); below, the day-month reading turns them day first.
+  const monthFirst = order.order === "mdy";
+  const o: DateDisplayOrder = monthFirst ? { order: "mdy", separator: "." } : DMY_DOT;
+  const text = dateTextToDots(typed, order);
   // Year first (`2026-10-0`): on its way, never a day-month the auto-dot made up.
-  const yearFirst = yearFirstTyping(text);
+  const yearFirst = yearFirstTyping(text, o);
   if (yearFirst !== null && !yearFirst.includes(".")) {
     const ymd = /^(\d{4})-(\d{2})-([1-9])$/.exec(yearFirst);
     if (ymd) {
@@ -1023,11 +1032,20 @@ function readNumeric(
   }
   // A finished year-first reading (`20151012` → 12.10.2015) is what typing
   // the same digits shows, so the paste and the server read agree.
-  const display =
+  const positional =
     yearFirst !== null && /^\d{2}\.\d{2}\.\d{4}$/.test(yearFirst)
       ? yearFirst
-      : maskDateInput(text.trim()).display;
-  if (display === "") return { kind: "unreadable", mode };
+      : maskDateInput(text.trim(), undefined, o).display;
+  if (positional === "") return { kind: "unreadable", mode };
+  // Month first, a month alone (`03.`) is no day yet; one that cannot be is named.
+  const monthOnly = monthFirst ? /^(\d{1,2})\.$/.exec(positional) : null;
+  if (monthOnly) {
+    const problem = impossibleDateGroup(positional, o);
+    return problem
+      ? { kind: "calendar", mode, display: positional, problem }
+      : { kind: "partial", mode, ghost: null };
+  }
+  const display = dateDotsToDayFirst(positional, o);
   const date = (
     iso: string,
     extra: Partial<Extract<DateTextRead, { kind: "date" }>> = {},
@@ -1053,7 +1071,7 @@ function readNumeric(
     mm: string,
     yy: string,
   ): DateTextRead => {
-    const problem = impossibleDateGroup(display) ?? undefined;
+    const problem = impossibleDateGroup(positional, o) ?? undefined;
     const offer = swappedDay(dd, mm, yy, today, direction);
     return {
       kind: "calendar",
@@ -1079,7 +1097,10 @@ function readNumeric(
     const [, dd = "", mm = "", dot = ""] = dm;
     const iso = inferDayMonth(Number(dd), Number(mm), today, direction);
     // An unterminated `0` or `1` may still grow into 01–09 or 10–12.
-    const growing = !dot && mm.length === 1 && Number(mm) <= 1;
+    // Month first the day is the open group: a 1, 2 or 3 may still grow.
+    const growing = monthFirst
+      ? !dot && dd.length === 1 && Number(dd) <= 3
+      : !dot && mm.length === 1 && Number(mm) <= 1;
     if (!iso) {
       if (growing) return { kind: "partial", mode, ghost: null };
       if (Number(dd) === 29 && Number(mm) === 2) {
@@ -1197,6 +1218,8 @@ export interface DateTextOptions {
   direction?: DateDirection;
   /** The phrase pack, or `false` to read digits only. Default English. */
   phrases?: DatePhrasePack | false;
+  /** The order digits are typed in (`dateOrderOf(locale)`). Default day first with dots. */
+  order?: DateDisplayOrder;
 }
 
 /**
@@ -1246,7 +1269,8 @@ export function readDateText(
     if (r.kind === "partial" || r.kind === "calendar")
       return { ...r, mode: "phrase" };
   }
-  if (mode === "numeric") return readNumeric(text, today, direction);
+  if (mode === "numeric")
+    return readNumeric(text, today, direction, options.order);
   if (options.phrases === false) return { kind: "unreadable", mode };
 
   const popts = { today, direction, pack: options.phrases ?? DATE_PHRASES_EN };

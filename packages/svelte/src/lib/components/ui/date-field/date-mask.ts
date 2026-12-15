@@ -30,6 +30,7 @@ import {
   type Mask,
 } from "../smart-field/edit-model.js";
 import { formatDateTyping, isoToDisplay, type DateTypingRefusal } from "../../../engines/date/input.js";
+import { DMY_DOT, type DateDisplayOrder } from "../../../engines/date/order.js";
 import { TIME_TAIL } from "../../../engines/date/phrases.js";
 import {
   dateMessagesEn,
@@ -55,18 +56,22 @@ export function editGroup(
   raw: string,
   at: number,
   chars: string,
+  order: DateDisplayOrder = DMY_DOT,
 ): { raw: string; caret: number } | null {
-  if (chars.length !== 1 || at >= raw.length || !/^[\d.]*$/.test(raw)) return null;
-  const dots = raw.split(".").length - 1;
-  if (dots > 2 || (dots < 2 && !raw.slice(at).includes("."))) return null;
-  const parts = raw.split(".");
+  // The groups are 2, 2, 4 wide day first and month first alike; only the
+  // separator between them is the locale's.
+  const sep = order.order === "ymd" ? "." : order.separator;
+  if (chars.length !== 1 || at >= raw.length || ![...raw].every((c) => c === sep || (c >= "0" && c <= "9"))) return null;
+  const dots = raw.split(sep).length - 1;
+  if (dots > 2 || (dots < 2 && !raw.slice(at).includes(sep))) return null;
+  const parts = raw.split(sep);
   const starts: number[] = [];
   let pos = 0;
   for (const part of parts) {
     starts.push(pos);
     pos += part.length + 1;
   }
-  const g = raw.slice(0, at).split(".").length - 1;
+  const g = raw.slice(0, at).split(sep).length - 1;
   const width = GROUP_WIDTH[g];
   if (width === undefined) return null;
   const part = parts[g]!;
@@ -76,7 +81,7 @@ export function editGroup(
   if (SEPARATOR.test(chars)) {
     if (!hasNext || part === "" || offset !== part.length) return { raw, caret: at };
     parts[g] = part.padStart(2, "0");
-    const next = parts.join(".");
+    const next = parts.join(sep);
     return { raw: next, caret: starts[g]! + parts[g]!.length + 1 };
   }
   if (!/^\d$/.test(chars)) return null;
@@ -88,10 +93,10 @@ export function editGroup(
     edited = part.slice(0, offset) + chars + part.slice(offset + 1);
   } else {
     // At the end of a full group: the digit belongs to the next one.
-    return hasNext ? editGroup(raw, starts[g + 1]!, chars) : null;
+    return hasNext ? editGroup(raw, starts[g + 1]!, chars, order) : null;
   }
   parts[g] = edited;
-  const next = parts.join(".");
+  const next = parts.join(sep);
   let caret = starts[g]! + offset + 1;
   if (caret - starts[g]! >= width && hasNext) caret = starts[g]! + edited.length + 1;
   return { raw: next, caret };
@@ -100,6 +105,9 @@ export function editGroup(
 export function createDateMask(options: SmartDateOptions = {}): Mask {
   const messages = options.messages ?? dateMessagesEn;
   const phrases = options.phrases !== false;
+  const order = options.order ?? DMY_DOT;
+  const shown = isoToDisplay("2026-03-15", order);
+  const sep = shown[2]!;
 
   /**
    * A paste, a replace, dictation: the characters go in as if typed one key
@@ -113,7 +121,7 @@ export function createDateMask(options: SmartDateOptions = {}): Mask {
     let refusal: { reason: DateTypingRefusal; at: number } | null = null;
     let more = 0;
     const step = (key: string) => {
-      const r = formatDateTyping(text + key, text.length + key.length, { phrases });
+      const r = formatDateTyping(text + key, text.length + key.length, { phrases, order });
       if (r.refused) {
         if (refusal) more++;
         else refusal = { reason: r.refused, at: text.length };
@@ -169,7 +177,7 @@ export function createDateMask(options: SmartDateOptions = {}): Mask {
       // and keeps the others: select the day, type 07, and the
       // month and year stay where they are.
       // A letter after a complete date is a stray key, not the start of a phrase.
-      if (kind === "type" && /^\p{L}$/u.test(chars) && at >= raw.length && /^\d{2}\.\d{2}\.\d{4}$/.test(raw)) {
+      if (kind === "type" && /^\p{L}$/u.test(chars) && at >= raw.length && /^\d{2}\D\d{2}\D\d{4}$/.test(raw) && raw[2] === sep && raw[5] === sep) {
         return {
           insert: "",
           refused: {
@@ -180,13 +188,13 @@ export function createDateMask(options: SmartDateOptions = {}): Mask {
           }
         };
       }
-      const edit = kind === "type" ? editGroup(raw, at, chars) : null;
+      const edit = kind === "type" ? editGroup(raw, at, chars, order) : null;
       if (!edit && [...chars].length > 1) return foldKeys(raw, at, chars);
       const next = raw.slice(0, at) + chars + raw.slice(at);
       // A group that cannot be (32, month 31, a fifth year digit) is kept and
       // named by the reader, never refused here: a refused key left a stuck
       // group that the next separator padded into a different, valid date.
-      const r = edit ? null : formatDateTyping(next, at + chars.length, { phrases });
+      const r = edit ? null : formatDateTyping(next, at + chars.length, { phrases, order });
       if (edit) return { insert: "", refused: null, replace: edit };
       const refused = r!.refused
         ? {
@@ -205,7 +213,7 @@ export function createDateMask(options: SmartDateOptions = {}): Mask {
     },
     // The canonical value is ISO; seeds, remounts and re-seeds show it as
     // the person would have typed it.
-    fromCanonical: (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? isoToDisplay(value) : value),
+    fromCanonical: (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? isoToDisplay(value, order) : value),
     settle(raw) {
       return readDate(raw, options).settled ?? raw;
     },
