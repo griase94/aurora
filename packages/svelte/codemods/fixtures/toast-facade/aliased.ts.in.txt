@@ -1,0 +1,7 @@
+import { toast as t } from "svelte-sonner";
+
+t.error("The upload failed");
+t.warning("Receipt missing");
+t.message("Draft kept");
+t.promise(load(), { loading: "Loading", success: "Done", error: "Failed" });
+toast.error("another toast, not the import");

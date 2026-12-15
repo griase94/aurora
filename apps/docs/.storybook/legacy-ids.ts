@@ -47,7 +47,7 @@ export const LEGACY_ID_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["components-select", "components-fields-select"],
   ["components-skeleton", "components-feedback-skeleton"],
   ["components-smartfield", "components-fields-smartfield"],
-  ["components-sonner", "components-feedback-sonner"],
+  ["components-sonner", "components-feedback-toast"],
   ["components-tabs", "components-choice-tabs"],
   ["components-textarea", "components-fields-textarea"],
   ["components-timeline", "components-data-display-timeline"],
@@ -118,6 +118,7 @@ export const LEGACY_ID_PREFIXES: ReadonlyArray<readonly [string, string]> = [
     "components-lists-data-list-query-viewtabs",
     "components-data-display-list-query-viewtabs",
   ],
+  ["components-feedback-sonner", "components-feedback-toast"],
 ];
 
 /** The current `?path=` value for an old one, or null when it is current. */

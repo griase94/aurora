@@ -1,0 +1,181 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Toast.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One `<Toaster>` stands in the root layout; `toast()` and `undoToast()` raise
+toasts from anywhere, in a component or not. All three come from
+`@aurora/svelte/toast`.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+The Toaster is a wrapper (`data-slot="toaster"`, with `ref`, `class` and the
+rest of its attributes) around the stack svelte-sonner draws; svelte-sonner is
+an internal dependency, and no public type names it. Each toast has an icon on
+its tone's tile, a title, an optional description, one optional action and a
+close X, inset at the inline end on the title line, with the action before it.
+
+The facade never reads context: `toast()` and `undoToast()` queue data only
+(the tone, the caller's strings, an optional action). The Toaster resolves its
+own words at render time: the Undo label, "Undone", the failure text, the close
+label and the region's name come from the toast family of `AuroraContext` and
+its `messages` prop. A locale switch relabels a toast already on screen. A
+toast raised before any Toaster mounts appears once one does.
+
+## 03 When to use
+
+**Yes**
+
+- The short confirmation of an action that worked: "Payment booked".
+- An act that closes its surface (a dialog, a sheet, a row's menu) and can be
+  taken back: `undoToast`.
+- The result of work that finished in the background: "Export ready", with one
+  action.
+
+**No**
+
+- An error someone has to fix. It stays on the page, in a Callout, until it is
+  fixed; a critical toast is for a failure the reader cannot fix where they are.
+- An act inside a modal that stays open. The modal shows an in-surface notice
+  (a Callout above its footer) instead of a toast; only an act that closes the
+  surface shows the Undo toast.
+- Something irreversible. Ask before the act instead.
+
+**Instead**
+
+- A notice that stays → `ui/callout`.
+- Ask first → `ui/ConfirmDialog`.
+- The result of a bulk action with numbers → `ui/result-balance`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+Five tones: `toast()` (neutral), `toast.info`, `toast.success`, `toast.warn`,
+`toast.critical`; `toast.loading` shows a spinner until `toast.update` or
+`toast.promise` settles it. Typed toasts sit on their tone's tint, the
+description in the tone's ink (4.5:1 on the tint in both themes); the neutral
+toast sits on the raised surface.
+
+The icon is built on two hooks, so the final look is one CSS line:
+`--au-toast-icon-size` (the tile; default 28px, the glyph 10px smaller, at
+least 16px) and `--au-toast-icon-align` (`center`, the default, centres it on
+the toast's content block; `start` puts it on the first line). The Faces story's
+controls compare both live; the RTL story shows the same faces mirrored.
+
+<Canvas of={Stories.Faces} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+**Durations.** Neutral, info and success stay 8 seconds, warn 12. Critical
+toasts and any toast with an action stay until closed or acted on: a toast that
+carries a decision or an error does not time out (`toast.promise`'s failure
+state included). Pass `duration` to keep a timer. Every timer pauses on hover,
+while keyboard focus is in the stack, and while the page is hidden. The undo
+toast is the one exception: it carries an action (Undo) and still times out,
+because its timer is the undo window. That window is 8 seconds (`duration` on
+`undoToast`); when it closes, the change stands. `countdown: "meter"` draws it
+as a 2px edge that drains and pauses with it.
+
+<Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
+
+**Undo.** `onUndo` reverts the optimistic change. When it returns the revert's
+outcome, the same toast says "Undone", or turns critical with the server's
+reason (or the Toaster's failure text) and stays until closed. `onUndo` and
+`onExpire` exclude each other and each fire at most once.
+
+**Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
+press on it never closes the modal.
+
+<Canvas of={Stories.OverModal} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+**Placement.** Bottom centre and full width when the box is compact (the
+overlay family's `overlayPresentation().compact`), bottom end otherwise
+(`position`: `bottom-end`, `bottom-center`, `top-end`, `top-center`, logical,
+mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
+list otherwise; `limit` (default 3) caps the toasts shown at once.
+
+**Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
+`--au-toast-inset`, which defaults to `--au-app-shell-inset-bottom`, the
+bottom inset AppShell publishes. An app inside AppShell sets nothing; an app
+without it, or with a sticky action bar the toasts must clear, sets
+`--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
+height is added, so a toast sits above the keyboard, not under it. The Inset
+story shows a stand-in shell bar and sticky bar.
+
+<KitCanon />
+
+## 07 Accessibility
+
+Exactly **one** `<Toaster>` per document: a second logs a warning in
+development and renders nothing. Each toast is announced once, by the toast
+list's own live region: politely, or assertively for `critical` toasts and
+toasts with `important`. The toast functions announce nothing of their own, so
+nothing is read twice, and an update that changes a toast's text is read from
+the toast itself. Toasts never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
+the stack fans the deck out and holds every timer, Escape lets go, and when the
+focused toast leaves, focus moves to the next toast or back to where it came
+from. Every toast can be closed by hand, and its close X and action are 44px
+targets on a coarse pointer. Anything undoable also has a way back that does
+not depend on catching the toast. Swipe to dismiss follows the inline end in
+RTL. Under an open modal the toasts stay in the accessibility tree.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The message is past tense and short: "Payment booked", "Expense deleted".
+- The description names the object, so a second toast stays distinguishable.
+  Build it with `toastFacts("EXP-0031", "48.60")`: the dot gets a no-break
+  space before it, so a narrow toast never starts a line with it.
+- An action is a verb with its object, in the caller's words.
+- No exclamation mark. It worked; that is the normal case.
+
+## 09 Playground
+
+The buttons fire real toasts; the controls set the two icon hooks.
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`toast(message, options)` and `toast.info|success|warn|critical|loading`
+return the toast's id; the same `id` in `options` updates a toast in place.
+`toast.promise(promise, { loading, success, critical })`,
+`toast.update(id, options)` and `toast.dismiss(id?)`. `onDismiss({ reason })`
+names why a toast left: `close-button`, `timeout`, `swipe`, `action` or
+`programmatic`.
+`undoToast(message, { onUndo, onExpire, description, duration, countdown, messages })`.
+
+`@aurora/svelte/sonner` re-exports these names until 0.18, beside its old
+names (`TOASTER_LABELS`, `UNDO_FAILED_MESSAGE`, `toasterStacking`,
+`TOAST_ALERT_DURATION` and the rest) at their old values, and the Toaster still
+maps `clearTabBar` to `--au-toast-inset`; each warns in development. The
+codemod moves the imports and drops `clearTabBar`:
+`pnpm exec aurora-codemods --rule toast-facade --write <paths>`.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer>
+
+Keyed on `undoToast`: that is the import callers really write. `<Toaster>`
+stands once, in the app layout.
+
+</KitMaintainer>

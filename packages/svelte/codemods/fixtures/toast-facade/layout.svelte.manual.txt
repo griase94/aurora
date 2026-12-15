@@ -1,0 +1,3 @@
+line 5: clearTabBar is deprecated (still mapped until 0.18) and was removed: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height
+line 5: richColors is no Toaster prop any more; drop it by hand
+line 9: --toaster-inset is now --au-toast-inset (default: the shell's bottom inset); inside AppShell drop it, otherwise rename it by hand

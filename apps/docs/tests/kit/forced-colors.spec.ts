@@ -394,7 +394,7 @@ test("forced colours: disabled menu items, plain and radio, read GrayText", asyn
 for (const id of [
   "components-actions-button--docs",
   "components-choice-tabs--docs",
-  "components-feedback-sonner--docs",
+  "components-feedback-toast--docs",
   "components-fields-label--docs",
 ]) {
   for (const width of [320, 390]) {

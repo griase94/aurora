@@ -38,7 +38,8 @@ import type { SignCaptionMessages } from "../components/ui/hero-field/messages.j
 import type { SmartFieldMessages } from "../components/ui/smart-field/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
 import type { TableMessages } from "../components/ui/table/messages.js";
-import type { ToastMessages } from "../components/ui/sonner/messages.js";
+import type { ToastMessages } from "../components/ui/toast/messages.js";
+import type { ToggletipMessages } from "../components/ui/toggletip/messages.js";
 
 /** Every family, by name, with its shape. */
 export interface AuroraMessages {
@@ -66,6 +67,7 @@ export interface AuroraMessages {
   status: StatusMessages;
   table: TableMessages;
   toast: ToastMessages;
+  toggletip: ToggletipMessages;
 }
 
 export type MessageFamily = keyof AuroraMessages;

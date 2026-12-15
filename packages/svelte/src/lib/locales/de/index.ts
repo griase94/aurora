@@ -35,6 +35,7 @@ import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { tableMessagesDe } from "./table.js";
+import { toggletipMessagesDe } from "./toggletip.js";
 
 export * from "./chrome.js";
 export {
@@ -57,6 +58,7 @@ export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { tableMessagesDe } from "./table.js";
+export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
  * Names: a family's pack is `<family>MessagesDe`, after its key in `de`
@@ -90,6 +92,7 @@ export const de: CompletePack = {
   status: statusMessagesDe,
   table: tableMessagesDe,
   toast: toastMessagesDe,
+  toggletip: toggletipMessagesDe,
 };
 
 /**
