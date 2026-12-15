@@ -79,8 +79,8 @@
     {/snippet}
   </OverlayFrame>
 {/snippet}
-{#snippet goodNested()}<pre class="m-0 overflow-x-auto text-xs"><code>&lt;Dialog.Content&gt;
+{#snippet goodNested()}<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Content&gt;
   …&lt;Dialog.Root&gt;confirm&lt;/Dialog.Root&gt;
 &lt;/Dialog.Content&gt;</code></pre>{/snippet}
-{#snippet badSibling()}<pre class="m-0 overflow-x-auto text-xs"><code>&lt;Dialog.Root&gt;…&lt;/Dialog.Root&gt;
+{#snippet badSibling()}<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Root&gt;…&lt;/Dialog.Root&gt;
 &lt;Dialog.Root&gt;confirm&lt;/Dialog.Root&gt;</code></pre>{/snippet}

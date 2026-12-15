@@ -812,7 +812,7 @@
 				badWhy="A confirm rendered beside the first dialog, after its closing tag, is a second modal over the first: two scrims, no step back, and a development warning."
 			>
 				{#snippet good()}
-					<pre class="m-0 overflow-x-auto text-xs"><code>&lt;Dialog.Root&gt;
+					<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Root&gt;
   &lt;Dialog.Content&gt;
     …
     &lt;Dialog.Root&gt;&lt;!-- the confirm --&gt;&lt;/Dialog.Root&gt;
@@ -820,7 +820,7 @@
 &lt;/Dialog.Root&gt;</code></pre>
 				{/snippet}
 				{#snippet bad()}
-					<pre class="m-0 overflow-x-auto text-xs"><code>&lt;Dialog.Root&gt;…&lt;/Dialog.Root&gt;
+					<pre class="m-0 w-max text-xs"><code>&lt;Dialog.Root&gt;…&lt;/Dialog.Root&gt;
 &lt;Dialog.Root&gt;&lt;!-- the confirm --&gt;&lt;/Dialog.Root&gt;</code></pre>
 				{/snippet}
 			</DoDont>
