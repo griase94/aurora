@@ -149,7 +149,12 @@
 		/** For callers with no visible label (bulk bars, sheets). */
 		'aria-label'?: string;
 		class?: string;
-		/** Fires with the canonical ISO (or '') whenever it changes. */
+		/**
+		 * Fires with the ISO date (or '') when the person's edit (typing, a
+		 * chip, the calendar, the settle on leave) changed `value`, after it is
+		 * written and read back. Never for a caller's `value` or a re-validation
+		 * (a new `min`, `max` or today).
+		 */
 		onchange?: (iso: string) => void;
 		/** Every change of the field's state, `parsed` = the understood ISO date. */
 		onstate?: (s: SmartFieldState<string>) => void;
@@ -892,14 +897,31 @@
 			if (s.focused) typedRaw = parsed.raw;
 		}
 		asked = s.asked !== null;
-		const iso =
-			(s.verdict === 'valid' || s.verdict === 'unusual') && parsed?.iso ? parsed.iso : '';
-		if (iso !== lastIso) {
-			lastIso = iso;
-			value = iso;
-			onchange?.(iso);
-		}
 		onstate?.({ ...s, parsed: parsed?.iso ?? null });
+	}
+
+	/**
+	 * The person's edit, from SmartField's input handlers: the only place
+	 * `value` is written and `onchange` fires. A seed or a re-validation
+	 * (`handleState`, run from an effect) never writes back.
+	 */
+	function handleEdit(_raw: string, v: Validation<Parsed>) {
+		const iso =
+			(v.verdict === 'valid' || v.verdict === 'unusual') && v.parsed?.iso ? v.parsed.iso : '';
+		if (iso === lastIso) return;
+		const before = value;
+		value = iso;
+		// A controlled caller may refuse or change the write: what we read back
+		// is the value, and only a change of it is reported.
+		const after = value ?? '';
+		lastIso = /^\d{4}-\d{2}-\d{2}$/.test(after) ? after : '';
+		if (after !== before) onchange?.(after);
+		// A refused or changed date goes back to the caller's day; a text that
+		// names no date yet (typing, a rejected day) stays for the person to fix.
+		if (after !== iso && iso !== '') {
+			const shown = isoToDisplay(lastIso, order);
+			queueMicrotask(() => field?.reseed(shown));
+		}
 	}
 
 	onMount(() => {
@@ -1114,6 +1136,7 @@
 		onfocus={onFocus}
 		onleave={onLeave}
 		onstate={handleState}
+		onValueChange={handleEdit}
 		{chargeOf}
 		{fieldCharge}
 		{refusal}

@@ -111,9 +111,15 @@
 		 */
 		engine?: DateEngine;
 		/**
-		 * Fires with the ISO date (or `""`) when the person commits a change,
-		 * after `value` is written; never when the caller sets `value`. Pairs
-		 * with `bind:value`; `onchange` reports the same moments.
+		 * Fires with the ISO date (or `""`) after the person changed `value`:
+		 * the field writes it, reads it back and fires only when it changed,
+		 * with the value read (a controlled `bind:value` that refuses the write
+		 * gets no call). The mask engine commits on leave, on Enter and on a
+		 * chip or calendar pick; the smart engine on every edit that changes the
+		 * date (a keystroke that completes or breaks it, a chip, the calendar,
+		 * the settle on leave). Never when the caller sets `value`, nor when a
+		 * new `min`, `max` or today re-judges the shown date. `onchange` fires
+		 * at the same moments with the same value.
 		 */
 		onValueChange?: (value: string) => void;
 	} & Partial<SmartDateOptionsProps>;
@@ -174,13 +180,14 @@
 	/** The mask's chip pins (`date-field-quick-heute`), kept on the smart engine. */
 	const QUICK_TESTID_KEYS = { today: 'heute', yesterday: 'gestern' } as const;
 
-	// The smart engine names its quick chips in English (`today`), the core in
-	// German (`heute`): one list in, the engine's own keys out.
+	/** Both engines call this after a write that changed `value`, with the value read back. */
 	const report = (iso: string) => {
 		props.onchange?.(iso);
 		onValueChange?.(iso);
 	};
 
+	// The smart engine names its quick chips in English (`today`), the core in
+	// German (`heute`): one list in, the engine's own keys out.
 	const smartQuick = $derived(
 		props.quick?.map((k) => (k === 'heute' ? ('today' as const) : ('yesterday' as const)))
 	);
