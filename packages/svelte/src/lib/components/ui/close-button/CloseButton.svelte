@@ -21,6 +21,14 @@
 	/** The sizes a close button draws; the shared `xl` clamps to `lg`. */
 	const CLOSE_SIZES: readonly ControlSize[] = ["sm", "md", "lg"];
 
+	const warned = new Set<string>();
+	/** Warn once per message (dev only; the caller checks `DEV`). */
+	function warnOnce(message: string): void {
+		if (warned.has(message)) return;
+		warned.add(message);
+		console.warn(message);
+	}
+
 	/** The drawn box and glyph classes of each size. The one place a size resolves. */
 	export function closeSize(size: ControlSize | undefined): { box: string; glyph: string } {
 		switch (resolveControlSize(size, CLOSE_SIZES)) {
@@ -46,9 +54,30 @@
 		| "chargeQuiet"
 	>;
 
+	/**
+	 * The Button icon sizes a close button took before 0.6, mapped by drawn
+	 * size: `icon-sm` (32 px) to `md`, `icon` and `icon-lg` (40 px) to `lg`.
+	 * @deprecated since 0.6, remove in 0.7: use `sm`, `md` or `lg`.
+	 */
+	export type LegacyCloseButtonSize = "icon-sm" | "icon" | "icon-lg";
+	const LEGACY_SIZES: Record<LegacyCloseButtonSize, CloseButtonSize> = {
+		"icon-sm": "md",
+		icon: "lg",
+		"icon-lg": "lg",
+	};
+
 	export type CloseButtonProps = PlainButtonProps & {
-		/** Drawn size: sm 24 px · md 32 px (default) · lg 40 px; the hit area stays 44 px under a coarse pointer. */
-		size?: ControlSize;
+		/**
+		 * Drawn size: sm 24 px · md 32 px (default) · lg 40 px; the hit area
+		 * stays 44 px under a coarse pointer. The old `icon-sm`, `icon` and
+		 * `icon-lg` still map (to md, lg, lg) and warn in development.
+		 */
+		size?: ControlSize | LegacyCloseButtonSize;
+		/**
+		 * Deprecated alias, ignored: a close button is always the quiet ghost.
+		 * @deprecated since 0.6, remove in 0.7: drop `variant`.
+		 */
+		variant?: ComponentProps<typeof Button>["variant"];
 		/** The button's accessible name; default: `common.close` ("Close" in English). Same as `aria-label`. */
 		label?: string;
 		/** Overrides of this instance's words (the overlay family). */
@@ -69,11 +98,13 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 	import { Button as ButtonComponent } from "../button/index.js";
 	import { cn } from "../../../utils.js";
 	import XIcon from "@lucide/svelte/icons/x";
+	import { DEV } from "esm-env";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		size = "md",
+		size: sizeProp = "md",
+		variant,
 		label: labelProp,
 		"aria-label": ariaLabel,
 		messages: ownMessages,
@@ -82,7 +113,21 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 	const aurora = useAurora();
 	const common = useMessages(commonMessages);
 	const label = $derived(ariaLabel ?? labelProp ?? closeWordOf(ownMessages, aurora.messages, common));
+	const size = $derived(
+		sizeProp in LEGACY_SIZES ? LEGACY_SIZES[sizeProp as LegacyCloseButtonSize] : (sizeProp as ControlSize)
+	);
 	const drawn = $derived(closeSize(size));
+
+	if (DEV) {
+		$effect(() => {
+			if (variant !== undefined)
+				warnOnce("Aurora: CloseButton `variant` is deprecated (remove in 0.7) and ignored: a close button is always the ghost X. Drop it.");
+			if (sizeProp in LEGACY_SIZES)
+				warnOnce(
+					`Aurora: CloseButton size="${sizeProp}" is deprecated (remove in 0.7): use size="${LEGACY_SIZES[sizeProp as LegacyCloseButtonSize]}".`
+				);
+		});
+	}
 </script>
 
 <ButtonComponent

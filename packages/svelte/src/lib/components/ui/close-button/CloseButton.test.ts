@@ -114,3 +114,31 @@ describe("ui/close-button — size ladder", () => {
     expect(closeSize("sm").box).toBe("size-6");
   });
 });
+
+describe("ui/close-button — deprecated props still map", () => {
+  it("maps the old Button icon sizes by drawn size and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const [old, now] of [
+      ["icon-sm", "md"],
+      ["icon", "lg"],
+      ["icon-lg", "lg"],
+    ] as const) {
+      const { container } = render(CloseButton, { props: { size: old } });
+      const button = container.querySelector("button")!;
+      expect(button.dataset.closeSize).toBe(now);
+      expect(button.className).toContain(closeSize(now).box);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`size="${old}" is deprecated`));
+      cleanup();
+    }
+    warn.mockRestore();
+  });
+
+  it("ignores `variant` with a warning: always the ghost X", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(CloseButton, { props: { variant: "critical" } });
+    const button = container.querySelector("button")!;
+    expect(button.getAttribute("data-variant")).toBe("ghost");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("CloseButton `variant` is deprecated"));
+    warn.mockRestore();
+  });
+});
