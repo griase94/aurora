@@ -4,6 +4,7 @@
  * context's portal slot, then `document.body`.
  */
 import { getContext, hasContext, setContext } from "svelte";
+import { useAurora } from "../_shared/aurora-context.js";
 
 type PortalTarget = HTMLElement | (() => HTMLElement | null | undefined);
 
@@ -19,12 +20,17 @@ export function setOverlayPortal(target: PortalTarget): void {
 }
 
 /**
- * The Aurora context's portal slot. Returns nothing until that slot exists.
+ * The Aurora context's portal slot, read when the surface mounts: the
+ * context is captured now, its `portal` getter is read later, so a slot
+ * given as a function or set by a reactive provider is current.
  * Call during component initialisation.
  */
-function contextPortal(): (() => HTMLElement | null | undefined) | undefined {
-  // wired when the context portal slot lands
-  return undefined;
+function contextPortal(): () => HTMLElement | null | undefined {
+  const ctx = useAurora();
+  return () => {
+    const slot = ctx.portal;
+    return typeof slot === "function" ? slot() : slot;
+  };
 }
 
 /**
@@ -38,7 +44,7 @@ export function useOverlayPortal(): () => HTMLElement | null {
   return () => {
     if (typeof document === "undefined") return null;
     const near = typeof own === "function" ? own() : own;
-    return near ?? slot?.() ?? document.body;
+    return near ?? slot() ?? document.body;
   };
 }
 
