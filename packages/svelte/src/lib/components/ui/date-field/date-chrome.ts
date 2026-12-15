@@ -84,6 +84,9 @@ export const dateChromeMessagesEn: DateChromeMessages = {
   locale: "en-GB",
   pickerLabel: "Date",
   digitsHint: "Day, month, year – digits are enough, the field adds the dots.",
+  // Unset, but listed: a context view exposes only the keys of this pack, so
+  // an app pack's own `placeholder` reaches the field.
+  placeholder: undefined,
   placeholderLetters: { day: "DD", month: "MM", year: "YYYY" },
   quickLabel: (key) => (key === "today" ? "Today" : "Yesterday"),
   openCalendar: "Open calendar",
