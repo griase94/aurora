@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { Checkbox } from "./index.js";
+	import { Checkbox, CheckboxRow } from "./index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
@@ -8,6 +8,18 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
 	const SIZES = ["sm", "md"] as const;
+	const TOUCH_HEIGHTS = ["coarse", "always"] as const;
+	const WIDTHS = [320, 390, 768, 1280] as const;
+	const ROW_ARGTYPES = {
+		touchHeight: {
+			control: "inline-radio",
+			options: TOUCH_HEIGHTS,
+			description: "When a row holds the 44 px control height: coarse = only under a coarse pointer, always = on every pointer.",
+		},
+		disabled: { control: "boolean" },
+		label: { control: "text" },
+		description: { control: "text" },
+	} as const;
 
 	const IMPORT_LINE = 'import { Checkbox } from "@aurora/svelte/checkbox";';
 
@@ -82,6 +94,9 @@
 	let playground = $state(false);
 	let keyboard = $state(false);
 	let stage = $state(true);
+	let rowPlayground = $state(false);
+	let rowList = $state([true, false, false, false]);
+	let rowWidths = $state([true, false, false, false]);
 </script>
 
 <Story name="Playground" exportName="Playground">
@@ -211,5 +226,62 @@
 				</div>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+{#snippet rowList4(touchHeight: "coarse" | "always", checks: boolean[])}
+	<div class="flex flex-col divide-y divide-hairline rounded-card bg-card">
+		<CheckboxRow bind:checked={checks[0]} {touchHeight} label="Weekly digest" />
+		<CheckboxRow bind:checked={checks[1]} {touchHeight} label="Product news" description="Release notes, at most once a month." />
+		<CheckboxRow checked={false} {touchHeight} disabled label="Security alerts (managed by your admin)" />
+		<CheckboxRow checked={false} {touchHeight} indeterminate label="All notifications" />
+	</div>
+{/snippet}
+
+<Story
+	name="Row playground"
+	exportName="RowPlayground"
+	argTypes={ROW_ARGTYPES}
+	args={{ touchHeight: "coarse", disabled: false, label: "Weekly digest", description: "Sent on Mondays." }}
+>
+	{#snippet template(args)}
+		<div class="w-80 max-w-full">
+			<CheckboxRow
+				bind:checked={rowPlayground}
+				touchHeight={args.touchHeight}
+				disabled={args.disabled}
+				label={args.label}
+				description={args.description || undefined}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Row list"
+	exportName="RowList"
+	argTypes={{ touchHeight: ROW_ARGTYPES.touchHeight }}
+	args={{ touchHeight: "coarse" }}
+>
+	{#snippet template(args)}
+		<div class="w-80 max-w-full">{@render rowList4(args.touchHeight, rowList)}</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Row widths"
+	exportName="RowWidths"
+	argTypes={{ touchHeight: ROW_ARGTYPES.touchHeight }}
+	args={{ touchHeight: "coarse" }}
+>
+	{#snippet template(args)}
+		<div class="flex flex-col gap-6">
+			{#each WIDTHS as width (width)}
+				<div>
+					<p class="mb-1 text-meta font-medium text-ink-500">{width} px</p>
+					<div style:width="{width}px" class="max-w-full">{@render rowList4(args.touchHeight, rowWidths)}</div>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>

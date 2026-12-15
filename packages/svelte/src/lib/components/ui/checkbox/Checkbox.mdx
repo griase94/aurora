@@ -54,12 +54,32 @@ page names the layers in prose instead and lists the gap in chapter 07.
 
 **Instead**
 
+- A labelled list that must be easy to hit on a phone → `CheckboxRow`. `Checkbox`
+  grows only the box to 44 px under a coarse pointer, so a row of box and text stays
+  as tall as its text. `CheckboxRow` owns the row: a visible `label` (or `children`),
+  an optional `description`, the whole row as the click target and a row at least
+  `min-h-control-md` (the control height token, 44 px) tall. `touchHeight="coarse"`
+  (default) applies that minimum under a coarse pointer only, `"always"` on every
+  pointer. Use plain `Checkbox` for a box inside a custom row (a table cell, a list
+  head) that sets its own height.
 - Mutually exclusive → `ui/option-grid` (native radios) or
   `ui/segmented-control`.
 - Multi-select filter that takes effect at once → `ui/toggle-pill`.
 - A list of conditions you read rather than click → `ui/checklist`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+### CheckboxRow
+
+The row variant, with `touchHeight` as a control: compare `coarse` and `always`
+in the playground, in the four-row list (one with a description, one disabled,
+one mixed) and at 320, 390, 768 and 1280 px wide.
+
+<Canvas of={Stories.RowPlayground} />
+
+<Canvas of={Stories.RowList} />
+
+<Canvas of={Stories.RowWidths} />
 
 ## 04 Variants
 
