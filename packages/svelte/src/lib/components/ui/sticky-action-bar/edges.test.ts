@@ -264,19 +264,29 @@ describe("restOverhang (the strip between a sticky footer and the tab bar)", () 
 
   it("bridges the shell padding the tab bar does not cover", () => {
     const { main, footer } = shell("80px", 787);
-    expect(restOverhang(footer, main)).toBe(23);
+    expect(restOverhang(footer, main)).toEqual({ overhang: 23, offset: 0 });
   });
 
   it("is 0 without padding, or for a footer outside its scroller", () => {
     const { main, footer } = shell("0px", 787);
-    expect(restOverhang(footer, main)).toBe(0);
+    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
     const outside = document.createElement("div");
     document.body.append(outside);
-    expect(restOverhang(outside, main)).toBe(0);
+    expect(restOverhang(outside, main)).toEqual({ overhang: 0, offset: 0 });
   });
 
-  it("with no chrome below, reaches the scroller's edge", () => {
+  it("with no fixed bar below, drops the footer onto the scroller's edge without growing it", () => {
     const { main, footer } = shell("24px", null);
-    expect(restOverhang(footer, main)).toBe(24);
+    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: -24 });
+  });
+
+  it("a bar covering all of the padding leaves nothing to bridge", () => {
+    const { main, footer } = shell("24px", 800);
+    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
+  });
+
+  it("a bar covering part of the padding leaves the rest as overhang", () => {
+    const { main, footer } = shell("80px", 800);
+    expect(restOverhang(footer, main)).toEqual({ overhang: 36, offset: 0 });
   });
 });
