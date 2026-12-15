@@ -110,6 +110,10 @@
      takes what the content leaves, so a short form still has its actions at
      the bottom, above the home indicator. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-footer"] {
+    /* The surface drops its lift and edge here, so the footer repeats neither:
+       no lighter band and no side lines above the content's ground. */
+    --elev-4-surface: 0 0 transparent;
+    --dialog-footer-edge: 0 0 transparent;
     margin-block-start: auto;
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
