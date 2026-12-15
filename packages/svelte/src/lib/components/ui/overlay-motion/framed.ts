@@ -1,4 +1,7 @@
-import { getContext, setContext } from "svelte";
+import {
+  framedOverlays as overlayFramedOverlays,
+  setFramedOverlays as overlaySetFramedOverlays,
+} from "../overlay/framed.js";
 
 /**
  * Handbuch helper: content props that keep an overlay opened inside an
@@ -16,19 +19,12 @@ export const FRAMED = {
   onCloseAutoFocus: (e: Event) => e.preventDefault(),
 } as const;
 
-const FRAMED_KEY = Symbol("framed-overlays");
+/**
+ * @deprecated since 0.4, remove in 0.5: use `setFramedOverlays` from `@aurora/svelte/overlay`.
+ */
+export const setFramedOverlays: () => void = overlaySetFramedOverlays;
 
 /**
- * Marks every overlay below this component as a picture (a specimen
- * page, a Handbuch frame): one that opens its sheet through app glue it
- * cannot pass FRAMED to (MarkPaidControl's CellPopover) still neither locks
- * nor traps the frame. Call during component init.
+ * @deprecated since 0.4, remove in 0.5: use `framedOverlays` from `@aurora/svelte/overlay`.
  */
-export function setFramedOverlays(): void {
-  setContext(FRAMED_KEY, true);
-}
-
-/** Whether an ancestor marked overlays as pictures (`setFramedOverlays`). */
-export function framedOverlays(): boolean {
-  return getContext<boolean | undefined>(FRAMED_KEY) ?? false;
-}
+export const framedOverlays: () => boolean = overlayFramedOverlays;
