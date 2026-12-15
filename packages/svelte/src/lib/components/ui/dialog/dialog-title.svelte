@@ -28,6 +28,8 @@ The dialog's name: the content's `aria-labelledby` points at it. Every dialog ha
 	data-slot="dialog-title"
 	class={cn(
 		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-manual in-data-has-close:pe-10",
+		// Short viewport: the compact header's title, at the lead size.
+		"in-[[data-slot=dialog-content][data-short]]:text-lead",
 		className
 	)}
 	{...restProps as Omit<DialogPrimitive.TitleProps, "ref" | "level" | "class">}
