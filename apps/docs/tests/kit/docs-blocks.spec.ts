@@ -182,9 +182,17 @@ test.describe("Handbuch doc blocks", () => {
       "portal",
       "portalProps",
     ]);
+    // Dialog.Title declares its heading `level`, so it gets a table of its own.
+    await expect(
+      parts
+        .locator('[data-kit-part="Dialog.Title"]')
+        .locator("tbody tr td:first-child"),
+    ).toContainText(["level"]);
     // The parts that only pass a primitive's props through are listed once, with their type.
     await expect(
-      parts.locator('[data-kit-part="passthrough"]').getByText("Dialog.Title"),
+      parts
+        .locator('[data-kit-part="passthrough"]')
+        .getByText("Dialog.Description"),
     ).toBeVisible();
   });
 
