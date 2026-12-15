@@ -112,12 +112,28 @@ export function createLocalViewStore(listKey: string): ViewStore {
       if (!raw) return [];
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter(isCustomView)
-        .map((v) => ({
-          ...v,
-          scope: v.scope === "shared" ? "shared" : "personal",
-        }));
+      // A view saved as `all` (allowed before that id was reserved) moves
+      // to a free id; the next save writes it back.
+      const taken = parsed.flatMap((v) =>
+        typeof v === "object" && v !== null && typeof (v as { id?: unknown }).id === "string"
+          ? [(v as { id: string }).id]
+          : [],
+      );
+      const views: CustomView[] = [];
+      for (const v of parsed) {
+        const o = v as { id?: unknown };
+        const moved =
+          typeof o?.id === "string" && o.id.toLowerCase() === "all"
+            ? { ...(v as object), id: viewIdFor(o.id, taken) }
+            : v;
+        if (!isCustomView(moved)) continue;
+        taken.push(moved.id);
+        views.push({
+          ...moved,
+          scope: moved.scope === "shared" ? "shared" : "personal",
+        });
+      }
+      return views;
     } catch {
       return [];
     }

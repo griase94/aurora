@@ -5,6 +5,7 @@ import {
   isCountOnly,
   isViewDirty,
   isViewId,
+  matchView,
   normaliseQ,
   ALL_VIEW_ID,
   ownedParams,
@@ -344,5 +345,40 @@ describe("date-range URL words", () => {
       parse(legacy, "dayFrom=2020-01-01&datumVon=2026-01-01").filters["datum"],
     ).toEqual({ kind: "date-range", von: "2026-01-01" });
     expect(ownedParams(legacy).has("dayBis")).toBe(true);
+  });
+
+  describe("a view whose params use the legacy words", () => {
+    const view = {
+      id: "this-year",
+      label: "This year",
+      params: "datumVon=2026-01-01&datumBis=2026-12-31",
+    };
+    const defV: typeof DEF = { ...DEF, views: [...(DEF.views ?? []), view] };
+
+    it("writes only the neutral words while unchanged", () => {
+      const state = viewState(defV, "this-year")!;
+      expect(serialize(defV, state).toString()).toBe(
+        "ansicht=this-year&datumFrom=2026-01-01&datumTo=2026-12-31",
+      );
+      expect(withState(defV, state)).toBe(
+        "?ansicht=this-year&datumFrom=2026-01-01&datumTo=2026-12-31",
+      );
+      expect(
+        matchView(defV, parse(defV, "datumFrom=2026-01-01&datumTo=2026-12-31")),
+      ).toBe("this-year");
+    });
+
+    it("writes the cancel under the write word when the person cleared it", () => {
+      const state = viewState(defV, "this-year")!;
+      state.filters["datum"] = { kind: "date-range", bis: "2026-12-31" };
+      const url = serialize(defV, state).toString();
+      expect(url).toBe("ansicht=this-year&datumTo=2026-12-31&datumFrom=");
+      const back = parse(defV, url);
+      expect(back.filters["datum"]).toEqual({
+        kind: "date-range",
+        bis: "2026-12-31",
+      });
+      expect(isViewDirty(defV, back)).toBe(true);
+    });
   });
 });

@@ -217,7 +217,7 @@ export function normaliseQ(raw: string | null | undefined): string {
 
 /**
  * The URL params one facet owns, legacy names and every range suffix it
- * reads included.
+ * reads included. Pass `def` so its custom `urlWords` are listed too.
  */
 export function facetParams(
   facet: FacetDef,
@@ -466,6 +466,25 @@ export function parse(
   return state;
 }
 
+/**
+ * The key a view param is written under: a date-range suffix (any word read,
+ * on the key or a legacy key) maps to the facet's write key, so a view stored
+ * with `Von`/`Bis` neither adds dead legacy params nor escapes its cancel.
+ */
+function writeKeyOf(def: ListQueryDef, param: string): string {
+  const write = rangeWriteWords(def);
+  for (const f of def.facets) {
+    if (f.kind !== "date-range") continue;
+    for (const k of [f.key, ...(f.legacyKeys ?? [])]) {
+      for (const w of rangeWords(def)) {
+        if (param === `${k}${w.from}`) return `${f.key}${write.from}`;
+        if (param === `${k}${w.to}`) return `${f.key}${write.to}`;
+      }
+    }
+  }
+  return param;
+}
+
 function findView(
   def: ListQueryDef,
   id: string,
@@ -491,6 +510,7 @@ export function serialize(
   if (state.view) out.set(VIEW_PARAM, state.view);
   const q = normaliseQ(state.q);
   if (q) out.set("q", q);
+  const write = rangeWriteWords(def);
   const view = state.view
     ? findView(def, state.view, options.customViews)
     : undefined;
@@ -522,8 +542,8 @@ export function serialize(
         if (v.max !== undefined) out.set(`${k}Max`, String(v.max));
         break;
       case "date-range":
-        if (v.von) out.set(`${k}${rangeWriteWords(def).from}`, v.von);
-        if (v.bis) out.set(`${k}${rangeWriteWords(def).to}`, v.bis);
+        if (v.von) out.set(`${k}${write.from}`, v.von);
+        if (v.bis) out.set(`${k}${write.to}`, v.bis);
         break;
       case "flag":
         out.set(k, "true");
@@ -556,7 +576,8 @@ export function serialize(
           k === SIZE_PARAM
         )
           continue;
-        if (!out.has(k)) out.set(k, "");
+        const w = writeKeyOf(def, k);
+        if (!out.has(w)) out.set(w, "");
       }
     }
   }
