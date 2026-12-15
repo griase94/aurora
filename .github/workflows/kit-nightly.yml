@@ -1,5 +1,6 @@
 # The whole kit over main, every night: every kit shard, the Atlas build and
-# sweep, the kit's visual baselines in the pinned container (advisory), the
+# sweep, the router adapter in a SvelteKit app on each major, the kit's visual
+# baselines in the pinned container (advisory), the
 # licences of what the packages install, and a secret scan of the whole
 # history. Pull requests run only what their diff reaches (ci.yml), so this is
 # where two changes that break each other show up.
@@ -127,6 +128,51 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The router adapter in a real SvelteKit app on each major, as ci.yml's
+  # `sveltekit` job runs it, on every night's main: pull requests run it only
+  # when their diff reaches the adapter, so a component that starts using the
+  # router differently shows here.
+  sveltekit:
+    name: sveltekit ${{ matrix.kit }}
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        kit: [2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build and pack
+        run: pnpm aurora:pack --out "$RUNNER_TEMP/packed"
+      - name: Install the tarballs in a SvelteKit ${{ matrix.kit }} app and build it
+        env:
+          KIT: ${{ matrix.kit }}
+        run: node scripts/sveltekit-consumer.mjs "$RUNNER_TEMP/packed" "$KIT" "$RUNNER_TEMP/sveltekit-$KIT"
+      - name: Drive the router in the built app
+        env:
+          SVELTEKIT_CONSUMER: ${{ runner.temp }}/sveltekit-${{ matrix.kit }}
+        run: pnpm test:sveltekit
+      - name: Keep the traces of a red run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: sveltekit-${{ matrix.kit }}
+          path: test-results/sveltekit/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Advisory until the baselines have held for a while: the verdict reports
   # the outcome and files nothing for it. Baselines are rewritten with
   # baselines.yml.
@@ -217,7 +263,7 @@ jobs:
 
   verdict:
     name: nightly verdict
-    needs: [kit, atlas, visual, licenses, gitleaks]
+    needs: [kit, atlas, sveltekit, visual, licenses, gitleaks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

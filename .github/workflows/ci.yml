@@ -41,6 +41,7 @@ jobs:
       tooling: ${{ steps.diff.outputs.tooling }}
       workflows: ${{ steps.diff.outputs.workflows }}
       release: ${{ steps.diff.outputs.release }}
+      sveltekit: ${{ steps.diff.outputs.sveltekit }}
       kit: ${{ steps.kit.outputs.kit }}
       kit_specs: ${{ steps.kit.outputs.kit_specs }}
       kit_shards: ${{ steps.kit.outputs.kit_shards }}
@@ -69,6 +70,7 @@ jobs:
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
             echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
           } | tee -a "$GITHUB_OUTPUT"
       - name: What the kit, Atlas and site jobs run
         id: kit
@@ -146,7 +148,8 @@ jobs:
       needs.changes.outputs.packages == 'true' ||
       needs.changes.outputs.examples == 'true' ||
       needs.changes.outputs.foundations == 'true' ||
-      needs.changes.outputs.tooling == 'true'
+      needs.changes.outputs.tooling == 'true' ||
+      needs.changes.outputs.sveltekit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -169,6 +172,59 @@ jobs:
           if-no-files-found: error
       - name: Consumer smoke (install the tarballs in a fresh project, resolve every entry, import what Node can)
         run: node scripts/consumer-smoke.mjs "$RUNNER_TEMP/packed"
+
+  # The router adapter (`@aurora/svelte/sveltekit`) in a real SvelteKit app,
+  # once per SvelteKit major the package supports: `pack`'s tarballs installed
+  # into a copy of examples/sveltekit outside the workspace
+  # (scripts/sveltekit-consumer.mjs), built, and driven by tests/sveltekit/.
+  # The adapter's unit tests mock `$app/*`, so this is where a major that
+  # renamed a navigate option or moved a history key shows. Selected when the
+  # diff reaches the adapter, the fixture, the lane or the dependencies;
+  # kit-nightly.yml runs it every night.
+  sveltekit:
+    name: sveltekit ${{ matrix.kit }}
+    needs: [changes, pack]
+    if: needs.changes.outputs.sveltekit == 'true'
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        kit: [2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/packed
+      - name: Install the tarballs in a SvelteKit ${{ matrix.kit }} app and build it
+        env:
+          KIT: ${{ matrix.kit }}
+        run: node scripts/sveltekit-consumer.mjs "$RUNNER_TEMP/packed" "$KIT" "$RUNNER_TEMP/sveltekit-$KIT"
+      - name: Drive the router in the built app
+        env:
+          SVELTEKIT_CONSUMER: ${{ runner.temp }}/sveltekit-${{ matrix.kit }}
+        run: pnpm test:sveltekit
+      - name: Keep the traces of a red run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: sveltekit-${{ matrix.kit }}
+          path: test-results/sveltekit/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The release workflow's build half (plan, version, pack, checksums, notes,
   # consumer smoke) against a synthetic labelled pull request, whenever the
@@ -378,6 +434,7 @@ jobs:
         static,
         unit,
         pack,
+        sveltekit,
         release-dry-run,
         release-dry-run-no-release,
         kit,
@@ -398,6 +455,7 @@ jobs:
           FOUNDATIONS: ${{ needs.changes.outputs.foundations }}
           TOOLING: ${{ needs.changes.outputs.tooling }}
           RELEASE: ${{ needs.changes.outputs.release }}
+          SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
           KIT: ${{ needs.changes.outputs.kit }}
           ATLAS: ${{ needs.changes.outputs.atlas }}
           SITE: ${{ needs.changes.outputs.site }}
@@ -407,7 +465,7 @@ jobs:
           fail=0
           err() { echo "::error title=ci-ok::$1"; fail=1; }
           for pair in "packages=$PACKAGES" "examples=$EXAMPLES" "foundations=$FOUNDATIONS" \
-            "tooling=$TOOLING" "release=$RELEASE" "atlas=$ATLAS" "site=$SITE"; do
+            "tooling=$TOOLING" "release=$RELEASE" "sveltekit=$SVELTEKIT" "atlas=$ATLAS" "site=$SITE"; do
             case "${pair#*=}" in
               true | false) ;;
               *) err "the changes output ${pair%%=*} is '${pair#*=}', not true or false" ;;
@@ -431,7 +489,7 @@ jobs:
             fi
           }
           pack=false
-          if [ "$PACKAGES" = true ] || [ "$EXAMPLES" = true ] || [ "$FOUNDATIONS" = true ] || [ "$TOOLING" = true ]; then
+          if [ "$PACKAGES" = true ] || [ "$EXAMPLES" = true ] || [ "$FOUNDATIONS" = true ] || [ "$TOOLING" = true ] || [ "$SVELTEKIT" = true ]; then
             pack=true
           fi
           kit=true
@@ -440,6 +498,7 @@ jobs:
           expect static true
           expect unit true
           expect pack "$pack"
+          expect sveltekit "$SVELTEKIT"
           expect release-dry-run "$RELEASE"
           expect release-dry-run-no-release "$RELEASE"
           expect kit "$kit"
