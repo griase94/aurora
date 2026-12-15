@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { createRawSnippet } from "svelte";
 import { render as renderServer } from "svelte/server";
 import SideNav from "./SideNav.svelte";
 import type { NavItem } from "../../../nav/index.js";
@@ -95,5 +96,18 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/<a data-slot="side-nav-flyout-title" href="\/jobs" aria-current="page"/);
     expect(out.match(/aria-current=/g)).toHaveLength(1);
   });
-});
 
+  it("keeps the rail badge dot when the item snippet draws the content", () => {
+    const item = createRawSnippet((it: () => NavItem) => ({ render: () => `<b>${it().label}</b>` }));
+    const out = html({ url: at("/"), layout: "rail", item });
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?<b>Invoices<\/b>.*?data-variant="dot" data-tone="critical"/s);
+    expect(out).toContain("140 new items");
+  });
+
+  it("draws a rail item with no href and no children as a label, not an anchor without href", () => {
+    const items: NavItem[] = [{ id: "note", label: "Notice" }];
+    const out = html({ items, url: at("/"), layout: "rail" });
+    expect(out).toMatch(/<span data-slot="side-nav-group-label"[^>]*>.*?Notice/s);
+    expect(out).not.toMatch(/<a\b(?![^>]*href)/);
+  });
+});

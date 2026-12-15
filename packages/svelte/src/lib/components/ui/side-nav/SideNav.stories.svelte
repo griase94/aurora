@@ -235,6 +235,40 @@
 	{/snippet}
 </Story>
 
+<Story name="Rail nested" exportName="RailNested" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A flyout whose middle child is a closed group: its links are inert until the group opens. -->
+		<div class="h-[30rem] max-h-full rounded-xl bg-(--au-surface)">
+			<SideNav
+				aria-label={labelOf("rail-nested")}
+				layout="rail"
+				url={pageOf("rail-nested", "/")}
+				onclick={follow("rail-nested")}
+				items={[
+					{ id: "home", label: "Home", href: "/", match: "exact" },
+					{
+						id: "work",
+						label: "Work",
+						children: [
+							{ id: "work-open", label: "Open", href: "/work/open" },
+							{
+								id: "work-archive",
+								label: "Archive",
+								children: [
+									{ id: "work-2024", label: "2024", href: "/work/2024" },
+									{ id: "work-2023", label: "2023", href: "/work/2023" },
+								],
+							},
+							{ id: "work-done", label: "Done", href: "/work/done" },
+						],
+					},
+					{ id: "other", label: "Other", children: [{ id: "other-a", label: "A", href: "/other/a" }] },
+				]}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Drawer" exportName="Drawer" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- The expanded list inside a panel: no flyouts, the same rows. -->

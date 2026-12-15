@@ -36,6 +36,7 @@
 	import { DEV } from "esm-env";
 	import { cn } from "../../../utils.js";
 	import { useAurora } from "../_shared/aurora-context.js";
+	import { darkSchemeOf } from "./scheme.js";
 
 	let {
 		ref = $bindable(null),
@@ -55,7 +56,7 @@
 	const showsMark = $derived(!!logo?.mark && variant !== "full");
 	const named = $derived(showName || (!logo && variant !== "mark"));
 
-	/** Whether the Dark image is the one on screen; read from the page after mount. */
+	/** Whether the Dark image is the one the scheme picks; read from the page after mount. */
 	let measured = $state<boolean | null>(null);
 	const darkShown = $derived(measured ?? aurora.mode === "dark");
 	let darkImage = $state<HTMLImageElement | null>(null);
@@ -65,9 +66,10 @@
 		void aurora.mode;
 		const img = darkImage;
 		if (!img) return;
-		const read = () => (measured = getComputedStyle(img).display !== "none");
-		read();
 		const scheme = matchMedia("(prefers-color-scheme: dark)");
+		// The scheme alone decides: `display` also changes with the slot width.
+		const read = () => (measured = darkSchemeOf(img, scheme.matches));
+		read();
 		scheme.addEventListener("change", read);
 		const watch = new MutationObserver(read);
 		watch.observe(document.documentElement, {

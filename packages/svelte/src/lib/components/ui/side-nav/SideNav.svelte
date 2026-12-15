@@ -177,8 +177,11 @@
 
 	const byId = (id: string) => (typeof document === "undefined" ? null : document.getElementById(id));
 	const isRtl = () => !!ref && getComputedStyle(ref).direction === "rtl";
+	/** The links and buttons a key can reach: not those in a closed nested group (inert) or hidden. */
 	const focusables = (panel: HTMLElement) =>
-		Array.from(panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+		Array.from(panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")).filter(
+			(el) => !el.closest("[inert]") && el.getClientRects().length > 0,
+		);
 
 	function clearTimers() {
 		clearTimeout(openTimer);
@@ -206,6 +209,8 @@
 	}
 
 	async function openFlyout(it: NavItem, by: "hover" | "pointer" | "keyboard") {
+		// A resting pointer never takes the flyout away from under keyboard focus.
+		if (by === "hover" && flyout !== null && byId(`${uid}-flyout-${flyout}`)?.contains(document.activeElement)) return;
 		clearTimers();
 		flyout = it.id;
 		openedBy = by;
@@ -271,7 +276,8 @@
 	function onHoverLeave(it: NavItem, e: PointerEvent) {
 		if (e.pointerType !== "mouse") return;
 		clearTimeout(openTimer);
-		if (flyout === it.id && openedBy === "hover") scheduleClose();
+		// Any trigger or flyout the pointer leaves: a hover-opened flyout closes unless the pointer is in one.
+		if (flyout !== null && openedBy === "hover") scheduleClose();
 	}
 
 	function onPanelKeydown(it: NavItem, e: KeyboardEvent) {
@@ -352,6 +358,9 @@
 {#snippet content(it: NavItem, st: NavItemState, badge: Badge | null, dot: boolean)}
 	{#if item}
 		{@render item(it as T, st)}
+		{#if dot && badge}
+			<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={badgeStyle(badge.tone)}></span>
+		{/if}
 	{:else}
 		{@const Icon = it.icon}
 		{#if Icon || dot}
@@ -497,6 +506,11 @@
 				{@render list(it.children ?? [], 1)}
 			</ul>
 		</div>
+	{:else if it.href === undefined}
+		{@const st = stateOf(it, index, 0, false)}
+		<span data-slot="side-nav-group-label" data-in-trail={st.inTrail ? "" : undefined}>
+			{@render content(it, st, ownBadge(it), true)}
+		</span>
 	{:else}
 		{@render link(it, stateOf(it, index, 0, false), ownBadge(it), true, false)}
 	{/if}
@@ -866,9 +880,9 @@
 	}
 
 	/* A rail item: the icon in a well that wears the hover and current pill, the label under it. */
-	[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]),
-	[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]),
-	[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]) {
+	[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+	[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+	[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 		position: relative;
 		inset: auto;
 		display: flex;
@@ -952,7 +966,7 @@
 		stroke-width: 2;
 	}
 	/* Without labels a rail item is the 44 px circle itself. */
-	[data-layout="rail"]:not([data-rail-labels="always"]) [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]) {
+	[data-layout="rail"]:not([data-rail-labels="always"]) [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 		inline-size: var(--au-hit-min);
 		margin-inline: auto;
 		border-radius: 9999px;

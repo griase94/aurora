@@ -10,6 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const RAIL_STORY = "components-page-frames-sidenav--rail";
 const PLAYGROUND = "components-page-frames-sidenav--playground";
+const RAIL_NESTED = "components-page-frames-sidenav--rail-nested";
 const RTL = "components-page-frames-sidenav--rtl";
 const LOCAL_NAV = "components-page-frames-sidenav--local-nav";
 
@@ -149,4 +150,81 @@ test("a SideNav without layout stays expanded beside a rail", async ({
   );
   await expect(local).toHaveAttribute("data-layout", "expanded");
   await expect(local.locator('[aria-current="page"]')).toHaveText(/Team/);
+});
+
+const focusedText = (page: Page) =>
+  page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
+
+test("Up, Down, Home and End move between the links of an open flyout", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(flyout).toBeVisible();
+  // The title link is first, then the children.
+  const links = flyout.locator("a[href]");
+  const count = await links.count();
+  expect(count).toBeGreaterThan(2);
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(links.nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(links.nth(count - 1)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(links.nth(count - 1)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(links.first()).toBeFocused();
+});
+
+test("arrow keys in a flyout skip the links of a closed nested group", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_NESTED), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(flyout).toBeVisible();
+  expect(await focusedText(page)).toBe("Open");
+  await page.keyboard.press("ArrowDown");
+  expect(await focusedText(page)).toBe("Archive");
+  // The group is closed: its links are inert, so the next stop is the link after it.
+  await page.keyboard.press("ArrowDown");
+  expect(await focusedText(page)).toBe("Done");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("End");
+  expect(await focusedText(page)).toBe("Done");
+  await page.keyboard.press("ArrowUp");
+  expect(await focusedText(page)).toBe("Archive");
+});
+
+test("a pointer click opens the flyout and leaves focus on the trigger", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.click();
+  await expect(flyout).toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("opening a second flyout closes the first", async ({ page }) => {
+  await page.goto(storyUrl(RAIL_NESTED), { waitUntil: "load" });
+  const triggers = page.locator(`${RAIL} ${TOGGLE}[id*="-trigger-"]`);
+  await expect(triggers).toHaveCount(2);
+  const flyoutOf = async (i: number) =>
+    page.locator(
+      `[id="${await triggers.nth(i).getAttribute("aria-controls")}"]`,
+    );
+  const first = await flyoutOf(0);
+  const second = await flyoutOf(1);
+  await triggers.nth(0).click();
+  await expect(first).toBeVisible();
+  await triggers.nth(1).click();
+  await expect(second).toBeVisible();
+  await expect(first).toBeHidden();
+  await expect(triggers.nth(0)).toHaveAttribute("aria-expanded", "false");
 });
