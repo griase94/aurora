@@ -35,7 +35,7 @@
 		withIllustration?: boolean;
 		pose?: EmptyStatePose;
 		surface?: "plain" | "well" | "card";
-		/** `null` leaves the prop out, the way a caller before 0.6 did. */
+		/** `null` leaves the prop out, the way a caller before 0.7 did. */
 		headingLevel?: 1 | 2 | 3 | 4 | null;
 		live?: boolean;
 	} = $props();
