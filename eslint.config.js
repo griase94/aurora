@@ -63,6 +63,9 @@ const ATLAS_FENCE = [
       "**/kit/sandbox",
       "**/kit/sandbox/**",
       "**/*.showcase.svelte",
+      // The alias specimens use for the contract and demo helpers.
+      "$atlas",
+      "$atlas/*",
     ],
     message:
       "The Atlas and the kit sandbox are not part of the packages: package code never imports them.",

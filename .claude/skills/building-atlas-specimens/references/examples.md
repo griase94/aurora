@@ -10,7 +10,7 @@ every optional field (demos, matrix, rules, a11y, tile), is
 ```svelte
 <script module lang="ts">
   import { Tag, TAG_VARIANTS } from "./index.js";
-  import { attrs, type Args, type ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import { attrs, type Args, type ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "tag",

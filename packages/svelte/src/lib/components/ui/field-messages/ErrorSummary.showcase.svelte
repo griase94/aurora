@@ -7,7 +7,7 @@
   import { CARD_SURFACE } from "../card-class";
   import { IBAN_ZU_KURZ } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
   import { Callout } from "../callout/index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const ALL: ErrorSummaryItem[] = [
     { key: "name", label: "Name", message: "Sag uns, wie du heißt.", target: "sc-es-name" },

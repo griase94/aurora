@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { DrillLink, drillLink } from "./index.js";
-  import { controlsFromTv, type Args, type ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import { controlsFromTv, type Args, type ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "drill-link",
