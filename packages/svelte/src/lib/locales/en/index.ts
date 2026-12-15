@@ -26,6 +26,7 @@ import { paginationMessagesEn } from "../../components/ui/pagination/messages.js
 import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
 import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
+import { appShellMessagesEn } from "../../components/ui/app-shell/messages.js";
 import { bottomNavMessagesEn } from "../../components/ui/bottom-nav/messages.js";
 import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
@@ -35,6 +36,7 @@ import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
 
 /** Every family in English. */
 export const en: CompletePack = {
+  appShell: appShellMessagesEn,
   bottomNav: bottomNavMessagesEn,
   checklist: checklistMessagesEn,
   common: commonMessagesEn,

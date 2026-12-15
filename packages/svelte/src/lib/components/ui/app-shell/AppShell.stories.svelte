@@ -1,0 +1,418 @@
+<script module lang="ts">
+	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect, waitFor } from "storybook/test";
+	import Plus from "@lucide/svelte/icons/plus";
+	import Search from "@lucide/svelte/icons/search";
+	import Bell from "@lucide/svelte/icons/bell";
+	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
+	import { AppShell } from "@aurora/svelte/app-shell";
+	import type { AppShellSlotState } from "@aurora/svelte/app-shell";
+	import { Button } from "@aurora/svelte/button";
+	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
+	import type { NavItem } from "@aurora/svelte/nav";
+	import type { KitParameters } from "$kit/kit-parameters";
+	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "$kit/fixtures/field-service-nav";
+
+	const kit: KitParameters = {
+		importLine: 'import { AppShell } from "@aurora/svelte/app-shell";',
+		status: "unverified",
+		purpose:
+			"Frame an app: a top bar that stays, one navigation that becomes a bottom bar, drawer, rail or sidebar by the shell's width, and the main landmark.",
+		lineage: "kit-original",
+		source: "packages/svelte/src/lib/components/ui/app-shell/AppShell.svelte",
+		anatomy: [
+			{ n: 1, label: "Skip link", selector: '[data-slot="app-shell-skip-link"]' },
+			{ n: 2, label: "Top bar", selector: '[data-slot="app-shell-topbar"]' },
+			{ n: 3, label: "Navigation panel", selector: '[data-slot="app-shell-nav-panel"]' },
+			{ n: 4, label: "Main", selector: '[data-slot="app-shell-main"]' },
+			{ n: 5, label: "Bottom bar", selector: '[data-slot="app-shell-bottom-bar"]' },
+			{ n: 6, label: "Navigation foot", selector: '[data-slot="app-shell-nav-foot"]' },
+		],
+		keymap: [
+			{ keys: "Tab", effect: "The skip link first, then the navigation, the top bar, main and the bottom bar.", provenBy: "Keyboard" },
+			{ keys: "Enter on the skip link", effect: "Moves focus to main.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space on More or the menu button", effect: "Opens the drawer and moves focus into it; Tab stays inside.", provenBy: "Phone" },
+			{ keys: "Escape", effect: "Closes the drawer and returns focus to the button that opened it.", provenBy: "Phone" },
+		],
+		canon: [
+			{ size: "top bar", classes: "--au-app-shell-topbar-height (3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
+			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell", guard: "app-shell.spec.ts" },
+			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell, pinned to the inline start", guard: "app-shell.spec.ts" },
+			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem) from the inline start", guard: "app-shell.spec.ts" },
+		],
+		tokens: [
+			"--au-app-shell-topbar-height",
+			"--au-app-shell-sidebar-width",
+			"--au-app-shell-rail-width",
+			"--au-bottom-nav-height",
+			"--au-app-shell-nav-surface",
+			"--au-app-shell-nav-edge",
+			"--au-app-shell-nav-ink",
+			"--au-app-shell-nav-hover-fill",
+			"--au-app-shell-nav-active-fill",
+			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-focus-ring",
+			"--au-app-shell-ground",
+			"--au-app-shell-main-surface",
+			"--au-app-shell-z-sticky",
+			"--au-app-shell-z-bar",
+			"--au-app-shell-z-drawer",
+			"--au-app-shell-z-skip",
+			"--au-scrim",
+			"--au-scrim-blur",
+		],
+		related: ["Components/Page frames/SideNav", "Components/Page frames/BottomNav", "Components/Page frames/BrandMark"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/app-shell/app-shell.test.ts",
+			"packages/svelte/src/lib/components/ui/app-shell/app-shell.client.test.ts",
+			"apps/docs/tests/kit/app-shell.spec.ts",
+		],
+		knownIssues: [],
+		history: [],
+	};
+
+	const BOTTOM = ["dashboard", "jobs", "schedule"];
+
+	/** Four top-level links without children, for navigation="top". */
+	const TOP_NAV: NavItem[] = [
+		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" },
+		{ id: "jobs", label: "Jobs", href: "/jobs" },
+		{ id: "schedule", label: "Schedule", href: "/schedule" },
+		{ id: "invoices", label: "Invoices", href: "/invoices" },
+		{ id: "help", label: "Help", href: "/help", placement: "footer" },
+	];
+
+	const { Story } = defineMeta({
+		title: "Components/Page frames/AppShell",
+		component: AppShell,
+		tags: ["status:unverified"],
+		parameters: { kit, layout: "fullscreen" },
+		argTypes: {
+			navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
+			scroll: { control: "inline-radio", options: ["document", "main"] },
+			pending: { control: "boolean" },
+		} as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", pending: false } as never,
+	});
+</script>
+
+<script lang="ts">
+	/** Each story keeps its own page, so a link moves the current item. */
+	const pages = $state<Record<string, URL>>({});
+	const pageOf = (key: string, start: string) => pages[key] ?? fieldUrl(start);
+	const follow = (key: string) => (e: MouseEvent) => {
+		const a = (e.target as Element).closest("a[href]");
+		const href = a?.getAttribute("href");
+		if (!href || e.defaultPrevented || /^https?:/.test(href) || href.startsWith("#")) return;
+		e.preventDefault();
+		pages[key] = fieldUrl(href);
+	};
+	let searchOpen = $state(false);
+	let saved = $state(false);
+</script>
+
+<!-- In the docs page each shell sits in its own scrolling box (a fixed bar stays inside a transformed box); the story itself is the whole page. -->
+{#snippet box(viewMode: string, width: number, body: import("svelte").Snippet)}
+	{#if viewMode === "docs"}
+		<div
+			data-shell-box
+			class="overflow-auto rounded-xl outline outline-1 outline-(--au-edge-hairline)"
+			style="inline-size: {width}px; max-inline-size: 100%; block-size: 36rem; transform: translateZ(0)"
+		>
+			<AuroraRoot brand={FIELD_BRAND}>{@render body()}</AuroraRoot>
+		</div>
+	{:else}
+		<AuroraRoot brand={FIELD_BRAND}>{@render body()}</AuroraRoot>
+	{/if}
+{/snippet}
+
+{#snippet standIn(title: string, field = true)}
+	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
+		<h1 class="text-xl font-semibold text-(--au-ink-1)">{title}</h1>
+		{#if field}
+			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">
+				Find a job
+				<input data-stand-in-field class="h-10 rounded-lg border border-(--au-edge-input) bg-(--au-surface-raised) px-3 text-(--au-ink-1)" />
+			</label>
+		{/if}
+		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+			{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+				<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+					<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
+					<p>Boiler service, unit {n}. A made-up job of the field-service sample.</p>
+				</div>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet newJob()}
+	<Button size="icon" aria-label="New job"><Plus /></Button>
+{/snippet}
+
+{#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
+	{#if s.iconOnly}
+		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+	{:else}
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+	{/if}
+{/snippet}
+
+{#snippet bell(s: AppShellSlotState)}
+	<Button size="icon" variant="ghost" aria-label="Notifications"><Bell /></Button>
+	{#if s.actionsMax >= 2}
+		<Button size="icon" variant="ghost" aria-label="Filters"><SlidersHorizontal /></Button>
+	{/if}
+{/snippet}
+
+{#snippet me()}
+	<Button size="icon" variant="ghost" aria-label="Account: Robin Example">
+		<span class="grid size-8 place-items-center rounded-full bg-(--au-primary-tint) text-xs font-semibold text-(--au-primary-on-tint)">RE</span>
+	</Button>
+{/snippet}
+
+{#snippet foot(s: AppShellSlotState)}
+	{#if s.layout === "rail"}
+		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
+	{:else}
+		<Button variant="ghost" class="justify-start"><SlidersHorizontal />Preferences</Button>
+	{/if}
+{/snippet}
+
+{#snippet depot(s: AppShellSlotState)}
+	{#if s.layout !== "rail"}<p class="px-2 text-xs text-(--au-ink-3)">North depot</p>{/if}
+{/snippet}
+
+{#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean } = {})}
+	<AppShell
+		items={FIELD_NAV}
+		bottomItems={BOTTOM}
+		url={pageOf(key, start)}
+		scroll={opts.scroll}
+		pending={opts.pending}
+		onclick={follow(key)}
+		action={newJob}
+		command={search}
+		actions={bell}
+		account={me}
+		navFoot={foot}
+		workspace={depot}
+	>
+		{@render standIn("Open jobs", opts.field ?? true)}
+	</AppShell>
+{/snippet}
+
+<Story name="Playground" exportName="Playground">
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("playground", "/jobs/open")}
+				navigation={a.navigation as never}
+				scroll={a.scroll as never}
+				pending={a.pending as boolean}
+				onclick={follow("playground")}
+				action={newJob}
+				command={search}
+				actions={bell}
+				account={me}
+				navFoot={foot}
+			>
+				{@render standIn("Open jobs")}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Overview" exportName="Overview" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("overview", "/jobs/open")}{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Phone" exportName="Phone" tags={["!dev"]}
+	play={async ({ canvasElement, userEvent }) => {
+		// Proven where the shell is phone-wide (the docs box, a 390 px window); wider, the bar is not shown.
+		const root = canvasElement as HTMLElement;
+		const more = root.querySelector<HTMLButtonElement>('[data-slot="bottom-nav"] [data-cell="more"]');
+		if (!more || !more.checkVisibility()) return;
+		await userEvent.click(more);
+		const panel = root.querySelector<HTMLElement>('[data-slot="app-shell-nav-panel"]')!;
+		await waitFor(() => expect(panel.getAttribute("role")).toBe("dialog"));
+		await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(document.activeElement).toBe(more));
+	}}
+>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("phone", "/jobs/open")}{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+{#snippet crowded()}
+	<Button size="icon" variant="ghost" aria-label="Notifications"><Bell /></Button>
+	<Button size="icon" variant="ghost" aria-label="Filters"><SlidersHorizontal /></Button>
+	<Button size="icon" variant="ghost" aria-label="New job"><Plus /></Button>
+{/snippet}
+
+{#snippet mini(key: string, good: boolean)}
+	{#if good}
+		<div class="h-[22rem] max-w-full overflow-auto rounded-xl" style="inline-size: 320px; transform: translateZ(0)">
+			<AuroraRoot brand={FIELD_BRAND}><AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf(key, "/jobs")} action={newJob} command={search} actions={bell} account={me}>
+				<p class="p-4 text-sm text-(--au-ink-2)">Jobs</p>
+			</AppShell></AuroraRoot>
+		</div>
+	{:else}
+		<!-- A picture of the mistake, not a second shell: three actions crowd a 320 px top bar. -->
+		<div class="flex h-14 max-w-full items-center gap-1 rounded-xl bg-(--au-surface-raised) px-4" style="inline-size: 320px">
+			<span class="min-w-0 flex-1 truncate text-sm font-semibold text-(--au-ink-1)">Field service</span>
+			{@render crowded()}
+			{@render me()}
+		</div>
+	{/if}
+{/snippet}
+
+<Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
+	{#snippet template()}
+		<DoDont
+			goodWhy="The actions follow actionsMax: one at 320 px, the rest moves into the account menu, and New sits in the bar's centre."
+			badWhy="Three actions forced into a 320 px top bar: the brand loses its room and New competes with the page's own buttons."
+		>
+			{#snippet good()}{@render mini("do", true)}{/snippet}
+			{#snippet bad()}{@render mini("dont", false)}{/snippet}
+		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			{@render app("search", "/schedule")}
+			{#if searchOpen}
+				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
+				<div data-search-panel class="fixed inset-x-2 top-2 z-60 rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
+					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
+					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
+				</div>
+			{/if}
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="Tablet rail" exportName="Tablet" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("tablet", "/customers")}{/snippet}
+		{@render box(ctx.viewMode, 900, body)}
+	{/snippet}
+</Story>
+
+<Story name="Desktop sidebar" exportName="Desktop" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("desktop", "/jobs/open")}{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Ultrawide" exportName="Ultrawide" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("ultrawide", "/invoices")}{/snippet}
+		{@render box(ctx.viewMode, 2560, body)}
+	{/snippet}
+</Story>
+
+<Story name="Scroll main" exportName="ScrollMain" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("scroll-main", "/jobs/open")}
+				scroll="main"
+				onclick={follow("scroll-main")}
+				action={newJob}
+				account={me}
+			>
+				{@render standIn("Edit job 1041", false)}
+				<StickyActionBar>
+					<Button variant="outline" class="flex-1">Cancel</Button>
+					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+				</StickyActionBar>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="Banner and notice" exportName="BannerNotice" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("banner", "/")} onclick={follow("banner")} action={newJob} account={me}>
+				{#snippet banner()}
+					<div class="bg-(--au-warn-tint) px-4 py-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
+				{/snippet}
+				{#snippet notice()}
+					<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">A new version of the schedule view is available.</div>
+				{/snippet}
+				{@render standIn("Dashboard")}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Top navigation" exportName="TopNavigation" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell items={TOP_NAV} navigation="top" url={pageOf("top", "/schedule")} onclick={follow("top")} command={search} account={me}>
+				{@render standIn("Schedule")}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}<div dir="rtl">{@render app("rtl", "/invoices")}</div>{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Dark" exportName="Dark" tags={["!dev"]} globals={{ theme: "Dark" }}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("dark", "/jobs/open")}{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Pending" exportName="Pending" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("pending", "/schedule", { pending: true })}{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<Story name="Keyboard" exportName="Keyboard" tags={["!dev"]}
+	play={async ({ canvasElement, userEvent }) => {
+		const root = canvasElement as HTMLElement;
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.tab();
+		const skip = root.querySelector<HTMLAnchorElement>('[data-slot="app-shell-skip-link"]')!;
+		await expect(document.activeElement).toBe(skip);
+		await userEvent.keyboard("{Enter}");
+		await waitFor(() => expect(document.activeElement).toBe(root.querySelector('[data-slot="app-shell-main"]')));
+	}}
+>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render app("keyboard", "/")}{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>

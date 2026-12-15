@@ -1,0 +1,204 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./AppShell.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+**Beta.** The look is not signed yet; props and slots may still change.
+
+## 01 Overview
+
+The frame of an app: a top bar that always stays, one navigation tree that
+takes the form the shell's own width allows, the `main` landmark with a skip
+link before everything, and the insets that bars and toasts read. Pass the
+tree of the navigation model (`NavItem` from `@aurora/svelte/nav`) once; the
+shell draws it as a bottom bar or drawer on a phone, a rail on a tablet and a
+sidebar on a desktop, from the same panel.
+
+| You want to …                                  | Use                                               |
+| ---------------------------------------------- | ------------------------------------------------- |
+| frame an app with one navigation tree          | `<AppShell {items}>{page}</AppShell>`             |
+| a bottom bar on phones, "New" in the centre    | `bottomItems` and the `action` snippet            |
+| a sidebar that never becomes a drawer          | `navigation="sidebar"`                            |
+| three to six links in the top bar              | `navigation="top"`                                |
+| search that opens at the top on a phone        | the `command` snippet (`iconOnly` on phones)      |
+| preferences or an account card under the tree  | the `navFoot` snippet                             |
+| an organisation name under the brand           | the `workspace` snippet                           |
+| an embedded host with its own height           | `scroll="main"`                                   |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Modes by width
+
+The mode follows the shell's width (a container query on `app-shell`), not
+the window's, so a shell in a frame or a split screen is right on the first
+paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
+
+| Shell width        | `navigation="auto"`                                      | `sidebar`               | `drawer`                          | `top`                                |
+| ------------------ | -------------------------------------------------------- | ----------------------- | --------------------------------- | ------------------------------------ |
+| below 40rem        | bottom bar with `bottomItems`, else drawer (menu button) | rail                    | bottom bar or drawer              | links as a second row, or bottom bar |
+| 40rem to 75rem     | rail                                                     | sidebar                 | drawer                            | links in the top bar                 |
+| 75rem and wider    | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)       | drawer                            | links in the top bar                 |
+
+`data-navigation` on the root names the mode after measuring
+(`bottom | drawer | rail | sidebar | top`). On a very wide screen the
+navigation stays pinned to the inline-start edge; the page column centres in
+the content area beside it (`pageAnchor="centred"`, provided to the page), and
+with `topbarAlign="column"` the top bar's controls follow the column's edges
+(`--page-max`, `--page-pad`).
+
+<Canvas of={Stories.Phone} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Tablet} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Desktop} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Ultrawide} sourceState="none" withToolbar={false} />
+
+## 02 When to use
+
+Use one AppShell around every signed-in screen of an app. A page inside it
+owns its own gutter and width; the shell's main has no inline padding. For a
+full-bleed page (a map, a board) render it straight into the shell.
+
+### Rules
+
+- **The header always stays.** The top bar is sticky and never hides on
+  scroll.
+- **Search opens at the top.** On a phone the `command` slot is a 44 px icon
+  button in the top bar (`iconOnly`); the palette it opens is its own
+  component and opens from the top.
+- **Render at most `actionsMax` actions** (1 below a 26rem shell, 2 from
+  there). The shell never counts or moves children: put what does not fit
+  into the account menu.
+- **One More, one drawer.** In bottom mode More is the only way into the
+  drawer; the drawer is the navigation panel itself, never a second tree.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.PhoneSearchTop} sourceState="none" withToolbar={false} />
+
+## 03 Variants
+
+<Canvas of={Stories.TopNavigation} sourceState="none" withToolbar={false} />
+
+### Banner and notice
+
+`banner` is for bands that must stay visible (offline, a stage bar): it is
+sticky above the top bar and part of the top inset. `notice` is for
+informational bands: in flow at the top of main, it scrolls away and is never
+part of an inset.
+
+<Canvas of={Stories.BannerNotice} sourceState="none" withToolbar={false} />
+
+### Scrolling main
+
+With `scroll="main"` main is the scroll container and the bottom bar is a row
+in flow under it, so a sticky form footer inside main rests on the bar.
+
+<Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
+
+## 04 States
+
+The drawer opens from the inline start, `min(20rem, 100% - 3.5rem)` wide, over
+a blurred scrim (`--au-scrim`, `--au-scrim-blur`). While it is open the rest
+of the frame is `inert`, the document does not scroll and Tab stays inside.
+`pending` shows a thin line under the top bar after the kit's busy delay and
+sets `aria-busy` on main.
+
+<Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
+
+## 05 Sizes & canon
+
+<KitCanon />
+
+### Published insets
+
+The shell writes three custom properties to `html` and removes them when it
+unmounts. Bars, toasts and anything fixed read them; they are public API.
+
+| Property                       | Value                                                       |
+| ------------------------------ | ----------------------------------------------------------- |
+| `--au-app-shell-inset-top`     | the banner stack plus the top bar                           |
+| `--au-app-shell-inset-bottom`  | the fixed bottom bar, 0 with `scroll="main"` or no bar      |
+| `--au-app-shell-inset-start`   | the rail or sidebar width, 0 on a phone and in `top`        |
+
+Before hydration `app-shell.css` gives defaults per `data-navigation` and
+sets `scroll-padding-block` from the insets, so a focused field is never under
+a bar. On a touch screen the bottom bar steps aside while a field in main has
+focus and returns `KEYBOARD_SETTLE_MS` (100 ms) after it loses focus.
+Safe areas pad the bars through `--au-app-shell-safe-start` and
+`--au-app-shell-safe-end`.
+
+### Layers
+
+The shell reads its stacking from hooks with numeric fallbacks:
+`--au-app-shell-z-sticky` (20), `--au-app-shell-z-bar` (30),
+`--au-app-shell-z-drawer` (40), `--au-app-shell-z-skip` (50). Planned change:
+the overlays family will introduce a shared z ladder, and these hooks will
+default to it.
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Accessibility
+
+**Sets**: "Skip to content" first in the frame, and "Skip to navigation" in
+the rail and sidebar modes; a `header`, the navigation `nav` (named by
+`messages.nav`), the bottom bar's `nav` with its own name (`messages.bar`) and
+`main` (focusable by the skip link). The open drawer is a `dialog` with
+`aria-modal="true"`; Escape, the scrim and a chosen link close it, and focus
+returns to More or the menu button. The collapse toggle reports
+`aria-expanded`. The pending line is an indeterminate `progressbar`.
+
+**Expects**: names on icon-only buttons in the slots; at most `actionsMax`
+actions.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKnownGaps />
+
+## 07 Content & voice
+
+- The words the shell adds (skip links, the menu button, the collapse toggle,
+  the loading line, the navigation names) come from the message family
+  `appShell`.
+- Slots: `brand` (default: BrandMark inside the home link), `workspace`
+  (under the brand: a switcher, or the organisation's name), `command`,
+  `actions`, `account`, `navFoot`, `banner`, `notice`, `action`. Every slot
+  with state receives `AppShellSlotState`: `mode`, `layout` and
+  `actionsMax`. `navFoot` gets `layout: "rail"` in the rail, so it can show a
+  compact trigger.
+
+## 08 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 09 API
+
+<KitProps of={Stories.Playground} />
+
+## 10 Tokens
+
+The shell reads its hooks with fallbacks; the navigation colours are the
+same hooks SideNav and BottomNav read.
+
+<KitTokens />
+
+<KitMaintainer />

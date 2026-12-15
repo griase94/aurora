@@ -1,0 +1,512 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { NavItem, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { PageAnchor } from "../_shared/page-anchor.js";
+	import type { AppShellMessages } from "./messages.js";
+
+	/** How the shell chooses its navigation: by its width (`auto`), or pinned to one model. */
+	export type AppShellNavigation = "auto" | "sidebar" | "drawer" | "top";
+	/** The form the navigation has right now (`data-navigation`). */
+	export type AppShellMode = NavMode;
+
+	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
+	export interface AppShellSlotState {
+		/** The form of the navigation right now. */
+		mode: AppShellMode;
+		/** Where the slot is drawn: the top bar, or the sidebar, rail or drawer panel. */
+		layout: ShellSlotLayout;
+		/** How many trailing actions the top bar fits: 1 below a 26rem shell, 2 from there. */
+		actionsMax: number;
+	}
+
+	export type AppShellProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">> & {
+		/** The navigation tree; one source for the sidebar, the rail, the drawer, the bottom bar and the top links. */
+		items: NavItem[];
+		/** The ids of 3 to 5 items for the phone's bottom bar; unset, the phone gets the drawer behind a menu button. */
+		bottomItems?: string[];
+		/** The page the navigation marks as current. Default: the URL of the Aurora context's router. */
+		url?: URL;
+		/**
+		 * `auto` (default) follows the shell's width: below 40rem the bottom bar
+		 * (with `bottomItems`) or the drawer, then the rail, from 75rem the
+		 * sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
+		 * `top` shows 3 to 6 top-level links in the top bar.
+		 */
+		navigation?: AppShellNavigation;
+		/** Where the brand links to. Default: the href of the first top-level item. */
+		homeHref?: string;
+		/** The sidebar is collapsed to the rail. Bindable; persist it in the app if wanted. */
+		sidebarCollapsed?: boolean;
+		/** Called with the new value when the user collapses or expands the sidebar. */
+		onSidebarCollapsedChange?: (collapsed: boolean) => void;
+		/** The drawer is open. Bindable. */
+		navOpen?: boolean;
+		/** Called with the new value when the drawer opens or closes. */
+		onNavOpenChange?: (open: boolean) => void;
+		/** A navigation is in flight: a thin line under the top bar after a short delay, and `aria-busy` on main. */
+		pending?: boolean;
+		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
+		scroll?: "document" | "main";
+		/** Where the page column stands on a very wide main area; provided to the page inside. Default `centred`. */
+		pageAnchor?: PageAnchor;
+		/** `column` (default) aligns the top bar's controls with the page column's edges; `window` with the shell's. */
+		topbarAlign?: "column" | "window";
+		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
+		railLabels?: "always" | "touch" | "never";
+		/** Overrides the shell's own words. */
+		messages?: Partial<AppShellMessages>;
+		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
+		banner?: Snippet;
+		/** Informational bands at the top of main; they scroll away with the page. */
+		notice?: Snippet;
+		/** The brand inside the shell's home link. Default: BrandMark from the context. */
+		brand?: Snippet<[AppShellSlotState]>;
+		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
+		workspace?: Snippet<[AppShellSlotState]>;
+		/** The top bar's search trigger; `iconOnly` asks for a 44px icon button (phone widths). */
+		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
+		/** The top bar's trailing actions; render at most `actionsMax`. */
+		actions?: Snippet<[AppShellSlotState]>;
+		/** The account entry at the end of the top bar. */
+		account?: Snippet<[AppShellSlotState]>;
+		/** The foot of the navigation panel (sidebar, rail and drawer): preferences or an account card. */
+		navFoot?: Snippet<[AppShellSlotState]>;
+		/** The centre action of the bottom bar, for example a "New" button. */
+		action?: Snippet;
+		/** The page. */
+		children: Snippet;
+	};
+
+	/** The width the server assumes: the shell renders its desktop form until it can measure. */
+	const SSR_WIDTH = 1280;
+
+	const EDITABLE =
+		'input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"],[type="reset"],[type="range"],[type="color"],[type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+	/** True for a field that raises an on-screen keyboard. */
+	function editable(el: EventTarget | Element | null): el is HTMLElement {
+		return el instanceof HTMLElement && el.matches(EDITABLE);
+	}
+
+	/** The href of the first item that has one, depth first. */
+	function firstHref(items: readonly NavItem[]): string | undefined {
+		for (const it of items) {
+			if (it.href && it.kind !== "section") return it.href;
+			const below = it.children ? firstHref(it.children) : undefined;
+			if (below) return below;
+		}
+		return undefined;
+	}
+</script>
+
+<script lang="ts">
+	/**
+	 * @component
+	 * AppShell: the frame of an app. A top bar that always stays, a navigation
+	 * that changes its form with the shell's own width (bottom bar or drawer,
+	 * rail, sidebar, or top links), the main landmark with a skip link, and the
+	 * published insets that bars and toasts read. One navigation tree feeds every
+	 * form; the sidebar, the rail and the drawer are one panel.
+	 */
+	import { DEV } from "esm-env";
+	import { untrack } from "svelte";
+	import Menu from "@lucide/svelte/icons/menu";
+	import X from "@lucide/svelte/icons/x";
+	import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
+	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
+	import { cn } from "../../../utils.js";
+	import { actionsMax as actionsAt, matchNav, navMode, NAV_WIDTHS } from "../../../nav/index.js";
+	import { focusTrap } from "../../../actions/focus-trap.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { providePageAnchor } from "../_shared/page-anchor.js";
+	import { BUSY_DELAY_MS } from "../_shared/timing.js";
+	import { SideNav } from "../side-nav/index.js";
+	import { BottomNav } from "../bottom-nav/index.js";
+	import { BrandMark } from "../brand-mark/index.js";
+	import { appShellMessages } from "./messages.js";
+	import { KEYBOARD_SETTLE_MS } from "./timing.js";
+	import "./app-shell.css";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		items,
+		bottomItems,
+		url,
+		navigation = "auto",
+		homeHref,
+		sidebarCollapsed = $bindable(false),
+		onSidebarCollapsedChange,
+		navOpen = $bindable(false),
+		onNavOpenChange,
+		pending = false,
+		scroll = "document",
+		pageAnchor = "centred",
+		topbarAlign = "column",
+		railLabels = "always",
+		messages,
+		banner,
+		notice,
+		brand,
+		workspace,
+		command,
+		actions,
+		account,
+		navFoot,
+		action,
+		children,
+		...rest
+	}: AppShellProps = $props();
+
+	const uid = $props.id();
+	const mainId = `${uid}-main`;
+	const navId = `${uid}-nav`;
+	const t = useMessages(appShellMessages, () => messages);
+	const aurora = useAurora();
+	providePageAnchor(() => pageAnchor);
+
+	const page = $derived(url ?? aurora.router.url);
+	const match = $derived(matchNav(items, page));
+	const hasBottom = $derived((bottomItems?.length ?? 0) > 0);
+	const home = $derived(homeHref ?? firstHref(items) ?? "/");
+
+	/* ── Measured geometry (null until the first ResizeObserver callback) ── */
+	let width = $state<number | null>(null);
+	let rootFont = $state(16);
+	let bannerH = $state(0);
+	let topH = $state(0);
+	let barH = $state(0);
+	let panelW = $state(0);
+	let kbHidden = $state(false);
+
+	const mode = $derived(
+		navMode(width ?? SSR_WIDTH, {
+			navigation,
+			bottomItems: hasBottom,
+			sidebarCollapsed,
+			rootFontPx: rootFont,
+		}),
+	);
+	const phone = $derived(width !== null && width < parseFloat(NAV_WIDTHS.rail) * rootFont);
+	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
+	const drawerOpen = $derived(navOpen && drawerMode);
+	const docked = $derived(mode === "rail" || mode === "sidebar");
+	const navLayout = $derived<ShellSlotLayout>(mode === "sidebar" ? "sidebar" : mode === "rail" ? "rail" : "drawer");
+	const sideLayout = $derived(mode === "sidebar" ? "expanded" : mode === "rail" ? "rail" : "drawer");
+	const maxActions = $derived(width === null ? 2 : actionsAt(width, rootFont));
+	const iconOnly = $derived(width !== null && width < parseFloat(NAV_WIDTHS.railWide) * rootFont);
+	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
+	const navState = $derived<AppShellSlotState>({ mode, layout: navLayout, actionsMax: maxActions });
+	const barShown = $derived(hasBottom && (mode === "bottom" || (mode === "top" && phone)));
+
+	/* ── Top links (navigation="top") ── */
+	const topLinks = $derived(items.filter((it) => it.kind !== "section" && it.href));
+	const topMain = $derived(topLinks.filter((it) => it.placement !== "footer"));
+	const topFoot = $derived(topLinks.filter((it) => it.placement === "footer"));
+	const topCurrent = $derived(match.trail[0]?.id ?? null);
+
+	$effect(() => {
+		if (!DEV || navigation !== "top") return;
+		const n = topMain.length;
+		if (n < 3 || n > 6)
+			console.warn(`AppShell: navigation="top" expects 3 to 6 top-level links, got ${n}.`);
+		if (items.some((it) => it.children?.length))
+			console.warn('AppShell: navigation="top" ignores children; each top-level item links by its own href.');
+	});
+
+	/* ── State changes ── */
+	function setNavOpen(open: boolean) {
+		if (navOpen === open) return;
+		navOpen = open;
+		onNavOpenChange?.(open);
+	}
+	function toggleCollapsed() {
+		sidebarCollapsed = !sidebarCollapsed;
+		onSidebarCollapsedChange?.(sidebarCollapsed);
+	}
+
+	// Leaving the drawer's widths closes it, so the binding never says "open" for a closed panel.
+	$effect(() => {
+		if (width !== null && !drawerMode && untrack(() => navOpen)) setNavOpen(false);
+	});
+
+	// Navigation closes the drawer.
+	let lastHref: string | null = null;
+	$effect(() => {
+		const href = page.href;
+		if (lastHref !== null && lastHref !== href) untrack(() => setNavOpen(false));
+		lastHref = href;
+	});
+
+	/* ── The drawer: focus trapped only while open ── */
+	let panel = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!drawerOpen || !panel) return;
+		const trap = focusTrap(panel);
+		return () => trap.destroy();
+	});
+
+	function onPanelKeydown(e: KeyboardEvent) {
+		if (e.key === "Escape" && drawerOpen) {
+			e.preventDefault();
+			setNavOpen(false);
+		}
+	}
+	function onPanelClick(e: MouseEvent) {
+		if (drawerOpen && (e.target as Element).closest?.("a[href]")) setNavOpen(false);
+	}
+
+	/** A skip link moves focus itself: a router or a base URL must not turn the fragment into a navigation. */
+	function skipTo(e: MouseEvent, target: HTMLElement | null) {
+		if (!target) return;
+		e.preventDefault();
+		target.focus();
+	}
+
+	/* ── The pending line, after the kit's busy delay ── */
+	let pendingShown = $state(false);
+	$effect(() => {
+		if (!pending) {
+			pendingShown = false;
+			return;
+		}
+		const timer = setTimeout(() => (pendingShown = true), BUSY_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
+
+	/* ── On-screen keyboard: the bottom bar steps aside while a field in main has focus ── */
+	let settle: ReturnType<typeof setTimeout> | undefined;
+	let mainEl = $state<HTMLElement | null>(null);
+	function onMainFocusIn(e: FocusEvent) {
+		if (!editable(e.target) || !matchMedia("(pointer: coarse)").matches) return;
+		clearTimeout(settle);
+		kbHidden = true;
+	}
+	function onMainFocusOut() {
+		if (!kbHidden) return;
+		clearTimeout(settle);
+		settle = setTimeout(() => {
+			const active = document.activeElement;
+			if (!editable(active) || !mainEl?.contains(active)) kbHidden = false;
+		}, KEYBOARD_SETTLE_MS);
+	}
+	$effect(() => () => clearTimeout(settle));
+
+	/* ── One ResizeObserver: the width (mode) and the bars (insets) ── */
+	let bannerEl = $state<HTMLElement | null>(null);
+	let topEl = $state<HTMLElement | null>(null);
+	let barEl = $state<HTMLElement | null>(null);
+
+	$effect(() => {
+		const root = ref;
+		if (!root || typeof ResizeObserver === "undefined") return;
+		const measure = () => {
+			rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+			width = root.getBoundingClientRect().width;
+			bannerH = bannerEl?.getBoundingClientRect().height ?? 0;
+			topH = topEl?.getBoundingClientRect().height ?? 0;
+			barH = barEl?.getBoundingClientRect().height ?? 0;
+			panelW = panel?.getBoundingClientRect().width ?? 0;
+		};
+		const ro = new ResizeObserver(measure);
+		for (const el of [root, bannerEl, topEl, barEl, panel]) if (el) ro.observe(el);
+		measure();
+		return () => ro.disconnect();
+	});
+
+	const insetTop = $derived(bannerH + topH);
+	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
+	const insetStart = $derived(docked ? panelW : 0);
+
+	$effect(() => {
+		if (width === null) return;
+		const s = document.documentElement.style;
+		s.setProperty("--au-app-shell-inset-top", `${insetTop}px`);
+		s.setProperty("--au-app-shell-inset-bottom", `${insetBottom}px`);
+		s.setProperty("--au-app-shell-inset-start", `${insetStart}px`);
+	});
+	$effect(() => () => {
+		const s = document.documentElement.style;
+		s.removeProperty("--au-app-shell-inset-top");
+		s.removeProperty("--au-app-shell-inset-bottom");
+		s.removeProperty("--au-app-shell-inset-start");
+	});
+</script>
+
+{#snippet homeLink(state: AppShellSlotState)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
+	<a data-slot="app-shell-home" href={home} aria-label={t.home}>
+		{#if brand}{@render brand(state)}{:else}<BrandMark />{/if}
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
+<div
+	bind:this={ref}
+	class={cn("app-shell", className)}
+	data-slot="app-shell"
+	data-model={navigation}
+	data-navigation={mode}
+	data-sidebar={sidebarCollapsed ? "collapsed" : "expanded"}
+	data-scroll={scroll}
+	data-bottom={hasBottom ? "" : undefined}
+	data-drawer={drawerOpen ? "open" : "closed"}
+	data-measured={width !== null ? "" : undefined}
+	data-rail-labels={railLabels}
+	data-topbar-align={topbarAlign}
+	data-page-anchor={pageAnchor}
+	{...rest}
+>
+	<div data-slot="app-shell-frame" style:--_banner-h={width !== null ? `${bannerH}px` : undefined}>
+		<a data-slot="app-shell-skip-link" href="#{mainId}" inert={drawerOpen} onclick={(e) => skipTo(e, mainEl)}>{t.skipToContent}</a>
+		{#if navigation !== "top"}
+			<a data-slot="app-shell-skip-link" data-target="nav" href="#{navId}" inert={drawerOpen} onclick={(e) => skipTo(e, panel)}>{t.skipToNav}</a>
+		{/if}
+
+		{#if banner}
+			<div data-slot="app-shell-banner" bind:this={bannerEl} inert={drawerOpen}>{@render banner()}</div>
+		{/if}
+
+		{#if navigation !== "top" || hasBottom}
+			<div
+				bind:this={panel}
+				id={navId}
+				data-slot="app-shell-nav-panel"
+				data-state={drawerOpen ? "open" : "closed"}
+				data-layout={navLayout}
+				tabindex="-1"
+				role={drawerOpen ? "dialog" : undefined}
+				aria-modal={drawerOpen ? "true" : undefined}
+				aria-label={drawerOpen ? t.nav : undefined}
+				onkeydown={onPanelKeydown}
+				onclick={onPanelClick}
+			>
+				<div data-slot="app-shell-nav-head">
+					{@render homeLink(navState)}
+					<button
+						type="button"
+						data-slot="app-shell-close-button"
+						aria-label={t.closeMenu}
+						onclick={() => setNavOpen(false)}
+					>
+						<X aria-hidden="true" />
+					</button>
+				</div>
+				{#if workspace}
+					<div data-slot="app-shell-workspace">{@render workspace(navState)}</div>
+				{/if}
+				<SideNav {items} url={page} layout={sideLayout} {railLabels} aria-label={t.nav} />
+				<div data-slot="app-shell-nav-foot">
+					{#if navFoot}{@render navFoot(navState)}{/if}
+					{#if navigation !== "drawer" && navigation !== "top" && !drawerMode}
+						<button
+							type="button"
+							data-slot="app-shell-collapse-toggle"
+							aria-label={sidebarCollapsed ? t.expandSidebar : t.collapseSidebar}
+							aria-expanded={!sidebarCollapsed}
+							aria-controls={navId}
+							onclick={toggleCollapsed}
+						>
+							{#if sidebarCollapsed}<PanelLeftOpen aria-hidden="true" />{:else}<PanelLeftClose aria-hidden="true" />{/if}
+						</button>
+					{/if}
+				</div>
+			</div>
+			<div
+				data-slot="app-shell-scrim"
+				data-state={drawerOpen ? "open" : "closed"}
+				aria-hidden="true"
+				onclick={() => setNavOpen(false)}
+			></div>
+		{/if}
+
+		<div data-slot="app-shell-column" inert={drawerOpen}>
+			<header data-slot="app-shell-topbar" bind:this={topEl}>
+				<div data-slot="app-shell-topbar-row">
+					{#if navigation !== "top"}
+						<button
+							type="button"
+							data-slot="app-shell-menu-button"
+							aria-label={t.menu}
+							aria-expanded={drawerOpen}
+							aria-controls={navId}
+							onclick={() => setNavOpen(!navOpen)}
+						>
+							<Menu aria-hidden="true" />
+						</button>
+					{/if}
+					{@render homeLink(topState)}
+					{#if navigation === "top"}
+						<nav data-slot="app-shell-top-nav" aria-label={t.nav}>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
+							<ul data-slot="app-shell-top-list">
+								{#each topMain as it (it.id)}
+									<li>
+										<a href={it.href} aria-current={topCurrent === it.id ? "page" : undefined}>{it.label}</a>
+									</li>
+								{/each}
+								{#each topFoot as it, i (it.id)}
+									<li data-placement="footer" data-first={i === 0 ? "" : undefined}>
+										<a href={it.href} aria-current={topCurrent === it.id ? "page" : undefined}>{it.label}</a>
+									</li>
+								{/each}
+							</ul>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</nav>
+					{/if}
+					{#if command}
+						<div data-slot="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
+							{@render command({ ...topState, iconOnly })}
+						</div>
+					{/if}
+					{#if actions}
+						<div data-slot="app-shell-actions">{@render actions(topState)}</div>
+					{/if}
+					{#if account}
+						<div data-slot="app-shell-account" data-layout="topbar">{@render account(topState)}</div>
+					{/if}
+				</div>
+				<div data-slot="app-shell-progress" data-state={pendingShown ? "active" : "idle"}>
+					{#if pendingShown}<span role="progressbar" aria-label={t.loading}></span>{/if}
+				</div>
+			</header>
+
+			<main
+				bind:this={mainEl}
+				id={mainId}
+				data-slot="app-shell-main"
+				tabindex={scroll === "main" ? 0 : -1}
+				aria-busy={pending ? "true" : undefined}
+				onfocusin={onMainFocusIn}
+				onfocusout={onMainFocusOut}
+			>
+				{#if notice}
+					<div data-slot="app-shell-notice">{@render notice()}</div>
+				{/if}
+				{@render children()}
+			</main>
+		</div>
+
+		{#if hasBottom && bottomItems}
+			<div
+				data-slot="app-shell-bottom-bar"
+				bind:this={barEl}
+				data-hidden={kbHidden ? "" : undefined}
+				inert={drawerOpen || kbHidden}
+			>
+				<BottomNav
+					{items}
+					{bottomItems}
+					url={page}
+					hasExtra={!!navFoot || !!workspace}
+					moreOpen={drawerOpen}
+					onMore={() => setNavOpen(!navOpen)}
+					{action}
+					aria-label={t.bar}
+				/>
+			</div>
+		{/if}
+	</div>
+</div>

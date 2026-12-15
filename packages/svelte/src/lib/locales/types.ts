@@ -34,6 +34,7 @@ import type { PaginationMessages } from "../components/ui/pagination/messages.js
 import type { PickerMessages } from "../components/ui/combobox/messages.js";
 import type { PostcodeMessages } from "../components/ui/postcode-city/messages.js";
 import type { SelectionBarMessages } from "../components/ui/selection-bar/messages.js";
+import type { AppShellMessages } from "../components/ui/app-shell/messages.js";
 import type { BottomNavMessages } from "../components/ui/bottom-nav/messages.js";
 import type { SideNavMessages } from "../components/ui/side-nav/messages.js";
 import type { SignCaptionMessages } from "../components/ui/hero-field/messages.js";
@@ -43,6 +44,7 @@ import type { ToastMessages } from "../components/ui/sonner/messages.js";
 
 /** Every family, by name, with its shape. */
 export interface AuroraMessages {
+  appShell: AppShellMessages;
   bottomNav: BottomNavMessages;
   checklist: ChecklistMessages;
   common: CommonMessages;
