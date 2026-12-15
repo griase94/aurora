@@ -1,0 +1,128 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./RadioGroup.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Native radios in a fieldset carry the keyboard,
+the form value and the browser's validation; the indicator and the cards are
+drawn over them. Items are the collection's `Option` (value, label, disabled,
+description) or any shape read through `getKey` and `getLabel`.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `<fieldset role="radiogroup">` holds its legend, description, the items and the
+error line. Each item is a `<label>` around one radio, its indicator, its label
+and its description, which is linked to the radio. A disabled item with a reason
+shows the reason as its description.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Two to about twelve answers that should all be visible at once.
+- Answers that need a sentence to tell them apart: give each a description.
+
+**No**
+
+- More than about twelve answers: use a Select or a Combobox.
+- An on/off setting: use a Switch or a Checkbox.
+
+**Instead**
+
+- A long list of answers → Select
+- A searchable list → Combobox
+- Two or three views of the same content → SegmentedControl
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`layout="list"` (the default) is a column of rows, or a wrapping line with
+`orientation="horizontal"`. `layout="cards"` is a grid of cards that fills the
+column: one column below 28rem of the group's width, two from there, three from
+48rem when there are more than four items (`columns` caps it). `getWide` makes an
+item span the whole row, such as a catch-all "Other".
+
+<Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+The chosen radio is a filled disc with a light dot, the language of the filled
+Checkbox. Required shows nothing until submit; then the browser and the form's
+summary say "Choose one option". Invalid marks the empty indicators and the card
+edges and shows the error under the group. Read-only keeps the answer at full
+strength, draws the other indicators dashed, and stays one tab stop.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `role="radiogroup"` on the fieldset, named by its legend, or by the
+Field's label through `aria-labelledby`; `aria-required`, `aria-invalid` and
+`aria-readonly` on the group; each radio's description through
+`aria-describedby`. Every radio shares one `name`, so the browser treats them as
+one group: one tab stop, arrow keys move and choose.
+
+**Expects** a name: `label`, `aria-label`, `aria-labelledby`, or a Field with
+`labelable={false}` around it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The legend asks the question or names the value: "Membership plan".
+- Labels are short and parallel; the description carries the difference.
+- A disabled answer says why ("Not offered this year").
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`value` is bindable and paired with `onValueChange`, which fires once after a
+pick, never when the caller sets `value`; a function binding may refuse the pick.
+`name` defaults to a unique id, so two groups never merge. `item` renders an
+item's text from a snippet with its state.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-radio-on` sets the chosen disc and the card ring (default `--au-selected`);
+the dot is `--au-on-selected`, a chosen card's fill `--au-selected-tint`.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The indicator is a comparison knob (`indicator`, from the unstable
+`studio-looks` entry): `filled` ships, `ring` (today's OptionGrid mark) is shown
+on the Layouts story for the open question on the chosen mark.
+
+</KitMaintainer>

@@ -38,6 +38,8 @@ import type { SignCaptionMessages } from "../components/ui/hero-field/messages.j
 import type { SmartFieldMessages } from "../components/ui/smart-field/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
 import type { ToastMessages } from "../components/ui/toast/messages.js";
+import type { RadioGroupMessages } from "../components/ui/radio-group/messages.js";
+import type { SwitchMessages } from "../components/ui/switch/messages.js";
 import type { ToggletipMessages } from "../components/ui/toggletip/messages.js";
 
 /** Every family, by name, with its shape. */
@@ -60,10 +62,12 @@ export interface AuroraMessages {
   pagination: PaginationMessages;
   picker: PickerMessages;
   postcode: PostcodeMessages;
+  radioGroup: RadioGroupMessages;
   selectionBar: SelectionBarMessages;
   signCaption: SignCaptionMessages;
   smartField: SmartFieldMessages;
   status: StatusMessages;
+  switch: SwitchMessages;
   toast: ToastMessages;
   toggletip: ToggletipMessages;
 }

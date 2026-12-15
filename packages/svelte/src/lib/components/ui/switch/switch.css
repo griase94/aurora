@@ -1,0 +1,304 @@
+/* ── Switch: a native checkbox (role=switch) over a drawn track ────────────
+   The root label stamps data-size, data-state, data-layout and the state
+   flags; every rule keys on them. Logical properties only: the thumb travels
+   toward the inline end in both directions (--au-switch-dir flips it in RTL).
+
+   Knobs: --au-switch-on (the on track, default --au-selected). Everything
+   sits in aurora.components, so a utility on the host still wins. The layer
+   order is declared first: this file is imported from JS and can reach the
+   page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="switch"] {
+    --au-switch-w: 2.25rem;
+    --au-switch-h: 1.25rem;
+    --au-switch-thumb: 1rem;
+    --au-switch-dir: 1;
+    --_on: var(--au-switch-on, var(--au-selected));
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    max-inline-size: 100%;
+    vertical-align: middle;
+    color: var(--ink-900);
+    cursor: pointer;
+  }
+  [dir="rtl"] [data-slot="switch"],
+  [data-slot="switch"][dir="rtl"] {
+    --au-switch-dir: -1;
+  }
+  [data-slot="switch"][data-size="sm"] {
+    --au-switch-w: 1.75rem;
+    --au-switch-h: 1rem;
+    --au-switch-thumb: 0.75rem;
+  }
+  [data-slot="switch"][data-size="lg"] {
+    --au-switch-w: 2.75rem;
+    --au-switch-h: 1.5rem;
+    --au-switch-thumb: 1.25rem;
+  }
+  [data-slot="switch"][data-size="xl"] {
+    --au-switch-w: 3.75rem;
+    --au-switch-h: 2.125rem;
+    --au-switch-thumb: 1.75rem;
+  }
+  /* A settings row: label block at the start, switch at the end, the whole
+     row the target and the column's full width. */
+  [data-slot="switch"][data-layout="row"] {
+    display: flex;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-block: 0.625rem;
+    align-items: center;
+  }
+  [data-slot="switch"][data-layout="row"] > [data-slot="switch-text"] {
+    order: -1;
+    flex: 1 1 0;
+  }
+  [data-slot="switch"][data-layout="row"] > [data-slot="switch-state"] {
+    order: -1;
+  }
+  [data-slot="switch"][data-disabled] {
+    color: var(--ink-500);
+    cursor: not-allowed;
+  }
+  [data-slot="switch"][data-readonly] {
+    cursor: default;
+  }
+
+  [data-slot="switch-control"] {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    /* Centre the track on the first line of the label. */
+    margin-block-start: max(0px, calc((1lh - var(--au-switch-h)) / 2));
+  }
+  [data-slot="switch"][data-layout="row"] [data-slot="switch-control"] {
+    margin-block-start: 0;
+  }
+  [data-slot="switch-input"] {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    appearance: none;
+    opacity: 0;
+    cursor: inherit;
+  }
+  /* A 44px target under a coarse pointer, the visible track unchanged. */
+  @media (any-pointer: coarse) {
+    [data-slot="switch-input"] {
+      inset: min(0px, calc((var(--au-switch-h) - 2.75rem) / 2));
+    }
+  }
+
+  [data-slot="switch-track"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    inline-size: var(--au-switch-w);
+    block-size: var(--au-switch-h);
+    padding-inline: calc((var(--au-switch-h) - var(--au-switch-thumb)) / 2);
+    border-radius: 999px;
+    background: var(--secondary);
+    box-shadow: inset 0 0 0 1px var(--control-border);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="switch-track"][data-state="checked"] {
+    background: var(--_on);
+    box-shadow: none;
+  }
+  [data-slot="switch-thumb"] {
+    display: grid;
+    place-items: center;
+    inline-size: var(--au-switch-thumb);
+    block-size: var(--au-switch-thumb);
+    border-radius: 999px;
+    background: light-dark(var(--card), var(--ink-500));
+    box-shadow: var(--shadow-elev-1);
+    color: var(--_on);
+    transition:
+      translate var(--dur-fast) var(--ease-out),
+      inline-size var(--dur-instant) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="switch-track"][data-state="checked"] [data-slot="switch-thumb"] {
+    background: var(--au-on-selected);
+    translate: calc((var(--au-switch-w) - var(--au-switch-h)) * var(--au-switch-dir)) 0;
+  }
+  [data-slot="switch-glyph"] {
+    inline-size: 62.5%;
+    block-size: 62.5%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The I/O marks: an I at the start while on, an O at the end while off. */
+  [data-slot="switch-marks"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(var(--au-switch-h) * 0.4);
+    pointer-events: none;
+  }
+  [data-slot="switch-marks"]::before,
+  [data-slot="switch-marks"]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+  [data-slot="switch-marks"]::before {
+    inset-inline-start: 0;
+    inline-size: 1.5px;
+    block-size: 40%;
+    background: var(--au-on-selected);
+    opacity: 0;
+  }
+  [data-slot="switch-marks"]::after {
+    inset-inline-end: 0;
+    inline-size: calc(var(--au-switch-h) * 0.3);
+    block-size: calc(var(--au-switch-h) * 0.3);
+    border: 1.5px solid var(--ink-500);
+    border-radius: 999px;
+  }
+  [data-state="checked"] > [data-slot="switch-marks"]::before {
+    opacity: 1;
+  }
+  [data-state="checked"] > [data-slot="switch-marks"]::after {
+    opacity: 0;
+  }
+  [data-slot="switch-spinner"] {
+    inline-size: 62.5%;
+    block-size: 62.5%;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 999px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="switch-spinner"] {
+      animation: au-switch-spin 0.8s linear infinite;
+    }
+  }
+
+  /* Hover and press: an editable, idle switch only. */
+  [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):hover
+    [data-slot="switch-track"][data-state="unchecked"] {
+    background: color-mix(in oklab, var(--secondary), var(--au-state-hover));
+    box-shadow: inset 0 0 0 1px var(--ink-500);
+  }
+  [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):hover
+    [data-slot="switch-track"][data-state="checked"] {
+    background: var(--au-switch-on, var(--au-selected-hover));
+  }
+  [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):active [data-slot="switch-thumb"] {
+    inline-size: calc(var(--au-switch-thumb) + 0.25rem);
+  }
+  [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):active
+    [data-state="checked"]
+    [data-slot="switch-thumb"] {
+    translate: calc((var(--au-switch-w) - var(--au-switch-h) - 0.25rem) * var(--au-switch-dir)) 0;
+  }
+  [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Read-only: full strength, a dashed edge tells it from an editable one. */
+  [data-slot="switch"][data-readonly] [data-slot="switch-track"] {
+    box-shadow: none;
+    outline: 1px dashed var(--control-border);
+    outline-offset: -1px;
+  }
+  [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"] {
+    box-shadow: inset 0 0 0 1px var(--color-severity-critical-accent);
+  }
+  /* Disabled: never opacity; a hairline well, a quiet thumb. */
+  [data-slot="switch"][data-disabled] [data-slot="switch-track"] {
+    background: var(--secondary);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+  [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
+    background: var(--ink-300);
+    box-shadow: none;
+  }
+  [data-slot="switch"][data-disabled] [data-slot="switch-track"][data-state="checked"] {
+    background: var(--ink-300);
+  }
+  [data-slot="switch"][data-disabled] [data-state="checked"] [data-slot="switch-thumb"] {
+    background: var(--card);
+    color: var(--ink-500);
+  }
+
+  [data-slot="switch-text"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-slot="switch-description"] {
+    font-size: var(--text-meta, 0.75rem);
+    line-height: var(--text-meta--line-height, 1rem);
+    color: var(--ink-500);
+  }
+  [data-slot="switch-state"] {
+    flex: none;
+    min-inline-size: 3ch;
+    font-size: var(--text-meta, 0.75rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-700);
+    align-self: center;
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="switch-track"] {
+      forced-color-adjust: none;
+      background: Canvas;
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+    [data-slot="switch-track"][data-state="checked"] {
+      background: Highlight;
+    }
+    [data-slot="switch-thumb"] {
+      background: CanvasText;
+      color: Highlight;
+    }
+    [data-slot="switch-track"][data-state="checked"] [data-slot="switch-thumb"] {
+      background: HighlightText;
+    }
+    [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"] {
+      outline: 1px dashed CanvasText;
+    }
+    [data-slot="switch"][data-disabled] [data-slot="switch-track"] {
+      box-shadow: inset 0 0 0 1px GrayText;
+    }
+    [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
+      background: GrayText;
+    }
+    [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
+      outline-color: CanvasText;
+    }
+  }
+}
+
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="switch-thumb"] {
+      transition: background-color var(--dur-fast) var(--ease-out);
+    }
+  }
+}
+
+@keyframes au-switch-spin {
+  to {
+    rotate: 360deg;
+  }
+}
