@@ -146,9 +146,8 @@ describe("formatCell", () => {
     });
   });
 
-  it("throws for duration, datetime and time without format", () => {
+  it("throws for datetime and time without format", () => {
     const cols = [
-      column({ id: "minutes", header: "M", kind: "duration" }),
       column({ id: "at", header: "A", kind: "datetime" }),
       column({ id: "start", header: "S", kind: "time" }),
     ];
@@ -165,5 +164,40 @@ describe("formatCell", () => {
       format: (m) => `${m}`,
     });
     expect(formatCell(withFormat, line, en).text).toBe("90");
+  });
+});
+
+describe("formatCell: duration display", () => {
+  const dur = (extra: object = {}) =>
+    column({ id: "minutes", header: "M", kind: "duration", ...extra });
+  const text = (c: ReturnType<typeof dur>, o: object = en) =>
+    formatCell(c, line, { ...en, ...o }).text;
+
+  it("writes whole minutes as clock by default", () => {
+    expect(text(dur())).toBe("1:30");
+  });
+
+  it("takes the table's style, then the column's own over it", () => {
+    expect(text(dur(), { durationStyle: "decimal" })).toBe("1.5 hr");
+    expect(text(dur(), { durationStyle: "units" })).toBe("1 hr, 30 min");
+    expect(
+      text(dur({ durationStyle: "units" }), { durationStyle: "decimal" }),
+    ).toBe("1 hr, 30 min");
+    expect(
+      text(dur({ durationStyle: "clock" }), { durationStyle: "units" }),
+    ).toBe("1:30");
+  });
+
+  it("reads seconds with durationUnit second", () => {
+    expect(text(dur({ durationUnit: "second" }))).toBe("0:01:30");
+    expect(text(dur({ durationUnit: "second", durationStyle: "units" }))).toBe(
+      "1 min, 30 sec",
+    );
+  });
+
+  it("leaves a column's own format first", () => {
+    expect(
+      text(dur({ format: (m: number) => `${m}!`, durationStyle: "units" })),
+    ).toBe("90!");
   });
 });
