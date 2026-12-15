@@ -6,6 +6,7 @@ import {
   isViewDirty,
   isViewId,
   normaliseQ,
+  ALL_VIEW_ID,
   ownedParams,
   parse,
   serialize,
@@ -81,10 +82,10 @@ describe("parse drops what is invalid, never guesses", () => {
     ["betragMin=1.5", {}],
     ["betragMin=5000&betragMax=100", {}],
     ["betragMax=100", { betrag: { kind: "money-range", max: 100 } }],
-    ["datumVon=2026-02-30", {}],
-    ["datumVon=2026-03-01&datumBis=2026-02-01", {}],
+    ["datumFrom=2026-02-30", {}],
+    ["datumFrom=2026-03-01&datumTo=2026-02-01", {}],
     [
-      "datumBis=2026-02-28",
+      "datumTo=2026-02-28",
       { datum: { kind: "date-range", bis: "2026-02-28" } },
     ],
     ["belegFehlt=yes", {}],
@@ -201,14 +202,22 @@ describe("views (?ansicht=)", () => {
     ).toEqual(state);
   });
 
-  it("never lets a view take the id of the „Alle“ tab", () => {
-    expect(isViewId("alle")).toBe(false);
-    expect(isViewId("Alle")).toBe(false);
-    expect(isViewId("alle-2")).toBe(true);
-    const custom = [{ id: "alle", params: "status=offen" }];
-    expect(parse(DEF, "ansicht=alle", { customViews: custom }).view).toBe(
+  it("never lets a view take the id of the all tab", () => {
+    expect(ALL_VIEW_ID).toBe("all");
+    expect(isViewId("all")).toBe(false);
+    expect(isViewId("All")).toBe(false);
+    expect(isViewId("all-2")).toBe(true);
+    const custom = [{ id: "all", params: "status=offen" }];
+    expect(parse(DEF, "ansicht=all", { customViews: custom }).view).toBe(
       undefined,
     );
+    expect(serialize(DEF, emptyState()).has("ansicht")).toBe(false);
+  });
+
+  it("does not read the old ansicht=alle as the all view", () => {
+    // `alle` is an unknown view id now: dropped, the other params stay.
+    expect(parse(DEF, "ansicht=alle&q=x")).toEqual({ ...emptyState(), q: "x" });
+    expect(parse(DEF, "ansicht=all&q=x")).toEqual({ ...emptyState(), q: "x" });
   });
 
   it("never touches Mitglieder's ?view=matrix", () => {
@@ -247,7 +256,7 @@ describe("withState", () => {
       "page",
       "filter",
       "betragMin",
-      "datumBis",
+      "datumTo",
       "belegFehlt",
     ]) {
       expect(owned.has(p), p).toBe(true);
@@ -260,4 +269,75 @@ describe("withState", () => {
 it("recognises the phone sheet's count-only request", () => {
   expect(isCountOnly("q=x&count=1")).toBe(true);
   expect(isCountOnly("q=x")).toBe(false);
+});
+
+describe("date-range URL words", () => {
+  const range: ListQueryState = {
+    ...emptyState(),
+    filters: {
+      datum: { kind: "date-range", von: "2026-01-01", bis: "2026-03-31" },
+    },
+  };
+
+  it("round-trips <key>From and <key>To", () => {
+    const url = "datumFrom=2026-01-01&datumTo=2026-03-31";
+    expect(serialize(DEF, range).toString()).toBe(url);
+    expect(parse(DEF, url)).toEqual(range);
+  });
+
+  it("does not read the old German <key>Von and <key>Bis", () => {
+    expect(parse(DEF, "datumVon=2026-01-01&datumBis=2026-03-31")).toEqual(
+      emptyState(),
+    );
+    expect(parse(DEF, "datumVon=2025-01-01&datumTo=2026-03-31")).toEqual({
+      ...emptyState(),
+      filters: { datum: { kind: "date-range", bis: "2026-03-31" } },
+    });
+  });
+
+  it("owns From and To only, so withState keeps a stale German word as foreign", () => {
+    const owned = ownedParams(DEF);
+    for (const p of ["datumFrom", "datumTo"])
+      expect(owned.has(p), p).toBe(true);
+    for (const p of ["datumVon", "datumBis"])
+      expect(owned.has(p), p).toBe(false);
+    expect(withState(DEF, range, "datumVon=2020-01-01&year=1")).toBe(
+      "?datumVon=2020-01-01&year=1&datumFrom=2026-01-01&datumTo=2026-03-31",
+    );
+  });
+
+  it("reads a legacy key with the neutral words", () => {
+    const legacy = {
+      ...DEF,
+      facets: DEF.facets.map((f) =>
+        f.kind === "date-range" ? { ...f, legacyKeys: ["day"] } : f,
+      ),
+    } as typeof DEF;
+    expect(
+      parse(legacy, "dayFrom=2026-01-01&dayTo=2026-03-31").filters["datum"],
+    ).toEqual(range.filters["datum"]);
+    expect(ownedParams(legacy).has("dayTo")).toBe(true);
+  });
+
+  it("keeps a view's date range under the neutral words", () => {
+    const view = {
+      id: "this-year",
+      label: "This year",
+      params: "datumFrom=2026-01-01&datumTo=2026-12-31",
+    };
+    const defV: typeof DEF = { ...DEF, views: [...(DEF.views ?? []), view] };
+    const state = viewState(defV, "this-year")!;
+    expect(serialize(defV, state).toString()).toBe(
+      "ansicht=this-year&datumFrom=2026-01-01&datumTo=2026-12-31",
+    );
+    state.filters["datum"] = { kind: "date-range", bis: "2026-12-31" };
+    const url = serialize(defV, state).toString();
+    expect(url).toBe("ansicht=this-year&datumTo=2026-12-31&datumFrom=");
+    const back = parse(defV, url);
+    expect(back.filters["datum"]).toEqual({
+      kind: "date-range",
+      bis: "2026-12-31",
+    });
+    expect(isViewDirty(defV, back)).toBe(true);
+  });
 });
