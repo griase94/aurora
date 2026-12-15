@@ -8,7 +8,7 @@
 
 	/**
 	 * The pose keys of one application's illustration.
-	 * @deprecated since 0.6, remove in 0.7: use the `illustration` snippet; it draws whatever the application's picture needs.
+	 * @deprecated since 0.7, remove in 0.8: use the `illustration` snippet; it draws whatever the application's picture needs.
 	 */
 	export type EmptyStatePose = Illustration.EmptyStatePose;
 	/** The state an illustration draws: `pose`, `variant`, `size`. */
@@ -88,7 +88,7 @@
 		icon?: Snippet;
 		/**
 		 * A key handed to the illustration as `state.pose`. Default `start`.
-		 * @deprecated since 0.6, remove in 0.7: use the `illustration` snippet; pass the picture this state needs.
+		 * @deprecated since 0.7, remove in 0.8: use the `illustration` snippet; pass the picture this state needs.
 		 */
 		pose?: EmptyStatePose;
 		/**
@@ -124,7 +124,7 @@
 		 * state sits directly under the page h1 (an empty list body), 3 under a
 		 * section h2, 1 when the empty state IS the page (an error screen inside
 		 * a shell). Left out, it still renders an h3 and warns in development;
-		 * that fallback goes in 0.7.
+		 * that fallback goes in 0.8.
 		 */
 		headingLevel: 1 | 2 | 3 | 4;
 		/**
@@ -217,12 +217,12 @@
 	const drawn = $derived(illustration ?? aurora.emptyIllustration);
 	const resetLabel = $derived(resetLabelProp ?? t.resetFilters);
 
-	/** Left out, the title stays an h3 until 0.7, and development says so. */
+	/** Left out, the title stays an h3 until 0.8, and development says so. */
 	const headingLevel = $derived(headingLevelProp ?? 3);
 	$effect(() => {
 		if (DEV && headingLevelProp === undefined)
 			console.warn(
-				"EmptyState: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until 0.7.",
+				"EmptyState: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until 0.8.",
 			);
 	});
 

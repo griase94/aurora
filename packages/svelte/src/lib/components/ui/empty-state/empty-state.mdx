@@ -52,7 +52,7 @@ sample, set by the preview the same way.
 <EmptyState headingLevel={2} title="No receipts yet" illustration={receipts} />
 ```
 
-`pose` is deprecated since 0.6 and goes in 0.7: pass the picture through
+`pose` is deprecated since 0.7 and goes in 0.8: pass the picture through
 `illustration` instead.
 
 A line drawing reads on both grounds when its stroke is `ink-500` (5.5:1 Light
@@ -144,7 +144,7 @@ own region and defaults to true.
 **Expects** a heading level. `headingLevel` is required: 2 directly under the
 page h1 (an empty list body), 3 under a section h2, 1 when the state is the
 page. Left out, the title still renders an h3 and development warns; that
-fallback goes in 0.7.
+fallback goes in 0.8.
 
 **Expects** the action to be the same one the full list offers. A special
 button just for the empty case is a second road to the same place.
@@ -187,7 +187,7 @@ it; `card` lends a lone state on the page ground the card surface; `well` is a
 deprecated alias of `plain`).
 `icon` and `action` are snippets. Deprecated: `cta` (use `action`), `tone`
 (use `variant`), `pose` and the `pose` field of the illustration state (since
-0.6, remove in 0.7: use `illustration`). `EmptyStateProps` extends
+0.7, remove in 0.8: use `illustration`). `EmptyStateProps` extends
 `HTMLAttributes<HTMLDivElement>`, and `ref` is bindable.
 
 Module exports: `EmptyState`, `EMPTY_CHARACTER`, `NO_RESULTS_CHARACTER`,
