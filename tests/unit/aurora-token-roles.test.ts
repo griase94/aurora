@@ -81,6 +81,7 @@ describe.each(MODES)(
       ["--au-info-edge", "--au-info-mark"],
       ["--au-success-edge", "--au-success-mark"],
       ["--au-primary-edge", "--au-identity"],
+      ["--au-selected-edge", "--au-selected"],
     ];
     it("covers every declared -edge token with a hue", () => {
       // The --au-* names; each old name is the same token again.

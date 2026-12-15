@@ -42,6 +42,16 @@ const rung = (name: string): number => {
 };
 
 describe("motion ladder", () => {
+  it("the loop and the ambient rung sit past the ladder, in that order", () => {
+    const overlay = rung("--dur-overlay");
+    const loop = rung("--au-dur-loop");
+    const ambient = rung("--au-dur-ambient");
+    expect(loop).toBe(1400);
+    expect(ambient).toBe(4000);
+    expect(loop).toBeGreaterThan(overlay);
+    expect(ambient).toBeGreaterThan(loop);
+  });
+
   it("the five rungs rise", () => {
     const values = LADDER.map(rung);
     for (let i = 1; i < values.length; i++) {
@@ -80,6 +90,7 @@ describe("motion ladder", () => {
     // the ladder's own declarations, and the stagger step between list items
     "packages/svelte/src/lib/styles/motion.css": [
       /--dur-(instant|fast|base|slow|overlay): \d+ms;/g,
+      /--au-dur-(loop|ambient): \d+ms;/g,
       /--stagger-step: \d+ms;/g,
       // the completion moment's bloom, the owner's pick as the design
       // review played it (between --dur-overlay and a focal entrance)

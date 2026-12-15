@@ -32,7 +32,7 @@
     entry: ShowcaseEntry;
     args: Args;
     ground?: string;
-    /** Sets [data-density] on the specimen: the core density axis. */
+    /** Sets data-aurora-density on the specimen: the core density axis. */
     density?: string;
     theme?: "day" | "night" | null;
     twin?: boolean;
@@ -132,7 +132,7 @@
   <div
     bind:this={area}
     data-specimen={entry.id}
-    data-density={density}
+    data-aurora-density={density}
     data-zoom={zoom}
     aria-label={twin ? undefined : (ariaLabel ?? entry.title)}
     role={twin ? undefined : "group"}
