@@ -10,7 +10,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import type { Plugin } from "vite";
-import { inHandbook, storyFacts } from "../../../../../scripts/kit-index";
+import {
+  inHandbook,
+  onlyKitInternal,
+  storyFacts,
+} from "../../../../../scripts/kit-index";
 // The date engine itself, not the app's year module: this plugin runs in
 // Vite's config loader, which resolves no aliases, and the app now reaches
 // the engine as `@aurora/svelte/date` (app#646).
@@ -179,7 +183,7 @@ export function listTargets(repo: string): string[] {
       for (const f of readdirSync(dir).sort()) {
         const p = join(dir, f);
         if (statSync(p).isDirectory()) {
-          if (readdirSync(p).some(isComponent))
+          if (readdirSync(p).some(isComponent) && !onlyKitInternal(p))
             out.push(relative(repo, p) + "/");
         } else if (isComponent(f)) {
           out.push(relative(repo, p));

@@ -35,9 +35,7 @@ const CONVENTION =
  * Files still waiting for their own fix. Each entry is removed by the change
  * that fixes it; the list only shrinks.
  */
-const PENDING = new Set([
-  "packages/svelte/src/lib/components/ui/overlay/overlay.css",
-]);
+const PENDING = new Set<string>([]);
 
 /** Comments are prose: a source may explain why it avoids the pseudo-class. */
 function withoutComments(text: string): string {

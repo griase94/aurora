@@ -1,0 +1,60 @@
+/* ── Tooltip: a one-line bubble beside its trigger ───────────────────────
+   Hooks (R-THEME-1), both read with the shipped look as the fallback:
+     --au-tooltip-surface  the bubble's fill: ink in Light, the popover
+                           surface in Dark
+     --au-tooltip-ink      its text: the card surface in Light, ink in Dark
+   Parts: [data-slot="tooltip-content"] (the bubble), "tooltip-shortcut".
+   Position and layer come from the overlay foundation; the fade is its
+   anchored motion class. `data-motion="instant"` skips the enter when a
+   neighbour closed a moment ago. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="tooltip-content"] {
+    --_surface: var(
+      --au-tooltip-surface,
+      light-dark(var(--au-ink-1), var(--au-surface-overlay))
+    );
+    --_ink: var(
+      --au-tooltip-ink,
+      light-dark(var(--au-surface-raised), var(--au-ink-1))
+    );
+    z-index: var(--au-overlay-layer);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: min(18rem, calc(100vw - 16px));
+    padding-block: 6px;
+    padding-inline: 8px;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--_surface);
+    color: var(--_ink);
+    box-shadow:
+      var(--au-elev-3),
+      inset 0 0 0 1px
+        light-dark(transparent, color-mix(in oklab, var(--au-primary-on) 10%, transparent));
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    font-weight: 500;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    transform-origin: var(--bits-tooltip-content-transform-origin);
+  }
+  [data-slot="tooltip-content"][data-motion="instant"][data-state="open"] {
+    transition-duration: 0s;
+  }
+  [data-slot="tooltip-shortcut"] {
+    display: inline-flex;
+    flex: none;
+    margin-inline-start: 8px;
+  }
+  @media (forced-colors: active) {
+    [data-slot="tooltip-content"] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+  }
+}

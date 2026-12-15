@@ -179,3 +179,76 @@ test.describe("OverlayScope", () => {
     );
   });
 });
+
+const TOAST_OVER_MODAL = "components-feedback-toast--over-modal";
+const TOAST_ACTION = "components-feedback-toast--with-action";
+const TOAST_INSET = "components-feedback-toast--inset";
+
+for (const { width } of WIDTHS) {
+  test.describe(`Toast at ${width}`, () => {
+    test("a toast's action is pressable over an open modal, and the modal stays open", async ({
+      page,
+    }) => {
+      await open(page, TOAST_OVER_MODAL, width);
+      await page.getByRole("button", { name: "Edit member" }).click();
+      await expect(page.locator(SURFACE)).toBeVisible();
+      const toaster = page.locator('[data-slot="toaster"]');
+      const download = toaster.getByRole("button", { name: "Download" });
+      await expect(download).toBeVisible();
+      expect(
+        await toaster.evaluate((el) => !!el.closest('[aria-hidden="true"]')),
+      ).toBe(false);
+      await download.click();
+      await expect(page.locator("[data-downloads]")).toHaveAttribute(
+        "data-downloads",
+        "1",
+      );
+      await expect(page.locator(SURFACE)).toBeVisible();
+    });
+  });
+}
+
+test.describe("Toast lifetimes", () => {
+  test("a toast with an action has no timer; one without leaves after its 8 s", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await open(page, TOAST_ACTION, 1440);
+    // Stop the clock, so only runFor moves it and 7.9 s means 7.9 s.
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 1000);
+    await page.getByRole("button", { name: "With action" }).click();
+    await page.getByRole("button", { name: "Without action" }).click();
+    const toasts = page.locator(
+      '[data-sonner-toast]:not([data-removed="true"])',
+    );
+    await expect(toasts).toHaveCount(2);
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(7_900);
+    await expect(toasts).toHaveCount(2);
+    await page.clock.runFor(200);
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts.getByRole("button", { name: "Discard" })).toBeVisible();
+    await page.clock.runFor(30_000);
+    await expect(toasts).toHaveCount(1);
+  });
+});
+
+test.describe("Toast inset", () => {
+  for (const width of [390, 1440]) {
+    test(`the stack clears the shell bar and the sticky bar at ${width}`, async ({
+      page,
+    }) => {
+      await open(page, TOAST_INSET, width);
+      await page.getByRole("button", { name: "Save" }).click();
+      const toast = page.locator("[data-inset-frame] [data-sonner-toast]");
+      await expect(toast).toHaveCount(1);
+      await page.waitForTimeout(500);
+      const bottom = (await toast.boundingBox())!;
+      const sticky = (await page
+        .locator("[data-inset-frame] [data-sticky-bar]")
+        .boundingBox())!;
+      expect(bottom.y + bottom.height).toBeLessThanOrEqual(sticky.y + 0.5);
+    });
+  }
+});

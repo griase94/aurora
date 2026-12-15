@@ -1,0 +1,11 @@
+<script lang="ts">
+	import { Toaster } from "@griase94/aurora-svelte/toast";
+</script>
+
+<Toaster limit={4} richColors />
+
+<style>
+	:global(:root) {
+		--toaster-inset: 3.5rem;
+	}
+</style>

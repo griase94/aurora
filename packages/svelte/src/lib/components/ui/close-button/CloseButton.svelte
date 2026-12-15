@@ -58,7 +58,7 @@
 	/**
 	 * The Button icon sizes a close button took before 0.6, still mapped at
 	 * run time by drawn size (`icon-sm`, 32 px, to `md`; `icon` and `icon-lg`,
-	 * 40 px, to `lg`) with a dev warning, until 0.7. Not in the `size` type:
+	 * 40 px, to `lg`) with a dev warning, until 0.14. Not in the `size` type:
 	 * the charter holds `size` to `sm | md | lg` (C-SIZE-1).
 	 */
 	type LegacyCloseButtonSize = "icon-sm" | "icon" | "icon-lg";
@@ -72,13 +72,13 @@
 		/**
 		 * Drawn size: sm 24 px · md 32 px (default) · lg 40 px; the hit area
 		 * stays 44 px under a coarse pointer. The old `icon-sm`, `icon` and
-		 * `icon-lg` still map at run time until 0.7 (to md, lg, lg) and warn in
+		 * `icon-lg` still map at run time until 0.14 (to md, lg, lg) and warn in
 		 * development.
 		 */
 		size?: ControlSize;
 		/**
 		 * Deprecated alias, ignored: a close button is always the quiet ghost.
-		 * @deprecated since 0.6, remove in 0.7: drop `variant`.
+		 * @deprecated since 0.13, remove in 0.14: drop `variant`.
 		 */
 		variant?: ComponentProps<typeof Button>["variant"];
 		/** The button's accessible name; default: `common.close` ("Close" in English). Same as `aria-label`. */
@@ -124,9 +124,9 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 	if (DEV) {
 		$effect(() => {
 			if (variant !== undefined)
-				warnOnce("Aurora: CloseButton `variant` is deprecated (remove in 0.7) and ignored: a close button is always the ghost X. Drop it.");
+				warnOnce("Aurora: CloseButton `variant` is deprecated (remove in 0.14) and ignored: a close button is always the ghost X. Drop it.");
 			if (legacy)
-				warnOnce(`Aurora: CloseButton size="${sizeProp}" is deprecated (remove in 0.7): use size="${legacy}".`);
+				warnOnce(`Aurora: CloseButton size="${sizeProp}" is deprecated (remove in 0.14): use size="${legacy}".`);
 		});
 	}
 </script>

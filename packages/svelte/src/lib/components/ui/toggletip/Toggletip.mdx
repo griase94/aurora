@@ -1,0 +1,136 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Toggletip.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+An explanation behind an info button, for touch and keyboard alike. A press or
+tap opens it, a second press, Esc or a press outside closes it, and focus stays
+on the button. It holds text and at most one link. Anything with controls is a
+Popover.
+
+| You want to …                                  | Use                    |
+| ---------------------------------------------- | ---------------------- |
+| explain a term or a figure on touch too        | `<Toggletip>`          |
+| name an icon button                            | Tooltip                |
+| show a few controls beside their subject       | Popover                |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Put it beside the word or figure it explains.
+- Name the subject: `aria-label="About the hourly rate"`.
+- Keep it to one or two sentences, and one link at most.
+- Never put a button, a field or a menu in it: that is a Popover.
+
+```svelte
+<Toggletip aria-label="About the hourly rate">The rate excludes tax.</Toggletip>
+```
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A short explanation a touch user needs too.
+- A term, a figure or a rule that a label cannot carry.
+
+**No**
+
+- Controls of any kind: focus never moves into the bubble.
+- Anything a person must read to finish the task: write it as visible text.
+
+**Instead**
+
+- A name for an icon button → Tooltip.
+- A few controls next to the thing they belong to → Popover.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+The bubble opens below the button by default; `side` and `align` move it, and
+`start` and `end` follow the writing direction.
+
+<Canvas of={Stories.WithLink} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & layout
+
+The button is 16, 20, 24 or 32 px, and grows to a 44 px tap target under a
+coarse pointer. The bubble is at most 20 rem wide and never wider than the
+screen minus 32 px. It stays anchored at every width: one sentence does not earn
+a sheet.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: `aria-expanded` and `aria-controls` on the button, and a status region
+beside it. The region is in the server HTML and empty while the bubble is
+closed; one frame after opening it receives the message, and it is emptied on
+close, so a second open speaks again. The bubble itself is only drawn: it is
+hidden from assistive technology unless it holds a link.
+
+**Expects**: a name that says what the button explains.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+In forced colours the button and the bubble keep a visible edge. With reduced
+motion the bubble fades and does not scale.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Answer the question the button asks, in one or two sentences.
+- The button's name defaults to "More information"; name the subject instead.
+- Override the words with the `messages` prop or a language pack.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`Toggletip` takes its message as children, `size`, `side`, `align`, `open` and
+`onOpenChange`, an `aria-label` for the button, `messages` and a `child` snippet
+for a trigger of your own.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -3,11 +3,11 @@
      explicit theme — never through ModeWatcher. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { toast } from "svelte-sonner";
+  import { toast } from "@aurora/svelte/toast";
   import { Button } from "../../../../../../../packages/svelte/src/lib/components/ui/button/index.js";
   let { kind = "success", message, description = "", label, fireOnMount = true }: { kind?: string; message: string; description?: string; label: string; fireOnMount?: boolean } = $props();
   function fire() {
-    const fn = (toast as unknown as Record<string, (m: string, o?: object) => void>)[kind] ?? toast.success;
+    const fn = kind === "neutral" ? toast : ((toast as unknown as Record<string, (m: string, o?: object) => void>)[kind] ?? toast.success);
     fn(message, description ? { description } : undefined);
   }
   onMount(() => {
