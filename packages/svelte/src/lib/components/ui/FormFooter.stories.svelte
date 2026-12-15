@@ -125,6 +125,35 @@
 		<FormFooter {missing} nonFieldError={err} submitLabel="Ausgabe speichern" />
 	</form>
 {/snippet}
+<!-- A sticky footer in a padded scroller, without and with a fixed bar at
+     the scroller's bottom edge. `transform` makes each frame the containing
+     block of its bar (position: fixed), so the bar docks to that frame and
+     not to the page. The bar frame pads its scroller by the bar (56px) plus
+     24px of room, as an app shell pads its main on phones. -->
+{#snippet stickyFrame(bar: boolean)}
+	{@const id = nextId()}
+	<div
+		class="relative h-80 overflow-hidden rounded-md border border-hairline"
+		style="transform: translateZ(0)"
+		data-testid={bar ? "sticky-frame-bar" : "sticky-frame"}
+	>
+		<div class={["h-full overflow-y-auto px-4 pt-4", bar ? "pb-20" : "pb-6"]} data-testid="sticky-scroller">
+			<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+				{#each ["Betrag", "Kategorie", "Datum", "Konto", "Beleg", "Notiz"] as label, i (label)}
+					<FieldGroup {label} for="{id}-{i}">
+						{#snippet children({ describedBy })}
+							<Input id="{id}-{i}" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+				{/each}
+				<FormFooter sticky submitLabel="Speichern" />
+			</form>
+		</div>
+		{#if bar}
+			<div class="fixed inset-x-0 bottom-0 h-14 border-t border-hairline bg-card" aria-hidden="true" data-testid="sticky-tab-bar"></div>
+		{/if}
+	</div>
+{/snippet}
 {#snippet overview()}{@render form(["Betrag", "Kategorie"])}{/snippet}
 {#snippet anatomy()}{@render form(["Betrag", "Kategorie"])}{/snippet}
 {#snippet dodont()}
@@ -163,6 +192,15 @@
 	}}
 >
 	{#snippet template()}{@render form(["Betrag"])}{/snippet}
+</Story>
+
+<Story name="Sticky" exportName="Sticky" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid max-w-3xl gap-8 md:grid-cols-2">
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">No bar: flush on the scroller's edge</figcaption>{@render stickyFrame(false)}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">A fixed bar: down onto the bar</figcaption>{@render stickyFrame(true)}</figure>
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
