@@ -52,14 +52,14 @@ export const PILL_HULL =
   // 40 from md only under a fine pointer: an iPad at 768 or 1024 is a
   // finger, and keeps the 44px target. The visible
   // capsule is the same either way.
-  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] md:pointer-fine:min-h-10";
+  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10";
 
 /**
- * The visible capsule. Right padding is the CALLER's, because it depends on
- * whether a counter follows: `pr-[13px]` without, `pr-1.5` with.
+ * The visible capsule. End padding is the CALLER's, because it depends on
+ * whether a counter follows: `pe-[13px]` without, `pe-1.5` with.
  */
 export const PILL_CAP =
-  "inline-flex h-[34px] items-center gap-2 rounded-full pl-[13px] text-body font-semibold whitespace-nowrap " +
+  "inline-flex h-[34px] items-center gap-2 rounded-full ps-[13px] text-body font-semibold whitespace-nowrap " +
   "motion-safe:transition-[background-color,box-shadow,transform,color] motion-safe:duration-(--dur-fast) md:h-[30px] " +
   // Focus is the one `focus-ring` (2px outline, 2px gap) drawn on the
   // visible capsule while the hull has keyboard focus. A tight

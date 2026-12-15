@@ -55,8 +55,8 @@
 		 * four options that would otherwise overflow a 375px screen. Measured:
 		 * the Rechnungen row is 415px wide with its counters and 295.2 without,
 		 * against 343px of usable width. It hides the PADDING with them
-		 * (`pr-1.5` becomes `pr-[13px]`), otherwise the capsule keeps a
-		 * lopsided right edge where the badge used to be.
+		 * (`pe-1.5` becomes `pe-[13px]`), otherwise the capsule keeps a
+		 * lopsided end edge where the badge used to be.
 		 */
 		countsFrom?: 'md';
 		/** Run the row to the pane's edges — see `CHIP_ROW_BLEED`. */

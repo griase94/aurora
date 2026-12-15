@@ -538,12 +538,12 @@
 			class={cn('group/track scroll-x-quiet relative flex min-w-0 gap-1 sm:gap-2', FADE)}
 		>
 			<!-- The sliding rule: the active tab's rule hands over to this one
-			     once the strip is measured, and it moves on `translate`. It sits at
-			     `left-0` in both directions on purpose: `--ind-x` is an offsetLeft, from the left edge. -->
+			     once the strip is measured, and it moves on `translate`. `left-0` stays
+			     physical: `--ind-x` is an offsetLeft, from the left edge. -->
 			<span
 				data-slot="tab-indicator"
 				aria-hidden="true"
-				class="pointer-events-none absolute bottom-0 ltr:left-0 rtl:left-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-x)+0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
+				class="pointer-events-none absolute bottom-0 left-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-x)+0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
 			></span>
 			{#each tabs as tab, i (tab.id)}
 				{@const isActive = tab.id === active}

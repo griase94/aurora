@@ -231,7 +231,7 @@
 				checked={selectAll.checked}
 				indeterminate={selectAll.indeterminate}
 				size="sm"
-				labelClass="min-h-11 md:min-h-8 pl-2 pr-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
+				labelClass="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
 				data-slot="selection-all"
 				onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
 			>

@@ -326,7 +326,7 @@
 	});
 
 	const LINK =
-		'hit-area inline-flex min-h-11 items-center rounded-control text-body focus-visible:focus-ring md:pointer-fine:min-h-10';
+		'hit-area inline-flex min-h-11 items-center rounded-control text-body focus-visible:focus-ring pointer-fine:min-h-10';
 </script>
 
 <svelte:window onscroll={onScroll} />
