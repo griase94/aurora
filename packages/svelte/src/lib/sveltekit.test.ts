@@ -14,10 +14,12 @@ const nav = vi.hoisted(() => ({
   pushState: vi.fn(),
   replaceState: vi.fn(),
 }));
+const kit = vi.hoisted(() => ({ VERSION: "2.60.1" }));
+vi.mock("@sveltejs/kit", () => kit);
 vi.mock("$app/state", () => ({ page: mockPage }));
 vi.mock("$app/navigation", () => nav);
 
-import { sveltekitRouter } from "./sveltekit.js";
+import { kitGotoOptions, sveltekitRouter } from "./sveltekit.js";
 
 afterEach(() => {
   history.replaceState(null, "");
@@ -45,6 +47,34 @@ describe("sveltekitRouter", () => {
     });
     expect(nav.pushState).toHaveBeenCalledWith("", { listHeadOverflow: true });
     expect(nav.replaceState).toHaveBeenCalledWith("?q=hub", {});
+  });
+
+  it("on kit 3 goto sends reset and replace, never the removed keys", async () => {
+    kit.VERSION = "3.0.0";
+    try {
+      await sveltekitRouter.goto("/a", {
+        keepFocus: true,
+        noScroll: true,
+        replaceState: true,
+      });
+      expect(nav.goto).toHaveBeenCalledWith("/a", {
+        replace: true,
+        reset: false,
+      });
+    } finally {
+      kit.VERSION = "2.60.1";
+    }
+  });
+
+  it("kitGotoOptions maps per major", () => {
+    const o = { keepFocus: true, replaceState: true };
+    expect(kitGotoOptions(o, 2)).toBe(o);
+    expect(kitGotoOptions(undefined, 3)).toBeUndefined();
+    expect(kitGotoOptions({}, 3)).toEqual({});
+    expect(kitGotoOptions({ noScroll: true }, 3)).toEqual({ reset: false });
+    expect(kitGotoOptions({ replaceState: false }, 3)).toEqual({
+      replace: false,
+    });
   });
 
   it("historyIndex is SvelteKit's entry index, else null", () => {

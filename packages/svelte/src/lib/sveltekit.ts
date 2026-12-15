@@ -14,7 +14,9 @@
  */
 import { page } from "$app/state";
 import { goto, pushState, replaceState } from "$app/navigation";
+import { VERSION } from "@sveltejs/kit";
 import type {
+  AuroraNavigateOptions,
   AuroraPageState,
   AuroraRouter,
 } from "./components/ui/_shared/aurora-context.js";
@@ -32,6 +34,25 @@ function kitEntry(key: string): unknown {
     : undefined;
 }
 
+/**
+ * Aurora's navigate options as the installed SvelteKit major understands them.
+ * Kit 2 takes them as they are. Kit 3 removed `keepFocus` and `noScroll`
+ * (both became `reset: false`, which leaves focus and scroll alone) and
+ * renamed `replaceState` to `replace`; it has no option for one without the
+ * other, so either of the two keeps both.
+ */
+export function kitGotoOptions(
+  options: AuroraNavigateOptions | undefined,
+  major: number,
+): Record<string, unknown> | undefined {
+  if (options === undefined || major < 3) return options;
+  const { replaceState, keepFocus, noScroll } = options;
+  const out: Record<string, unknown> = {};
+  if (replaceState !== undefined) out.replace = replaceState;
+  if (keepFocus || noScroll) out.reset = false;
+  return out;
+}
+
 /** The router of the SvelteKit app it runs in. */
 export const sveltekitRouter: AuroraRouter = {
   get url() {
@@ -46,8 +67,13 @@ export const sveltekitRouter: AuroraRouter = {
   // or "" for the current one; resolving it again here would add the base
   // path twice. Hence no resolve() in the three forwards below.
   goto(href, options) {
+    // Cast: the kit 3 keys (`replace`, `reset`) are not in kit 2's types.
+    const kitOptions = kitGotoOptions(
+      options,
+      Number.parseInt(VERSION, 10),
+    ) as Parameters<typeof goto>[1];
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    return goto(href, options);
+    return goto(href, kitOptions);
   },
   pushState(href, state) {
     // eslint-disable-next-line svelte/no-navigation-without-resolve
