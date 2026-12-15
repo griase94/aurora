@@ -156,8 +156,12 @@ left: `close-button`, `timeout`, `swipe`, `action` or `programmatic`.
 `undoToast(message, { onUndo, onExpire, description, duration, countdown,
 messages })`.
 
-`@aurora/svelte/sonner` re-exports these names until 0.15. The codemod moves
-the imports: `pnpm exec aurora-codemods --rule toast-facade --write <paths>`.
+`@aurora/svelte/sonner` re-exports these names until 0.15, beside its old
+names (`TOASTER_LABELS`, `UNDO_FAILED_MESSAGE`, `toasterStacking`,
+`TOAST_ALERT_DURATION` and the rest) at their old values, and the Toaster still
+maps `clearTabBar` to `--au-toast-inset`; each warns in development. The
+codemod moves the imports and drops `clearTabBar`:
+`pnpm exec aurora-codemods --rule toast-facade --write <paths>`.
 
 <KitProps of={Stories.Playground} />
 

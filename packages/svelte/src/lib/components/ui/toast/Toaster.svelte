@@ -114,6 +114,20 @@
 		if (owner === me) owner = null;
 	}
 
+	/**
+	 * What the deprecated `clearTabBar` maps to: the toast inset becomes the
+	 * app's tab-bar height (and its action button's overhang) where the app
+	 * still sets that property, else the default inset (a no-op).
+	 */
+	export const CLEAR_TAB_BAR_INSET =
+		"--au-toast-inset: calc(var(--tabbar-h, var(--au-app-shell-inset-bottom, 0px)) + var(--fab-overhang, 0px))";
+
+	/** The dev warning the deprecated `clearTabBar` logs. */
+	export const CLEAR_TAB_BAR_WARNING =
+		"Aurora: Toaster `clearTabBar` is deprecated (remove in 0.15): set `--au-toast-inset` instead (AppShell publishes its bottom inset as the default).";
+
+	let clearTabBarWarned = false;
+
 	/** The dev warning a second Toaster logs. */
 	export const SECOND_TOASTER_WARNING =
 		"Aurora: a second <Toaster> renders nothing. Mount one Toaster in the root layout; every toast of the document shows there.";
@@ -155,6 +169,7 @@ on-screen keyboard on a coarse pointer.
 		messages: ownMessages,
 		face = TOAST_FACE,
 		specimen = false,
+		clearTabBar = false,
 		...restProps
 	}: ToasterProps & {
 		/**
@@ -168,7 +183,22 @@ on-screen keyboard on a coarse pointer.
 		 * @studio
 		 */
 		specimen?: boolean;
+		/**
+		 * Deprecated alias, still mapped: in a compact box the toast inset
+		 * becomes the app's `--tabbar-h` plus `--fab-overhang` where the app
+		 * sets them, else nothing changes. Set `--au-toast-inset` instead.
+		 * @deprecated since 0.14, remove in 0.15
+		 */
+		clearTabBar?: boolean;
 	} = $props();
+
+	if (DEV) {
+		$effect(() => {
+			if (!clearTabBar || clearTabBarWarned) return;
+			clearTabBarWarned = true;
+			console.warn(CLEAR_TAB_BAR_WARNING);
+		});
+	}
 
 	// One Toaster per document draws the toasts; a second warns and renders
 	// nothing. Decided once, at init, so the second never flashes.
@@ -194,6 +224,10 @@ on-screen keyboard on a coarse pointer.
 	const corner = $derived(physicalPosition(compact && !specimen ? "bottom-center" : position, dir));
 	const expand = $derived(specimen || (stacking === "responsive" && !compact));
 	const offset = { bottom: TOAST_BOTTOM_OFFSET };
+	// The old tab bar showed in a compact box only.
+	const style = $derived(
+		clearTabBar && compact ? [CLEAR_TAB_BAR_INSET, restProps.style].filter(Boolean).join("; ") : restProps.style,
+	);
 
 	/*
 	 * Keyboard focus inside the stack holds the toasts (WCAG 2.2.1, 2.4.3,
@@ -310,6 +344,7 @@ on-screen keyboard on a coarse pointer.
 	data-slot="toaster"
 	data-specimen={specimen ? "" : undefined}
 	class={cn("contents", className)}
+	{style}
 	use:keyboard
 	onclickcapture={handleClickCapture}
 >

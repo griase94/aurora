@@ -10,8 +10,8 @@
  *   in a file that imports the facade's `toast`: `toast.message(` becomes
  *     `toast(`, `toast.error(` becomes `toast.critical(`, `toast.warning(`
  *     becomes `toast.warn(`;
- *   on `<Toaster`: `clearTabBar` is dropped, `visibleToasts=` becomes
- *     `limit=`.
+ *   on `<Toaster`: the deprecated `clearTabBar` (still mapped until 0.15)
+ *     is dropped, `visibleToasts=` becomes `limit=`.
  *
  * Reported and left as written: the dropped `clearTabBar` (inside AppShell
  * nothing to do; otherwise set `--au-toast-inset`), an app-set
@@ -121,7 +121,7 @@ const rule = {
         edits.push({ start: at, end: at + a[0].length, to: "" });
         flag(
           at,
-          "clearTabBar is gone: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height",
+          "clearTabBar is deprecated (still mapped until 0.15) and was removed: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height",
         );
       }
       for (const a of tag.matchAll(/(\s)visibleToasts=/g)) {

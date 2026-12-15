@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { tick } from "svelte";
 import Toaster, {
+  CLEAR_TAB_BAR_INSET,
+  CLEAR_TAB_BAR_WARNING,
   physicalPosition,
   SECOND_TOASTER_WARNING,
   TOAST_BOTTOM_OFFSET,
@@ -113,6 +115,18 @@ describe("<Toaster>", () => {
     toast("Inset");
     await settle();
     expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
+  });
+
+  it("maps the deprecated clearTabBar to the inset in a compact box, and warns", async () => {
+    expect(CLEAR_TAB_BAR_INSET).toContain("--au-toast-inset: calc(var(--tabbar-h, var(--au-app-shell-inset-bottom, 0px))");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubMatchMedia(true);
+    render(Toaster, { props: { clearTabBar: true, style: "color: red" } });
+    await settle();
+    const root = document.querySelector<HTMLElement>('[data-slot="toaster"]')!;
+    expect(root.getAttribute("style")).toContain("--au-toast-inset");
+    expect(root.style.color).toBe("red");
+    expect(warn).toHaveBeenCalledWith(CLEAR_TAB_BAR_WARNING);
   });
 
   it("caps the visible toasts at `limit`", async () => {
