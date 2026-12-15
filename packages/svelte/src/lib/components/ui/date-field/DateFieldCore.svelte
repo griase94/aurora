@@ -54,7 +54,14 @@
 		messages?: Partial<DateChromeMessages>;
 		/** Name of the hidden ISO input submitted with the form. */
 		name: string;
-		/** An ISO date (`2026-09-28`); an empty string means no value. */
+		/**
+		 * `$bindable` ISO date (`2026-09-28`); an empty string means no value.
+		 * A one-way `value={data.x}` is an initial value with a reset: when the
+		 * parent recomputes its source (an invalidate, another form's enhance, polling),
+		 * the field shows that value again and an unsent edit is gone. A form
+		 * that keeps the person's typing binds it to its own `$state`:
+		 * `bind:value={form.x}`, not `bind:value={data.x}`.
+		 */
 		value?: string;
 		required?: boolean;
 		disabled?: boolean;
@@ -111,7 +118,7 @@
 <script lang="ts">
 	let {
 		name,
-		value = '',
+		value = $bindable(''),
 		required = false,
 		disabled = false,
 		readonly = false,
@@ -184,10 +191,21 @@
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 
 	function commit(next: string) {
-		if (next !== iso) {
-			iso = next;
-			onchange?.(next);
-		}
+		if (next === iso) return;
+		const before = value;
+		value = next;
+		// A controlled caller may refuse or change the write: what we read back
+		// is the value, and only a change of it is reported.
+		const after = value ?? '';
+		const stuck = /^\d{4}-\d{2}-\d{2}$/.test(after) ? after : '';
+		iso = stuck;
+		// What we read back is not news to the sync below: it must not re-seed
+		// the text the person is still fixing.
+		lastSynced = stuck;
+		// A refused or changed date shows the caller's day; a rejected text
+		// (errorMessage) stays for the person to fix.
+		if (stuck !== next && errorMessage === null) display = isoToDisplay(stuck, order);
+		if (after !== before) onchange?.(after);
 	}
 
 	/**
@@ -305,16 +323,19 @@
 	}
 
 	/**
-	 * Sync external prop changes (parent reset, controlled binding). Guarded on
-	 * "no error showing": a controlled parent that mirrors our onchange sets
-	 * `value=""` when we commit a REJECTED date — without the guard that empty
-	 * prop would re-run the sync and wipe the raw text the person must fix.
+	 * Sync external prop changes (parent reset, controlled binding). Only a
+	 * value we did not read back ourselves (`lastSynced`, set by `commit`) is
+	 * news: a parent that mirrors our onchange (`""` for a REJECTED date) or a
+	 * caller that refused the write never wipes the raw text the person must
+	 * fix, not even after the next keystroke clears the error. A real outside
+	 * change replaces that text and its error.
 	 */
 	$effect(() => {
-		if (normalisedProp !== lastSynced && errorMessage === null) {
+		if (normalisedProp !== lastSynced) {
 			lastSynced = normalisedProp;
 			iso = normalisedProp;
 			display = isoToDisplay(normalisedProp, order);
+			errorMessage = null;
 			inputEl?.setCustomValidity('');
 		}
 	});
