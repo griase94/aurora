@@ -130,10 +130,11 @@ and the footer stay pinned.
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
-**Focus is never hidden behind the footer.** The Body's
-`scroll-padding-block-end` is the footer's measured height
-(`--_dialog-footer-h`), so a field that takes focus while tabbing scrolls clear
-of it.
+**Focus is never hidden behind the footer.** With a `Dialog.Body` the footer
+stands below the scroller and covers none of it. Without one the footer sticks
+over the surface's own scroll and gives it `scroll-padding-bottom` for the
+height it covers, so a field that takes focus while tabbing scrolls clear of
+it.
 
 **Short viewport.** In a box lower than 30rem (400 % zoom, a phone in
 landscape) the dialog stamps `data-short` and pins nothing but the X: the

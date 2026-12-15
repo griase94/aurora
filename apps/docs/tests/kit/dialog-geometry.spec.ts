@@ -6,7 +6,9 @@
  *   landscape) the form region of the LongForm story is at least half the
  *   viewport's height;
  * - focus not obscured: tabbing through every field of LongForm at 390 and
- *   1440 leaves each focused field fully above the footer;
+ *   1440 leaves each focused field fully above the footer (a regression
+ *   guard: with a Body the footer stands below the scroller, so this holds
+ *   by layout and passes on main too);
  * - the keyboard: at 390 with the visual viewport shrunk as a software
  *   keyboard shrinks it, the docked footer lies inside the visual viewport;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes

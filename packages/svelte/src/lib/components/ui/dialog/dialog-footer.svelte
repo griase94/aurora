@@ -46,22 +46,6 @@ The dialog's actions in reading order: Cancel first, the act last.
 	const common = useMessages(commonMessages);
 	const closeWord = $derived(closeWordOf(ownMessages, aurora.messages, common));
 	const ctx = getDialogContext();
-
-	// The footer's height on the surface (`--_dialog-footer-h`): the Body's
-	// scroll padding, so a field that takes focus scrolls clear of it.
-	$effect(() => {
-		const el = ref;
-		const surface = el?.closest<HTMLElement>('[data-slot="dialog-content"]');
-		if (!el || !surface || typeof ResizeObserver === "undefined") return;
-		const ro = new ResizeObserver(() => {
-			surface.style.setProperty("--_dialog-footer-h", `${Math.round(el.getBoundingClientRect().height)}px`);
-		});
-		ro.observe(el);
-		return () => {
-			ro.disconnect();
-			surface.style.removeProperty("--_dialog-footer-h");
-		};
-	});
 </script>
 
 <!-- Docked (and fullscreen): stacked full width, the act at the bottom,
