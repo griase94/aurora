@@ -53,21 +53,21 @@ type QueryName = keyof typeof QUERIES;
 
 // Created on first read in the browser only, so a server never touches
 // matchMedia. One object per query for the whole document.
-const media = new Map<QueryName, MediaQuery>();
+const media: Partial<Record<QueryName, MediaQuery>> = {};
 function viewport(name: QueryName): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  let q = media.get(name);
+  let q = media[name];
   if (!q) {
     // kit-api-allow C-RESP-1: portalled overlays dock to the viewport
     q = new MediaQuery(QUERIES[name], false);
-    media.set(name, q);
+    media[name] = q;
   }
   return q.current;
 }
 
 /** Forget the cached queries (tests swap `matchMedia`). */
 export function resetPresentationQueries(): void {
-  media.clear();
+  for (const name of Object.keys(media) as QueryName[]) delete media[name];
 }
 
 /** Run `read` when called during component initialisation, else return undefined. */
