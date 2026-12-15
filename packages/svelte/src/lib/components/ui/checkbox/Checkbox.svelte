@@ -16,13 +16,14 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
 	import { cn } from '../../../utils.js';
+	import { joinField } from '../field/join.js';
 
 	let {
 		ref = $bindable(null),
 		checked = $bindable(false),
 		indeterminate = false,
 		onCheckedChange,
-		disabled = false,
+		disabled: disabledProp,
 		size = 'md',
 		label,
 		labelClass = '',
@@ -96,7 +97,11 @@
 	/** Checked and mixed share the filled box; only the glyph differs. */
 	const filled = $derived(checked || mixed);
 
-	const invalid = $derived(rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
+	// Inside a Field: id, name, required, disabled and the describedby and
+	// invalid wiring come from the field; a prop set here wins, false too.
+	const field = joinField(() => ({ ...rest, disabled: disabledProp }));
+	const disabled = $derived(field ? field.disabled : !!disabledProp);
+	const invalid = $derived(field ? field.invalid : rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
 
 	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
 		onCheckedChange?.(e.currentTarget.checked);
@@ -139,6 +144,7 @@
 				? 'cursor-not-allowed'
 				: 'cursor-pointer'}"
 			{...rest}
+			{...field?.attrs}
 			onchange={(e) => {
 				rest.onchange?.(e);
 				handleChange(e);

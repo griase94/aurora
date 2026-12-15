@@ -37,6 +37,7 @@ import type { SelectionBarMessages } from "../components/ui/selection-bar/messag
 import type { SignCaptionMessages } from "../components/ui/hero-field/messages.js";
 import type { SmartFieldMessages } from "../components/ui/smart-field/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
+import type { TableMessages } from "../components/ui/table/messages.js";
 import type { ToastMessages } from "../components/ui/toast/messages.js";
 import type { ToggletipMessages } from "../components/ui/toggletip/messages.js";
 
@@ -64,6 +65,7 @@ export interface AuroraMessages {
   signCaption: SignCaptionMessages;
   smartField: SmartFieldMessages;
   status: StatusMessages;
+  table: TableMessages;
   toast: ToastMessages;
   toggletip: ToggletipMessages;
 }
