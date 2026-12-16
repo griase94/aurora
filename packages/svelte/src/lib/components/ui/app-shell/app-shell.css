@@ -1,0 +1,728 @@
+/* ── AppShell: the app frame ──────────────────────────────────────────────
+   Two elements: the root [data-slot=app-shell] is the query container, the
+   frame inside it is the grid that changes by mode (a container query cannot
+   restyle its own container). The container queries below decide the first
+   paint; the component mirrors the same thresholds (nav/modes.ts: 40rem,
+   75rem) into data-navigation for behaviour and measures the insets.
+
+   Columns: the navigation (0 on a phone and in `top`) and the page. Rows: the
+   banner, the body, the bottom bar (in flow with scroll="main" only). The
+   sticky top bar lives in the page column's own wrapper, because a sticky
+   box is held inside its containing block and a grid row of its own would
+   hold it in place.
+
+   Hooks, read with fallbacks:
+     --au-app-shell-topbar-height (3.5rem)  --au-app-shell-sidebar-width (15rem)
+     --au-app-shell-rail-width (4rem; 6rem with labels)
+     --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
+     --au-app-shell-nav-edge                --au-app-shell-ground
+     --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
+       layer ladder (ui/overlay/overlay.css): the bars and the docked panel
+       on --au-sticky-layer (40), the drawer, its scrim and the skip link on
+       --au-overlay-layer (50)
+   Published (written to html by the component, defaults here):
+     --au-app-shell-inset-top | -bottom | -start
+   Shell tokens (written to html by the component; theme defaults in tokens):
+     --tabbar-h, --fab-overhang (0px while the bottom bar is not shown)
+   No viewport media query: widths are container queries (C-RESP-1). */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.tokens {
+  /* Static defaults before the script measures; the measured inline values
+     on html override them. The server does not know the width, so only the
+     models that fix the form get a start default: `auto` and `drawer` publish
+     no start or bottom value (consumers fall back to 0) until measured. */
+  html:has([data-slot="app-shell"]) {
+    --au-app-shell-inset-top: var(--au-app-shell-topbar-height, 3.5rem);
+    scroll-padding-block: var(--au-app-shell-inset-top) var(--au-app-shell-inset-bottom, 0px);
+  }
+
+  html:has([data-slot="app-shell"][data-model="top"]) {
+    --au-app-shell-inset-start: 0px;
+    --au-app-shell-inset-bottom: 0px;
+  }
+
+  html:has([data-slot="app-shell"][data-model="sidebar"]) {
+    --au-app-shell-inset-start: var(--au-app-shell-sidebar-width, 15rem);
+    --au-app-shell-inset-bottom: 0px;
+  }
+
+  html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"]) {
+    --au-app-shell-inset-start: var(--au-app-shell-rail-width, 4rem);
+  }
+
+  /* The rail is wider while it shows labels (the same widths as --_rail-w below). */
+  html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"][data-rail-labels="always"]) {
+    --au-app-shell-inset-start: var(--au-app-shell-rail-width, 6rem);
+  }
+
+  @media (pointer: coarse) {
+    html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"][data-rail-labels="touch"]) {
+      --au-app-shell-inset-start: var(--au-app-shell-rail-width, 6rem);
+    }
+  }
+
+  html:has([data-slot="app-shell"][data-scroll="document"]) {
+    scrollbar-gutter: stable;
+  }
+
+  /* The open drawer locks the document; the stable gutter keeps it still. */
+  html:has([data-slot="app-shell"][data-drawer="open"]) {
+    overflow: hidden;
+  }
+}
+
+@layer aurora.components {
+  [data-slot="app-shell"] {
+    --_top-h: var(--au-app-shell-topbar-height, 3.5rem);
+    --_rail-w: var(--au-app-shell-rail-width, 4rem);
+    --_side-w: var(--au-app-shell-sidebar-width, 15rem);
+    --_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
+    --_edge: var(--au-app-shell-nav-edge, var(--au-edge-hairline));
+    --_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
+    --_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
+    --_active: var(--au-app-shell-nav-active-fill, var(--au-current-fill));
+    --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+    --_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
+    /* The kit's one ladder: sticky bars, then overlays, then toasts. */
+    --_z-sticky: var(--au-app-shell-z-sticky, var(--au-sticky-layer, 40));
+    --_z-bar: var(--au-app-shell-z-bar, var(--au-sticky-layer, 40));
+    --_z-drawer: var(--au-app-shell-z-drawer, var(--au-overlay-layer, 50));
+    --_z-skip: var(--au-app-shell-z-skip, var(--au-overlay-layer, 50));
+    --_gutter: 1rem;
+    container: app-shell / inline-size;
+    min-block-size: 100dvh;
+    background: var(--au-app-shell-ground, var(--au-surface));
+    color: var(--au-ink-1);
+  }
+
+  /* Safe areas are physical geometry; logical names carry them (§ safe areas). */
+  /* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+  [data-slot="app-shell"] {
+    --au-app-shell-safe-start: env(safe-area-inset-left, 0px);
+    --au-app-shell-safe-end: env(safe-area-inset-right, 0px);
+  }
+
+  :where([dir="rtl"]) [data-slot="app-shell"],
+  [data-slot="app-shell"][dir="rtl"] {
+    --au-app-shell-safe-start: env(safe-area-inset-right, 0px);
+    --au-app-shell-safe-end: env(safe-area-inset-left, 0px);
+  }
+
+  [data-slot="app-shell"][data-rail-labels="always"] {
+    --_rail-w: var(--au-app-shell-rail-width, 6rem);
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="app-shell"][data-rail-labels="touch"] {
+      --_rail-w: var(--au-app-shell-rail-width, 6rem);
+    }
+  }
+
+  /* ── The frame: phone layout first ── */
+  [data-slot="app-shell-frame"] {
+    --_nav-w: 0px;
+    display: grid;
+    grid-template-columns: [nav] var(--_nav-w) [page] minmax(0, 1fr);
+    grid-template-rows: [banner] auto [body] minmax(0, 1fr) [bar] auto;
+    min-block-size: inherit;
+  }
+
+  [data-slot="app-shell-banner"] {
+    grid-column: 1 / -1;
+    grid-row: banner;
+    z-index: var(--_z-sticky);
+  }
+
+  /* Once measured, the banner spans every row so it can stick, and the rows
+     below step down by its height. */
+  [data-slot="app-shell"][data-measured] [data-slot="app-shell-banner"] {
+    grid-row: banner / -1;
+    align-self: start;
+    position: sticky;
+    inset-block-start: 0;
+  }
+
+  [data-slot="app-shell"][data-measured] :is([data-slot="app-shell-column"], [data-slot="app-shell-nav-panel"]) {
+    margin-block-start: var(--_banner-h, 0px);
+  }
+
+  [data-slot="app-shell-column"] {
+    grid-column: page;
+    grid-row: body;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  /* ── Skip links ── */
+  [data-slot="app-shell-skip-link"] {
+    position: fixed;
+    inset-block-start: calc(0.5rem + env(safe-area-inset-top, 0px));
+    inset-inline-start: calc(0.5rem + var(--au-app-shell-safe-start, 0px));
+    z-index: var(--_z-skip);
+    padding: 0.75rem 1rem;
+    border-radius: 9999px;
+    background: var(--au-surface-raised);
+    box-shadow: var(--au-elev-3);
+    color: var(--au-ink-1);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-decoration: none;
+  }
+
+  [data-slot="app-shell-skip-link"]:not(:focus) {
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  [data-slot="app-shell-skip-link"][data-target="nav"] {
+    display: none;
+  }
+
+  /* ── The top bar: sticky, always there; opaque and without an edge of its
+     own (pinned chrome, the pinned-regions rule) ── */
+  [data-slot="app-shell-topbar"] {
+    position: sticky;
+    inset-block-start: var(--_banner-h, 0px);
+    z-index: var(--_z-sticky);
+    background: var(--_surface);
+    padding-block-start: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="app-shell-banner"] ~ [data-slot="app-shell-column"] [data-slot="app-shell-topbar"] {
+    padding-block-start: 0;
+  }
+
+  [data-slot="app-shell-topbar-row"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: var(--_top-h);
+    padding-inline: max(var(--_gutter), var(--au-app-shell-safe-start, 0px)) max(var(--_gutter), var(--au-app-shell-safe-end, 0px));
+  }
+
+  [data-slot="app-shell"][data-topbar-align="column"] [data-slot="app-shell-topbar-row"] {
+    padding-inline:
+      max(var(--page-pad, var(--_gutter)), calc((100% - var(--page-max, 100%)) / 2 + var(--page-pad, var(--_gutter))), var(--au-app-shell-safe-start, 0px))
+      max(var(--page-pad, var(--_gutter)), calc((100% - var(--page-max, 100%)) / 2 + var(--page-pad, var(--_gutter))), var(--au-app-shell-safe-end, 0px));
+  }
+
+  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]) {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--au-radius-control, 0.5rem);
+    color: var(--_ink);
+    cursor: pointer;
+  }
+
+  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]):hover {
+    background: var(--_hover);
+  }
+
+  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]) :is(svg) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  :where([dir="rtl"]) :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-collapse-toggle"]) :is(svg) {
+    scale: -1 1;
+  }
+
+  [data-slot="app-shell-menu-button"] {
+    display: none;
+  }
+
+  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"],
+  [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
+    display: inline-grid;
+  }
+
+  [data-slot="app-shell-home"] {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-inline-size: 6rem;
+    min-block-size: 2.75rem;
+    border-radius: var(--au-radius-control, 0.5rem);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  [data-slot="app-shell-command"] {
+    display: flex;
+    justify-content: center;
+    flex: 0 1 36rem;
+    min-inline-size: 0;
+    margin-inline: auto;
+  }
+
+  /* The trailing group (an icon-only command, the actions, the account) sits
+     at the end; the home link takes the free room where it shows, so these
+     auto margins only act where it is hidden (rail, sidebar). */
+  [data-slot="app-shell-command"][data-icon-only] {
+    flex: none;
+    margin-inline: auto 0;
+    min-inline-size: 2.75rem;
+  }
+
+  [data-slot="app-shell-actions"] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  [data-slot="app-shell-account"] {
+    display: flex;
+    align-items: center;
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  [data-slot="app-shell-command"] ~ [data-slot="app-shell-actions"],
+  :is([data-slot="app-shell-command"], [data-slot="app-shell-actions"]) ~ [data-slot="app-shell-account"] {
+    margin-inline-start: 0.25rem;
+  }
+
+  /* ── The pending line ── */
+  [data-slot="app-shell-progress"] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  [data-slot="app-shell-progress"] > [role="progressbar"] {
+    position: absolute;
+    inset-block: 0;
+    inline-size: 33%;
+    background: var(--au-primary-fill);
+    animation: au-app-shell-pending calc(var(--dur-slow, 400ms) * 3) linear infinite;
+  }
+
+  @keyframes au-app-shell-pending {
+    from {
+      inset-inline-start: -33%;
+    }
+    to {
+      inset-inline-start: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell-progress"] > [role="progressbar"] {
+      inset-inline-start: 0;
+      inline-size: 100%;
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+
+  /* ── Main ── */
+  [data-slot="app-shell-main"] {
+    display: block;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    outline: none;
+    background: var(--au-app-shell-main-surface, transparent);
+  }
+
+  [data-slot="app-shell"][data-scroll="document"] [data-slot="app-shell-main"] {
+    padding-block-end: var(--au-app-shell-inset-bottom, 0px);
+  }
+
+  [data-slot="app-shell-notice"] {
+    padding-inline: var(--page-pad, var(--_gutter));
+    padding-block-start: 1rem;
+  }
+
+  /* ── The navigation panel: a drawer first (phone) ── */
+  [data-slot="app-shell-nav-panel"] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--_z-drawer);
+    display: none;
+    flex-direction: column;
+    gap: 0.75rem;
+    inline-size: min(20rem, 100% - 3.5rem);
+    padding: 0 0.75rem 0.75rem max(0.75rem, var(--au-app-shell-safe-start, 0px));
+    padding-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--_surface);
+    box-shadow: var(--au-elev-4);
+    border-start-end-radius: var(--au-radius-surface, 14px);
+    border-end-end-radius: var(--au-radius-surface, 14px);
+    outline: none;
+  }
+
+  [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+    display: flex;
+    transition: translate var(--dur-overlay, 300ms) var(--ease-spring, ease-out);
+  }
+
+  @starting-style {
+    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+      translate: -100% 0;
+    }
+
+    :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
+    [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+      translate: 100% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+      transition: opacity var(--dur-fast, 150ms) ease-out;
+    }
+
+    @starting-style {
+      [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
+      :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
+      [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+        translate: none;
+        opacity: 0;
+      }
+    }
+  }
+
+  [data-slot="app-shell-nav-head"] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: var(--_top-h);
+    flex: none;
+  }
+
+  [data-slot="app-shell-nav-panel"] > [data-slot="side-nav"] {
+    flex: 1 0 auto;
+  }
+
+  [data-slot="app-shell-nav-foot"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: none;
+  }
+
+  [data-slot="app-shell-nav-foot"]:empty {
+    display: none;
+  }
+
+  [data-slot="app-shell-collapse-toggle"] {
+    display: none;
+  }
+
+  /* The scrim comes before the panel in the markup: on the same layer the
+     panel paints above it. */
+  [data-slot="app-shell-scrim"] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--_z-drawer);
+    display: none;
+    background: var(--au-scrim);
+    backdrop-filter: blur(var(--au-scrim-blur, 4px));
+  }
+
+  [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-scrim"] {
+    display: block;
+  }
+
+  /* ── The bottom bar ── */
+  [data-slot="app-shell-bottom-bar"] {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--_z-bar);
+    transition: translate var(--dur-fast, 150ms) ease-out;
+  }
+
+  [data-slot="app-shell-bottom-bar"][data-hidden] {
+    translate: 0 100%;
+  }
+
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"] {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: bar;
+  }
+
+  /* In flow, a bar slid away would leave its row empty: it leaves the row. */
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"][data-hidden] {
+    display: none;
+  }
+
+  /* `top` with a bottom bar on a phone: the bar replaces the link strip
+     (from 40rem the strip returns, below). */
+  [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
+    display: none;
+  }
+
+  /* ── Top links (navigation="top"): a second row on a phone ── */
+  [data-slot="app-shell-top-nav"] {
+    order: 99;
+    flex: 1 0 100%;
+    min-inline-size: 0;
+    margin-inline: calc(-1 * var(--_gutter));
+    padding-inline: var(--_gutter);
+    border-block-start: 1px solid var(--_edge);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  [data-slot="app-shell-top-list"] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-slot="app-shell-top-list"] > li[data-first] {
+    margin-inline-start: 0.5rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--_edge);
+  }
+
+  [data-slot="app-shell-top-list"] a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--au-radius-control, 0.5rem);
+    color: var(--_ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  [data-slot="app-shell-top-list"] a:hover {
+    background: var(--_hover);
+  }
+
+  [data-slot="app-shell-top-list"] a[aria-current="page"] {
+    background: var(--_active);
+    color: var(--_active-ink);
+  }
+
+  [data-slot="app-shell-top-list"] a:focus-visible {
+    outline: 2px solid var(--_ring);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="app-shell-top-list"] a {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /* ── Docked navigation: rail or sidebar. `sidebar` docks at every width ── */
+  [data-slot="app-shell"][data-model="sidebar"] > [data-slot="app-shell-frame"] {
+    --_nav-w: var(--_rail-w);
+  }
+
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-nav-panel"] {
+    position: sticky;
+    inset-block-start: var(--_banner-h, 0px);
+    grid-column: nav;
+    grid-row: body;
+    align-self: start;
+    display: flex;
+    inline-size: auto;
+    block-size: calc(100dvh - var(--_banner-h, 0px));
+    z-index: var(--_z-sticky);
+    padding-inline: 0.5rem;
+    box-shadow: none;
+    border-radius: 0;
+    border-inline-end: 1px solid var(--_edge);
+  }
+
+  /* The panel's layer caps the rail flyout inside it: while one is open the
+     panel steps up to the overlay layer, above sticky chrome in main. */
+  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"]:has([data-slot="side-nav-flyout"]:not([hidden])) {
+    z-index: var(--_z-drawer);
+  }
+
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-home"] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+  [data-slot="app-shell"][data-model="sidebar"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
+    display: none;
+  }
+
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-skip-link"][data-target="nav"] {
+    display: block;
+  }
+
+  @container app-shell (min-width: 40rem) {
+    /* No bottom bar from 40rem; the drawer model keeps its menu button.
+       The markup renders the bar only for models that can reach it. */
+    [data-slot="app-shell-bottom-bar"] {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-top-nav"],
+    [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
+      display: block;
+      order: 0;
+      flex: 1 1 auto;
+      margin-inline: 1rem 0;
+      padding-inline: 0;
+      border-block-start: 0;
+    }
+
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"] {
+      flex: none;
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]) [data-slot="app-shell-menu-button"] {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
+      display: inline-grid;
+    }
+
+    /* The shell is the query container and cannot match its own query:
+       the gutter steps on the frame, which holds every row that reads it. */
+    [data-slot="app-shell-frame"] {
+      --_gutter: 1.5rem;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
+      --_nav-w: var(--_side-w);
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-collapse-toggle"] {
+      display: inline-grid;
+    }
+
+    /* `auto` docks as a rail from 40rem (the same rules as `sidebar` above). */
+    [data-slot="app-shell"][data-model="auto"] > [data-slot="app-shell-frame"] {
+      --_nav-w: var(--_rail-w);
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-nav-panel"] {
+      position: sticky;
+      inset-block-start: var(--_banner-h, 0px);
+      grid-column: nav;
+      grid-row: body;
+      align-self: start;
+      display: flex;
+      inline-size: auto;
+      block-size: calc(100dvh - var(--_banner-h, 0px));
+      z-index: var(--_z-sticky);
+      padding-inline: 0.5rem;
+      box-shadow: none;
+      border-radius: 0;
+      border-inline-end: 1px solid var(--_edge);
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-home"] {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+    [data-slot="app-shell"][data-model="auto"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-skip-link"][data-target="nav"] {
+      display: block;
+    }
+  }
+
+  @container app-shell (min-width: 75rem) {
+    [data-slot="app-shell-frame"] {
+      --_gutter: 2rem;
+    }
+
+    [data-slot="app-shell"][data-model="auto"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
+      --_nav-w: var(--_side-w);
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-collapse-toggle"] {
+      display: inline-grid;
+    }
+  }
+
+  /* ── scroll="main": the frame is the screen, main scrolls ── */
+  [data-slot="app-shell"][data-scroll="main"] {
+    block-size: 100dvh;
+    min-block-size: 0;
+  }
+
+  [data-slot="app-shell"][data-scroll="main"] > [data-slot="app-shell-frame"] {
+    block-size: 100%;
+  }
+
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-column"] {
+    min-block-size: 0;
+  }
+
+  /* The scroller is the containing block of its positioned descendants
+     (sr-only text, `absolute inset-0` row links): without it they escape to
+     the initial containing block and make the document scroll. The raised
+     centre action stands above the bar, which sits below main in this mode:
+     main's end clears it. */
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-main"] {
+    position: relative;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-block-end: var(--_fab-overhang, 0px);
+    scroll-padding-block-end: var(--_fab-overhang, 0px);
+  }
+
+  [data-slot="app-shell"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+    block-size: auto;
+    align-self: stretch;
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="app-shell-nav-panel"] {
+      border-color: CanvasText;
+    }
+
+    /* Forced colours drop the fills that part the bars from the page: an edge. */
+    [data-slot="app-shell-topbar"] {
+      border-block-end: 1px solid CanvasText;
+    }
+
+    [data-slot="app-shell-top-list"] a[aria-current="page"] {
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    [data-slot="app-shell-scrim"] {
+      background: color-mix(in srgb, Canvas 60%, transparent);
+    }
+  }
+}

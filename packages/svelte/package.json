@@ -55,6 +55,11 @@
       "svelte": "./src/lib/actions/index.ts",
       "default": "./src/lib/actions/index.ts"
     },
+    "./app-shell": {
+      "types": "./src/lib/components/ui/app-shell/index.ts",
+      "svelte": "./src/lib/components/ui/app-shell/index.ts",
+      "default": "./src/lib/components/ui/app-shell/index.ts"
+    },
     "./aurora-root": {
       "types": "./src/lib/components/ui/aurora-root/index.ts",
       "svelte": "./src/lib/components/ui/aurora-root/index.ts",
@@ -64,6 +69,11 @@
       "types": "./src/lib/components/ui/badge/index.ts",
       "svelte": "./src/lib/components/ui/badge/index.ts",
       "default": "./src/lib/components/ui/badge/index.ts"
+    },
+    "./bottom-nav": {
+      "types": "./src/lib/components/ui/bottom-nav/index.ts",
+      "svelte": "./src/lib/components/ui/bottom-nav/index.ts",
+      "default": "./src/lib/components/ui/bottom-nav/index.ts"
     },
     "./bottom-sheet": {
       "types": "./src/lib/components/ui/bottom-sheet/index.ts",
@@ -527,6 +537,7 @@
     },
     "./css": "./src/lib/styles/index.css",
     "./fonts.css": "./src/lib/styles/fonts.css",
+    "./app-shell/app-shell.css": "./src/lib/components/ui/app-shell/app-shell.css",
     "./button/button.css": "./src/lib/components/ui/button/button.css",
     "./dialog/dialog.css": "./src/lib/components/ui/dialog/dialog.css",
     "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
@@ -555,6 +566,11 @@
         "svelte": "./dist/actions/index.js",
         "default": "./dist/actions/index.js"
       },
+      "./app-shell": {
+        "types": "./dist/components/ui/app-shell/index.d.ts",
+        "svelte": "./dist/components/ui/app-shell/index.js",
+        "default": "./dist/components/ui/app-shell/index.js"
+      },
       "./aurora-root": {
         "types": "./dist/components/ui/aurora-root/index.d.ts",
         "svelte": "./dist/components/ui/aurora-root/index.js",
@@ -564,6 +580,11 @@
         "types": "./dist/components/ui/badge/index.d.ts",
         "svelte": "./dist/components/ui/badge/index.js",
         "default": "./dist/components/ui/badge/index.js"
+      },
+      "./bottom-nav": {
+        "types": "./dist/components/ui/bottom-nav/index.d.ts",
+        "svelte": "./dist/components/ui/bottom-nav/index.js",
+        "default": "./dist/components/ui/bottom-nav/index.js"
       },
       "./bottom-sheet": {
         "types": "./dist/components/ui/bottom-sheet/index.d.ts",
@@ -1027,6 +1048,7 @@
       },
       "./css": "./dist/styles/index.css",
       "./fonts.css": "./dist/styles/fonts.css",
+      "./app-shell/app-shell.css": "./dist/components/ui/app-shell/app-shell.css",
       "./button/button.css": "./dist/components/ui/button/button.css",
       "./dialog/dialog.css": "./dist/components/ui/dialog/dialog.css",
       "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
