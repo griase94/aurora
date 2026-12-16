@@ -33,7 +33,7 @@
 		(generated ?? []).filter((t) => prefixes.some((p) => t.name.startsWith(p))),
 	);
 
-	/** An old name kept for one release: its aurora.css note opens with @deprecated. */
+	/** An old name kept until the cleanup release: its aurora.css note opens with @deprecated. */
 	const DEPRECATED = /^@deprecated\b:?\s*/i;
 	const isRetired = (row: TokenRow) => DEPRECATED.test(row.note ?? "");
 	/** The live roles get the swatches; the old names fold away under them. */

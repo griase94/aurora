@@ -831,18 +831,62 @@ div:dir(rtl) { --_safe-start: env(safe-area-inset-right, 0px); }`,
       { props: `old`, type: `/** @deprecated until later */ old?: string;` },
       {
         props: `old`,
-        type: `/** @deprecated since 0.3, remove in 0.4: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated Use \`next\`. */ old?: string;`,
       },
     ],
     [
-      // An alias lives at most one minor while 0.x.
+      // The tag carries no version: not since, not remove-in.
       {
         props: `old`,
-        type: `/** @deprecated since 0.3, remove in 0.6: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated since 0.3, remove in 0.4: use \`next\`. */ old?: string;`,
       },
       {
         props: `old`,
-        type: `/** @deprecated since 1.2, remove in 2.0: use \`next\`. */ old?: string;`,
+        type: `/** @deprecated Use \`next\`; it also takes a function. */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\` (remove in 0.7). */ old?: string;`,
+      },
+      {
+        props: `old`,
+        type: `/** @deprecated Drop it; the spring is the only curve. */ old?: string;`,
+      },
+    ],
+    [
+      // No removal promise in words either.
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`. The next major version removes it. */ old?: string;`,
+      },
+      {
+        // The text may start on the line after the tag.
+        props: `old`,
+        type: `/**\n * @deprecated\n * Use \`next\`.\n */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`; accepted until the next cleanup. */ old?: string;`,
+      },
+      {
+        // A version-like name in a code span is not a version.
+        props: `old`,
+        type: `/** @deprecated Use \`gap-1.5\`. */ old?: string;`,
+      },
+    ],
+    [
+      {
+        props: `old`,
+        type: `/** @deprecated Use \`next\`; it gets removed later. */ old?: string;`,
+      },
+      {
+        // Describing what the replacement does is not a removal promise.
+        props: `old`,
+        type: `/** @deprecated Use \`next\`, which stays until closed and removes the border. */ old?: string;`,
       },
     ],
   ],
