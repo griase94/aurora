@@ -207,7 +207,13 @@
 	/** Emphasis names, and the old variant names for now. */
 	export type ButtonVariant = ButtonEmphasis | LegacyButtonVariant;
 
-	/** Valid emphasis × tone pairs; any other pair is a type error. */
+	/**
+	 * The valid emphasis × tone pairs, for a caller that wants to type its own pair
+	 * (`satisfies ButtonLook`). Button's props stay flat (`variant` and `tone` apart, so a
+	 * variant and a tone held in two variables still pass), so the types do not refuse an
+	 * invalid pair: at runtime `resolveButtonLook` renders it with the `neutral` tone, without
+	 * a warning.
+	 */
 	export type ButtonLook =
 		| { variant?: "primary"; tone?: "neutral" | "critical" | "success" }
 		| { variant: "secondary"; tone?: "neutral" | "critical" | "warn" }
@@ -310,7 +316,7 @@
 			 * neutral|critical (`ButtonLook`); any other pair renders neutral.
 			 */
 			tone?: ButtonTone;
-			/** Submit in flight: spinner, keeps focus and width, refuses a second press; announced. */
+			/** Submit in flight: spinner, keeps focus and width, refuses a second press; spoken once through the polite region ("Loading…"). */
 			pending?: boolean;
 			/**
 			 * The old name of `pending`.
@@ -754,6 +760,13 @@
 		if (!Number.isFinite(doneMs)) return;
 		const t = setTimeout(() => (done = false), doneMs);
 		return () => clearTimeout(t);
+	});
+
+	// Pending is spoken once as it starts, through the same polite region as done
+	// (a region marked busy is not read, so the region itself never is).
+	const busyWord = messageKey("common", "loading", "Loading…");
+	$effect(() => {
+		if (busy) announce(busyWord(), { from: untrack(() => ref) });
 	});
 </script>
 

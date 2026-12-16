@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Component } from "svelte";
-	import type { ButtonProps, ButtonSize } from "../button/index.js";
+	import type { ButtonEmphasis, ButtonProps, ButtonSize } from "../button/index.js";
 
 	/** Omit that keeps each member of a union (TypeScript's Omit flattens a union to its shared keys). */
 	type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -28,8 +28,11 @@
 			icon: Component;
 			/** The square's side on the size map; default `md` (44px; 40px in a row scope). */
 			size?: ButtonSize;
-			/** Emphasis, with Button's `tone`; default `ghost` (a bare glyph). */
-			variant?: ButtonProps["variant"];
+			/**
+			 * Emphasis, with Button's `tone`; default `ghost` (a bare glyph). IconButton is new, so
+			 * it takes only the emphasis names, never Button's old variant names.
+			 */
+			variant?: ButtonEmphasis;
 		};
 
 	/** The square per size: side from the control token, glyph optically sized. */

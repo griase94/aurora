@@ -202,6 +202,16 @@ describe("Button warn-subtle hover", () => {
 });
 
 describe("Button gated", () => {
+  it("pending is spoken once through the polite region, which is never marked busy", async () => {
+    vi.useFakeTimers();
+    render(Button, { props: { pending: true } });
+    await vi.runAllTimersAsync();
+    const region = document.querySelector('[data-aurora-live-region="polite"]');
+    vi.useRealTimers();
+    expect(region).not.toBeNull();
+    expect(region!.hasAttribute("aria-busy")).toBe(false);
+  });
+
   it("stays focusable and announced, and refuses the default action", async () => {
     const onclick = vi.fn();
     const { container } = render(Button, {
