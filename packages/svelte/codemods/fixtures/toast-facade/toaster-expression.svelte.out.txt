@@ -1,0 +1,6 @@
+<script lang="ts">
+	import { Toaster } from "@aurora/svelte/toast";
+</script>
+
+<Toaster onclick={() => a > b} position="bottom-right" limit={3} />
+<p visibleToasts={2}>not the Toaster</p>

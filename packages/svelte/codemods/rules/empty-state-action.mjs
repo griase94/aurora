@@ -7,7 +7,7 @@
  *
  * Left alone and reported, because the choice is the caller's:
  *   an `<EmptyState>` without `headingLevel` (2 directly under the page h1,
- *     3 under a section h2; until 0.8 it renders an h3);
+ *     3 under a section h2; until a cleanup release it renders an h3);
  *   `pose=` (deprecated: pass the picture through `illustration`, whose
  *     drawing is the application's own).
  * A tag that spreads props (`{...props}`) gets "check headingLevel" instead;

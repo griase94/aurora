@@ -38,7 +38,7 @@ export const selectionBarMessages = defineFamily("selectionBar", selectionBarMes
  * Provide some keys of this family to every SelectionBar below the calling
  * component, over the packs above. Call during initialisation.
  *
- * @deprecated since 0.1, remove in 0.2: use `provideAurora({ messages: { selectionBar: messages } })`.
+ * @deprecated Use `provideAurora({ messages: { selectionBar: messages } })`.
  */
 export function setSelectionBarMessages(
   messages: Partial<SelectionBarMessages>,

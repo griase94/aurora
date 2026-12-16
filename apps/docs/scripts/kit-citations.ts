@@ -48,7 +48,7 @@
 import { KIT_ROOT_FILES } from "./kit-tree";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { CITE, isCitingPage } from "./kit-citation-syntax.js";
 import { moved as movedPath } from "../../../scripts/codemods/aurora-workspace.mjs";
@@ -82,11 +82,71 @@ export type Citation = {
   ranges: { start: number; end: number }[];
 };
 
+/**
+ * What a walk skips: build output, caches, dependencies, kit:gen's output and
+ * the dot folders git and agents keep. Not an exact mirror of git: tracked
+ * files under `.claude/` are skipped too (no page cites them), and so is any
+ * folder named like a build output at any depth. `.storybook` stays: a page
+ * may cite it.
+ */
+const UNTRACKED_DIRS = new Set([
+  ".git",
+  ".claude",
+  ".svelte-kit",
+  "node_modules",
+  "dist",
+  "build",
+  "coverage",
+  "playwright-report",
+  "test-results",
+  "storybook-static",
+]);
+const UNTRACKED_PATHS = new Set(["apps/docs/src/lib/kit/generated"]);
+
+/**
+ * The repository's files, relative and sorted: `git ls-files`, or a walk of
+ * the folder where git is not installed or the folder is in no work tree (a
+ * tree copied out of this repository), or where git tracks none of it. Any
+ * other git failure (a refused `safe.directory`, a broken index) throws.
+ */
+export function repoFiles(root: string): string[] {
+  let out: string[] = [];
+  try {
+    out = execFileSync("git", ["ls-files"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    })
+      .split("\n")
+      .filter(Boolean);
+  } catch (err) {
+    const e = err as { code?: string; stderr?: string };
+    const noGit = e.code === "ENOENT";
+    const noWorkTree = /not a git repository/i.test(String(e.stderr ?? ""));
+    if (!noGit && !noWorkTree) throw err;
+  }
+  if (out.length) return out;
+  console.warn(
+    `kit-citations: no git file list for ${root}; walking the folder instead`,
+  );
+  const files: string[] = [];
+  const walk = (rel: string) => {
+    for (const d of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const path = rel ? `${rel}/${d.name}` : d.name;
+      if (d.isDirectory()) {
+        if (!UNTRACKED_DIRS.has(d.name) && !UNTRACKED_PATHS.has(path))
+          walk(path);
+      } else if (d.isFile() && d.name !== ".DS_Store") files.push(path);
+    }
+  };
+  walk("");
+  return files.sort();
+}
+
 let tracked: string[] | null = null;
 function trackedFiles(): string[] {
-  tracked ??= execFileSync("git", ["ls-files"], { cwd: REPO, encoding: "utf8" })
-    .split("\n")
-    .filter(Boolean);
+  tracked ??= repoFiles(REPO);
   return tracked;
 }
 

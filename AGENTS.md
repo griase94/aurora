@@ -41,6 +41,10 @@ pnpm -C apps/docs site:atlas
 pnpm aurora:exports       # rewrite both exports maps from scripts/aurora-entries.mjs
 pnpm examples:from-pack && pnpm examples:build && pnpm test:examples
                           # the example apps on the packed tarballs
+pnpm aurora:pack --out <dir> && node scripts/sveltekit-consumer.mjs <dir> 3 <app>
+SVELTEKIT_CONSUMER=<app> pnpm test:sveltekit
+                          # examples/sveltekit on SvelteKit 3 (or 2) from the tarballs,
+                          # built, and the router adapter driven in it (CI: `sveltekit`)
 pnpm slot status          # the machine-wide CPU budget the test and build scripts queue for
 ```
 
@@ -64,7 +68,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
 `../../scripts/atlas-ignore-build.sh`, tests resolve the repository root two levels up, and
-specimens import from `apps/docs` several levels up. Do not move a folder or rename one of these
+some specimens import docs fixtures from `apps/docs` several levels up (the contract and demo
+helpers come through the `$atlas/*` alias, `atlasAliases` in `apps/docs/src/lib/kit/sandbox/app-css.ts`). Do not move a folder or rename one of these
 top-level paths in passing. A reorganisation is its own pull request that moves every reference
 with it, and CI's full kit run (label `ci:full`) is its proof.
 
@@ -79,7 +84,7 @@ that matches your task before you start:
 - `llms.txt`, `kit.json`, per-component Markdown, example files: `writing-agent-ready-docs`
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
-- release labels, merging, release runs, rollbacks, deprecations: `release`
+- release labels, merging, release runs, rollbacks, deprecations, cleanup releases: `release`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
@@ -165,7 +170,9 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
   (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
   shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
   `atlas` and `site` on a pull request; adding it re-runs CI. `kit-nightly.yml` runs the whole kit on
-  `main` every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
+  supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
+  dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.

@@ -2,7 +2,7 @@
   import { SelectionBar, SelectionBarMessagesProvider } from "./index.js";
   import { selectionBarMessagesDe } from "../../../locales/de/selection-bar";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const TOTAL = 4;
 

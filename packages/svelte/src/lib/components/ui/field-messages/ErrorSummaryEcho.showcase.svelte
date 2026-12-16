@@ -2,7 +2,7 @@
   import { ErrorSummaryEcho, FieldMessagesProvider } from "./index.js";
   import { fieldMessagesDe } from "../../../locales/de/field-messages.js";
   import { Button } from "../button/index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "error-summary-echo",

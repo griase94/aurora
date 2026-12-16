@@ -25,6 +25,14 @@ const RESTRICTED_PATHS = [
   },
 ];
 
+// The docs app and the examples raise toasts through the facade; the
+// dependency behind it stays hidden, so it cannot come back there.
+const NO_SONNER = {
+  name: "svelte-sonner",
+  message:
+    "Import toasts from @aurora/svelte/toast: svelte-sonner is an internal dependency of Aurora.",
+};
+
 // ui/** reads the URL and navigates through the AuroraContext router: core
 // imports no `$app/*`, and not the SvelteKit adapter that does
 // (`packages/svelte/src/lib/sveltekit.ts`, the `sveltekit` entry).
@@ -55,6 +63,9 @@ const ATLAS_FENCE = [
       "**/kit/sandbox",
       "**/kit/sandbox/**",
       "**/*.showcase.svelte",
+      // The alias specimens use for the contract and demo helpers.
+      "$atlas",
+      "$atlas/*",
     ],
     message:
       "The Atlas and the kit sandbox are not part of the packages: package code never imports them.",
@@ -236,6 +247,15 @@ export default [
     plugins: { aurora: auroraPlugin },
     rules: { "aurora/core-boundary": "error" },
   },
+  {
+    files: ["apps/docs/**/*.{ts,svelte}", "examples/**/*.{ts,svelte}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [...RESTRICTED_PATHS, NO_SONNER] },
+      ],
+    },
+  },
   // The Handbook's own files and every story or specimen, LAST so it repeats
   // the earlier lists rather than losing them. The Handbook is a static
   // Storybook with no SvelteKit router, so `resolve()` does not apply.
@@ -250,7 +270,10 @@ export default [
       "svelte/no-navigation-without-resolve": "off",
       "no-restricted-imports": [
         "error",
-        { paths: RESTRICTED_PATHS, patterns: KIT_SITE_PATTERNS },
+        {
+          paths: [...RESTRICTED_PATHS, NO_SONNER],
+          patterns: KIT_SITE_PATTERNS,
+        },
       ],
     },
   },

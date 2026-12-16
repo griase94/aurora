@@ -15,7 +15,7 @@ or provenance.
 - **Showroom content only in the public build.** Maintainer content (git history, review
   findings, caller counts, decision codes) renders only when `KIT_PUBLIC` is unset; the public
   build swaps the modules that carry it for empty stand-ins (`publicStubs` in
-  `apps/docs/src/lib/kit/showcase/vite.config.ts`), and `apps/docs/scripts/check-atlas-public.mjs` proves it on the
+  `apps/docs/src/lib/kit/showcase/atlas-config.ts`), and `apps/docs/scripts/check-atlas-public.mjs` proves it on the
   built files. A new maintainer-only module gets a stand-in, or the check fails. The words it
   rejects (process labels, a tool's name) are rules in `apps/docs/scripts/atlas-public-rules.json`;
   a consumer replaces or extends them with `ATLAS_PUBLIC_RULES=<file>` (format in
@@ -40,7 +40,9 @@ or provenance.
 ## Writing a specimen
 
 - File: `<Name>.showcase.svelte` beside the component, exporting `entry: ShowcaseEntry` from
-  `<script module>` (the contract is `apps/docs/src/lib/kit/showcase/contract.ts`). Start from
+  `<script module>` (the contract is `apps/docs/src/lib/kit/showcase/contract.ts`). Import it as
+  `$atlas/contract` and the demo helpers as `$atlas/demo/<File>.svelte`, never by a `../` path
+  into `apps/docs` (`tests/unit/atlas-specimen-imports.test.ts` fails on it). Start from
   the skeleton in [references/examples.md](references/examples.md); the full exemplar is
   `packages/svelte/src/lib/components/ui/button/Button.showcase.svelte`.
 - Enumerate controls from what the component exports (`BUTTON_VARIANTS`, the variant table

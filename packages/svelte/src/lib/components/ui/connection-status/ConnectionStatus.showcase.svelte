@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { ConnectionStatus, connectionPill, RECONNECT_MS } from "./index.js";
   import Wifi from "@lucide/svelte/icons/wifi";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "connection-status",

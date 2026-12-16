@@ -11,7 +11,7 @@
   import Check from "@lucide/svelte/icons/check";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
-  import { attrs, type Args, type ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import { attrs, type Args, type ShowcaseEntry } from "$atlas/contract";
 
   // Enumerated from the component, never typed, and never the deprecated
   // aliases: tv() lists those beside the canonical names, so the controls read

@@ -1,0 +1,141 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Field.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One control with its label, description and error. The control joins the field
+through `useFieldControl` and receives its id, `name`, `required`, `disabled`,
+`readonly`, `aria-describedby` and `aria-invalid`; the caller writes none of them.
+Input, Textarea, Select and Checkbox join on their own; any other control joins
+through the same hook, or through `Field.Control`, which hands the attributes to a
+snippet.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+`Field.Root` is a grid with at most three children: the `Field.Label`, the
+control, and the line the root renders itself (the description, then the error in
+an always-mounted polite region). Any child that is neither label nor line lands
+in the control cell, so a control needs no wrapper. Everything an attribute
+depends on is a prop of the root (`for`, `labelable`, `description`, `error`,
+`required`, `disabled`, `readonly`, `invalid`), so the server HTML is already
+wired: the label is written before the control runs any code.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- One control with one value and one tab stop: a text field, a select, a checkbox,
+  a radio group or a segmented control (with `labelable={false}`).
+
+**No**
+
+- Several controls that each have a tab stop (a date range, an address, a list of
+  checkboxes): each goes in its own Field inside a Fieldset.
+- A control with no visible label at all: give it `aria-label` instead.
+
+**Instead**
+
+- Several controls answering one question → Fieldset (`variant="group"`)
+- A headed part of a long form → Fieldset (`variant="section"`)
+- A smart field that draws its own line → FieldGroup
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`orientation` places the label above (`vertical`, the default) or beside
+(`horizontal`) the control; `auto` is vertical while the field is narrower than
+34rem and horizontal from there. A horizontal field falls back to vertical below
+20rem. The label's first line sits on the control's first text line. The label
+column is `--au-field-label-width` (default `clamp(8rem, 30%, 14rem)`); a
+Fieldset that sets it gives every label in the section one edge.
+
+<Canvas of={Stories.Orientation} sourceState="none" withToolbar={false} />
+
+`width` narrows only the control, by content type: `xs` 6rem, `sm` 10rem, `md`
+20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width.
+
+<Canvas of={Stories.WidthPresets} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+An error replaces the description (`keepDescription` keeps both) and marks the
+control invalid; the control points only at what is visible. A server error
+steps back on the next edit and returns when `error` or `errorKey` changes. A
+disabled field quiets its label to `ink-500`. `optional` draws the word after
+the label; `required` draws nothing.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `for` on the label (or `aria-labelledby` on a control a label cannot
+name, whose label then focuses it on press), `aria-describedby` with the visible
+description and error, `aria-invalid="true"` while invalid, and `required` (or
+`aria-required` on a non-native control). The error region is polite and
+announces a message that appears after the page has loaded; inside a form with an
+ErrorSummary it stays quiet, and the summary speaks once for every field.
+
+**Expects** one control. A second one gets no ids and logs a warning in
+development; when the first one is destroyed (an outro swap), the next one takes
+its place. A custom id goes on `Field.Root for`, not on the control.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label is a noun, without a colon and without an asterisk.
+- The description says what the value is for, in one or two short lines.
+- The error says what to do: "Enter what the payment is for", not "Invalid".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`Field.Root`, `Field.Label` and `Field.Control`. A control joins with
+`useFieldControl(() => ownProps)` and spreads `attrs` after its own attributes.
+A prop the control sets itself wins on its element, `false` included
+(`<Input disabled={false}>` in a disabled Field stays enabled); a prop it leaves
+undefined comes from the Field. The same holds for Input, Textarea, Select and
+Checkbox. A disabled Fieldset is the exception: it disables every native control
+inside, so it also wins over `Field.Root disabled={false}`. `useField()` reads the
+field's state without joining; `provideFieldDefaults(() => ({ orientation, disabled }))`
+sets defaults for every Field below.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-field-width` (set by `width`) and `--au-field-label-width` (the label column)
+are the field's own properties; the label reads the ink roles, the control column
+`--au-field-h`.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The Field context comes before the field-surface rework: Input, Textarea, Select
+and Checkbox carry only the wiring lines. FieldGroup is not yet built on it.
+
+</KitMaintainer>

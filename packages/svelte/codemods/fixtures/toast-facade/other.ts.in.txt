@@ -1,0 +1,4 @@
+import { toast, type ExternalToast } from "svelte-sonner";
+
+export const notify = (o: ExternalToast) =>
+  toast.promise(load(), { loading: "Loading", success: "Done", error: "Failed" });

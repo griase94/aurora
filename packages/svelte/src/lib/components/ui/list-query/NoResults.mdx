@@ -47,6 +47,11 @@ The states are the variants above; each is its own frame there.
 
 **Sets** — `aria-live="off"`: the ResultLine announces the zero, once.
 
+**Expects** a heading level. `headingLevel` is required: 2 directly under the
+page h1 (a list body), 3 under a section h2, 4 under an h3 (a panel inside a
+section). Left out, the title still renders an h3 and development warns; that
+fallback goes in 0.22.
+
 <KitKnownGaps />
 
 ## 08 Content & voice

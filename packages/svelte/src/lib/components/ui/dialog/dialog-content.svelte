@@ -39,7 +39,7 @@
 			/** The X in the inline-end corner; default `true` (never rendered when `dismissible` is false). */
 			showCloseButton?: boolean;
 			/**
-			 * In flight: Esc, the scrim, Back and the X refuse (the surface shakes
+			 * In flight: Esc, the scrim, a drag, Back and the X refuse (the surface shakes
 			 * once and the refusal is announced once), `data-pending` is set, the X
 			 * stays focusable with `aria-disabled="true"`. Default `false`.
 			 */
@@ -49,6 +49,13 @@
 			 * the scrim or Back, and no pending look. Default `true`.
 			 */
 			dismissible?: boolean;
+			/**
+			 * Docked only: a grabber across the top of the header, and a pull
+			 * down on it dismisses (`onDismiss({ reason: "drag" })`). Default
+			 * `true`; never under `dismissible={false}`, kiosk density or the
+			 * fullscreen presentation.
+			 */
+			dragToDismiss?: boolean;
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
@@ -65,42 +72,42 @@
 			messages?: Partial<OverlayMessages>;
 			/**
 			 * Deprecated alias, still mapped: a no-op; every dialog arrives on the spring.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Drop it; every dialog arrives on the spring.
 			 */
 			motion?: "spring" | "overshoot";
 			/**
 			 * Deprecated alias, still mapped: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`).
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `portal`.
 			 */
 			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
 			/**
 			 * Deprecated alias, still mapped: use `initialFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `initialFocus`.
 			 */
 			onOpenAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: use `returnFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `returnFocus`.
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			trapFocus?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			preventScroll?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			interactOutsideBehavior?: string;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated since 0.6, remove in 0.7
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			escapeKeydownBehavior?: string;
 		};
@@ -140,6 +147,8 @@ through `onDismiss`), and returns focus to the trigger.
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { useOverlayPolicy } from "../overlay/policy.js";
+	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import type { OverlayDismissReason } from "../overlay/types.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "./context.js";
@@ -159,6 +168,7 @@ through `onDismiss`), and returns focus to the trigger.
 		showCloseButton = true,
 		pending = false,
 		dismissible = true,
+		dragToDismiss = true,
 		initialFocus = "auto",
 		returnFocus,
 		onDismiss,
@@ -183,6 +193,7 @@ through `onDismiss`), and returns focus to the trigger.
 	const t = useMessages(overlayMessages, () => ownMessages);
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
+	const policy = useOverlayPolicy();
 	const resolvePortal = useOverlayPortal();
 	/** A deprecated Dialog.Portal above with `disabled`. */
 	const portalInPlace = getDialogPortalInPlace();
@@ -201,7 +212,7 @@ through `onDismiss`), and returns focus to the trigger.
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
-				warnOnce(`Aurora: Dialog.Content \`${name}\` is deprecated (remove in 0.7): ${instead}`);
+				warnOnce(`Aurora: Dialog.Content \`${name}\` is deprecated: ${instead}`);
 			warnOverlayMotionProp("Dialog.Content", motion);
 			if (portalProps !== undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
 			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");
@@ -239,6 +250,12 @@ through `onDismiss`), and returns focus to the trigger.
 
 	const isOpen = $derived(ctx ? ctx.open : !!ref);
 	const hasClose = $derived(showCloseButton && dismissible);
+	// Every bottom surface wears a grabber under the `all` policy; a docked
+	// dialog only, never a fullscreen one (a scroll in a long form must not
+	// pull it away) and never a kiosk (it never docks).
+	const hasGrabber = $derived(
+		resolved === "docked" && dragToDismiss && dismissible && policy.grabber === "all",
+	);
 
 	// ── one open cycle: the first dismissal reason wins ────────────────────
 	let cycleReason: OverlayDismissReason | null = null;
@@ -375,6 +392,20 @@ through `onDismiss`), and returns focus to the trigger.
 	}
 
 	const keyboardEdge: Attachment<HTMLElement> = (node) => aboveKeyboard(node).destroy;
+
+	// Pull down from the grabber strip: armed on a live docked dialog only
+	// (a framed picture shows the grabber but never leaves).
+	const drag = dragDismiss({
+		handle: '[data-slot="dialog-grabber"]',
+		enabled: () => hasGrabber && !framed,
+		pending: () => pending,
+		refuse,
+		dismiss: () => {
+			if (!attempt("drag")) return false;
+			ctx?.setOpen(false);
+			return true;
+		},
+	});
 </script>
 
 <DialogPrimitive.Portal to={portalTo} disabled={portalDisabled}>
@@ -432,13 +463,15 @@ through `onDismiss`), and returns focus to the trigger.
 			// every shadow is dropped; important, because an alertdialog's
 			// inline `outline: none` (bits-ui) would remove it.
 			"outline! outline-transparent! outline-offset-0!",
-			ctx?.body || resolved === "fullscreen"
-				? // With a Body: a column whose body alone scrolls. Fullscreen is
-					// always a column, so its footer can sit at the block end.
-					"flex flex-col gap-4"
+			(ctx?.body && !pres.short) || resolved === "fullscreen"
+				? // With a Body: a column whose body alone scrolls (short: the
+					// grid below, the whole surface scrolls and the X stays
+					// pinned). Fullscreen is always a column, so its footer can
+					// sit at the block end.
+					"flex flex-col gap-4 data-short:gap-3"
 				: // One column pinned to the container: a grid item's
 					// `min-width: auto` would let the widest child set the track.
-					"grid grid-cols-[minmax(0,1fr)] content-start gap-4",
+					"grid grid-cols-[minmax(0,1fr)] content-start gap-4 data-short:gap-3",
 			// The close X rides in a zero-height sticky anchor (first in the
 			// DOM, so it is the first tab stop) that shares the first row
 			// with the next child; a `display: contents` form hands its own
@@ -453,6 +486,7 @@ through `onDismiss`), and returns focus to the trigger.
 			<div
 				{...props}
 				{@attach keyboardEdge}
+				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="dialog-content"
 				data-overlay-surface=""
@@ -464,7 +498,16 @@ through `onDismiss`), and returns focus to the trigger.
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={refused ? "" : undefined}
+				data-has-grabber={hasGrabber ? "" : undefined}
 			>
+				{#if hasGrabber}
+					<!-- The drag zone: a 24px strip across the top of the header,
+					     the pill in it. Hidden from assistive technology: the X and
+					     Esc are the named ways out; the title helps a pointer. -->
+					<div data-slot="dialog-grabber" aria-hidden="true" title={t.dragHandle}>
+						<span data-slot="dialog-grabber-pill"></span>
+					</div>
+				{/if}
 				{#if hasClose}
 					<!-- First in the DOM (the X is the first tab stop of the header),
 					     pinned to the corner. In the default grid the anchor is

@@ -4,8 +4,8 @@
   import FilterChips from "../FilterChips.svelte";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { FRAMED } from "../overlay-motion/framed";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import Stateful from "$atlas/demo/Stateful.svelte";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const SPHERES = [
     { value: "ideeller", label: "Ideeller Bereich" },

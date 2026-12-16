@@ -4,7 +4,7 @@
   import { IdChip } from "../id-chip/index.js";
   import { Money } from "../money/index.js";
   import { BEITRAG_OFFEN_IDS, BEITRAG_UEBERFAELLIG_IDS, MEMBERS, OPEN_CLAIM_KIND, REGELBEITRAG_CENTS } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const OPEN = new Set<string>(BEITRAG_OFFEN_IDS);
   const ROWS = MEMBERS.slice(0, 5).map((m, i) => ({ ...m, nummer: `M-000${i + 1}`, open: OPEN.has(m.id), overdue: BEITRAG_UEBERFAELLIG_IDS.includes(m.id) }));

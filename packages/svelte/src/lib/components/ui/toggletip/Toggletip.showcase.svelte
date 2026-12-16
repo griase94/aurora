@@ -1,0 +1,66 @@
+<script module lang="ts">
+  import { Toggletip } from "./index.js";
+  import { CARD_SURFACE } from "../card-class";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+
+  export const entry: ShowcaseEntry = {
+    id: "toggletip",
+    title: "Toggletip",
+    group: "overlays",
+    source: "packages/svelte/src/lib/components/ui/toggletip/Toggletip.svelte",
+    importFrom: "@aurora/svelte/toggletip",
+    importName: "Toggletip",
+    line: { en: "An explanation behind an info button, announced and anchored" },
+    keywords: ["toggletip", "info", "hint", "explanation", "touch"],
+    stage: { mode: "frame", height: 260 },
+    controls: {
+      size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
+      side: { type: "select", options: ["top", "bottom", "start", "end"], default: "bottom" },
+      align: { type: "select", options: ["start", "center", "end"], default: "start" },
+    },
+    playground,
+    tile,
+    code: (a) =>
+      `<Toggletip aria-label="About the hourly rate"${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["side"] && a["side"] !== "bottom" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "start" ? ` align="${a["align"]}"` : ""}>\n  The rate excludes tax and travel.\n</Toggletip>`,
+    rules: [
+      {
+        good: ruleDo,
+        bad: ruleDont,
+        goodWhy: { en: "One sentence beside the word it explains." },
+        badWhy: { en: "Controls in the bubble: focus never enters it. That is a Popover." },
+      },
+    ],
+    a11y: {
+      role: "button with aria-expanded; the message is spoken through a status region beside it",
+      keys: [
+        { keys: "Enter / Space", effect: { en: "Opens and closes the bubble; focus stays on the button." } },
+        { keys: "Esc", effect: { en: "Closes the bubble; focus is on the button." } },
+        { keys: "Tab", effect: { en: "Goes into the bubble's link when it has one, else on, closing the bubble." } },
+      ],
+      focus: { en: "Focus stays on the button while the bubble is open." },
+      hit: { en: "44 px under a coarse pointer." },
+    },
+  };
+</script>
+
+{#snippet playground(a: Args)}
+  <div class="flex min-h-40 items-start gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
+    Hourly rate
+    <Toggletip aria-label="About the hourly rate" size={a.size as never} side={a.side as never} align={a.align as never}>
+      The rate excludes tax and travel.
+    </Toggletip>
+  </div>
+{/snippet}
+{#snippet tile()}
+  <div class="flex min-h-28 w-56 items-start gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
+    Hourly rate
+    <Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>The rate excludes tax and travel.</Toggletip>
+  </div>
+{/snippet}
+{#snippet ruleDo()}
+  <span class="flex min-h-24 items-start gap-2 text-body text-ink-900">
+    Hourly rate
+    <Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>The rate excludes tax and travel.</Toggletip>
+  </span>
+{/snippet}
+{#snippet ruleDont()}<span class="text-body text-ink-700">A currency menu and a Save button inside the bubble</span>{/snippet}

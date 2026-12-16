@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { IdChip } from "./index.js";
   import Receipt from "@lucide/svelte/icons/receipt-euro";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "id-chip",

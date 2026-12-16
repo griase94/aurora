@@ -302,7 +302,7 @@ export const DEFAULT_YEAR_WINDOW: readonly [from: number, to: number] = [
 
 /**
  * A typed year outside the field's `years` (rule c), in English.
- * @deprecated since 0.1, remove in 0.2: use `yearRange` of a `DateEngineMessages` pack.
+ * @deprecated Use `yearRange` of a `DateEngineMessages` pack.
  */
 export function yearRangeMessage(
   year: number,
@@ -825,13 +825,13 @@ export const DATE_ENGINE_MESSAGES_EN: DateEngineMessages = {
 
 /**
  * A date that stopped halfway, in English.
- * @deprecated since 0.1, remove in 0.2: use `incomplete` of a `DateEngineMessages` pack.
+ * @deprecated Use `incomplete` of a `DateEngineMessages` pack.
  */
 export const INCOMPLETE_DATE_MESSAGE = DATE_ENGINE_MESSAGES_EN.incomplete;
 
 /**
  * A year with too many digits, in English.
- * @deprecated since 0.1, remove in 0.2: use `yearTooLong` of a `DateEngineMessages` pack.
+ * @deprecated Use `yearTooLong` of a `DateEngineMessages` pack.
  */
 export function yearTooLongMessage(extra: number): string {
   return DATE_ENGINE_MESSAGES_EN.yearTooLong(extra);
@@ -839,7 +839,7 @@ export function yearTooLongMessage(extra: number): string {
 
 /**
  * A date the calendar does not have, in English.
- * @deprecated since 0.1, remove in 0.2: use `calendar` of a `DateEngineMessages` pack.
+ * @deprecated Use `calendar` of a `DateEngineMessages` pack.
  */
 export function calendarDateMessage(display?: string): string {
   return DATE_ENGINE_MESSAGES_EN.calendar(display ?? "");
@@ -847,7 +847,7 @@ export function calendarDateMessage(display?: string): string {
 
 /**
  * Words the grammar cannot read, in English.
- * @deprecated since 0.1, remove in 0.2: use `notUnderstood` of a `DateEngineMessages` pack.
+ * @deprecated Use `notUnderstood` of a `DateEngineMessages` pack.
  */
 export function dateNotUnderstoodMessage(
   text: string,
@@ -921,7 +921,7 @@ export type BoundMessage = string | ((iso: string) => string);
 
 /**
  * The default lower-bound sentence, in English.
- * @deprecated since 0.1, remove in 0.2: use `min` of a `DateEngineMessages` pack.
+ * @deprecated Use `min` of a `DateEngineMessages` pack.
  */
 export function minBoundMessage(min: string): string {
   return DATE_ENGINE_MESSAGES_EN.min(min);
@@ -929,7 +929,7 @@ export function minBoundMessage(min: string): string {
 
 /**
  * The default upper-bound sentence, in English.
- * @deprecated since 0.1, remove in 0.2: use `max` of a `DateEngineMessages` pack.
+ * @deprecated Use `max` of a `DateEngineMessages` pack.
  */
 export function maxBoundMessage(max: string, today: string): string {
   return DATE_ENGINE_MESSAGES_EN.max({ max, today });

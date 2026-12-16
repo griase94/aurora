@@ -4,8 +4,8 @@
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { FRAMED } from "../overlay-motion/framed";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
-  import Stateful from "../../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import Stateful from "$atlas/demo/Stateful.svelte";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const YEARS = [
     { value: "2026", label: "2026" },

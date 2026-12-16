@@ -1,0 +1,356 @@
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
+import {
+  afterEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import type { SortState } from "../../../engines/collection/index.js";
+import { BUSY_DELAY_MS } from "../_shared/timing.js";
+import Host from "./table.test.svelte";
+import type { TableHeadProps, TableSort } from "./index.js";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+// The status is set a frame after it is cleared.
+const frame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const status = (c: HTMLElement) =>
+  c.querySelector('[role="status"]')!.textContent;
+const table = (c: HTMLElement) => c.querySelector("table")!;
+const heads = (c: HTMLElement) => [...c.querySelectorAll("thead th")];
+const sortButton = (c: HTMLElement, name: string) =>
+  [...c.querySelectorAll<HTMLButtonElement>('[data-slot="table-sort"]')].find(
+    (b) => b.textContent?.includes(name),
+  )!;
+
+describe("Table.Root", () => {
+  it("names the table, not its wrapper, and spreads rest on the root", () => {
+    const { container, getByTestId } = render(Host);
+    expect(table(container).getAttribute("aria-label")).toBe("Staff");
+    const root = getByTestId("table");
+    expect(root.dataset["slot"]).toBe("table");
+    expect(root.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("keeps one status node, always mounted", () => {
+    const { container } = render(Host);
+    expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+  });
+
+  it("stamps the density scope only when the prop is passed", () => {
+    const a = render(Host);
+    expect(a.getByTestId("table").hasAttribute("data-aurora-density")).toBe(
+      false,
+    );
+    cleanup();
+    const b = render(Host, { props: { density: "compact" } });
+    expect(b.getByTestId("table").getAttribute("data-aurora-density")).toBe(
+      "compact",
+    );
+    expect(
+      b.container.querySelector("[data-density]"),
+      "no part writes data-density",
+    ).toBeNull();
+  });
+});
+
+describe("the column registry", () => {
+  it("hands a head's facts to the cells of its column", () => {
+    const { getByTestId } = render(Host);
+    const cell = getByTestId("hours-a");
+    expect(cell.dataset["align"]).toBe("end");
+    expect(cell.hasAttribute("data-numeric")).toBe(true);
+  });
+
+  it("lets a cell's own prop win", () => {
+    const { getByTestId } = render(Host, { props: { cellAlign: "center" } });
+    expect(getByTestId("hours-a").dataset["align"]).toBe("center");
+  });
+
+  it("inherits the pin into the row header", () => {
+    const { getByTestId } = render(Host);
+    const th = getByTestId("row-a").querySelector("th")!;
+    expect(th.dataset["pin"]).toBe("start");
+  });
+});
+
+describe("sorting", () => {
+  it("cycles two states, keeps one aria-sort and announces the change", async () => {
+    const onSortChange = vi.fn();
+    const { container } = render(Host, { props: { onSortChange } });
+    expect(heads(container).filter((h) => h.hasAttribute("aria-sort"))).toEqual(
+      [],
+    );
+
+    await fireEvent.click(sortButton(container, "Name"));
+    expect(onSortChange).toHaveBeenLastCalledWith({
+      key: "name",
+      direction: "asc",
+    });
+    const sorted = heads(container).filter((h) => h.hasAttribute("aria-sort"));
+    expect(sorted).toHaveLength(1);
+    expect(sorted[0]!.getAttribute("aria-sort")).toBe("ascending");
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
+
+    await fireEvent.click(sortButton(container, "Name"));
+    expect(onSortChange).toHaveBeenLastCalledWith({
+      key: "name",
+      direction: "desc",
+    });
+
+    // A first sort by Hours starts where the head says.
+    await fireEvent.click(sortButton(container, "Hours"));
+    expect(onSortChange).toHaveBeenLastCalledWith({
+      key: "hours",
+      direction: "desc",
+    });
+    expect(
+      heads(container).filter((h) => h.hasAttribute("aria-sort")),
+    ).toHaveLength(1);
+    await frame();
+    expect(status(container)).toBe("Sorted by Hours, descending");
+    expect(onSortChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("announces the same sort again: cleared, then set a frame later", async () => {
+    const { container, rerender } = render(Host);
+    await fireEvent.click(sortButton(container, "Name"));
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
+    await rerender({ sort: null });
+    await fireEvent.click(sortButton(container, "Name"));
+    expect(status(container)).toBe("");
+    await frame();
+    expect(status(container)).toBe("Sorted by Name, ascending");
+  });
+
+  it("names a sort button with custom content by its label", () => {
+    const { container } = render(Host, { props: { customHead: true } });
+    const button = container.querySelector<HTMLButtonElement>(
+      'th:first-child [data-slot="table-sort"]',
+    )!;
+    expect(button.getAttribute("aria-label")).toBe("Name");
+    expect(sortButton(container, "Hours").hasAttribute("aria-label")).toBe(
+      false,
+    );
+  });
+
+  it("fires nothing when a function binding refuses the write", async () => {
+    const onSortChange = vi.fn();
+    const { container } = render(Host, {
+      props: { onSortChange, refuse: true },
+    });
+    await fireEvent.click(sortButton(container, "Name"));
+    expect(onSortChange).not.toHaveBeenCalled();
+    expect(
+      heads(container).filter((h) => h.hasAttribute("aria-sort")),
+    ).toHaveLength(0);
+    expect(container.querySelector('[role="status"]')!.textContent).toBe("");
+  });
+
+  it("does not fire when the caller sets the sort", async () => {
+    const onSortChange = vi.fn();
+    const { container, rerender } = render(Host, { props: { onSortChange } });
+    await rerender({ sort: { key: "hours", direction: "asc" } });
+    expect(onSortChange).not.toHaveBeenCalled();
+    expect(
+      heads(container)
+        .find((h) => h.textContent?.includes("Hours"))!
+        .getAttribute("aria-sort"),
+    ).toBe("ascending");
+  });
+
+  it("aliases the collection's sort, null included", () => {
+    expectTypeOf<TableSort<"a">>().toEqualTypeOf<SortState<"a">>();
+    expectTypeOf<null>().toMatchTypeOf<TableSort<"a">>();
+    // @ts-expect-error a head needs its label
+    const head: TableHeadProps = { column: "a" };
+    expect(head).toBeTruthy();
+  });
+});
+
+describe("body states", () => {
+  it("shows skeleton rows while loading and marks the table busy", () => {
+    const { container } = render(Host, { props: { state: "loading" } });
+    expect(
+      container.querySelectorAll('[data-slot="table-skeleton-row"]'),
+    ).toHaveLength(5);
+    expect(table(container).getAttribute("aria-busy")).toBe("true");
+    // Deterministic: the same widths on every load.
+    const widths = () =>
+      [
+        ...container.querySelectorAll<HTMLElement>(
+          '[data-slot="table-skeleton-bar"]',
+        ),
+      ].map((b) => b.style.inlineSize);
+    const first = widths();
+    cleanup();
+    const again = render(Host, { props: { state: "loading" } });
+    expect(
+      [
+        ...again.container.querySelectorAll<HTMLElement>(
+          '[data-slot="table-skeleton-bar"]',
+        ),
+      ].map((b) => b.style.inlineSize),
+    ).toEqual(first);
+  });
+
+  it("shows the empty row across every column", () => {
+    const { container } = render(Host, { props: { state: "empty" } });
+    const td = container.querySelector('[data-slot="table-empty"] td')!;
+    expect(td.textContent?.trim()).toBe("Nothing here yet");
+    expect(td.getAttribute("colspan")).toBe("3");
+  });
+
+  it("draws the no-value dash and says it", () => {
+    const { getByTestId } = render(Host, {
+      props: { rows: [{ id: "x", name: "Cy Dale", hours: null }] },
+    });
+    const cell = getByTestId("hours-x");
+    expect(
+      cell.querySelector('[data-slot="table-empty-value"]')!.textContent,
+    ).toBe("–");
+    expect(cell.querySelector(".sr-only")!.textContent).toBe("No value");
+  });
+});
+
+describe("pending", () => {
+  it("is busy at once and draws the busy line only after the delay", async () => {
+    vi.useFakeTimers();
+    const { container } = render(Host, { props: { pending: true } });
+    await tick();
+    expect(table(container).getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector('[data-slot="table-busy"]')).toBeNull();
+    vi.advanceTimersByTime(BUSY_DELAY_MS - 1);
+    await tick();
+    expect(container.querySelector('[data-slot="table-busy"]')).toBeNull();
+    vi.advanceTimersByTime(1);
+    await tick();
+    expect(container.querySelector('[data-slot="table-busy"]')).not.toBeNull();
+  });
+});
+
+describe("error", () => {
+  it("without rows, the body shows the error row", () => {
+    const onRetry = vi.fn();
+    const { container } = render(Host, {
+      props: { state: "loading", error: true, onRetry },
+    });
+    const row = container.querySelector('[data-slot="table-error-row"]')!;
+    expect(row.textContent).toContain("The rows could not be loaded");
+    expect(container.querySelector('[data-slot="table-notice"]')).toBeNull();
+    const retry = [...row.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Try again",
+    )!;
+    retry.click();
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("a ready body without rows shows the error row, not the notice", async () => {
+    const { container } = render(Host, {
+      props: { error: "Offline", rows: [] },
+    });
+    await tick();
+    expect(
+      container.querySelector('[data-slot="table-error-row"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('[data-slot="table-notice"]')).toBeNull();
+  });
+
+  it("with rows, they stay and the notice stands above them", () => {
+    const { container } = render(Host, {
+      props: { error: "The connection dropped." },
+    });
+    const notice = container.querySelector('[data-slot="table-notice"]')!;
+    expect(notice.textContent).toContain("The connection dropped.");
+    expect(notice.getAttribute("data-control-scope")).toBe("row");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(container.querySelector('[data-slot="table-error-row"]')).toBeNull();
+  });
+
+  it("offers a retry only with onRetry", () => {
+    const { container } = render(Host, { props: { error: "Offline" } });
+    const notice = container.querySelector('[data-slot="table-notice"]')!;
+    expect(
+      [...notice.querySelectorAll("button")].some(
+        (b) => b.textContent?.trim() === "Try again",
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("Table.Footer", () => {
+  it("names the total by its scope", () => {
+    const all = render(Host, { props: { scope: "all" } });
+    expect(all.container.querySelector("tfoot th")!.textContent?.trim()).toBe(
+      "Total",
+    );
+    cleanup();
+    const page = render(Host, { props: { scope: "page" } });
+    expect(page.container.querySelector("tfoot th")!.textContent?.trim()).toBe(
+      "Page total",
+    );
+  });
+});
+
+describe("row-click forwarding", () => {
+  it("forwards a plain click on the row to the row's action", async () => {
+    const onAction = vi.fn();
+    const { getByTestId } = render(Host, { props: { onAction } });
+    await fireEvent.click(getByTestId("hours-a"));
+    expect(onAction).toHaveBeenCalledOnce();
+  });
+
+  it("forwards a modified click to the link with its modifier keys", async () => {
+    const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
+    const link = getByTestId("row-a").querySelector("a")!;
+    const seen = vi.fn((e: MouseEvent) => {
+      e.preventDefault();
+      return e.ctrlKey;
+    });
+    link.addEventListener("click", seen);
+    await fireEvent.click(getByTestId("hours-a"), { ctrlKey: true });
+    expect(seen).toHaveBeenCalledOnce();
+    expect(seen.mock.results[0]!.value).toBe(true);
+  });
+
+  it("leaves a click on an inner control alone", async () => {
+    const onAction = vi.fn();
+    const { getByTestId } = render(Host, { props: { onAction } });
+    await fireEvent.click(getByTestId("inner-a"));
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("leaves a click that ends a text selection alone", async () => {
+    const onAction = vi.fn();
+    const { getByTestId } = render(Host, { props: { onAction } });
+    const cell = getByTestId("hours-a");
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    await fireEvent.click(cell);
+    expect(onAction).not.toHaveBeenCalled();
+    document.getSelection()!.removeAllRanges();
+  });
+
+  it("does nothing on a disabled row, whose name is plain text", async () => {
+    const onAction = vi.fn();
+    const { getByTestId } = render(Host, {
+      props: { onAction, disabled: true },
+    });
+    const row = getByTestId("row-a");
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(row.querySelector('[data-slot="table-row-action"]')).toBeNull();
+    await fireEvent.click(getByTestId("hours-a"));
+    expect(onAction).not.toHaveBeenCalled();
+  });
+});

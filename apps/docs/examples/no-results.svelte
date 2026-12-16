@@ -53,6 +53,7 @@
 </script>
 
 <NoResults
+  headingLevel={3}
   def={snap.def}
   q={snap.state.q}
   items={[]}

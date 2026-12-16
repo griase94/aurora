@@ -2,7 +2,7 @@
   import { PostcodeCity } from "./index.js";
   import { fixtureResolver } from "./postcode-fixture.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "postcode-city",

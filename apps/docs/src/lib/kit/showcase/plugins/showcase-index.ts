@@ -79,24 +79,42 @@ interface KitComponentRow {
   related: string[];
 }
 
-function kitRows(repo: string): KitComponentRow[] {
-  const file = join(
-    repo,
-    "apps/docs/src/lib/kit/generated/kit-components.json",
-  );
-  if (!existsSync(file))
+/** kit:gen's output folder in this repository (repo-relative). */
+export const FACTS_DIR = "apps/docs/src/lib/kit/generated";
+
+/**
+ * Where kit:gen's facts come from: its output folder (absolute; default
+ * FACTS_DIR in `repo`), and whether a missing file fails the build (this
+ * repository) or reads as no facts.
+ */
+export interface FactsSource {
+  dir?: string;
+  required?: boolean;
+}
+
+function kitRows(repo: string, src: FactsSource = {}): KitComponentRow[] {
+  const file = join(src.dir ?? join(repo, FACTS_DIR), "kit-components.json");
+  if (!existsSync(file)) {
+    if (src.required === false) return [];
     throw new Error(
-      "apps/docs/src/lib/kit/generated/kit-components.json is missing: run `pnpm kit:gen` first",
+      `${relative(repo, file)} is missing: run \`pnpm kit:gen\` first`,
     );
+  }
   return JSON.parse(readFileSync(file, "utf8")) as KitComponentRow[];
 }
 
 /** Whether kit:gen's row documents a component of Aurora's package (COMPONENT_ROOTS). */
 export function isKitComponentRow(r: { source: string | null }): boolean {
+  return inComponentRoots(r, COMPONENT_ROOTS);
+}
+
+/** Whether kit:gen's row documents a component under one of `roots` (repo-relative). */
+export function inComponentRoots(
+  r: { source: string | null },
+  roots: readonly string[],
+): boolean {
   const source = r.source;
-  return (
-    !!source && COMPONENT_ROOTS.some((root) => source.startsWith(`${root}/`))
-  );
+  return !!source && roots.some((root) => source.startsWith(`${root}/`));
 }
 
 /**
@@ -106,8 +124,12 @@ export function isKitComponentRow(r: { source: string | null }): boolean {
  * Atlas bundle: a public visitor would read the app's catalogue. A related
  * name resolves among the same rows, so no fact points at an app part.
  */
-export function buildFacts(repo: string): Record<string, KitFacts> {
-  const rows = kitRows(repo).filter(isKitComponentRow);
+export function buildFacts(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+  src: FactsSource = {},
+): Record<string, KitFacts> {
+  const rows = kitRows(repo, src).filter((r) => inComponentRoots(r, roots));
   const slugOf = (ref: string): string | undefined =>
     rows.find(
       (r) =>
@@ -288,6 +310,8 @@ export function readEntry(
   file: string,
   purposeOf: (source: string, id: string) => string | undefined = () =>
     undefined,
+  /** Facts are optional: an entry with neither a summary nor kit:gen's purpose gets an empty one. */
+  factsOptional = false,
 ): EntryMeta {
   const src = readFileSync(join(repo, file), "utf8");
   const ast = parse(src, { modern: true }) as unknown as {
@@ -318,8 +342,10 @@ export function readEntry(
     ? { ...own, en: calm(own.en) }
     : purpose
       ? { en: purpose }
-      : undefined;
-  if (!summary?.en)
+      : factsOptional
+        ? { en: "" }
+        : undefined;
+  if (!summary || (!summary.en && !factsOptional))
     throw new Error(
       `${file}: no summary: kit:gen states no purpose for ${String(e["source"])}, so entry.summary.en must be a string literal`,
     );
@@ -363,7 +389,10 @@ export function readEntry(
  */
 export const COMPONENT_ROOTS = ["packages/svelte/src/lib/components"] as const;
 
-export function listEntryFiles(repo: string): string[] {
+export function listEntryFiles(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const f of readdirSync(dir).sort()) {
@@ -374,16 +403,25 @@ export function listEntryFiles(repo: string): string[] {
         out.push(relative(repo, p));
     }
   };
-  for (const root of COMPONENT_ROOTS)
+  for (const root of roots)
     if (existsSync(join(repo, root))) walk(join(repo, root));
   return out;
 }
 
-export function buildIndex(repo: string): ShowcaseIndex {
-  const facts = buildFacts(repo);
+export function buildIndex(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+  src: FactsSource = {},
+): ShowcaseIndex {
+  const facts = buildFacts(repo, roots, src);
   return {
-    entries: listEntryFiles(repo).map((f) =>
-      readEntry(repo, f, (s, id) => factsFor(facts, s, id)?.purpose),
+    entries: listEntryFiles(repo, roots).map((f) =>
+      readEntry(
+        repo,
+        f,
+        (s, id) => factsFor(facts, s, id)?.purpose,
+        src.required === false,
+      ),
     ),
   };
 }
@@ -437,6 +475,10 @@ export function showcaseIndex(opts: {
   repo: string;
   /** The public build: the facts carry no dated gaps (the maintainers' list). */
   public?: boolean;
+  /** Repo-relative component folders; default COMPONENT_ROOTS. */
+  componentRoots?: readonly string[];
+  /** kit:gen's output folder and whether it must exist (FactsSource). */
+  facts?: FactsSource;
 }): Plugin {
   const IDX = "virtual:showcase-index";
   const API = "virtual:showcase-api";
@@ -450,13 +492,13 @@ export function showcaseIndex(opts: {
     },
     load(id) {
       if (id === "\0" + IDX) {
-        index ??= buildIndex(opts.repo);
+        index ??= buildIndex(opts.repo, opts.componentRoots, opts.facts);
         return `export default ${JSON.stringify(index)};`;
       }
       if (id === "\0" + FACTS)
-        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo), !!opts.public))};`;
+        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo, opts.componentRoots, opts.facts), !!opts.public))};`;
       if (id === "\0" + API) {
-        index ??= buildIndex(opts.repo);
+        index ??= buildIndex(opts.repo, opts.componentRoots, opts.facts);
         api ??= buildApi(opts.repo, index.entries);
         return `export default ${JSON.stringify(apiForBuild(api, !!opts.public))};`;
       }

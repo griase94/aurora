@@ -30,8 +30,13 @@
 		empty?: Snippet;
 		/** `page` fills the list's place with the full message; `inline` is a compact line for a short list or a panel. */
 		size?: 'page' | 'inline';
-		/** The title's level: 2 directly under the page's h1 (a list body), else 3 (the default). */
-		headingLevel?: 2 | 3 | 4;
+		/**
+		 * The title's level, a choice every caller makes: 2 directly under the
+		 * page's h1 (a list body), 3 under a section h2, 4 under an h3 (a panel
+		 * inside a section). Left out, it still renders an h3 and warns in
+		 * development; that fallback goes in 0.22.
+		 */
+		headingLevel: 2 | 3 | 4;
 		/**
 		 * Under a QueryRow the filters already stand above (triggers, the phone's
 		 * summary line) and its ResultLine holds the one „Zurücksetzen“: then the
@@ -60,6 +65,7 @@
 	 * Under a QueryRow (`underQueryRow`) the chips and the reset stay above,
 	 * where they already are, so the screen has one of each.
 	 */
+	import { DEV } from 'esm-env';
 	import { EmptyState } from '../empty-state/index.js';
 	import { Button } from '../button/index.js';
 	import ActiveFilters from './ActiveFilters.svelte';
@@ -78,10 +84,19 @@
 		yearHref,
 		empty,
 		size = 'page',
-		headingLevel = 3,
+		headingLevel: headingLevelProp,
 		underQueryRow = false,
 		messages: ownMessages,
 	}: NoResultsProps = $props();
+
+	/** Left out, the title stays an h3 until 0.22, and development says so. */
+	const headingLevel = $derived(headingLevelProp ?? 3);
+	$effect(() => {
+		if (DEV && headingLevelProp === undefined)
+			console.warn(
+				'NoResults: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until 0.22.'
+			);
+	});
 
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;

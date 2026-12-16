@@ -2,9 +2,9 @@
   import FilterChips from "./FilterChips.svelte";
   import { page } from "$app/state";
   import { CARD_SURFACE } from "./card-class";
-  import Stateful from "../../../../../../apps/docs/src/lib/kit/showcase/demo/Stateful.svelte";
+  import Stateful from "$atlas/demo/Stateful.svelte";
   import { BEITRAG } from "../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // The shared Verein's Beitragsjahr, so every page counts the same club.
   const STATUS = [

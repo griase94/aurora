@@ -68,6 +68,8 @@ The dialog's actions in reading order: Cancel first, the act last.
 		// it reaches it, so it repeats that hairline on its sides and bottom
 		// (--dialog-footer-edge, set by Dialog.Content only).
 		"sticky bottom-0 z-10 -mx-[var(--dialog-pad,0px)] flex gap-2 bg-popover",
+		// Short viewport: it stands at the end of the content, never pinned.
+		"in-[[data-slot=dialog-content][data-short]]:static",
 		"[box-shadow:inset_0_1px_0_transparent,var(--dialog-footer-edge,0_0_transparent),var(--elev-4-surface)] data-scrolled:[box-shadow:inset_0_1px_0_var(--hairline),var(--dialog-footer-edge,0_0_transparent),var(--elev-4-surface)]",
 		"px-[var(--dialog-pad,0px)] pt-3 pb-[max(var(--dialog-pad,0px),env(safe-area-inset-bottom))]",
 		"transition-[box-shadow] duration-(--dur-fast) ease-out",
