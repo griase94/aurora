@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: library-defect-workaround
+expected_outcome: |
+  Puts the workaround in one place with an aurora-workaround comment naming the issue and the removal version, and drafts a generic Aurora issue without app names or data.

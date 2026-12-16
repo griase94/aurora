@@ -1,0 +1,73 @@
+# Pinned and sticky regions
+
+A pinned region is anything that stays put while its content scrolls: a sticky page head, a
+sticky table head, a pinned first column, a bottom action bar, a selection bar, a sticky
+period or scope selector. Modals, toasts and side rails are not pinned regions.
+
+## The rule
+
+1. **Opaque.** The region paints a surface token (`bg-background` on the page ground,
+   `bg-card` inside a card). No alpha (`bg-background/80`), no `backdrop-blur`, no glass:
+   text scrolling underneath a translucent bar is unreadable and looks broken.
+2. **Content fades out before it.** The content's last stretch fades into the region's own
+   colour instead of a hairline or a shadow. (The library's shared fade is pending, see
+   "Library status" below; until it lands, no edge at all is better than a hand-made shadow.)
+3. **Flush with the scroller's true edge.** A sticky element in a padded scroller sticks
+   inside the padding: `top: 0` leaves a gap through which rows show. Use
+   `top: calc(-1 * <the scroller's padding-top>)` or remove the padding at that edge, so the
+   region touches the edge. A second region below the first sticks at the first one's
+   measured height, never at a guessed number.
+4. **Nothing readable under, over or beside it** within its column. A floating card that
+   lets rows show around it breaks this as much as a translucent bar.
+5. **It never moves at the scroll end.** A bar that jumps up when the list reaches its end
+   (because it was `sticky` inside a container that ends) is wrong: pin it to the scroller
+   (`position: sticky; bottom: 0` as the scroller's last child, or the library's bar).
+6. **Focus is never hidden under it.** The scroller gets `scroll-padding` equal to the
+   region's height, so a focused field scrolls into view above a bottom bar.
+   `use:scrollEdge` and `use:stickyFooter` set this for you.
+7. **One per edge on a phone** (two if one is a group head). Pinned regions give way when
+   together they would take more than about 40 % of the scroller's height.
+8. **A scope selector stays reachable.** On a long page whose content depends on a period or
+   scope, the selector is a compact sticky band on phones, or the head of a sticky side column
+   on wide screens. The selector shows the scope's status; do not repeat it beside it.
+
+## Parts
+
+| Need                                                                                  | Part                                                                                                                 |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Primary actions of a form or detail page, bottom on phones                            | `StickyActionBar` (`@aurora/svelte/sticky-action-bar`), or `FormFooter` with `sticky` (`@aurora/svelte/form-footer`) |
+| Your own bottom bar                                                                   | `class={STICKY_FOOTER}` + `use:stickyFooter` from `@aurora/svelte/form-footer`                                       |
+| Know when a sticky element is actually stuck (to square corners, show a denser title) | `use:stuck` from `@aurora/svelte/actions`, then style `data-stuck:`                                                  |
+| Mark a scroller's edges while content is beneath                                      | `use:scrollEdge` from `@aurora/svelte/sticky-action-bar` (`data-scrolled`)                                           |
+| Bulk actions over a selection                                                         | `SelectionBar` (`@aurora/svelte/selection-bar`), docked by `ListHead`'s `selectionBar`                               |
+| Sticky table head, pinned column                                                      | `@aurora/svelte/table` parts (`Head` sticky, `pin` on a column)                                                      |
+
+## Library status
+
+The library rule and its components are being brought in line with this rule. Until a
+release says "pinned regions" in its notes:
+
+- some library bars (`StickyActionBar`, the sticky `ListHead`, the docked `SelectionBar`) may
+  still render translucent; leave them as they are (the release fixes them for every app)
+  and build any NEW pinned region of your own by the rule above;
+- there is no shared fade token yet: do not invent a library-looking one; an app may
+  prototype a fade behind one switch, named and commented as temporary.
+
+## Worked example: a sticky head in a padded scroller
+
+```svelte
+<script lang="ts">
+  import { stuck } from "@aurora/svelte/actions";
+</script>
+
+<!-- the scroller pads 1.5rem; the head cancels it so it sits on the true edge -->
+<main class="overflow-y-auto p-6 [scroll-padding-top:4rem]">
+  <header
+    class="sticky -top-6 z-10 -mx-6 bg-background px-6 py-3 data-stuck:rounded-none"
+    use:stuck={{ offset: -24 }}
+  >
+    <h1>Entries</h1>
+  </header>
+  …
+</main>
+```

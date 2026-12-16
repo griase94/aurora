@@ -1,0 +1,10 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": { "check": "svelte-check", "test": "vitest run" },
+  "dependencies": {
+    "@aurora/svelte": "https://github.com/example-owner/aurora/releases/download/v0.21.1/example-aurora-svelte-0.21.1.tgz"
+  }
+}

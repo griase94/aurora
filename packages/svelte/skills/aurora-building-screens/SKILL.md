@@ -1,0 +1,107 @@
+---
+name: aurora-building-screens
+description: >-
+  Builds and reviews app screens with the Aurora design system (@aurora/svelte): choosing parts from the shipped kit.json instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building, changing or reviewing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte, or when asked whether a screen is "done", "polished" or "on Aurora".
+---
+
+# Building screens with Aurora
+
+Aurora is the app's design system. A screen is done when it is made of Aurora parts used the
+way the library means them, and it holds at 320 px and at 1440 px. This skill gives the screen
+rules; the component APIs are in the package. Look them up, never guess a prop.
+
+## Before you write markup
+
+1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
+   (imports, styles, the API charter in short).
+2. **Choose parts from the index, not from memory.** `node_modules/@aurora/svelte/kit.json`
+   lists every component with its entry, props, variants, status and "use / instead";
+   `llms.txt` beside it has the "choose a component" table. Search it for the intent
+   (`date`, `money`, `confirm`, `empty`, `filter`) and read the entry's props, "use" and
+   "instead" there. The exact types are in `node_modules/@aurora/svelte/dist/**/*.d.ts`;
+   the pages `kit.json` links to are on Aurora's docs site, not in the package.
+3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
+   `.svelte` file. A part the index does not have is built from tokens and Aurora's
+   utilities in the app, and reported upstream (see "When the library falls short").
+4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
+   `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
+   from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
+   locale or currency inside a screen is a bug.
+
+## The screen rules
+
+Each rule has a reference with the why, the parts and a worked example. Read the reference
+for every rule your screen touches.
+
+| Rule                   | In short                                                                                                                                                                              | Reference                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                   | [layout.md](references/layout.md)                 |
+| Pinned regions         | a sticky head or a pinned bar is opaque, flush with its scroller's edge, and content fades out before it; nothing readable under, over or beside it; it never moves at the scroll end | [pinned-regions.md](references/pinned-regions.md) |
+| Forms                  | every control inside a `Field`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control                                   | [forms.md](references/forms.md)                   |
+| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
+| Dialogs                | a dialog that holds typed input or asks for confirmation is not closed by a drag; `pending` while a request runs; `alert` for destructive confirms                                    | [dialogs.md](references/dialogs.md)               |
+| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
+| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                          | [lists.md](references/lists.md)                   |
+| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                  | [toasts.md](references/toasts.md)                 |
+
+Three rules hold everywhere:
+
+- **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
+  Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
+  hand-written duration.
+- **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
+  the app's language and voice (look at its existing screens); Aurora's own words come from
+  its message pack, set at the root.
+- **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
+  `ml-`/`mr-`/`left-`/`right-`/`text-left`. Direction-specific CSS uses a `[dir="rtl"]`
+  ancestor selector, never `:dir()`.
+
+## When the library falls short
+
+A missing variant, a wrong default or a library bug is fixed in Aurora, not patched around in
+many places:
+
+1. Build the smallest workaround in ONE place: a named constant, helper or wrapper
+   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site.
+2. Mark it with one comment:
+   `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`.
+   The upgrade skill (`aurora-upgrading`) greps for that word on every bump.
+3. Write the Aurora issue in generic words: the component, the case, the expected behaviour.
+   Aurora's repository is public; no app names, data or screenshots of real records.
+
+## Check your work
+
+Run these from the app's root; each must pass before the screen is done:
+
+```sh
+pnpm exec aurora-skills check-screen src
+pnpm exec aurora-codemods --rule logical-direction --check src
+```
+
+plus the app's own type check (its `check` script, `svelte-check` or `tsc`) and build. If
+the app has no type check, say so in your hand-back: the screen's types are then unchecked.
+(Without the bin link, the script is `scripts/check-screen.mjs` in this skill's folder.)
+`check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
+person's judgement: answer each one in the code (fix it, or leave a one-line comment that
+says why it is right). Read [checks.md](references/checks.md) for what each finding means.
+
+Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px**, Light and
+Dark. Without a browser in reach, the screen is not done: hand back the list below as "not
+verified", never as passed.
+
+- no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
+  beneath or beside it, no jump at the end, the focused field never hidden under it;
+- every control reachable and operable with the keyboard alone, focus visible, Esc closes
+  what is open; touch targets at least 44 px on a phone;
+- every state of the screen rendered once: loading, empty, filtered to nothing, error, long
+  content, a pending save, a refused save.
+
+## Sources
+
+- The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
+  C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
+  C-DENSITY-1 (control heights), C-MOTION-1 (durations).
+- Target size: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced
+- Timing of messages: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable
+- Focus not obscured: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum

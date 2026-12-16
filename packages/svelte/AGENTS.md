@@ -87,6 +87,14 @@ Tailwind's own statement every `aurora.*` layer would land behind
 The three fixtures in the app repository's `examples/` (SvelteKit, plain
 Vite, a hostile legacy app) are the working references.
 
+## Skills
+
+This package ships agent skills in `skills/`: `aurora-building-screens` (the screen
+rules: layout, pinned regions, forms, toasts, dialogs, lists, the phone and desktop check)
+and `aurora-upgrading` (moving the app to a new version). `pnpm exec aurora-skills` copies
+them into the app's `.claude/skills/`; run it after every version bump and commit the folder.
+Building or changing a screen: load `aurora-building-screens` first.
+
 ## The agent index
 
 - `kit.json`: every component with its entry, props, variants, sizes, status
