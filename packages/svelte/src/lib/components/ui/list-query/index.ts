@@ -15,6 +15,10 @@ export * from "./tier.js";
 export * from "../../../engines/query/matcher.js";
 export * from "./highlight.js";
 export * from "./controller.js";
+export type {
+  ReadonlySearchParams,
+  ReadonlyURL,
+} from "../_shared/readonly-url.js";
 export * from "./labels.js";
 export * from "./list-format.js";
 export { useListFormat } from "./use-list-format.js";

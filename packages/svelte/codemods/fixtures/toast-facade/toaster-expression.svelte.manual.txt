@@ -1,2 +1,2 @@
-line 5: clearTabBar is deprecated (still mapped until 0.18) and was removed: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height
+line 5: clearTabBar is deprecated (still mapped until a cleanup release) and was removed: inside AppShell nothing to do; otherwise set --au-toast-inset to the bottom bar's height
 line 5: position="bottom-right" is physical; the Toaster takes logical corners: set position="bottom-end" by hand

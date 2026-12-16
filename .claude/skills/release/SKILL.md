@@ -1,7 +1,7 @@
 ---
 name: release
 description: >-
-  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request at a time, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, and deprecations. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
+  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request at a time, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, deprecations and cleanup releases. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
 ---
 
 # Releasing Aurora
@@ -72,15 +72,29 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 
 ## Deprecations
 
-- A pull request that deprecates a public name adds the tag
-  `@deprecated since 0.x, remove in 0.(x+1): use <replacement>` (`C-DEPRECATED-1` and
-  `R-SEMVER-1` in `packages/svelte/CHARTER.md`) and keeps the old name working as an alias for
-  at most that one minor. Its label follows the CONTRIBUTING table: a new feature is
-  `aurora:minor`.
-- Remove the alias in the minor the tag names, in a batched removal pull request after the apps
-  have adopted the new names. Deprecated token aliases are removed together, never one by one
-  (ADR L005, quoted in the charter's token rules). The removal is breaking: `aurora:minor`, every
-  removed name listed in its Changelog as a migration note.
+- A pull request that deprecates a public name adds the tag `@deprecated Use <replacement>.`
+  (`C-DEPRECATED-1` and `R-SEMVER-1` in `packages/svelte/CHARTER.md`), with a short reason where
+  it helps, and keeps the old name working as an alias. The tag names no version: the release
+  notes record when a name was deprecated. Its label follows the CONTRIBUTING table: a new
+  feature is `aurora:minor`.
+- A deprecated alias stays until every consuming app's pinned Aurora version has the new name.
+  It never goes in the pull request that deprecates it, nor one by one.
+
+## Cleanup releases
+
+Aliases are removed in batches, in a cleanup release: one pull request that removes only
+deprecated names.
+
+- **Who decides:** the maintainer, who opens or approves it.
+- **When:** each consuming app's pinned Aurora version, as the app's own pin file shows it, is a
+  release that already has the new name of every alias in the batch. An app still pinned below
+  that keeps the alias in place.
+- **What it carries:** the removed names and their replacements, with a codemod where one is
+  mechanical (`packages/svelte/codemods/`) and a migration note in the Changelog otherwise.
+  Deprecated token aliases are removed together, never one by one (ADR L005, quoted in the
+  charter's token rules).
+- **Label:** the removal is breaking, so `aurora:minor` per the CONTRIBUTING table, every removed
+  name listed in its Changelog as a migration note.
 
 ## Check your work
 

@@ -39,7 +39,7 @@ export {
   type DateDisplayOrder,
   type DateOrder,
 } from "../../../engines/date/order.js";
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { dateChromeDe, dateMessagesDe } from "../../../locales/de/date.js";
 export {
   dateMessagesEn,

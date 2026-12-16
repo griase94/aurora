@@ -117,7 +117,7 @@ export const RULES: readonly Rule[] = [
   { id: "C-SSR-1", title: "No browser globals at script top level" },
   {
     id: "C-DEPRECATED-1",
-    title: "@deprecated names since and remove-in versions",
+    title: "@deprecated names the replacement, never a version",
   },
   { id: "C-DOC-1", title: "Every declared prop has a description" },
 ];
@@ -2253,37 +2253,46 @@ export function analyzeComponent(
       );
   }
 
-  // @deprecated format, and remove-in at most one minor (0.x) after since.
-  for (const m of source.matchAll(/@deprecated\b([^\n*]*)/g)) {
-    const v =
-      /since\s+(\d+)\.(\d+)(?:\.\d+)?,\s*remove in\s+(\d+)\.(\d+)/i.exec(
-        m[1] ?? "",
-      );
+  // @deprecated names its replacement and carries no version and no removal
+  // promise. The tag's text runs from the tag (or, when the tag ends its line,
+  // the next non-empty line) to the comment's end or the next tag.
+  for (const m of source.matchAll(/@deprecated\b/g)) {
+    const rest = source.slice(m.index! + m[0].length);
+    const body = rest.split(/\*\/|-->/)[0] ?? "";
+    const lines: string[] = [];
+    for (const raw of body.split("\n")) {
+      const l = raw.replace(/^\s*\*?\s*/, "").trim();
+      if (l.startsWith("@")) break;
+      if (l || lines.length) lines.push(l);
+    }
+    const text = lines.join(" ").trim();
+    // A code span (`gap-1.5`, `"until"`) is a name, not a version or a promise.
+    const prose = text.replace(/`[^`]*`/g, "``");
     const line = lineOf(source, m.index!);
-    if (!v)
+    if (!/^[A-Z`]/.test(text))
       add(
         "C-DEPRECATED-1",
-        `@deprecated without "since 0.x, remove in 0.y" (line ${line})`,
+        `@deprecated without its replacement ("@deprecated Use <replacement>.") (line ${line})`,
         line,
       );
-    else {
-      const [sMaj, sMin, rMaj, rMin] = v.slice(1, 5).map(Number) as [
-        number,
-        number,
-        number,
-        number,
-      ];
-      const ok =
-        sMaj === 0
-          ? rMaj === 0 && rMin > sMin && rMin <= sMin + 1
-          : rMaj > sMaj && rMaj <= sMaj + 1;
-      if (!ok)
-        add(
-          "C-DEPRECATED-1",
-          `@deprecated since ${sMaj}.${sMin}, remove in ${rMaj}.${rMin} (line ${line}): an alias lives at most one ${sMaj === 0 ? "minor" : "major"}`,
-          line,
-        );
-    }
+    else if (/\b\d+\.\d+\b/.test(prose))
+      add(
+        "C-DEPRECATED-1",
+        `@deprecated with a version (line ${line}): the tag names the replacement only; release notes and cleanup releases carry the versions`,
+        line,
+      );
+    // Only a promise about the name's future counts, not every "until" or
+    // "remove" in a description ("stays until closed", "removes the border").
+    else if (
+      /\b(remov\w*\s+(in|by|with|at|from)\b|removes it\b|(is|are|be|gets?) removed\b|next (major|minor)\b|until (the |a )?(next|cleanup|v?\d))/i.test(
+        prose,
+      )
+    )
+      add(
+        "C-DEPRECATED-1",
+        `@deprecated promises a removal (line ${line}): the tag names the replacement only; a cleanup release removes it`,
+        line,
+      );
   }
 
   // ---- waivers and dedupe -------------------------------------------------

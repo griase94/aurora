@@ -27,7 +27,7 @@ import {
 } from "../../../locales/types.js";
 
 /**
- * @deprecated since 0.1, remove in 0.2: use `plural` from
+ * @deprecated Use `plural` from
  * `@aurora/svelte/context` (or `locales/plural`), its one home.
  */
 export { plural } from "../../../locales/plural.js";
@@ -47,19 +47,19 @@ export interface SmartMessageFamily<F extends MessageFamily> extends MessageFami
   /**
    * Provide some keys of this family to every component below. Call during init.
    *
-   * @deprecated since 0.1, remove in 0.2: use `provideAurora({ messages: { [family]: messages } })`.
+   * @deprecated Use `provideAurora({ messages: { [family]: messages } })`.
    */
   provide(messages: Partial<AuroraMessages[F]>): void;
   /**
    * The packs in effect here (live). Call during init.
    *
-   * @deprecated since 0.1, remove in 0.2: use `useMessages(family, () => own)`.
+   * @deprecated Use `useMessages(family, () => own)`.
    */
   provided(): Provided<AuroraMessages[F]>;
   /**
    * English defaults, then the packs in effect, then the component's own keys.
    *
-   * @deprecated since 0.1, remove in 0.2: use `useMessages(family, () => own)`.
+   * @deprecated Use `useMessages(family, () => own)`.
    */
   resolve(
     provided: Provided<AuroraMessages[F]> | null,
@@ -285,7 +285,7 @@ export const smartFieldMessagesEn: SmartFieldMessages = {
   foldRefusals: (a, b) => foldRefusalsIn(refusalGrammarEn, a, b),
 };
 
-/** @deprecated since 0.1, remove in 0.2: use `smartFieldMessagesEn`. */
+/** @deprecated Use `smartFieldMessagesEn`. */
 export const smartMessagesEn = smartFieldMessagesEn;
 
 /** The smart-field family: its name and English defaults. */

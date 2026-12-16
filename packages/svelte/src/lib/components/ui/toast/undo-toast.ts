@@ -50,11 +50,11 @@ export interface UndoToastOptions {
   countdown?: "none" | "meter";
   /** Per-call word overrides, as plain strings the caller already resolved. */
   messages?: Partial<Pick<ToastMessages, "undo" | "undone" | "undoFailed">>;
-  /** @deprecated since 0.17, remove in 0.18: use `messages.undo`. */
+  /** @deprecated Use `messages.undo`. */
   actionLabel?: string;
-  /** @deprecated since 0.17, remove in 0.18: use `messages.undone`. */
+  /** @deprecated Use `messages.undone`. */
   undoneMessage?: string;
-  /** @deprecated since 0.17, remove in 0.18: use `messages.undoFailed`. */
+  /** @deprecated Use `messages.undoFailed`. */
   undoFailedMessage?: string;
 }
 
@@ -73,7 +73,7 @@ function warnDeprecatedWords(options: UndoToastOptions): void {
   for (const [name, instead] of Object.entries(DEPRECATED_WORDS)) {
     if (options[name as keyof typeof DEPRECATED_WORDS] === undefined || warnedWords.has(name)) continue;
     warnedWords.add(name);
-    console.warn(`Aurora: undoToast \`${name}\` is deprecated (remove in 0.18): use \`${instead}\`.`);
+    console.warn(`Aurora: undoToast \`${name}\` is deprecated: use \`${instead}\`.`);
   }
 }
 

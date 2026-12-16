@@ -71,7 +71,7 @@
 		emptyText?: string;
 		/** Names the search input and the listbox. */
 		"aria-label"?: string;
-		/** @deprecated Use the native `aria-label`; removed in a later release. */
+		/** @deprecated Use the native `aria-label`. */
 		ariaLabel?: string;
 		/** The trigger's id: what a FieldGroup's `<label for>` points at. */
 		id?: string;

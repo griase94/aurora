@@ -97,7 +97,7 @@ const KEY = AURORA_CONTEXT_KEY;
  * A context over `base`, for `render(…, { context })` in tests and for hosts
  * without a component to provide from.
  *
- * @deprecated since 0.1, remove in 0.2: use `createAuroraContext`, which also takes a function.
+ * @deprecated Use `createAuroraContext`, which also takes a function.
  */
 export function resolveAuroraContext(
   input: AuroraContextInput = {},
