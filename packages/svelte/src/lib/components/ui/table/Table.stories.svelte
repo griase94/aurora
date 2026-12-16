@@ -329,7 +329,8 @@
 	{#snippet template()}
 		<!-- Stuck, the head is pinned chrome: square corners, no rule, and
 		     the rows fade into its ground while they run beneath. -->
-		<div class="flex max-w-4xl flex-col gap-6 pb-[100vh]">
+		<!-- The runway is an inline style, not a utility: Atlas scans story files, so a story-only utility would land in its CSS share. -->
+		<div class="flex max-w-4xl flex-col gap-6" style="padding-block-end: 100vh">
 			{@render staff({ label: "Sticky to the page", rows: [...STAFF, ...STAFF.map((r) => ({ ...r, id: r.id + "b" }))], stickyHead: true })}
 		</div>
 	{/snippet}
