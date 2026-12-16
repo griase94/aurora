@@ -6,22 +6,29 @@ period or scope selector. Modals, toasts and side rails are not pinned regions.
 
 ## The rule
 
-1. **Opaque.** The region paints a surface token (`bg-background` on the page ground,
-   `bg-card` inside a card). No alpha (`bg-background/80`), no `backdrop-blur`, no glass:
-   text scrolling underneath a translucent bar is unreadable and looks broken.
+The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means for a screen.
+
+1. **Opaque.** The region paints a surface token: `bg-card` (`--au-surface-raised`) for the
+   chrome, `bg-background` (`--au-surface`) for the page ground around a floating card. No
+   alpha (`bg-background/80`), no `backdrop-blur`, no glass: text scrolling underneath a
+   translucent bar is unreadable and looks broken.
 2. **Content fades out before it.** The content's last stretch fades into the region's own
-   colour instead of a hairline or a shadow. (The library's shared fade is pending, see
-   "Library status" below; until it lands, no edge at all is better than a hand-made shadow.)
+   colour, shown only while content is beneath (`data-scrolled`, `data-stuck`). No hairline
+   and no shadow on the edge content runs under; a floating card on an opaque ground may keep
+   its own ring and shadow, since nothing runs under it.
 3. **Flush with the scroller's true edge.** A sticky element in a padded scroller sticks
    inside the padding: `top: 0` leaves a gap through which rows show. Use
    `top: calc(-1 * <the scroller's padding-top>)` or remove the padding at that edge, so the
    region touches the edge. A second region below the first sticks at the first one's
-   measured height, never at a guessed number.
+   measured height, never at a guessed number. A sticky head reserves its 1 px edge at rest,
+   so sticking moves no row.
 4. **Nothing readable under, over or beside it** within its column. A floating card that
    lets rows show around it breaks this as much as a translucent bar.
-5. **It never moves at the scroll end.** A bar that jumps up when the list reaches its end
-   (because it was `sticky` inside a container that ends) is wrong: pin it to the scroller
-   (`position: sticky; bottom: 0` as the scroller's last child, or the library's bar).
+5. **It stands still.** A pinned bar keeps one position from the moment it appears until it
+   leaves, whatever the scroll position: it is fixed to the window (or the shell's dock
+   region), the scroller reserves its height, and it never moves to make room. (A bar that is
+   `sticky` inside a container that ends jumps at the scroll end: that is the bug.) A bar on a
+   tab bar sits on the tab bar's top as one stacked region, never above a gap.
 6. **Focus is never hidden under it.** The scroller gets `scroll-padding` equal to the
    region's height, so a focused field scrolls into view above a bottom bar.
    `use:scrollEdge` and `use:stickyFooter` set this for you.
@@ -44,14 +51,15 @@ period or scope selector. Modals, toasts and side rails are not pinned regions.
 
 ## Library status
 
-The library rule and its components are being brought in line with this rule. Until a
-release says "pinned regions" in its notes:
+The charter names shared utilities for this (`chrome-pinned`, `pinned-fade-above`,
+`pinned-fade-below`) that arrive with the release that brings the library's own bars in line.
+Until the app's version has them:
 
 - some library bars (`StickyActionBar`, the sticky `ListHead`, the docked `SelectionBar`) may
-  still render translucent; leave them as they are (the release fixes them for every app)
+  still render translucent; leave them as they are (that release fixes them for every app)
   and build any NEW pinned region of your own by the rule above;
-- there is no shared fade token yet: do not invent a library-looking one; an app may
-  prototype a fade behind one switch, named and commented as temporary.
+- do not invent a library-looking fade; an app may prototype one behind one switch, marked
+  with an `aurora-workaround:` comment.
 
 ## Worked example: a sticky head in a padded scroller
 

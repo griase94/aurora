@@ -88,8 +88,9 @@ same pull request.
 
 ## SvelteKit 3
 
-- `page.url` from `$app/state` is a read-only URL type. Until the app's Aurora version
-  accepts it in `createListQuery` and the nav helpers, pass `new URL(page.url.href)`.
+- `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
+  nav helpers accept it; an app that passed `new URL(page.url.href)` as a workaround can drop
+  the copy when it moves to 0.21.2 or later.
 - `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
   landed.
 
