@@ -133,14 +133,20 @@ export function checkText(text, path = "file.svelte") {
   };
   const isCss = path.endsWith(".css");
 
-  // Markup without its comments, HTML and script (newlines kept, so line
-  // numbers hold). A script line comment counts only at the start of a line,
-  // so a URL's `//` inside markup stays.
+  // Markup without its comments (newlines kept, so line numbers hold): HTML
+  // comments anywhere, script comments only inside <script> (or in a script
+  // file), so a `/*` or `//` in markup text stays markup.
   const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
-  const markup = text
-    .replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/\/\*[\s\S]*?\*\//g, blank)
-    .replace(/^[ \t]*\/\/.*$/gm, blank);
+  const scriptComments = (/** @type {string} */ code) =>
+    code.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
+  const markup = /\.[cm]?[jt]s$/.test(path)
+    ? scriptComments(text)
+    : text
+        .replace(/<!--[\s\S]*?-->/g, blank)
+        .replace(
+          /(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g,
+          (_, open, code, close) => open + scriptComments(code) + close,
+        );
 
   // Pinned regions: each tag's own class tokens.
   if (!isCss)
@@ -239,19 +245,32 @@ export function checkText(text, path = "file.svelte") {
 
   // Dialogs with typed input and drag-to-dismiss left on: each Dialog.Content
   // with its own body, so a second dialog in the file is judged on its own.
+  // A body that renders a snippet is judged by the whole file's inputs, since
+  // the snippet may be defined elsewhere.
+  const typedIn = (/** @type {string} */ part) =>
+    [...part.matchAll(TYPED_INPUT)].some(
+      (t) => !/type\s*=\s*["']hidden["']/.test(tagText(part, t.index ?? 0)),
+    );
   for (const m of markup.matchAll(/<(Dialog\.Content|DialogContent)\b/g)) {
     const start = m.index ?? 0;
-    const close = markup.indexOf(`</${m[1]}`, start);
-    const body = markup.slice(start, close < 0 ? undefined : close);
-    const typed = [...body.matchAll(TYPED_INPUT)].some(
-      (t) => !/type\s*=\s*["']hidden["']/.test(tagText(body, t.index ?? 0)),
-    );
     const own = tagText(markup, start);
-    // decided on the tag: any dragToDismiss but {true}, or a spread (which
-    // may carry it, as NO_DRAG_DISMISS does)
+    const selfClosing = /\/\s*>\s*$/.test(own);
+    const close = selfClosing ? -1 : markup.indexOf(`</${m[1]}`, start);
+    const body = selfClosing
+      ? own
+      : markup.slice(start, close < 0 ? undefined : close);
+    const typed =
+      typedIn(body) || (/\{@render\b/.test(body) && typedIn(markup));
+    // decided on the tag: dragToDismiss with a value other than {true}, or a
+    // spread (which may carry it, as NO_DRAG_DISMISS does); the bare attribute
+    // means true
+    const value =
+      /(?<!\{\s*)\bdragToDismiss\b\s*(=\s*(\{[^}]*\}|"[^"]*"))?/.exec(own);
     const off =
-      (/\bdragToDismiss\b/.test(own) &&
-        !/dragToDismiss\s*=\s*\{\s*true\s*\}/.test(own)) ||
+      /\{\s*dragToDismiss\s*\}/.test(own) ||
+      (value !== null &&
+        value[2] !== undefined &&
+        !/^\{\s*true\s*\}$|^"true"$/.test(value[2])) ||
       /\{\s*\.\.\./.test(own);
     if (typed && !off)
       add({
