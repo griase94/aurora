@@ -21,16 +21,11 @@
    drag, Back and the close button and shows why; it is not `dismissible={false}`.
    `dismissible={false}` is for a dialog that must be answered. `ConfirmDialog` takes
    `loading` for the same.
-3. **Destructive confirms are alert dialogs** (`Dialog.Root alert`): no outside press, initial
-   focus on cancel.
+3. **Destructive confirms are alert dialogs** (`Dialog.Root alert`): no outside press, no drag,
+   initial focus on cancel.
 4. **Unsaved input asks before it is thrown away.** `onOpenChange(false)` on a dialog with
    changed fields first asks (a `ConfirmDialog` or the app's discard guard), for every way of
    closing: Esc, scrim, Back, drag, the close button.
 5. **Open state is `bind:open` / `onOpenChange`.** In SvelteKit a sheet that should close on
    Back is tied to `page.state` (`BottomSheet`'s `isOpen`) and needs `AuroraRoot`'s `router`.
 6. **One primary action** in the footer, on the end side; cancel beside it.
-
-## Library status
-
-A pending fix makes the library never arm drag on an alert dialog and report a drag the open
-binding refused. Until the app's version carries it, rule 1 is the app's guard.

@@ -28,7 +28,9 @@ class FakeWatcher {
   destroy() {
     FakeWatcher.live = FakeWatcher.live.filter((w) => w !== this);
   }
+  /** A closed watcher is spent, as the real one is. */
   fire() {
+    FakeWatcher.live = FakeWatcher.live.filter((w) => w !== this);
     this.onclose?.(new Event("close"));
   }
 }
@@ -163,6 +165,60 @@ describe("ui/dialog — historyEntry", () => {
     expect(content()).toBeNull();
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
     expect(history.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("a drag a controlled open refuses keeps the entry, and Back over it still reports", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const router = historyLikeRouter();
+    setAuroraFallback({ router });
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { historyEntry: "rename", onDismiss } });
+    const el = document.querySelector<HTMLElement>('[data-slot="dialog-grabber"]')!;
+    const at = (type: string, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientY: y });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      el.dispatchEvent(e);
+    };
+    at("pointerdown", 10, 1);
+    at("pointermove", 110, 200);
+    at("pointermove", 210, 400);
+    at("pointerup", 210, 400);
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    // Refused before Back popped: the entry was never left.
+    expect(history.back).not.toHaveBeenCalled();
+    expect(router.state).toEqual({ rename: true });
+    // The person presses Back: the browser leaves the entry.
+    router.replaceState("", {});
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(3));
+    expect(onDismiss.mock.calls.map(([d]) => d.reason)).toEqual(["drag", "escape", "back"]);
+    // Refused again: the entry is put back, the dialog stays.
+    await waitFor(() => expect(router.state).toEqual({ rename: true }));
+    expect(content()).toBeTruthy();
+  });
+});
+
+describe("ui/dialog — a controlled open that refuses", () => {
+  it("Esc refused by the controlled open stays and reports again on the next Esc, without the pending announcement", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { onDismiss } });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss.mock.calls).toEqual([[{ reason: "escape" }], [{ reason: "escape" }]]);
+    expect(announced).toEqual([]);
+  });
+
+  it("the X refused by the controlled open stays and reports again", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { onDismiss } });
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -407,6 +463,53 @@ describe("ui/dialog — grabber and drag to dismiss", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(content()).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("an alert dialog never wears a grabber, so a typed reason cannot be pulled away", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    await openWith({ alert: true, footer: true });
+    expect(content()!.getAttribute("role")).toBe("alertdialog");
+    expect(content()!.getAttribute("data-presentation")).toBe("docked");
+    expect(grabber()).toBeNull();
+    expect(content()!.hasAttribute("data-has-grabber")).toBe(false);
+  });
+
+  it("a controlled open that refuses the close refuses the drag: it settles back, stays and reports once per attempt", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { onDismiss } });
+    pull(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+    // The refuse motion only: nothing is in flight, so nothing is announced.
+    await waitFor(() => expect(content()!.hasAttribute("data-refused")).toBe(true));
+    expect(announced).toEqual([]);
+    // The refused attempt does not use up the cycle: the next one reports too,
+    // so the app can ask again.
+    pull(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(onDismiss).toHaveBeenLastCalledWith({ reason: "drag" });
+    expect(announced).toEqual([]);
+  });
+
+  it("a controlled open that refuses: a refused drag and Esc leave Back (CloseWatcher) armed, and Back reports", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    vi.stubGlobal("CloseWatcher", FakeWatcher);
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { onDismiss } });
+    pull(200);
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.live[0]!.fire();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onDismiss.mock.calls.map(([d]) => d.reason)).toEqual(["drag", "escape", "back"]);
+    // Refused again: Back stays armed for the next press.
+    expect(FakeWatcher.live).toHaveLength(1);
   });
 
   it("while pending a pull refuses: the dialog stays and the refusal is announced", async () => {
