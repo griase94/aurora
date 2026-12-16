@@ -42,9 +42,12 @@
 
 	export type InputProps = WithElementRef<Native, HTMLInputElement> &
 		Clearing & {
-			/** The text, always a string (a number field's text too); bindable. */
-			value?: string | null;
-			/** Fires with the new text after the user changes it (also on clear). */
+			/**
+			 * The text; bindable. A `type="number"` field binds a number, `null` when empty, as
+			 * Svelte's own number binding does.
+			 */
+			value?: string | number | null;
+			/** Fires with the new text, always a string, after the user changes it (also on clear). */
 			onValueChange?: (value: string) => void;
 			/** Marks the value wrong: `aria-invalid`, `data-invalid`, the critical edge and mark. */
 			invalid?: boolean;
@@ -62,7 +65,7 @@
 			trailing?: Snippet;
 			/** An icon before the text, at the size's icon size. A custom glyph is `leading`. */
 			icon?: Component;
-			/** Props of the frame (`class` lands on the frame itself). */
+			/** Props of the frame. `class`, `style` (custom properties too) and `hidden` given to Input land on the frame as well; every other attribute goes to the native input. */
 			frameProps?: HTMLAttributes<HTMLDivElement>;
 			/** Overrides the component's own words. */
 			messages?: Partial<InputMessages>;
@@ -110,7 +113,7 @@
 
 <!--
 @component
-The text field: a frame (`data-slot="input"`, `class`) around a bare native input
+The text field: a frame (`data-slot="input"`, `class`, `style`, `hidden`) around a bare native input
 (`data-slot="input-input"`, `ref` and the native attributes). The frame draws the edge, the
 states, an optional leading icon or prefix, a status mark (pending, invalid, read-only), a clear
 button and a trailing unit or action. Joins the nearest Field.
@@ -142,6 +145,8 @@ button and a trailing unit or action. Joins the nearest Field.
 		frameProps,
 		messages,
 		class: className,
+		style,
+		hidden,
 		"data-slot": dataSlot = "input",
 		oninput,
 		onkeydown,
@@ -160,11 +165,12 @@ button and a trailing unit or action. Joins the nearest Field.
 	const inv = $derived(field ? field.invalid : (invalid ?? flag(restProps["aria-invalid"])));
 	const dis = $derived(field ? field.disabled : flag(restProps.disabled));
 	const ro = $derived(field ? field.readonly : flag(restProps.readonly));
-	const showClear = $derived(clearable && !!value && !dis && !ro);
+	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
 	function set(next: string) {
-		value = next;
+		// Svelte's number binding: a number, or null for an empty field.
+		value = type === "number" ? (next === "" ? null : +next) : next;
 		onValueChange?.(next);
 	}
 
@@ -185,7 +191,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		(onkeydown as ((e: KeyboardEvent) => void) | null | undefined)?.(e);
 		// Only an opted-in field eats Escape, and only while it has a value: a second
 		// Escape on the empty field bubbles (a dialog closes).
-		if (e.defaultPrevented || e.key !== "Escape" || !clearOnEscape || !value || ro || dis) return;
+		if (e.defaultPrevented || e.key !== "Escape" || !clearOnEscape || value == null || value === "" || ro || dis) return;
 		e.preventDefault();
 		e.stopPropagation();
 		clear();
@@ -211,6 +217,8 @@ button and a trailing unit or action. Joins the nearest Field.
 	data-readonly={ro ? "" : undefined}
 	data-pending={pending ? "" : undefined}
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
+	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
+	{hidden}
 	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
 	onmousedown={handleFrameDown}
 >
@@ -241,6 +249,7 @@ button and a trailing unit or action. Joins the nearest Field.
 			tabindex="-1"
 			data-slot="input-clear"
 			aria-label={messages?.clear ?? clearWord()}
+			onmousedown={(e) => e.preventDefault()}
 			class="-mx-1 inline-flex size-6 shrink-0 cursor-default items-center justify-center rounded-sm text-ink-500 hover:text-ink-900 pointer-coarse:size-hit"
 			onclick={clear}><X aria-hidden="true" /></button
 		>
@@ -263,7 +272,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		</span>
 	{/if}
 	{#if pending !== undefined}
-		<span data-slot="input-announcer" role="status" class="sr-only" aria-busy={pending ? "true" : undefined}
+		<span data-slot="input-announcer" role="status" class="sr-only"
 			>{pending ? (messages?.pending ?? pendingWord()) : ""}</span
 		>
 	{/if}

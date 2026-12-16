@@ -91,8 +91,11 @@
 			onError?.(label);
 			return;
 		}
-		copied = true;
-		onCopiedChange?.(true);
+		// A second copy while the check shows only restarts its timer: no change to report.
+		if (!copied) {
+			copied = true;
+			onCopiedChange?.(true);
+		}
 		onCopied?.(label);
 		clearTimeout(timer);
 		timer = setTimeout(() => {

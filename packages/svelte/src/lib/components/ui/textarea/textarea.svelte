@@ -146,6 +146,16 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		onValueChange?.(value);
 		(oninput as ((e: Event) => void) | null | undefined)?.(e);
 	}
+
+	// A press on the frame (its padding, the counter) focuses the textarea, as Input's frame does.
+	function handleFrameDown(e: MouseEvent) {
+		(frameProps?.onmousedown as ((e: MouseEvent) => void) | null | undefined)?.(e);
+		const t = e.target as Element | null;
+		if (e.defaultPrevented || !ref || dis || t === ref) return;
+		if (t?.closest("a, button, input, select, textarea, label, [tabindex], [contenteditable]")) return;
+		e.preventDefault();
+		ref.focus();
+	}
 </script>
 
 <div
@@ -157,6 +167,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	data-readonly={ro ? "" : undefined}
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	onmousedown={handleFrameDown}
 >
 	<textarea
 		bind:this={ref}

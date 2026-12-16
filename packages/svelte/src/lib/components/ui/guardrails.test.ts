@@ -128,6 +128,26 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  // The phrase field is as wide as the phrase: its width class and the
+  // `--phrase-ch` it reads must land on the same element, Input's frame.
+  it("the phrase field's frame carries the width and --phrase-ch together", () => {
+    render(ConfirmDialog, {
+      props: {
+        open: true,
+        title: "Person pseudonymisieren?",
+        consequence: "Alle personenbezogenen Daten werden pseudonymisiert.",
+        requireTyped: "LOESCHEN",
+        confirmLabel: "Pseudonymisieren",
+        onConfirm: () => {},
+      },
+    });
+    const input = screen.getByTestId("confirm-dialog-input");
+    const frame = input.closest('[data-slot="input"]') as HTMLElement;
+    expect(frame.className).toContain("var(--phrase-ch)");
+    expect(frame.style.getPropertyValue("--phrase-ch").trim()).toBe("8");
+    expect(input.getAttribute("style") ?? "").not.toContain("--phrase-ch");
+  });
+
   // Before this the confirm was hard-wired to variant="danger", so an
   // affirmative-but-final action („als bezahlt markieren") could not use the
   // primitive at all and got hand-rolled instead — which is how the Kit ends
