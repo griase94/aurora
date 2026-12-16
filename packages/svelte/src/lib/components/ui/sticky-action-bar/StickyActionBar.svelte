@@ -51,8 +51,9 @@
 	 * the tab bar; the bar stays flush and pays for that clearance in bottom
 	 * padding, so no control ever sits under the circle.
 	 *
-	 * It wears the tab bar's glass (a denser mix), so the two read as one piece of chrome; it
-	 * rises onto --elev-3 only while content continues under it, and with the
+	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no line,
+	 * no shadow; while content continues under it, the content fades into the
+	 * bar over `--au-pinned-fade` (`pinned-fade-above`), and with the
 	 * software keyboard open it sits on the keyboard instead of behind it (the
 	 * tab bar is covered then, so its offset drops away).
 	 */
@@ -79,14 +80,13 @@
 	use:scrollEdge
 	class={cn(
 		'fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40',
-		// The tab bar's glass, half a step denser: content under a bar of
-		// commits must never be readable through it (85 % ground, same blur).
-		'bg-[color-mix(in_oklab,var(--surface-glass),var(--background)_50%)] backdrop-blur-(--blur-glass)',
-		'border-t border-transparent px-4 pt-3 transition-[box-shadow,border-color] duration-(--dur-fast) ease-out',
+		// Pinned chrome: opaque, no blur, no line, no shadow; the content
+		// fades into the bar over its last stretch while it runs beneath.
+		'chrome-pinned pinned-fade-above',
+		'px-4 pt-3',
 		// The bar's buttons keep their basis and wrap onto their own line;
 		// only a word longer than that line breaks inside the button.
 		BUTTON_FIT_CONTAINER,
-		'data-scrolled:border-hairline data-scrolled:shadow-elev-3',
 		'pb-[calc(0.75rem+var(--fab-overhang))] md:pb-3',
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3',
 		desktop === 'hidden' && 'md:hidden',
@@ -96,10 +96,11 @@
 		// Breakpoint utilities sort after data-*: restate the keyboard lift.
 		desktop === 'inset' && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
 		// `static`: every property the phone's foot sets is undone by name, or the
-		// padding, edge, glass and shadow would still paint a bar across a desktop
-		// toolbar row (a static box ignores only the offsets).
+		// padding and fill would still paint a bar across a desktop toolbar row
+		// (a static box ignores only the offsets). A transparent fill also
+		// empties the fade, which scrollEdge never raises in the flow anyway.
 		desktop === 'static' &&
-			'md:static md:z-auto md:border-0 md:bg-transparent md:px-0 md:py-0 md:shadow-none md:backdrop-blur-none',
+			'md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
 		className
 	)}
 >

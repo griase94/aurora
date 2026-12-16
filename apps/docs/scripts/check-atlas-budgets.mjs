@@ -91,6 +91,11 @@
 // (325 entries), so 3172.1 KB without it. Measured plus under 1 %: 3200 KB.
 // The history is printed beside the share.
 //
+// CSS 22.6 KB (16.12, pinned regions): the kit grew (chrome-pinned and the
+// pinned fades in its CSS entry) and the share, a difference of two gzipped
+// sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
+// 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
+//
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about
 // 327 KB gzip with CSS and the font). Measured now: 12 files, 63.3 KB of JS

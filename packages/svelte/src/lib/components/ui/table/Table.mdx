@@ -132,6 +132,20 @@ table measures itself:
 
 <Canvas of={Stories.StickyHead} sourceState="none" withToolbar={false} />
 
+Once the head is stuck over rows it is pinned chrome: the root carries
+`data-head-stuck`, the head's ground is opaque, its corners are square (a
+`surface` table's rounded head would open two notches the rows show through),
+its rule drops out and the rows fade into the ground over `--au-pinned-fade`
+while they run beneath. At rest it is the ordinary head.
+
+The sticky head's public hooks are exactly these: `stickyHead` and
+`--au-table-max-height` choose the behaviour; `--au-table-sticky-top` and
+`--au-table-sticky-bottom` say what the page docks above and below;
+`--au-table-ground` is the head's (and every cell's) opaque ground; and
+`data-head-stuck` on the root says the head is stuck now. The head cells'
+`::before` and `::after` (the fade, the rule) are the table's own: an app
+never draws a stuck surface or a divider on them, and never needs to.
+
 ### Layout
 
 A table wider than its box scrolls sideways inside its region, which becomes a

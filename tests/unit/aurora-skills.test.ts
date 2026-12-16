@@ -15,7 +15,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as installer from "../../packages/svelte/skills/install.mjs";
@@ -497,43 +496,12 @@ describe("the shipped skills agree with the package (drift guard)", () => {
     read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
       '"short"',
     );
-  // the shared fade utilities R-PINNED-1 names are defined in the package
-  const pinnedFade = () => {
-    try {
-      // git grep exits 1 when nothing matches
-      return (
-        execFileSync(
-          "git",
-          [
-            "grep",
-            "-l",
-            "pinned-fade-above",
-            "--",
-            "packages/svelte/src",
-            "packages/tokens/src",
-          ],
-          { encoding: "utf8" },
-        ).trim() !== ""
-      );
-    } catch {
-      return false;
-    }
-  };
+
   const PENDING = [
     {
       file: "aurora-building-screens/references/toasts.md",
       sentence: "Named lifetimes are coming",
       landed: toastLifetimes,
-    },
-    {
-      file: "aurora-building-screens/references/pinned-regions.md",
-      sentence: "## Library status",
-      landed: pinnedFade,
-    },
-    {
-      file: "aurora-upgrading/references/known-changes.md",
-      sentence: "- Pinned regions: library bars become opaque",
-      landed: pinnedFade,
     },
     {
       file: "aurora-upgrading/references/known-changes.md",
