@@ -454,6 +454,28 @@ describe("ui/dialog — deprecated props map and warn", () => {
     expect(content()).toBeTruthy();
   });
 
+  it.each([
+    ["trapFocus", { trapFocus: false }],
+    ["preventScroll", { preventScroll: false }],
+    ["interactOutsideBehavior", { interactOutsideBehavior: "ignore" }],
+  ] as const)("%s alone keeps the dialog modal: Esc still closes it", async (_name, legacy) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openWith({ content: { ...legacy } });
+    expect(content()!.getAttribute("aria-modal")).toBe("true");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+  });
+
+  it('escapeKeydownBehavior="ignore" alone keeps the dialog modal and open on Esc', async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onEscapeKeydown = vi.fn();
+    await openWith({ content: { escapeKeydownBehavior: "ignore", onEscapeKeydown } });
+    expect(content()!.getAttribute("aria-modal")).toBe("true");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onEscapeKeydown).toHaveBeenCalled());
+    expect(content()).toBeTruthy();
+  });
+
   it("onOpenAutoFocus still runs and can take over, with a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onOpenAutoFocus = vi.fn((e: Event) => e.preventDefault());
