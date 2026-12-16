@@ -2352,9 +2352,9 @@ export function messageFamilies(): Map<string, MessageFacts> {
 }
 
 /**
- * The families a component's source reads (`useMessages(x)`, `x.provided()`;
- * `useListFormat()` reads the list family, `getFieldMessages()` the field
- * family, `messageKey("form", …)` the family it names). A wrapper that hands its `messages` prop to a child component
+ * The families a component's source reads (`useMessages(x)`, `x.provided()`,
+ * `useWords("family", …)`; `useListFormat()` reads the list family,
+ * `getFieldMessages()` the field family, `messageKey("form", …)` the family it names). A wrapper that hands its `messages` prop to a child component
  * (`<SmartDateField {messages} />`) lists the child's families too, one
  * level deep, so DateField says which keys it takes. Pass the component's
  * path (from the repo root) to follow its children.
@@ -2376,6 +2376,9 @@ export function componentMessages(
     // `messageKey("form", "done", …)` reads one key of a family by its name.
     for (const m of code.matchAll(/\bmessageKey\(\s*["'](\w+)["']/g))
       for (const [v, f] of table) if (f.family === m[1]) used.add(v);
+    for (const m of code.matchAll(/\buseWords\(\s*["'](\w+)["']/g)) {
+      for (const [v, f] of table) if (f.family === m[1]) used.add(v);
+    }
   };
   read(source);
   if (file) {

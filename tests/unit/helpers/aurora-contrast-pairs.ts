@@ -20,7 +20,7 @@
  *    fall. Making a colour worse means writing the number down by hand and
  *    justifying it in the diff.
  */
-import { mixOklab, wcag } from "./color";
+import { mixOklab, overSurface, wcag } from "./color";
 import { px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
@@ -741,6 +741,48 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     bg: px("--au-ink-1", m),
     role: "ui",
     lcPin: [107, 97],
+  }),
+  // ── Switch and RadioGroup ──
+  // The knobs --au-switch-on and --au-radio-on default to --au-selected, so
+  // the on track, the chosen disc and the card ring are measured on that
+  // default; the card ring is the selected edge (--au-selected on the tint
+  // measures 2.99:1 in Dark). The on track and the disc alias "selected fill on card" on
+  // purpose: each component's mark gets its own pin, so a change of the
+  // default that one of them cannot carry is noticed here.
+  (m) => ({
+    name: "switch off-track edge on card (control-border)",
+    fg: overSurface(m["--control-border"]!, px("--card", m)),
+    bg: px("--card", m),
+    role: "ui",
+    lcPin: [60, 34],
+  }),
+  (m) => ({
+    name: "switch on-track on card",
+    fg: px("--au-selected", m),
+    bg: px("--au-surface-raised", m),
+    role: "ui",
+    lcPin: [73, 28],
+  }),
+  (m) => ({
+    name: "switch thumb check on the on thumb",
+    fg: px("--au-selected", m),
+    bg: px("--au-on-selected", m),
+    role: "ui",
+    lcPin: [73, 73],
+  }),
+  (m) => ({
+    name: "radio fill on card (chosen disc)",
+    fg: px("--au-selected", m),
+    bg: px("--au-surface-raised", m),
+    role: "ui",
+    lcPin: [73, 28],
+  }),
+  (m) => ({
+    name: "radio card ring on selected tint (selected edge)",
+    fg: px("--au-selected-edge", m),
+    bg: px("--au-selected-tint", m),
+    role: "ui",
+    lcPin: [64, 49],
   }),
 ];
 
