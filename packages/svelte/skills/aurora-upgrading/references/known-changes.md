@@ -147,7 +147,7 @@ cleanup release forces it.
 - New: `chrome-pinned`, `pinned-fade-above`, `pinned-fade-below`, tokens `--au-pinned-fade`
   and `--au-pinned-shade`; build new pinned regions of the app's own with them.
 
-## 0.29: the field frame and Button's emphasis and tone
+## 0.30: the field frame and Button's emphasis and tone
 
 - Run the codemods first: `pnpm exec aurora-codemods --rule button-variant-tone,field-frame --write src`.
   They rewrite Button's old variant names to `variant` + `tone`, `loading` to `pending`,
