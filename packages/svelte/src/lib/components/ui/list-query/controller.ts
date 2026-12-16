@@ -39,6 +39,7 @@ import {
   normaliseQ,
 } from "../../../engines/query/codec.js";
 import { tierFor } from "./tier.js";
+import type { ReadonlyURL } from "../_shared/readonly-url.js";
 import { CONTINUATION, type ContinuationForm } from "./knobs.js";
 import { pageSizeOf, pageSizesOf } from "../../../engines/query/paging.js";
 import { readPageSize, writePageSize } from "./prefs.js";
@@ -187,7 +188,7 @@ export interface ListQueryController<T> {
    * the search field keeps what the person typed, for the retry.
    */
   update(
-    url: URL,
+    url: ReadonlyURL,
     result: ListQueryResult<T>,
     options?: {
       keepDraft?: boolean;
@@ -227,7 +228,7 @@ function firstPage(s: ListQueryState): ListQueryState {
 
 export function createListQuery<T>(
   def: ListQueryDef,
-  url: URL,
+  url: ReadonlyURL,
   result: ListQueryResult<T>,
   options: ListQueryOptions<T>,
 ): ListQueryController<T> {
