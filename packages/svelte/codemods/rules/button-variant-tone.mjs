@@ -136,7 +136,11 @@ function rewriteTag(
       manual.push(
         `${where}: variant="fill" became variant="primary" with ${OLD_FILL} in its style (the old fill's colour; an ancestor's --button-fill still reaches it)`,
       );
-      fillStyle = /\sstyle="/.test(tag) ? '"' : /\sstyle='/.test(tag) ? "'" : "new";
+      fillStyle = /\sstyle="/.test(tag)
+        ? '"'
+        : /\sstyle='/.test(tag)
+          ? "'"
+          : "new";
       if (fillStyle === "new" && /\{\s*\.\.\./.test(tag))
         manual.push(
           `${where}: its spread may carry a style too, and only one of the two applies: merge them by hand`,
