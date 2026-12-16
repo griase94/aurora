@@ -1,7 +1,50 @@
-<script lang="ts">
-	import { Dialog as SheetPrimitive } from "bits-ui";
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
 
-	let { ...restProps }: SheetPrimitive.PortalProps = $props();
+	/** @deprecated Use `portal` on Sheet.Content; it portals itself. */
+	export type SheetPortalProps = {
+		/**
+		 * Deprecated alias, still mapped: the Content below portals into this
+		 * target (an element or a selector); set `portal` on Sheet.Content.
+		 * @deprecated Use `portal` on Sheet.Content.
+		 */
+		to?: string | HTMLElement | null;
+		/**
+		 * Deprecated alias, still mapped: the Content below renders in place; set
+		 * `portal={null}` on Sheet.Content.
+		 * @deprecated Use `portal={null}` on Sheet.Content.
+		 */
+		disabled?: boolean;
+		/** The content, rendered as is. */
+		children?: Snippet;
+	};
 </script>
 
-<SheetPrimitive.Portal {...restProps} />
+<!--
+@component
+@deprecated Use `portal` on Sheet.Content; it portals itself. Its
+`to` and `disabled` still reach the Content below; warns in development.
+-->
+<script lang="ts">
+	import { DEV } from "esm-env";
+	import { setOverlayPortal, useOverlayPortal } from "../overlay/portal.js";
+	import { setDialogPortalInPlace, warnOnce } from "../dialog/context.js";
+
+	let { to, disabled = false, children }: SheetPortalProps = $props();
+
+	// `to` becomes the overlay portal below; without it the one above holds.
+	const outer = useOverlayPortal();
+	setOverlayPortal(() => {
+		if (typeof document === "undefined") return null;
+		const target = typeof to === "string" ? document.querySelector<HTMLElement>(to) : to;
+		return target ?? outer();
+	});
+	setDialogPortalInPlace(() => disabled);
+
+	if (DEV)
+		warnOnce(
+			"Aurora: Sheet.Portal is deprecated: Sheet.Content portals itself. Set `portal={target}` (or `portal={null}`) on Sheet.Content and drop Sheet.Portal.",
+		);
+</script>
+
+{@render children?.()}

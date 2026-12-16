@@ -13,12 +13,11 @@
 
 <Sheet.Root bind:open={ui.drawerOpen}>
   <Sheet.Content
-    side="left"
+    side="start"
     data-chrome
     class="w-[min(20rem,88vw)] gap-0 overflow-y-auto p-0"
     data-drawer
-    onOpenAutoFocus={(ev: Event) => {
-      ev.preventDefault();
+    initialFocus={() => {
       // Centre the current link in the drawer's scroller, then focus it.
       // Once in the next frame and again when the open motion has run: a
       // scroll set while the sheet was still entering was reset to the top
@@ -41,6 +40,8 @@
       };
       requestAnimationFrame(centre);
       setTimeout(centre, 420);
+      const box = document.querySelector<HTMLElement>("[data-drawer]");
+      return box?.querySelector<HTMLElement>('[aria-current="page"]') ?? box?.querySelector<HTMLElement>("button, a[href]") ?? null;
     }}
   >
     <Sheet.Title class="sc-sr">{t("nav.label")}</Sheet.Title>

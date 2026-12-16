@@ -31,6 +31,7 @@
 	import { Button } from '../button/index.js';
 	import { CountBadge } from '../count-badge/index.js';
 	import { BottomSheet, useNavigateFromSheet } from '../bottom-sheet/index.js';
+	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import {
@@ -182,7 +183,11 @@
 
 	{#if sheetOpen}
 		<BottomSheet
-			isOpen={() => sheetOpen}
+			open={sheetOpen}
+			onOpenChange={(next) => {
+				if (!next && sheetOpen) closeOverRouterEntry(router);
+			}}
+			closeOnBack={false}
 			title={label}
 			description={t.moreActionsDescription}
 			srOnlyHeader={false}

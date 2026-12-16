@@ -1,0 +1,18 @@
+<script lang="ts">
+  import * as Sheet from "@aurora/svelte/sheet";
+  import { FRAMED } from "./framed";
+</script>
+
+<Sheet.Root open>
+  <Sheet.Portal to="#frame">
+    <Sheet.Content
+      side="end"
+      {...FRAMED}
+      onOpenAutoFocus={(e) => e.preventDefault()}
+      onCloseAutoFocus={(e) => e.preventDefault()}
+    >
+      <p>Framed</p>
+    </Sheet.Content>
+  </Sheet.Portal>
+</Sheet.Root>
+<SheetContent side="start" trapFocus={false} class="app-sheet-bottom">x</SheetContent>

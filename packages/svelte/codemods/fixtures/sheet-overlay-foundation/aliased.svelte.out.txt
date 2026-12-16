@@ -1,0 +1,6 @@
+<script lang="ts">
+  import { Root, type SheetSide as Edge } from "@aurora/svelte/sheet";
+  let edge: Edge = "top";
+</script>
+
+<p>Side panel</p>

@@ -21,7 +21,7 @@
 		</Sheet.Content>
 	</Sheet.Root>
 {:else}
-	<BottomSheet isOpen={() => true} title="Create" {motion} data-testid="bs">
+	<BottomSheet open title="Create" {motion} data-testid="bs">
 		<button type="button">Expense</button>
 	</BottomSheet>
 {/if}

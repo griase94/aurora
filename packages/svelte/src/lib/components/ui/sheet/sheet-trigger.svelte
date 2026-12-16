@@ -1,7 +1,33 @@
-<script lang="ts">
-	import { Dialog as SheetPrimitive } from "bits-ui";
+<script lang="ts" module>
+	import type { DialogTriggerProps } from "../dialog/dialog-trigger.svelte";
 
-	let { ref = $bindable(null), ...restProps }: SheetPrimitive.TriggerProps = $props();
+	/** The button that opens the sheet; `child` renders your own element. */
+	export type SheetTriggerProps = DialogTriggerProps;
 </script>
 
-<SheetPrimitive.Trigger bind:ref data-slot="sheet-trigger" {...restProps} />
+<!--
+@component
+The button that opens the sheet. Focus returns to it when the sheet closes.
+-->
+<script lang="ts">
+	import { Dialog as DialogPrimitive } from "bits-ui";
+	import { getDialogContext } from "../dialog/context.js";
+
+	let { ref = $bindable(null), type = "button", ...restProps }: SheetTriggerProps = $props();
+
+	const ctx = getDialogContext();
+	$effect(() => {
+		if (!ctx) return;
+		ctx.trigger = ref;
+		return () => {
+			if (ctx.trigger === ref) ctx.trigger = null;
+		};
+	});
+</script>
+
+<DialogPrimitive.Trigger
+	bind:ref
+	data-slot="sheet-trigger"
+	{type}
+	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type">}
+/>

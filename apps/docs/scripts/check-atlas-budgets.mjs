@@ -76,7 +76,7 @@
 // Atlas code changed. CSS 22.5 KB: the share is the difference of two
 // compiled sheets and moves by a few tenths with either, so it keeps 2 %.
 // Raised with the AppShell and BottomNav specimens, whose utilities are
-// Atlas's own: share measured 22.6 KB in CI, plus 2 %: 23.1 KB.
+// Atlas's own: share measured 22.9 KB on top of the Sheet, plus about 1 %: 23.1 KB.
 // The single file's share dropped with the switch (its inlined sheet is the
 // kit's now): 3215.8 KB measured with the full git history (a shallow clone
 // carries none and measures about 3010 KB). Measured plus under 1 %: 3245 KB.
@@ -95,6 +95,10 @@
 // pinned fades in its CSS entry) and the share, a difference of two gzipped
 // sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
 // 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
+//
+// CSS 22.8 KB (16.12, the Sheet): the Sheet specimen and the overlay
+// surfaces' chrome moved the two sheets again: 22.701 KB measured (total
+// 60.727 KB, kit 38.026 KB). Measured plus under 1 %: 22.8 KB.
 //
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about

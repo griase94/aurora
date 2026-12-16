@@ -33,13 +33,16 @@
   let stage: HTMLDivElement | undefined = $state();
   /** The tile that opened the quick look: focus goes back to it on close. */
   let opener: string | undefined;
-  function focusOpener() {
+  /** The wall tile this peek was opened from, scrolled into view. */
+  function openerTile(): HTMLElement | null {
     const back = opener;
-    if (!back) return;
+    if (!back) return null;
     const tile = document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(back)}"]`);
-    if (!tile) return;
-    tile.focus({ preventScroll: true });
-    tile.scrollIntoView({ block: "nearest" });
+    tile?.scrollIntoView({ block: "nearest" });
+    return tile;
+  }
+  function focusOpener() {
+    openerTile()?.focus({ preventScroll: true });
   }
   $effect(() => {
     const now = id;
@@ -140,18 +143,13 @@
   {@const s = statusFor(e.source, true)}
   <Sheet.Root {open} {onOpenChange}>
     <Sheet.Content
-      side="right"
+      side="end"
       data-chrome
-      class="gap-0 overflow-y-auto p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[36rem]"
+      class="gap-0 overflow-y-auto p-0"
+      style="--au-sheet-size: 36rem"
       data-quicklook={entry.id}
-      onOpenAutoFocus={(ev: Event) => {
-        ev.preventDefault();
-        document.getElementById("ql-title")?.focus();
-      }}
-      onCloseAutoFocus={(ev: Event) => {
-        ev.preventDefault();
-        focusOpener();
-      }}
+      initialFocus="title"
+      returnFocus={openerTile}
     >
       <div class="flex flex-col gap-2 border-b border-(--sc-chrome-edge) px-5 pt-5 pb-4 pr-14">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">

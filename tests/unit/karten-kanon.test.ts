@@ -187,12 +187,13 @@ describe("the elevation ladder: ONE shadow family", () => {
         join("lib", "components", "ui", "popover", "popover-content.svelte"),
         "shadow-elev-3",
       ],
+      // The dialog and the sheet lift in their layered CSS, not by a
+      // utility, so the dialog's fullscreen presentation can drop the
+      // shadow and the sheet's bottom side can add its bleed.
       [
-        join("lib", "components", "ui", "sheet", "sheet-content.svelte"),
-        "shadow-elev-4",
+        join("lib", "components", "ui", "sheet", "sheet.css"),
+        "box-shadow: var(--elev-4);",
       ],
-      // The dialog lifts in its layered CSS, not by a utility, so the
-      // fullscreen presentation can drop the shadow.
       [
         join("lib", "components", "ui", "dialog", "dialog.css"),
         "box-shadow: var(--elev-4);",
