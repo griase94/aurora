@@ -409,6 +409,32 @@ describe("ui/dialog — grabber and drag to dismiss", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("an alert dialog never wears a grabber, so a typed reason cannot be pulled away", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    await openWith({ alert: true, footer: true });
+    expect(content()!.getAttribute("role")).toBe("alertdialog");
+    expect(content()!.getAttribute("data-presentation")).toBe("docked");
+    expect(grabber()).toBeNull();
+    expect(content()!.hasAttribute("data-has-grabber")).toBe(false);
+  });
+
+  it("a controlled open that refuses the close refuses the drag: it settles back, stays and reports once per attempt", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ keep: true, content: { onDismiss } });
+    pull(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+    expect(announced).toHaveLength(1);
+    // The refused attempt does not use up the cycle: the next one reports too,
+    // so the app can ask again.
+    pull(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(content()).toBeTruthy();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+  });
+
   it("while pending a pull refuses: the dialog stays and the refusal is announced", async () => {
     stubMedia({ "(width < 40rem)": true });
     const onDismiss = vi.fn();

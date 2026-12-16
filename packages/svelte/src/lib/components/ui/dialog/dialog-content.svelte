@@ -253,8 +253,14 @@ through `onDismiss`), and returns focus to the trigger.
 	// Every bottom surface wears a grabber under the `all` policy; a docked
 	// dialog only, never a fullscreen one (a scroll in a long form must not
 	// pull it away) and never a kiosk (it never docks).
+	// An alertdialog asks for a decision, so it is never pulled away: a drag
+	// would lose what was typed into it, like a scrim press it never honours.
 	const hasGrabber = $derived(
-		resolved === "docked" && dragToDismiss && dismissible && policy.grabber === "all",
+		resolved === "docked" &&
+			dragToDismiss &&
+			dismissible &&
+			!ctx?.alert &&
+			policy.grabber === "all",
 	);
 
 	// ── one open cycle: the first dismissal reason wins ────────────────────
@@ -403,6 +409,14 @@ through `onDismiss`), and returns focus to the trigger.
 		dismiss: () => {
 			if (!attempt("drag")) return false;
 			ctx?.setOpen(false);
+			// A controlled `open` that keeps the dialog (a form with unsaved
+			// input) refuses the drag like any other close: the surface settles
+			// back with the refuse motion, and the next attempt reports again.
+			if (ctx?.open) {
+				cycleReason = null;
+				refuse();
+				return false;
+			}
 			return true;
 		},
 	});

@@ -153,8 +153,13 @@ while it is still arriving takes it from where it is. The drag never starts in
 the body, so scrolling a form never pulls it away. The grabber is hidden from
 assistive technology (the X and Esc are the named ways out), hides while
 `pending` (a pull then refuses like Esc), and is absent under
-`dismissible={false}`, under kiosk density and in the fullscreen presentation.
-`dragToDismiss={false}` removes it from one dialog; the overlay policy's
+`dismissible={false}`, under kiosk density, in the fullscreen presentation and
+on an `alert` dialog (it asks for a decision, and a pull would lose what was
+typed into it, just as a scrim press never closes it). A drag goes through the
+same guard as Esc and the X: when a controlled `open` keeps the dialog (a form
+with unsaved input), the pull settles back with the refuse motion and
+`onDismiss({ reason: "drag" })` still tells the app, so it can ask whether to
+discard. `dragToDismiss={false}` removes it from one dialog; the overlay policy's
 grabber rule (`all` by default, `bottom-sheet`, `none`) sets it for the family.
 
 <Canvas of={Stories.Drag} />
