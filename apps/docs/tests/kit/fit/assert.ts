@@ -14,6 +14,11 @@ export type FitOptions = {
   allowClip?: string[];
   /** Selectors of controls the target-size rule leaves out (a link in a sentence). */
   exemptTargets?: string[];
+  /**
+   * Selectors of frames that pass a press on to the control inside them (a
+   * field frame around its bare input): the frame's box is the target.
+   */
+  targetFrames?: string[];
   /** Lay the page out in this direction (`dir` on `<html>`, set before the story loads). */
   dir?: "rtl";
   /** Replaces the sampled matrix with these cells (a pointer kind runs its own). */
@@ -132,14 +137,17 @@ export const measureOverlap = ({ parts }: { parts: string[] }): string[] => {
 /**
  * Coarse-pointer targets: every enabled control is at least `min` px on both
  * sides, or a `min` square around its centre lands on it at the centre and the
- * four corners (a hit area its pseudo-element extends).
+ * four corners (a hit area its pseudo-element extends). A native field inside
+ * one of `frames` is measured by that frame, which forwards a press to it.
  */
 export const measureTargets = ({
   min,
   exempt,
+  frames = [],
 }: {
   min: number;
   exempt: string[];
+  frames?: string[];
 }): string[] => {
   const out: string[] = [];
   const selector =
@@ -155,17 +163,22 @@ export const measureTargets = ({
       continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
-    let r = el.getBoundingClientRect();
+    // Only the native field is the frame's; a button inside the frame is its own target.
+    const frame =
+      frames.length && el.matches("input, textarea, select")
+        ? (el.parentElement?.closest<HTMLElement>(frames.join(", ")) ?? el)
+        : el;
+    let r = frame.getBoundingClientRect();
     if (r.width <= 1 && r.height <= 1) continue;
     if (r.width >= min && r.height >= min) continue;
     // elementFromPoint answers null outside the viewport: bring it in view.
     // `instant`: a page with smooth scrolling would answer from a rect still moving.
-    el.scrollIntoView({
+    frame.scrollIntoView({
       block: "center",
       inline: "center",
       behavior: "instant",
     });
-    r = el.getBoundingClientRect();
+    r = frame.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const half = min / 2;
@@ -181,7 +194,7 @@ export const measureTargets = ({
       // A probe point off the screen (an edge, a tall control) tests nothing.
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
       const hit = document.elementFromPoint(x, y);
-      return hit !== null && (hit === el || el.contains(hit));
+      return hit !== null && (hit === frame || frame.contains(hit));
     });
     if (!reached)
       out.push(

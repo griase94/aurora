@@ -300,7 +300,7 @@
 					<!-- The guide line: the row's top and bottom edges. -->
 					<span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-ink-300"></span>
 					<span aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 border-b border-dashed border-ink-300"></span>
-					<div class="w-48"><Input size={drawn} value="Beitrag 2026" aria-label="Verwendungszweck, {size}" /></div>
+					<div class="w-48 max-w-full"><Input size={drawn} value="Beitrag 2026" aria-label="Verwendungszweck, {size}" /></div>
 					<Button size={drawn}>Buchen</Button>
 					<IconButton size={drawn} icon={Download} aria-label="Exportieren" />
 					<figcaption class="text-meta text-ink-500"><code>{size}</code>{drawn !== size ? ` → ${drawn}` : ""}</figcaption>

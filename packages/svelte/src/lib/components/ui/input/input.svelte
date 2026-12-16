@@ -94,9 +94,9 @@
 		xl: "min-h-control-xl px-5 rounded-2xl text-xl [&_svg]:size-6",
 	};
 
-	/** The native input: transparent, inheriting the frame's type, so `class` on the frame reaches the text. */
+	/** The native input: transparent, inheriting the frame's type; `w-full` keeps it compressible (no 20ch floor in a grid track). */
 	const INNER = [
-		"min-w-0 flex-1 self-stretch border-0 bg-transparent p-0 outline-none",
+		"w-full min-w-0 flex-1 self-stretch border-0 bg-transparent p-0 outline-none",
 		"[font:inherit] [letter-spacing:inherit] [text-align:inherit] [color:inherit]",
 		"placeholder:text-placeholder placeholder-shown:text-ellipsis forced-colors:placeholder:text-[GrayText]",
 		"disabled:cursor-not-allowed",

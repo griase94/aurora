@@ -98,7 +98,7 @@
 		-->
 		<StatesRow
 			states={["ruhe", "gesperrt"]}
-			rule="Disabled sets `text-ink-500` and `cursor-not-allowed`, also when it comes from a `group/field` wrapper or `peer-disabled`."
+			rule="Disabled sets `text-ink-500` and the `not-allowed` cursor, also when it comes from a `group/field` wrapper or `peer-disabled`."
 			ruleSource="label.svelte"
 		>
 			{#snippet specimen(state)}

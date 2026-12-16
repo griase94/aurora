@@ -95,9 +95,10 @@
 			validation, not the appearance. So the matrix shows types, and `date` is
 			missing from it because it is banned repo-wide.
 		-->
-		<VariantMatrix variants={["text", "email", "tel", "search", "password", "file"]} sizes={[]}>
+		<VariantMatrix variants={["text", "email", "tel", "search", "password", "file"]} sizes={[]} stackOnPhone>
 			{#snippet cell(type)}
-				<div style:width="min(16rem, 100vw - 12rem)">
+				<!-- On a phone the type's name stands above its field, which takes the column. -->
+				<div class="w-[min(16rem,100vw-12rem)] max-sm:w-full">
 					<Input type={type as never} placeholder={type as string} />
 				</div>
 			{/snippet}

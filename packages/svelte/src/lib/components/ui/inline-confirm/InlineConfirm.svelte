@@ -281,8 +281,8 @@
 		   solid critical fill. */
 		.confirm-drain {
 			position: absolute;
-			left: 8px;
-			right: 8px;
+			inset-inline-start: 8px;
+			inset-inline-end: 8px;
 			bottom: 4px;
 			height: 2px;
 			border-radius: 9999px; /* a pill: round caps on a 2px line */
