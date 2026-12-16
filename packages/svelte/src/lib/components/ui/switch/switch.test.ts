@@ -179,4 +179,16 @@ describe("Switch thumbGlyph", () => {
     });
     expect(look(container)).toEqual({ check: true, marks: false });
   });
+
+  it("a provider beats the host fallback, and a provider without the field draws check", () => {
+    setAuroraFallback({ switchThumbGlyph: "plain" });
+    const { container } = render(Switch, { props: { "aria-label": "x", checked: true }, context: withLook("marks") });
+    expect(look(container)).toEqual({ check: false, marks: true });
+    cleanup();
+    const bare = render(Switch, {
+      props: { "aria-label": "x", checked: true },
+      context: new Map([[AURORA_CONTEXT_KEY, createAuroraContext({})]]),
+    });
+    expect(look(bare.container)).toEqual({ check: true, marks: false });
+  });
 });

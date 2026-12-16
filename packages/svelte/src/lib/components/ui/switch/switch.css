@@ -314,6 +314,9 @@
     [data-slot="switch"][data-disabled] [data-slot="switch-marks"]::after {
       border-color: GrayText;
     }
+    [data-slot="switch"][data-disabled] [data-slot="switch-marks"]::before {
+      background: GrayText;
+    }
   }
 }
 
