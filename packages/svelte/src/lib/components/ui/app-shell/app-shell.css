@@ -51,6 +51,17 @@
     --au-app-shell-inset-start: var(--au-app-shell-rail-width, 4rem);
   }
 
+  /* The rail is wider while it shows labels (the same widths as --_rail-w below). */
+  html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"][data-rail-labels="always"]) {
+    --au-app-shell-inset-start: var(--au-app-shell-rail-width, 6rem);
+  }
+
+  @media (pointer: coarse) {
+    html:has([data-slot="app-shell"][data-model="sidebar"][data-sidebar="collapsed"][data-rail-labels="touch"]) {
+      --au-app-shell-inset-start: var(--au-app-shell-rail-width, 6rem);
+    }
+  }
+
   html:has([data-slot="app-shell"][data-scroll="document"]) {
     scrollbar-gutter: stable;
   }

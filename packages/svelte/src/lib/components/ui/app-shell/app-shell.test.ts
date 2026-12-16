@@ -68,4 +68,14 @@ describe("AppShell on the server", () => {
     expect(new Set(queries)).toEqual(new Set([NAV_WIDTHS.rail, NAV_WIDTHS.sidebar]));
     expect(css).not.toMatch(/@media[^{]*(min|max)-width/);
   });
+
+  it("starts a collapsed sidebar's start inset at the rail's width with labels", () => {
+    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const labelled = css.match(/\[data-rail-labels="always"\] \{\s*--_rail-w: var\(--au-app-shell-rail-width, ([\d.]+rem)\)/)?.[1];
+    const inset = css.match(
+      /\[data-sidebar="collapsed"\]\[data-rail-labels="always"\]\) \{\s*--au-app-shell-inset-start: var\(--au-app-shell-rail-width, ([\d.]+rem)\)/,
+    )?.[1];
+    expect(labelled).toBe("6rem");
+    expect(inset).toBe(labelled);
+  });
 });
