@@ -2,8 +2,8 @@
   import { BrandMark } from "./index.js";
   import { AuroraRoot } from "../aurora-root/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
-  import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "../../../../../../../apps/docs/src/lib/kit/fixtures/field-service-nav";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+  import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "../side-nav/demo-field-service-nav.js";
 
   export const entry: ShowcaseEntry = {
     id: "brand-mark",

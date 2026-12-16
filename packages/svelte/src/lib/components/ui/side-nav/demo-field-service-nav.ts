@@ -11,8 +11,8 @@ import LayoutDashboard from "@lucide/svelte/icons/layout-dashboard";
 import Receipt from "@lucide/svelte/icons/receipt";
 import Settings from "@lucide/svelte/icons/settings";
 import Users from "@lucide/svelte/icons/users";
-import type { NavItem } from "@aurora/svelte/nav";
-import type { AuroraBrand } from "@aurora/svelte/context";
+import type { NavItem } from "../../../nav/index.js";
+import type { AuroraBrand } from "../context/index.js";
 
 /** The page origin the stories match against. */
 export const FIELD_ORIGIN = "https://app.example.test";

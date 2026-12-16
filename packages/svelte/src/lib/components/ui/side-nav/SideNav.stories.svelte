@@ -11,7 +11,7 @@
 		FIELD_NAV_EDGES,
 		FIELD_NAV_SECTIONS,
 		fieldUrl,
-	} from "$kit/fixtures/field-service-nav";
+	} from "./demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { SideNav } from "@aurora/svelte/side-nav";',
