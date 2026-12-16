@@ -38,7 +38,3 @@ export {
   RADIO_INDICATOR,
   type RadioIndicator,
 } from "./components/ui/radio-group/indicator.js";
-export {
-  SWITCH_THUMB_GLYPH,
-  type SwitchThumbGlyph,
-} from "./components/ui/switch/thumb-glyph.js";

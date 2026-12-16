@@ -146,39 +146,52 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  /* The I/O marks: an I at the start while on, an O at the end while off. */
+  /* The I/O marks: an I at the start, an O at the end, both always drawn.
+     The thumb slides over them: it covers the I while off and the O while
+     on, so nothing fades or pops; the track's colour change carries the
+     rest. Each mark is centred in the space the thumb leaves free in its
+     half; the stroke is the check glyph's (thumb × 0.625 × 3.5 / 24), so
+     the marks weigh what the thumb's check weighs. The O reads larger than a
+     line of the same length, so it is drawn a little smaller than the I.
+     Sizes snap to whole pixels and the stroke to half pixels, so the O stays
+     round at every size. */
   [data-slot="switch-marks"] {
+    --_stroke: max(1px, round(calc(var(--au-switch-thumb) * 0.091), 0.5px));
+    --_free: calc((var(--au-switch-w) - (var(--au-switch-h) + var(--au-switch-thumb)) / 2) / 2);
+    --_i: round(calc(var(--au-switch-h) * 0.4), 1px);
+    --_o: round(calc(var(--au-switch-h) * 0.38), 1px);
     position: absolute;
-    inset-block: 0;
-    inset-inline: calc(var(--au-switch-h) * 0.4);
+    inset: 0;
     pointer-events: none;
+  }
+  [data-slot="switch-marks"] ~ [data-slot="switch-thumb"] {
+    /* Paint over the marks in both positions, translated or not. */
+    position: relative;
   }
   [data-slot="switch-marks"]::before,
   [data-slot="switch-marks"]::after {
     content: "";
     position: absolute;
     inset-block-start: 50%;
+    box-sizing: border-box;
     translate: 0 -50%;
   }
   [data-slot="switch-marks"]::before {
-    inset-inline-start: 0;
-    inline-size: 1.5px;
-    block-size: 40%;
+    inset-inline-start: round(calc(var(--_free) - var(--_stroke) / 2), 0.5px);
+    inline-size: var(--_stroke);
+    block-size: var(--_i);
+    border-radius: 999px;
     background: var(--au-on-selected);
-    opacity: 0;
   }
   [data-slot="switch-marks"]::after {
-    inset-inline-end: 0;
-    inline-size: calc(var(--au-switch-h) * 0.3);
-    block-size: calc(var(--au-switch-h) * 0.3);
-    border: 1.5px solid var(--ink-500);
+    inset-inline-end: round(calc(var(--_free) - var(--_o) / 2), 0.5px);
+    inline-size: var(--_o);
+    block-size: var(--_o);
+    border: var(--_stroke) solid var(--ink-500);
     border-radius: 999px;
   }
-  [data-state="checked"] > [data-slot="switch-marks"]::before {
-    opacity: 1;
-  }
-  [data-state="checked"] > [data-slot="switch-marks"]::after {
-    opacity: 0;
+  [data-slot="switch"][data-disabled] [data-slot="switch-marks"]::before {
+    background: var(--card);
   }
   [data-slot="switch-spinner"] {
     inline-size: 62.5%;
@@ -291,6 +304,18 @@
     }
     [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
       outline-color: CanvasText;
+    }
+    [data-slot="switch-marks"]::before {
+      background: HighlightText;
+    }
+    [data-slot="switch-marks"]::after {
+      border-color: CanvasText;
+    }
+    [data-slot="switch"][data-disabled] [data-slot="switch-marks"]::after {
+      border-color: GrayText;
+    }
+    [data-slot="switch"][data-disabled] [data-slot="switch-marks"]::before {
+      background: GrayText;
     }
   }
 }
