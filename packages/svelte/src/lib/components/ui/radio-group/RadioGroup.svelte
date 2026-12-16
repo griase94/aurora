@@ -95,7 +95,7 @@
 		items,
 		getKey = (it: T) => (it as Option<K>).value,
 		getLabel = (it: T) => (it as Option).label,
-		getDisabled = (it: T) => (it as Option).disabled,
+		getDisabled = (it: T) => (it as Option).disabled ?? false,
 		getDescription = (it: T) => (it as Option).description,
 		getWide,
 		value = $bindable(null),
