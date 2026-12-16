@@ -40,8 +40,8 @@ their own match a task against each skill's `description`; any other agent reads
   commands and what green looks like, `## Sources` last. No history, no dates that go stale,
   no counts of what exists.
 - `scripts/skills.test.ts` checks the frontmatter with a strict YAML parser, the length, the
-  relative links, this index and the Skills list in `AGENTS.md`, and, once `apps/docs` is in
-  the repository, every repository path and package script a skill names
+  relative links, this index and the Skills list in `AGENTS.md`, and every repository path
+  and package script a skill names
   (`pnpm test:fast scripts/skills.test.ts`).
 - Each skill's `evals/` folder holds test prompts with an expected outcome and grading
   criteria, written in the case format of Claude Code's plugin evals (`case.yaml`,
