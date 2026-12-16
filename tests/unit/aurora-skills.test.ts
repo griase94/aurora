@@ -152,6 +152,48 @@ describe("the aurora-skills bin", () => {
     expect(existsSync(join(root, "outside"))).toBe(true);
   });
 
+  it("--check names a folder it did not install, and the install keeps its stamp across a scope move", async () => {
+    quiet();
+    const root = app();
+    const target = join(root, ".claude", "skills");
+    mkdirSync(join(target, "aurora-upgrading"), { recursive: true });
+    expect(installer.differences(SOURCE, target)).toContain(
+      "aurora-upgrading: exists but was not installed by aurora-skills; rename or remove it, then install",
+    );
+    rmSync(join(target, "aurora-upgrading"), { recursive: true });
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(readdirSync(target).filter((n) => n.endsWith(".next"))).toEqual([]);
+    const stampFile = join(target, ".aurora-skills.json");
+    const moved = manifest.name.replace(/^@[^/]+\//, "@another-scope/");
+    const stamp = JSON.parse(readFileSync(stampFile, "utf8"));
+    writeFileSync(stampFile, JSON.stringify({ [moved]: stamp[manifest.name] }));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(Object.keys(JSON.parse(readFileSync(stampFile, "utf8")))).toEqual([
+      manifest.name,
+    ]);
+    // two earlier scopes: their lists merge, and the install keeps one entry
+    const own = JSON.parse(readFileSync(stampFile, "utf8"))[manifest.name];
+    writeFileSync(
+      stampFile,
+      JSON.stringify({
+        [moved]: own,
+        [manifest.name.replace(/^@[^/]+\//, "@third-scope/")]: own,
+      }),
+    );
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(Object.keys(JSON.parse(readFileSync(stampFile, "utf8")))).toEqual([
+      manifest.name,
+    ]);
+    // a copy left over from a failed install is named by --check
+    mkdirSync(join(target, ".aurora-upgrading.next"));
+    expect(installer.differences(SOURCE, target)).toContain(
+      ".aurora-upgrading.next: left over from a failed install; run aurora-skills again",
+    );
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(existsSync(join(target, ".aurora-upgrading.next"))).toBe(false);
+  });
+
   it("--check ignores line endings", async () => {
     quiet();
     const root = app();
@@ -169,6 +211,15 @@ describe("the aurora-skills bin", () => {
       1,
     );
     expect(await installer.main(["notes"], root, SOURCE)).toBe(2);
+    // no release URL to read the repository from: the message says --repo
+    const err = vi.mocked(console.error);
+    err.mockClear();
+    expect(
+      await installer.main(["notes", "0.1.0", "0.2.0"], root, SOURCE),
+    ).toBe(2);
+    expect(err.mock.calls.flat().join(" ")).toContain(
+      "no GitHub release URL in package.json",
+    );
   });
 
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
@@ -274,6 +325,15 @@ describe("check-screen", () => {
     expect(ids('<NoResults onReset={() => (q = "")} />')).toEqual([
       "error empty-heading",
     ]);
+    // a commented-out tag is not a finding; a URL's // in markup stays markup
+    expect(
+      ids(
+        '<script>\n  // <EmptyState title="old" />\n  /* <NoResults /> */\n</script>',
+      ),
+    ).toEqual([]);
+    expect(
+      ids('<a href="https://x.test">x</a><EmptyState title="n" />'),
+    ).toEqual(["error empty-heading"]);
   });
 
   it("asks about a dialog with typed input that can still be dragged closed", () => {
@@ -290,6 +350,38 @@ describe("check-screen", () => {
         ),
       ),
     ).toEqual([]);
+    // each dialog on its own: a decided one does not silence the next, and
+    // dragToDismiss={true} or a mention elsewhere is no decision
+    const two = `${dialog.replace("<Dialog.Content>", "<Dialog.Content {...NO_DRAG_DISMISS}>")}\n${dialog}`;
+    expect(check(two)).toEqual([
+      expect.objectContaining({ line: 7, id: "dialog-drag" }),
+    ]);
+    expect(
+      ids(
+        `<!-- dragToDismiss -->\n${dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss={true}>")}`,
+      ),
+    ).toEqual(["review dialog-drag"]);
+    // the shorthand passes a decision; the bare attribute means true; a
+    // self-closing dialog has no body
+    expect(
+      ids(
+        dialog.replace("<Dialog.Content>", "<Dialog.Content {dragToDismiss}>"),
+      ),
+    ).toEqual([]);
+    expect(
+      ids(dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss>")),
+    ).toEqual(["review dialog-drag"]);
+    expect(
+      ids(
+        `<Dialog.Content />\n${dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss={false}>")}`,
+      ),
+    ).toEqual([]);
+    // a body that renders a snippet is judged by the file's inputs
+    expect(
+      ids(
+        "{#snippet form()}<Input />{/snippet}\n<Dialog.Content>{@render form()}</Dialog.Content>",
+      ),
+    ).toEqual(["review dialog-drag"]);
   });
 
   it("fails :dir() and asks about hand-written list parameters beside a list query", () => {
@@ -401,60 +493,98 @@ describe("the shipped skills agree with the package (drift guard)", () => {
   // A sentence that describes a library fix as pending must go when the fix
   // lands: each row says where the sentence is and how to see the fix.
   const read = (p: string) => readFileSync(resolve(p), "utf8");
+  const toastLifetimes = () =>
+    read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
+      '"short"',
+    );
+  // the shared fade utilities R-PINNED-1 names are defined in the package
+  const pinnedFade = () => {
+    try {
+      // git grep exits 1 when nothing matches
+      return (
+        execFileSync(
+          "git",
+          [
+            "grep",
+            "-l",
+            "pinned-fade-above",
+            "--",
+            "packages/svelte/src",
+            "packages/tokens/src",
+          ],
+          { encoding: "utf8" },
+        ).trim() !== ""
+      );
+    } catch {
+      return false;
+    }
+  };
+  const alertDragFixed = () =>
+    /const hasGrabber = \$derived\([^;]*alert/.test(
+      read(
+        "packages/svelte/src/lib/components/ui/dialog/dialog-content.svelte",
+      ),
+    );
   const PENDING = [
     {
       file: "aurora-building-screens/references/toasts.md",
       sentence: "Named lifetimes are coming",
-      landed: () =>
-        read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
-          '"short"',
-        ),
-    },
-    {
-      file: "aurora-building-screens/references/lists.md",
-      sentence: "read-only-URL fix",
-      landed: () =>
-        !/export function createListQuery[\s\S]{0,200}?url: URL,/.test(
-          read(
-            "packages/svelte/src/lib/components/ui/list-query/controller.ts",
-          ),
-        ),
+      landed: toastLifetimes,
     },
     {
       file: "aurora-building-screens/references/pinned-regions.md",
       sentence: "## Library status",
-      // the shared fade utilities R-PINNED-1 names are defined in the package
-      landed: () => {
-        try {
-          // git grep exits 1 when nothing matches
-          return (
-            execFileSync(
-              "git",
-              [
-                "grep",
-                "-l",
-                "pinned-fade-above",
-                "--",
-                "packages/svelte/src",
-                "packages/tokens/src",
-              ],
-              { encoding: "utf8" },
-            ).trim() !== ""
-          );
-        } catch {
-          return false;
-        }
-      },
+      landed: pinnedFade,
+    },
+    {
+      file: "aurora-building-screens/references/dialogs.md",
+      sentence: "## Library status",
+      landed: alertDragFixed,
     },
     {
       file: "aurora-upgrading/references/known-changes.md",
-      sentence: "Named toast lifetimes",
-      landed: () =>
-        read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
-          '"short"',
-        ),
+      sentence: "- Pinned regions: library bars become opaque",
+      landed: pinnedFade,
+    },
+    {
+      file: "aurora-upgrading/references/known-changes.md",
+      sentence: "- Named toast lifetimes",
+      landed: toastLifetimes,
+    },
+    {
+      file: "aurora-upgrading/references/known-changes.md",
+      sentence: "- Drag-to-dismiss never armed on alert dialogs",
+      landed: alertDragFixed,
     },
   ];
+  it("every row names a sentence its file still has", () => {
+    expect(
+      PENDING.filter(
+        (row) =>
+          !readFileSync(join(SOURCE, row.file), "utf8").includes(row.sentence),
+      ).map((row) => `${row.file}: ${row.sentence}`),
+    ).toEqual([]);
+  });
+  it("every bullet of a Pending section has a row here", () => {
+    const missing = texts.flatMap(({ f, text }) => {
+      const section = /^## Pending[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(
+        text,
+      )?.[1];
+      if (!section) return [];
+      const file = f.slice(SOURCE.length + 1);
+      return section
+        .split("\n")
+        .filter((l) => l.startsWith("- "))
+        .filter(
+          (l) =>
+            !PENDING.some(
+              (row) => row.file === file && l.startsWith(row.sentence),
+            ),
+        )
+        .map((l) => `${file}: ${l}`);
+    });
+    expect(missing).toEqual([]);
+  });
   it("every pending section of a shipped skill has a row here", () => {
     const sections = texts
       .filter(({ text }) => /^## (Library status|Pending)/m.test(text))

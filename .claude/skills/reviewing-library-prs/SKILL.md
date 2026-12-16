@@ -68,7 +68,7 @@ Before approving, the author ran (or you run), one suite at a time:
 pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
 pnpm -C apps/docs kit:api
 pnpm check && pnpm lint
-pnpm exec aurora-codemods --list   # from an installed tarball; in the repo: the codemod tests
+pnpm test:fast tests/unit/svelte-codemods.test.ts   # when the pull request adds or changes a codemod rule
 ```
 
 A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
