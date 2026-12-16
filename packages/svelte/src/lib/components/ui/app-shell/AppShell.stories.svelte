@@ -341,6 +341,8 @@
 				account={me}
 			>
 				{@render standIn("Edit job 1041", false)}
+				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
+				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<StickyActionBar>
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>

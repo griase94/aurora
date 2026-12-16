@@ -19,6 +19,8 @@
      --au-app-shell-z-sticky (20)  -z-bar (30)  -z-drawer (40)  -z-skip (50)
    Published (written to html by the component, defaults here):
      --au-app-shell-inset-top | -bottom | -start
+   Shell tokens (written to html by the component; theme defaults in tokens):
+     --tabbar-h, --fab-overhang (0px while the bottom bar is not shown)
    No viewport media query: widths are container queries (C-RESP-1). */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
@@ -651,10 +653,18 @@
     min-block-size: 0;
   }
 
+  /* The scroller is the containing block of its positioned descendants
+     (sr-only text, `absolute inset-0` row links): without it they escape to
+     the initial containing block and make the document scroll. The raised
+     centre action stands above the bar, which sits below main in this mode:
+     main's end clears it. */
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-main"] {
+    position: relative;
     min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    padding-block-end: var(--_fab-overhang, 0px);
+    scroll-padding-block-end: var(--_fab-overhang, 0px);
   }
 
   [data-slot="app-shell"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {

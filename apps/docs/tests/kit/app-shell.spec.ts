@@ -2,7 +2,9 @@
  * AppShell frame: the mode per width, the drawer behind More (focus moves in,
  * Tab stays inside, Escape closes and returns focus), the skip link, scroll
  * padding under the sticky top bar, the sticky form footer resting on the
- * bottom bar with scroll="main", and the navigation pinned to the inline
+ * bottom bar with scroll="main", the shell tokens it publishes on html
+ * (--tabbar-h, --fab-overhang), scroll="main" holding positioned content
+ * inside main, and the navigation pinned to the inline
  * start on an ultrawide screen with the page column centred beside it.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -188,6 +190,70 @@ test("scroll=main: the sticky form footer rests on the bottom bar", async ({
         .trim(),
     ),
   ).toBe("0px");
+});
+
+const rootVar = (page: Page, name: string) =>
+  page.evaluate(
+    (n) =>
+      getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+    name,
+  );
+
+test("publishes --tabbar-h and --fab-overhang from the bottom bar at 390 px", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  const bar = (await page
+    .locator('[data-slot="app-shell-bottom-bar"]')
+    .boundingBox())!;
+  const action = (await page
+    .locator('[data-slot="bottom-nav-action"] > *')
+    .boundingBox())!;
+  const tabbar = parseFloat(await rootVar(page, "--tabbar-h"));
+  const overhang = parseFloat(await rootVar(page, "--fab-overhang"));
+  expect(Math.abs(tabbar - bar.height)).toBeLessThanOrEqual(1);
+  expect(overhang).toBeGreaterThan(0);
+  expect(Math.abs(overhang - (bar.y - action.y))).toBeLessThanOrEqual(1);
+});
+
+test("publishes --tabbar-h and --fab-overhang as 0px without a bottom bar at 1280 px", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  await expect.poll(() => rootVar(page, "--tabbar-h")).toBe("0px");
+  expect(await rootVar(page, "--fab-overhang")).toBe("0px");
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+] as const) {
+  test(`scroll=main holds positioned content inside main: the document does not scroll at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(storyUrl(SCROLL_MAIN), { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await expect(page.locator("[data-scroll-end]")).toHaveCount(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight === window.innerHeight,
+      ),
+    ).toBe(true);
+  });
+}
+
+test("scroll=main: the end of main clears the raised centre action", async ({
+  page,
+}) => {
+  await open(page, SCROLL_MAIN, 390);
+  const main = page.locator('[data-slot="app-shell-main"]');
+  await main.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  const action = (await page
+    .locator('[data-slot="bottom-nav-action"] > *')
+    .boundingBox())!;
+  const content = (await page.locator("[data-stand-in]").boundingBox())!;
+  expect(content.y + content.height).toBeLessThanOrEqual(action.y + 1);
 });
 
 test("ultrawide: the sidebar is pinned to the start, the page column centred beside it", async ({
