@@ -42,7 +42,7 @@ export {
   Close as DialogClose,
 };
 
-/** @deprecated since 0.13, remove in 0.14: Dialog.Footer applies the docked Cancel's ground itself. */
+/** @deprecated Dialog.Footer applies the docked Cancel's ground itself. */
 export { DOCKED_CANCEL };
 
 export type {

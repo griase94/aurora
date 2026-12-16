@@ -59,5 +59,5 @@ export { REAL_MAIL_DOMAINS } from "./email-domains.js";
 export { emailBreakParts } from "../_shared/email-breaks.js";
 
 export default EmailField;
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { emailMessagesDe } from "../../../locales/de/email.js";

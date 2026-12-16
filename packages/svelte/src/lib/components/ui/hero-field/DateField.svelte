@@ -1,8 +1,8 @@
 <!-- @kit-internal: a deprecated shim of ui/date-field DateField, listed once there (Atlas's register skips it). -->
 <!--
 	@deprecated The hero date is `ui/date-field` DateField with
-	`size="hero"`. This shim keeps existing imports working until the next major version removes
-	it; it renders exactly that and nothing else. Its `value` stays one-way: bind
+	`size="hero"`. This shim keeps existing imports working; it renders
+	exactly that and nothing else. Its `value` stays one-way: bind
 	on `ui/date-field` DateField.
 -->
 <script lang="ts" module>

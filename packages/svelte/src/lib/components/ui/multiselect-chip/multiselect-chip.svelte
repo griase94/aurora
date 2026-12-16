@@ -3,8 +3,8 @@
 	 * @deprecated FilterChips absorbs MultiselectChip. A row of active
 	 * filters is `<FilterChips mode="removable" items onRemove onReset />`,
 	 * which also brings „Alle zurücksetzen" and keeps focus in the row after a
-	 * removal. This wrapper keeps the FilterBar, the list head and two routes
-	 * compiling untouched until they adopt FilterChips; the next major version removes it. It renders
+	 * chip goes. This wrapper keeps the FilterBar, the list head and two routes
+	 * compiling untouched while they move to FilterChips. It renders
 	 * exactly the chip FilterChips draws (FilterChipRemovable).
 	 */
 	import FilterChipRemovable from "./FilterChipRemovable.svelte";

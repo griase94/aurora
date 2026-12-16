@@ -8,7 +8,7 @@
 
 	/**
 	 * The pose keys of one application's illustration.
-	 * @deprecated since 0.7, remove in 0.8: use the `illustration` snippet; it draws whatever the application's picture needs.
+	 * @deprecated Use the `illustration` snippet; it draws whatever the application's picture needs.
 	 */
 	export type EmptyStatePose = Illustration.EmptyStatePose;
 	/** The state an illustration draws: `pose`, `variant`, `size`. */
@@ -39,7 +39,7 @@
 	/**
 	 * `brand` was the first-use invitation, `neutral` the quiet answer;
 	 * `neutral` still draws the quiet glyph.
-	 * @deprecated since 0.1, remove in 0.2: use `variant`.
+	 * @deprecated Use `variant`.
 	 */
 	export type EmptyStateTone = "brand" | "neutral";
 
@@ -78,7 +78,7 @@
 		variant?: EmptyStateVariant;
 		/**
 		 * The old switch between the first-use invitation and the quiet answer.
-		 * @deprecated since 0.1, remove in 0.2: use `variant`.
+		 * @deprecated Use `variant`.
 		 */
 		tone?: EmptyStateTone;
 		/**
@@ -88,7 +88,7 @@
 		icon?: Snippet;
 		/**
 		 * A key handed to the illustration as `state.pose`. Default `start`.
-		 * @deprecated since 0.7, remove in 0.8: use the `illustration` snippet; pass the picture this state needs.
+		 * @deprecated Use the `illustration` snippet; pass the picture this state needs.
 		 */
 		pose?: EmptyStatePose;
 		/**
@@ -109,7 +109,7 @@
 		action?: Snippet;
 		/**
 		 * The old name of `action`.
-		 * @deprecated since 0.1, remove in 0.2: use `action`.
+		 * @deprecated Use `action`.
 		 */
 		cta?: Snippet;
 		/**
@@ -217,12 +217,12 @@
 	const drawn = $derived(illustration ?? aurora.emptyIllustration);
 	const resetLabel = $derived(resetLabelProp ?? t.resetFilters);
 
-	/** Left out, the title stays an h3 until 0.8, and development says so. */
+	/** Left out, the title stays an h3 until a cleanup release, and development says so. */
 	const headingLevel = $derived(headingLevelProp ?? 3);
 	$effect(() => {
 		if (DEV && headingLevelProp === undefined)
 			console.warn(
-				"EmptyState: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until 0.8.",
+				"EmptyState: pass `headingLevel` (2 under the page h1, 3 under a section h2). Without it the title renders an h3 until a cleanup release.",
 			);
 	});
 

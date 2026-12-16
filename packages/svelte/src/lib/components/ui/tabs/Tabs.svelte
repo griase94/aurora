@@ -59,7 +59,7 @@
 		 * the route decides; pass it in.
 		 */
 		value?: string;
-		/** @deprecated Use `value`. Removed in the next major version. */
+		/** @deprecated Use `value`. */
 		active?: string;
 		/** How the tabs look: `underline` (default) for page sections, `segmented` for a short switch of views in one control, `pill` for a row of filter-like choices. */
 		variant?: TabsVariant;
@@ -72,7 +72,7 @@
 		indicator?: 'brand' | 'selection';
 		/** Button tabs only — link tabs navigate instead. */
 		onValueChange?: (id: string) => void;
-		/** @deprecated Use `onValueChange`. Removed in the next major version. */
+		/** @deprecated Use `onValueChange`. */
 		onSelect?: (id: string) => void;
 		class?: string;
 		'data-testid'?: string;
