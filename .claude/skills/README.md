@@ -1,6 +1,6 @@
 # Aurora agent skills
 
-Procedures for agents (and people) working on Aurora's components and its two docs sites:
+Procedures for agents (and people) working on Aurora itself: its components and its two docs sites,
 **Aurora Atlas**, the showroom at `/`, and the **Aurora Handbook**, the Storybook reference at
 `/handbook/`. Each skill is a folder in the [Agent Skills](https://agentskills.io/specification)
 format: a short, rule-first `SKILL.md`, worked examples and longer material in
@@ -16,6 +16,8 @@ format: a short, rule-first `SKILL.md`, worked examples and longer material in
 | [building-atlas-specimens](building-atlas-specimens/SKILL.md) | write specimens or change the Atlas stage, frames, scale, wall or pages                  |
 | [shipping-the-docs-site](shipping-the-docs-site/SKILL.md)     | change caching, budgets, fonts, data loading, the Storybook version, or measure the site |
 | [release](release/SKILL.md)                                   | label or merge a pull request, handle a release run, roll back, or deprecate a name      |
+| [changing-a-rule](changing-a-rule/SKILL.md)                   | add or change a charter rule or any convention apps or components must follow            |
+| [reviewing-library-prs](reviewing-library-prs/SKILL.md)       | review an Aurora pull request before merge, or before marking your own ready             |
 
 ## How skills relate to AGENTS.md
 
@@ -48,3 +50,8 @@ their own match a task against each skill's `description`; any other agent reads
   starts in. Until they are, use them by hand: when a rule changes, give a fresh agent the
   prompt in this repository with and without the skill, and hold both answers against the
   graders.
+
+## Skills for apps
+
+The skills an app's agents use (building screens, upgrading) ship in the package:
+`packages/svelte/skills/`, installed into an app by `pnpm exec aurora-skills`.

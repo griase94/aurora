@@ -23,6 +23,9 @@
  * 3. a package that declares the `aurora-codemods` bin: the documented
  *    `pnpm exec aurora-codemods --list` exits 0 in the project, where the
  *    package is installed under its `@aurora/<name>` alias.
+ * 4. a package that declares the `aurora-skills` bin: `pnpm exec aurora-skills`
+ *    installs the shipped agent skills into the project's .claude/skills
+ *    without their evals, and `--check` is green right after.
  * A package with no entry besides `./package.json`, an entry that does not
  * resolve or resolves to a missing file, and a failing import each fail the
  * smoke.
@@ -405,6 +408,43 @@ function main() {
       } catch (e) {
         problems.push(
           `pnpm exec aurora-codemods --list: ${/** @type {Error} */ (e).message}`,
+        );
+      }
+    }
+    const hasSkills = manifests.some(
+      (m) =>
+        /** @type {{ bin?: Record<string, string> }} */ (m).bin?.[
+          "aurora-skills"
+        ],
+    );
+    if (
+      manifests.some((m) => parseName(m.name)?.name === "svelte") &&
+      !hasSkills
+    )
+      problems.push("the svelte package declares no bin.aurora-skills");
+    if (hasSkills) {
+      try {
+        // the documented install, then its CI form, in the throwaway app
+        run("pnpm", ["exec", "aurora-skills"], app);
+        run("pnpm", ["exec", "aurora-skills", "--check"], app);
+        if (
+          !existsSync(
+            join(app, ".claude", "skills", "aurora-upgrading", "SKILL.md"),
+          )
+        )
+          problems.push(
+            "pnpm exec aurora-skills installed no aurora-upgrading skill",
+          );
+        // the tarball itself, not the copy (the installer skips evals anyway)
+        const packed = join(app, "node_modules", "@aurora", "svelte", "skills");
+        if (
+          existsSync(packed) &&
+          readdirSync(packed).some((n) => existsSync(join(packed, n, "evals")))
+        )
+          problems.push("the packed skills still carry their evals");
+      } catch (e) {
+        problems.push(
+          `pnpm exec aurora-skills: ${/** @type {Error} */ (e).message}`,
         );
       }
     }

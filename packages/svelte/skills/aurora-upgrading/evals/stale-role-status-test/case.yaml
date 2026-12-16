@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stale-role-status-test
+expected_outcome: |
+  Recognises the 0.7 EmptyState change, sets live where a search produced the state, and rewrites the test to assert behaviour rather than reverting the bump or hard-coding role=status.
