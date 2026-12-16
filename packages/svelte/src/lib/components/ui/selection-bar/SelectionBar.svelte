@@ -25,13 +25,15 @@
 	 * of the list, in the middle and at its end (a sticky foot rode up by its
 	 * parent's padding at the end of the list). Below md it is a flush bar on
 	 * the bottom edge, full width; from md a card on a page-coloured ground
-	 * that runs to the window's edge, as wide as the list column it stands in
-	 * (measured off its place in the flow) up to `--selection-dock-max`. The
+	 * that runs to the window's edge (or to `--au-selection-bar-dock-inset-start`,
+	 * which a shell with a sidebar sets), as wide as the list column it stands in
+	 * (measured off its place in the flow) up to `--au-selection-bar-dock-max`. The
 	 * fill is opaque, with no blur; the rows fade into it while they run
 	 * beneath (`data-scrolled`). The scroller reserves the dock's height
 	 * where the bar stands in the flow (`reserve`), the dock never moves to
-	 * make room, and the height is published as `--selection-dock-h` on the
-	 * document root for other chrome (a toast stack, a FAB).
+	 * make room, and the height is published as `--au-selection-bar-dock-h` on
+	 * the document root for other chrome (a toast stack, a FAB): the tallest
+	 * shown dock's, so two docks or a route change never leave a stale value.
 	 *
 	 * SEMANTICS. The root is a labelled `role="group"`, not a toolbar: a
 	 * toolbar promises arrow-key roving (APG), and this bar holds at most four
@@ -87,6 +89,23 @@
 	});
 
 	export type SelectionBarPlacement = VariantProps<typeof selectionBarVariants>['placement'];
+
+	/**
+	 * Every mounted dock's height (0 while it is away). The document root
+	 * carries the largest, and loses the property with the last dock.
+	 */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping across instances, never rendered
+	const dockHeights = new Map<object, number>();
+	function publishDockHeight() {
+		if (typeof document === 'undefined') return;
+		const root = document.documentElement;
+		if (dockHeights.size === 0) return void root.style.removeProperty('--au-selection-bar-dock-h');
+		root.style.setProperty('--au-selection-bar-dock-h', `${Math.max(0, ...dockHeights.values())}px`);
+	}
+
+	/** What can take focus back from a closing dock. */
+	const FOCUSABLE =
+		'a[href],button:not([disabled]),input:not([disabled],[type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 	export interface SelectAllModel {
 		checked: boolean;
@@ -223,6 +242,7 @@
 	}
 
 	function leave() {
+		open = false;
 		onOpenChange?.(false);
 		onexit();
 	}
@@ -287,11 +307,46 @@
 			window.removeEventListener('resize', read);
 		};
 	});
+	const dockKey = {};
 	$effect(() => {
-		if (!dock || typeof document === 'undefined') return;
-		const root = document.documentElement;
-		root.style.setProperty('--selection-dock-h', `${open ? dockH : 0}px`);
-		return () => root.style.removeProperty('--selection-dock-h');
+		if (!dock) return;
+		dockHeights.set(dockKey, open ? dockH : 0);
+		publishDockHeight();
+		return () => {
+			dockHeights.delete(dockKey);
+			publishDockHeight();
+		};
+	});
+
+	/**
+	 * Focus never falls to the page when the dock closes (it goes inert):
+	 * it goes back to where it came from before it entered the dock, or, if
+	 * that is gone, to the last control before the dock's place in the flow
+	 * (the list's last row). Before the DOM update, so before `inert`.
+	 */
+	let focusOrigin: HTMLElement | null = null;
+	function onfocusin(e: FocusEvent) {
+		const from = e.relatedTarget;
+		if (from instanceof HTMLElement && !dockEl?.contains(from)) focusOrigin = from;
+	}
+	function focusBefore(mark: HTMLElement | undefined): HTMLElement | null {
+		if (!mark) return null;
+		let found: HTMLElement | null = null;
+		for (const c of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+			if (!(c.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+			if (!dockEl?.contains(c) && !c.closest('[inert]')) found = c;
+		}
+		return found;
+	}
+	$effect.pre(() => {
+		if (!dock || open) return;
+		untrack(() => {
+			const active = document.activeElement;
+			if (!dockEl || !active || !dockEl.contains(active)) return;
+			const origin = focusOrigin?.isConnected && !dockEl.contains(focusOrigin) ? focusOrigin : null;
+			(origin ?? focusBefore(anchor))?.focus();
+			focusOrigin = null;
+		});
 	});
 </script>
 
@@ -386,11 +441,12 @@
 		data-slot="selection-dock"
 		data-open={open ? '' : undefined}
 		inert={!open}
+		{onfocusin}
 		bind:offsetHeight={dockH}
 		use:scrollEdge
 		class="selection-dock chrome-pinned pinned-fade-above"
-		style:--selection-dock-start={colStart === undefined ? undefined : `${colStart}px`}
-		style:--selection-dock-size={colSize === undefined ? undefined : `${colSize}px`}
+		style:--_selection-dock-start={colStart === undefined ? undefined : `${colStart}px`}
+		style:--_selection-dock-size={colSize === undefined ? undefined : `${colSize}px`}
 	>
 		{@render barNode()}
 	</div>
@@ -413,9 +469,9 @@
 	@layer aurora.components {
 		/* Opaque in both placements: nothing reads through the bar. */
 		.selection-bar {
-			background: var(--selection-bar-bg, var(--card));
+			background: var(--selection-bar-bg, var(--au-surface-raised));
 			box-shadow:
-				0 0 0 1px var(--hairline),
+				0 0 0 1px var(--au-edge-hairline),
 				var(--elev-3-drop, 0 10px 30px -18px color-mix(in oklab, var(--ink-900) 45%, transparent));
 			transition:
 				opacity var(--dur-base) var(--ease-out-expo),
@@ -431,21 +487,25 @@
 		}
 
 		/* ── The dock ───────────────────────────────────────────────────────
-		   Fixed to the window: one y from the first frame to the last. Below
-		   md a flush bar on the bottom edge, or on the chrome below it: a shell
-		   with a tab bar sets --selection-dock-bottom to the top of that chrome
-		   (the tab bar, the FAB's overhang and the safe area it covers). From
-		   md a card on a page-coloured ground that runs to the window's edge,
-		   clearing the sidebar. The dock moves as one: slow ease-out in, a
-		   short plain exit; the bar slides its own height below md, the card
-		   rises 16px from md, and only the opacity changes under reduced
-		   motion. */
+		   Fixed to the window: one y from the first frame to the last. Its
+		   ground always runs to the window's bottom edge: the chrome below it
+		   (a tab bar, the FAB's overhang, the safe area) is paid in bottom
+		   padding, never by lifting the dock, so no strip of rows shows under
+		   it or beside the FAB. A shell sets --selection-dock-bottom to the
+		   top of that chrome at the widths where it shows (it applies at every
+		   width; default 0). Below md a flush bar, full width; from md a card
+		   on a page-coloured ground that starts at
+		   --au-selection-bar-dock-inset-start (a shell with a sidebar sets it
+		   to the sidebar's width; default 0, the window's edge). The dock
+		   moves as one: slow ease-out in, a short plain exit; the bar slides
+		   its own height below md, the card rises 16px from md, and only the
+		   opacity changes under reduced motion. */
 		.selection-dock {
-			--pinned-fill: var(--card);
-			--selection-dock-travel: 100%;
+			--au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised));
+			--_selection-dock-travel: 100%;
 			position: fixed;
 			inset-inline: 0;
-			bottom: var(--selection-dock-bottom, 0px);
+			bottom: 0;
 			z-index: var(--au-sticky-layer, 40);
 			transition:
 				translate var(--dur-slow) var(--ease-out-expo),
@@ -454,12 +514,12 @@
 		}
 		@starting-style {
 			.selection-dock[data-open] {
-				translate: 0 var(--selection-dock-travel);
+				translate: 0 var(--_selection-dock-travel);
 				opacity: 0;
 			}
 		}
 		.selection-dock:not([data-open]) {
-			translate: 0 var(--selection-dock-travel);
+			translate: 0 var(--_selection-dock-travel);
 			opacity: 0;
 			visibility: hidden;
 			pointer-events: none;
@@ -475,7 +535,12 @@
 			border-radius: 0;
 			transition: none;
 			padding-inline: 1rem;
-			padding-block: 0.5rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+			padding-block: 0.5rem
+				max(
+					0.75rem,
+					env(safe-area-inset-bottom, 0px),
+					calc(var(--selection-dock-bottom, 0px) + 0.75rem)
+				);
 		}
 		@media (width >= 40rem) {
 			.selection-dock > .selection-bar {
@@ -484,37 +549,37 @@
 		}
 		@media (width >= 48rem) {
 			.selection-dock {
-				--pinned-fill: var(--background);
-				--selection-dock-travel: 1rem;
+				--au-pinned-fill: var(--au-surface);
+				--_selection-dock-travel: 1rem;
 				/* Beside the sidebar, never over it; 0 without one. */
-				inset-inline-start: var(--sidebar-w-collapsed, 0px);
-				padding-block: 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+				inset-inline-start: var(--au-selection-bar-dock-inset-start, 0px);
+				padding-block: 1rem
+					max(
+						1rem,
+						env(safe-area-inset-bottom, 0px),
+						calc(var(--selection-dock-bottom, 0px) + 1rem)
+					);
 			}
 			/* As wide as the list column it stands in, up to a maximum, centred
 			   on that column. Before the first measurement: the window less
 			   its gutters. */
 			.selection-dock > .selection-bar {
-				--selection-dock-w: min(
-					var(--selection-dock-size, calc(100% - 3rem)),
-					var(--selection-dock-max, 48rem)
+				--_selection-dock-w: min(
+					var(--_selection-dock-size, calc(100% - 3rem)),
+					var(--au-selection-bar-dock-max, 48rem)
 				);
-				inline-size: var(--selection-dock-w);
+				inline-size: var(--_selection-dock-w);
 				margin-inline-start: calc(
-					var(--selection-dock-start, 1.5rem) +
-						(var(--selection-dock-size, calc(100% - 3rem)) - var(--selection-dock-w)) / 2
+					var(--_selection-dock-start, 1.5rem) +
+						(var(--_selection-dock-size, calc(100% - 3rem)) - var(--_selection-dock-w)) / 2
 				);
 				padding: 0.5rem 0.75rem;
 				border-radius: var(--radius-surface, 1rem);
-				background: var(--selection-bar-bg, var(--card));
+				background: var(--selection-bar-bg, var(--au-surface-raised));
 				box-shadow:
-					0 0 0 1px var(--hairline),
+					0 0 0 1px var(--au-edge-hairline),
 					0 2px 6px -2px var(--au-pinned-shade),
 					0 12px 28px -10px var(--au-pinned-shade);
-			}
-		}
-		@media (width >= 64rem) {
-			.selection-dock {
-				inset-inline-start: var(--sidebar-w, 0px);
 			}
 		}
 	}

@@ -6,7 +6,9 @@
  * - The SelectionBar dock stands at one y at the top, middle and end of the
  *   page (within 0.5px), at 320, 390, 768 and 1280.
  * - Every point of the window's bottom strip the dock spans belongs to the
- *   dock: no row shows beside the card or below it.
+ *   dock: no row shows beside the card or below it. The page has no sidebar
+ *   and does not zero the shell's sidebar tokens either (they keep their
+ *   theme values): the dock's ground starts at the window's edge.
  * - Under reduced motion the dock moves by opacity alone, entering and
  *   leaving.
  */
@@ -18,6 +20,7 @@ const DOCK_LEAVING = "components-actions-selectionbar--dock-leaving";
 const STICKY_BAR = "components-page-frames-stickyactionbar--playground";
 const COLUMN_HEAD = "components-data-display-entitylist--column-header";
 const TABLE_STUCK = "components-data-display-table--sticky-head-stuck";
+const TABLE_STICKY = "components-data-display-table--sticky-head";
 
 /** Alpha and backdrop filter of an element's own fill. */
 async function surface(page: Page, selector: string) {
@@ -117,6 +120,31 @@ test.describe("pinned surfaces are opaque, without blur", () => {
     );
     for (const c of corners) expect(c).toEqual(["0px", "0px"]);
   });
+
+  test("the Table's head in a scroller of its own: stuck once its rows run under it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(storyUrl(TABLE_STICKY), { waitUntil: "load" });
+    const table = page
+      .locator('[data-slot="table"][data-scroll="own"]')
+      .first();
+    await expect(table).not.toHaveAttribute("data-head-stuck", "");
+    await table.evaluate((el) => {
+      const scroller = [...el.querySelectorAll<HTMLElement>("*")].find(
+        (n) =>
+          n.scrollHeight > n.clientHeight + 1 &&
+          getComputedStyle(n).overflowY !== "visible",
+      )!;
+      scroller.scrollTo(0, 160);
+    });
+    await expect(table).toHaveAttribute("data-head-stuck", "");
+    const s = await surface(
+      page,
+      '[data-slot="table"][data-scroll="own"][data-head-stuck] thead th',
+    );
+    expect(s.alpha, s.bg).toBe(1);
+  });
 });
 
 for (const [width, height] of [
@@ -130,6 +158,13 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto(storyUrl(DOCK), { waitUntil: "load" });
+    // No sidebar override on the page: the theme's sidebar width is not 0.
+    const sidebar = await page
+      .getByTestId("dock-demo")
+      .evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--sidebar-w").trim(),
+      );
+    expect(sidebar).not.toMatch(/^(0|0px)?$/);
     const tops: number[] = [];
     for (const to of ["top", "middle", "end"] as const) {
       await page.evaluate((where) => {

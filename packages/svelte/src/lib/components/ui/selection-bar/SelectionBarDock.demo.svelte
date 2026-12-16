@@ -69,7 +69,7 @@
 
 <div
 	data-testid="dock-demo"
-	class="min-h-dvh bg-background text-ink-900 [--fab-overhang:0px] [--sidebar-w-collapsed:0px] [--sidebar-w:0px] [--tabbar-h:0px]"
+	class="min-h-dvh bg-background text-ink-900 [--fab-overhang:0px] [--tabbar-h:0px]"
 >
 	<main class="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 md:px-8 md:pt-8">
 		<ListHead title="Staff">

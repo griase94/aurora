@@ -137,7 +137,7 @@
 {#snippet dockFrame(open: boolean)}
 	<!-- A page in a frame: the frame contains the fixed dock (contain), the
 	     rows scroll in its own scroller and fade into the dock's edge. -->
-	<div class="relative isolate h-[26rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px]">
+	<div class="relative isolate h-[26rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--tabbar-h:0px]">
 		<div class="h-full overflow-y-auto">
 			<div class="mx-auto flex max-w-2xl flex-col gap-2 p-4">
 				{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}

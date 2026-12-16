@@ -86,7 +86,7 @@
 	setContext(VARIANT_KEY, () => variant);
 
 	/**
-	 * The column header is pinned chrome while it sticks: opaque `--card`, its
+	 * The column header is pinned chrome while it sticks: opaque fill, its
 	 * rule drops out (the 1px stays reserved, so no row moves) and the rows
 	 * fade into it instead. `data-stuck` comes from the stuck action, whose
 	 * edge is the header's own `top`: `--list-head-h`, which a sticky ListHead
@@ -100,15 +100,17 @@
 		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
-		const bar = el
-			.closest('[data-testid="list-head-scope"]')
-			?.querySelector('[data-slot="list-head-bar"]');
-		const ro = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
-		if (bar) ro?.observe(bar);
+		// ListHead writes `--list-head-bar-h` (and the class that turns it into
+		// `--list-head-h`) on its scope: read again whenever those change, after
+		// the write, so the edge is never a step behind the bar.
+		const scope = el.closest('[data-testid="list-head-scope"]');
+		const mo =
+			scope && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
+		if (scope) mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener('resize', read);
-			ro?.disconnect();
+			mo?.disconnect();
 		};
 	});
 </script>

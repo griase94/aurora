@@ -73,13 +73,17 @@ tap never re-wraps the bar.
 moment it appears until it leaves, whatever the scroll position. Below `md`
 it is a flush bar on the bottom edge, full width; from `md` a card on a
 page-coloured ground that runs to the window's edge, as wide as the list
-column it stands in up to `--selection-dock-max` (default 48rem). The fill is
+column it stands in up to `--au-selection-bar-dock-max` (default 48rem). The fill is
 opaque, with no blur; while rows run beneath it they fade into its edge.
 The dock reserves its height where the bar stands in the flow (`reserve`,
 on by default), so the list's last rows scroll out from under it, and
-publishes that height as `--selection-dock-h` on the document root.
+publishes that height as `--au-selection-bar-dock-h` on the document root.
 Keep the bar mounted and pass `open` to get its exit as well as its
 entrance: leaving, it keeps its last count and takes no input.
+The ✕ and Escape set `open` to false (bind it) before they call
+`onOpenChange(false)` and `onexit`. Focus inside the dock when it closes
+goes back to where it was before it entered the dock, or else to the last
+control before the dock's place in the flow.
 Below `md` the commit is a full-width 44 px row in both placements.
 `commitVariant` is the page's colour for the commit: `default`, `safe` or `danger`.
 
@@ -144,13 +148,24 @@ and a prop (`label`, `countLabel`, `exitLabel`) still overrides one string.
 <KitTokens />
 
 Two optional hooks are not Aurora tokens: a page sets them to restyle the bar.
-`--selection-bar-bg` is the bar's surface (default: opaque `--card`) and
+`--selection-bar-bg` is the bar's surface (default: opaque `--au-surface-raised`;
+in the dock it is the flush bar's fill below `md` and the card's from `md`) and
 `--selection-bar-text` its secondary text size (default 0.8125rem). They are
 documented with the family partial, `styles/rows-selection.css`.
 
-The dock reads three more: `--selection-dock-bottom`, the top of the chrome
-below it (a shell with a tab bar sets it; default 0, the window's edge),
-`--selection-dock-max`, the card's widest from `md` (default 48rem), and it
-writes `--selection-dock-h`, its height, on the document root while shown.
+The dock reads three more and writes one:
+
+- `--selection-dock-bottom`: the top of the chrome below the dock (a tab
+  bar, the FAB's overhang, the safe area). It applies at every width, so a
+  shell sets it only where that chrome shows; default 0, the window's edge.
+  The dock's ground still runs to the window's edge: the clearance is paid
+  in its bottom padding, so the chrome below must paint above the dock
+  (the sticky layer, later in the document).
+- `--au-selection-bar-dock-inset-start`: where the dock's ground starts
+  from `md`. A shell with a sidebar sets it to the sidebar's current width;
+  default 0, the window's edge.
+- `--au-selection-bar-dock-max`: the card's widest from `md` (default 48rem).
+- `--au-selection-bar-dock-h` (written): on the document root, the height of
+  the tallest dock shown (0 while none is), removed with the last dock.
 
 <KitMaintainer />

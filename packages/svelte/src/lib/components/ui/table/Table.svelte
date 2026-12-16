@@ -227,8 +227,10 @@
 	let overflowEnd = $state(false);
 	/**
 	 * The sticky head is over rows: its cells have left their place in the
-	 * flow (the head's top sits below the thead's own). Read on scroll in any
-	 * scroller (capture), once per frame; it turns the head into pinned
+	 * flow (the head's top sits below the thead's own). Read once per frame
+	 * on scroll in any scroller (capture), on resize and when the table's own
+	 * size changes (rows loading), and only for a head that can stick
+	 * (`stickyHead` or `own` scroll); it turns the head into pinned
 	 * chrome (square corners, no rule, the fade below).
 	 */
 	let headStuck = $state(false);
@@ -239,6 +241,23 @@
 			'[data-slot="table-sentinel"]',
 		);
 		const sticky = stickyHead;
+		// Only a head that can stick is read: `stickyHead`, or a scroller of
+		// its own. Every other table skips the layout reads.
+		let mode: "fit" | "own" | "viewport" | "sideways" = "fit";
+		let frame = 0;
+		const readStuck = () => {
+			const th = sticky || mode === "own" ? track.querySelector<HTMLElement>("thead th") : null;
+			const head = th?.closest("thead");
+			if (!th || !head || getComputedStyle(th).position !== "sticky") {
+				headStuck = false;
+				return;
+			}
+			headStuck = th.getBoundingClientRect().top - head.getBoundingClientRect().top > 0.5;
+		};
+		const onScroll = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(readStuck);
+		};
 		const read = () => {
 			const height = getComputedStyle(scroller)
 				.getPropertyValue("--au-table-max-height")
@@ -246,7 +265,7 @@
 			const ownHeight = height !== "" && height !== "none";
 			const fits = track.offsetWidth <= scroller.clientWidth + 1;
 			// A local, not `scroll`: reading the state here would rebuild the observers.
-			const mode = ownHeight
+			mode = ownHeight
 				? "own"
 				: fits
 					? "fit"
@@ -257,6 +276,8 @@
 			region =
 				!fits ||
 				(mode !== "fit" && scroller.scrollHeight > scroller.clientHeight + 1);
+			// Rows loading or leaving move the head without a scroll.
+			onScroll();
 		};
 		const ro = new ResizeObserver(read);
 		ro.observe(scroller);
@@ -273,23 +294,8 @@
 		if (start) io.observe(start);
 		if (end) io.observe(end);
 		read();
-		let frame = 0;
-		const readStuck = () => {
-			const th = track.querySelector<HTMLElement>("thead th");
-			const head = th?.closest("thead");
-			if (!th || !head || getComputedStyle(th).position !== "sticky") {
-				headStuck = false;
-				return;
-			}
-			headStuck = th.getBoundingClientRect().top - head.getBoundingClientRect().top > 0.5;
-		};
-		const onScroll = () => {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(readStuck);
-		};
 		window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 		window.addEventListener("resize", onScroll);
-		onScroll();
 		return () => {
 			ro.disconnect();
 			io.disconnect();
