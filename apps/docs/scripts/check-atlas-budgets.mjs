@@ -76,7 +76,7 @@
 // Atlas code changed. CSS 22.5 KB: the share is the difference of two
 // compiled sheets and moves by a few tenths with either, so it keeps 2 %.
 // Raised with the AppShell and BottomNav specimens, whose utilities are
-// Atlas's own: share measured 22.6 KB in CI, plus 2 %: 23.1 KB.
+// Atlas's own: share measured 22.9 KB on top of the Sheet, plus about 1 %: 23.1 KB.
 // The single file's share dropped with the switch (its inlined sheet is the
 // kit's now): 3215.8 KB measured with the full git history (a shallow clone
 // carries none and measures about 3010 KB). Measured plus under 1 %: 3245 KB.
