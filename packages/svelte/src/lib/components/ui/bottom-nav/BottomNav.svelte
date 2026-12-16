@@ -391,7 +391,8 @@
 			pointer-events: none;
 		}
 		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
-		:global([dir="rtl"]) [data-slot="bottom-nav-indicator"] {
+		:global([dir="rtl"]) [data-slot="bottom-nav-indicator"],
+		.bottom-nav[dir="rtl"] [data-slot="bottom-nav-indicator"] {
 			transform: translateX(calc(0.75rem - var(--_at)));
 		}
 

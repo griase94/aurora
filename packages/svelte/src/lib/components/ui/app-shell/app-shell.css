@@ -367,7 +367,8 @@
       translate: -100% 0;
     }
 
-    :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+    :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
+    [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
       translate: 100% 0;
     }
   }
@@ -379,7 +380,8 @@
 
     @starting-style {
       [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
-      :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+      :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
+      [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
         translate: none;
         opacity: 0;
       }
