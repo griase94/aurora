@@ -12,11 +12,11 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
    chrome, `bg-background` (`--au-surface`) for the page ground around a floating card. No
    alpha (`bg-background/80`), no `backdrop-blur`, no glass: text scrolling underneath a
    translucent bar is unreadable and looks broken.
-2. **A clean edge, and a fade once the library has one.** No hairline
-   and no shadow on the edge content runs under; a floating card on an opaque ground may keep
-   its own ring and shadow, since nothing runs under it. The charter's fade (the content's
-   last stretch fading into the region's colour while content is beneath) comes with the
-   library's utilities: see "Library status" for whether your version has them.
+2. **A clean edge and a fade.** No hairline and no shadow on the edge content runs under; a
+   floating card on an opaque ground may keep its own ring and shadow, since nothing runs
+   under it. The content's last stretch fades into the region's colour while content is
+   beneath (`data-scrolled`, `data-stuck`), with the library's utilities (see "Shared
+   utilities"; from 0.27).
 3. **Flush with the scroller's true edge.** A sticky element in a padded scroller sticks
    inside the padding: `top: 0` leaves a gap through which rows show. Use
    `top: calc(-1 * <the scroller's padding-top>)` or remove the padding at that edge, so the
