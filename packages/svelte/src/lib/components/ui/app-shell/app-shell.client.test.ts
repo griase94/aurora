@@ -109,6 +109,36 @@ describe("AppShell in the browser", () => {
     expect(css("--fab-overhang")).toBe("");
   });
 
+  it("measures --fab-overhang again when the centre action is added or removed after mount", async () => {
+    actionTop = -20;
+    const { rerender } = render(Host, {
+      props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"], withAction: false },
+    });
+    await tick();
+    expect(css("--fab-overhang")).toBe("0px");
+    await rerender({ withAction: true });
+    flushSync();
+    expect(css("--fab-overhang")).toBe("20px");
+    await rerender({ withAction: false });
+    flushSync();
+    expect(css("--fab-overhang")).toBe("0px");
+  });
+
+  it("keeps one ResizeObserver while the keyboard state changes", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    const built = observers.length;
+    const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')!;
+    field.focus();
+    flushSync();
+    expect(document.querySelector('[data-slot="app-shell-bottom-bar"]')!.hasAttribute("data-hidden")).toBe(true);
+    field.remove();
+    document.dispatchEvent(new FocusEvent("focusin"));
+    flushSync();
+    expect(observers.length).toBe(built);
+  });
+
   it("with scroll=main the bar is in flow and publishes no bottom inset", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"], scroll: "main" } });
     await tick();

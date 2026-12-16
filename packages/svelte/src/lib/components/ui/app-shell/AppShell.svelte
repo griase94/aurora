@@ -303,7 +303,7 @@
 	});
 	$effect(() => () => clearTimeout(settle));
 
-	/* ── One ResizeObserver: the width (mode) and the bars (insets) ── */
+	/* ── One ResizeObserver: the width (mode) and the bars (insets); built again when an element or the action changes ── */
 	let bannerEl = $state<HTMLElement | null>(null);
 	let topEl = $state<HTMLElement | null>(null);
 	let barEl = $state<HTMLElement | null>(null);
@@ -327,8 +327,11 @@
 			tabbarH = bar ? Math.max(0, bar.height - safe) : 0;
 			barH = bar ? bar.height + liftH : 0;
 			panelW = panel?.getBoundingClientRect().width ?? 0;
-			syncKeyboard();
+			// Untracked: a focus change must not tear down and rebuild the observer.
+			untrack(syncKeyboard);
 		};
+		// The centre action comes and goes with its snippet: measure again then.
+		void action;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel]) if (el) ro.observe(el);
 		measure();
