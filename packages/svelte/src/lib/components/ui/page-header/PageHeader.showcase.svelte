@@ -19,6 +19,7 @@
     },
     playground,
     tile,
+    codeScript: () => `import { Button } from "@aurora/svelte/button";`,
     code: (a) =>
       `<PageHeader title="Job 1042"${a["back"] === false ? "" : ' back={{ href: "/jobs", label: "Jobs" }}'}${a["actionsLayout"] === "icon" ? ' actionsLayout="icon"' : ""}>\n  {#snippet actions()}<Button>New job</Button>{/snippet}\n</PageHeader>`,
     rules: [

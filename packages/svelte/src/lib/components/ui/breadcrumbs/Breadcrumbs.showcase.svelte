@@ -26,6 +26,8 @@
     },
     playground,
     tile,
+    codeScript: () =>
+      `import type { BreadcrumbItem } from "@aurora/svelte/breadcrumbs";\n\nconst items: BreadcrumbItem[] = [\n  { label: "Jobs", href: "/jobs" },\n  { label: "Open", href: "/jobs/open" },\n  { label: "Job 1042" },\n];`,
     code: (a) => `<Breadcrumbs {items}${a["maxVisible"] && a["maxVisible"] !== "4" ? ` maxVisible={${a["maxVisible"]}}` : ""} />`,
     rules: [
       {

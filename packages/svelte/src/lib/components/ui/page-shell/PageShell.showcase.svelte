@@ -27,6 +27,7 @@
     },
     playground,
     tile,
+    codeScript: () => `import { PageHeader } from "@aurora/svelte/page-header";`,
     code: (a) =>
       `<PageShell${a["width"] && a["width"] !== "list" ? ` width="${a["width"]}"` : ""}>\n  <PageHeader title="Open jobs" />\n</PageShell>`,
     rules: [
