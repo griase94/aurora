@@ -109,8 +109,13 @@ cleanup release forces it.
   the pull request as a decision for whoever owns the app's look.
 - 0.23.1 adds charter rule R-PINNED-1: pinned chrome is opaque and stands still. Nothing in
   the library changed yet, but every sticky head and pinned bar the APP built now has a rule:
-  run `pnpm exec aurora-skills check-screen src` (finding `pin-translucent`) and read
+  run `pnpm exec aurora-skills check-screen src` (from 0.24.0; finding `pin-translucent`) and read
   `aurora-building-screens`' pinned-regions reference; list what does not meet it.
+
+## 0.24.1: SvelteKit 2.21 or later
+
+- The `@sveltejs/kit` peer range is `^2.21.0 || ^3.0.0`. An app on an older SvelteKit 2
+  moves to 2.21 or later first, in its own change.
 
 ## 0.25: the Switch thumb is a setting
 
