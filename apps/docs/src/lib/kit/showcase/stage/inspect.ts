@@ -174,6 +174,10 @@ function fromClasses(el: Element) {
       out.radius = RADIUS_LADDER[k] ?? vars[0] ?? null;
     }
   }
+  // One row per token: a class may name one twice (the primary's own-fill
+  // layer is `linear-gradient(var(--x), var(--x))`), and the card keys rows by name.
+  for (const k of ["fill", "text", "edge", "shadow"] as const)
+    out[k] = [...new Set(out[k])];
   return out;
 }
 

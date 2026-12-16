@@ -130,7 +130,7 @@ cleanup release forces it.
   stays refused, and `onDismiss` fires on every attempt: check app code that counted
   dismissals or reopened the dialog itself.
 
-## 0.28: the field frame and Button's emphasis and tone
+## 0.29: the field frame and Button's emphasis and tone
 
 - Run the codemods first: `pnpm exec aurora-codemods --rule button-variant-tone,field-frame --write src`.
   They rewrite Button's old variant names to `variant` + `tone`, `loading` to `pending`,

@@ -4,6 +4,8 @@
 		Button,
 		BUTTON_SIZES,
 		BUTTON_VARIANTS,
+		BUTTON_TONES,
+		resolveButtonLook,
 		BUTTON_SIZE_ALIASES,
 		BUTTON_VARIANT_ALIASES,
 	} from "./index.js";
@@ -206,22 +208,20 @@
      inside a Button: every composition uses {#snippet template()}. -->
 <Story name="All variants" exportName="AllVariants" tags={["visual"]}>
 	{#snippet template()}
+		<!-- Every valid emphasis × tone pair (a row each), every size. -->
+		{@const looks = BUTTON_VARIANTS.flatMap((v) =>
+			BUTTON_TONES.filter((t) => resolveButtonLook(v, t).tone === t).map((t) => (t === "neutral" ? v : `${v} ${t}`)),
+		)}
 		<!-- Every size, the icon sizes included; the halves fit their table
 		     instead of spanning an ultrawide canvas. On a phone the table
 		     scrolls sideways, and says so. The Light and Dark halves
 		     stand side by side wherever both fit instead of leaving a laptop canvas half empty. -->
 		<p class="mb-2 text-meta text-ink-500 sm:hidden">Swipe the table sideways for every size.</p>
 		<div class="flex max-w-full flex-wrap items-start gap-x-4">
-			<VariantMatrix variants={BUTTON_VARIANTS} sizes={BUTTON_SIZES}>
-				{#snippet cell(variant, size)}
-					<!-- `fill` paints the caller's --button-fill; the demo lends it
-					     the AA pink (an app's BookingButton lends its type's fill). -->
-					{@const fill = variant === "fill" ? "--button-fill: var(--primary-strong)" : undefined}
-					{#if size.startsWith("icon")}
-						<Button variant={variant as never} size={size as never} style={fill} aria-label="Buchen"><Plus /></Button>
-					{:else}
-						<Button variant={variant as never} size={size as never} style={fill}>Buchen</Button>
-					{/if}
+			<VariantMatrix variants={looks} sizes={BUTTON_SIZES}>
+				{#snippet cell(look, size)}
+					{@const [variant, tone] = look.split(" ")}
+					<Button variant={variant as never} tone={tone as never} size={size as never}>Buchen</Button>
 				{/snippet}
 			</VariantMatrix>
 		</div>
