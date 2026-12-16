@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { consumerPackage, MAJORS, MIGRATED } from "./sveltekit-consumer.mjs";
 
@@ -36,14 +36,14 @@ describe("consumerPackage", () => {
     expect(pkg.devDependencies["@sveltejs/adapter-node"]).toBe(
       kit3["@sveltejs/adapter-node"],
     );
-    expect(pkg.dependencies.svelte).toBe(kit3["svelte"]);
+    expect(pkg.dependencies.svelte).toBe("installed-svelte");
     expect(pkg.dependencies["svelte-sonner"]).toBe("installed-svelte-sonner");
     expect(pkg.devDependencies.vite).toBe("installed-vite");
   });
 
-  it("keeps the workspace's Svelte where the major names none", () => {
+  it("pins kit 2's own Svelte", () => {
     const pkg = consumerPackage(fixture, { major: "2", tarballs, installed });
-    expect(pkg.dependencies.svelte).toBe("installed-svelte");
+    expect(pkg.dependencies.svelte).toBe(MAJORS["2"]?.["svelte"]);
     expect(pkg.devDependencies["@sveltejs/kit"]).toMatch(/^2\./);
   });
 
@@ -102,9 +102,18 @@ describe("the majors", () => {
       for (const dep of Object.keys(deps)) expect(listed).toHaveProperty(dep);
   });
 
-  it("kit 3 drops the fixture's svelte.config.js and extends $app/tsconfig", () => {
-    expect(MIGRATED[3]?.drop).toContain("svelte.config.js");
-    const tsconfig = JSON.parse(MIGRATED[3]?.write["tsconfig.json"] ?? "{}");
+  it("kit 2 gets a svelte.config.js and the generated tsconfig back", () => {
+    expect(MIGRATED[2]?.write["svelte.config.js"]).toContain("kit.config.js");
+    const tsconfig = JSON.parse(MIGRATED[2]?.write["tsconfig.json"] ?? "{}");
+    expect(tsconfig.extends).toBe("./.svelte-kit/tsconfig.json");
+  });
+
+  it("the fixture itself follows kit 3: no svelte.config.js, $app/tsconfig", () => {
+    const dir = new URL("../examples/sveltekit/", import.meta.url);
+    expect(existsSync(new URL("svelte.config.js", dir))).toBe(false);
+    const tsconfig = JSON.parse(
+      readFileSync(new URL("tsconfig.json", dir), "utf8"),
+    );
     expect(tsconfig.extends).toBe("$app/tsconfig");
   });
 });

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: edit-dialog-with-input
+expected_outcome: |
+  Builds the edit dialog with Field-wrapped DateField and textarea, dragToDismiss off, pending while saving, input errors on the fields rather than a critical toast, a success toast, and runs check-screen.

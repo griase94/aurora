@@ -46,8 +46,9 @@
 		/** Overrides the component's own words. */
 		messages?: Partial<SwitchMessages>;
 		/**
-		 * Overrides {@link SWITCH_THUMB_GLYPH} (the specimens show every option).
-		 * @studio
+		 * What tells on from off besides colour: `check` (a check on the thumb
+		 * while on), `plain` (position and colour only) or `marks` (I and O in
+		 * the track). Unset, the context's `switchThumbGlyph` applies, else `check`.
 		 */
 		thumbGlyph?: SwitchThumbGlyph;
 	};
@@ -61,7 +62,7 @@
 	 * thumb are drawn over it. Inside a Field it takes the Field's id, name,
 	 * description and error.
 	 */
-	import { untrack } from "svelte";
+	import { getContext, untrack } from "svelte";
 	import { announce } from "../../../a11y/announce.js";
 	import { refuse } from "../../../motion/refuse.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
@@ -91,11 +92,20 @@
 		invalid,
 		size,
 		messages,
-		thumbGlyph = SWITCH_THUMB_GLYPH,
+		thumbGlyph,
 		...rest
 	}: SwitchProps = $props();
 
 	const words = useWords("switch", switchMessagesEn, () => messages);
+	// The app-wide look, read by the context's well-known key (as useWords
+	// reads the words) so the switch does not pull in the whole context.
+	type Looks = { readonly switchThumbGlyph?: SwitchThumbGlyph } | undefined;
+	const aurora = getContext<Looks>(Symbol.for("aurora.context"));
+	const glyph = $derived(
+		thumbGlyph ??
+			(aurora ?? (globalThis as { [k: symbol]: Looks })[Symbol.for("aurora.fallback")])?.switchThumbGlyph ??
+			SWITCH_THUMB_GLYPH,
+	);
 	const t = $derived(words());
 	const uid = $props.id();
 	const descId = `${uid}-d`;
@@ -218,13 +228,13 @@
 			onchange={change}
 		/>
 		<span data-slot="switch-track" data-state={checked ? "checked" : "unchecked"} aria-hidden="true">
-			{#if thumbGlyph === "marks"}
+			{#if glyph === "marks"}
 				<span data-slot="switch-marks"></span>
 			{/if}
 			<span data-slot="switch-thumb" use:refuse={{ play: refusals, shake: true }}>
 				{#if pending}
 					<span data-slot="switch-spinner"></span>
-				{:else if thumbGlyph === "check" && checked}
+				{:else if glyph === "check" && checked}
 					<svg data-slot="switch-glyph" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg>
 				{/if}
 			</span>

@@ -1,6 +1,6 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Switch.stories.svelte";
-import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitExample } from "$kit-blocks";
 
 <Meta of={Stories} />
 
@@ -52,6 +52,12 @@ the switch is off.
 `layout="inline"` (the default) puts the switch before its label; `layout="row"`
 puts the label at the start and the switch at the end, fills the column and makes
 the whole row the target. A narrower row is a choice the caller makes with a class.
+
+`thumbGlyph` picks what tells on from off besides colour: `check` (the default),
+`plain` or `marks` (I and O in the track); set it app-wide with the context's
+`switchThumbGlyph`, and a switch's own prop wins.
+
+<Canvas of={Stories.ThumbLooks} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
 
@@ -117,11 +123,3 @@ the person turned the switch, never when the caller sets `checked`. With
 thumb on an on track is `--au-on-selected`; the off edge is `--control-border`.
 
 <KitTokens />
-
-<KitMaintainer>
-
-The thumb glyph is a comparison knob (`thumbGlyph`, from the unstable
-`studio-looks` entry): `check` ships, `plain` and `marks` are shown on the
-States story for the open question on the thumb.
-
-</KitMaintainer>
