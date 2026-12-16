@@ -1,5 +1,5 @@
 /**
- * @deprecated since 0.6, remove in 0.7: Dialog.Footer applies the docked Cancel's ground itself (keyed on `data-presentation`).
+ * @deprecated Dialog.Footer applies the docked Cancel's ground itself (keyed on `data-presentation`).
  *
  * How a Cancel (a ghost button) rests in a footer docked on a phone, where
  * it spans the full width above the act: on a faint well, so the 44px

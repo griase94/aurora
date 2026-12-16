@@ -1,5 +1,6 @@
 Rename category… Rename category… Replace receipt… Anonymise member… Rename category… Edit Cancel Rename No OK Rename category The new name applies to every booking at once. Cancel Rename Rename category The new name applies to every booking at once. Name Cancel Rename
 --
+title=Zum Schließen nach unten ziehen
 aria-label=Schließen
 aria-label=Name
 aria-label=Schließen

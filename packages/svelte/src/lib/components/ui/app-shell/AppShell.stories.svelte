@@ -13,7 +13,7 @@
 	import type { KitParameters } from "$kit/kit-parameters";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
-	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "$kit/fixtures/field-service-nav";
+	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { AppShell } from "@aurora/svelte/app-shell";',
@@ -341,6 +341,8 @@
 				account={me}
 			>
 				{@render standIn("Edit job 1041", false)}
+				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
+				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<StickyActionBar>
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>

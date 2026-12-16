@@ -3,8 +3,8 @@
   import { BottomNav } from "./index.js";
   import { Button } from "../button/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
-  import { FIELD_NAV, fieldUrl } from "../../../../../../../apps/docs/src/lib/kit/fixtures/field-service-nav";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+  import { FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
   const BOTTOM = ["dashboard", "jobs", "schedule"];
 

@@ -1,0 +1,6 @@
+<script lang="ts">
+	import { Toaster } from "@aurora/svelte/sonner";
+</script>
+
+<Toaster onclick={() => a > b} position="bottom-right" visibleToasts={3} clearTabBar />
+<p visibleToasts={2}>not the Toaster</p>

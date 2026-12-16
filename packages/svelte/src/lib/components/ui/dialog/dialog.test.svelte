@@ -2,6 +2,7 @@
 	import * as Dialog from './index.js';
 	import { Button } from '../button/index.js';
 	import type { DialogContentProps } from './index.js';
+	import { setOverlayPolicy, type OverlayPolicy } from '../overlay/policy.js';
 
 	let {
 		open = $bindable(false),
@@ -15,6 +16,7 @@
 		sibling = false,
 		alert = false,
 		content = {},
+		policy,
 	}: {
 		open?: boolean;
 		footer?: boolean;
@@ -27,7 +29,10 @@
 		sibling?: boolean;
 		alert?: boolean;
 		content?: Partial<DialogContentProps>;
+		policy?: Partial<OverlayPolicy>;
 	} = $props();
+	// svelte-ignore state_referenced_locally
+	if (policy) setOverlayPolicy(policy);
 	let inner = $state(false);
 	let beside = $state(false);
 	let openerShown = $state(true);

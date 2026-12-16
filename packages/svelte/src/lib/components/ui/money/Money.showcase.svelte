@@ -1,7 +1,7 @@
 <script module lang="ts">
   import Money, { moneyBooked } from "./money.svelte";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   // Stored amounts, as the app stores them: an Ausgabe is positive and its
   // kind signs it. A negative Ausgabe is a refund (inked as income), which

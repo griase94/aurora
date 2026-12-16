@@ -5,7 +5,7 @@
   import { Button } from "../button/index.js";
   import { TONES } from "../../../styles/tone";
   import Lock from "@lucide/svelte/icons/lock";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const COPY: Record<string, [string, string]> = {
     neutral: ["Anna wartet auf 23,80 €", "Beleg liegt vor. Ein Klick auf Freigeben, und es geht los."],

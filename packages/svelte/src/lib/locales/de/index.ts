@@ -40,6 +40,10 @@ import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 import { pageHeaderMessagesDe } from "./page-header.js";
 import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
+import { radioGroupMessagesDe } from "./radio-group.js";
+import { switchMessagesDe } from "./switch.js";
+import { tableMessagesDe } from "./table.js";
+import { toggletipMessagesDe } from "./toggletip.js";
 
 export * from "./chrome.js";
 export {
@@ -63,10 +67,14 @@ export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
+export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
 export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 export { pageHeaderMessagesDe } from "./page-header.js";
 export { pageShellMessagesDe } from "./page-shell.js";
+export { switchMessagesDe } from "./switch.js";
+export { tableMessagesDe } from "./table.js";
+export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
  * Names: a family's pack is `<family>MessagesDe`, after its key in `de`
@@ -99,12 +107,16 @@ export const de: CompletePack = {
   pagination: paginationMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,
+  radioGroup: radioGroupMessagesDe,
   selectionBar: selectionBarMessagesDe,
   sideNav: sideNavMessagesDe,
   signCaption: signCaptionMessagesDe,
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
+  switch: switchMessagesDe,
+  table: tableMessagesDe,
   toast: toastMessagesDe,
+  toggletip: toggletipMessagesDe,
 };
 
 /**

@@ -4,7 +4,7 @@
   import { FieldGroup } from "../field-group/index.js";
   import { Input } from "../input/index.js";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "overlay",

@@ -2,13 +2,9 @@
 // and its index check) and tests; the page itself loads entries lazily
 // through registry.ts.
 import type { ShowcaseEntry } from "./contract";
+import { eager as mods } from "virtual:atlas-specimens-eager";
 import { METAS, keyFile } from "./registry";
 import { withKitFacts } from "./facts";
-
-const mods = import.meta.glob<{ entry: ShowcaseEntry }>(
-  ["../../../../../../packages/svelte/src/lib/components/**/*.showcase.svelte"],
-  { eager: true },
-);
 
 const byFile = new Map(
   Object.entries(mods).map(([k, m]) => [keyFile(k), m.entry]),

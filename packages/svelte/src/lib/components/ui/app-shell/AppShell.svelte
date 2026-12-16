@@ -173,6 +173,8 @@
 	let bannerH = $state(0);
 	let topH = $state(0);
 	let barH = $state(0);
+	let tabbarH = $state(0);
+	let liftH = $state(0);
 	let panelW = $state(0);
 	let kbHidden = $state(false);
 
@@ -318,7 +320,12 @@
 			// clears its top edge too, so the page's last line is not under it.
 			const bar = barEl?.getBoundingClientRect();
 			const lifted = barEl?.querySelector('[data-slot="bottom-nav-action"] > *')?.getBoundingClientRect();
-			barH = bar ? bar.height + Math.max(0, lifted ? bar.top - lifted.top : 0) : 0;
+			// The bar pads itself by the safe-area inset; `--tabbar-h` leaves that out.
+			const nav = barEl?.querySelector('[data-slot="bottom-nav"]');
+			const safe = nav ? parseFloat(getComputedStyle(nav).paddingBlockEnd) || 0 : 0;
+			liftH = bar && lifted ? Math.max(0, bar.top - lifted.top) : 0;
+			tabbarH = bar ? Math.max(0, bar.height - safe) : 0;
+			barH = bar ? bar.height + liftH : 0;
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			syncKeyboard();
 		};
@@ -331,8 +338,14 @@
 	const insetTop = $derived(bannerH + topH);
 	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
 	const insetStart = $derived(docked ? panelW : 0);
+	// The shell tokens fixed chrome outside the shell reads (StickyActionBar): in either scroll mode.
+	const barUp = $derived(barShown && !kbHidden);
+	const tabbar = $derived(barUp ? tabbarH : 0);
+	const fabOverhang = $derived(barUp ? liftH : 0);
 
-	// The latest mounted shell writes the insets; an earlier one takes over again when it leaves.
+	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
+	// `--fab-overhang`) on html; an earlier one takes over again when it leaves.
+	// One AppShell per page is the supported layout: the tokens describe that one.
 	let claim: InsetClaim | null = null;
 	$effect(() => {
 		const mine = claimInsets();
@@ -344,7 +357,7 @@
 	});
 	$effect(() => {
 		if (width === null) return;
-		claim?.publish({ top: insetTop, bottom: insetBottom, start: insetStart });
+		claim?.publish({ top: insetTop, bottom: insetBottom, start: insetStart, tabbar, fabOverhang });
 	});
 </script>
 
@@ -376,7 +389,11 @@
 	data-page-anchor={pageAnchor}
 	{...rest}
 >
-	<div data-slot="app-shell-frame" style:--_banner-h={width !== null ? `${bannerH}px` : undefined}>
+	<div
+		data-slot="app-shell-frame"
+		style:--_banner-h={width !== null ? `${bannerH}px` : undefined}
+		style:--_fab-overhang={width !== null ? `${fabOverhang}px` : undefined}
+	>
 		<a data-slot="app-shell-skip-link" href="#{mainId}" inert={drawerOpen} onclick={(e) => skipTo(e, mainEl)}>{t.skipToContent}</a>
 		{#if navigation !== "top"}
 			<a data-slot="app-shell-skip-link" data-target="nav" href="#{navId}" inert={drawerOpen} onclick={(e) => skipTo(e, panel)}>{t.skipToNav}</a>

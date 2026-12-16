@@ -326,13 +326,6 @@
         "tests": 1
       }
     },
-    "packages/svelte/src/lib/components/ui/sonner": {
-      "app-1": {
-        "callSites": 6,
-        "screens": 1,
-        "tests": 0
-      }
-    },
     "packages/svelte/src/lib/components/ui/stat-card": {
       "app-1": {
         "callSites": 5,
@@ -372,6 +365,13 @@
       "app-1": {
         "callSites": 6,
         "screens": 0,
+        "tests": 0
+      }
+    },
+    "packages/svelte/src/lib/components/ui/toast": {
+      "app-1": {
+        "callSites": 6,
+        "screens": 1,
         "tests": 0
       }
     },

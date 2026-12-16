@@ -28,6 +28,7 @@ import {
   auroraSideEffectRules,
 } from "../../scripts/aurora-entries.mjs";
 import { kitTreeGuard } from "./scripts/kit-tree";
+import { atlasAliases } from "./src/lib/kit/sandbox/app-css";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "../..");
@@ -37,6 +38,8 @@ export default defineConfig({
   plugins: [kitTreeGuard(REPO), tailwindcss(), svelte()],
   resolve: {
     alias: [
+      // `$atlas/contract` and `$atlas/demo/*`, as a specimen imports them.
+      ...atlasAliases(REPO),
       // The docs app's own parts, for the stories and pages that live beside
       // the components in packages/ (a 7-level `../` otherwise).
       // `$kit/handbuch/Stage.svelte` is a Svelte specimen part,

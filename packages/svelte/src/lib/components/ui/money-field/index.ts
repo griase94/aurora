@@ -33,5 +33,5 @@ export {
   moneyMessagesEn,
   type MoneyMessages,
 } from "./money-messages.js";
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { moneyMessagesDe } from "../../../locales/de/money.js";

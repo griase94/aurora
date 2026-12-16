@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { FormGateLine } from "./index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "form-gate-line",

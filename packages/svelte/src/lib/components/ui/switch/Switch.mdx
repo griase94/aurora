@@ -1,0 +1,125 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Switch.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A setting that is on or off and applies at once: a notification, a feature, a
+permission. A native checkbox with `role="switch"` carries focus, the keyboard
+and the form value; the track and the thumb are drawn over it. While a save is in
+flight, `pending` holds the switch still; when the save fails, the caller writes
+the old value back and the thumb travels back with a small shake.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+A `<label>` holds the control (the native input under the drawn track and thumb)
+and the text (label and description). `stateLabel` adds the words On and Off
+beside the track. `uncheckedValue` adds a hidden input with the same name while
+the switch is off.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- A setting that takes effect the moment it changes, without a save button.
+- A row in a settings list (`layout="row"`), the switch at the end.
+
+**No**
+
+- A choice that only counts when a form is submitted: use a Checkbox.
+- More than two states, or a state with a name of its own: use a RadioGroup.
+
+**Instead**
+
+- Agree to something before submitting → Checkbox
+- One of several named options → RadioGroup
+- Two or three views of the same content → SegmentedControl
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`layout="inline"` (the default) puts the switch before its label; `layout="row"`
+puts the label at the start and the switch at the end, fills the column and makes
+the whole row the target. A narrower row is a choice the caller makes with a class.
+
+`thumbGlyph` picks what tells on from off besides colour: `check` (the default),
+`plain` or `marks` (I and O in the track); set it app-wide with the context's
+`switchThumbGlyph`, and a switch's own prop wins.
+
+<Canvas of={Stories.ThumbLooks} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+On and off differ in position, colour and the check in the thumb, so the state is
+never told by colour alone. Disabled quiets track and thumb without fading the
+label. Read-only shows the state at full strength with a dashed edge, stays
+focusable and is submitted. Pending shows a spinner in the thumb and ignores
+activation. Invalid marks the edge of an off switch.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** `role="switch"` on a native checkbox, so the state is read as on or off;
+`aria-busy` while pending; `aria-readonly` while read-only (never
+`aria-disabled`, which would read as dimmed); `aria-describedby` with the
+description. Entering pending announces "Saving" once through the shared
+announcer. The words On and Off beside the track are hidden from screen
+readers, which already say the state.
+
+**Expects** a name: children, `aria-label`, or `aria-labelledby` (in a table
+cell, the row and column headers). Inside a Field the Field's label names it.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label names the setting, not the action: "Weekly digest", not "Turn on the weekly digest".
+- No "Enable" or "Disable" in the label: the switch already says that.
+- A failed save says why where the caller shows errors (a toast, or the row's description).
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`checked` is bindable and paired with `onCheckedChange`, which fires once after
+the person turned the switch, never when the caller sets `checked`. With
+`pending`, bind `checked` (`bind:checked` or a function binding): a one-way
+`checked={x}` cannot be reverted. `class` styles the root label; `ref`, `id`,
+`name`, `aria-*` and `data-testid` reach the input.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-switch-on` sets the on track and the check (default `--au-selected`); the
+thumb on an on track is `--au-on-selected`; the off edge is `--control-border`.
+
+<KitTokens />

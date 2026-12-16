@@ -7,7 +7,7 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { FIELD_NAV, fieldUrl } from "$kit/fixtures/field-service-nav";
+	import { FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { Breadcrumbs } from "@aurora/svelte/breadcrumbs";',

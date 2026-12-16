@@ -1,0 +1,7 @@
+<script lang="ts">
+	import { Toaster, TOASTER_LABELS, toastFacts } from "@aurora/svelte/sonner";
+	import { toast, type ExternalToast, useSonner } from "svelte-sonner";
+	import type { ToastOptions, ToasterProps as Props } from "svelte-sonner";
+
+	toast.error(TOASTER_LABELS.closeButtonAriaLabel);
+</script>

@@ -1,0 +1,5 @@
+import { toast } from "svelte-sonner";
+
+toast.success("Entry archived", {
+  action: { label: "Open", onClick: () => open() },
+});

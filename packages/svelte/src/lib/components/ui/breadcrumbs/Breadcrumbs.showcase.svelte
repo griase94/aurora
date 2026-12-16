@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { Breadcrumbs } from "./index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const TRAIL = [
     { label: "Home", href: "/" },

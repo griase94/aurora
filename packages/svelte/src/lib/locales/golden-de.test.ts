@@ -24,7 +24,7 @@ import {
 } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { defaultArgs } from "../../../../../apps/docs/src/lib/kit/showcase/contract.js";
+import { defaultArgs } from "$atlas/contract";
 import GoldenHost from "./GoldenHost.test.svelte";
 
 const modules = import.meta.glob("../components/ui/**/*.showcase.svelte", {

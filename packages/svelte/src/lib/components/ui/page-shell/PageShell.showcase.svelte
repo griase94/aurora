@@ -3,8 +3,8 @@
   import { PageHeader } from "../page-header/index.js";
   import { SideNav } from "../side-nav/index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
-  import { fieldUrl } from "../../../../../../../apps/docs/src/lib/kit/fixtures/field-service-nav";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+  import { fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
   const SETTINGS = [
     { id: "profile", label: "Profile", href: "/settings/profile" },

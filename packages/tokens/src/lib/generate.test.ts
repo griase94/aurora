@@ -281,8 +281,11 @@ describe("deprecated names", () => {
     expect(Object.keys(DEPRECATED_ALIASES).length).toBeGreaterThan(150);
   });
 
-  it("name the release they leave in, in every output (C-DEPRECATED-1)", () => {
-    expect(ALIAS_DEPRECATION).toBe("@deprecated since 0.1, remove in 0.2");
+  it("name their replacement and no removal version, in every output (C-DEPRECATED-1)", () => {
+    expect(ALIAS_DEPRECATION).toBe(
+      "@deprecated Use the --au-* token it resolves to.",
+    );
+    expect(ALIAS_DEPRECATION).not.toMatch(/remove/i);
     expect(read("aliases.css")).toContain(ALIAS_DEPRECATION);
     expect(read("aurora.css")).toContain(ALIAS_DEPRECATION);
     const dtcg = JSON.parse(read("tokens.json")) as {
@@ -292,7 +295,8 @@ describe("deprecated names", () => {
       "org.aurora"
     ] as Record<string, unknown>;
     expect(card["deprecatedAliasesNote"]).toBe(ALIAS_DEPRECATION);
-    expect(aliasTable()[0]).toMatchObject({ since: "0.1", removeIn: "0.2" });
+    expect(aliasTable()[0]).toMatchObject({ since: "0.1" });
+    expect(aliasTable()[0]).not.toHaveProperty("removeIn");
   });
 
   it("aliases.css declares each as a var() of its token, and nothing else", () => {
@@ -324,7 +328,7 @@ describe("deprecated.json and custom-properties.json", () => {
     )) {
       expect(name).toMatch(/^--[\w-]+$/);
       expect(typeof entry["since"]).toBe("string");
-      expect(typeof entry["removeIn"]).toBe("string");
+      expect(entry).not.toHaveProperty("removeIn");
     }
   });
 

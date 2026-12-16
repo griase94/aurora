@@ -70,6 +70,8 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 	aria-labelledby={focusRegion ? titleId : undefined}
 	class={cn(
 		"-mx-(--dialog-pad) min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--dialog-pad) flex flex-col gap-4",
+		// Short viewport: the whole surface scrolls as one, the Body with it.
+		"in-[[data-slot=dialog-content][data-short]]:flex-none in-[[data-slot=dialog-content][data-short]]:min-h-auto in-[[data-slot=dialog-content][data-short]]:overflow-visible",
 		className
 	)}
 	{...restProps}

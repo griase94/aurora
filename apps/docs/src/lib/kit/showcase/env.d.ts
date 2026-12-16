@@ -30,6 +30,44 @@ declare module "virtual:kit-icons" {
   })[];
   export default icons;
 }
+declare module "virtual:atlas-specimens" {
+  /** The config's `specimens`, lazy, keyed by path relative to the Atlas root. */
+  export const lazy: Record<
+    string,
+    () => Promise<{ entry: import("./contract").ShowcaseEntry }>
+  >;
+}
+declare module "virtual:atlas-specimens-eager" {
+  /** The config's `specimens`, loaded at once (build-time work and tests only). */
+  export const eager: Record<
+    string,
+    { entry: import("./contract").ShowcaseEntry }
+  >;
+}
+// kit:gen's JSON from the config's `factsDir` (plugins/atlas-facts.ts): a
+// module, not a relative import, so a fresh checkout type-checks without it.
+// A missing file throws where `factsRequired`, else reads as empty.
+declare module "virtual:atlas-facts" {
+  export const factsRequired: boolean;
+  /** kit-status.json */
+  export const status: unknown;
+}
+declare module "virtual:atlas-facts-detail" {
+  export const factsRequired: boolean;
+  /** kit-contrast.json */
+  export const contrast: unknown;
+  /** kit-tokens.json */
+  export const tokens: unknown;
+}
+declare module "virtual:atlas-facts-maintainer" {
+  export const factsRequired: boolean;
+  /** kit-changelog.json */
+  export const changelog: unknown;
+  /** kit-usage.json */
+  export const usage: unknown;
+  /** kit-callers.json */
+  export const callers: unknown;
+}
 declare module "virtual:showcase-brands" {
   const brands: string[];
   export default brands;

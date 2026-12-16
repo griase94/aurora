@@ -89,7 +89,7 @@ describe("Karten-Kanon — Inset-Ring", () => {
   it("the ring token composes with the shadow and inherits the dark values", () => {
     const css = readFileSync(join(TOKENS, "lib", "aurora.css"), "utf-8");
     // The card edge is the elevation ladder's first rung; the alias
-    // stays for one release.
+    // stays until a cleanup release.
     expect(css).toContain("--shadow-card-edge: var(--au-elev-1);");
     expect(css.replace(/\s+/g, " ")).toContain(
       "--au-elev-1: var(--au-elev-1-lip), inset 0 0 0 1px var(--au-edge-hairline), var(--au-elev-1-surface), var(--au-elev-1-drop);",

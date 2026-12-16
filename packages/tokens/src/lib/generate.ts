@@ -418,10 +418,10 @@ export function renderDefaultBrandCss(slots: readonly TokenDef[]): string {
 export function renderAliasCss(tokens: readonly TokenDef[]): string {
   return (
     header("Deprecated names: every pre-`--au-` custom property as an alias.", [
-      `${ALIAS_DEPRECATION}: every name below arrives with the prefix in`,
-      `${ALIAS_WINDOW.since} and is removed in ${ALIAS_WINDOW.removeIn}. Reading an old name keeps working until`,
-      "then. Setting one no longer moves the roles derived from it: set the",
-      "--au-* token instead.",
+      ALIAS_DEPRECATION,
+      `Every name below took the prefix in ${ALIAS_WINDOW.since}. Reading an old name keeps`,
+      "working until a cleanup release removes them together. Setting one no",
+      "longer moves the roles derived from it: set the --au-* token instead.",
     ]) +
     "\n" +
     layered(`${BRAND_SCOPE} {\n${indent(aliasLines(tokens), "  ")}\n}`)
@@ -707,7 +707,6 @@ export function aliasTable(): Array<{
   old: string;
   token: string;
   since: string;
-  removeIn: string;
 }> {
   return Object.entries(DEPRECATED_ALIASES).map(([old, name]) => ({
     old: `--${old}`,
@@ -722,15 +721,12 @@ export function aliasTable(): Array<{
  * took over, or null for a name removed without successor.
  */
 export function renderDeprecatedJson(): string {
-  const names: Record<
-    string,
-    { replacedBy: string | null; since: string; removeIn: string }
-  > = {};
+  const names: Record<string, { replacedBy: string | null; since: string }> =
+    {};
   for (const row of aliasTable().sort((a, b) => (a.old < b.old ? -1 : 1)))
     names[row.old] = {
       replacedBy: row.token,
       since: row.since,
-      removeIn: row.removeIn,
     };
   return `${JSON.stringify({ version: 1, names }, null, 2)}\n`;
 }

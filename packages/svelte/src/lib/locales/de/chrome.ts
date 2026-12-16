@@ -13,12 +13,13 @@ import type { PaginationMessages } from "../../components/ui/pagination/messages
 import type { PickerMessages } from "../../components/ui/combobox/messages.js";
 import type { SignCaptionMessages } from "../../components/ui/hero-field/messages.js";
 import type { StatusMessages } from "../../components/ui/skeleton/messages.js";
-import type { ToastMessages } from "../../components/ui/sonner/messages.js";
+import type { ToastMessages } from "../../components/ui/toast/messages.js";
 
 export const overlayMessagesDe: OverlayMessages = {
   close: "Schließen",
   cancel: "Abbrechen",
   pendingRefuse: "Läuft noch. Das schließt sich, sobald es fertig ist.",
+  dragHandle: "Zum Schließen nach unten ziehen",
 };
 
 export const checklistMessagesDe: ChecklistMessages = {
@@ -81,6 +82,7 @@ export const toastMessagesDe: ToastMessages = {
   region: "Benachrichtigungen, anhalten mit",
   close: "Schließen",
   undo: "Rückgängig",
+  undone: "Rückgängig gemacht",
   undoFailed:
     "Das ließ sich nicht rückgängig machen. Lad die Seite neu und prüf den Eintrag.",
 };
