@@ -619,3 +619,23 @@ test("forced colours: a check badge on a paired date is a Canvas plate with a Ca
   expect(look.bg).toBe(look.want.bg);
   expect(look.ink).toBe(look.want.ink);
 });
+
+// The AppShell's bars are opaque and edgeless; forced colours drop that
+// fill, so each keeps a CanvasText edge toward the page.
+test("forced colours: the AppShell top bar and the BottomNav bar keep an edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "components-page-frames-appshell--overview");
+  await page.locator('[data-slot="bottom-nav"]').waitFor();
+  const edges = await page.evaluate(() => {
+    const cs = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+    const top = cs('[data-slot="app-shell-topbar"]');
+    const bar = cs('[data-slot="bottom-nav"]');
+    return {
+      top: `${top.borderBottomStyle} ${top.borderBottomWidth}`,
+      bar: `${bar.borderTopStyle} ${bar.borderTopWidth}`,
+    };
+  });
+  expect(edges).toEqual({ top: "solid 1px", bar: "solid 1px" });
+});

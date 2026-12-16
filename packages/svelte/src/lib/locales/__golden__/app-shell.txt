@@ -1,0 +1,32 @@
+Zum Inhalt springen Zur Navigation springen Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Customers Invoices 3 3 overdue Reports Settings Help (öffnet in neuem Tab) Open jobs Dashboard 4 Jobs 4 neue Einträge Schedule Mehr Zum Inhalt springen Zur Navigation springen Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Customers Invoices 3 3 overdue Reports Settings Help (öffnet in neuem Tab) Open jobs Dashboard 4 Jobs 4 neue Einträge Schedule Mehr Separate phone and desktop frames Zum Inhalt springen Zur Navigation springen Dashboard Jobs Open 4 4 need a technician Scheduled Done Schedule Customers Invoices 3 3 overdue Reports Settings Help (öffnet in neuem Tab) Open jobs Dashboard 4 Jobs 4 neue Einträge Schedule Mehr
+--
+aria-label=AppShell preview
+aria-label=Startseite
+aria-label=Navigation schließen
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen
+aria-label=Navigation öffnen
+aria-label=Startseite
+aria-label=Schnellzugriff
+aria-label=New job
+aria-label=Mehr, 3 neu
+aria-label=AppShell (do)
+aria-label=Startseite
+aria-label=Navigation schließen
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen
+aria-label=Navigation öffnen
+aria-label=Startseite
+aria-label=Schnellzugriff
+aria-label=New job
+aria-label=Mehr, 3 neu
+aria-label=AppShell tile
+aria-label=Startseite
+aria-label=Navigation schließen
+aria-label=Hauptnavigation
+aria-label=Jobs: Unterseiten zeigen
+aria-label=Navigation öffnen
+aria-label=Startseite
+aria-label=Schnellzugriff
+aria-label=New job
+aria-label=Mehr, 3 neu
