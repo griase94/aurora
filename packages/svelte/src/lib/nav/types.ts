@@ -43,6 +43,30 @@ export interface NavItem {
   placement?: "main" | "footer";
 }
 
+/** How a side navigation lays its items out: a full list, a slim icon rail, or a full list inside a drawer panel. */
+export type NavLayout = "expanded" | "rail" | "drawer";
+
+/**
+ * What a navigation hands its `item` snippet for one item (C-SNIPPET-1): a
+ * navigation's item is not selected but current.
+ */
+export interface NavItemState {
+  /** The item is the one that stands for the page. */
+  current: boolean;
+  /** The item is an ancestor of the current item. */
+  inTrail: boolean;
+  /** The item cannot be followed. */
+  disabled: boolean;
+  /** The item's place in its own list, from 0. */
+  index: number;
+  /** How deep the item sits: 0 at the top level, sections not counted. */
+  depth: number;
+  /** The layout the navigation draws the item in. */
+  layout: NavLayout;
+  /** The item's children are shown (always false for an item without children). */
+  open: boolean;
+}
+
 /** How the shell lays the navigation out. */
 export type ShellSlotLayout = "sidebar" | "rail" | "drawer" | "topbar";
 
