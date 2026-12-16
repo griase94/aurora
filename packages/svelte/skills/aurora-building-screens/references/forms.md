@@ -19,9 +19,11 @@
    `SmartField`. Never a plain input with a hand-written parser for these.
 3. **Native forms.** Every control takes `name` and submits through a native input; the form
    works with SvelteKit form actions and without JavaScript where the app allows.
-4. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say how to fix it.
-   A form-wide refusal goes to `FormFooter`'s `nonFieldError`. A toast is not where an input
-   error goes.
+4. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
+   how to fix it. A refusal that belongs to no field goes to `FormFooter`'s `nonFieldError`;
+   a form with a footer of its own shows it as a `Callout` (`@aurora/svelte/callout`,
+   `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
+   is not where an input error goes.
 5. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
    instead of disabling the button; `submitting` shows the busy state.
 6. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
@@ -31,7 +33,11 @@
    (about a year around today); a birth date takes `"past"`, a due date `"future"`, a fixed
    range `{ from, to }`. Use `bind:value` on your own `$state`: a one-way `value={data.x}`
    resets on every invalidation.
-8. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+8. **Checkbox or Switch.** A choice that counts when the form is submitted is a `Checkbox`; a
+   `Switch` is a setting that takes effect the moment it changes (with `pending` while it
+   saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
+   `uncheckedValue` while off when set); use it there only where the app decided so.
+9. **Checkbox lists on touch** use the 44 px row form where the library offers it.
 
 ## Worked example
 
