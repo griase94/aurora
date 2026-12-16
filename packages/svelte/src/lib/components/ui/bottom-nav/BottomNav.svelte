@@ -289,7 +289,7 @@
 			inline-size: 100%;
 			min-inline-size: 0;
 			padding-block-end: env(safe-area-inset-bottom, 0px);
-			border-block-start: 1px solid var(--au-edge-hairline);
+			/* Pinned chrome: opaque, no edge of its own (forced colours add one below). */
 			background: var(--_surface);
 			color: var(--_ink);
 			container: bottom-nav / inline-size;
@@ -374,7 +374,7 @@
 		[data-slot="bottom-nav-indicator"] {
 			content: "";
 			position: absolute;
-			inset-block-start: -1px;
+			inset-block-start: 0;
 			inline-size: 1.5rem;
 			block-size: 3px;
 			border-end-start-radius: 3px;
@@ -391,7 +391,8 @@
 			pointer-events: none;
 		}
 		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
-		:global([dir="rtl"]) [data-slot="bottom-nav-indicator"] {
+		:global([dir="rtl"]) [data-slot="bottom-nav-indicator"],
+		.bottom-nav[dir="rtl"] [data-slot="bottom-nav-indicator"] {
 			transform: translateX(calc(0.75rem - var(--_at)));
 		}
 
@@ -496,8 +497,9 @@
 		}
 
 		@media (forced-colors: active) {
+			/* Forced colours drop the fill that parts the bar from the page: an edge. */
 			.bottom-nav {
-				border-block-start-color: CanvasText;
+				border-block-start: 1px solid CanvasText;
 			}
 			[data-slot="bottom-nav-cell"][data-current] {
 				forced-color-adjust: none;

@@ -153,8 +153,17 @@ while it is still arriving takes it from where it is. The drag never starts in
 the body, so scrolling a form never pulls it away. The grabber is hidden from
 assistive technology (the X and Esc are the named ways out), hides while
 `pending` (a pull then refuses like Esc), and is absent under
-`dismissible={false}`, under kiosk density and in the fullscreen presentation.
-`dragToDismiss={false}` removes it from one dialog; the overlay policy's
+`dismissible={false}`, under kiosk density, in the fullscreen presentation and
+on an `alert` dialog (it asks for a decision, and a pull would lose what was
+typed into it, just as a scrim press never closes it). A drag goes through the
+same guard as every other close. When a controlled `open` keeps the dialog (a
+form with unsaved input), every close it refuses (Esc, the X, the scrim, a drag,
+Back) leaves the dialog where it is: a pull settles back, and the surface plays
+the refuse motion without an announcement. `onDismiss` reports every refused
+attempt, so the app can ask whether to discard, and Back stays armed (its
+history entry too). The dialog asks the controlled `open` by setting it to
+`false`, so `onOpenChange(false)` fires on every attempt as well: ask in one of
+the two, not both. `dragToDismiss={false}` removes it from one dialog; the overlay policy's
 grabber rule (`all` by default, `bottom-sheet`, `none`) sets it for the family.
 
 <Canvas of={Stories.Drag} />
@@ -174,7 +183,8 @@ above the overlays and takes presses while the page behind is locked.
 ### Dismissal
 
 `onDismiss` fires once per open cycle, before `onOpenChange(false)`, with the
-first reason that arrived:
+first reason that arrived (once per attempt while a controlled `open` refuses
+the close):
 
 | Reason         | Gesture                                                          |
 | -------------- | ---------------------------------------------------------------- |

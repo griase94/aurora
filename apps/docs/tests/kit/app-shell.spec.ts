@@ -13,6 +13,7 @@ import { storyUrl } from "./_helpers/story-url";
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
+const TOP_BOTTOM = "components-page-frames-appshell--top-navigation-bottom";
 
 const shell = (page: Page) => page.locator('[data-slot="app-shell"]');
 
@@ -271,4 +272,154 @@ test("ultrawide: the sidebar is pinned to the start, the page column centred bes
   const after = main!.x + main!.width - (column!.x + column!.width);
   expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
   expect(before).toBeGreaterThan(100);
+});
+
+// navigation="top" with bottomItems: the phone-only hide of the link strip
+// once outranked the 40rem rule that shows the links in the top bar.
+for (const [width, linksShown] of [
+  [1280, true],
+  [390, false],
+] as const) {
+  test(`top navigation with a bottom bar: the top links ${linksShown ? "show" : "give way to the bar"} at ${width} px`, async ({
+    page,
+  }) => {
+    await open(page, TOP_BOTTOM, width);
+    const links = page.locator('[data-slot="app-shell-top-nav"]');
+    const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+    if (linksShown) {
+      await expect(links).toBeVisible();
+      await expect(links.locator("a").first()).toBeVisible();
+      await expect(bar).toBeHidden();
+    } else {
+      await expect(links).toBeHidden();
+      await expect(bar).toBeVisible();
+    }
+  });
+}
+
+// The drawer and its scrim stand on the overlay layer, above sticky chrome
+// in main (StickyActionBar sits on the sticky layer).
+test("at 390 px the open drawer and its scrim paint above a sticky action bar in main", async ({
+  page,
+}) => {
+  await open(page, SCROLL_MAIN, 390);
+  const sab = (await page
+    .locator('[data-slot="sticky-action-bar"]')
+    .boundingBox())!;
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  await expect(page.locator('[data-slot="app-shell-nav-panel"]')).toBeVisible();
+  for (const x of [sab.x + sab.width / 2, sab.x + sab.width - 4]) {
+    const hit = await page.evaluate(
+      ([px, py]) =>
+        !!document
+          .elementFromPoint(px, py)
+          ?.closest(
+            '[data-slot="app-shell-nav-panel"], [data-slot="app-shell-scrim"]',
+          ),
+      [x, sab.y + sab.height / 2],
+    );
+    expect(hit).toBe(true);
+  }
+});
+
+// The docked panel caps the rail flyout inside it: while a flyout is open
+// the panel steps up to the overlay layer, above sticky content in main.
+test("at 768 px an open rail flyout paints above content in main on the sticky layer", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 768);
+  await page.locator('[data-slot="app-shell-main"]').evaluate((main) => {
+    const cover = document.createElement("div");
+    cover.dataset.cover = "";
+    cover.style.cssText =
+      "position:fixed;inset:0;z-index:40;background:transparent";
+    main.append(cover);
+  });
+  const trigger = page
+    .locator('[data-slot="app-shell-nav-panel"] [data-slot="side-nav-toggle"]')
+    .first();
+  await trigger.focus();
+  await page.keyboard.press("ArrowRight");
+  const flyout = page.locator(
+    `[id="${await trigger.getAttribute("aria-controls")}"]`,
+  );
+  await expect(flyout).toBeVisible();
+  const box = (await flyout.boundingBox())!;
+  const hit = await page.evaluate(
+    ([px, py]) =>
+      !!document
+        .elementFromPoint(px, py)
+        ?.closest('[data-slot="side-nav-flyout"]'),
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(hit).toBe(true);
+});
+
+// Pinned chrome is opaque and draws no edge of its own; --tabbar-h is the
+// bar's row alone.
+test("at 390 px the top bar and the bottom bar draw no edge, and --tabbar-h is the bar's row", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  const edges = await page.evaluate(() => ({
+    top: getComputedStyle(
+      document.querySelector('[data-slot="app-shell-topbar"]')!,
+    ).borderBottomWidth,
+    bar: getComputedStyle(document.querySelector('[data-slot="bottom-nav"]')!)
+      .borderTopWidth,
+  }));
+  expect(edges).toEqual({ top: "0px", bar: "0px" });
+  const row = (await page
+    .locator('[data-slot="bottom-nav-row"]')
+    .boundingBox())!;
+  await expect
+    .poll(async () => parseFloat(await rootVar(page, "--tabbar-h")))
+    .toBeCloseTo(row.height, 0);
+});
+
+// With scroll="main" the bar is a grid row: hidden for the keyboard it
+// leaves the row instead of sliding away and leaving an empty strip.
+test("scroll=main: the bar hidden for the keyboard leaves its row, main reaches the screen's end", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl(SCROLL_MAIN), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+  await bar.evaluate((el) => el.setAttribute("data-hidden", ""));
+  await expect(bar).toBeHidden();
+  const main = (await page
+    .locator('[data-slot="app-shell-main"]')
+    .boundingBox())!;
+  expect(main.y + main.height).toBeCloseTo(844, 0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight === window.innerHeight,
+    ),
+  ).toBe(true);
+});
+
+// dir="rtl" on the shell element itself: the drawer still enters from the
+// inline start (the right).
+test("with dir=rtl on the shell itself the drawer slides in from the right at 390 px", async ({
+  page,
+}) => {
+  // The kit runs with reduced motion; the slide is what this proves.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, OVERVIEW, 390);
+  await shell(page).evaluate((el) => el.setAttribute("dir", "rtl"));
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  const start = await page
+    .locator('[data-slot="app-shell-nav-panel"]')
+    .evaluate((el) => {
+      const slide = el
+        .getAnimations()
+        .find((a) => (a as CSSTransition).transitionProperty === "translate");
+      if (!slide) return null;
+      slide.pause();
+      slide.currentTime = 0;
+      return el.getBoundingClientRect().x;
+    });
+  expect(start).not.toBeNull();
+  expect(start!).toBeGreaterThanOrEqual(389);
 });

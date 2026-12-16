@@ -92,6 +92,11 @@ full-bleed page (a map, a board) render it straight into the shell.
 
 <Canvas of={Stories.TopNavigation} sourceState="none" withToolbar={false} />
 
+With `bottomItems` a `top` shell keeps its links in the top bar from 40rem;
+on a phone the bottom bar replaces the link strip.
+
+<Canvas of={Stories.TopNavigationBottom} sourceState="none" withToolbar={false} />
+
 ### Banner and notice
 
 `banner` is for bands that must stay visible (offline, a stage bar): it is
@@ -168,11 +173,18 @@ where the model has no bottom bar. Both tokens describe one shell: use one
 
 ### Layers
 
-The shell reads its stacking from hooks with numeric fallbacks:
-`--au-app-shell-z-sticky` (20), `--au-app-shell-z-bar` (30),
-`--au-app-shell-z-drawer` (40), `--au-app-shell-z-skip` (50). Planned change:
-the overlays family will introduce a shared z ladder, and these hooks will
-default to it.
+The shell stands on the kit's layer ladder (`ui/overlay/overlay.css`): the
+top bar, the banner, the bottom bar and the docked panel on
+`--au-sticky-layer`, the drawer, its scrim and the skip link on
+`--au-overlay-layer`, so the open drawer covers a `StickyActionBar` in main.
+While a rail flyout is open the docked panel steps up to the overlay layer.
+The hooks `--au-app-shell-z-sticky`, `--au-app-shell-z-bar`,
+`--au-app-shell-z-drawer` and `--au-app-shell-z-skip` override single steps
+and default to the ladder.
+
+The top bar and the bottom bar are opaque and draw no edge of their own;
+under forced colours, where their fill is dropped, each keeps a `CanvasText`
+edge toward the page.
 
 ### Layout
 
