@@ -63,6 +63,9 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 - `scripts/`: repo tooling with tests beside each script; `scripts/consumer/aurora-pin.mjs` is copied
   into apps and must stay dependency-free. `tests/unit/` holds the kit's unit tests that span
   packages, `tests/examples/` the example suites, `tests/_helpers/` what the suites share.
+- `packages/svelte/skills/`: the agent skills that ship to apps (`aurora-*`, installed by the
+  `aurora-skills` bin); their paths are an app's. A release that changes what an app must do
+  updates them.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
@@ -85,6 +88,9 @@ that matches your task before you start:
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
 - release labels, merging, release runs, rollbacks, deprecations: `release`
+- adding or changing a rule or convention (charter, guard, codemod, migration note):
+  `changing-a-rule`
+- reviewing an Aurora pull request before merge: `reviewing-library-prs`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
