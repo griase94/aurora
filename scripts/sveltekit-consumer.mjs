@@ -41,43 +41,50 @@ const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const FIXTURE = "examples/sveltekit";
 
 /**
- * What each SvelteKit major is tested with. Kit 2: its last release and the
- * Svelte the workspace builds with. Kit 3: its current release and a Svelte
- * inside kit 3's peer range (^5.57.1). Raise these by hand; the nightly run
- * builds them every night.
+ * What each SvelteKit major is tested with: kit 3 at the version the
+ * workspace develops with (and the workspace's Svelte, which kit 3 needs at
+ * ^5.57.1); kit 2 at its last release with Svelte 5.55.8, the last patch at
+ * the floor of the package's Svelte peer range, so an app that has not moved
+ * Svelte on is covered too (every night, and on the pull requests the
+ * lane's selection reaches). Raise these by hand.
  * @type {Record<string, Record<string, string>>}
  */
 export const MAJORS = {
   2: {
     "@sveltejs/kit": "2.70.4",
     "@sveltejs/adapter-node": "5.5.8",
+    svelte: "5.55.8",
   },
   3: {
     "@sveltejs/kit": "3.5.3",
     "@sveltejs/adapter-node": "6.0.7",
-    svelte: "5.57.3",
   },
 };
 
 /**
- * What a major changes in the fixture's files, as `sv migrate sveltekit-3`
- * would: kit 3 fails on any svelte.config.js (its configuration moved into
- * the Vite plugin; the fixture keeps it in kit.config.js, which
- * vite.config.ts hands to kit 3), and its tsconfig.json extends
- * `$app/tsconfig` instead of the generated `.svelte-kit/tsconfig.json`.
+ * What an older major needs besides the fixture's own files, which follow
+ * kit 3 (`sv migrate sveltekit-3`): kit 2 reads its configuration from
+ * svelte.config.js (kit 3 refuses one and takes kit.config.js through the
+ * Vite plugin, vite.config.ts) and its tsconfig.json extends the generated
+ * `.svelte-kit/tsconfig.json` (kit 3: `$app/tsconfig`).
  * @type {Record<string, { drop: string[], write: Record<string, string> }>}
  */
 export const MIGRATED = {
-  3: {
-    drop: ["svelte.config.js"],
+  2: {
+    drop: [],
     write: {
+      "svelte.config.js": [
+        "// Kit 2 reads its configuration here; the options live in kit.config.js.",
+        'import { kit, svelte } from "./kit.config.js";',
+        "",
+        "export default { ...svelte, kit };",
+        "",
+      ].join("\n"),
       "tsconfig.json":
         JSON.stringify(
           {
-            extends: "$app/tsconfig",
+            extends: "./.svelte-kit/tsconfig.json",
             compilerOptions: { strict: true, skipLibCheck: true },
-            include: ["src", "*"],
-            exclude: [],
           },
           null,
           2,

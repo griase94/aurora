@@ -30,7 +30,9 @@ the package:
   announcer, the motion helpers and the Svelte actions.
 - `@aurora/svelte/locales/<lang>`: a message pack (`de`).
 - `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
-  the only entry that needs the optional peer `@sveltejs/kit`.
+  the only entry that needs the optional peer `@sveltejs/kit`: 2.21 or
+  later (the adapter needs `$app/state`, from 2.12; `bits-ui`'s `runed`
+  asks for 2.21), or 3. CI builds an app on each major.
 - `@aurora/svelte/<family>/<file>.css`: a family's own stylesheet, where a
   family has one.
 
@@ -53,7 +55,8 @@ Components written before the charter may still break a rule; `CHARTER.md` says 
 ## Peers
 
 `svelte` 5, `tailwindcss` 4, `@lucide/svelte`, `svelte-sonner`, and
-optionally `@sveltejs/kit`. Resolve `svelte`, `bits-ui`, `@lucide/svelte`,
+optionally `@sveltejs/kit` 2.21+ or 3 (kit 3 itself needs `svelte` 5.57.1+).
+Resolve `svelte`, `bits-ui`, `@lucide/svelte`,
 `svelte-sonner`, `tailwind-merge` and `@internationalized/date` once in the
 app (Vite `resolve.dedupe`): a second copy splits their contexts.
 

@@ -21,6 +21,7 @@ import type {
   AuroraPageState,
   AuroraRouter,
 } from "./components/ui/_shared/aurora-context.js";
+import { asURL } from "./components/ui/_shared/readonly-url.js";
 
 /**
  * SvelteKit's own keys in `history.state` (its client router writes them).
@@ -84,7 +85,10 @@ export function kitGotoOptions(
 /** The router of the SvelteKit app it runs in. */
 export const sveltekitRouter: AuroraRouter = {
   get url() {
-    return page.url;
+    // Kit 3 types `page.url` as a read-only URL (no searchParams writers),
+    // which is not a `URL`; at runtime it is one, and `asURL` hands back that
+    // same object. `AuroraRouter.url` stays a `URL` for the code that reads it.
+    return asURL(page.url);
   },
   get state(): AuroraPageState {
     // App.PageState is an interface of named optional keys; Aurora reads it
