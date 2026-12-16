@@ -8,7 +8,7 @@ import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import ChartColumn from "@lucide/svelte/icons/chart-column";
 import CircleQuestionMark from "@lucide/svelte/icons/circle-question-mark";
 import LayoutDashboard from "@lucide/svelte/icons/layout-dashboard";
-import Receipt from "@lucide/svelte/icons/receipt";
+import Receipt from "@lucide/svelte/icons/receipt-euro";
 import Settings from "@lucide/svelte/icons/settings";
 import Users from "@lucide/svelte/icons/users";
 import type { NavItem } from "../../../nav/index.js";
