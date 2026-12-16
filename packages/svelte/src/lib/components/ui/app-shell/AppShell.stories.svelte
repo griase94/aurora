@@ -130,7 +130,7 @@
 
 {#snippet standIn(title: string, field = true)}
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
-		<h1 class="text-xl font-semibold text-(--au-ink-1)">{title}</h1>
+		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
 		{#if field}
 			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">
 				Find a job
