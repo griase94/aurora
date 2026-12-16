@@ -174,13 +174,13 @@
     display: none;
   }
 
-  /* ── The top bar: sticky, always there ── */
+  /* ── The top bar: sticky, always there; opaque and without an edge of its
+     own (pinned chrome, the pinned-regions rule) ── */
   [data-slot="app-shell-topbar"] {
     position: sticky;
     inset-block-start: var(--_banner-h, 0px);
     z-index: var(--_z-sticky);
     background: var(--_surface);
-    border-block-end: 1px solid var(--_edge);
     padding-block-start: env(safe-area-inset-top, 0px);
   }
 
@@ -286,7 +286,7 @@
   [data-slot="app-shell-progress"] {
     position: absolute;
     inset-inline: 0;
-    inset-block-end: -1px;
+    inset-block-end: 0;
     block-size: 2px;
     overflow: hidden;
     pointer-events: none;
@@ -685,9 +685,13 @@
   }
 
   @media (forced-colors: active) {
-    [data-slot="app-shell-nav-panel"],
-    [data-slot="app-shell-topbar"] {
+    [data-slot="app-shell-nav-panel"] {
       border-color: CanvasText;
+    }
+
+    /* Forced colours drop the fills that part the bars from the page: an edge. */
+    [data-slot="app-shell-topbar"] {
+      border-block-end: 1px solid CanvasText;
     }
 
     [data-slot="app-shell-top-list"] a[aria-current="page"] {
