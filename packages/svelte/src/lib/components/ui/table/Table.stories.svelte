@@ -315,6 +315,27 @@
 	{/snippet}
 </Story>
 
+<Story
+	name="Sticky head, stuck"
+	exportName="StickyHeadStuck"
+	play={async ({ canvasElement }) => {
+		// Scroll until the page table's head is stuck over its rows.
+		const table = canvasElement.querySelector<HTMLElement>('[aria-label="Sticky to the page"]')!.closest<HTMLElement>('[data-slot="table"]')!;
+		window.scrollTo(0, table.getBoundingClientRect().top + window.scrollY + 160);
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		if (!table.hasAttribute("data-head-stuck")) throw new Error("the head did not report stuck");
+	}}
+>
+	{#snippet template()}
+		<!-- Stuck, the head is pinned chrome: square corners, no rule, and
+		     the rows fade into its ground while they run beneath. -->
+		<!-- The runway is an inline style, not a utility: Atlas scans story files, so a story-only utility would land in its CSS share. -->
+		<div class="flex max-w-4xl flex-col gap-6" style="padding-block-end: 100vh">
+			{@render staff({ label: "Sticky to the page", rows: [...STAFF, ...STAFF.map((r) => ({ ...r, id: r.id + "b" }))], stickyHead: true })}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Overflow" exportName="Overflow" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex max-w-xl flex-col gap-6">

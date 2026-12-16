@@ -17,8 +17,23 @@
 	 *
 	 * ONE DOM, TWO SHAPES. From md the bar is one row (it wraps only when its
 	 * container is too narrow). Below md the commit takes its own full-width
-	 * 44px line in either placement, and `dock` makes the bar a sticky foot;
-	 * the commit is the same node at both widths, never a copy.
+	 * 44px line in either placement; the commit is the same node at both
+	 * widths, never a copy.
+	 *
+	 * THE DOCK IS PINNED CHROME. `dock` fixes the bar to the window, so it
+	 * stands at one y from the moment it appears until it leaves, at the top
+	 * of the list, in the middle and at its end (a sticky foot rode up by its
+	 * parent's padding at the end of the list). Below md it is a flush bar on
+	 * the bottom edge, full width; from md a card on a page-coloured ground
+	 * that runs to the window's edge (or to `--au-selection-bar-dock-inset-start`,
+	 * which a shell with a sidebar sets), as wide as the list column it stands in
+	 * (measured off its place in the flow) up to `--au-selection-bar-dock-max`. The
+	 * fill is opaque, with no blur; the rows fade into it while they run
+	 * beneath (`data-scrolled`). The scroller reserves the dock's height
+	 * where the bar stands in the flow (`reserve`), the dock never moves to
+	 * make room, and the height is published as `--au-selection-bar-dock-h` on
+	 * the document root for other chrome (a toast stack, a FAB): the tallest
+	 * shown dock's, so two docks or a route change never leave a stale value.
 	 *
 	 * SEMANTICS. The root is a labelled `role="group"`, not a toolbar: a
 	 * toolbar promises arrow-key roving (APG), and this bar holds at most four
@@ -46,8 +61,14 @@
 		slots: {
 			root: 'selection-bar z-20 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm',
 			lead: 'flex min-w-0 items-center gap-2',
-			/** One grid cell holding the count and the gate, stacked (stable width). */
-			status: 'grid min-w-0 items-center',
+			/**
+			 * One grid cell holding the count and the gate, stacked (stable width).
+			 * The empty strut (::before) asks for 6.5rem, so the count keeps a stable
+			 * width while there is room; it is not a minimum, so a narrow bar still
+			 * shrinks the cell (min-w-0, a 0-to-1fr track) instead of overflowing.
+			 */
+			status:
+				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full',
 			count:
 				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
@@ -62,9 +83,10 @@
 					root: 'rounded-surface px-2 py-1.5',
 					trail: 'ms-auto'
 				},
-				/** A sticky foot on phones, a floating bar from md. */
+				/** Fixed to the window: a flush foot on phones, a card on its ground from md. */
 				dock: {
-					root: 'selection-dock sticky rounded-surface px-3 pt-2 pb-2 md:mx-auto md:w-fit md:max-w-full',
+					/* Shape, padding and fill are the dock's (the styles below). */
+					root: '',
 					trail: 'md:ms-auto'
 				}
 			}
@@ -73,6 +95,23 @@
 	});
 
 	export type SelectionBarPlacement = VariantProps<typeof selectionBarVariants>['placement'];
+
+	/**
+	 * Every mounted dock's height (0 while it is away). The document root
+	 * carries the largest, and loses the property with the last dock.
+	 */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping across instances, never rendered
+	const dockHeights = new Map<object, number>();
+	function publishDockHeight() {
+		if (typeof document === 'undefined') return;
+		const root = document.documentElement;
+		if (dockHeights.size === 0) return void root.style.removeProperty('--au-selection-bar-dock-h');
+		root.style.setProperty('--au-selection-bar-dock-h', `${Math.max(0, ...dockHeights.values())}px`);
+	}
+
+	/** What can take focus back from a closing dock. */
+	const FOCUSABLE =
+		'a[href],button:not([disabled]),input:not([disabled],[type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 	export interface SelectAllModel {
 		checked: boolean;
@@ -88,6 +127,8 @@
 	import { Button, type ButtonVariant } from '../button/index.js';
 	import { Checkbox } from '../checkbox/index.js';
 	import { getSelectionBarMessages } from './messages.js';
+	import { untrack } from 'svelte';
+	import { scrollEdge } from '../sticky-action-bar/edges.js';
 
 	let {
 		count,
@@ -104,6 +145,9 @@
 		exitLabel,
 		escape = true,
 		label,
+		open = $bindable(true),
+		onOpenChange,
+		reserve = true,
 		class: className = ''
 	}: {
 		/** How many rows the commit acts on. Announced politely on change. */
@@ -122,7 +166,7 @@
 		gate?: Snippet;
 		/** Page-owned secondary controls between the count and the commit. */
 		extra?: Snippet;
-		/** `inline` (default) sits in the flow above the list; `dock` is a sticky foot on a phone and a floating bar from `md`. */
+		/** `inline` (default) sits in the flow above the list; `dock` is fixed to the window: a flush foot on a phone, a card on a page-coloured ground from `md`. */
 		placement?: SelectionBarPlacement;
 		/** The Button variant of the commit action. */
 		commitVariant?: ButtonVariant;
@@ -139,6 +183,22 @@
 		escape?: boolean;
 		/** Accessible name of the bar (role=group); overrides the pack (default "Selection"). */
 		label?: string;
+		/**
+		 * `dock` only: whether the dock is shown (default true, for a page that
+		 * mounts the bar with `{#if}`). Keep the bar mounted and pass `open` to
+		 * get the exit as well as the entrance: while it leaves, the bar keeps
+		 * its last count and is inert.
+		 */
+		open?: boolean;
+		/** Called with `false` when the person leaves selection mode (the ✕ or Escape), beside `onexit`. */
+		onOpenChange?: (open: boolean) => void;
+		/**
+		 * `dock` only: reserve the dock's height where the bar stands in the
+		 * flow, so the list's last rows scroll out from under it (default
+		 * true). The reserve keeps the last height while the dock is away, so
+		 * leaving at the end of the list moves nothing.
+		 */
+		reserve?: boolean;
 		class?: string;
 	} = $props();
 
@@ -149,7 +209,14 @@
 		countLabel: countLabel ?? pack.countLabel,
 		exitLabel: exitLabel ?? pack.exitLabel
 	});
-	const blocked = $derived(count === 0);
+	const dock = $derived(placement === 'dock');
+	/** Leaving, the dock keeps saying what it said (never "0 selected"). */
+	let kept = $state(untrack(() => count));
+	$effect.pre(() => {
+		if (open || !dock) kept = count;
+	});
+	const shown = $derived(open || !dock ? count : kept);
+	const blocked = $derived(shown === 0);
 	const uid = $props.id();
 	const gateId = `selection-gate-${uid}`;
 	/** The gate shows in the count's place while nothing is selected. */
@@ -169,6 +236,7 @@
 
 	function onkeydown(e: KeyboardEvent) {
 		if (!escape || e.key !== 'Escape' || e.defaultPrevented || submitting) return;
+		if (dock && !open) return;
 		const t = e.target as Element | null;
 		// Anything inside the bar itself means "leave selection mode".
 		const inOwnBar = !!root && !!t && root.contains(t);
@@ -176,124 +244,348 @@
 		// With several bars on a page, focus inside one bar belongs to that bar.
 		const otherBar = t?.closest?.('[data-slot="selection-bar"]');
 		if (otherBar && otherBar !== root) return;
+		leave();
+	}
+
+	function leave() {
+		open = false;
+		onOpenChange?.(false);
 		onexit();
 	}
+
+	/** The count rolls: up as rows are added, down as they are removed (opacity only under reduced motion). */
+	let countEl = $state<HTMLElement>();
+	let rolled = untrack(() => count);
+	$effect(() => {
+		const n = shown;
+		untrack(() => {
+			const el = countEl;
+			if (!dock || !el || n === rolled || typeof el.animate !== 'function') return void (rolled = n);
+			const dir = n > rolled ? 1 : -1;
+			rolled = n;
+			const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+			// The ladder's own values, read off the element (WAAPI takes no var()).
+			const cs = getComputedStyle(el);
+			const duration = parseFloat(cs.getPropertyValue('--dur-fast')) || 0;
+			const easing = cs.getPropertyValue('--ease-out').trim() || 'ease-out';
+			el.animate(
+				still
+					? [{ opacity: 0.4 }, { opacity: 1 }]
+					: [
+							{ translate: `0 ${dir * 6}px`, opacity: 0 },
+							{ translate: '0 0', opacity: 1 }
+						],
+				{ duration, easing }
+			);
+		});
+	});
+
+	/**
+	 * The dock's place in the flow (the reserve): its start edge and width are
+	 * the list column's, which the card takes from md. Its height is the
+	 * dock's, published on the document root while the dock is shown.
+	 */
+	let anchor = $state<HTMLElement>();
+	let dockEl = $state<HTMLElement>();
+	let dockH = $state(0);
+	let colStart = $state<number>();
+	let colSize = $state<number>();
+	$effect(() => {
+		const el = anchor;
+		const box = dockEl;
+		if (!el || !box) return;
+		// The column's start as an offset from the dock's own start edge, so it
+		// holds beside a sidebar and inside a frame that contains fixed boxes.
+		const read = () => {
+			const r = el.getBoundingClientRect();
+			const d = box.getBoundingClientRect();
+			const rtl = getComputedStyle(el).direction === 'rtl';
+			colStart = Math.round(rtl ? d.right - r.right : r.left - d.left);
+			colSize = Math.round(r.width);
+		};
+		read();
+		const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
+		ro?.observe(el);
+		ro?.observe(box);
+		window.addEventListener('resize', read);
+		return () => {
+			ro?.disconnect();
+			window.removeEventListener('resize', read);
+		};
+	});
+	const dockKey = {};
+	$effect(() => {
+		if (!dock) return;
+		dockHeights.set(dockKey, open ? dockH : 0);
+		publishDockHeight();
+		return () => {
+			dockHeights.delete(dockKey);
+			publishDockHeight();
+		};
+	});
+
+	/**
+	 * Focus never falls to the page when the dock closes (it goes inert):
+	 * it goes back to where it came from before it entered the dock, or, if
+	 * that is gone, to the last control before the dock's place in the flow
+	 * (the list's last row). Before the DOM update, so before `inert`.
+	 */
+	let focusOrigin: HTMLElement | null = null;
+	function onfocusin(e: FocusEvent) {
+		const from = e.relatedTarget;
+		if (from instanceof HTMLElement && !dockEl?.contains(from)) focusOrigin = from;
+	}
+	function focusBefore(mark: HTMLElement | undefined): HTMLElement | null {
+		if (!mark) return null;
+		let found: HTMLElement | null = null;
+		for (const c of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+			if (!(c.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+			if (!dockEl?.contains(c) && !c.closest('[inert]')) found = c;
+		}
+		return found;
+	}
+	$effect.pre(() => {
+		if (!dock || open) return;
+		untrack(() => {
+			const active = document.activeElement;
+			if (!dockEl || !active || !dockEl.contains(active)) return;
+			const origin = focusOrigin?.isConnected && !dockEl.contains(focusOrigin) ? focusOrigin : null;
+			(origin ?? focusBefore(anchor))?.focus();
+			focusOrigin = null;
+		});
+	});
 </script>
 
 <svelte:window {onkeydown} />
 
-<div
-	bind:this={root}
-	role="group"
-	aria-label={msg.label}
-	aria-busy={submitting || undefined}
-	data-slot="selection-bar"
-	data-placement={placement}
-	data-count={count}
-	class={s.root({ class: className })}
->
-	<div class={s.lead()}>
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			class="size-11 md:size-8"
-			aria-label={msg.exitLabel}
-			disabled={submitting}
-			onclick={onexit}
-			data-slot="selection-exit"
-		>
-			<X />
-		</Button>
-		<span class={s.status()} data-slot="selection-status">
-			<!-- Heard even while the gate covers it: opacity, not visibility. -->
-			<span
-				role="status"
-				aria-live="polite"
-				data-slot="selection-count"
-				class={s.count({ class: showGate ? 'opacity-0' : '' })}
+{#snippet barNode()}
+	<div
+		bind:this={root}
+		role="group"
+		aria-label={msg.label}
+		aria-busy={submitting || undefined}
+		data-slot="selection-bar"
+		data-placement={placement}
+		data-count={shown}
+		class={s.root({ class: className })}
+	>
+		<div class={s.lead()}>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class="size-11 md:size-8"
+				aria-label={msg.exitLabel}
+				disabled={submitting}
+				onclick={leave}
+				data-slot="selection-exit"
 			>
-				{msg.countLabel(count)}
-			</span>
-			{#if gate}
+				<X />
+			</Button>
+			<span class={s.status()} data-slot="selection-status">
+				<!-- Heard even while the gate covers it: opacity, not visibility. -->
 				<span
-					id={gateId}
-					data-slot="selection-gate"
-					data-reserved={showGate ? undefined : ''}
-					aria-hidden={showGate ? undefined : 'true'}
-					class={s.gate({ class: showGate ? '' : 'invisible opacity-0' })}
+					bind:this={countEl}
+					role="status"
+					aria-live="polite"
+					data-slot="selection-count"
+					class={s.count({ class: showGate ? 'opacity-0' : '' })}
 				>
-					{@render gate()}
+					{msg.countLabel(shown)}
 				</span>
+				{#if gate}
+					<span
+						id={gateId}
+						data-slot="selection-gate"
+						data-reserved={showGate ? undefined : ''}
+						aria-hidden={showGate ? undefined : 'true'}
+						class={s.gate({ class: showGate ? '' : 'invisible opacity-0' })}
+					>
+						{@render gate()}
+					</span>
+				{/if}
+			</span>
+			{#if selectAll}
+				<Checkbox
+					checked={selectAll.checked}
+					indeterminate={selectAll.indeterminate}
+					size="sm"
+					labelClass="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
+					data-slot="selection-all"
+					onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
+				>
+					{selectAll.label}
+				</Checkbox>
 			{/if}
-		</span>
-		{#if selectAll}
-			<Checkbox
-				checked={selectAll.checked}
-				indeterminate={selectAll.indeterminate}
-				size="sm"
-				labelClass="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
-				data-slot="selection-all"
-				onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
-			>
-				{selectAll.label}
-			</Checkbox>
+		</div>
+
+		{#if extra}
+			<div class="flex items-center gap-2">{@render extra()}</div>
 		{/if}
-	</div>
 
-	{#if extra}
-		<div class="flex items-center gap-2">{@render extra()}</div>
-	{/if}
-
-	<div class={s.trail()}>
-		<Button
-			variant={commitVariant}
-			size="cta"
-			class={s.commit()}
-			loading={submitting}
-			disabled={blocked}
-			aria-describedby={showGate ? gateId : undefined}
-			onclick={oncommit}
-			data-slot="selection-commit"
-		>
-			{commitLabel}
-		</Button>
+		<div class={s.trail()}>
+			<Button
+				variant={commitVariant}
+				size="cta"
+				class={s.commit()}
+				loading={submitting}
+				disabled={blocked}
+				aria-describedby={showGate ? gateId : undefined}
+				onclick={oncommit}
+				data-slot="selection-commit"
+			>
+				{commitLabel}
+			</Button>
+		</div>
 	</div>
-</div>
+{/snippet}
+
+{#if dock}
+	<!-- Pinned chrome, fixed to the window. Its own entrance and exit; the
+	     bar inside does not move on its own. -->
+	<div
+		bind:this={dockEl}
+		data-slot="selection-dock"
+		data-open={open ? '' : undefined}
+		inert={!open}
+		{onfocusin}
+		bind:offsetHeight={dockH}
+		use:scrollEdge
+		class="selection-dock chrome-pinned pinned-fade-above"
+		style:--_selection-dock-start={colStart === undefined ? undefined : `${colStart}px`}
+		style:--_selection-dock-size={colSize === undefined ? undefined : `${colSize}px`}
+	>
+		{@render barNode()}
+	</div>
+	<!-- The dock takes no room in the flow: this stands in for it where the
+	     bar is placed, and is the ruler for the list column's edges. -->
+	<div
+		bind:this={anchor}
+		aria-hidden="true"
+		data-slot="selection-dock-reserve"
+		class="shrink-0 print:hidden"
+		style:height={reserve ? `${dockH}px` : '0px'}
+	></div>
+{:else}
+	{@render barNode()}
+{/if}
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
+		/* Opaque in both placements: nothing reads through the bar. */
 		.selection-bar {
-			background: var(--selection-bar-bg, color-mix(in oklab, var(--card) 92%, transparent));
+			background: var(--selection-bar-bg, var(--au-surface-raised));
 			box-shadow:
-				0 0 0 1px var(--hairline),
+				0 0 0 1px var(--au-edge-hairline),
 				var(--elev-3-drop, 0 10px 30px -18px color-mix(in oklab, var(--ink-900) 45%, transparent));
-			backdrop-filter: blur(14px) saturate(1.4);
 			transition:
 				opacity var(--dur-base) var(--ease-out-expo),
 				translate var(--dur-base) var(--ease-out-expo);
 		}
-		/* The bar arrives from below: it is the list's new foot, so it rises
-		   into place rather than appearing. */
+		/* Inline, the bar arrives from below: it is the list's new head, so it
+		   rises into place rather than appearing. */
 		@starting-style {
 			.selection-bar {
 				opacity: 0;
 				translate: 0 1rem;
 			}
 		}
-		/* Docked: on a phone it floats 8px above the safe area, all four corners
-		   round (it never touches an edge). A shell WITH a tab bar sets
-		   --selection-dock-bottom to clear the bar and the FAB that overhangs it
-		   (AdminShell does, with StickyActionBar's offsets), so the commit is
-		   never under the bar; the core assumes no such bar. From md it floats
-		   16px above the bottom edge. */
+
+		/* ── The dock ───────────────────────────────────────────────────────
+		   Fixed to the window: one y from the first frame to the last. Its
+		   ground always runs to the window's bottom edge: the chrome below it
+		   (a tab bar, the FAB's overhang, the safe area) is paid in bottom
+		   padding, never by lifting the dock, so no strip of rows shows under
+		   it or beside the FAB. A shell sets --selection-dock-bottom to the
+		   top of that chrome at the widths where it shows (it applies at every
+		   width; default 0). Below md a flush bar, full width; from md a card
+		   on a page-coloured ground that starts at
+		   --au-selection-bar-dock-inset-start (a shell with a sidebar sets it
+		   to the sidebar's width; default 0, the window's edge). The dock
+		   moves as one: slow ease-out in, a short plain exit; the bar slides
+		   its own height below md, the card rises 16px from md, and only the
+		   opacity changes under reduced motion. */
 		.selection-dock {
-			bottom: var(--selection-dock-bottom, calc(env(safe-area-inset-bottom, 0px) + 0.5rem));
+			--au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised));
+			--_selection-dock-travel: 100%;
+			position: fixed;
+			inset-inline: 0;
+			bottom: 0;
+			z-index: var(--au-sticky-layer, 40);
+			transition:
+				translate var(--dur-slow) var(--ease-out-expo),
+				opacity var(--dur-base) var(--ease-out),
+				visibility 0s;
+		}
+		@starting-style {
+			.selection-dock[data-open] {
+				translate: 0 var(--_selection-dock-travel);
+				opacity: 0;
+			}
+		}
+		.selection-dock:not([data-open]) {
+			translate: 0 var(--_selection-dock-travel);
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+			transition:
+				translate var(--dur-fast) var(--ease-exit),
+				opacity var(--dur-fast) var(--ease-exit),
+				visibility 0s linear var(--dur-fast);
+		}
+		/* The bar inside: flush, square, no ring; the dock is its fill. */
+		.selection-dock > .selection-bar {
+			background: transparent;
+			box-shadow: none;
+			border-radius: 0;
+			transition: none;
+			padding-inline: 1rem;
+			padding-block: 0.5rem
+				max(
+					0.75rem,
+					env(safe-area-inset-bottom, 0px),
+					calc(var(--selection-dock-bottom, 0px) + 0.75rem)
+				);
+		}
+		@media (width >= 40rem) {
+			.selection-dock > .selection-bar {
+				padding-inline: 1.5rem;
+			}
 		}
 		@media (width >= 48rem) {
 			.selection-dock {
-				bottom: 1rem;
+				--au-pinned-fill: var(--au-surface);
+				--_selection-dock-travel: 1rem;
+				/* Beside the sidebar, never over it; 0 without one. */
+				inset-inline-start: var(--au-selection-bar-dock-inset-start, 0px);
+				padding-block: 1rem
+					max(
+						1rem,
+						env(safe-area-inset-bottom, 0px),
+						calc(var(--selection-dock-bottom, 0px) + 1rem)
+					);
+			}
+			/* As wide as the list column it stands in, up to a maximum, centred
+			   on that column. Before the first measurement: the window less
+			   its gutters. */
+			.selection-dock > .selection-bar {
+				--_selection-dock-w: min(
+					var(--_selection-dock-size, calc(100% - 3rem)),
+					var(--au-selection-bar-dock-max, 48rem)
+				);
+				inline-size: var(--_selection-dock-w);
+				margin-inline-start: calc(
+					var(--_selection-dock-start, 1.5rem) +
+						(var(--_selection-dock-size, calc(100% - 3rem)) - var(--_selection-dock-w)) / 2
+				);
+				padding: 0.5rem 0.75rem;
+				border-radius: var(--radius-surface, 1rem);
+				background: var(--selection-bar-bg, var(--au-surface-raised));
+				box-shadow:
+					0 0 0 1px var(--au-edge-hairline),
+					0 2px 6px -2px var(--au-pinned-shade),
+					0 12px 28px -10px var(--au-pinned-shade);
 			}
 		}
 	}
@@ -302,6 +594,15 @@
 		@media (prefers-reduced-motion: reduce) {
 			.selection-bar {
 				transition: none;
+			}
+			.selection-dock,
+			.selection-dock:not([data-open]) {
+				translate: none;
+			}
+			@starting-style {
+				.selection-dock[data-open] {
+					translate: none;
+				}
 			}
 		}
 	}

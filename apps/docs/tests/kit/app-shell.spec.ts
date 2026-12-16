@@ -95,7 +95,9 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
   ).toBe("hidden");
   const box = await panel.boundingBox();
   expect(box!.x).toBe(0);
-  expect(box!.width).toBeCloseTo(Math.min(320, 390 - 56), 0);
+  // A classic scrollbar (Linux) takes its width off the layout viewport.
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(box!.width).toBeCloseTo(Math.min(320, vw - 56), 0);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press("Tab");
     expect(
@@ -120,13 +122,19 @@ test("under dir=rtl on a phone the drawer enters from the right", async ({
   await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
   const panel = page.locator('[data-slot="app-shell-nav-panel"]');
   await expect(panel).toBeVisible();
-  // Wait out the slide; the open panel rests against the viewport's right edge.
+  // Wait out the slide; the open panel rests against the right edge of the
+  // layout viewport (a classic scrollbar takes its width off that edge).
+  const right = await page.evaluate(
+    () =>
+      document.documentElement.clientLeft +
+      document.documentElement.clientWidth,
+  );
   await expect
     .poll(
       async () =>
         (await panel.boundingBox())!.x + (await panel.boundingBox())!.width,
     )
-    .toBe(390);
+    .toBe(right);
 });
 
 for (const width of [390, 768, 1280]) {
@@ -421,5 +429,11 @@ test("with dir=rtl on the shell itself the drawer slides in from the right at 39
       return el.getBoundingClientRect().x;
     });
   expect(start).not.toBeNull();
-  expect(start!).toBeGreaterThanOrEqual(389);
+  // At t=0 the panel starts beyond the right edge of the layout viewport.
+  const right = await page.evaluate(
+    () =>
+      document.documentElement.clientLeft +
+      document.documentElement.clientWidth,
+  );
+  expect(start!).toBeGreaterThanOrEqual(right - 1);
 });

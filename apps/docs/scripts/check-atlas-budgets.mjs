@@ -4,7 +4,7 @@
 //   storybook-static/showcase-single/  (`pnpm kit:showcase:single`)
 //
 //   initial JS   ≤ 250 KB gzip   the entry script and its modulepreloads
-//   CSS share    ≤ 22.5 KB gzip   every stylesheet index.html links, minus
+//   CSS share    ≤ 23.1 KB gzip   every stylesheet index.html links, minus
 //                                the kit's own sheet (@aurora/svelte/css with
 //                                its fonts and Tailwind, compiled here as an
 //                                app of the kit compiles it)
@@ -75,6 +75,8 @@
 // resolved from apps/docs: total 59.6 KB, kit 37.6 KB, share 22.0 KB, with no
 // Atlas code changed. CSS 22.5 KB: the share is the difference of two
 // compiled sheets and moves by a few tenths with either, so it keeps 2 %.
+// Raised with the AppShell and BottomNav specimens, whose utilities are
+// Atlas's own: share measured 22.6 KB in CI, plus 2 %: 23.1 KB.
 // The single file's share dropped with the switch (its inlined sheet is the
 // kit's now): 3215.8 KB measured with the full git history (a shallow clone
 // carries none and measures about 3010 KB). Measured plus under 1 %: 3245 KB.
@@ -88,6 +90,11 @@
 // (CI) inlines none. Measured on this head: 3230.5 KB with 58.4 KB of history
 // (325 entries), so 3172.1 KB without it. Measured plus under 1 %: 3200 KB.
 // The history is printed beside the share.
+//
+// CSS 22.6 KB (16.12, pinned regions): the kit grew (chrome-pinned and the
+// pinned fades in its CSS entry) and the share, a difference of two gzipped
+// sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
+// 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
 //
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about
@@ -138,7 +145,7 @@ const count = [join(REPO, "packages")]
   .reduce((n, d) => n + specimens(d), 0);
 const BUDGET = {
   js: 250 * KB,
-  cssShare: 22.5 * KB,
+  cssShare: 23.1 * KB,
   single:
     ANCHOR.share + Math.max(0, count - ANCHOR.specimens) * ANCHOR.perSpecimen,
 };

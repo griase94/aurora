@@ -8,7 +8,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer,
 
 ## 01 Overview
 
-Its offsets come from the shell tokens the tab bar and sidebar also use, so it cannot drift from them. It wears the tab bar's glass, rides on the iOS keyboard while it is open, and rises onto `--elev-3` only while content continues under it.
+Its offsets come from the shell tokens the tab bar and sidebar also use, so it cannot drift from them. It is pinned chrome: an opaque `--card` fill with no blur, no line and no shadow; it rides on the iOS keyboard while it is open, and while content continues under it the content fades into the bar over `--au-pinned-fade` (the `pinned-fade-above` ramp).
 
 | You want to … | Use |
 | --- | --- |
@@ -61,7 +61,7 @@ One bar. The tab bar's centre button pokes `--fab-overhang` above the tab bar; t
 
 ## 04 Behaviour
 
-On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. It lies flat at the end of the content and rises (hairline, `--elev-3`) while content continues under it. From `md` it hides, insets beside the sidebar, or turns into an inline row.
+On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. At the end of the content nothing is beneath it and the fade is gone; while content continues under it, the content fades into the bar. From `md` it hides, insets beside the sidebar, or turns into an inline row.
 
 ## 05 States
 
@@ -71,7 +71,7 @@ Raised over content (the list scrolls in its own scroller under the bar), and as
 
 ## 07 Accessibility
 
-It is in the reading order after the page content, so Tab reaches it last. Nothing that takes focus hides behind it (WCAG 2.4.11): while it is pinned it sets its scroller's `scroll-padding-bottom` to the height it covers, so a field reached with Tab scrolls clear of the bar (with a sticky FormFooter on the same page, the larger of the two wins). With `desktop="static"` the row stands in the flow from `md`: it covers nothing and never lifts onto `--elev-3`. The page still pads its content for the bar, so the last row can scroll above it: pass `reserve` and the bar does that itself, with a spacer of its own measured height (safe area and 200 % text included) where it is drawn. Leave it off inside a shell that already pads its scroller, such as the portal.
+It is in the reading order after the page content, so Tab reaches it last. Nothing that takes focus hides behind it (WCAG 2.4.11): while it is pinned it sets its scroller's `scroll-padding-bottom` to the height it covers, so a field reached with Tab scrolls clear of the bar (with a sticky FormFooter on the same page, the larger of the two wins). With `desktop="static"` the row stands in the flow from `md`: it covers nothing, has no fill and never shows the fade. The page still pads its content for the bar, so the last row can scroll above it: pass `reserve` and the bar does that itself, with a spacer of its own measured height (safe area and 200 % text included) where it is drawn. Leave it off inside a shell that already pads its scroller, such as the portal.
 
 <KitKeymap />
 

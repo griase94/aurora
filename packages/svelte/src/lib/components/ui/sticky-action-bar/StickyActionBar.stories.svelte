@@ -14,7 +14,7 @@
 		folder: "packages/svelte/src/lib/components/ui/sticky-action-bar",
 		importLine: IMPORT_LINE,
 		"status": "stable",
-		"purpose": "The route's action bar above the phone's tab bar: glass like the tab bar, on the keyboard while it is open, raised only while content runs under it.",
+		"purpose": "The route's action bar above the phone's tab bar: opaque pinned chrome, on the keyboard while it is open, the content fading into it while it runs beneath.",
 		"lineage": "kit-original",
 		"source": "packages/svelte/src/lib/components/ui/sticky-action-bar/StickyActionBar.svelte",
 		"anatomy": [
@@ -49,8 +49,8 @@
 			"--sidebar-w",
 			"--sidebar-w-collapsed",
 			"--kb-inset",
-			"--elev-3",
-			"--hairline"
+			"--card",
+			"--au-pinned-fade"
 		],
 		"related": [
 			"Components/Page frames/FormFooter",
@@ -65,6 +65,11 @@
 				"date": "2026-10-26",
 				"ruling": "The tab bar's glass instead of a 95 % fill; rides on the iOS keyboard (visualViewport, --kb-inset) instead of hiding behind it; --elev-3 and a hairline only while content continues under it.",
 				"ref": "StickyActionBar.svelte, edges.ts"
+			},
+			{
+				"date": "2026-12-15",
+				"ruling": "Pinned chrome is opaque: --card with no blur, no hairline and no shadow; the content fades into the bar over --au-pinned-fade while it runs beneath.",
+				"ref": "StickyActionBar.svelte, styles/surfaces-chrome.css"
 			}
 		]
 	};
@@ -137,7 +142,7 @@
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 sm:p-4 md:grid-cols-2">
-			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">Content runs under it: raised (--elev-3, hairline)</figcaption>{@render page()}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">Content runs under it: the rows fade into the opaque bar</figcaption>{@render page()}</figure>
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">desktop="static": from md the same actions are the toolbar row at the top</figcaption>{@render page("static")}</figure>
 		</div>
 	{/snippet}
