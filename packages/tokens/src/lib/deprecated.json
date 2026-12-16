@@ -283,8 +283,7 @@
     },
     "--field-disabled-ground": {
       "replacedBy": "--au-field-disabled-ground",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--field-edge": {
       "replacedBy": "--au-field-edge",

@@ -2087,7 +2087,7 @@
             "dark": "var(--au-surface)"
           },
           "deprecatedAliases": ["--field-disabled-ground"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
