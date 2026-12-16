@@ -34,11 +34,9 @@ export type OverlayMotion = "spring" | "overshoot";
 /** @deprecated since 0.13, remove in 0.14: the spring is the only curve; drop the import. */
 export const DEFAULT_OVERLAY_MOTION: OverlayMotion = "spring";
 
-const motionWarned = new Set<string>();
 /** Warn once per surface that a caller still passes the removed `motion` prop. */
 export function warnOverlayMotionProp(surface: string, motion: OverlayMotion | undefined): void {
-  if (!DEV || motion === undefined || motion === "spring" || motionWarned.has(surface)) return;
-  motionWarned.add(surface);
+  if (!DEV || motion === undefined || motion === "spring") return;
   console.warn(
     `[${surface}] motion="${motion}" is gone: every overlay arrives on the spring. Drop the prop.`,
   );

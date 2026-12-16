@@ -51,7 +51,10 @@ describe("overlay motion", () => {
       const o = document.querySelector<HTMLElement>(SURFACE[kind])!;
       expect(o.classList).toContain("overlay-motion");
       expect(o.className).not.toMatch(/overshoot/);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('motion="overshoot" is gone'));
+      // The sheets name their removal version in their own warning, and warn once.
+      const motionWarnings = warn.mock.calls.filter(([m]) => /motion/.test(String(m)));
+      expect(motionWarnings, "one motion warning").toHaveLength(1);
+      if (kind === "dialog") expect(warn).toHaveBeenCalledWith(expect.stringContaining('motion="overshoot" is gone'));
       warn.mockRestore();
     },
   );
