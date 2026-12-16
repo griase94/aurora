@@ -32,7 +32,8 @@ export function checkIndex(): void {
       ["source", e.source, m.source],
       ["importFrom", e.importFrom, m.importFrom],
       ["importName", e.importName, m.importName],
-      ["summary.en", e.summary?.en, m.summary.en],
+      // Without kit:gen's facts (optional) an entry may have no summary: "".
+      ["summary.en", e.summary?.en ?? "", m.summary.en],
       ["signature", !!e.signature, !!m.signature],
       ["tileShape", e.tileShape ?? null, m.tileShape ?? null],
       ["parts", JSON.stringify(e.parts ?? []), JSON.stringify(m.parts)],

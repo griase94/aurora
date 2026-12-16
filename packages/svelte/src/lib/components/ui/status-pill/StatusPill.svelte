@@ -79,7 +79,7 @@
 		 */
 		markTone?: Tone;
 		/**
-		 * @deprecated use `leading="dot"`. Draws a filled dot instead of an icon.
+		 * @deprecated Use `leading="dot"`. Draws a filled dot instead of an icon.
 		 */
 		dot?: boolean;
 		/**

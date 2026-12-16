@@ -6,21 +6,12 @@
 // Handbuch and Atlas can never disagree about a number. Keeping it out
 // of meta.ts keeps it out of the first load.
 
-// kit:gen's output is gitignored, so a fresh checkout type-checks without
-// it: eager globs, not imports (meta.ts says why, app#663). The build runs
-// kit:gen first; a missing file still fails loudly.
-const GENERATED = import.meta.glob(
-  ["../generated/kit-contrast.json", "../generated/kit-tokens.json"],
-  { eager: true, import: "default" },
-);
-function generated(name: string): unknown {
-  const rows = GENERATED[`../generated/${name}.json`];
-  if (rows === undefined)
-    throw new Error(`${name}.json is missing: run \`pnpm kit:gen\` first`);
-  return rows;
-}
-const contrastRows = generated("kit-contrast");
-const tokenRows = generated("kit-tokens");
+// From the config's `factsDir` (plugins/atlas-facts.ts): a missing file fails
+// loudly in this repository and reads as no rows where facts are optional.
+import {
+  contrast as contrastRows,
+  tokens as tokenRows,
+} from "virtual:atlas-facts-detail";
 
 export const CONTRAST = contrastRows as {
   name: string;
