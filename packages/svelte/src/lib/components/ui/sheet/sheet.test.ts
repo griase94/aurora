@@ -100,8 +100,15 @@ describe("ui/sheet — logical sides", () => {
   });
 
   it("keeps a 3rem strip of page beside a start or end sheet, and caps a bottom one at 40rem", () => {
-    expect(css).toContain("inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - 3rem));");
+    expect(css).toContain("inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - min(3rem, 48px)));");
     expect(css).toContain("max-inline-size: 40rem;");
+  });
+
+  // At 200 % text a rem strip and a rem inset left a docked side sheet's
+  // buttons a few letters per line; both stop growing with the text.
+  it("stops the page strip at 48px and the docked inset at 20px", () => {
+    expect(css).toContain("calc(100% - min(3rem, 48px))");
+    expect(css).toContain("--sheet-pad: min(1.25rem, 20px);");
   });
 
   it("reduced motion empties the travel after the sides (it wins)", () => {

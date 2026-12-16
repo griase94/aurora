@@ -27,8 +27,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Docked (a phone): the inset stops at 20px, so at 200 % text the
+     footer's buttons keep the room for a word per line. */
   [data-slot="sheet-content"][data-presentation="docked"] {
-    --sheet-pad: 1.25rem;
+    --sheet-pad: min(1.25rem, 20px);
   }
   [dir="rtl"] [data-slot="sheet-content"],
   [data-slot="sheet-content"][dir="rtl"] {
@@ -47,11 +49,13 @@
     overflow: hidden;
   }
 
-  /* ── start and end: full block size, a 3rem strip of page stays ─────── */
+  /* ── start and end: full block size, a 3rem strip of page stays ───────
+     The strip is a place to tap, not text: it stops at 48px, so larger text
+     goes to the sheet. */
   [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"]) {
     inset-block: 0;
     block-size: 100%;
-    inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - 3rem));
+    inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - min(3rem, 48px)));
   }
   [data-slot="sheet-content"][data-side="start"] {
     inset-inline-start: 0;

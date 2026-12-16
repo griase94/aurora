@@ -359,7 +359,9 @@ for (const { width } of WIDTHS) {
     // history.length never shrinks on back(), so read the current entry: it
     // carries the sheet's key while open and no longer once Esc popped it.
     const ownsEntry = () =>
-      page.evaluate(() => /"actions":true/.test(JSON.stringify(history.state ?? {})));
+      page.evaluate(() =>
+        /"actions":true/.test(JSON.stringify(history.state ?? {})),
+      );
     await trigger.click();
     await expect(page.locator(SHEET)).toBeVisible();
     await expect.poll(ownsEntry).toBe(true);

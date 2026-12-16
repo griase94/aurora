@@ -66,13 +66,13 @@
 			{
 				"keys": "Back (browser or Android)",
 				"effect": "Closes the sheet instead of leaving the page (closeOnBack, historyEntry).",
-				"provenBy": "overlay-contract.spec.ts"
+				"provenBy": "Keyboard"
 			}
 		],
 		"canon": [
 			{
 				"size": "start / end",
-				"classes": "inline size sm 20rem, md 24rem, lg 32rem, at most the box minus 3rem; full height",
+				"classes": "inline size sm 20rem, md 24rem, lg 32rem, at most the box minus 3rem (48px at most); full height",
 				"guard": "overlay-canon.test.ts"
 			},
 			{
@@ -95,6 +95,7 @@
 		],
 		"guards": [
 			"tests/unit/overlay-canon.test.ts",
+			"apps/docs/tests/kit/overlay-contract.spec.ts",
 			"packages/svelte/src/lib/components/ui/overlay-motion/overlay-motion.test.ts"
 		],
 		"knownIssues": [],

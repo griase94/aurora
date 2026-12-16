@@ -29,7 +29,7 @@
 			side?: SheetSide | SheetLegacySide;
 			/**
 			 * start/end: inline size sm 20rem, md 24rem (default), lg 32rem, never
-			 * wider than the box minus 3rem. top/bottom: block size up to sm 50%,
+			 * wider than the box minus 3rem (48px at most). top/bottom: block size up to sm 50%,
 			 * md 85% (default), lg the box minus 3rem; inline size capped at 40rem.
 			 * Exact: `--au-sheet-size`.
 			 */
