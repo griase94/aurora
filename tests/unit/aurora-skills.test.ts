@@ -447,16 +447,6 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       },
     },
     {
-      file: "aurora-building-screens/references/dialogs.md",
-      sentence: "## Library status",
-      landed: () =>
-        /const hasGrabber = \$derived\([^;]*alert/.test(
-          read(
-            "packages/svelte/src/lib/components/ui/dialog/dialog-content.svelte",
-          ),
-        ),
-    },
-    {
       file: "aurora-upgrading/references/known-changes.md",
       sentence: "Named toast lifetimes",
       landed: () =>

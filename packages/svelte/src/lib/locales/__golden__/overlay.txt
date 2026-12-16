@@ -2,9 +2,7 @@ Edit customer Kranich Café · customer since 2024 Name Billing email Cancel Sav
 --
 title=Zum Schließen nach unten ziehen
 aria-label=Schließen
-title=Zum Schließen nach unten ziehen
 aria-label=Schließen
 title=Zum Schließen nach unten ziehen
 aria-label=Schließen
-title=Zum Schließen nach unten ziehen
 aria-label=Schließen

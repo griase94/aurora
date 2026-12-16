@@ -412,8 +412,14 @@ through `onDismiss`), and returns focus to the trigger.
 			// A controlled `open` that keeps the dialog (a form with unsaved
 			// input) refuses the drag like any other close: the surface settles
 			// back with the refuse motion, and the next attempt reports again.
+			// Back took the dismissal already: start its cycle again so Back
+			// (and its history entry) still close the dialog.
 			if (ctx?.open) {
 				cycleReason = null;
+				if (back.open) {
+					back.end();
+					back.start();
+				}
 				refuse();
 				return false;
 			}
