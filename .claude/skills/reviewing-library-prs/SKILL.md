@@ -48,8 +48,9 @@ Majors:
    an upgrade trap in `known-changes.md`).
 8. **Budgets.** Every raised file under `apps/docs/kit-entry-budgets/` is listed in the body
    with old bytes, new bytes and the reason, and is this pull request's own growth.
-9. **Deprecations** use the charter form (C-DEPRECATED-1) checked against the latest release
-   tag (`gh release list --exclude-drafts --limit 1`), keep the old name working, and say so in the Changelog.
+9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
+   (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
+   that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
 10. **Behaviour with a range** (a lifetime, delay, density, threshold) offers named values
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end

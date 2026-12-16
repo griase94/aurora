@@ -5,6 +5,13 @@ to decide. The release notes are the full list; this file holds the ones that bi
 upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
 same pull request.
 
+## Deprecated names, in every version
+
+A deprecated name keeps working until a cleanup release removes deprecated names in a batch;
+that release lists every removed name and its replacement, and the codemods of the versions
+in between rewrite most of them. Run those codemods when they first appear, not when the
+cleanup release forces it.
+
 ## 0.7: EmptyState announces only when asked
 
 - `EmptyState` no longer has `role="status"`; it announces only with `live`. It requires
@@ -101,5 +108,3 @@ same pull request.
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
 - Drag-to-dismiss never armed on alert dialogs: the app's guard for alert dialogs can go.
-- Deprecated names: an alias keeps working until a cleanup release removes deprecated names
-  in a batch; that release lists every removed name and its replacement.
