@@ -359,20 +359,24 @@ describe("the shipped skills agree with the package (drift guard)", () => {
 
   // A sentence that describes a library fix as pending must go when the fix
   // lands: each row says where the sentence is and how to see the fix.
-  const read = (p: string) => readFileSync(join(PKG, p), "utf8");
+  const read = (p: string) => readFileSync(resolve(p), "utf8");
   const PENDING = [
     {
       file: "aurora-building-screens/references/toasts.md",
       sentence: "Named lifetimes are coming",
       landed: () =>
-        read("src/lib/components/ui/toast/toast.ts").includes('"short"'),
+        read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
+          '"short"',
+        ),
     },
     {
       file: "aurora-building-screens/references/lists.md",
       sentence: "read-only-URL fix",
       landed: () =>
         !/export function createListQuery[\s\S]{0,200}?url: URL,/.test(
-          read("src/lib/components/ui/list-query/controller.ts"),
+          read(
+            "packages/svelte/src/lib/components/ui/list-query/controller.ts",
+          ),
         ),
     },
     {
