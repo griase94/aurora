@@ -17,7 +17,8 @@ the screens it touches, and the pull request says all of it.
    `@aurora/svelte` tarball URL or npm spec); `.claude/skills/.aurora-skills.json` names the
    version the installed skills came from. The target is the newest release unless the task
    names one: `gh release list --repo <owner>/aurora --exclude-drafts --limit 5`. `<owner>`
-   is the account in the pinned tarball URL.
+   is the account in the pinned tarball URL (an app pinned from npm has none: take the owner
+   from the package's `repository` field and pass `--repo <owner>/aurora` to `notes`).
 2. **Read every release in the range, not only the target.** Each release's notes quote the
    pull requests' Changelogs; the breaking ones carry the migration note.
    ```sh
@@ -26,10 +27,14 @@ the screens it touches, and the pull request says all of it.
    It prints every release after `<from>` up to `<to>`, oldest first, and ends with the
    lines to act on: `Codemods:` that are not `none`, `Visible in apps: fix | improvement`,
    breaking notes, and `not stated` (the notes did not say: read that pull request's
-   Changelog yourself). Read every entry, not only that list.
-3. **Read the target's known changes before you pin.** The installed skills describe your
-   current version; the target's list of traps is in the repository at its tag:
-   `gh api "repos/<owner>/aurora/contents/packages/svelte/skills/aurora-upgrading/references/known-changes.md?ref=v<to>" -q .content | base64 -d`.
+   Changelog yourself). Read every entry, not only that list. The command comes with the
+   installed package from 0.24.0 on; an app on an older version reads each release with
+   `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
+3. **Read the known changes before you pin.** The installed skills describe your current
+   version; the list of traps for every version is in the repository at the newest
+   release's tag (`<latest>` from step 1; the file first shipped in 0.24.0, so read it from
+   that tag or a later one even when your target is older):
+   `gh api "repos/<owner>/aurora/contents/packages/svelte/skills/aurora-upgrading/references/known-changes.md?ref=v<latest>" -q .content | base64 -d`.
 4. **Pin and re-install the skills.** `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
@@ -49,6 +54,11 @@ the screens it touches, and the pull request says all of it.
    for every version in the range, and through your list from step 2. For each change, find
    the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
    they do not find a toast that now stays forever or a dialog that now closes on a drag.
+   Then look for what the app built itself that the range now ships: for each new entry in
+   the notes (`@aurora/svelte/<entry>`), search the app for its own version (a folder of
+   stand-ins, a component of the same name, a wrapper over the native element). Swap it
+   where the look stays the same; a swap people would see goes into the pull request as a
+   decision for whoever owns the app's look, with the file and the entry named.
 7. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
    CSS, a source string or a DOM detail the app does not own breaks on every bump without
    any user-visible change. Rewrite it to test the app's behaviour (what a person sees or
@@ -75,9 +85,12 @@ the screens it touches, and the pull request says all of it.
 ```sh
 node scripts/aurora-pin.mjs --verify                 # the pinned tarballs match their checksums
 pnpm exec aurora-skills --check                      # the installed skills are this version's
-pnpm exec aurora-codemods --check src                # no rule would still change a file
-pnpm exec aurora-skills check-screen src
+pnpm exec aurora-codemods --rule <id> --check src     # each rule from step 5: nothing left
+pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
 ```
+
+Run `check-screen` on `src` once as well: a finding in a file the upgrade did not touch is
+older than the upgrade; list it in the pull request instead of fixing it here.
 
 Green is every command exiting 0, plus the app's own type check, lint, unit and build.
 

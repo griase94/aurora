@@ -58,6 +58,13 @@
     /* ── Surfaces ── */
     /* blur behind a glass surface */
     --au-blur-glass: 14px;
+    /* how far content fades into pinned chrome (the pinned-fade ramp) */
+    --au-pinned-fade: 24px;
+    /* shadow colour of a card that floats on pinned chrome's ground */
+    --au-pinned-shade: light-dark(
+      color-mix(in srgb, var(--au-ink-1) 12%, transparent),
+      color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+    );
 
     /* ── Primary ── */
     /* brand tint: the ground of a brand-toned surface */

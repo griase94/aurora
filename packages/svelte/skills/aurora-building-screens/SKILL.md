@@ -36,8 +36,8 @@ for every rule your screen touches.
 | Rule                   | In short                                                                                                                                                                              | Reference                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                   | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque, flush with its scroller's edge, and content fades out before it; nothing readable under, over or beside it; it never moves at the scroll end | [pinned-regions.md](references/pinned-regions.md) |
-| Forms                  | every control inside a `Field`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control                                   | [forms.md](references/forms.md)                   |
+| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                               | [pinned-regions.md](references/pinned-regions.md) |
+| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
 | Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
 | Dialogs                | a dialog that holds typed input or asks for confirmation is not closed by a drag; `pending` while a request runs; `alert` for destructive confirms                                    | [dialogs.md](references/dialogs.md)               |
 | Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
@@ -72,12 +72,17 @@ many places:
 
 ## Check your work
 
-Run these from the app's root; each must pass before the screen is done:
+Run these from the app's root on the files this task created or changed (`<files>`); each
+must pass before the screen is done:
 
 ```sh
-pnpm exec aurora-skills check-screen src
-pnpm exec aurora-codemods --rule logical-direction --check src
+pnpm exec aurora-skills check-screen <files>
+pnpm exec aurora-codemods --rule logical-direction --check <files>
 ```
+
+A finding in a file the task did not touch is older than the task: list it in the hand-back
+as found, and leave the fix to its own change, so one screen never drags a rewrite of the
+whole app along. Run both on `src` once to see that list.
 
 plus the app's own type check (its `check` script, `svelte-check` or `tsc`) and build. If
 the app has no type check, say so in your hand-back: the screen's types are then unchecked.
@@ -102,7 +107,7 @@ verified", never as passed.
 
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
   C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
-  C-DENSITY-1 (control heights), C-MOTION-1 (durations).
+  C-DENSITY-1 (control heights), C-MOTION-1 (durations), R-PINNED-1 (pinned regions).
 - Target size: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced
 - Timing of messages: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable
 - Focus not obscured: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum

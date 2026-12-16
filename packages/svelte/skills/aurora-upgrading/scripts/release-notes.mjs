@@ -99,9 +99,16 @@ export function main(argv, cwd = process.cwd()) {
   const r = argv.indexOf("--repo");
   const repo = r >= 0 ? argv[r + 1] : repoFromPackage(cwd);
   const [from, to] = pos;
-  if (!from || !to || !parseVersion(from) || !parseVersion(to) || !repo) {
+  if (!from || !to || !parseVersion(from) || !parseVersion(to)) {
     console.error(
       "Usage: release-notes.mjs <from> <to> [--repo <owner>/aurora]  (versions like 0.16.2)",
+    );
+    return 2;
+  }
+  if (!repo) {
+    console.error(
+      "release-notes: no GitHub release URL in package.json to read the repository from " +
+        "(an npm pin has none); pass --repo <owner>/aurora",
     );
     return 2;
   }
