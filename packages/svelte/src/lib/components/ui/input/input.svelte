@@ -168,6 +168,12 @@ button and a trailing unit or action. Joins the nearest Field.
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
+	// Never write back a number the field already shows: "0.0" and "1e1" parse to the value they
+	// hold, and writing it would turn the typed "0.0" into "0" mid-edit (Svelte's bind:value guard).
+	const shown = $derived(
+		type === "number" && ref && value === (ref.value === "" ? null : +ref.value) ? ref.value : (value ?? "")
+	);
+
 	function set(next: string) {
 		// Svelte's number binding: a number, or null for an empty field.
 		value = type === "number" ? (next === "" ? null : +next) : next;
@@ -218,7 +224,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	data-pending={pending ? "" : undefined}
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
-	{hidden}
+	hidden={hidden ?? frameProps?.hidden}
 	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
 	onmousedown={handleFrameDown}
 >
@@ -236,7 +242,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		data-slot="input-input"
 		class={INNER}
 		{type}
-		value={value ?? ""}
+		value={shown}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		onkeydown={handleKeydown}

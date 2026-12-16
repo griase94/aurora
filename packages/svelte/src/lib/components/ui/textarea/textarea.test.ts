@@ -14,6 +14,11 @@ describe("Textarea frame", () => {
     expect(container.querySelector("textarea")!.hasAttribute("style")).toBe(false);
   });
 
+  it("frameProps.hidden hides the frame when Textarea's own hidden is not set", () => {
+    const { container } = render(Textarea, { props: { frameProps: { hidden: true } } });
+    expect((container.querySelector('[data-slot="textarea"]') as HTMLElement).hidden).toBe(true);
+  });
+
   it("a press on the frame focuses the textarea", () => {
     const { container } = render(Textarea, { props: { limit: 10 } });
     const frame = container.querySelector('[data-slot="textarea"]') as HTMLElement;

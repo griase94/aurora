@@ -169,7 +169,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	data-readonly={ro ? "" : undefined}
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
-	{hidden}
+	hidden={hidden ?? frameProps?.hidden}
 	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
 	onmousedown={handleFrameDown}
 >

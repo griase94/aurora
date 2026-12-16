@@ -13,6 +13,6 @@
 <Button {pending} size="lg">Pending keeps lg</Button>
 <Button onclick={() => go()} variant="primary" tone="critical" size="md">Arrow before the variant</Button>
 <Button size={big ? "lg" : "sm"}>Dynamic size</Button>
-<Button variant="primary" style="--au-button-fill: var(--primary-strong)">Fill without a colour</Button>
+<Button variant="primary" style="--au-button-fill: var(--button-fill, var(--primary-strong))">Fill without a colour</Button>
 <Button.Root variant="danger">Dotted</Button.Root>
-<Button variant="primary" style="--au-button-fill: var(--primary-strong); color: white">Fill with a style</Button>
+<Button variant="primary" style="--au-button-fill: var(--button-fill, var(--primary-strong)); color: white">Fill with a style</Button>

@@ -19,8 +19,10 @@
 	/**
 	 * The looks: emphasis (`variant`) × `tone`. Each valid pair has one class set; the
 	 * `data-look` attribute names it for button.css. A primary paints `--au-button-fill`
-	 * as a solid layer over the brand duo when the caller sets that knob in its `style`;
-	 * button.css then drops the glow and brightens on hover (the old `fill` look).
+	 * as a solid layer over the brand duo when the caller sets that knob in its `style`, with a
+	 * Tailwind arbitrary class (`[--au-button-fill:…]`) or via `.btn-fill`; button.css then drops
+	 * the glow and brightens on hover (the old `fill` look). A custom class that sets the property
+	 * is not recognised.
 	 */
 	const PRIMARY =
 		"text-primary-foreground [background-image:linear-gradient(var(--au-button-fill,transparent),var(--au-button-fill,transparent)),var(--c-duo)] [background-size:200%_100%] [background-position:0%_0] shadow-(--c-elev) " +
@@ -194,8 +196,17 @@
 		const key = s ?? "md";
 		return (BUTTON_SIZE_ALIASES as Record<string, keyof typeof SIZE>)[key] ?? (key in SIZE ? (key as keyof typeof SIZE) : "md");
 	}
-	/** @deprecated Use `resolveButtonLook`: the emphasis an old or new variant name renders. */
-	export const resolveButtonVariant = (v: string | undefined): ButtonEmphasis => resolveButtonLook(v).variant;
+	/**
+	 * The variant name a Button renders as, its old aliases resolved and its tone kept
+	 * (`danger` → `critical`), as before the emphasis × tone split.
+	 * @deprecated Use resolveButtonLook: it returns the emphasis and tone pair.
+	 */
+	export function resolveButtonVariant(v: string | undefined): ButtonVariant {
+		const key = v ?? "primary";
+		return (
+			({ default: "primary", outline: "secondary", quiet: "ghost", danger: "critical", destructive: "critical-subtle", "danger-outline": "critical-subtle", safe: "success" }) as Record<string, ButtonVariant>
+		)[key] ?? (key as ButtonVariant);
+	}
 	/** The emphasis names. */
 	export const BUTTON_VARIANTS = Object.keys(PAIRS) as ButtonEmphasis[];
 	/** The size names. */
@@ -307,6 +318,9 @@
 			/**
 			 * Emphasis: `primary` (default, the one brand act of a view), `secondary`, `ghost`, `link`.
 			 * The old names (`critical`, `critical-subtle`, `warn-subtle`, `success`, `fill`, …) still render.
+			 * An own fill on a primary (the old `fill`): set `--au-button-fill` in the Button's `style`,
+			 * with a Tailwind arbitrary class (`class="[--au-button-fill:var(--x)]"`) or via the
+			 * `btn-fill` class; a custom class of yours that sets the property is not recognised.
 			 */
 			variant?: ButtonVariant;
 			/**

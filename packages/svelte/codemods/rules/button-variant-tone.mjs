@@ -1,9 +1,12 @@
 /**
  * Button moves to emphasis × tone. Rewrites the old `variant` names on `<Button>` and
  * `<IconButton>` to `variant` + `tone`, `loading` to `pending`, the old size names to the
- * size map, and `--button-fill` to `--au-button-fill`; gives every `<InlineConfirm>` without
+ * size map, and a `--button-fill` that a `<Button>` or `<IconButton>` (or a `buttonVariants`
+ * call's class) sets on itself to `--au-button-fill`; gives every `<InlineConfirm>` without
  * one its old `data-testid="inline-confirm"`. Reports what needs a person: square `icon*`
- * sizes (IconButton), `size="row"` (a row scope), dynamic variants, `buttonVariants` calls.
+ * sizes (IconButton), `size="row"` (a row scope), dynamic variants, `buttonVariants` calls,
+ * and every other `--button-fill`, which it leaves as is: an ancestor's `--button-fill` now
+ * reaches only the buttons migrated from `variant="fill"`.
  *
  * `size="lg"` was an alias of `md` and is now the 52px step. The rule decides per tag: a
  * `<Button>` that does not use the new API yet (no `tone=`, no `pending`, no new variant name)
@@ -32,6 +35,37 @@ function tagEnd(/** @type {string} */ text, /** @type {number} */ at) {
 /** The 1-based line of `index` in `text`. */
 function lineOf(/** @type {string} */ text, /** @type {number} */ index) {
   return text.slice(0, index).split("\n").length;
+}
+
+/** A `--button-fill` that sets the property (`--button-fill: x`, `[--button-fill:x]`), not a read. */
+const SETS_FILL = /--button-fill(?=\s*:)/g;
+
+/** The old fill's own colour: an ancestor's `--button-fill`, else the brand's strong pink. */
+const OLD_FILL = "--au-button-fill: var(--button-fill, var(--primary-strong))";
+
+const ANCESTOR_NOTE =
+  'an ancestor\'s --button-fill now reaches only buttons migrated from variant="fill"; a plain primary ignores it';
+
+/** Notes every `--button-fill` outside the `[from, to)` ranges, which the rule handled. */
+function reportFill(
+  /** @type {string} */ text,
+  /** @type {[number, number][]} */ ranges,
+  /** @type {string[]} */ manual,
+) {
+  for (const m of text.matchAll(/--button-fill\b/g))
+    if (!ranges.some(([from, to]) => m.index >= from && m.index < to))
+      manual.push(`line ${lineOf(text, m.index)}: ${ANCESTOR_NOTE}`);
+}
+
+/** Renames the `--button-fill` a `buttonVariants({ … })` call sets in its class; returns the call ranges. */
+function renameCalls(/** @type {string} */ text) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  const out = text.replace(/buttonVariants\(\s*\{[^}]*\}/g, (call, at) => {
+    ranges.push([at, at + call.length]);
+    return call.replace(SETS_FILL, "--au-button-fill");
+  });
+  return { out, ranges };
 }
 
 /** @type {Record<string, [string, string]>} */
@@ -90,12 +124,18 @@ function rewriteTag(
     const to = VARIANTS[name];
     if (!to) return all;
     if (name === "fill" && !ownFill) {
-      // The old fill read `--button-fill`, else the brand's strong pink: keep that colour on
-      // the button's own style (a primary paints the fill look only from its style).
+      // The old fill read `--button-fill`, else the brand's strong pink: keep exactly that on
+      // the button's own style (a primary paints the fill look only from its own knob), so an
+      // ancestor's `--button-fill` keeps reaching the former fill buttons and no other.
+      if (/\sstyle=\{/.test(tag)) {
+        manual.push(
+          `${where}: variant="fill" became variant="primary"; its style is dynamic: add ${OLD_FILL} to its style by hand`,
+        );
+        return `${sp}variant="primary"`;
+      }
       manual.push(
-        `${where}: variant="fill" became variant="primary" with --au-button-fill: var(--primary-strong) in its style: if an ancestor set --button-fill, put its colour here`,
+        `${where}: variant="fill" became variant="primary" with ${OLD_FILL} in its style (the old fill's colour; an ancestor's --button-fill still reaches it)`,
       );
-      if (/\sstyle=\{/.test(tag)) return `${sp}variant="primary"`;
       fillStyle = !/\sstyle="/.test(tag);
       return `${sp}variant="primary"`;
     }
@@ -104,12 +144,12 @@ function rewriteTag(
   if (fillStyle === true)
     out = out.replace(
       /(\s)variant="primary"/,
-      '$1variant="primary" style="--au-button-fill: var(--primary-strong)"',
+      `$1variant="primary" style="${OLD_FILL}"`,
     );
   else if (fillStyle === false)
     out = out.replace(
       /(\s)style="/,
-      '$1style="--au-button-fill: var(--primary-strong); ',
+      `$1style="${OLD_FILL}; `,
     );
   if (/\ssize=\{/.test(out))
     manual.push(
@@ -152,21 +192,27 @@ function rewriteTag(
 const rule = {
   id: "button-variant-tone",
   description:
-    "Rewrites Button's old variant names to variant + tone, loading to pending, old sizes to the size map and --button-fill to --au-button-fill; reports square and row sizes.",
+    "Rewrites Button's old variant names to variant + tone, loading to pending, old sizes to the size map and the --button-fill a Button sets on itself to --au-button-fill; reports square and row sizes and every other --button-fill.",
   files: "**/*.{svelte,ts,js,css}",
   apply(text, path = "") {
     /** @type {string[]} */
     const manual = [];
-    let out = text.replace(/--button-fill\b/g, "--au-button-fill");
     if (!path.endsWith(".svelte")) {
+      // Script and CSS: only a buttonVariants call's own class is renamed; the rest is reported.
+      const { out, ranges } =
+        path.endsWith(".css") ? { out: text, ranges: [] } : renameCalls(text);
       reportCalls(out, manual);
+      reportFill(out, ranges, manual);
       return { text: out, manual };
     }
+    let out = renameCalls(text).out;
     for (const m of out.matchAll(/<Button\.Root(?=[\s/>])/g))
       manual.push(
         `line ${lineOf(out, m.index)}: <Button.Root>: map its variant, size and loading by hand (variant + tone, sm | md | lg | xl, pending)`,
       );
     const open = /<(Button|IconButton|InlineConfirm)(?=[\s/>])/g;
+    /** @type {[number, number][]} the Button and IconButton tags, where the rule handled it */
+    const ranges = [];
     /** @type {RegExpExecArray | null} */
     let m;
     while ((m = open.exec(out))) {
@@ -181,11 +227,17 @@ const rule = {
             /^<InlineConfirm/,
             '<InlineConfirm data-testid="inline-confirm"',
           );
-      } else next = rewriteTag(tag, where, manual);
+      } else {
+        next = rewriteTag(tag.replace(SETS_FILL, "--au-button-fill"), where, manual);
+        ranges.push([m.index, m.index + next.length]);
+      }
       out = out.slice(0, m.index) + next + out.slice(end + 1);
       open.lastIndex = m.index + next.length;
     }
+    for (const c of out.matchAll(/buttonVariants\(\s*\{[^}]*\}/g))
+      ranges.push([c.index, c.index + c[0].length]);
     reportCalls(out, manual);
+    reportFill(out, ranges, manual);
     return { text: out, manual };
   },
 };

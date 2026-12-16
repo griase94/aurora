@@ -22,6 +22,11 @@ describe("Input: what lands on the frame", () => {
     expect(input.hasAttribute("hidden")).toBe(false);
   });
 
+  it("frameProps.hidden hides the frame when Input's own hidden is not set", () => {
+    const { container } = render(Input, { props: { frameProps: { hidden: true } } });
+    expect(frameOf(container).hidden).toBe(true);
+  });
+
   it("frameProps.style and style merge on the frame", () => {
     const { container } = render(Input, {
       props: { style: "--a: 1", frameProps: { style: "--b: 2" } },
@@ -42,6 +47,18 @@ describe("Input: type=number keeps Svelte's number binding", () => {
     input.value = "";
     await fireEvent.input(input);
     expect(screen.getByTestId("out").textContent).toBe("object:null");
+  });
+
+  it("never writes back a number the field already shows (typing 0.05 keeps its 0.0)", async () => {
+    render(InputBind, { props: { type: "number" } });
+    const input = screen.getByTestId("field") as HTMLInputElement;
+    // A browser reports the half-typed "0." as "" (null): the "" step stands in for it.
+    for (const typed of ["0", "", "0.0", "0.05"]) {
+      input.value = typed;
+      await fireEvent.input(input);
+      expect(input.value).toBe(typed);
+    }
+    expect(screen.getByTestId("out").textContent).toBe("number:0.05");
   });
 
   it("a text field binds a string", async () => {

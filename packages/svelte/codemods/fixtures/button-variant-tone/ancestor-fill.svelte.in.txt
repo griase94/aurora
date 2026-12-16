@@ -1,0 +1,14 @@
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+</script>
+
+<div style="--button-fill: var(--booking-fill)">
+  <Button variant="fill">Book</Button>
+  <Button>Save</Button>
+</div>
+
+<style>
+  .act {
+    color: var(--button-fill);
+  }
+</style>

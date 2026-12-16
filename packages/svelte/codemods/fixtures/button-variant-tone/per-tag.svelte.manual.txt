@@ -3,6 +3,6 @@ line 11: size="lg" kept: it is 52px now; use size="md" if this Button predates t
 line 12: size="lg" kept: it is 52px now; use size="md" if this Button predates the change
 line 13: size="lg" kept: it is 52px now; use size="md" if this Button predates the change
 line 15: dynamic size: map old names by hand (cta, row → md; xs, default → sm; the old lg → md; icon* → IconButton)
-line 16: variant="fill" became variant="primary" with --au-button-fill: var(--primary-strong) in its style: if an ancestor set --button-fill, put its colour here
-line 18: variant="fill" became variant="primary" with --au-button-fill: var(--primary-strong) in its style: if an ancestor set --button-fill, put its colour here
+line 16: variant="fill" became variant="primary" with --au-button-fill: var(--button-fill, var(--primary-strong)) in its style (the old fill's colour; an ancestor's --button-fill still reaches it)
+line 18: variant="fill" became variant="primary" with --au-button-fill: var(--button-fill, var(--primary-strong)) in its style (the old fill's colour; an ancestor's --button-fill still reaches it)
 line 5: buttonVariants with an old size name "lg": use variant + tone and sm | md | lg | xl (lg is 52px now; the old lg is md)
