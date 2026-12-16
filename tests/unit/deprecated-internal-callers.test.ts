@@ -25,6 +25,10 @@ const KNOWN: Record<string, { owner: string; uses: string[] }> = {
     owner: "overlays",
     uses: ['size="cta"'],
   },
+  "components/ui/sheet/sheet-footer.svelte": {
+    owner: "overlays",
+    uses: ['size="cta"'],
+  },
   "components/ui/FormFooter.svelte": {
     owner: "fields (form layout)",
     uses: ["loading", 'size="cta"'],
