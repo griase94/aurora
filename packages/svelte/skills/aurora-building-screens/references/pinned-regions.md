@@ -49,17 +49,14 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 | Bulk actions over a selection                                                         | `SelectionBar` (`@aurora/svelte/selection-bar`), docked by `ListHead`'s `selectionBar`                               |
 | Sticky table head, pinned column                                                      | `@aurora/svelte/table` parts (`Head` sticky, `pin` on a column)                                                      |
 
-## Library status
+## Shared utilities
 
-The charter names shared utilities for this (`chrome-pinned`, `pinned-fade-above`,
-`pinned-fade-below`) that arrive with the release that brings the library's own bars in line.
-Until the app's version has them:
-
-- some library bars (`StickyActionBar`, the sticky `ListHead`, the docked `SelectionBar`) may
-  still render translucent; leave them as they are (that release fixes them for every app)
-  and build any NEW pinned region of your own by the rule above;
-- do not invent a library-looking fade; an app may prototype one behind one switch, marked
-  with an `aurora-workaround:` comment.
+`chrome-pinned` paints the opaque chrome (`--au-pinned-fill`, default `--au-surface-raised`);
+`pinned-fade-above` and `pinned-fade-below` draw the fade over `--au-pinned-fade`, shown while
+the host carries `data-scrolled` or `data-stuck`. The library's own bars (`StickyActionBar`,
+the sticky `ListHead`, EntityList's column head, the Table's sticky head, the docked
+`SelectionBar`) use them; build a new pinned region of your own with them rather than a fade
+of your own.
 
 ## Worked example: a sticky head in a padded scroller
 
