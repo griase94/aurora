@@ -79,15 +79,27 @@ interface KitComponentRow {
   related: string[];
 }
 
-function kitRows(repo: string): KitComponentRow[] {
-  const file = join(
-    repo,
-    "apps/docs/src/lib/kit/generated/kit-components.json",
-  );
-  if (!existsSync(file))
+/** kit:gen's output folder in this repository (repo-relative). */
+export const FACTS_DIR = "apps/docs/src/lib/kit/generated";
+
+/**
+ * Where kit:gen's facts come from: its output folder (absolute; default
+ * FACTS_DIR in `repo`), and whether a missing file fails the build (this
+ * repository) or reads as no facts.
+ */
+export interface FactsSource {
+  dir?: string;
+  required?: boolean;
+}
+
+function kitRows(repo: string, src: FactsSource = {}): KitComponentRow[] {
+  const file = join(src.dir ?? join(repo, FACTS_DIR), "kit-components.json");
+  if (!existsSync(file)) {
+    if (src.required === false) return [];
     throw new Error(
-      "apps/docs/src/lib/kit/generated/kit-components.json is missing: run `pnpm kit:gen` first",
+      `${relative(repo, file)} is missing: run \`pnpm kit:gen\` first`,
     );
+  }
   return JSON.parse(readFileSync(file, "utf8")) as KitComponentRow[];
 }
 
@@ -115,8 +127,9 @@ export function inComponentRoots(
 export function buildFacts(
   repo: string,
   roots: readonly string[] = COMPONENT_ROOTS,
+  src: FactsSource = {},
 ): Record<string, KitFacts> {
-  const rows = kitRows(repo).filter((r) => inComponentRoots(r, roots));
+  const rows = kitRows(repo, src).filter((r) => inComponentRoots(r, roots));
   const slugOf = (ref: string): string | undefined =>
     rows.find(
       (r) =>
@@ -297,6 +310,8 @@ export function readEntry(
   file: string,
   purposeOf: (source: string, id: string) => string | undefined = () =>
     undefined,
+  /** Facts are optional: an entry with neither a summary nor kit:gen's purpose gets an empty one. */
+  factsOptional = false,
 ): EntryMeta {
   const src = readFileSync(join(repo, file), "utf8");
   const ast = parse(src, { modern: true }) as unknown as {
@@ -327,8 +342,10 @@ export function readEntry(
     ? { ...own, en: calm(own.en) }
     : purpose
       ? { en: purpose }
-      : undefined;
-  if (!summary?.en)
+      : factsOptional
+        ? { en: "" }
+        : undefined;
+  if (!summary || (!summary.en && !factsOptional))
     throw new Error(
       `${file}: no summary: kit:gen states no purpose for ${String(e["source"])}, so entry.summary.en must be a string literal`,
     );
@@ -394,11 +411,17 @@ export function listEntryFiles(
 export function buildIndex(
   repo: string,
   roots: readonly string[] = COMPONENT_ROOTS,
+  src: FactsSource = {},
 ): ShowcaseIndex {
-  const facts = buildFacts(repo, roots);
+  const facts = buildFacts(repo, roots, src);
   return {
     entries: listEntryFiles(repo, roots).map((f) =>
-      readEntry(repo, f, (s, id) => factsFor(facts, s, id)?.purpose),
+      readEntry(
+        repo,
+        f,
+        (s, id) => factsFor(facts, s, id)?.purpose,
+        src.required === false,
+      ),
     ),
   };
 }
@@ -454,6 +477,8 @@ export function showcaseIndex(opts: {
   public?: boolean;
   /** Repo-relative component folders; default COMPONENT_ROOTS. */
   componentRoots?: readonly string[];
+  /** kit:gen's output folder and whether it must exist (FactsSource). */
+  facts?: FactsSource;
 }): Plugin {
   const IDX = "virtual:showcase-index";
   const API = "virtual:showcase-api";
@@ -467,13 +492,13 @@ export function showcaseIndex(opts: {
     },
     load(id) {
       if (id === "\0" + IDX) {
-        index ??= buildIndex(opts.repo, opts.componentRoots);
+        index ??= buildIndex(opts.repo, opts.componentRoots, opts.facts);
         return `export default ${JSON.stringify(index)};`;
       }
       if (id === "\0" + FACTS)
-        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo, opts.componentRoots), !!opts.public))};`;
+        return `export default ${JSON.stringify(factsForBuild(buildFacts(opts.repo, opts.componentRoots, opts.facts), !!opts.public))};`;
       if (id === "\0" + API) {
-        index ??= buildIndex(opts.repo, opts.componentRoots);
+        index ??= buildIndex(opts.repo, opts.componentRoots, opts.facts);
         api ??= buildApi(opts.repo, index.entries);
         return `export default ${JSON.stringify(apiForBuild(api, !!opts.public))};`;
       }
