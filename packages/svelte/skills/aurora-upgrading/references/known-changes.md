@@ -82,8 +82,9 @@ same pull request.
 ## 0.21: NoResults takes a required heading level
 
 - Like `EmptyState`: pass `headingLevel` on every `NoResults`.
-- 0.21.1 fixed a field-context type that an app's strict type check rejected; an app on 0.21.0
-  with `strict` and `noUncheckedIndexedAccess` needs 0.21.1.
+- 0.21.1 fixed a field-context type that failed an app's type check when the app compiles
+  Aurora from source (since 0.20): an app on 0.20.x or 0.21.0 whose check reports an error
+  inside the field family moves to 0.21.1.
 
 ## SvelteKit 3
 

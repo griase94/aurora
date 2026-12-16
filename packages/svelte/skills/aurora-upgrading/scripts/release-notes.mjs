@@ -62,11 +62,14 @@ export function summarise(body) {
   const act = [];
   for (const line of changes.split("\n")) {
     const l = line.trim();
-    if (/^Codemods:/.test(l) && !/^Codemods:\s*none\b/i.test(l)) act.push(l);
-    if (/^Visible in apps:\s*(fix|improvement)/i.test(l)) act.push(l);
+    /** @type {string | null} */
+    let note = null;
     if (/not stated/i.test(l))
-      act.push(`${l} -> read that pull request's Changelog yourself`);
-    if (/\bbreak(s|ing)?\b/i.test(l) && !act.includes(l)) act.push(l);
+      note = `${l} -> read that pull request's Changelog yourself`;
+    else if (/^Codemods:/.test(l) && !/^Codemods:\s*none\b/i.test(l)) note = l;
+    else if (/^Visible in apps:\s*(fix|improvement)/i.test(l)) note = l;
+    else if (/\bbreak(s|ing)?\b/i.test(l)) note = l;
+    if (note && !act.includes(note)) act.push(note);
   }
   return { changes, act };
 }
@@ -125,21 +128,46 @@ export function main(argv, cwd = process.cwd()) {
     );
     return 2;
   }
+  const lo = /** @type {number[]} */ (parseVersion(from));
+  const hi = /** @type {number[]} */ (parseVersion(to));
+  if (compare(lo, hi) >= 0) {
+    console.error(`release-notes: ${from} is not older than ${to}`);
+    return 2;
+  }
+  if (
+    !tags.some(
+      (t) =>
+        compare(/** @type {number[]} */ (parseVersion(t) ?? [-1]), hi) === 0,
+    )
+  ) {
+    console.error(
+      `release-notes: ${to} is not a release of ${repo}; the newest is ${tags[0] ?? "none"}`,
+    );
+    return 2;
+  }
   const range = inRange(tags, from, to);
   /** @type {string[]} */
   const todo = [];
   for (const tag of range) {
-    const body = gh([
-      "release",
-      "view",
-      tag,
-      "--repo",
-      repo,
-      "--json",
-      "body",
-      "-q",
-      ".body",
-    ]);
+    let body;
+    try {
+      body = gh([
+        "release",
+        "view",
+        tag,
+        "--repo",
+        repo,
+        "--json",
+        "body",
+        "-q",
+        ".body",
+      ]);
+    } catch (e) {
+      console.error(
+        `release-notes: gh release view ${tag} failed: ${/** @type {Error} */ (e).message}`,
+      );
+      return 2;
+    }
     const { changes, act } = summarise(body);
     console.log(`\n# ${tag}\n\n${changes}\n`);
     for (const a of act) todo.push(`${tag}: ${a}`);
