@@ -330,10 +330,13 @@ export function partLevels(
 }
 
 /** kit:gen's usage and status files, or none before the first kit:gen. */
-function readData(repo: string): RegisterData {
-  const f = join(repo, "apps/docs/src/lib/kit/generated/kit-status.json");
+function readData(
+  repo: string,
+  dir = join(repo, "apps/docs/src/lib/kit/generated"),
+): RegisterData {
+  const f = join(dir, "kit-status.json");
   return {
-    usage: readUsage(repo),
+    usage: readUsage(dir),
     status: existsSync(f)
       ? (JSON.parse(readFileSync(f, "utf8")) as StatusFile[])
       : [],
@@ -359,14 +362,11 @@ function ownStory<T extends { file: string }>(
 
 /** kit:gen's callers by component name (kit-usage.json), empty before the first kit:gen. */
 function readUsage(
-  repo: string,
+  dir: string,
 ): Map<string, { callers: string[]; adopted?: number }> {
   try {
     const rows = JSON.parse(
-      readFileSync(
-        join(repo, "apps/docs/src/lib/kit/generated/kit-usage.json"),
-        "utf8",
-      ),
+      readFileSync(join(dir, "kit-usage.json"), "utf8"),
     ) as { component: string; callers: string[]; adopted?: number }[];
     return new Map(rows.map((u) => [u.component, u]));
   } catch {
@@ -468,6 +468,8 @@ export function kitInventory(opts: {
   exampleAppCss?: string;
   /** The public build: register rows carry the public stand-in, not callers or guards. */
   public?: boolean;
+  /** kit:gen's output folder (absolute); default this repository's. */
+  factsDir?: string;
 }): Plugin {
   const INV = "virtual:kit-inventory";
   let cache: KitInventory | null = null;
@@ -476,7 +478,7 @@ export function kitInventory(opts: {
     appImports: appImports(opts.repo, opts.exampleAppCss),
     register: buildRegister(
       opts.repo,
-      undefined,
+      readData(opts.repo, opts.factsDir),
       opts.public,
       opts.componentRoots,
     ),
