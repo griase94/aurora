@@ -361,7 +361,13 @@ describe("check-screen", () => {
         `<!-- dragToDismiss -->\n${dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss={true}>")}`,
       ),
     ).toEqual(["review dialog-drag"]);
-    // the bare attribute means true; a self-closing dialog has no body
+    // the shorthand passes a decision; the bare attribute means true; a
+    // self-closing dialog has no body
+    expect(
+      ids(
+        dialog.replace("<Dialog.Content>", "<Dialog.Content {dragToDismiss}>"),
+      ),
+    ).toEqual([]);
     expect(
       ids(dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss>")),
     ).toEqual(["review dialog-drag"]);

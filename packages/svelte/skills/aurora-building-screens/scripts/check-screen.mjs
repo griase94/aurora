@@ -264,8 +264,10 @@ export function checkText(text, path = "file.svelte") {
     // decided on the tag: dragToDismiss with a value other than {true}, or a
     // spread (which may carry it, as NO_DRAG_DISMISS does); the bare attribute
     // means true
-    const value = /\bdragToDismiss\b\s*(=\s*(\{[^}]*\}|"[^"]*"))?/.exec(own);
+    const value =
+      /(?<!\{\s*)\bdragToDismiss\b\s*(=\s*(\{[^}]*\}|"[^"]*"))?/.exec(own);
     const off =
+      /\{\s*dragToDismiss\s*\}/.test(own) ||
       (value !== null &&
         value[2] !== undefined &&
         !/^\{\s*true\s*\}$|^"true"$/.test(value[2])) ||
