@@ -57,7 +57,7 @@
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 	} as const;
 	// The deprecated `fill` variant is a primary with the old `--button-fill` knob as its fill:
-	// the Button sets it in its style, buttonVariants with this class (`btn-fill` for button.css).
+	// the Button sets it in its style, buttonVariants with the `btn-fill` class (button.css).
 	const FILL = "var(--button-fill, var(--primary-strong))";
 	type Look = keyof typeof LOOK;
 
@@ -185,7 +185,7 @@
 			tvButton({
 				look: resolveButtonLook(o.variant, o.tone).look,
 				size: o.size === "cta" ? "cta" : resolveButtonSize(o.size),
-				class: [o.variant === "fill" && "btn-fill [--au-button-fill:var(--button-fill,var(--primary-strong))]", o.class],
+				class: [o.variant === "fill" && "btn-fill", o.class],
 			}),
 		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: { sm: SIZE.sm, md: SIZE.md, lg: SIZE.lg, xl: SIZE.xl } } }
 	);
@@ -316,7 +316,7 @@
 			 * neutral|critical (`ButtonLook`); any other pair renders neutral.
 			 */
 			tone?: ButtonTone;
-			/** Submit in flight: spinner, keeps focus and width, refuses a second press; spoken once through the polite region ("Loading…"). */
+			/** Submit in flight: spinner, keeps focus and width, refuses a second press; `aria-busy` on the button. */
 			pending?: boolean;
 			/**
 			 * The old name of `pending`.
@@ -460,6 +460,8 @@
 	const look = $derived(resolveButtonLook(variant, tone));
 	// The old `row` keeps its 40px at md: the button scopes itself as a row.
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));
+	// `cta` keeps its own class set (its old look); everything else draws its canonical size.
+	const cls = $derived(cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className));
 
 	// Only the explicit prop disables natively. Busy is aria-disabled and
 	// refused in handleClick, so a focused button that starts a submit keeps
@@ -761,13 +763,6 @@
 		const t = setTimeout(() => (done = false), doneMs);
 		return () => clearTimeout(t);
 	});
-
-	// Pending is spoken once as it starts, through the same polite region as done
-	// (a region marked busy is not read, so the region itself never is).
-	const busyWord = messageKey("common", "loading", "Loading…");
-	$effect(() => {
-		if (busy) announce(busyWord(), { from: untrack(() => ref) });
-	});
 </script>
 
 {#snippet spinner()}
@@ -836,7 +831,7 @@
 	<a
 		bind:this={ref}
 		data-slot="button"
-		class={cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className)}
+		class={cls}
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
@@ -866,7 +861,7 @@
 	<button
 		bind:this={ref}
 		data-slot="button"
-		class={cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className)}
+		class={cls}
 		{type}
 		disabled={isDisabled}
 		aria-disabled={(gated || busy) && !isDisabled ? "true" : undefined}

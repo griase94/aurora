@@ -159,17 +159,18 @@ describe("Button core variants", () => {
   it("names no booking-* variant", () => {
     expect(BUTTON_VARIANTS.filter((v) => v.startsWith("booking"))).toEqual([]);
     // `fill` is deprecated: a primary with `--au-button-fill` set paints that fill.
-    expect(buttonVariants({ variant: "fill" })).toContain("btn-fill [--au-button-fill:var(--button-fill,var(--primary-strong))]");
+    expect(buttonVariants({ variant: "fill" }).split(" ")).toContain("btn-fill");
+    expect(readFileSync(join(__dirname, "button.css"), "utf8")).toMatch(
+      /\.btn-fill \{\s*--au-button-fill: var\(--button-fill, var\(--primary-strong\)\);/,
+    );
     expect(buttonVariants({ variant: "primary" })).toContain("linear-gradient(var(--au-button-fill,transparent)");
   });
 
   // A core caller that writes `variant="fill"` and sets no
   // --button-fill must not get a white label on a transparent ground.
   it("falls back to the primary's AA pink when the caller lends no fill", () => {
-    const fillGround = buttonVariants({ variant: "fill" })
-      .split(" ")
-      .filter((c) => c.includes("--button-fill"));
-    expect(fillGround).toEqual(["[--au-button-fill:var(--button-fill,var(--primary-strong))]"]);
+    const { container } = render(Button, { props: { variant: "fill" } as Record<string, unknown> });
+    expect(root(container).style.getPropertyValue("--au-button-fill")).toBe("var(--button-fill, var(--primary-strong))");
   });
 });
 
@@ -202,16 +203,6 @@ describe("Button warn-subtle hover", () => {
 });
 
 describe("Button gated", () => {
-  it("pending is spoken once through the polite region, which is never marked busy", async () => {
-    vi.useFakeTimers();
-    render(Button, { props: { pending: true } });
-    await vi.runAllTimersAsync();
-    const region = document.querySelector('[data-aurora-live-region="polite"]');
-    vi.useRealTimers();
-    expect(region).not.toBeNull();
-    expect(region!.hasAttribute("aria-busy")).toBe(false);
-  });
-
   it("stays focusable and announced, and refuses the default action", async () => {
     const onclick = vi.fn();
     const { container } = render(Button, {

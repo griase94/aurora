@@ -81,6 +81,10 @@
     --gate-ink: var(--sev-critical-foreground);
     --gate-edge: transparent;
   }
+  /* buttonVariants({ variant: "fill" }): the old knob, else the strong pink. */
+  .btn-fill {
+    --au-button-fill: var(--button-fill, var(--primary-strong));
+  }
   /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
      `fill`, BookingButton) fades that fill like the primary fades its own. */
   [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], .btn-fill) {
