@@ -1,0 +1,278 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLFieldsetAttributes } from "svelte/elements";
+	import type { Accessors, ItemState, Option, OptionKey } from "../../../engines/collection/index.js";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ControlSize } from "../_shared/control-size.js";
+	import type { RadioGroupMessages } from "./messages.js";
+	import type { RadioIndicator } from "./indicator.js";
+
+	/** The default item shape: the collection's `Option` (value, label, disabled, description). */
+	export type RadioItem<K extends string = string> = Option<K>;
+
+	/** What an `item` snippet receives: the collection's item state, with the radio's own. */
+	export interface RadioItemState extends ItemState {
+		/** The item is the group's answer. */
+		checked: boolean;
+		/** Why the item is off, when `getDisabled` gave a reason. */
+		reason: string | undefined;
+	}
+
+	export type RadioGroupProps<T, K extends string = OptionKey<T>> = WithElementRef<
+		Omit<HTMLFieldsetAttributes, "children">,
+		HTMLFieldSetElement
+	> &
+		Accessors<T, K> & {
+			/** The choices, in order; designed for twelve or fewer. */
+			items: readonly T[];
+			/** The item's identity: what `value` holds and the form submits; default `item.value`. */
+			getKey?: (item: T) => K;
+			/** The item's text, for the label and for screen readers; default `item.label`. */
+			getLabel?: (item: T) => string;
+			/** Whether an item is off; a string is the reason, shown as its description. Default `item.disabled`. */
+			getDisabled?: (item: T) => boolean | string;
+			/** A second line under the item's label, linked to its radio; default `item.description`. */
+			getDescription?: (item: T) => string | undefined;
+			/** A card that spans the whole row in `cards` (a catch-all "Other"); a normal row in `list`. */
+			getWide?: (item: T) => boolean;
+			value?: NoInfer<K> | null;
+			/** Called after the person chose an item, with the value the group now holds. */
+			onValueChange?: (value: K | null) => void;
+			/** `list` (default) or `cards`, which fills the column. */
+			layout?: "list" | "cards";
+			/** `list` only: `vertical` (default) or `horizontal` (wraps). */
+			orientation?: "vertical" | "horizontal";
+			/** `cards` only: the most columns; default `"auto"` (by the group's width). */
+			columns?: 1 | 2 | 3 | "auto";
+			/** The group's visible name, rendered as its legend. Inside a Field, the Field's label names it. */
+			label?: string;
+			/** One line under the legend. */
+			description?: string;
+			/** The error line under the group; marks it invalid. */
+			error?: string;
+			/** The name every radio submits under; default a unique id, so two groups never merge. */
+			name?: string;
+			/** The id of the form the radios belong to, when they sit outside it. */
+			form?: string;
+			required?: boolean;
+			disabled?: boolean;
+			/** Shows the answer, cannot be changed, one tab stop, still submitted (`aria-readonly`). */
+			readonly?: boolean;
+			invalid?: boolean;
+			/** The control's scale; default `md`. */
+			size?: ControlSize;
+			/** Renders one choice's text; its label and description when absent. */
+			item?: Snippet<[T, RadioItemState]>;
+			/** Overrides the component's own words. */
+			messages?: Partial<RadioGroupMessages>;
+			/**
+			 * Overrides {@link RADIO_INDICATOR} (the specimens show both).
+			 * @studio
+			 */
+			indicator?: RadioIndicator;
+		};
+</script>
+
+<script lang="ts" generics="T, K extends string = OptionKey<T>">
+	/**
+	 * @component
+	 * RadioGroup: one answer from a short list, as native radios in a
+	 * fieldset (`role="radiogroup"`). Tab enters at the answer, arrows move
+	 * and choose. `list` is a column of rows, `cards` a grid of cards that
+	 * fills the column. Inside a Field (`labelable={false}`) the Field's label
+	 * names the group.
+	 */
+	import { resolveControlSize } from "../_shared/control-size.js";
+	import { useWords } from "../_shared/words.js";
+	import { joinField } from "../field/join.js";
+	import { radioGroupMessagesEn } from "./messages.js";
+	import { RADIO_INDICATOR } from "./indicator.js";
+	import "./radio-group.css";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		items,
+		getKey = (it: T) => (it as Option<K>).value,
+		getLabel = (it: T) => (it as Option).label,
+		getDisabled = (it: T) => (it as Option).disabled,
+		getDescription = (it: T) => (it as Option).description,
+		getWide,
+		value = $bindable(null),
+		onValueChange,
+		layout = "list",
+		orientation = "vertical",
+		columns = "auto",
+		label,
+		description,
+		error,
+		name,
+		form,
+		required,
+		disabled,
+		readonly,
+		invalid,
+		size,
+		item,
+		messages,
+		indicator = RADIO_INDICATOR,
+		...rest
+	}: RadioGroupProps<T, K> = $props();
+
+	const words = useWords("radioGroup", radioGroupMessagesEn, () => messages);
+	const t = $derived(words());
+	const uid = $props.id();
+	const initial = value;
+
+	const ownDescribedBy = $derived(
+		[description && `${uid}-d`, error && `${uid}-e`, rest["aria-describedby"]].filter(Boolean).join(" ") ||
+			undefined,
+	);
+	const field = joinField(
+		() => ({
+			id: rest.id,
+			name,
+			required,
+			disabled,
+			readonly,
+			"aria-invalid": invalid ?? (error ? true : undefined),
+			"aria-describedby": ownDescribedBy,
+		}),
+		() => () => focusAnswer(),
+		false,
+	);
+	const fa = $derived(field?.attrs);
+	const off = $derived(field ? field.disabled : !!disabled);
+	const locked = $derived(field ? field.readonly : !!readonly);
+	const bad = $derived(field ? field.invalid : !!invalid || !!error);
+	const needed = $derived(field ? field.required : !!required);
+	const groupName = $derived(fa?.name ?? name ?? uid);
+	const sz = $derived(resolveControlSize(size));
+
+	const inputs = () => [...(ref?.querySelectorAll<HTMLInputElement>('[data-slot="radio-group-input"]') ?? [])];
+
+	function focusAnswer() {
+		const all = inputs().filter((r) => !r.disabled);
+		(all.find((r) => r.checked) ?? all[0])?.focus();
+	}
+
+	function pick(key: K) {
+		const prev = value;
+		value = key; // a function binding may refuse: read it back
+		for (const r of inputs()) r.checked = r.value === value;
+		if (value === prev) return;
+		onValueChange?.(value);
+	}
+
+	// The browser's bubble and the form's summary say the same words, on the
+	// first radio that can take focus; every other one stays clear. Reading
+	// the keys and disabled flags re-runs it when the order or the disabled
+	// set changes, an in-place change of `items` included.
+	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
+	$effect(() => {
+		void [items.length, shape, off];
+		const message = needed && value == null ? t.required : "";
+		const all = inputs();
+		for (const r of all) r.setCustomValidity("");
+		all.find((r) => !r.disabled)?.setCustomValidity(message);
+	});
+
+	$effect(() => {
+		const owner = inputs()[0]?.form;
+		if (!owner) return;
+		// The reset event fires before the browser resets each radio to its
+		// default, which Svelte never sets: write the radios after it. Heard
+		// in the document's capture phase, before any listener of the caller:
+		// a caller that writes `value` in its own reset listener keeps it.
+		const doc = owner.ownerDocument;
+		const reset = (e: Event) => {
+			if (e.target !== owner) return;
+			const before = value;
+			queueMicrotask(() => {
+				if (value === before) value = initial;
+				for (const r of inputs()) r.checked = r.value === value;
+			});
+		};
+		doc.addEventListener("reset", reset, true);
+		return () => doc.removeEventListener("reset", reset, true);
+	});
+</script>
+
+<fieldset
+	bind:this={ref}
+	data-slot="radio-group"
+	data-layout={layout}
+	data-orientation={orientation}
+	data-columns={columns}
+	data-size={sz}
+	data-indicator={indicator}
+	data-disabled={off ? "" : undefined}
+	data-readonly={locked ? "" : undefined}
+	data-invalid={bad ? "" : undefined}
+	role="radiogroup"
+	disabled={off}
+	aria-readonly={locked ? "true" : undefined}
+	aria-required={needed ? "true" : undefined}
+	aria-invalid={bad ? "true" : undefined}
+	class={className}
+	{...rest}
+	id={fa?.id ?? rest.id}
+	aria-labelledby={fa?.["aria-labelledby"] ?? rest["aria-labelledby"]}
+	aria-describedby={fa ? fa["aria-describedby"] : ownDescribedBy}
+	onkeydown={(e) => {
+		rest.onkeydown?.(e);
+		if (locked && e.key.startsWith("Arrow")) e.preventDefault();
+	}}
+>
+	{#if label}
+		<legend data-slot="radio-group-legend">{label}</legend>
+	{/if}
+	{#if description}
+		<p id="{uid}-d" data-slot="radio-group-description">{description}</p>
+	{/if}
+	<div data-slot="radio-group-items">
+		{#each items as it, index (getKey(it))}
+			{@const key = getKey(it)}
+			{@const why = getDisabled(it)}
+			{@const reason = typeof why === "string" ? why : undefined}
+			{@const itemOff = off || !!why}
+			{@const checked = key === value}
+			{@const text = item ? undefined : (getDescription(it) ?? reason)}
+			<label
+				data-slot="radio-group-item"
+				data-state={checked ? "checked" : "unchecked"}
+				data-disabled={itemOff ? "" : undefined}
+				data-wide={getWide?.(it) ? "" : undefined}
+			>
+				<input
+					type="radio"
+					data-slot="radio-group-input"
+					name={groupName}
+					value={key}
+					{form}
+					{checked}
+					required={needed}
+					disabled={itemOff}
+					aria-labelledby={item ? undefined : `${uid}-${index}-l`}
+					aria-describedby={text ? `${uid}-${index}-d` : undefined}
+					onclick={(e) => locked && !checked && e.preventDefault()}
+					onchange={() => pick(key)}
+				/>
+				<span data-slot="radio-group-indicator" aria-hidden="true"></span>
+				<span data-slot="radio-group-text">
+					{#if item}
+						{@render item(it, { selected: checked, checked, disabled: itemOff, highlighted: false, index, reason })}
+					{:else}
+						<span id="{uid}-{index}-l" data-slot="radio-group-label">{getLabel(it)}</span>
+						{#if text}
+							<span id="{uid}-{index}-d" data-slot="radio-group-item-description">{text}</span>
+						{/if}
+					{/if}
+				</span>
+			</label>
+		{/each}
+	</div>
+	{#if error}
+		<p id="{uid}-e" data-slot="radio-group-error">{error}</p>
+	{/if}
+</fieldset>
