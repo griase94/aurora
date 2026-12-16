@@ -16,10 +16,13 @@ const { claimInsets, keyboardHeld } = await import("./shell-state.js");
 
 const at = (path: string) => new URL(path, "https://app.example.test");
 let shellWidth = 390;
+/** The raised action's top edge, relative to the bar's top edge at 0. */
+let actionTop = 0;
 const observers: Array<() => void> = [];
 
 beforeEach(() => {
   shellWidth = 390;
+  actionTop = 0;
   trap.attach.mockClear();
   trap.destroy.mockClear();
   vi.stubGlobal(
@@ -36,7 +39,8 @@ beforeEach(() => {
     const slot = this.getAttribute("data-slot");
     const w = slot === "app-shell" ? shellWidth : slot === "app-shell-nav-panel" ? 96 : 0;
     const h = slot === "app-shell-topbar" ? 56 : slot === "app-shell-bottom-bar" ? 64 : 0;
-    return { width: w, height: h, top: 0, left: 0, right: w, bottom: h, x: 0, y: 0, toJSON() {} } as DOMRect;
+    const top = this.dataset.testid === "action" ? actionTop : 0;
+    return { width: w, height: h, top, left: 0, right: w, bottom: top + h, x: 0, y: top, toJSON() {} } as DOMRect;
   });
 });
 afterEach(() => {
@@ -86,6 +90,23 @@ describe("AppShell in the browser", () => {
     unmount();
     expect(css("--au-app-shell-inset-top")).toBe("");
     expect(css("--au-app-shell-inset-start")).toBe("");
+  });
+
+  it("publishes --tabbar-h and --fab-overhang while the bar shows, 0px otherwise, and removes them on destroy", async () => {
+    actionTop = -20;
+    const { unmount } = render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await tick();
+    expect(css("--tabbar-h")).toBe("64px");
+    expect(css("--fab-overhang")).toBe("20px");
+    expect(css("--au-app-shell-inset-bottom")).toBe("84px");
+    shellWidth = 1280;
+    observers.forEach((fn) => fn());
+    flushSync();
+    expect(css("--tabbar-h")).toBe("0px");
+    expect(css("--fab-overhang")).toBe("0px");
+    unmount();
+    expect(css("--tabbar-h")).toBe("");
+    expect(css("--fab-overhang")).toBe("");
   });
 
   it("with scroll=main the bar is in flow and publishes no bottom inset", async () => {
@@ -138,6 +159,7 @@ describe("AppShell in the browser", () => {
     expect(bar.hasAttribute("data-hidden")).toBe(true);
     expect(bar.hasAttribute("inert")).toBe(true);
     expect(css("--au-app-shell-inset-bottom")).toBe("0px");
+    expect(css("--tabbar-h")).toBe("0px");
     field.blur();
     flushSync();
     expect(bar.hasAttribute("data-hidden")).toBe(true);

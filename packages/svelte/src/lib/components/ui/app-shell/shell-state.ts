@@ -3,17 +3,29 @@
  * whether a field in main still holds the on-screen keyboard up.
  */
 
-/** The three published insets, in px. */
+/**
+ * The published insets and shell tokens, in px.
+ *
+ * `tabbar` and `fabOverhang` are the shell tokens other fixed chrome reads
+ * (StickyActionBar): the bottom bar's height without the safe-area inset, and
+ * how far its raised centre action stands above the bar. Both are 0 while the
+ * bar is not shown (wider layouts, keyboard open) and the overhang is 0
+ * without an action.
+ */
 export interface ShellInsets {
   top: number;
   bottom: number;
   start: number;
+  tabbar?: number;
+  fabOverhang?: number;
 }
 
 const PROPS = {
   top: "--au-app-shell-inset-top",
   bottom: "--au-app-shell-inset-bottom",
   start: "--au-app-shell-inset-start",
+  tabbar: "--tabbar-h",
+  fabOverhang: "--fab-overhang",
 } as const;
 
 /** One mounted shell's claim on the insets. */
@@ -29,7 +41,7 @@ const mounted: Array<{ insets: ShellInsets | null }> = [];
 
 function write(root: HTMLElement, insets: ShellInsets | null) {
   for (const key of Object.keys(PROPS) as Array<keyof typeof PROPS>) {
-    if (insets) root.style.setProperty(PROPS[key], `${insets[key]}px`);
+    if (insets) root.style.setProperty(PROPS[key], `${insets[key] ?? 0}px`);
     else root.style.removeProperty(PROPS[key]);
   }
 }
