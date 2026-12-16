@@ -1911,7 +1911,9 @@ Don't:
 ```svelte
 <!-- Rows read through the glass, and at the end of the list the sticky
      bar rides up by its parent's padding. -->
-<div class="sticky bottom-4 rounded-surface bg-card/90 shadow-lg backdrop-blur">
+<div
+	class="sticky bottom-4 rounded-surface bg-card/90 shadow-lg backdrop-blur"
+>
 	{@render children()}
 </div>
 ```
