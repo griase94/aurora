@@ -13,7 +13,7 @@
 	import type { KitParameters } from "$kit/kit-parameters";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
-	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "$kit/fixtures/field-service-nav";
+	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { AppShell } from "@aurora/svelte/app-shell";',

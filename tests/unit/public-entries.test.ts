@@ -166,6 +166,11 @@ describe("the shipped looks are importable from the family entries", () => {
       () => import("@aurora/svelte/smart-field"),
       ["SUGG_LEAD_ON_INVALID"],
     ],
+    [
+      "@aurora/svelte/switch",
+      () => import("@aurora/svelte/switch"),
+      ["SWITCH_THUMB_GLYPH"],
+    ],
   ] as const)(
     "%s",
     async (_entry, load, names) => {

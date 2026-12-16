@@ -1,8 +1,8 @@
 <script module lang="ts">
   import { SideNav } from "./index.js";
   import { CARD_SURFACE } from "../card-class";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
-  import { FIELD_NAV, FIELD_NAV_SECTIONS, fieldUrl } from "../../../../../../../apps/docs/src/lib/kit/fixtures/field-service-nav";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
+  import { FIELD_NAV, FIELD_NAV_SECTIONS, fieldUrl } from "./demo-field-service-nav.js";
 
   export const entry: ShowcaseEntry = {
     id: "side-nav",

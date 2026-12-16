@@ -6,7 +6,7 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "$kit/fixtures/field-service-nav";
+	import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "../side-nav/demo-field-service-nav.js";
 
 	const SIZES = ["sm", "md", "lg", "xl"] as const;
 

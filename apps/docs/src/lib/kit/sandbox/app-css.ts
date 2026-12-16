@@ -82,3 +82,21 @@ export const APP_MOCKS = [
   "stores",
   "paths",
 ] as const;
+
+/**
+ * The `$atlas/*` namespace a specimen (`*.showcase.svelte`) imports the Atlas
+ * authoring contract and demo helpers through, instead of a 7-level `../`
+ * path into the docs app: `$atlas/contract` and `$atlas/demo/<File>.svelte`.
+ * One table, used by every config that compiles specimens (the Atlas, the
+ * unit lane and the docs app's Vite config), so the prefix is rewritten in one
+ * place.
+ */
+export function atlasAliases(
+  repo: string,
+): { find: RegExp; replacement: string }[] {
+  const showcase = join(repo, "apps/docs/src/lib/kit/showcase");
+  return [
+    { find: /^\$atlas\/contract$/, replacement: join(showcase, "contract.ts") },
+    { find: /^\$atlas\/demo(?=\/)/, replacement: join(showcase, "demo") },
+  ];
+}

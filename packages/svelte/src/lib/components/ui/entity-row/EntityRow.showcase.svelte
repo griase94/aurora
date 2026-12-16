@@ -6,7 +6,7 @@
   import { Money } from "../money/index.js";
   import { Button } from "../button/index.js";
   import { REGELBEITRAG_CENTS } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "entity-row",

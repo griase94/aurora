@@ -1,0 +1,98 @@
+/* ── Field: label, control and line in one grid ─────────────────────────
+   Field.Root stamps `data-orientation` (vertical | horizontal | auto) and,
+   with `width`, `--au-field-width`. Every rule keys on those attributes and on
+   the field's own container width, never the viewport. Logical properties
+   only, so the label column sits at inline-start in both directions.
+
+   The root has at most three children: the label, the control (or one
+   wrapper that holds it) and the line. Anything that is neither label nor
+   line lands in the control cell, so a control needs no wrapper.
+
+   Everything sits in aurora.components, so a utility on the host still wins.
+   The layer order is declared first: this file is imported from JS and can
+   reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="field"] {
+    display: grid;
+    /* Two named columns; a vertical field spans both. Percent of the field
+       itself, so the label column follows the field's width (30cqi). */
+    grid-template-columns:
+      [label] minmax(0, var(--au-field-label-width, clamp(8rem, 30%, 14rem)))
+      [control] minmax(0, 1fr);
+    column-gap: 1rem;
+    row-gap: 0.375rem;
+    min-inline-size: 0;
+  }
+  [data-slot="field"] > * {
+    grid-column: label / -1;
+    min-inline-size: 0;
+  }
+  /* With `width`, only the control narrows: label and line keep the cell. */
+  [data-slot="field"] > :not([data-slot="field-label"], [data-slot="field-line"]) {
+    max-inline-size: var(--au-field-width, 100%);
+  }
+  [data-slot="field-label"] {
+    color: var(--ink-700);
+  }
+  [data-slot="field"][data-disabled] > [data-slot="field-label"] {
+    color: var(--ink-500);
+  }
+  /* An empty line gives the row gap in front of it back. */
+  [data-slot="field-line"][data-empty] {
+    margin-block-start: -0.375rem;
+  }
+  [data-slot="field-line"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  /* One icon per error: a control that marks itself invalid inside its own
+     edge (the field surface's in-field icon) keeps the line's icon off. */
+  [data-slot="field"]:has(
+      > :is(input:not([type="checkbox"], [type="radio"]), textarea)[aria-invalid="true"],
+      > * > select[aria-invalid="true"]
+    )
+    > [data-slot="field-line"]
+    [data-slot="field-error-icon"] {
+    display: none;
+  }
+
+  /* Horizontal and auto: the field is its own container. */
+  [data-slot="field"]:is([data-orientation="horizontal"], [data-orientation="auto"]) {
+    container: field / inline-size;
+  }
+  /* Horizontal from 20rem (two columns under that are unusable); auto from 34rem. */
+  @container field (min-width: 20rem) {
+    [data-slot="field"][data-orientation="horizontal"] > [data-slot="field-label"] {
+      grid-column: label;
+      grid-row: 1;
+      /* The label's first line on the control's first text line. */
+      padding-block-start: max(0px, calc((var(--au-field-h) - 1lh) / 2));
+    }
+    [data-slot="field"][data-orientation="horizontal"] > :not([data-slot="field-label"]) {
+      grid-column: control;
+    }
+  }
+  @container field (min-width: 34rem) {
+    [data-slot="field"][data-orientation="auto"] > [data-slot="field-label"] {
+      grid-column: label;
+      grid-row: 1;
+      padding-block-start: max(0px, calc((var(--au-field-h) - 1lh) / 2));
+    }
+    [data-slot="field"][data-orientation="auto"] > :not([data-slot="field-label"]) {
+      grid-column: control;
+    }
+  }
+
+  /* The error crossfades in; nothing moves, so reduced motion keeps it. */
+  [data-slot="field-error"] {
+    animation: au-field-error-in var(--dur-fast) ease-out;
+  }
+  @keyframes au-field-error-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

@@ -1,0 +1,114 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./Fieldset.stories.svelte";
+import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A native `<fieldset>` without a box. `variant="group"` holds several controls
+that answer one question; `variant="section"` is a headed part of a long form
+(FormSection). It hands `orientation` and `disabled` to every Field inside.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+The root is the fieldset; `Fieldset.Legend` names it and is followed by the
+group's line (its description, then its error in a polite region), so the group's
+message is read before its parts. `aria-describedby` on the fieldset points at
+both, from the root's props, so it is in the server HTML.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Several controls with their own tab stops that answer one question: an
+  address, a date range, a list of checkboxes.
+- A headed section of a long form, so heading navigation finds it.
+
+**No**
+
+- One widget with one value and one tab stop (a radio group): use a Field with
+  `labelable={false}`.
+
+**Instead**
+
+- One control → Field
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`group` reads its legend as a label, 8px above the controls. `section` puts a real
+heading inside the legend (`headingLevel`, default 2) and keeps 48px to the next
+section; it never draws a card of its own.
+
+<Canvas of={Stories.Group} sourceState="none" withToolbar={false} />
+
+### FormSection
+
+A long form is a column of `variant="section"` fieldsets. Set
+`--au-fieldset-scroll-margin` to the sticky header's height, so a jump to a section
+lands under it.
+
+<Canvas of={Stories.Section} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+`disabled` disables every native control inside (natively) and every Field
+through the context. `error` marks the group invalid and shows the message under
+the legend; a section shows an alert icon before its heading.
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** the group's name through the native legend, `aria-describedby` to its
+description and error, and a real heading inside a section's legend.
+
+**Expects** one `Fieldset.Legend` as the first child.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The legend names what the controls answer together: "Home address", not "Address fields".
+- A group error says what is missing for the whole: "Choose at least one day".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`Fieldset.Root` and `Fieldset.Legend`; `useFieldset()` reads the nearest
+fieldset's id, variant and number of invalid Fields.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-field-label-width` set on a fieldset aligns the label column of every
+horizontal Field inside; `--au-fieldset-scroll-margin` keeps a section clear of
+a sticky header.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The `density` prop stamps the density scope; spacing per density follows later.
+
+</KitMaintainer>

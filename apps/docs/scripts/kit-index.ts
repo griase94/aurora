@@ -2309,9 +2309,9 @@ export function messageFamilies(): Map<string, MessageFacts> {
 }
 
 /**
- * The families a component's source reads (`useMessages(x)`, `x.provided()`;
- * `useListFormat()` reads the list family, `getFieldMessages()` the field
- * family). A wrapper that hands its `messages` prop to a child component
+ * The families a component's source reads (`useMessages(x)`, `x.provided()`,
+ * `useWords("family", …)`; `useListFormat()` reads the list family,
+ * `getFieldMessages()` the field family). A wrapper that hands its `messages` prop to a child component
  * (`<SmartDateField {messages} />`) lists the child's families too, one
  * level deep, so DateField says which keys it takes. Pass the component's
  * path (from the repo root) to follow its children.
@@ -2330,6 +2330,9 @@ export function componentMessages(
     }
     if (/\buseListFormat\(/.test(code)) used.add("listMessages");
     if (/\bgetFieldMessages\(/.test(code)) used.add("fieldMessages");
+    for (const m of code.matchAll(/\buseWords\(\s*["'](\w+)["']/g)) {
+      for (const [v, f] of table) if (f.family === m[1]) used.add(v);
+    }
   };
   read(source);
   if (file) {
@@ -2498,6 +2501,28 @@ export function derivedImport(source: string, name: string): string {
   return `import ${name} from "${spec(source)}";`;
 }
 
+/**
+ * A folder whose every component file says `@kit-internal` in its first
+ * lines (a deprecated alias, a Handbuch helper): it is no component a builder
+ * picks, so it gets no import line and no page of its own.
+ */
+export function onlyKitInternal(dir: string): boolean {
+  if (!existsSync(dir)) return false;
+  const files = readdirSync(dir).filter(
+    (f) =>
+      f.endsWith(".svelte") &&
+      !/\.(test|stories|showcase|demo)\.svelte$/.test(f),
+  );
+  return (
+    files.length > 0 &&
+    files.every((f) =>
+      readFileSync(join(dir, f), "utf8")
+        .slice(0, 600)
+        .includes("@kit-internal"),
+    )
+  );
+}
+
 /** A component whose source opens with a `@deprecated` JSDoc: it keeps working and is not for new code. */
 function markedDeprecated(file: string): boolean {
   if (!file.endsWith(".svelte") || !existsSync(file)) return false;
@@ -2606,6 +2631,7 @@ export function componentFacts(
   // "is there a combobox" deserves a yes, with the honest status beside it.
   for (const target of targets) {
     if (covered.has(target)) continue;
+    const internal = onlyKitInternal(join(REPO, target));
     const src = mainFile(target);
     const facts = src
       ? sourceFacts(join(REPO, src))
@@ -2643,11 +2669,17 @@ export function componentFacts(
       ...(exampleFor(kebab(name)).length
         ? { examples: exampleFor(kebab(name)) }
         : {}),
-      importLine: publicLine(
-        target.endsWith(".svelte")
-          ? `import ${name} from "${spec}";`
-          : `import { ${name} } from "${spec}";`,
-      ),
+      // A kit-internal folder (a deprecated alias) stays listed, but no
+      // import line is written for it: nothing new should import it.
+      ...(internal
+        ? {}
+        : {
+            importLine: publicLine(
+              target.endsWith(".svelte")
+                ? `import ${name} from "${spec}";`
+                : `import { ${name} } from "${spec}";`,
+            ),
+          }),
       props: facts.props,
       ...("propsType" in facts && facts.propsType
         ? { propsType: facts.propsType }

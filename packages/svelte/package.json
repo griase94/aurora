@@ -11,7 +11,8 @@
     "directory": "packages/svelte"
   },
   "bin": {
-    "aurora-codemods": "./codemods/run.mjs"
+    "aurora-codemods": "./codemods/run.mjs",
+    "aurora-skills": "./skills/install.mjs"
   },
   "sideEffects": [
     "**/*.css"
@@ -31,13 +32,17 @@
     "codemods",
     "!codemods/fixtures",
     "!codemods/**/*.test.*",
+    "skills",
+    "!skills/*/evals",
+    "!skills/**/*.test.*",
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
     "kit.json"
   ],
   "scripts": {
-    "build": "svelte-package --input src/lib --output dist"
+    "build": "svelte-package --input src/lib --output dist",
+    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error"
   },
   "exports": {
     "./a11y": {
@@ -205,6 +210,11 @@
       "svelte": "./src/lib/components/ui/facts-table/index.ts",
       "default": "./src/lib/components/ui/facts-table/index.ts"
     },
+    "./field": {
+      "types": "./src/lib/components/ui/field/index.ts",
+      "svelte": "./src/lib/components/ui/field/index.ts",
+      "default": "./src/lib/components/ui/field/index.ts"
+    },
     "./field-class": {
       "types": "./src/lib/components/ui/field-class/index.ts",
       "svelte": "./src/lib/components/ui/field-class/index.ts",
@@ -219,6 +229,11 @@
       "types": "./src/lib/components/ui/field-messages/index.ts",
       "svelte": "./src/lib/components/ui/field-messages/index.ts",
       "default": "./src/lib/components/ui/field-messages/index.ts"
+    },
+    "./fieldset": {
+      "types": "./src/lib/components/ui/fieldset/index.ts",
+      "svelte": "./src/lib/components/ui/fieldset/index.ts",
+      "default": "./src/lib/components/ui/fieldset/index.ts"
     },
     "./filter-chips": {
       "types": "./src/lib/components/ui/filter-chips/index.ts",
@@ -365,6 +380,11 @@
       "svelte": "./src/lib/components/ui/quiet-action/index.ts",
       "default": "./src/lib/components/ui/quiet-action/index.ts"
     },
+    "./radio-group": {
+      "types": "./src/lib/components/ui/radio-group/index.ts",
+      "svelte": "./src/lib/components/ui/radio-group/index.ts",
+      "default": "./src/lib/components/ui/radio-group/index.ts"
+    },
     "./result-balance": {
       "types": "./src/lib/components/ui/result-balance/index.ts",
       "svelte": "./src/lib/components/ui/result-balance/index.ts",
@@ -440,6 +460,16 @@
       "svelte": "./src/lib/sveltekit.ts",
       "default": "./src/lib/sveltekit.ts"
     },
+    "./switch": {
+      "types": "./src/lib/components/ui/switch/index.ts",
+      "svelte": "./src/lib/components/ui/switch/index.ts",
+      "default": "./src/lib/components/ui/switch/index.ts"
+    },
+    "./table": {
+      "types": "./src/lib/components/ui/table/index.ts",
+      "svelte": "./src/lib/components/ui/table/index.ts",
+      "default": "./src/lib/components/ui/table/index.ts"
+    },
     "./tabs": {
       "types": "./src/lib/components/ui/tabs/index.ts",
       "svelte": "./src/lib/components/ui/tabs/index.ts",
@@ -455,10 +485,20 @@
       "svelte": "./src/lib/components/ui/timeline/index.ts",
       "default": "./src/lib/components/ui/timeline/index.ts"
     },
+    "./toast": {
+      "types": "./src/lib/components/ui/toast/index.ts",
+      "svelte": "./src/lib/components/ui/toast/index.ts",
+      "default": "./src/lib/components/ui/toast/index.ts"
+    },
     "./toggle-pill": {
       "types": "./src/lib/components/ui/toggle-pill/index.ts",
       "svelte": "./src/lib/components/ui/toggle-pill/index.ts",
       "default": "./src/lib/components/ui/toggle-pill/index.ts"
+    },
+    "./toggletip": {
+      "types": "./src/lib/components/ui/toggletip/index.ts",
+      "svelte": "./src/lib/components/ui/toggletip/index.ts",
+      "default": "./src/lib/components/ui/toggletip/index.ts"
     },
     "./tone": {
       "types": "./src/lib/components/ui/tone/index.ts",
@@ -469,6 +509,11 @@
       "types": "./src/lib/styles/tone.ts",
       "svelte": "./src/lib/styles/tone.ts",
       "default": "./src/lib/styles/tone.ts"
+    },
+    "./tooltip": {
+      "types": "./src/lib/components/ui/tooltip/index.ts",
+      "svelte": "./src/lib/components/ui/tooltip/index.ts",
+      "default": "./src/lib/components/ui/tooltip/index.ts"
     },
     "./utils": {
       "types": "./src/lib/utils.ts",
@@ -491,10 +536,16 @@
     "./button/button.css": "./src/lib/components/ui/button/button.css",
     "./dialog/dialog.css": "./src/lib/components/ui/dialog/dialog.css",
     "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
+    "./field/field.css": "./src/lib/components/ui/field/field.css",
+    "./fieldset/fieldset.css": "./src/lib/components/ui/fieldset/fieldset.css",
     "./overlay/overlay.css": "./src/lib/components/ui/overlay/overlay.css",
     "./overlay-motion/overlay-motion.css": "./src/lib/components/ui/overlay-motion/overlay-motion.css",
+    "./radio-group/radio-group.css": "./src/lib/components/ui/radio-group/radio-group.css",
     "./smart-field/refusable.css": "./src/lib/components/ui/smart-field/refusable.css",
     "./smart-field/smart-field.css": "./src/lib/components/ui/smart-field/smart-field.css",
+    "./switch/switch.css": "./src/lib/components/ui/switch/switch.css",
+    "./toggletip/toggletip.css": "./src/lib/components/ui/toggletip/toggletip.css",
+    "./tooltip/tooltip.css": "./src/lib/components/ui/tooltip/tooltip.css",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -664,6 +715,11 @@
         "svelte": "./dist/components/ui/facts-table/index.js",
         "default": "./dist/components/ui/facts-table/index.js"
       },
+      "./field": {
+        "types": "./dist/components/ui/field/index.d.ts",
+        "svelte": "./dist/components/ui/field/index.js",
+        "default": "./dist/components/ui/field/index.js"
+      },
       "./field-class": {
         "types": "./dist/components/ui/field-class/index.d.ts",
         "svelte": "./dist/components/ui/field-class/index.js",
@@ -678,6 +734,11 @@
         "types": "./dist/components/ui/field-messages/index.d.ts",
         "svelte": "./dist/components/ui/field-messages/index.js",
         "default": "./dist/components/ui/field-messages/index.js"
+      },
+      "./fieldset": {
+        "types": "./dist/components/ui/fieldset/index.d.ts",
+        "svelte": "./dist/components/ui/fieldset/index.js",
+        "default": "./dist/components/ui/fieldset/index.js"
       },
       "./filter-chips": {
         "types": "./dist/components/ui/filter-chips/index.d.ts",
@@ -824,6 +885,11 @@
         "svelte": "./dist/components/ui/quiet-action/index.js",
         "default": "./dist/components/ui/quiet-action/index.js"
       },
+      "./radio-group": {
+        "types": "./dist/components/ui/radio-group/index.d.ts",
+        "svelte": "./dist/components/ui/radio-group/index.js",
+        "default": "./dist/components/ui/radio-group/index.js"
+      },
       "./result-balance": {
         "types": "./dist/components/ui/result-balance/index.d.ts",
         "svelte": "./dist/components/ui/result-balance/index.js",
@@ -899,6 +965,16 @@
         "svelte": "./dist/sveltekit.js",
         "default": "./dist/sveltekit.js"
       },
+      "./switch": {
+        "types": "./dist/components/ui/switch/index.d.ts",
+        "svelte": "./dist/components/ui/switch/index.js",
+        "default": "./dist/components/ui/switch/index.js"
+      },
+      "./table": {
+        "types": "./dist/components/ui/table/index.d.ts",
+        "svelte": "./dist/components/ui/table/index.js",
+        "default": "./dist/components/ui/table/index.js"
+      },
       "./tabs": {
         "types": "./dist/components/ui/tabs/index.d.ts",
         "svelte": "./dist/components/ui/tabs/index.js",
@@ -914,10 +990,20 @@
         "svelte": "./dist/components/ui/timeline/index.js",
         "default": "./dist/components/ui/timeline/index.js"
       },
+      "./toast": {
+        "types": "./dist/components/ui/toast/index.d.ts",
+        "svelte": "./dist/components/ui/toast/index.js",
+        "default": "./dist/components/ui/toast/index.js"
+      },
       "./toggle-pill": {
         "types": "./dist/components/ui/toggle-pill/index.d.ts",
         "svelte": "./dist/components/ui/toggle-pill/index.js",
         "default": "./dist/components/ui/toggle-pill/index.js"
+      },
+      "./toggletip": {
+        "types": "./dist/components/ui/toggletip/index.d.ts",
+        "svelte": "./dist/components/ui/toggletip/index.js",
+        "default": "./dist/components/ui/toggletip/index.js"
       },
       "./tone": {
         "types": "./dist/components/ui/tone/index.d.ts",
@@ -928,6 +1014,11 @@
         "types": "./dist/styles/tone.d.ts",
         "svelte": "./dist/styles/tone.js",
         "default": "./dist/styles/tone.js"
+      },
+      "./tooltip": {
+        "types": "./dist/components/ui/tooltip/index.d.ts",
+        "svelte": "./dist/components/ui/tooltip/index.js",
+        "default": "./dist/components/ui/tooltip/index.js"
       },
       "./utils": {
         "types": "./dist/utils.d.ts",
@@ -950,16 +1041,22 @@
       "./button/button.css": "./dist/components/ui/button/button.css",
       "./dialog/dialog.css": "./dist/components/ui/dialog/dialog.css",
       "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
+      "./field/field.css": "./dist/components/ui/field/field.css",
+      "./fieldset/fieldset.css": "./dist/components/ui/fieldset/fieldset.css",
       "./overlay/overlay.css": "./dist/components/ui/overlay/overlay.css",
       "./overlay-motion/overlay-motion.css": "./dist/components/ui/overlay-motion/overlay-motion.css",
+      "./radio-group/radio-group.css": "./dist/components/ui/radio-group/radio-group.css",
       "./smart-field/refusable.css": "./dist/components/ui/smart-field/refusable.css",
       "./smart-field/smart-field.css": "./dist/components/ui/smart-field/smart-field.css",
+      "./switch/switch.css": "./dist/components/ui/switch/switch.css",
+      "./toggletip/toggletip.css": "./dist/components/ui/toggletip/toggletip.css",
+      "./tooltip/tooltip.css": "./dist/components/ui/tooltip/tooltip.css",
       "./package.json": "./package.json"
     }
   },
   "peerDependencies": {
     "@lucide/svelte": "^1.16.0",
-    "@sveltejs/kit": "^2.0.0 || ^3.0.0",
+    "@sveltejs/kit": "^2.21.0 || ^3.0.0",
     "svelte": "^5.55.0",
     "svelte-sonner": "^1.1.1",
     "tailwindcss": "^4.3.0"
@@ -980,10 +1077,11 @@
   },
   "devDependencies": {
     "@lucide/svelte": "^1.16.0",
-    "@sveltejs/kit": "^2.60.1",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/package": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
-    "svelte": "^5.55.2",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.4.6",
     "svelte-sonner": "^1.1.1",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.2",

@@ -28,6 +28,7 @@ import {
 } from "../../../locales/types.js";
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
+import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 
 export type AuroraDir = "ltr" | "rtl";
 export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
@@ -106,6 +107,11 @@ export interface AuroraContext {
    */
   readonly durationStyle: DurationStyle;
   /**
+   * The thumb look of every Switch that names none: `check`, `plain` or
+   * `marks`. Unset, a Switch draws its default (`check`).
+   */
+  readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
+  /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
    * platform or user agent, the outermost provider reads the browser once
@@ -164,6 +170,12 @@ export interface AuroraContextInput {
   hourCycle?: AuroraHourCycle;
   /** Default: `clock` (the date engine's `DEFAULT_TABLE_DURATION_STYLE`). */
   durationStyle?: DurationStyle;
+  /**
+   * The thumb look of every Switch below that names no `thumbGlyph`: `check`
+   * (a check on the thumb while on), `plain` or `marks` (I and O in the
+   * track). Default: unset, so each Switch draws `check`.
+   */
+  switchThumbGlyph?: SwitchThumbGlyph;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -283,6 +295,7 @@ function resolve(
     emptyIllustration: input.emptyIllustration ?? base?.emptyIllustration,
     hourCycle,
     durationStyle,
+    switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -357,6 +370,9 @@ class AuroraContextState implements AuroraContext {
   }
   get durationStyle() {
     return this.#r.durationStyle;
+  }
+  get switchThumbGlyph() {
+    return this.#r.switchThumbGlyph;
   }
   get platform() {
     return this.#r.platform;

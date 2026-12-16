@@ -63,7 +63,7 @@ const NOT_KIT = /\.(stories|showcase|demo)\.(svelte|css)$/;
 const KNOWN_EXCEPTIONS: Record<string, string> = {
   // Permanent while svelte-sonner injects its stylesheet unlayered: every
   // rule here overrides it, and a layered rule can never beat unlayered CSS.
-  "packages/svelte/src/lib/components/ui/sonner/sonner.svelte":
+  "packages/svelte/src/lib/components/ui/toast/Toaster.svelte":
     "overrides svelte-sonner's own unlayered stylesheet; layered when svelte-sonner layers it",
 };
 /** The exceptions this tree holds: an application's own files are named here too. */

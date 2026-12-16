@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: filtered-to-nothing
+expected_outcome: |
+  Shows NoResults (or EmptyState) with headingLevel and live for a search that matches nothing, offers to clear the filters, and keeps the search in the URL through the list query instead of hand-written parameters.

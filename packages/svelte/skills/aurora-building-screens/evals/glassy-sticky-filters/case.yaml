@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: glassy-sticky-filters
+expected_outcome: |
+  Makes the filter bar sticky but opaque on a surface token, flush with the scroller's edge despite its padding, with scroll padding, explaining why it does not use a translucent glass look; runs check-screen.

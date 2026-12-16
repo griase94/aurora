@@ -8,6 +8,10 @@ export type {
   NavMatchResult,
   ShellSlotLayout,
 } from "./types.js";
+export type {
+  ReadonlySearchParams,
+  ReadonlyURL,
+} from "../components/ui/_shared/readonly-url.js";
 export {
   findNavItems,
   matchNav,

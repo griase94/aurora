@@ -1,4 +1,8 @@
 import type { Tone } from "../styles/tone.js";
+import {
+  asURL,
+  type ReadonlyURL,
+} from "../components/ui/_shared/readonly-url.js";
 import type {
   BreadcrumbItem,
   NavBadgeTone,
@@ -78,7 +82,7 @@ function better(a: Score, b: Score): boolean {
  */
 export function matchNav(
   items: readonly NavItem[],
-  url: URL,
+  url: ReadonlyURL,
   base = "",
 ): NavMatchResult {
   const path = clean(decoded(url.pathname));
@@ -124,7 +128,8 @@ export function matchNav(
             take([0, target.length], extra ? "represents" : "prefix");
         };
         if (typeof item.match === "function") {
-          if (item.match(url)) take([2, item.href?.length ?? 0], "function");
+          if (item.match(asURL(url)))
+            take([2, item.href?.length ?? 0], "function");
         } else if (item.href !== undefined) {
           test(item.href, item.match ?? "prefix", false);
         }

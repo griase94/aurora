@@ -4,7 +4,7 @@
   import FileTextIcon from "@lucide/svelte/icons/file-text";
   import LockIcon from "@lucide/svelte/icons/lock";
   import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "result-balance",

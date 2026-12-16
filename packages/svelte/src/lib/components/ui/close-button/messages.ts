@@ -10,7 +10,7 @@ export interface OverlayMessages {
   /**
    * The close glyph's accessible name and a dialog's close button.
    *
-   * @deprecated since 0.6, remove in 0.7: use `common.close`. Until then a
+   * @deprecated Use `common.close`. A
    * value given here (a pack or a `messages` prop) still wins over it.
    */
   close: string;
@@ -18,12 +18,15 @@ export interface OverlayMessages {
   cancel: string;
   /** Announced once when a dialog that is still working refuses to close. */
   pendingRefuse: string;
+  /** The grabber's tooltip on a surface docked to the bottom edge (the grabber itself is hidden from assistive technology). */
+  dragHandle: string;
 }
 
 export const overlayMessagesEn: OverlayMessages = {
   close: "Close",
   cancel: "Cancel",
   pendingRefuse: "Still working. This closes when it is done.",
+  dragHandle: "Drag down to close",
 };
 
 /** The overlay family: its name and English defaults. */

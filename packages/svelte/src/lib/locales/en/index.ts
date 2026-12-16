@@ -32,7 +32,11 @@ import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
-import { toastMessagesEn } from "../../components/ui/sonner/messages.js";
+import { tableMessagesEn } from "../../components/ui/table/messages.js";
+import { toastMessagesEn } from "../../components/ui/toast/messages.js";
+import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
+import { switchMessagesEn } from "../../components/ui/switch/messages.js";
+import { toggletipMessagesEn } from "../../components/ui/toggletip/messages.js";
 
 /** Every family in English. */
 export const en: CompletePack = {
@@ -56,10 +60,14 @@ export const en: CompletePack = {
   pagination: paginationMessagesEn,
   picker: pickerMessagesEn,
   postcode: postcodeMessagesEn,
+  radioGroup: radioGroupMessagesEn,
   selectionBar: selectionBarMessagesEn,
   sideNav: sideNavMessagesEn,
   signCaption: signCaptionMessagesEn,
   smartField: smartFieldMessagesEn,
   status: statusMessagesEn,
+  switch: switchMessagesEn,
+  table: tableMessagesEn,
   toast: toastMessagesEn,
+  toggletip: toggletipMessagesEn,
 };

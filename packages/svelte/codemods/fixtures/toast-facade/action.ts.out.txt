@@ -1,0 +1,5 @@
+import { toast } from "@aurora/svelte/toast";
+
+toast.success("Entry archived", {
+  action: { label: "Open", onClick: () => open() },
+});

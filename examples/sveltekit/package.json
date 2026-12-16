@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Aurora consumer fixture: a minimal SvelteKit 2 app.",
+  "description": "Aurora consumer fixture: a minimal SvelteKit 3 app (kit 2 too, in the SvelteKit consumer lane).",
   "type": "module",
   "scripts": {
     "build": "svelte-kit sync && vite build",
@@ -13,12 +13,12 @@
     "@aurora/svelte": "workspace:@griase94/aurora-svelte@*",
     "@aurora/tokens": "workspace:@griase94/aurora-tokens@*",
     "@lucide/svelte": "^1.16.0",
-    "svelte": "^5.55.2",
+    "svelte": "^5.57.3",
     "svelte-sonner": "^1.1.1"
   },
   "devDependencies": {
-    "@sveltejs/adapter-node": "^5.5.4",
-    "@sveltejs/kit": "^2.60.1",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@tailwindcss/vite": "^4.3.0",
     "tailwindcss": "^4.3.0",

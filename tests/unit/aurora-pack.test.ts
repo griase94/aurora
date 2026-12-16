@@ -225,7 +225,7 @@ describe("typeLeakProblems", () => {
 describe("the allow list of the pack guard", () => {
   // Lower this with the list (a fix deletes its row). Raising it to excuse a
   // new leak is the edit a reviewer refuses: a new component exports an Aurora type instead.
-  const MOST_ROWS = 27;
+  const MOST_ROWS = 25;
   const rows = Object.values(readTypeLeakAllow()).flatMap((p) =>
     Object.values(p).flat(),
   );

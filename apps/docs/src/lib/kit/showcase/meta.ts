@@ -2,6 +2,7 @@
 // it holds the status, reason, guards and callers, contrast pairs, history,
 // tokens, and the Handbook link.
 import inventory from "virtual:kit-inventory";
+import { status } from "virtual:atlas-facts";
 import type { RegisterRow } from "./plugins/kit-inventory";
 import type { EntryMeta } from "./plugins/showcase-index";
 import { META_BY_SOURCE, METAS } from "./registry";
@@ -63,18 +64,10 @@ export interface PublicStatusRow {
 
 export const INVENTORY = inventory;
 export const REGISTER: RegisterRow[] = inventory.register;
-// kit:gen's output is gitignored, so a fresh checkout type-checks without
-// it: an eager glob, not an import (a relative import of a missing file is a
-// type error, and only a `$lib` path had a fallback declaration before app#663).
-// The build runs kit:gen first; a missing file still fails loudly.
-const STATUS = import.meta.glob("../generated/kit-status.json", {
-  eager: true,
-  import: "default",
-});
-const statusRows = STATUS["../generated/kit-status.json"];
-if (statusRows === undefined)
-  throw new Error("kit-status.json is missing: run `pnpm kit:gen` first");
-export const KIT_STATUS = statusRows as (KitStatusRow | PublicStatusRow)[];
+// kit:gen's status board, from the config's `factsDir` (plugins/atlas-facts.ts):
+// a missing file fails loudly in this repository and reads as no rows where
+// the config makes facts optional.
+export const KIT_STATUS = status as (KitStatusRow | PublicStatusRow)[];
 const isFull = (r: KitStatusRow | PublicStatusRow): r is KitStatusRow =>
   Array.isArray((r as KitStatusRow).guards);
 const statusByFolder = new Map(KIT_STATUS.map((r) => [r.folder, r]));

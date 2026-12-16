@@ -27,7 +27,7 @@ export type NounForms = { other: string } & Partial<
 
 /**
  * The two-form noun of earlier versions (`many` is the plural).
- * @deprecated since 0.1, remove in 0.2: use `NounForms` (`many` becomes `other`).
+ * @deprecated Use `NounForms` (`many` becomes `other`).
  */
 export interface LegacyNoun {
   one: string;
@@ -76,7 +76,7 @@ export interface ListMessages {
     range: string;
     total: string;
   }) => readonly [string, string, string];
-  /** @deprecated since 0.1, remove in 0.2: use `pagePosition`. */
+  /** @deprecated Use `pagePosition`. */
   pageWord: (run: boolean) => string;
   /** A page link's name. */
   page: (n: number) => string;

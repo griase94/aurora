@@ -150,7 +150,7 @@ describe("Atlas links from the Handbook", () => {
       expect(ids, `${title} -> #/c/${id}`).toContain(id);
     // The cases that led to "Nothing on show here": the Atlas calls Sonner
     // `toaster`; Facet bodies and a concept page have no page of their own.
-    expect(pages["Components/Feedback/Sonner"]).toBe("toaster");
+    expect(pages["Components/Feedback/Toast"]).toBe("toaster");
     expect(
       pages["Components/Data display/List query/Facet bodies"],
     ).toBeUndefined();

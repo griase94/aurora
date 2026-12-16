@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { DocSheet } from "./index.js";
-  import type { Args, ShowcaseEntry } from "../../../../../../../apps/docs/src/lib/kit/showcase/contract";
+  import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   export const entry: ShowcaseEntry = {
     id: "doc-sheet",

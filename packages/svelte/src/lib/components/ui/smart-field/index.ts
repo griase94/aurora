@@ -68,7 +68,7 @@ export {
   type GateWords,
 } from "./gate-gap.js";
 export type SmartSuggestionProps = ComponentProps<typeof SmartSuggestion>;
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { GATE_WORDS_DE } from "../../../locales/de/gate.js";
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { smartMessagesDe } from "../../../locales/de/smart-field.js";
