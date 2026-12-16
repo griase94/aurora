@@ -1,0 +1,3 @@
+line 7: this opener pushes the state the sheet reads; set createOpen = true instead
+line 13: historyEntry="create" owns the history entry now: declare `let createOpen = $state(false)` and open the sheet with `createOpen = true` instead of pushing { create: true }
+line 14: onOpenChange (was onclose) navigates or goes Back; the sheet pops its own historyEntry, so check the handler by hand

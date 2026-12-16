@@ -1,0 +1,6 @@
+line 7: Sheet.Portal is deprecated: Sheet.Content portals itself; drop the wrapper and set portal on Sheet.Content by hand
+line 10: {...FRAMED} is deprecated; call setFramedOverlays() in the frame and drop the spread
+line 11: onOpenAutoFocus is deprecated; choose initialFocus ("title", "first", a selector or a function) by hand
+line 12: onCloseAutoFocus is deprecated; pass returnFocus={() => element} by hand
+line 18: app-sheet-bottom styles the old bottom sheet from outside; the surface's own tokens cover it now, so remove it by hand
+line 18: trapFocus is deprecated; a sheet inside a frame is a picture after setFramedOverlays() in the frame

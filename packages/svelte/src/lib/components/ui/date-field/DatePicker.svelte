@@ -19,6 +19,7 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import * as Popover from '../popover/index.js';
 	import { BottomSheet } from '../bottom-sheet/index.js';
+	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
 	import {
 		pickContainer,
 		cellSize,
@@ -384,8 +385,11 @@
 
 	{#if sheetOpen}
 		<BottomSheet
-			isOpen={() => sheetOpen}
-			onclose={closeSheet}
+			open={sheetOpen}
+			onOpenChange={(next) => {
+				if (!next && sheetOpen) closeOverRouterEntry(router, closeSheet);
+			}}
+			closeOnBack={false}
 			title={messages.chooseDay(name)}
 			description={boundsHint}
 			data-testid="date-field-sheet"

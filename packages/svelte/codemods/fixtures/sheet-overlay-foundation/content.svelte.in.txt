@@ -1,0 +1,28 @@
+<script lang="ts">
+  import * as Sheet from "@aurora/svelte/sheet";
+  let { host } = $props();
+</script>
+
+<Sheet.Root>
+  <Sheet.Content side="right" motion="spring">
+    <p>Filters</p>
+  </Sheet.Content>
+</Sheet.Root>
+<Sheet.Root>
+  <Sheet.Content
+    side="left"
+    portalProps={{ to: host }}
+    class="w-80"
+  >
+    <p>Menu</p>
+  </Sheet.Content>
+</Sheet.Root>
+<Sheet.Content side="bottom" portalProps={{ disabled: true }}>
+  <p>Panel</p>
+</Sheet.Content>
+<Sheet.Content side={"right"} portalProps={{ to: "#overlays" }}>
+  <p>Panel</p>
+</Sheet.Content>
+<Sheet.Content side={wide ? "right" : "bottom"}>
+  <p>Panel</p>
+</Sheet.Content>

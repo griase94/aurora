@@ -77,6 +77,7 @@
 	import { listMessages } from '../list-query/messages.js';
 	import { buttonVariants, Button } from '../button/index.js';
 	import { BottomSheet } from '../bottom-sheet/index.js';
+	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Check from '@lucide/svelte/icons/check';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
@@ -208,7 +209,15 @@
 	</div>
 
 	{#if sheetOpen}
-	<BottomSheet isOpen={() => sheetOpen} title={ariaLabel} data-testid="sort-sheet">
+	<BottomSheet
+		open={sheetOpen}
+		onOpenChange={(next) => {
+			if (!next && sheetOpen) closeOverRouterEntry(router);
+		}}
+		closeOnBack={false}
+		title={ariaLabel}
+		data-testid="sort-sheet"
+	>
 		<ul class="flex flex-col px-2 pb-2 pt-1" role="group" aria-label={ariaLabel}>
 			{#each options as option (option.value)}
 				<li>

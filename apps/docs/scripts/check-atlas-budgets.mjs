@@ -96,6 +96,10 @@
 // sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
 // 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
 //
+// CSS 22.8 KB (16.12, the Sheet): the Sheet specimen and the overlay
+// surfaces' chrome moved the two sheets again: 22.701 KB measured (total
+// 60.727 KB, kit 38.026 KB). Measured plus under 1 %: 22.8 KB.
+//
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about
 // 327 KB gzip with CSS and the font). Measured now: 12 files, 63.3 KB of JS

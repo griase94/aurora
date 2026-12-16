@@ -1,0 +1,7 @@
+<script lang="ts">
+  import type { Side } from "./geometry";
+  import { Side as PopSide } from "$lib/components/ui/popover";
+  let s: Side = "left";
+</script>
+
+<p>Side</p>

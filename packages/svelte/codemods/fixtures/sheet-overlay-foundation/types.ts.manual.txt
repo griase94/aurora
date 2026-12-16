@@ -1,0 +1,2 @@
+line 3: BOTTOM_SHEET_DISMISS is deprecated; closeButton defaults to "always" (type BottomSheetCloseButton)
+line 6: BOTTOM_SHEET_DISMISS is deprecated; closeButton defaults to "always" (type BottomSheetCloseButton)

@@ -1,0 +1,14 @@
+<script lang="ts">
+  import * as Sheet from "$lib/components/ui/sheet";
+  import { BottomSheet } from "$lib/components/ui/bottom-sheet";
+  import type { Side } from "$lib/components/ui/sheet";
+  let open = $state(false);
+  let side: Side = "left";
+</script>
+
+<Sheet.Root>
+  <Sheet.Content side="right" portalProps={{ to: host }}>
+    <p>Another kit's sheet</p>
+  </Sheet.Content>
+</Sheet.Root>
+<BottomSheet bind:open onclose={() => (open = false)} dismiss="focus">x</BottomSheet>

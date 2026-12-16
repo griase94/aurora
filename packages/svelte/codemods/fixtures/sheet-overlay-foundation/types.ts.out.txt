@@ -1,0 +1,7 @@
+import { type SheetSide } from "@aurora/svelte/sheet";
+import type { BottomSheetCloseButton } from "@aurora/svelte/bottom-sheet";
+import { BOTTOM_SHEET_DISMISS } from "@aurora/svelte/bottom-sheet";
+
+export const sides: SheetSide[] = ["top", "bottom"];
+export const mode: BottomSheetCloseButton = BOTTOM_SHEET_DISMISS;
+// "Side" in a string stays: "Side"

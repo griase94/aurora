@@ -1,0 +1,7 @@
+import { type Side } from "@aurora/svelte/sheet";
+import type { BottomSheetDismiss } from "@aurora/svelte/bottom-sheet";
+import { BOTTOM_SHEET_DISMISS } from "@aurora/svelte/bottom-sheet";
+
+export const sides: Side[] = ["top", "bottom"];
+export const mode: BottomSheetDismiss = BOTTOM_SHEET_DISMISS;
+// "Side" in a string stays: "Side"

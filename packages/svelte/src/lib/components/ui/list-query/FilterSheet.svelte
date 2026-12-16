@@ -84,6 +84,8 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { BottomSheet } from '../bottom-sheet/index.js';
+	import { closeOverRouterEntry, passPortalProps } from '../bottom-sheet/legacy.js';
+	import { useAurora } from '../_shared/aurora-context.js';
 	import { Button } from '../button/index.js';
 	import { cn } from '../../../utils.js';
 	import FacetBody from './FacetBody.svelte';
@@ -112,6 +114,8 @@
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
+	const { router } = useAurora();
+	passPortalProps(() => portalProps);
 	const uid = $props.id();
 	const open = $derived(isOpen());
 	const facets = $derived(def.facets.filter((f) => !exclude.includes(f.key)));
@@ -222,15 +226,6 @@
 	 * FacetPopover. The sheet's own outline is transparent, so no ring shows.
 	 */
 	let rootEl = $state<HTMLElement | null>(null);
-	const sheetContentProps = $derived({
-		...contentProps,
-		onOpenAutoFocus: (e: Event) => {
-			(contentProps?.onOpenAutoFocus as ((e: Event) => void) | undefined)?.(e);
-			if (e.defaultPrevented) return;
-			e.preventDefault();
-			requestAnimationFrame(() => rootEl?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true }));
-		}
-	});
 
 	/**
 	 * The sheet keeps its height while a facet is drilled into: the Mitglied
@@ -257,13 +252,16 @@
 </script>
 
 <BottomSheet
-	{isOpen}
-	{onclose}
+	{open}
+	onOpenChange={(next) => {
+		if (!next && isOpen()) closeOverRouterEntry(router, onclose);
+	}}
+	closeOnBack={false}
 	title={current ? current.label : t.filters}
 	description={t.sheetDescription}
 	data-testid={testId}
-	{portalProps}
-	contentProps={sheetContentProps}
+	initialFocus="none"
+	{...contentProps}
 >
 	<div
 		bind:this={rootEl}

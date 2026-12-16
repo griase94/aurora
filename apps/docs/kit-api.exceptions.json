@@ -170,22 +170,11 @@
       "C-TONE-1": 1
     },
     "bottom-sheet/BottomSheet.svelte": {
-      "C-DOC-1": 1,
       "C-OPEN-1": 2,
-      "C-ROOT-1": 1,
-      "C-ROOT-2": 1,
-      "C-ROOT-3": 1,
-      "C-RTL-1": 2,
-      "C-SLOT-1": 1,
-      "C-TESTID-1": 1
+      "C-SLOT-1": 1
     },
     "bottom-sheet/SheetTile.svelte": {
-      "C-ARIA-1": 1,
-      "C-DOC-1": 3,
-      "C-ROOT-1": 1,
-      "C-ROOT-2": 1,
-      "C-ROOT-3": 1,
-      "C-TESTID-1": 1
+      "C-ARIA-1": 1
     },
     "button/button.svelte": {
       "C-CALLBACK-1": 1,
@@ -745,40 +734,6 @@
     },
     "selection-bar/SelectionBarMessagesProvider.svelte": {
       "C-DOC-1": 1
-    },
-    "sheet/sheet-close.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet-content.svelte": {
-      "C-DEP-1": 1,
-      "C-DOC-1": 2,
-      "C-RESP-1": 6,
-      "C-RTL-1": 4
-    },
-    "sheet/sheet-description.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet-footer.svelte": {
-      "C-RESP-1": 5,
-      "C-RTL-1": 2
-    },
-    "sheet/sheet-header.svelte": {
-      "C-RESP-1": 1
-    },
-    "sheet/sheet-overlay.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet-portal.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet-title.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet-trigger.svelte": {
-      "C-DEP-1": 1
-    },
-    "sheet/sheet.svelte": {
-      "C-DEP-1": 1
     },
     "skeleton/Skeleton.svelte": {
       "C-MOTION-1": 1,
