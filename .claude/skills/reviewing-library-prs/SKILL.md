@@ -1,0 +1,86 @@
+---
+name: reviewing-library-prs
+description: >-
+  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, size budgets with a byte account, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
+---
+
+# Reviewing a library pull request
+
+Review the whole diff against `origin/main`, not the last commit. Report every finding with
+`path:line`, a severity (blocker, major, minor) and a concrete failure: what breaks, for whom.
+One review per pull request; a fix round re-checks only what changed.
+
+## Read first
+
+- The pull request body (Why, What, Changelog, Tests, Not checked by CI) and its label.
+- `git diff origin/main...HEAD --stat`, then the diff file by file.
+- For components: the charter sections of the rules the change touches
+  (`packages/svelte/CHARTER.md`); cite rule ids, never paraphrases.
+
+## The list
+
+Blockers:
+
+1. **Public hygiene.** Nothing in the diff, the commit messages or the body names an app, a
+   customer, a person, a private repository or path, a dated decision or a quote; no
+   secrets; English only. Everything pushed is published at once and history cannot be
+   taken back.
+2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes
+   under `packages/`; `minor` for a feature or any break while 0.x (the `release` skill).
+   The merge releases by the label, so a wrong one ships a wrong version.
+3. **A break without a migration note.** A removed or renamed prop, entry, export, token,
+   default or behaviour is in `## Changelog` with what an app does, and a codemod when the
+   change is mechanical. The release notes are the only place an app learns what to do.
+4. **Charter.** `pnpm -C apps/docs kit:api` exits 0; `apps/docs/kit-api.exceptions.json`
+   did not grow (it only shrinks); a waiver has a reason and is recorded. A raised count
+   lets every later component break the rule unnoticed.
+
+Majors:
+
+5. **Changelog lines parse.** `Visible in apps: fix | improvement | none` and
+   `Codemods: none | <ids with the command>` are plain lines under `## Changelog` as in
+   the template, not headings of their own: the release notes read only those lines and
+   say "not stated" otherwise.
+6. **A new rule has its five parts** (the `changing-a-rule` skill), and the charter change is
+   its own pull request.
+7. **Skills follow conventions.** A changed convention updates the skill that states it, in
+   `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
+   an upgrade trap in `known-changes.md`).
+8. **Budgets.** Every raised file under `apps/docs/kit-entry-budgets/` is listed in the body
+   with old bytes, new bytes and the reason, and is this pull request's own growth.
+9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
+   (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
+   that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
+10. **Behaviour with a range** (a lifetime, delay, density, threshold) offers named values
+    plus a custom one, settable per app and per use.
+11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end
+    (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
+12. **Direction.** Logical properties only; no `:dir(` (the guard
+    `tests/unit/kit-no-dir-pseudo.test.ts`).
+
+Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
+
+## The gates CI would otherwise find
+
+Before approving, the author ran (or you run), one suite at a time:
+
+```sh
+pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
+pnpm -C apps/docs kit:api
+pnpm check && pnpm lint
+pnpm exec aurora-codemods --list   # from an installed tarball; in the repo: the codemod tests
+```
+
+A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
+the pages it touches and the fit specs of its family. Guards on `main` apply to files the
+pull request adds even where nothing overlaps: merge `main` in before the last run.
+
+## Verdict
+
+One line first: merge, merge after fixes, or do not merge. Then the findings, most severe
+first. Say what you did not check (a rendering, a screen reader, a real phone).
+
+## Sources
+
+- AGENTS.md "Rules" and "Append files"; CONTRIBUTING.md "Pull requests".
+- `.github/pull_request_template.md`; `scripts/release.mjs` (its `notes` command) reads its lines.

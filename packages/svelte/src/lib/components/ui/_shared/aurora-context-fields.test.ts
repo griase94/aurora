@@ -59,6 +59,24 @@ describe("hourCycle", () => {
   });
 });
 
+describe("switchThumbGlyph", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().switchThumbGlyph).toBeUndefined();
+    const outer = createAuroraContext({ switchThumbGlyph: "marks" });
+    expect(outer.switchThumbGlyph).toBe("marks");
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).switchThumbGlyph).toBe("marks");
+    expect(createAuroraContext({ switchThumbGlyph: "plain" }, outer).switchThumbGlyph).toBe("plain");
+  });
+
+  it("update() switches it and update(null) drops the patch", () => {
+    const ctx = createAuroraContext({ switchThumbGlyph: "plain" });
+    ctx.update({ switchThumbGlyph: "marks" });
+    expect(ctx.switchThumbGlyph).toBe("marks");
+    ctx.update(null);
+    expect(ctx.switchThumbGlyph).toBe("plain");
+  });
+});
+
 describe("durationStyle", () => {
   it("defaults to clock and takes the input", () => {
     expect(createAuroraContext().durationStyle).toBe("clock");

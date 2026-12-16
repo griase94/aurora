@@ -35,6 +35,7 @@ import type { PaginationMessages } from "../components/ui/pagination/messages.js
 import type { PickerMessages } from "../components/ui/combobox/messages.js";
 import type { PostcodeMessages } from "../components/ui/postcode-city/messages.js";
 import type { SelectionBarMessages } from "../components/ui/selection-bar/messages.js";
+import type { SideNavMessages } from "../components/ui/side-nav/messages.js";
 import type { SignCaptionMessages } from "../components/ui/hero-field/messages.js";
 import type { SmartFieldMessages } from "../components/ui/smart-field/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
@@ -66,6 +67,7 @@ export interface AuroraMessages {
   postcode: PostcodeMessages;
   radioGroup: RadioGroupMessages;
   selectionBar: SelectionBarMessages;
+  sideNav: SideNavMessages;
   signCaption: SignCaptionMessages;
   smartField: SmartFieldMessages;
   status: StatusMessages;

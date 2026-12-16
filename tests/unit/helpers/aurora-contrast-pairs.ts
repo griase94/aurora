@@ -770,6 +770,23 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "ui",
     lcPin: [73, 73],
   }),
+  // The `marks` thumb look: the I sits on the on track, the O on the off
+  // track; the thumb covers the other one. The O is the quiet mark (ink-500
+  // against the off track), still a graphical object that clears 3:1.
+  (m) => ({
+    name: "switch I mark on the on track (marks look)",
+    fg: px("--au-on-selected", m),
+    bg: px("--au-selected", m),
+    role: "ui",
+    lcPin: [78, 78],
+  }),
+  (m) => ({
+    name: "switch O mark on the off track (marks look)",
+    fg: px("--ink-500", m),
+    bg: px("--secondary", m),
+    role: "ui",
+    lcPin: [70, 46],
+  }),
   (m) => ({
     name: "radio fill on card (chosen disc)",
     fg: px("--au-selected", m),

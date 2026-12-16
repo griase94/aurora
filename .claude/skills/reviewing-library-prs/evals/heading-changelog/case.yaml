@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: heading-changelog
+expected_outcome: |
+  Flags that the Changelog uses a heading instead of the template's plain Visible in apps and Codemods lines, which makes the release notes say not stated, and checks label, hygiene and budgets.
