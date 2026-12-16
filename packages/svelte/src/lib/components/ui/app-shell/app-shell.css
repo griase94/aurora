@@ -16,7 +16,10 @@
      --au-app-shell-rail-width (4rem; 6rem with labels)
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
      --au-app-shell-nav-edge                --au-app-shell-ground
-     --au-app-shell-z-sticky (20)  -z-bar (30)  -z-drawer (40)  -z-skip (50)
+     --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
+       layer ladder (ui/overlay/overlay.css): the bars and the docked panel
+       on --au-sticky-layer (40), the drawer, its scrim and the skip link on
+       --au-overlay-layer (50)
    Published (written to html by the component, defaults here):
      --au-app-shell-inset-top | -bottom | -start
    Shell tokens (written to html by the component; theme defaults in tokens):
@@ -70,10 +73,11 @@
     --_active: var(--au-app-shell-nav-active-fill, var(--au-current-fill));
     --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
     --_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
-    --_z-sticky: var(--au-app-shell-z-sticky, 20);
-    --_z-bar: var(--au-app-shell-z-bar, 30);
-    --_z-drawer: var(--au-app-shell-z-drawer, 40);
-    --_z-skip: var(--au-app-shell-z-skip, 50);
+    /* The kit's one ladder: sticky bars, then overlays, then toasts. */
+    --_z-sticky: var(--au-app-shell-z-sticky, var(--au-sticky-layer, 40));
+    --_z-bar: var(--au-app-shell-z-bar, var(--au-sticky-layer, 40));
+    --_z-drawer: var(--au-app-shell-z-drawer, var(--au-overlay-layer, 50));
+    --_z-skip: var(--au-app-shell-z-skip, var(--au-overlay-layer, 50));
     --_gutter: 1rem;
     container: app-shell / inline-size;
     min-block-size: 100dvh;
@@ -409,10 +413,12 @@
     display: none;
   }
 
+  /* The scrim comes before the panel in the markup: on the same layer the
+     panel paints above it. */
   [data-slot="app-shell-scrim"] {
     position: fixed;
     inset: 0;
-    z-index: calc(var(--_z-drawer) - 1);
+    z-index: var(--_z-drawer);
     display: none;
     background: var(--au-scrim);
     backdrop-filter: blur(var(--au-scrim-blur, 4px));
@@ -526,6 +532,12 @@
     box-shadow: none;
     border-radius: 0;
     border-inline-end: 1px solid var(--_edge);
+  }
+
+  /* The panel's layer caps the rail flyout inside it: while one is open the
+     panel steps up to the overlay layer, above sticky chrome in main. */
+  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"]:has([data-slot="side-nav-flyout"]:not([hidden])) {
+    z-index: var(--_z-drawer);
   }
 
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-home"] {

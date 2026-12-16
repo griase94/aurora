@@ -404,6 +404,13 @@
 		{/if}
 
 		{#if navigation !== "top" || hasBottom}
+			<!-- Before the panel: both sit on the overlay layer, the panel paints above. -->
+			<div
+				data-slot="app-shell-scrim"
+				data-state={drawerOpen ? "open" : "closed"}
+				aria-hidden="true"
+				onclick={() => setNavOpen(false)}
+			></div>
 			<div
 				bind:this={panel}
 				id={navId}
@@ -448,12 +455,6 @@
 					{/if}
 				</div>
 			</div>
-			<div
-				data-slot="app-shell-scrim"
-				data-state={drawerOpen ? "open" : "closed"}
-				aria-hidden="true"
-				onclick={() => setNavOpen(false)}
-			></div>
 		{/if}
 
 		<div data-slot="app-shell-column" inert={drawerOpen}>
