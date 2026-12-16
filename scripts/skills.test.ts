@@ -8,7 +8,13 @@
  * package script the skills name, with every named test file inside the root
  * vitest include.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -31,6 +37,17 @@ const SKILLS = join(REPO, ".claude", "skills");
 describe("agent skills", () => {
   it("every skill in the repository passes", () => {
     expect(checkSkills(SKILLS, { repo: REPO })).toEqual([]);
+  });
+
+  it("every skill shipped to apps passes, and is named aurora-<name>", () => {
+    // Their paths are an app's, so the repository facts are not checked.
+    const shipped = join(REPO, "packages", "svelte", "skills");
+    expect(checkSkills(shipped)).toEqual([]);
+    const folders = readdirSync(shipped, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    expect(folders.length).toBeGreaterThan(0);
+    expect(folders.filter((n) => !n.startsWith("aurora-"))).toEqual([]);
   });
 
   it("the root vitest include runs every unit test file in the repository", () => {
