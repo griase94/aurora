@@ -103,6 +103,16 @@ creates (the entry sheets' „Ausgabe anlegen“, the Rechnung form's „Rechnun
 erstellen & PDF“). A hand-off that books nothing, such as the Spende's „Zur
 Bescheinigung“, stays `primary`, and a confirm stays `success`.
 
+`fill` is deprecated: it renders as a `primary` with an own fill. An own fill is
+`--au-button-fill` set on the Button itself, in one of three ways: in its
+`style` (`style="--au-button-fill: var(--x)"`), with a Tailwind arbitrary class
+(`class="[--au-button-fill:var(--x)]"`), or via the `btn-fill` class (the old
+`--button-fill`, else `--primary-strong`). Only these are recognised: a custom
+class of yours that sets the property paints the colour but keeps the
+primary's glow and pink gated ground. The property does not inherit, so an
+ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
+`--button-fill` reaches only the buttons migrated from `variant="fill"`.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 ## 05 States

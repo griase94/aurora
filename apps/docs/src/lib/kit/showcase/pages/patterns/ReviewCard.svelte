@@ -102,13 +102,13 @@
       {#if review.step === "eingegangen" || review.step === "in_pruefung"}
         <!-- The kit's decision grammar (DecisionBand): one basis for both
              answers; with a Beleg, Ablehnen is the quiet secondary with its X. -->
-        <Xr name="Button"><Button size="cta" class="flex-[1_1_8.5rem]" onclick={() => go("geprueft")}><Check class="size-4" />Freigeben</Button></Xr>
-        <Xr name="Button"><Button size="cta" variant="secondary" class="flex-[1_1_8.5rem]" onclick={() => go("abgelehnt")}><X class="size-4" />Ablehnen</Button></Xr>
+        <Xr name="Button"><Button size="md" class="flex-[1_1_8.5rem]" onclick={() => go("geprueft")}><Check class="size-4" />Freigeben</Button></Xr>
+        <Xr name="Button"><Button size="md" variant="secondary" class="flex-[1_1_8.5rem]" onclick={() => go("abgelehnt")}><X class="size-4" />Ablehnen</Button></Xr>
       {:else if review.step === "geprueft"}
-        <Xr name="Button"><Button size="cta" variant="success" onclick={() => go("erstattet")}><Send class="size-4" />Als überwiesen markieren</Button></Xr>
+        <Xr name="Button"><Button size="md" variant="primary" tone="success" onclick={() => go("erstattet")}><Send class="size-4" />Als überwiesen markieren</Button></Xr>
       {:else}
         <!-- Back to the start of the flow: submitted, not mid-review. -->
-        <Xr name="Button"><Button size="cta" variant="secondary" onclick={() => go("eingegangen")}><RotateCcw class="size-4" />Von vorn</Button></Xr>
+        <Xr name="Button"><Button size="md" variant="secondary" onclick={() => go("eingegangen")}><RotateCcw class="size-4" />Von vorn</Button></Xr>
       {/if}
     </div>
   </article>

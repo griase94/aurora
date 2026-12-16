@@ -178,9 +178,7 @@
     },
     "button/button.svelte": {
       "C-CALLBACK-1": 1,
-      "C-DOC-1": 5,
-      "C-RESP-1": 3,
-      "C-RTL-1": 2
+      "C-DOC-1": 5
     },
     "callout/Callout.svelte": {
       "C-ROOT-1": 1,
@@ -219,8 +217,6 @@
       "C-ROOT-3": 1
     },
     "copy-field/CopyField.svelte": {
-      "C-CALLBACK-1": 1,
-      "C-RESP-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
       "C-SLOT-1": 1
@@ -457,9 +453,6 @@
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
       "C-TESTID-1": 1
-    },
-    "label/label.svelte": {
-      "C-DEP-1": 1
     },
     "list-query/ActiveFilters.svelte": {
       "C-ROOT-1": 1,

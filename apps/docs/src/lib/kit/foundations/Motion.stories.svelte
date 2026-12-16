@@ -79,7 +79,7 @@
 		{@const box = { el: null as HTMLElement | null }}
 		<div bind:this={box.el} data-run="a" class="motion-ladder flex flex-col gap-stack">
 			<div>
-				<Button size="row" variant="secondary" onclick={() => replay(box.el)}>
+				<Button size="md" variant="secondary" data-control-scope="row" onclick={() => replay(box.el)}>
 					<RotateCcw class="icon-md" strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
 					Replay
 				</Button>
@@ -137,7 +137,7 @@
 				</span>
 			</figure>
 			<div class="sm:col-span-2">
-				<Button size="row" variant="secondary" onclick={() => replay(box.el)}>
+				<Button size="md" variant="secondary" data-control-scope="row" onclick={() => replay(box.el)}>
 					<RotateCcw class="icon-md" strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
 					Replay
 				</Button>

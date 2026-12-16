@@ -43,8 +43,8 @@
 			<div class="flex flex-wrap items-center gap-3">
 				<Input placeholder="Startpunkt" class="max-w-48" />
 				<Button>Speichern</Button>
-				<Button variant="outline">Abbrechen</Button>
-				<Button variant="danger">Endgültig löschen</Button>
+				<Button variant="secondary">Abbrechen</Button>
+				<Button variant="primary" tone="critical">Endgültig löschen</Button>
 			</div>
 		</div>
 	{/snippet}
@@ -60,7 +60,7 @@
 				<figcaption class="text-ink-500 text-xs">Rest</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button loading>Beitrag buchen</Button>
+				<Button pending>Beitrag buchen</Button>
 				<figcaption class="text-ink-500 text-xs">Busy</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
@@ -68,7 +68,7 @@
 				<figcaption class="text-ink-500 text-xs">Disabled</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button variant="safe" data-gate="Nichts ausgewählt">Als bezahlt markieren</Button>
+				<Button variant="primary" tone="success" data-gate="Nichts ausgewählt">Als bezahlt markieren</Button>
 				<figcaption class="text-ink-500 text-xs">Waiting for a selection</figcaption>
 			</figure>
 		</div>

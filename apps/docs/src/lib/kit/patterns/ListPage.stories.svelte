@@ -257,7 +257,7 @@
 {/snippet}
 
 {#snippet emptyAction()}
-	<Button size="cta" onclick={fn()}>
+	<Button size="md" onclick={fn()}>
 		<Plus class="size-4 shrink-0" aria-hidden="true" />
 		Erstes Mitglied anlegen
 	</Button>

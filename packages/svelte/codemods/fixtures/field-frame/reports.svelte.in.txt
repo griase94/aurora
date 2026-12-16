@@ -1,0 +1,14 @@
+<script lang="ts">
+  import { Input } from "@aurora/svelte/input";
+  import { Textarea } from "@aurora/svelte/textarea";
+</script>
+
+<Input onkeydown={(e) => e.key === "Enter" && go()} type="file" />
+<Input type="checkbox" />
+<Input type="range" />
+<Input type="number" bind:value={count} />
+<Input class="pl-9 h-9" />
+<Input class={wide ? "w-full" : "w-40"} />
+<Input style="--phrase-ch: 8" />
+<Textarea style:--rows="4" />
+<Input type="search" />

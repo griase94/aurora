@@ -125,12 +125,10 @@ function assertMinHeightReleased(cls: string, name: string) {
 
 describe("not yet on the tokens: form fields, option rows and the form CTA — flat h-11 on every viewport", () => {
   const FIELDS: Array<[string, string]> = [
-    ["FIELD_CLASS", FIELD_CLASS],
     // `min-h-11` with no fixed `h-11`, on purpose: an option row grows when its
     // label wraps. `toContain("h-11")` below passes on the substring; do not
     // "fix" that by giving the row a fixed height.
     ["OptionGrid option", OPTION_CLASS],
-    ["Button size=cta", buttonVariants({ size: "cta" })],
     // A form choice is a field: a min-height, so a track whose
     // segments wrap at 200 % text can grow.
     ["SegmentedControl size=field track", SEGMENT_TRACK_SIZE.field],
@@ -166,11 +164,6 @@ describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-hei
   const ROWS: Array<[string, string]> = [
     ["TOOLBAR_CONTROL", TOOLBAR_CONTROL],
     ["TOOLBAR_BUTTON", TOOLBAR_BUTTON],
-    // The Button's default: a bare <Button> is a row control.
-    ["Button size=md", buttonVariants({ size: "md" })],
-    // The icon geometry of a list head, spelled `h-11 w-11 md:h-10
-    // md:w-10` so it joins the canon and sets no min-height for the trap.
-    ["Button size=icon", buttonVariants({ size: "icon" })],
   ];
 
   // A height or, for the Button's text sizes, a minimum height (a label
@@ -194,24 +187,40 @@ describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-hei
   });
 });
 
-describe("md is cta plus the md step, its coarse-pointer floor and the 16px padding step, nothing else", () => {
-  const tokens = (cls: string) => new Set(cls.split(/\s+/).filter(Boolean));
-  // `pointer-coarse:min-h-11`: a touch tablet past md keeps 44.
-  it("md's tokens are cta's with px-4 for px-5, plus md:min-h-10 and pointer-coarse:min-h-11", () => {
-    const ctaTokens = tokens(buttonVariants({ size: "cta" }));
-    const mdTokens = tokens(buttonVariants({ size: "md" }));
-    ctaTokens.delete("px-5");
-    expect([...mdTokens].sort()).toEqual(
-      [
-        ...new Set([
-          ...ctaTokens,
-          "px-4",
-          "md:min-h-10",
-          "pointer-coarse:min-h-11",
-        ]),
-      ].sort(),
-    );
+describe("on the tokens: fields and buttons read --au-control-h-*", () => {
+  // A field and a standalone or form button are 44px (`md`), 40px inside a row scope
+  // (CONTROL_ROW_SCOPE re-points the token); a coarse pointer lifts `sm` to 44.
+  const ON_TOKENS: Array<[string, string, string]> = [
+    ["FIELD_CLASS", FIELD_CLASS, "h-control-md"],
+    ["Button size=sm", buttonVariants({ size: "sm" }), "h-control-sm"],
+    ["Button size=md", buttonVariants({ size: "md" }), "min-h-control-md"],
+    ["Button size=lg", buttonVariants({ size: "lg" }), "min-h-control-lg"],
+    ["Button size=xl", buttonVariants({ size: "xl" }), "min-h-control-xl"],
+    [
+      "Button size=icon (deprecated)",
+      buttonVariants({ size: "icon" }),
+      "size-control-md",
+    ],
+  ];
+
+  it.each(ON_TOKENS)("%s reads its token", (name, cls, token) => {
+    expect(cls.split(/\s+/), name).toContain(token);
   });
+
+  it.each(ON_TOKENS)(
+    "%s carries no fixed pixel height and no breakpoint step",
+    (name, cls) => {
+      expect(cls, name).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
+      expect(cls, name).not.toMatch(/\b(md|lg):(min-)?h-/);
+    },
+  );
+
+  it("the deprecated `cta` keeps its old look: 44px at every width with 20px padding", () => {
+    const cta = buttonVariants({ size: "cta" }).split(" ");
+    expect(cta).toEqual(expect.arrayContaining(["min-h-11", "px-5"]));
+    expect(cta.some((t) => t.startsWith("md:min-h-"))).toBe(false);
+  });
+
   it("the deprecated `row` renders exactly `md`, and a Button without a size is `md`", () => {
     expect(buttonVariants({ size: "row" })).toBe(
       buttonVariants({ size: "md" }),
@@ -294,4 +303,50 @@ describe("ProblemFlag — a chip at StatusPill md; only the link's target grows"
     expect(source).not.toContain("outline-none");
     expect(source).not.toMatch(/focus-visible:ring-2/);
   });
+});
+
+describe("on the tokens: Input and Textarea", () => {
+  // Their size tables are not exported: read them from the source, one line
+  // per size (`sm: "…",`).
+  const sizeTable = (file: string) => {
+    const src = readFileSync(file, "utf8");
+    const block =
+      /const SIZE: Record<ControlSize, string> = \{([\s\S]*?)\};/.exec(
+        src,
+      )?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/^\s*(sm|md|lg|xl): "([^"]*)"/gm)].map((m) => [
+        m[1]!,
+        m[2]!,
+      ]),
+    ) as Record<string, string>;
+  };
+  const INPUT = sizeTable(
+    "packages/svelte/src/lib/components/ui/input/input.svelte",
+  );
+  const TEXTAREA = sizeTable(
+    "packages/svelte/src/lib/components/ui/textarea/textarea.svelte",
+  );
+  const SIZES = ["sm", "md", "lg", "xl"] as const;
+
+  it.each(SIZES)(
+    "Input size=%s reads --au-control-h-%s as a minimum, with no pixel height or breakpoint step",
+    (size) => {
+      const cls = INPUT[size]!;
+      expect(cls.split(/\s+/)).toContain(`min-h-control-${size}`);
+      expect(cls).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
+      expect(cls).not.toMatch(/\b(md|lg):(min-)?h-/);
+    },
+  );
+
+  it.each(SIZES)(
+    "Textarea size=%s sets the same type as Input size=%s, and no control height",
+    (size) => {
+      const cls = TEXTAREA[size]!;
+      const type = (c: string) =>
+        c.split(/\s+/).filter((t) => /^(pointer-(fine|coarse):)?text-/.test(t));
+      expect(type(cls)).toEqual(type(INPUT[size]!));
+      expect(cls).not.toMatch(/(^|\s)(min-)?h-control-/);
+    },
+  );
 });

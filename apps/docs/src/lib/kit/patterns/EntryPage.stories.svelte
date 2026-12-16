@@ -17,7 +17,7 @@
 
 	// The act wears the booking type's fill on the core Button's `fill`
 	// variant; the reference app wraps exactly this as BookingButton (app#656).
-	const EXPENSE_FILL = "[--button-fill:var(--money-expense-fill)]";
+	const EXPENSE_FILL = "[--au-button-fill:var(--money-expense-fill)]";
 
 	const IMPORT_LINE = "The parts: AmountField · DateField · FieldGroup · Input · FormGateLine · Button (the product frame is EntryFormShell)";
 
@@ -33,12 +33,12 @@
 			{ n: 1, label: "The head — the type mark and the title („Neue Ausgabe“), a close that leads back to the list", selector: '[data-slot="entry-head"]' },
 			{ n: 2, label: "The fields — the signed AmountField and the DateField as one hero pair, then FieldGroup + Input in one column", selector: '[data-slot="entry-fields"]' },
 			{ n: 3, label: "The gate line — what is still missing, advisory, never a disabled button", selector: '[data-slot="entry-gate-line"]' },
-			{ n: 4, label: "The act — the last button, Button variant fill lent the booking type's fill through --button-fill (the app's BookingButton), size cta; gated while the gate line names a gap", selector: '[data-slot="entry-act"]' },
+			{ n: 4, label: "The act — the last button, Button variant primary lent the booking type's fill through --au-button-fill (the app's BookingButton), size md; gated while the gate line names a gap", selector: '[data-slot="entry-act"]' },
 		],
 		keymap: [],
 		canon: [
 			{ size: "Field", classes: "FIELD_CLASS, h-11 at every width", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
-			{ size: "Act", classes: "Button size=\"cta\" variant=\"fill\" with --button-fill set to the booking type's fill (a consuming app's booking button), no other class overrides", guard: "Held by the consuming app's own booking button test." },
+			{ size: "Act", classes: "Button size=\"md\" variant=\"primary\" with --au-button-fill set to the booking type's fill (a consuming app's booking button), no other class overrides", guard: "Held by the consuming app's own booking button test." },
 		],
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500", "--money-expense-fill", "--primary-foreground"],
 		related: ["AmountField", "DateField", "FieldGroup", "Input", "FormGateLine", "Button", "FormFooter"],
@@ -48,7 +48,7 @@
 				date: "2026-11-08",
 				pr: "app#656",
 				ruling:
-					"The booking-* variants left the core Button: the act is Button variant=\"fill\" with the type's fill in --button-fill, which the app wraps as BookingButton. Same pixels.",
+					"The booking-* variants left the core Button: the act is Button variant=\"primary\" with the type's fill in --au-button-fill, which the app wraps as BookingButton. Same pixels.",
 				ref: "the reference app's BookingButton",
 			},
 			{
@@ -130,8 +130,8 @@
 			<footer class="flex flex-col gap-3 border-t border-hairline px-(--card-pad) py-4">
 				<FormGateLine ok={complete} text={complete ? "Alles da." : "Fehlt noch: Betrag"} data-slot="entry-gate-line" />
 				<div class="flex flex-col gap-3 max-sm:[&>*]:w-full sm:flex-row sm:justify-end">
-					<Button variant="ghost" size="cta" onclick={fn()}>Abbrechen</Button>
-					<Button type="submit" size="cta" variant="fill" class={EXPENSE_FILL} gated={!complete} data-slot="entry-act">
+					<Button variant="ghost" size="md" onclick={fn()}>Abbrechen</Button>
+					<Button type="submit" size="md" variant="primary" class={EXPENSE_FILL} gated={!complete} data-slot="entry-act">
 						<Check aria-hidden="true" />Ausgabe anlegen
 					</Button>
 				</div>
@@ -176,10 +176,10 @@
 {#snippet dodontGood()}
 	<div class="flex flex-col gap-2">
 		<FormGateLine ok={false} text="Fehlt noch: Betrag" />
-		<Button size="cta" variant="fill" class={EXPENSE_FILL} gated>Ausgabe anlegen</Button>
+		<Button size="md" variant="primary" class={EXPENSE_FILL} gated>Ausgabe anlegen</Button>
 	</div>
 {/snippet}
 
 {#snippet dodontBad()}
-	<Button size="cta" disabled>Ausgabe anlegen</Button>
+	<Button size="md" disabled>Ausgabe anlegen</Button>
 {/snippet}

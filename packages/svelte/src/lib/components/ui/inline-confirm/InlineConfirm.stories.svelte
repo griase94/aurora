@@ -164,7 +164,7 @@
 	await userEvent.keyboard(" ");
 	await expect(confirmed).toHaveBeenCalledTimes(2);
 }}>
-	{#snippet template()}<InlineConfirm label="Stornieren" onConfirm={confirmed} />{/snippet}
+	{#snippet template()}<InlineConfirm data-testid="inline-confirm" label="Stornieren" onConfirm={confirmed} />{/snippet}
 </Story>
 
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>

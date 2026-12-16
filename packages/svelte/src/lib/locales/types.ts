@@ -19,6 +19,7 @@ import type { CommonMessages } from "../components/ui/_shared/common-messages.js
 import type { ChecklistMessages } from "../components/ui/checklist/messages.js";
 import type { ConfirmMessages } from "../components/ui/inline-confirm/messages.js";
 import type { CopyMessages } from "../components/ui/copy-field/messages.js";
+import type { TextareaMessages } from "../components/ui/textarea/messages.js";
 import type { DateChromeMessages } from "../components/ui/date-field/date-chrome.js";
 import type { DateMessages } from "../components/ui/date-field/smart-date.js";
 import type { EmailMessages } from "../components/ui/email-field/email-messages.js";
@@ -76,6 +77,7 @@ export interface AuroraMessages {
   status: StatusMessages;
   switch: SwitchMessages;
   table: TableMessages;
+  textarea: TextareaMessages;
   toast: ToastMessages;
   toggletip: ToggletipMessages;
 }

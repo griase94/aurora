@@ -41,12 +41,12 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "No data-slot on the button (only the copied label has one), so the anatomy is described in prose; the only hooks are the testids copy-{field} and copy-{field}-disabled. (Corrected 2026-09-29: this entry used to say there was no render test — a render test in the consuming app renders CopyField itself in five cases: value not label, onCopied, disabled copies nothing, the disabled name, onError.)",
-				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:101-103",
+				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:108-110",
 			},
 			{
 				date: "2026-09-15",
 				what: "navigator.clipboard needs a secure context. When the write fails, onError fires — whether anything visible follows is the page's decision, not the component's. The reference app's transfers page turns it into the toast „Kopieren fehlgeschlagen“; the dev gallery passes no onError and stays silent.",
-				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:83-90",
+				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:86-93",
 			},
 		],
 		history: [

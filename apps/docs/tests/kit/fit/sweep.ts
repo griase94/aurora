@@ -154,6 +154,7 @@ async function measureCell(
       ? await page.evaluate(measureTargets, {
           min: COARSE_TARGET,
           exempt: options.exemptTargets ?? [],
+          frames: options.targetFrames ?? [],
         })
       : []),
   ];

@@ -333,7 +333,7 @@ describe("AA compliance of filled controls", () => {
   it("Button primary fills with the duo (every stop the AA fill), never raw primary", () => {
     // The duo carries white; --primary is --primary-strong wherever
     // it carries white, and the contrast test guards every duo stop.
-    expect(buttonSvelte).toContain("bg-(image:--c-duo)");
+    expect(buttonSvelte).toContain("var(--c-duo)");
     expect(buttonSvelte).not.toMatch(
       /primary:\s*"bg-primary text-primary-foreground/,
     );

@@ -112,11 +112,11 @@
        (there is a Beleg). The phone card's half-width button keeps
        „Rückgängig" on one line by leaving its icon out. -->
   <Xr name="Button">
-    <Button lang="de" variant={decided ? "secondary" : "primary"} size="cta" class={full ? "flex-[1_1_8.5rem]" : "min-w-max flex-1 px-3 @max-[7.5rem]:px-2"} onclick={toggle} tabindex={twin ? -1 : undefined} data-hero-action
+    <Button lang="de" variant={decided ? "secondary" : "primary"} size="md" class={full ? "flex-[1_1_8.5rem]" : "min-w-max flex-1 px-3 @max-[7.5rem]:px-2"} onclick={toggle} tabindex={twin ? -1 : undefined} data-hero-action
       >{#if decided}{#if full}<RotateCcw class="size-4" />{/if}Rückgängig{:else}<Check class="size-4 {full ? '' : '@max-[8.5rem]:hidden'}" />Freigeben{/if}</Button
     >
   </Xr>
-  {#if full}<Xr name="Button"><Button lang="de" variant="secondary" size="cta" class="flex-[1_1_8.5rem] {decided ? 'invisible' : ''}" onclick={onReject} tabindex={twin || decided ? -1 : undefined} aria-hidden={decided ? "true" : undefined} data-hero-reject><X class="size-4" />Ablehnen</Button></Xr>{/if}
+  {#if full}<Xr name="Button"><Button lang="de" variant="secondary" size="md" class="flex-[1_1_8.5rem] {decided ? 'invisible' : ''}" onclick={onReject} tabindex={twin || decided ? -1 : undefined} aria-hidden={decided ? "true" : undefined} data-hero-reject><X class="size-4" />Ablehnen</Button></Xr>{/if}
 {/snippet}
 
 {#if compact}

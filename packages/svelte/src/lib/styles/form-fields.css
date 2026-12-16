@@ -108,6 +108,19 @@
   }
 
   /*
+ * --field-icon-pos — where FIELD_CLASS paints the invalid mark: the inline
+ * end, 12px in. Background positions have no logical keywords, so the side
+ * follows the nearest `dir` attribute here (custom properties inherit).
+ */
+  :root,
+  [dir="ltr"] {
+    --field-icon-pos: right 0.75rem center;
+  }
+  [dir="rtl"] {
+    --field-icon-pos: left 0.75rem center;
+  }
+
+  /*
  * --segment-track — the recessed well of a SegmentedControl or a segmented
  * Tabs track (ui/segmented-control/segment-class.ts). The selected chip is the
  * card with elev-1, so the well has to sit BELOW the card in both modes: the

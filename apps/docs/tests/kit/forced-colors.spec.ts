@@ -540,7 +540,7 @@ test("forced colours: the act keeps a heavier edge than Abbrechen", async ({
     const out: Record<string, string> = {};
     for (const v of ["primary", "critical", "success", "ghost", "secondary"]) {
       const el = document.querySelector<HTMLElement>(
-        `[data-slot="button"][data-variant="${v}"]:not(:disabled):not([aria-disabled="true"])`,
+        `[data-slot="button"][data-look="${v}"]:not(:disabled):not([aria-disabled="true"])`,
       );
       if (el) out[v] = getComputedStyle(el).borderTopWidth;
     }

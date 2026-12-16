@@ -21,7 +21,7 @@
     <span data-theme="aurora" data-kit-theme="night" class="dark grid h-14 w-16 place-items-center bg-card text-lead font-semibold text-ink-900">Aa</span>
   </div>
 {:else if slug === "duo"}
-  <span data-specimen="door-duo" lang="de" inert><Button size="cta">Freigeben</Button></span>
+  <span data-specimen="door-duo" lang="de" inert><Button size="md">Freigeben</Button></span>
 {:else if slug === "type"}
   <span class="sc-num text-display font-bold whitespace-nowrap text-ink-900" lang="de">{formatMoney(123456)}</span>
 {:else if slug === "shape"}

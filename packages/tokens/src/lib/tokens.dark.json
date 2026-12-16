@@ -2085,23 +2085,42 @@
       }
     },
     "au-field-edge-hover": {
-      "$description": "field border under a pointer",
+      "$description": "field border under a pointer: >= 1.25:1 against the rest edge",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [1, 1, 1],
-        "alpha": 0.46,
+        "alpha": 0.55,
         "hex": "#ffffff"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "brand",
           "css": {
-            "light": "rgb(36 24 48 / 0.64)",
-            "dark": "rgb(255 255 255 / 0.46)"
+            "light": "rgb(36 24 48 / 0.72)",
+            "dark": "rgb(255 255 255 / 0.55)"
           },
           "deprecatedAliases": ["--field-edge-hover"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
+    "au-field-disabled-ground": {
+      "$description": "disabled field ground: the well in Light, recessed to the page ground in Dark",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0586, 0.0486, 0.0897],
+        "alpha": 1,
+        "hex": "#0f0c17"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-surface-sunken)",
+            "dark": "var(--au-surface)"
+          }
         }
       }
     },

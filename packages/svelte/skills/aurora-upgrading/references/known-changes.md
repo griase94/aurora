@@ -147,6 +147,36 @@ cleanup release forces it.
 - New: `chrome-pinned`, `pinned-fade-above`, `pinned-fade-below`, tokens `--au-pinned-fade`
   and `--au-pinned-shade`; build new pinned regions of the app's own with them.
 
+## 0.30: the field frame and Button's emphasis and tone
+
+- Run the codemods first: `pnpm exec aurora-codemods --rule button-variant-tone,field-frame --write src`.
+  They rewrite Button's old variant names to `variant` + `tone`, `loading` to `pending`,
+  `cta`, `row`, `default` and `xs` to the new sizes, and `[data-slot="input"]` selectors; read
+  every manual note they print, each is a site to fix by hand.
+- `size="lg"` is a new 52 px step (it was 44 px). The codemod gives `md` to every old `lg` it
+  can tell apart and lists the rest: dynamic sizes, `buttonVariants({ size: "lg" })`,
+  `<Button.Root>`. Decide per listed site.
+- Input and Textarea draw a frame around a bare native element: `class`, `style` (custom
+  properties included) and `hidden` land on the frame, not the `<input>`. Find:
+  `grep -rn "<Input\|<Textarea" src | grep "class=\|style="`; padding, height or `file:`
+  classes meant for the native element need another home. `type="file"`, `checkbox`,
+  `radio`, `range`, `color` and `hidden` are gone from Input: use Checkbox, RadioGroup or a
+  native `<input>`.
+- A Button's own colour (the old `fill`, now `primary` with `--au-button-fill`) is recognised
+  only in its `style`, a Tailwind arbitrary class (`[--au-button-fill:…]`) or `btn-fill`; a
+  custom class that sets it keeps the brand glow. An ancestor's `--button-fill` now reaches only
+  buttons migrated from `fill`. Find: `grep -rn "button-fill" src`.
+- `resolveButtonVariant` is deprecated (same result); `resolveButtonLook` returns the
+  emphasis and tone. `BUTTON_VARIANTS` lists four emphasis names, `BUTTON_SIZES` four sizes:
+  loops that built pickers from them show fewer entries.
+- Selectors and tests: Button's `data-variant` holds the emphasis (`data-tone`, `data-look`
+  are new); Label's `data-disabled` is `""`, not `"true"`; InlineConfirm has no default
+  `data-testid` (the codemod adds it back).
+- Check by eye after the bump: forms (every field has its frame; a field's hover edge is
+  stronger), buttons that had their own colour (no pink glow, the gated state in their
+  colour), small buttons on a phone (`sm` is 44 px tall under a coarse pointer), and toolbar
+  squares on a narrow desktop window (40 px).
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the

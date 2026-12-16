@@ -1,60 +1,209 @@
-<script lang="ts">
-	/**
-	 * Textarea — the Kit multi-line field. Wears FIELD_CLASS minus its height:
-	 * it starts at `rows` (at least 80px) and grows with its text where the
-	 * browser supports `field-sizing`, so `h-11` would cap it at one line.
-	 *
-	 * The field consolidation created this: the app had 15 raw textareas, several of them
-	 * hand-copying FIELD_CLASS-minus-the-height with the padding drifting
-	 * between `py-2` and `py-2.5`.
-	 */
-	import type { HTMLTextareaAttributes } from "svelte/elements";
-	import { cn, type WithElementRef } from "../../../utils.js";
-	import { FIELD_SURFACE } from "../field-class/index.js";
-	import { joinField } from "../field/join.js";
+<script lang="ts" module>
+	import type { HTMLAttributes, HTMLTextareaAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+	import type { TextareaMessages } from "./messages.js";
 
-	/**
-	 * The field surface without the single-line height — a textarea grows by
-	 * rows. FIELD_SURFACE rather than a string replace on FIELD_CLASS (round
-	 * 1), so a change to the field height cannot leave a
-	 * stray `md:h-10` on every textarea.
-	 */
-	const TEXTAREA_BASE = FIELD_SURFACE;
+
+	export type TextareaProps = WithElementRef<
+		Omit<HTMLTextareaAttributes, "value" | "children">,
+		HTMLTextAreaElement
+	> & {
+		/** The text; bindable. */
+		value?: string | null;
+		/** Fires with the new text after the user changes it. */
+		onValueChange?: (value: string) => void;
+		/** Marks the value wrong: `aria-invalid`, the critical edge and mark. */
+		invalid?: boolean;
+		/** Type size and padding on the size map; default `md`. */
+		size?: ControlSize;
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
+		/** Soft limit in UTF-16 code units (as `maxlength` counts): counts and warns, never blocks typing. */
+		limit?: number;
+		/** Props of the frame. `class`, `style` (custom properties too) and `hidden` given to Textarea land on the frame as well; every other attribute goes to the native textarea. */
+		frameProps?: HTMLAttributes<HTMLDivElement>;
+		/** Overrides the component's own words. */
+		messages?: Partial<TextareaMessages>;
+		/** Overrides the frame's `data-slot` hook, for styling and tests. */
+		"data-slot"?: string;
+	};
+
+	const FRAME = [
+		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
+		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:border-field-edge-hover",
+		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
+		"has-[textarea:user-invalid]:border-severity-critical-accent",
+		"data-readonly:not-data-invalid:border-transparent data-readonly:not-data-invalid:bg-transparent",
+		"forced-colors:data-readonly:border-dotted forced-colors:data-readonly:border-[ButtonBorder]",
+		"data-disabled:cursor-not-allowed data-disabled:border-hairline data-disabled:bg-(--au-field-disabled-ground) data-disabled:text-ink-500",
+		"forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]",
+		"has-[textarea:focus-visible]:focus-ring",
+	].join(" ");
+
+	const SIZE: Record<ControlSize, string> = {
+		sm: "text-body pointer-coarse:text-base [--ta-px:0.625rem] rounded-lg",
+		md: "text-base pointer-fine:text-lead [--ta-px:0.75rem]",
+		lg: "text-[1.0625rem] [--ta-px:1rem] rounded-xl",
+		xl: "text-xl [--ta-px:1.25rem] rounded-2xl",
+	};
+
+	const INNER = [
+		"block w-full min-h-20 border-0 bg-transparent px-(--ta-px) py-2.5 leading-relaxed outline-none",
+		"[font-size:inherit] [color:inherit] [overflow-wrap:anywhere]",
+		"placeholder:text-placeholder forced-colors:placeholder:text-[GrayText] disabled:cursor-not-allowed",
+		// Where the browser can size a field to its content, the field grows with its text up to
+		// 20 lines and needs no grip; elsewhere the grip is redrawn in the field's own edge colour.
+		"resize-y supports-[field-sizing:content]:[field-sizing:content] supports-[field-sizing:content]:resize-none max-h-[calc(20lh+1.25rem)]",
+		"[&::-webkit-resizer]:bg-transparent [&::-webkit-resizer]:bg-[linear-gradient(135deg,transparent_0_55%,var(--field-edge-hover)_55%_61%,transparent_61%_72%,var(--field-edge-hover)_72%_78%,transparent_78%)]",
+		"disabled:resize-none read-only:resize-none",
+		"autofill:[transition:background-color_600000s_0s] autofill:[-webkit-text-fill-color:var(--foreground)]",
+	].join(" ");
+</script>
+
+<!--
+@component
+The multi-line field: a frame (`data-slot="textarea"`, `class`, `style`, `hidden`) around a bare native textarea
+(`data-slot="textarea-input"`, `ref` and the native attributes). Grows with its text. With
+`limit`, a count sits inside the frame and an over-long text is refused by a native submit
+with a sentence, without blocking typing. Joins the nearest Field.
+-->
+<script lang="ts">
+	import CircleAlert from "@lucide/svelte/icons/circle-alert";
+	import Lock from "@lucide/svelte/icons/lock";
+	import { cn } from "../../../utils.js";
+	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { joinField } from "../field/join.js";
+	import { messageKey } from "../_shared/message-key.js";
+	import { textareaMessagesEn } from "./messages.js";
 
 	let {
 		ref = $bindable(null),
 		value = $bindable(),
+		onValueChange,
+		invalid,
+		size,
+		width,
+		limit,
+		frameProps,
+		messages,
 		class: className,
-		/** Overrides the element's `data-slot` hook, for styling and tests. */
+		style,
+		hidden,
 		"data-slot": dataSlot = "textarea",
+		oninput,
 		...restProps
-	}: WithElementRef<HTMLTextareaAttributes> & { "data-slot"?: string } = $props();
+	}: TextareaProps = $props();
+
+	// Only the textarea family's keys, not the whole messages machinery.
+	const countWord = messageKey("textarea", "count", textareaMessagesEn.count);
+	const remainingWord = messageKey("textarea", "remaining", textareaMessagesEn.remaining);
+	const overWord = messageKey("textarea", "over", textareaMessagesEn.over);
+	const m = $derived({
+		count: messages?.count ?? countWord(),
+		remaining: messages?.remaining ?? remainingWord(),
+		over: messages?.over ?? overWord(),
+	});
+	const count = $derived((value ?? "").length);
+	const over = $derived(limit === undefined ? 0 : Math.max(0, count - limit));
 
 	// Inside a Field: id, name, required, disabled and the describedby and
 	// invalid wiring come from the field; a prop set here wins, false too.
-	const field = joinField(() => restProps);
+	const field = joinField(() =>
+		invalid === undefined && !over ? restProps : { ...restProps, "aria-invalid": invalid || over > 0 }
+	);
+
+	const sz = $derived(resolveControlSize(size));
+	const flag = (v: unknown) => v === true || v === "true" || v === "";
+	const inv = $derived(over > 0 || (field ? field.invalid : (invalid ?? flag(restProps["aria-invalid"]))));
+	const dis = $derived(field ? field.disabled : flag(restProps.disabled));
+	const ro = $derived(field ? field.readonly : flag(restProps.readonly));
+
+	// The one constraint this component owns: over the soft limit, a native submit is refused.
+	$effect(() => {
+		ref?.setCustomValidity(over > 0 ? m.over({ over }) : "");
+	});
+
+	let said = $state("");
+	let wasOver = false;
+	$effect(() => {
+		if (limit === undefined) return;
+		const o = over;
+		const left = limit - count;
+		if (o > 0) {
+			// Once per crossing, at once.
+			if (!wasOver) said = m.over({ over: o });
+			wasOver = true;
+			return;
+		}
+		wasOver = false;
+		if (left > limit * 0.2) return;
+		const t = setTimeout(() => (said = m.remaining({ left })), 800);
+		return () => clearTimeout(t);
+	});
+
+	function handleInput(e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) {
+		value = e.currentTarget.value;
+		onValueChange?.(value);
+		(oninput as ((e: Event) => void) | null | undefined)?.(e);
+	}
+
+	// A press on the frame (its padding, the counter) focuses the textarea, as Input's frame does.
+	function handleFrameDown(e: MouseEvent) {
+		(frameProps?.onmousedown as ((e: MouseEvent) => void) | null | undefined)?.(e);
+		const t = e.target as Element | null;
+		if (e.defaultPrevented || !ref || dis || t === ref) return;
+		if (t?.closest("a, button, input, select, textarea, label, [tabindex], [contenteditable]")) return;
+		e.preventDefault();
+		ref.focus();
+	}
 </script>
 
-<textarea
-	bind:this={ref}
+<div
+	{...frameProps}
 	data-slot={dataSlot}
-	class={cn(
-		TEXTAREA_BASE,
-		"min-h-20 resize-y py-2.5 leading-relaxed transition-colors",
-		// The grip is a browser surface (craft floor): the UA's grey hatch
-		// belongs to no theme. Where the browser can size a field to its
-		// content, the field grows with its text up to 20 lines and needs no
-		// grip at all; elsewhere the WebKit/Blink grip is redrawn as two
-		// strokes in the field's own edge colour, in both themes.
-		"supports-[field-sizing:content]:[field-sizing:content] supports-[field-sizing:content]:resize-none max-h-[calc(20lh+1.25rem)]",
-		"[&::-webkit-resizer]:bg-transparent [&::-webkit-resizer]:bg-[linear-gradient(135deg,transparent_0_55%,var(--field-edge-hover)_55%_61%,transparent_61%_72%,var(--field-edge-hover)_72%_78%,transparent_78%)]",
-		// A dead or read-only textarea offers no grip to drag.
-		"disabled:resize-none [&[readonly]]:resize-none",
-		// Invalid: the alert icon sits on the first line, not mid-height.
-		"aria-invalid:bg-position-[right_0.75rem_top_0.95rem]",
-		className
-	)}
-	bind:value
-	{...restProps}
-	{...field?.attrs}
-></textarea>
+	data-size={sz}
+	data-invalid={inv ? "" : undefined}
+	data-disabled={dis ? "" : undefined}
+	data-readonly={ro ? "" : undefined}
+	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
+	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
+	hidden={hidden ?? frameProps?.hidden}
+	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	onmousedown={handleFrameDown}
+>
+	<textarea
+		bind:this={ref}
+		data-slot="textarea-input"
+		class={cn(INNER, (inv || ro) && "pe-9")}
+		value={value ?? ""}
+		aria-invalid={inv ? "true" : undefined}
+		oninput={handleInput}
+		{...restProps}
+		{...field?.attrs}
+	></textarea>
+	{#if inv || ro}
+		<span
+			data-slot="textarea-status"
+			aria-hidden="true"
+			class="pointer-events-none absolute end-3 top-3.5 inline-flex text-ink-500 group-data-invalid/textarea:text-severity-critical-accent [&_svg]:size-4"
+		>
+			{#if inv}<CircleAlert />{:else}<Lock class="size-3.5!" />{/if}
+		</span>
+	{/if}
+	{#if limit !== undefined && !ro}
+		<div data-slot="textarea-footer" class="flex justify-end px-(--ta-px) pb-1.5 text-meta tabular-nums">
+			<span
+				data-slot="textarea-count"
+				aria-hidden="true"
+				class={over > 0
+					? "text-severity-critical-text"
+					: count >= limit * 0.9
+						? "text-severity-warn-text"
+						: "text-ink-500"}>{m.count({ count, limit })}</span
+			>
+			<span data-slot="textarea-announcer" role="status" class="sr-only">{said}</span>
+		</div>
+	{/if}
+</div>

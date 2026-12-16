@@ -1,0 +1,4 @@
+line 4: FIELD_HEIGHT is deprecated: use FIELD_CLASS or the control's size
+line 8: <Input type="file"> is no longer accepted: use a native <input type="file">
+line 9: <Input> class has input-only utilities; class lands on the frame now: move them to the native element's selector
+line 10: Label has no child snippet any more: render the <label> content directly

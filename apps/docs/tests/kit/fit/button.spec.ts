@@ -17,7 +17,10 @@ const stories = [
   ]),
 ];
 
-for (const c of fitCases("button", stories)) {
+// The field frame forwards a press to its bare input (input.svelte, handleFrameDown).
+const targetFrames = ["[data-slot=input]"];
+
+for (const c of fitCases("button", stories, { targetFrames })) {
   test.describe(c.group, () => {
     test.use(c.use);
     test(c.title, ({ page }, info) => runFitCase(page, info, c));

@@ -196,8 +196,10 @@
 		</div>
 
 		<Button
-			size="row"
-			variant="safe"
+			size="md"
+			data-control-scope="row"
+			variant="primary"
+			tone="success"
 			onclick={() => {
 				if (gated || submitting) return;
 				onCommit();

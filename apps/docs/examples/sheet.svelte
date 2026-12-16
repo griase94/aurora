@@ -15,7 +15,7 @@
       <Sheet.Description>Grenze die Liste ein.</Sheet.Description>
     </Sheet.Header>
     <Sheet.Footer>
-      <Button size="cta">Anzeigen</Button>
+      <Button size="md">Anzeigen</Button>
     </Sheet.Footer>
   </Sheet.Content>
 </Sheet.Root>

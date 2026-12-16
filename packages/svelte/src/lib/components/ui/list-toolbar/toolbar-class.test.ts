@@ -28,7 +28,6 @@ describe("toolbar-class — one control scale", () => {
     for (const cls of [
       TOOLBAR_CONTROL,
       TOOLBAR_BUTTON,
-      buttonVariants({ size: "md" }),
     ]) {
       // A height, or the Button's minimum height (it wraps at 200 % text).
       expect(cls).toMatch(/(^|\s)(min-)?h-11(\s|$)/);
@@ -46,13 +45,33 @@ describe("toolbar-class — one control scale", () => {
     for (const cls of [
       TOOLBAR_CONTROL,
       TOOLBAR_BUTTON,
-      buttonVariants({ size: "row" }),
     ]) {
       if (/\bmin-h-11\b/.test(cls)) {
         expect(cls, `"${cls}" raises min-height at md`).toMatch(
           /\bmd:min-h-10\b/,
         );
       }
+    }
+  });
+
+  it("the Kit Button a row's primary action wears takes the row height from the scope", () => {
+    // The Button no longer carries the 44/40 pair itself: at size md it
+    // rides `--au-control-md`, which CONTROL_ROW_SCOPE re-points to the
+    // row height (44 on touch, 40 from md). A fixed height here would
+    // break the row again, so pin the token and the absence of one.
+    const cls = buttonVariants({ size: "md" });
+    expect(cls).toMatch(/(^|\s)min-h-control-md(\s|$)/);
+    expect(cls).not.toMatch(/(^|\s)(md:)?(min-)?h-1[01](\s|$)/);
+  });
+
+  it("the list head's old icon-toolbar squares keep the row height, 40px on a fine pointer", () => {
+    // ListHead, SortButton and ToolbarOverflow still pass `size="icon-toolbar"`.
+    // On main that square was 44 on a phone and 40 from md, the row step; the
+    // alias keeps it by re-pointing the md token to the row token on itself.
+    for (const variant of ["ghost", "outline"] as const) {
+      const cls = buttonVariants({ variant, size: "icon-toolbar" });
+      expect(cls).toMatch(/(^|\s)size-control-md(\s|$)/);
+      expect(cls).toContain("[--au-control-h-md:var(--au-control-h-row)]");
     }
   });
 

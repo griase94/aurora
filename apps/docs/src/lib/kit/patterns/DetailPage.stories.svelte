@@ -78,7 +78,7 @@
 </script>
 
 {#snippet heroActions()}
-	<Button variant="success" onclick={fn()}><Check aria-hidden="true" />Als bezahlt markieren</Button>
+	<Button variant="primary" tone="success" onclick={fn()}><Check aria-hidden="true" />Als bezahlt markieren</Button>
 	<Button variant="secondary" onclick={fn()}><Pencil aria-hidden="true" />Bearbeiten</Button>
 {/snippet}
 

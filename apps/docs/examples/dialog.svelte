@@ -16,9 +16,9 @@
     </Dialog.Body>
     <Dialog.Footer>
       <Dialog.Close data-dialog-cancel>
-        {#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+        {#snippet child({ props })}<Button {...props} variant="ghost" size="md">Cancel</Button>{/snippet}
       </Dialog.Close>
-      <Button size="cta" onclick={() => (open = false)}>Create customer</Button>
+      <Button size="md" onclick={() => (open = false)}>Create customer</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

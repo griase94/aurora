@@ -120,6 +120,12 @@ const measureSmall = ({
       if (label && (own.width < 4 || own.height < 4 || transparent))
         target = label;
     }
+    // A bare input or textarea inside its field frame is tapped through the
+    // frame, which forwards a press to it: measure the frame.
+    const frame = el.closest<HTMLElement>(
+      '[data-slot="input"], [data-slot="textarea"]',
+    );
+    if (frame && frame !== el) target = frame;
     const r = target.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     // Visually hidden until focused (a skip link): not a tap target.

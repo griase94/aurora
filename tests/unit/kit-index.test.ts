@@ -122,9 +122,9 @@ describe("kit index", () => {
     );
     expect(button!.layer).toBe("core");
     expect(button!.variants).toContain("primary");
-    expect(button!.sizes).toContain("cta");
+    expect(button!.sizes).toContain("lg");
     expect(button!.props.find((p) => p.name === "size")?.values).toContain(
-      "cta",
+      "lg",
     );
     expect(button!.whenToUse.length).toBeGreaterThan(0);
     expect(button!.instead.length).toBeGreaterThan(0);
@@ -143,11 +143,13 @@ describe("kit index", () => {
     // withAliases(VARIANT, ALIASES) once flattened into one list, so kit.json
     // offered `danger-outline` or `row` to an agent as a valid choice.
     const button = components.find((c) => c.name === "Button")!;
-    expect(button.variants).toContain("warn-subtle");
-    expect(button.variants).not.toContain("danger-outline");
-    expect(button.sizes).not.toContain("row");
+    expect(button.variants).toEqual(["primary", "secondary", "ghost", "link"]);
+    expect(button.props.find((p) => p.name === "tone")?.values).toContain(
+      "warn",
+    );
+    expect(button.sizes).toEqual(["sm", "md", "lg", "xl"]);
     expect(button.deprecatedVariants?.["danger-outline"]).toBe(
-      "critical-subtle",
+      'secondary tone="critical"',
     );
     expect(button.deprecatedSizes?.["row"]).toBe("md");
     const variant = button.props.find((p) => p.name === "variant")!;
