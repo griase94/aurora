@@ -42,7 +42,7 @@ export const dateChromeMessagesDe: DateChromeMessages = {
   },
 };
 
-/** @deprecated since 0.1, remove in 0.2: use `dateChromeMessagesDe`. */
+/** @deprecated Use `dateChromeMessagesDe`. */
 export const dateChromeDe = dateChromeMessagesDe;
 
 const echoDe = echoFormatter("de-DE");

@@ -14,7 +14,7 @@ Source of truth:
 - `pnpm tokens:gen` writes from it: `core.css`, `brands/default.css`,
   `brands/neutral.css`, `aliases.css`, `product.css`, `aurora.css` (all of
   them in one file), the colour and shadow lines of `tailwind.css`, and
-  `tokens.json` (DTCG), `deprecated.json` (`{ version, names: { "--old": { replacedBy, since, removeIn } } }`, `replacedBy` null when removed without successor) and `custom-properties.json` (`{ version, names: { "--x": { source } } }`, the first sheet that declares the name). Never edit a generated file.
+  `tokens.json` (DTCG), `deprecated.json` (`{ version, names: { "--old": { replacedBy, since } } }`, `replacedBy` null when removed without successor) and `custom-properties.json` (`{ version, names: { "--x": { source } } }`, the first sheet that declares the name). Never edit a generated file.
 - `packages/tokens/src/lib/brand/`: `createBrand`, the contrast contract and
   the delivery helpers.
 - `packages/svelte/src/lib/styles/foundations.css`: spacing and icon roles.
@@ -77,7 +77,8 @@ token (`--color-card: var(--au-surface-raised)`); no line points at itself.
 ### Old names
 
 Every pre-`--au-` name still resolves, as a generated alias, deprecated
-since 0.1 and removed in 0.2 (`ALIAS_WINDOW` in the token list;
+since 0.1 and kept until a cleanup release removes them together
+(`ALIAS_WINDOW` in the token list;
 `aliases.css`; the table is on the Handbook page Foundations/Theming and
 brands). Reading one works. **Setting one is not enough any more**: the
 utilities and the formulas read the `--au-*` token, and an alias resolves on

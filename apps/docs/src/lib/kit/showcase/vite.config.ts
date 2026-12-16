@@ -18,10 +18,10 @@ import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAtlasConfig } from "./atlas-config";
+import { createAtlasConfig, type AtlasOptions } from "./atlas-config";
 import { BRAND_DIR } from "./plugins/brand-css";
 import { EXAMPLE_APP_CSS } from "./plugins/kit-inventory";
-import { COMPONENT_ROOTS } from "./plugins/showcase-index";
+import { COMPONENT_ROOTS, FACTS_DIR } from "./plugins/showcase-index";
 import { auroraPackages } from "./install";
 import { npmPublishFromEnv } from "../../../../../../scripts/lib/install-channel.mjs";
 
@@ -51,57 +51,62 @@ const KIT = join(DOCS, "src/lib/kit");
 /** Aurora's components and their specimens (app#659). */
 const KIT_LIB = join(REPO, "packages/svelte/src/lib");
 
-export default defineConfig(
-  createAtlasConfig({
-    root: HERE,
-    repo: REPO,
-    // Aurora's own components only, in its workspace package. An
-    // application's specimens are its own (its workshop shows them).
-    specimens: [join(KIT_LIB, "components/**/*.showcase.svelte")],
-    componentRoots: COMPONENT_ROOTS.map((r) => join(REPO, r)),
-    // It scans Aurora's package and this site only: no application file is an
-    // Atlas specimen, and no application's stylesheet is read.
-    tailwindSources: [
-      join(KIT_LIB, "components/**/*.{svelte,ts}"),
-      join(KIT, "showcase/**/*.{svelte,ts}"),
-      // The docs-local stand-ins the hero, tour and patterns render.
-      join(KIT, "stand-ins/**/*.{svelte,ts}"),
-      join(KIT, "fixtures/**/*.ts"),
-      // The anatomy tag the Handbuch and this site share.
-      join(KIT, "handbuch/pin.ts"),
-    ],
-    brandsDir: join(REPO, BRAND_DIR),
-    exampleAppCss: join(REPO, EXAMPLE_APP_CSS),
-    // The workspace paths the site reads: the docs app, Aurora's packages and
-    // the installed dependencies (hoisted to the workspace root).
-    fsAllow: [DOCS, join(REPO, "packages"), join(REPO, "node_modules")],
-    /**
-     * Where the Handbook lives. Deployed, the showcase sits in
-     * storybook-static/showcase/ beside the Handbook's index, so "../" is right.
-     * The single-file artifact has no Handbook beside it: links are hidden rather
-     * than dead, unless SHOWCASE_HANDBOOK_BASE names a real address.
-     */
-    handbook: process.env["SHOWCASE_HANDBOOK_BASE"] ?? (SINGLE ? "" : "../"),
-    public: PUBLIC,
-    single: SINGLE,
-    // SHOWCASE_OUT (relative to apps/docs) puts the site somewhere else: the
-    // deployed Aurora Atlas is the site root with the Handbook beside it
-    // (`pnpm site:atlas`).
-    outDir: join(
-      DOCS,
-      process.env["SHOWCASE_OUT"] ??
-        (SINGLE
-          ? "storybook-static/showcase-single"
-          : "storybook-static/showcase"),
-    ),
-    // A module from outside Aurora's tree fails the build.
-    treeGuard: true,
-    configFile: join(HERE, "vite.config.ts"),
-    manifestPass: process.env["SHOWCASE_MANIFEST_PASS"] === "1",
-    packages: auroraPackages(
-      readPackage("packages/svelte"),
-      readPackage("packages/tokens"),
-      npmPublishFromEnv(),
-    ),
-  }),
-);
+/** This repository's options (exported for the tests that vary one of them). */
+export const atlasOptions: AtlasOptions = {
+  root: HERE,
+  repo: REPO,
+  // Aurora's own components only, in its workspace package. An
+  // application's specimens are its own (its workshop shows them).
+  specimens: [join(KIT_LIB, "components/**/*.showcase.svelte")],
+  componentRoots: COMPONENT_ROOTS.map((r) => join(REPO, r)),
+  // It scans Aurora's package and this site only: no application file is an
+  // Atlas specimen, and no application's stylesheet is read.
+  tailwindSources: [
+    join(KIT_LIB, "components/**/*.{svelte,ts}"),
+    join(KIT, "showcase/**/*.{svelte,ts}"),
+    // The docs-local stand-ins the hero, tour and patterns render.
+    join(KIT, "stand-ins/**/*.{svelte,ts}"),
+    join(KIT, "fixtures/**/*.ts"),
+    // The anatomy tag the Handbuch and this site share.
+    join(KIT, "handbuch/pin.ts"),
+  ],
+  brandsDir: join(REPO, BRAND_DIR),
+  exampleAppCss: join(REPO, EXAMPLE_APP_CSS),
+  // The workspace paths the site reads: the docs app, Aurora's packages and
+  // the installed dependencies (hoisted to the workspace root).
+  fsAllow: [DOCS, join(REPO, "packages"), join(REPO, "node_modules")],
+  /**
+   * Where the Handbook lives. Deployed, the showcase sits in
+   * storybook-static/showcase/ beside the Handbook's index, so "../" is right.
+   * The single-file artifact has no Handbook beside it: links are hidden rather
+   * than dead, unless SHOWCASE_HANDBOOK_BASE names a real address.
+   */
+  handbook: process.env["SHOWCASE_HANDBOOK_BASE"] ?? (SINGLE ? "" : "../"),
+  public: PUBLIC,
+  single: SINGLE,
+  // SHOWCASE_OUT (relative to apps/docs) puts the site somewhere else: the
+  // deployed Aurora Atlas is the site root with the Handbook beside it
+  // (`pnpm site:atlas`).
+  outDir: join(
+    DOCS,
+    process.env["SHOWCASE_OUT"] ??
+      (SINGLE
+        ? "storybook-static/showcase-single"
+        : "storybook-static/showcase"),
+  ),
+  // A module from outside Aurora's tree fails the build.
+  treeGuard: true,
+  configFile: join(HERE, "vite.config.ts"),
+  // kit:gen's output; the scripts run kit:gen first, and a missing file
+  // fails loudly here ("run `pnpm kit:gen` first").
+  factsDir: join(REPO, FACTS_DIR),
+  facts: "required",
+  manifestPass: process.env["SHOWCASE_MANIFEST_PASS"] === "1",
+  packages: auroraPackages(
+    readPackage("packages/svelte"),
+    readPackage("packages/tokens"),
+    npmPublishFromEnv(),
+  ),
+};
+
+export default defineConfig(createAtlasConfig(atlasOptions));

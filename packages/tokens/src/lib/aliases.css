@@ -1,10 +1,10 @@
 /*
  * Deprecated names: every pre-`--au-` custom property as an alias.
  *
- * @deprecated since 0.1, remove in 0.2: every name below arrives with the prefix in
- * 0.1 and is removed in 0.2. Reading an old name keeps working until
- * then. Setting one no longer moves the roles derived from it: set the
- * --au-* token instead.
+ * @deprecated Use the --au-* token it resolves to.
+ * Every name below took the prefix in 0.1. Reading an old name keeps
+ * working until a cleanup release removes them together. Setting one no
+ * longer moves the roles derived from it: set the --au-* token instead.
  *
  * GENERATED from the token list (packages/tokens/src/lib/tokens) by `pnpm tokens:gen`. Do not edit.
  */

@@ -38,7 +38,7 @@
 		testId?: string;
 	};
 
-	/** @deprecated Use `size`, `iconOnly` and `stretch`. Removed in the next major version. */
+	/** @deprecated Use `size`, `iconOnly` and `stretch`. */
 	export type SegmentedVariant = "default" | "lens" | "gate" | "field" | "icons";
 
 	/**
@@ -60,9 +60,9 @@
 		value: string;
 		/** Fires with the newly selected value (the kit's one value API). */
 		onValueChange?: (value: string) => void;
-		/** @deprecated Use `onValueChange`. Removed in the next major version. */
+		/** @deprecated Use `onValueChange`. */
 		onChange?: (value: string) => void;
-		/** @deprecated Use the native `aria-label`. Removed in the next major version. */
+		/** @deprecated Use the native `aria-label`. */
 		ariaLabel?: string;
 		/**
 		 * `md` (default): the row canon, a 44px track on phones and 40 from md.
@@ -81,7 +81,7 @@
 		/**
 		 * @deprecated `default` = `md`; `field` = size `field` +
 		 * `stretch`; `gate` = `md` + `stretch`; `icons` = `iconOnly`; `lens` = Tabs `variant="segmented"`
-		 * (it still renders a tablist here until its callers move). Removed in the next major version.
+		 * (it still renders a tablist here while its callers move).
 		 */
 		variant?: SegmentedVariant;
 	};
