@@ -1,0 +1,103 @@
+# Known changes that a type check does not catch
+
+Per version: what changes on screen or in behaviour, how to find the app's sites, and what
+to decide. The release notes are the full list; this file holds the ones that bit real
+upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
+same pull request.
+
+## 0.7: EmptyState announces only when asked
+
+- `EmptyState` no longer has `role="status"`; it announces only with `live`. It requires
+  `headingLevel` (codemod `empty-state-action` renames `cta` to `action` and lists sites
+  without a level).
+- Find: `grep -rn "<EmptyState" src`.
+- Decide per site: `live` where the person's own search or filter produced the state (it
+  announced before; keep that), no `live` for a list that is empty on arrival. Pass the
+  heading level that fits the page's outline.
+- Tests that asserted `role="status"` on an empty state are stale: assert the text, and the
+  live region only where you set `live`.
+
+## 0.11: DateField shows the locale's order
+
+- Dates are read and shown in the order of the context locale; the placeholder comes from the
+  message pack. Tests that pinned the old placeholder source are stale.
+- Check: every date field at the app's locale shows day, month and year in the expected order.
+
+## 0.13: Dialogs rest on one overlay foundation (codemod `dialog-overlay-foundation`)
+
+- Presentation (docked on narrow screens), background hiding, Back closing a dialog, nesting
+  and the layer order changed. Run the codemod and read its manual notes.
+- Check: open each dialog on a phone width; Back closes the top dialog only; a dialog with
+  unsaved input asks before it closes.
+
+## 0.14: The list query uses neutral URL words
+
+- The list query writes and reads only neutral parameter words (date ranges `<key>From` and
+  `<key>To`, the all view `all`). Old links with the former words are no longer read.
+- Do: redirect old parameters in the app's own `load` or hook before upgrading, if users have
+  bookmarks or shared links. Never parse list parameters by hand.
+
+## 0.15: DateField value is bindable
+
+- `value` is a bindable ISO string paired with `onValueChange`. A one-way `value={data.x}`
+  now resets on every invalidation: use `bind:value` on the page's own `$state`.
+
+## 0.17: Toasts go through one facade (codemod `toast-facade`)
+
+- The codemod moves imports to `@aurora/svelte/toast` and maps `toast.error` to
+  `toast.critical`. **`critical` never closes by itself.** Every former error toast now
+  stays until closed, including feedback on the person's own input, which then covers the
+  screen's controls.
+- Find: `grep -rn "toast.critical" src` after the codemod.
+- Decide per site, by message:
+  - a failure the person did not cause and must know (server, payment, sync): `critical`,
+    stays;
+  - a refusal of their own input or action (validation, a missing choice, a locked record):
+    the field's `error` or `FormFooter`'s `nonFieldError`; where there is no field, a toast
+    with a lifetime from ONE named constant (`FEEDBACK_TOAST_MS`), so the named lifetimes
+    that follow replace it in one place.
+- Also: `toast.warning` becomes `toast.warn` and `toast.message` becomes `toast`;
+  `action: { onClick }` becomes `{ label, onAction }`; a toast with an action stays until
+  closed unless the call gives a `duration`; `toast.promise`'s error state is `critical`.
+- Run the codemod even if the app's code still compiles: the old `sonner` entry and
+  `svelte-sonner` imports are deprecated, and deprecated names leave in a later cleanup
+  release, at which point a skipped codemod breaks the import.
+
+## 0.18: Docked dialogs close when dragged down
+
+- Every dialog docked at the bottom (all dialogs on a narrow screen) shows a grabber and
+  closes on a downward drag. A drag discards typed input.
+- Find: every `Dialog.Content` whose dialog holds typed input or asks for a confirmation.
+- Do: `dragToDismiss={false}` on those, through one shared constant
+  (`NO_DRAG_DISMISS = { dragToDismiss: false }`) so a later library default removes it in
+  one place. Until the library fix that never arms drag on alert dialogs is in the app's
+  version, set it on alert dialogs too.
+
+## 0.19: Field wires label, description and error
+
+- `Field` and `Fieldset` own the ids, `aria-describedby` and the error. Remove hand-written
+  ids and `aria-describedby` on controls inside a `Field`; tests that queried the old ids
+  are stale.
+
+## 0.21: NoResults takes a required heading level
+
+- Like `EmptyState`: pass `headingLevel` on every `NoResults`.
+- 0.21.1 fixed a field-context type that an app's strict type check rejected; an app on 0.21.0
+  with `strict` and `noUncheckedIndexedAccess` needs 0.21.1.
+
+## SvelteKit 3
+
+- `page.url` from `$app/state` is a read-only URL type. Until the app's Aurora version
+  accepts it in `createListQuery` and the nav helpers, pass `new URL(page.url.href)`.
+- `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
+  landed.
+
+## Pending (not released when this file was written; check the target's notes)
+
+- Pinned regions: library bars become opaque with a content fade; check every screen with a
+  sticky head or a bottom bar after the bump.
+- Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
+  app's lifetime constant with the named value.
+- Drag-to-dismiss never armed on alert dialogs: the app's guard for alert dialogs can go.
+- Deprecated names: an alias keeps working until a cleanup release removes deprecated names
+  in a batch; that release lists every removed name and its replacement.

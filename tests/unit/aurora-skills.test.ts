@@ -1,0 +1,392 @@
+// @vitest-environment node
+/**
+ * The agent skills that ship to apps: the `aurora-skills` bin installs the
+ * package's own skills into an app's .claude/skills, checks them in CI, and
+ * never touches a skill the app wrote itself; the building-screens skill's
+ * check-screen script finds the screen-rule breaks it promises to find.
+ */
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as installer from "../../packages/svelte/skills/install.mjs";
+import * as screen from "../../packages/svelte/skills/aurora-building-screens/scripts/check-screen.mjs";
+
+const PKG = resolve("packages/svelte");
+const SOURCE = join(PKG, "skills");
+const manifest = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8"));
+
+type Finding = { line: number; level: string; id: string };
+const check = (text: string, path = "Page.svelte"): Finding[] =>
+  screen.checkText(text, path);
+const ids = (text: string, path?: string) =>
+  check(text, path).map((f) => `${f.level} ${f.id}`);
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+function app(): string {
+  const d = mkdtempSync(join(tmpdir(), "aurora-skills-"));
+  dirs.push(d);
+  return d;
+}
+const quiet = () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+};
+
+describe("the aurora-skills bin", () => {
+  it("is declared, has a node shebang, and the skills ship without their evals", () => {
+    expect(manifest.bin?.["aurora-skills"]).toBe("./skills/install.mjs");
+    expect(readFileSync(join(SOURCE, "install.mjs"), "utf8")).toMatch(
+      /^#!\/usr\/bin\/env node\n/,
+    );
+    expect(manifest.files).toContain("skills");
+    expect(manifest.files).toContain("!skills/*/evals");
+  });
+
+  it("lists the shipped skills", () => {
+    expect(installer.shippedSkills(SOURCE)).toEqual(
+      expect.arrayContaining(["aurora-building-screens", "aurora-upgrading"]),
+    );
+  });
+
+  it("installs every shipped skill without evals, stamps the version, and --check is then green", async () => {
+    quiet();
+    const root = app();
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    const target = join(root, ".claude", "skills");
+    for (const name of installer.shippedSkills(SOURCE)) {
+      expect(existsSync(join(target, name, "SKILL.md"))).toBe(true);
+      expect(existsSync(join(target, name, "evals"))).toBe(false);
+    }
+    expect(
+      existsSync(
+        join(target, "aurora-building-screens", "scripts", "check-screen.mjs"),
+      ),
+    ).toBe(true);
+    const stamp = JSON.parse(
+      readFileSync(join(target, ".aurora-skills.json"), "utf8"),
+    );
+    expect(stamp[manifest.name]?.skills).toEqual(
+      installer.shippedSkills(SOURCE),
+    );
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("--check fails on an edited, a missing and a stale aurora- skill, and installing repairs them", async () => {
+    quiet();
+    const root = app();
+    await installer.main([], root, SOURCE);
+    const target = join(root, ".claude", "skills");
+    writeFileSync(join(target, "aurora-upgrading", "SKILL.md"), "edited\n");
+    rmSync(join(target, "aurora-building-screens"), { recursive: true });
+    mkdirSync(join(target, "aurora-retired"));
+    // an earlier version of this package installed it: the stamp lists it
+    const stamp = JSON.parse(
+      readFileSync(join(target, ".aurora-skills.json"), "utf8"),
+    );
+    for (const entry of Object.values(stamp) as { skills: string[] }[])
+      entry.skills.push("aurora-retired");
+    writeFileSync(join(target, ".aurora-skills.json"), JSON.stringify(stamp));
+    const diff: string[] = installer.differences(SOURCE, target);
+    expect(diff).toEqual(
+      expect.arrayContaining([
+        "aurora-building-screens: not installed",
+        "aurora-upgrading/SKILL.md: differs",
+        "aurora-retired: no longer shipped",
+      ]),
+    );
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(1);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(existsSync(join(target, "aurora-retired"))).toBe(false);
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("never touches a skill its stamp does not list, aurora- prefix or not", async () => {
+    quiet();
+    const root = app();
+    for (const name of ["deploying", "aurora-theme-notes"]) {
+      const own = join(root, ".claude", "skills", name);
+      mkdirSync(own, { recursive: true });
+      writeFileSync(join(own, "SKILL.md"), "the app's own\n");
+    }
+    await installer.main([], root, SOURCE);
+    await installer.main([], root, SOURCE);
+    for (const name of ["deploying", "aurora-theme-notes"])
+      expect(
+        readFileSync(join(root, ".claude", "skills", name, "SKILL.md"), "utf8"),
+      ).toBe("the app's own\n");
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("--check ignores line endings", async () => {
+    quiet();
+    const root = app();
+    await installer.main([], root, SOURCE);
+    const f = join(root, ".claude", "skills", "aurora-upgrading", "SKILL.md");
+    writeFileSync(f, readFileSync(f, "utf8").replace(/\n/g, "\r\n"));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("runs the skills' scripts as subcommands", async () => {
+    quiet();
+    const root = app();
+    writeFileSync(join(root, "bad.ts"), 'toast.error("x")');
+    expect(await installer.main(["check-screen", "bad.ts"], root, SOURCE)).toBe(
+      1,
+    );
+    expect(await installer.main(["notes"], root, SOURCE)).toBe(2);
+  });
+
+  it("takes --dir, and refuses an unknown option with exit 2", async () => {
+    quiet();
+    const root = app();
+    expect(await installer.main(["--dir", "agents/skills"], root, SOURCE)).toBe(
+      0,
+    );
+    expect(
+      existsSync(
+        join(root, "agents", "skills", "aurora-upgrading", "SKILL.md"),
+      ),
+    ).toBe(true);
+    expect(await installer.main(["--force"], root, SOURCE)).toBe(2);
+    expect(await installer.main(["--dir"], root, SOURCE)).toBe(2);
+  });
+});
+
+describe("check-screen", () => {
+  it("fails a translucent or blurred sticky or fixed element, in markup and in CSS", () => {
+    expect(
+      ids('<div class="sticky top-0 bg-background/80 backdrop-blur">'),
+    ).toEqual(["error pin-translucent"]);
+    expect(ids('<nav class="fixed bottom-0 bg-transparent">')).toEqual([
+      "error pin-translucent",
+    ]);
+    expect(
+      ids(
+        "<style>\n  .bar {\n    position: sticky;\n    backdrop-filter: blur(8px);\n  }\n</style>",
+      ),
+    ).toEqual(["error pin-translucent"]);
+    expect(
+      ids(".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }", "a.css"),
+    ).toEqual(["error pin-translucent"]);
+  });
+
+  it("reads a class list spread over cn() lines, and skips variants, scrims, inert layers and comments", () => {
+    expect(
+      ids(
+        '<div\n  class={cn("sticky top-0",\n    "bg-background/80 backdrop-blur")}\n>',
+      ),
+    ).toEqual(["error pin-translucent"]);
+    expect(
+      ids(
+        '<table class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">',
+      ),
+    ).toEqual([]);
+    expect(ids('<div class="fixed inset-0 bg-black/50">')).toEqual([]);
+    expect(
+      ids('<div class="fixed bottom-0 bg-transparent pointer-events-none">'),
+    ).toEqual([]);
+    expect(ids('// was toast.error("x") before 0.17', "a.ts")).toEqual([]);
+    expect(
+      ids(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
+    ).toEqual(["error pin-translucent"]);
+  });
+
+  it("passes an opaque sticky element, and asks about a shadow on one", () => {
+    expect(ids('<div class="sticky top-0 bg-background">')).toEqual([]);
+    expect(ids('<div class="sticky top-0 bg-card shadow-sm">')).toEqual([
+      "review pin-shadow",
+    ]);
+    expect(ids('<div class="bg-background/80 backdrop-blur">')).toEqual([]);
+  });
+
+  it("fails toast.error and asks about a critical toast without a lifetime", () => {
+    expect(ids('toast.error("x");', "a.ts")).toEqual(["error toast-error"]);
+    expect(ids('toast.critical("Server down");', "a.ts")).toEqual([
+      "review toast-critical",
+    ]);
+    expect(
+      ids(
+        'toast.critical("Locked", {\n  duration: FEEDBACK_TOAST_MS,\n});',
+        "a.ts",
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails EmptyState and NoResults without headingLevel, across lines and arrow functions", () => {
+    expect(ids('<EmptyState title="None" />')).toEqual(["error empty-heading"]);
+    expect(
+      ids('<NoResults\n  onReset={() => (q = "")}\n  headingLevel={2}\n/>'),
+    ).toEqual([]);
+    expect(ids('<NoResults onReset={() => (q = "")} />')).toEqual([
+      "error empty-heading",
+    ]);
+  });
+
+  it("asks about a dialog with typed input that can still be dragged closed", () => {
+    const dialog =
+      "<Dialog.Root>\n<Dialog.Content>\n<textarea></textarea>\n</Dialog.Content>\n</Dialog.Root>";
+    expect(check(dialog)).toEqual([
+      expect.objectContaining({ line: 2, level: "review", id: "dialog-drag" }),
+    ]);
+    expect(
+      ids(
+        dialog.replace(
+          "<Dialog.Content>",
+          "<Dialog.Content dragToDismiss={false}>",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails :dir() and asks about hand-written list parameters beside a list query", () => {
+    expect(ids(":global(:dir(rtl)) .x { }", "a.css")).toEqual([
+      "error dir-pseudo",
+    ]);
+    expect(
+      ids(
+        'const q = createListQuery(def, url, r, o);\nurl.searchParams.set("page", "2");',
+        "a.ts",
+      ),
+    ).toEqual(["review hand-url"]);
+  });
+
+  it("skips a finding waived on the line before it", () => {
+    expect(
+      ids(
+        '<!-- aurora-check-ignore pin-translucent: a toast, not a pinned region -->\n<div class="fixed bg-card/90 backdrop-blur">',
+      ),
+    ).toEqual([]);
+  });
+
+  it("walks folders, skips tests and node_modules, and exits 1 only on an error", async () => {
+    quiet();
+    const root = app();
+    mkdirSync(join(root, "src", "node_modules"), { recursive: true });
+    writeFileSync(
+      join(root, "src", "ok.svelte"),
+      '<div class="sticky bg-card">',
+    );
+    writeFileSync(join(root, "src", "a.test.ts"), 'toast.error("x")');
+    writeFileSync(
+      join(root, "src", "node_modules", "x.ts"),
+      'toast.error("x")',
+    );
+    expect(screen.main(["src"], root)).toBe(0);
+    writeFileSync(join(root, "src", "bad.ts"), 'toast.error("x")');
+    expect(screen.main(["src"], root)).toBe(1);
+    expect(screen.main(["missing"], root)).toBe(2);
+  });
+});
+
+describe("the shipped skills agree with the package (drift guard)", () => {
+  const exportsMap: Record<string, unknown> = manifest.exports;
+  const charter = readFileSync(join(PKG, "CHARTER.md"), "utf8");
+  const docs = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? e.name === "evals"
+          ? []
+          : docs(join(dir, e.name))
+        : e.name.endsWith(".md")
+          ? [join(dir, e.name)]
+          : [],
+    );
+  const texts = docs(SOURCE).map((f) => ({ f, text: readFileSync(f, "utf8") }));
+  /** The source file an entry resolves to in the repository. */
+  const entryFile = (entry: string): string | undefined => {
+    const target = exportsMap[`./${entry}`];
+    const file =
+      typeof target === "string"
+        ? target
+        : ((target as { svelte?: string; default?: string } | undefined)
+            ?.svelte ?? (target as { default?: string } | undefined)?.default);
+    return file ? join(PKG, file) : undefined;
+  };
+
+  it("every @aurora/svelte entry a skill names is in the exports map", () => {
+    const missing = texts.flatMap(({ f, text }) =>
+      // node_modules/@aurora/svelte/<file> is a file of the package, not an entry
+      [
+        ...text.matchAll(
+          /(?<!node_modules\/)@aurora\/svelte\/([a-z][\w/.-]*[a-z])/g,
+        ),
+      ]
+        .map((m) => m[1] ?? "")
+        .filter((e) => !(`./${e}` in exportsMap))
+        .map((e) => `${f.slice(SOURCE.length + 1)}: @aurora/svelte/${e}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("every name a skill's example imports is exported by its entry", () => {
+    const missing: string[] = [];
+    for (const { f, text } of texts)
+      for (const m of text.matchAll(
+        /import \{([^}]+)\} from "@aurora\/svelte\/([\w/-]+)"/g,
+      )) {
+        const file = entryFile(m[2] ?? "");
+        const source =
+          file && existsSync(file) ? readFileSync(file, "utf8") : "";
+        for (const name of (m[1] ?? "").split(",").map((n) => n.trim()))
+          if (name && !new RegExp(`\\b${name}\\b`).test(source))
+            missing.push(`${f.slice(SOURCE.length + 1)}: ${name} from ${m[2]}`);
+      }
+    expect(missing).toEqual([]);
+  });
+
+  it("every charter rule id a skill cites exists in CHARTER.md", () => {
+    const missing = texts.flatMap(({ f, text }) =>
+      [...text.matchAll(/\b([CR]-[A-Z]+-\d+)\b/g)]
+        .map((m) => m[1] ?? "")
+        .filter((id) => !charter.includes(`### ${id}:`))
+        .map((id) => `${f.slice(SOURCE.length + 1)}: ${id}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  // A sentence that describes a library fix as pending must go when the fix
+  // lands: each row says where the sentence is and how to see the fix.
+  const read = (p: string) => readFileSync(resolve(p), "utf8");
+  const PENDING = [
+    {
+      file: "aurora-building-screens/references/toasts.md",
+      sentence: "Named lifetimes are coming",
+      landed: () =>
+        read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
+          '"short"',
+        ),
+    },
+    {
+      file: "aurora-building-screens/references/lists.md",
+      sentence: "read-only-URL fix",
+      landed: () =>
+        !/export function createListQuery[\s\S]{0,200}?url: URL,/.test(
+          read(
+            "packages/svelte/src/lib/components/ui/list-query/controller.ts",
+          ),
+        ),
+    },
+    {
+      file: "aurora-building-screens/references/pinned-regions.md",
+      sentence: "## Library status",
+      landed: () => /### [CR]-PIN[A-Z]*-\d+:/.test(charter),
+    },
+  ];
+  it.each(PENDING)("$file: the pending note goes once the fix lands", (row) => {
+    const text = readFileSync(join(SOURCE, row.file), "utf8");
+    expect(text.includes(row.sentence) && row.landed()).toBe(false);
+  });
+});

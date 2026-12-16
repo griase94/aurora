@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * Installs the agent skills that ship with this version of Aurora into an
+ * app, so a coding agent working in the app builds screens and upgrades
+ * Aurora the library's way. Plain Node, no dependencies. The package's bin is
+ * `aurora-skills`:
+ *
+ *   pnpm exec aurora-skills [options]
+ *
+ * (Without a bin link: `node node_modules/<installed name>/skills/install.mjs`,
+ * e.g. `@aurora/svelte` when the app was pinned with aurora-pin.)
+ *
+ *   pnpm exec aurora-skills check-screen <paths…>   the screen check of
+ *                aurora-building-screens (its scripts/check-screen.mjs)
+ *   pnpm exec aurora-skills notes <from> <to>       the release notes between two
+ *                versions (aurora-upgrading's scripts/release-notes.mjs)
+ *
+ *   --dir <d>    the app's skills folder (default: .claude/skills under the
+ *                current directory)
+ *   --check      write nothing; exit 1 when the installed skills differ from
+ *                the ones this version ships (for CI)
+ *   --list       print the skills this version ships and stop
+ *   -h, --help   print this usage and stop
+ *
+ * Every shipped skill is a folder whose name starts with `aurora-`. Installing
+ * copies each into `<dir>/<name>/` (a copy, not a link: node_modules is not
+ * committed, and a fresh clone or a cloud session must see the files),
+ * replaces what an earlier version installed there, and removes the folders
+ * an earlier install of this package recorded that this version no longer
+ * ships. `<dir>/.aurora-skills.json` records, per package, the version and the
+ * installed names; a folder it does not list (the app's own skills, an
+ * `aurora-*` skill of another package) is never touched. `--check` compares
+ * text with line endings normalised; keep the app's formatters away from the
+ * installed folders. Exit codes: 0 done (or up to date), 1 `--check` found a
+ * difference, 2 a usage error.
+ */
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PREFIX = "aurora-";
+const STAMP = ".aurora-skills.json";
+
+const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
+       aurora-skills check-screen <paths…>
+       aurora-skills notes <from> <to> [--repo <owner>/aurora]
+
+Copies the agent skills of this Aurora version into the app's .claude/skills.
+  --dir <d>   the skills folder (default: .claude/skills)
+  --check     write nothing; exit 1 when the installed skills are not this version's
+  --list      print the shipped skills and stop
+  -h, --help  print this usage`;
+
+/** The skill folders shipped beside this file. */
+export function shippedSkills(root = HERE) {
+  return readdirSync(root)
+    .filter((n) => n.startsWith(PREFIX))
+    .filter((n) => statSync(join(root, n)).isDirectory())
+    .filter((n) => existsSync(join(root, n, "SKILL.md")))
+    .sort();
+}
+
+/** Files under `dir`, relative, sorted; evals and tests are not shipped. */
+function files(dir) {
+  /** @type {string[]} */
+  const out = [];
+  const walk = (/** @type {string} */ d) => {
+    for (const name of readdirSync(d).sort()) {
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) {
+        if (name === "evals") continue;
+        walk(p);
+      } else if (!/\.test\.[cm]?[jt]s$/.test(name)) out.push(relative(dir, p));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+/** The name and version of the package this file ships in. */
+function packageInfo(root = HERE) {
+  const pkg = JSON.parse(
+    readFileSync(join(root, "..", "package.json"), "utf8"),
+  );
+  return {
+    name: String(pkg.name ?? "aurora"),
+    version: String(pkg.version ?? "0.0.0"),
+  };
+}
+
+/**
+ * The stamp: per package, the version and the names it installed.
+ * @param {string} target
+ * @returns {Record<string, { version: string, skills: string[] }>}
+ */
+function readStamp(target) {
+  const p = join(target, STAMP);
+  if (!existsSync(p)) return {};
+  try {
+    const data = JSON.parse(readFileSync(p, "utf8"));
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Text with line endings normalised, so a CRLF checkout compares equal. */
+const text = (/** @type {string} */ p) =>
+  readFileSync(p, "utf8").replace(/\r\n?/g, "\n");
+
+/**
+ * The differences between the shipped skills and `target`, one line each.
+ * @param {string} source
+ * @param {string} target
+ */
+export function differences(source, target, pkg = packageInfo(source).name) {
+  /** @type {string[]} */
+  const out = [];
+  const shipped = shippedSkills(source);
+  const before = readStamp(target)[pkg]?.skills ?? [];
+  for (const name of shipped) {
+    const from = join(source, name);
+    const to = join(target, name);
+    if (!existsSync(to)) {
+      out.push(`${name}: not installed`);
+      continue;
+    }
+    const want = files(from);
+    const have = existsSync(to) ? files(to) : [];
+    for (const f of want) {
+      if (!have.includes(f)) out.push(`${name}/${f}: missing`);
+      else if (text(join(from, f)) !== text(join(to, f)))
+        out.push(`${name}/${f}: differs`);
+    }
+    for (const f of have)
+      if (!want.includes(f)) out.push(`${name}/${f}: not in this version`);
+  }
+  for (const n of before)
+    if (!shipped.includes(n) && existsSync(join(target, n)))
+      out.push(`${n}: no longer shipped`);
+  return out;
+}
+
+/**
+ * Copies the shipped skills into `target`; returns the installed names.
+ * @param {string} source
+ * @param {string} target
+ * @param {string} version
+ */
+export function install(
+  source,
+  target,
+  version,
+  pkg = packageInfo(source).name,
+) {
+  mkdirSync(target, { recursive: true });
+  const shipped = shippedSkills(source);
+  const stamp = readStamp(target);
+  for (const n of stamp[pkg]?.skills ?? [])
+    if (!shipped.includes(n) && n.startsWith(PREFIX))
+      rmSync(join(target, n), { recursive: true, force: true });
+  for (const name of shipped) {
+    const to = join(target, name);
+    rmSync(to, { recursive: true, force: true });
+    for (const f of files(join(source, name))) {
+      mkdirSync(dirname(join(to, f)), { recursive: true });
+      cpSync(join(source, name, f), join(to, f));
+    }
+  }
+  stamp[pkg] = { version, skills: shipped };
+  writeFileSync(join(target, STAMP), `${JSON.stringify(stamp, null, 2)}\n`);
+  return shipped;
+}
+
+/** @param {string[]} argv */
+export async function main(argv, cwd = process.cwd(), source = HERE) {
+  const [command, ...rest] = argv;
+  if (command === "check-screen" || command === "notes") {
+    const script =
+      command === "notes"
+        ? join(source, "aurora-upgrading", "scripts", "release-notes.mjs")
+        : join(
+            source,
+            "aurora-building-screens",
+            "scripts",
+            "check-screen.mjs",
+          );
+    const mod = await import(pathToFileURL(script).href);
+    return mod.main(rest, cwd);
+  }
+  let dir = ".claude/skills";
+  let check = false;
+  let list = false;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] ?? "";
+    if (a === "-h" || a === "--help") {
+      console.log(USAGE);
+      return 0;
+    } else if (a === "--check") check = true;
+    else if (a === "--list") list = true;
+    else if (a === "--dir" || a.startsWith("--dir=")) {
+      const v = a === "--dir" ? argv[++i] : a.slice("--dir=".length);
+      if (!v) {
+        console.error(`aurora-skills: --dir needs a folder\n\n${USAGE}`);
+        return 2;
+      }
+      dir = v;
+    } else {
+      console.error(`aurora-skills: unknown option ${a}\n\n${USAGE}`);
+      return 2;
+    }
+  }
+  const shipped = shippedSkills(source);
+  if (list) {
+    for (const n of shipped) console.log(n);
+    return 0;
+  }
+  const target = resolve(cwd, dir);
+  const { version } = packageInfo(source);
+  const rel = relative(cwd, target);
+  const shown = rel === "" ? "." : rel.startsWith("..") ? target : rel;
+  if (check) {
+    const diff = differences(source, target);
+    for (const d of diff) console.log(`${shown}/${d}`);
+    if (diff.length) {
+      console.log(
+        `aurora-skills: ${diff.length} difference(s) from Aurora ${version}; run \`pnpm exec aurora-skills\` and commit ${shown}`,
+      );
+      return 1;
+    }
+    console.log(
+      `aurora-skills: ${shipped.length} skill(s) match Aurora ${version}`,
+    );
+    return 0;
+  }
+  const done = install(source, target, version);
+  console.log(
+    `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}; commit the folder`,
+  );
+  return 0;
+}
+
+const invoked = process.argv[1];
+if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
+  main(process.argv.slice(2)).then((code) => process.exit(code));
