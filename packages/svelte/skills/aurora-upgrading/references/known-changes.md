@@ -123,7 +123,7 @@ cleanup release forces it.
   is unchanged. `SwitchThumbGlyph` and `SWITCH_THUMB_GLYPH` moved from `studio-looks` to
   `@aurora/svelte/switch`: change the import if the app used the old one.
 
-## 0.26: Pinned chrome is opaque; the selection dock is fixed
+## 0.27: Pinned chrome is opaque; the selection dock is fixed
 
 - `StickyActionBar`, the sticky `ListHead`, EntityList's column head and the Table's sticky
   head are opaque with a content fade (no glass, no hairline, no `--elev-3` lift). Check every
