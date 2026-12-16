@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: range-behaviour
+expected_outcome: |
+  Applies presets plus a custom value: named values with good defaults, a custom value accepted, settable per app and per use, library default unchanged; records it as a rule with its check and notes.

@@ -1,0 +1,72 @@
+---
+name: changing-a-rule
+description: >-
+  Adds or changes a library-wide rule of Aurora (a charter rule, a screen rule apps must follow, a naming, layout, motion or behaviour convention) with all five of its parts: the rule text with a stable id, the check that enforces it, the Handbook line, the codemod when apps must follow, and the migration note, plus the skills that state it. Use when asked to make something a rule or convention of the whole library, when a review finding recurs across components, when a decision should reach every app, when a release changes what apps must do on an upgrade (the shipped skills in packages/svelte/skills), or when adding a rule to packages/svelte/CHARTER.md. For one component's props use building-components; for labels and releases use release.
+---
+
+# Changing a rule
+
+A rule that lives only in prose is a wish. In Aurora a rule is real when it has five parts,
+and agents (in this repository and in every app) find it through the skills. Build all five,
+or say in the pull request which part is left and why.
+
+## The five parts
+
+| Part              | Where                                                                                                                                                                                                                                                                                                           | Done when                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Text           | `packages/svelte/CHARTER.md`: a `C-` rule (checked by a script) or an `R-` rule (checked in review), under its section, with a stable id, a Do and a Don't                                                                                                                                                      | the id is new and unique; the text says what to write, not only what to avoid                                                                                                     |
+| 2. Check          | `C-` rules: `apps/docs/scripts/kit-api.ts` (with its test `tests/unit/kit-api-rules.test.ts`); source-wide rules: a unit guard in `tests/unit/` that scans the sources (model: `tests/unit/kit-no-dir-pseudo.test.ts`, whose failure message says what to write instead); lint-shaped rules: `eslint.config.js` | the check fails on a planted violation and passes on the fixed code; existing violations are counted (the kit:api baseline, a guard's PENDING list) and that count only goes down |
+| 3. Handbook       | the page or block that teaches the area (`writing-handbook-pages`), and the generated agent docs if the rule changes an API (`writing-agent-ready-docs`)                                                                                                                                                        | a person reading the component's page learns the rule without opening the charter                                                                                                 |
+| 4. Codemod        | only when apps must change their code: `packages/svelte/codemods/rules/<name>.mjs` with fixtures under `packages/svelte/codemods/fixtures/<id>/` (AGENTS.md "Codemods, fit specs and size budgets")                                                                                                             | `tests/unit/svelte-codemods.test.ts` passes, idempotence included; what it cannot rewrite is a `manual` note                                                                      |
+| 5. Migration note | the pull request's `## Changelog`, with `Visible in apps:` and `Codemods:` as the template's plain lines                                                                                                                                                                                                        | the release notes will tell an app what to do; `scripts/release.mjs` quotes that section                                                                                          |
+
+And the skills that carry it:
+
+- **For apps:** a screen rule goes into `packages/svelte/skills/aurora-building-screens/`
+  (the rules table and its reference); a change that apps must react to on a bump gets an
+  entry in `packages/svelte/skills/aurora-upgrading/references/known-changes.md`, with what
+  to grep for and what to decide per site. When `check-screen` can see the break, add the
+  heuristic and its test in `tests/unit/aurora-skills.test.ts`.
+- **For Aurora:** the skill under `.claude/skills/` that states the convention
+  (`building-components` for component rules), in the same pull request.
+
+## Order and pull requests
+
+1. **The charter change is its own pull request** (AGENTS.md: `CHARTER.md` and
+   `apps/docs/scripts/kit-api.ts` change apart from component changes). It carries parts 1
+   and 2, with existing violations counted, not fixed: the check is green on the day it lands.
+2. **Fixing the existing violations** follows, family by family; each lowers the count.
+3. **The codemod and the migration note** ship with the pull request that changes what apps
+   see; a rule apps must follow before the components do still gets its codemod first.
+4. A rule decided while the code is being built elsewhere: write the rule and the skills
+   against the decision, and mark the part that waits ("Library status" in the reference),
+   so nobody waits for the code to start following it.
+
+## Rules about rules
+
+- **A range gets presets plus a custom value.** A behaviour with a sensible range (a
+  lifetime, a delay, a density, a threshold) is a few named values with good defaults and an
+  accepted custom value, settable once per app and per use; the library default stays what
+  it was unless the maintainer decides.
+- **Word it in the library's own terms.** No app names, people, dates of decisions or quotes:
+  the repository is public, and the rule must stand without its history.
+- **One source.** The charter holds the rule; skills, AGENTS.md and pages point to its id and
+  add only the consequence for their reader.
+
+## Check your work
+
+```sh
+pnpm test:fast tests/unit/kit-api-rules.test.ts tests/unit/kit-api-charter.test.ts
+pnpm test:fast tests/unit/svelte-codemods.test.ts tests/unit/aurora-skills.test.ts scripts/skills.test.ts
+pnpm -C apps/docs kit:api
+pnpm test:fast && pnpm lint && pnpm check
+```
+
+Green is every command exiting 0, the new check failing on a planted violation (try it once
+by hand), and the pull request body naming each of the five parts with its file.
+
+## Sources
+
+- `packages/svelte/CHARTER.md`, "How to read it" and "Contributing: the checker".
+- AGENTS.md, "Codemods, fit specs and size budgets" and "Append files".
+- `.claude/skills/README.md`: a pull request that changes a convention updates its skill.

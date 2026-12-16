@@ -1,10 +1,9 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect } from "storybook/test";
-	import { Switch } from "./index.js";
+	import { SWITCH_THUMB_GLYPH, Switch, type SwitchThumbGlyph } from "./index.js";
 	import * as Field from "../field/index.js";
 	import { CONTROL_SIZES } from "../density/index.js";
-	import { SWITCH_THUMB_GLYPH, type SwitchThumbGlyph } from "./thumb-glyph.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -104,7 +103,28 @@
 	{/snippet}
 </Story>
 
-<!-- The owner question on the thumb: switch `thumbGlyph` and compare. -->
+<!-- The three thumb looks side by side, every size, off and on, and mirrored. -->
+<Story name="Thumb looks" exportName="ThumbLooks" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-full flex-wrap gap-x-12 gap-y-8">
+			{#each GLYPHS as glyph (glyph)}
+				<div class="grid items-center gap-x-4 gap-y-3" style="grid-template-columns: repeat(3, max-content)" data-thumb-look={glyph}>
+					<p class="col-span-3 text-meta text-ink-500">thumbGlyph="{glyph}"</p>
+					{#each CONTROL_SIZES as size (size)}
+						<span class="text-meta text-ink-500">{size}</span>
+						<Switch {size} thumbGlyph={glyph} aria-label="{glyph}, {size}, off" />
+						<Switch {size} thumbGlyph={glyph} checked aria-label="{glyph}, {size}, on" />
+					{/each}
+					<span class="text-meta text-ink-500">rtl</span>
+					<span dir="rtl"><Switch thumbGlyph={glyph} aria-label="{glyph}, rtl, off" /></span>
+					<span dir="rtl"><Switch thumbGlyph={glyph} checked aria-label="{glyph}, rtl, on" /></span>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Every state at every size; `thumbGlyph` switches the look. -->
 <Story name="States" exportName="States" args={{ thumbGlyph: SWITCH_THUMB_GLYPH }}>
 	{#snippet template(args)}
 		{@const glyph = args.thumbGlyph as SwitchThumbGlyph}

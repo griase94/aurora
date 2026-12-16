@@ -11,7 +11,8 @@
     "directory": "packages/svelte"
   },
   "bin": {
-    "aurora-codemods": "./codemods/run.mjs"
+    "aurora-codemods": "./codemods/run.mjs",
+    "aurora-skills": "./skills/install.mjs"
   },
   "sideEffects": [
     "**/*.css"
@@ -31,6 +32,9 @@
     "codemods",
     "!codemods/fixtures",
     "!codemods/**/*.test.*",
+    "skills",
+    "!skills/*/evals",
+    "!skills/**/*.test.*",
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
@@ -1012,7 +1016,7 @@
   },
   "peerDependencies": {
     "@lucide/svelte": "^1.16.0",
-    "@sveltejs/kit": "^2.0.0 || ^3.0.0",
+    "@sveltejs/kit": "^2.21.0 || ^3.0.0",
     "svelte": "^5.55.0",
     "svelte-sonner": "^1.1.1",
     "tailwindcss": "^4.3.0"
@@ -1033,10 +1037,10 @@
   },
   "devDependencies": {
     "@lucide/svelte": "^1.16.0",
-    "@sveltejs/kit": "^2.60.1",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/package": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
-    "svelte": "^5.55.2",
+    "svelte": "^5.57.3",
     "svelte-check": "^4.4.6",
     "svelte-sonner": "^1.1.1",
     "tailwindcss": "^4.3.0",
