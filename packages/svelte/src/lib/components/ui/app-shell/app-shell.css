@@ -447,7 +447,13 @@
     grid-row: bar;
   }
 
-  /* `top` with a bottom bar on a phone: the bar replaces the link strip. */
+  /* In flow, a bar slid away would leave its row empty: it leaves the row. */
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"][data-hidden] {
+    display: none;
+  }
+
+  /* `top` with a bottom bar on a phone: the bar replaces the link strip
+     (from 40rem the strip returns, below). */
   [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
     display: none;
   }
