@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
-	import type { HTMLLabelAttributes } from "svelte/elements";
+	import type { HTMLAttributes, HTMLLabelAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 
 	export type FieldLabelProps = WithElementRef<Omit<HTMLLabelAttributes, "children">> & {
@@ -23,6 +23,8 @@ says `optional`.
 	let { ref = $bindable(null), class: className, children, ...rest }: FieldLabelProps = $props();
 
 	const field = getFieldContext();
+	// The same attributes on the `<span>` a non-labelable field draws instead of a `<label>`.
+	const spanRest = $derived(rest as unknown as HTMLAttributes<HTMLSpanElement>);
 	// Only the `field.optional` key, not the whole messages machinery: that
 	// would cost this entry several kilobytes.
 	const words = useWords("field", { optional: "optional" });
@@ -43,9 +45,9 @@ says `optional`.
 		id={field.labelId}
 		data-slot="field-label"
 		class={cn(base, className)}
-		{...rest}
+		{...spanRest}
 		onclick={(e: MouseEvent & { currentTarget: HTMLSpanElement }) => {
-			(rest.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
+			(spanRest.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
 			if (!e.defaultPrevented) field.focusControl();
 		}}>{@render body()}</span
 	>

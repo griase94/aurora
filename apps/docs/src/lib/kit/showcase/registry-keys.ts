@@ -1,6 +1,6 @@
-// The registries' glob keys (registry.ts, registry-eager.ts): Vite keys a
-// glob's files by their path relative to the globbing folder, and the index
-// names them by repo path. Apart from the registries so a unit test can hold
+// The registries' glob keys (registry.ts, registry-eager.ts): Vite keys the
+// files of virtual:atlas-specimens by their path relative to the Atlas root
+// (plugins/atlas-specimens.ts), and the index names them by repo path. Apart from the registries so a unit test can hold
 // the two against each other without Atlas's virtual modules.
 
 /** From this folder up to the repository (apps/docs/src/lib/kit/showcase, app#663). */

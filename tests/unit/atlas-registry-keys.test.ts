@@ -13,6 +13,7 @@ import {
   globKey,
   keyFile,
 } from "../../apps/docs/src/lib/kit/showcase/registry-keys.js";
+import { rootGlob } from "../../apps/docs/src/lib/kit/showcase/plugins/atlas-specimens.js";
 
 const REPO = resolve(__dirname, "..", "..");
 const SHOWCASE = join(REPO, "apps/docs/src/lib/kit/showcase");
@@ -30,29 +31,22 @@ describe("Atlas's registry keys", () => {
     expect(keyFile(globKey(file))).toBe(file);
   });
 
-  it("every glob of both registries starts where the keys start, in Aurora's package", () => {
+  it("the registries glob nothing themselves: the config's specimens, in Aurora's package", () => {
     for (const name of ["registry.ts", "registry-eager.ts"]) {
       const text = readFileSync(join(SHOWCASE, name), "utf8");
-      // Every pattern of every import.meta.glob call, negations included.
-      const calls = [
-        ...text.matchAll(/import\.meta\.glob\s*(?:<[^>]*>)?\s*\(([\s\S]*?)\)/g),
-      ];
-      const globs = calls.flatMap(([, args]) =>
-        [...args!.matchAll(/["'`](!?[^"'`]+)["'`]/g)]
-          .map((m) => m[1]!)
-          .filter((p) => /^!?\.{1,2}\//.test(p)),
-      );
-      expect(calls.length, name).toBeGreaterThan(0);
-      expect(globs.length, name).toBeGreaterThan(0);
-      for (const glob of globs) {
-        const pattern = glob.replace(/^!/, "");
-        expect(pattern.startsWith(globKey("")), `${name}: ${glob}`).toBe(true);
-        // No application specimen: the Atlas renders Aurora's package only.
-        expect(
-          relative(REPO, join(SHOWCASE, pattern)).split("\\").join("/"),
-          `${name}: ${glob}`,
-        ).toMatch(/^packages\//);
-      }
+      expect(text, name).not.toMatch(/import\.meta\.glob/);
+      expect(text, name).toMatch(/from "virtual:atlas-specimens(-eager)?"/);
     }
+    const config = readFileSync(join(SHOWCASE, "vite.config.ts"), "utf8");
+    // No application specimen: the Atlas renders Aurora's package only.
+    expect(config).toContain(
+      'const KIT_LIB = join(REPO, "packages/svelte/src/lib");',
+    );
+    expect(config).toContain(
+      'specimens: [join(KIT_LIB, "components/**/*.showcase.svelte")],',
+    );
+    expect(
+      rootGlob(SHOWCASE, join(REPO, "packages/svelte/src/lib/components/x")),
+    ).toBe("/" + globKey("packages/svelte/src/lib/components/x"));
   });
 });

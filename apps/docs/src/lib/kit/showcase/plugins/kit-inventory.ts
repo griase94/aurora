@@ -174,10 +174,13 @@ function internal(path: string): boolean {
 }
 
 /** Every coverage target: a component folder, or a lone component file. Shared helper folders (`_shared`) hold no component. */
-export function listTargets(repo: string): string[] {
+export function listTargets(
+  repo: string,
+  roots: readonly string[] = COMPONENT_ROOTS,
+): string[] {
   const out: string[] = [];
   for (const area of AREAS)
-    for (const root of COMPONENT_ROOTS) {
+    for (const root of roots) {
       const dir = join(repo, root, area);
       if (!existsSync(dir)) continue;
       for (const f of readdirSync(dir).sort()) {
@@ -197,9 +200,10 @@ export function buildRegister(
   repo: string,
   data: RegisterData = readData(repo),
   publicBuild: boolean = process.env["KIT_PUBLIC"] === "1",
+  roots: readonly string[] = COMPONENT_ROOTS,
 ): RegisterRow[] {
   const rows: RegisterRow[] = [];
-  for (const target of listTargets(repo)) {
+  for (const target of listTargets(repo, roots)) {
     const area = target.split("/")[3] as KitArea;
     if (target.endsWith("/")) {
       const dir = join(repo, target);
@@ -326,10 +330,13 @@ export function partLevels(
 }
 
 /** kit:gen's usage and status files, or none before the first kit:gen. */
-function readData(repo: string): RegisterData {
-  const f = join(repo, "apps/docs/src/lib/kit/generated/kit-status.json");
+function readData(
+  repo: string,
+  dir = join(repo, "apps/docs/src/lib/kit/generated"),
+): RegisterData {
+  const f = join(dir, "kit-status.json");
   return {
-    usage: readUsage(repo),
+    usage: readUsage(dir),
     status: existsSync(f)
       ? (JSON.parse(readFileSync(f, "utf8")) as StatusFile[])
       : [],
@@ -355,14 +362,11 @@ function ownStory<T extends { file: string }>(
 
 /** kit:gen's callers by component name (kit-usage.json), empty before the first kit:gen. */
 function readUsage(
-  repo: string,
+  dir: string,
 ): Map<string, { callers: string[]; adopted?: number }> {
   try {
     const rows = JSON.parse(
-      readFileSync(
-        join(repo, "apps/docs/src/lib/kit/generated/kit-usage.json"),
-        "utf8",
-      ),
+      readFileSync(join(dir, "kit-usage.json"), "utf8"),
     ) as { component: string; callers: string[]; adopted?: number }[];
     return new Map(rows.map((u) => [u.component, u]));
   } catch {
@@ -435,8 +439,11 @@ export function buildSha(
 export const EXAMPLE_APP_CSS = "examples/sveltekit/src/app.css";
 
 /** Every `@import "…"` of the reference example's app.css, in order. */
-export function appImports(repo: string): string[] {
-  const css = readFileSync(join(repo, EXAMPLE_APP_CSS), "utf8");
+export function appImports(
+  repo: string,
+  file: string = join(repo, EXAMPLE_APP_CSS),
+): string[] {
+  const css = readFileSync(file, "utf8");
   return [...css.matchAll(/^@import\s+["']([^"']+)["']\s*;/gm)].map(
     (m) => m[1]!,
   );
@@ -453,13 +460,28 @@ function berlinStamp(d: Date): string {
   return `${ymdIn(d, "Europe/Berlin")} ${hm}`;
 }
 
-export function kitInventory(opts: { repo: string }): Plugin {
+export function kitInventory(opts: {
+  repo: string;
+  /** Repo-relative component folders; default COMPONENT_ROOTS. */
+  componentRoots?: readonly string[];
+  /** The reference app stylesheet (absolute); default EXAMPLE_APP_CSS. */
+  exampleAppCss?: string;
+  /** The public build: register rows carry the public stand-in, not callers or guards. */
+  public?: boolean;
+  /** kit:gen's output folder (absolute); default this repository's. */
+  factsDir?: string;
+}): Plugin {
   const INV = "virtual:kit-inventory";
   let cache: KitInventory | null = null;
   const build = (): KitInventory => ({
-    targets: listTargets(opts.repo),
-    appImports: appImports(opts.repo),
-    register: buildRegister(opts.repo),
+    targets: listTargets(opts.repo, opts.componentRoots),
+    appImports: appImports(opts.repo, opts.exampleAppCss),
+    register: buildRegister(
+      opts.repo,
+      readData(opts.repo, opts.factsDir),
+      opts.public,
+      opts.componentRoots,
+    ),
     build: {
       sha: buildSha(opts.repo, remoteShas(opts.repo)),
       // Europe/Berlin, like the app and the commit dates beside it; the UTC
