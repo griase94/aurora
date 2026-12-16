@@ -104,7 +104,10 @@ part of an inset.
 ### Scrolling main
 
 With `scroll="main"` main is the scroll container and the bottom bar is a row
-in flow under it, so a sticky form footer inside main rests on the bar.
+in flow under it, so a sticky form footer inside main rests on the bar. Main
+is also the containing block of its positioned content, so screen-reader-only
+text or a row link stretched over its row stays inside the scroller instead of
+making the whole page scroll. Its end clears the raised centre action.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 
@@ -147,6 +150,21 @@ it unmounts the previous one takes over again. On a touch screen the bottom bar 
 focus and returns `KEYBOARD_SETTLE_MS` (100 ms) after it loses focus.
 Safe areas pad the bars through `--au-app-shell-safe-start` and
 `--au-app-shell-safe-end`.
+
+### Shell tokens
+
+Beside the insets the shell writes two tokens to `html` that fixed chrome
+outside the shell reads, such as `StickyActionBar`. They replace the theme's
+defaults while the shell is mounted and are removed when it unmounts.
+
+| Token            | Value                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `--tabbar-h`     | the bottom bar's height without the safe-area inset; 0 while the bar is hidden                     |
+| `--fab-overhang` | how far the raised centre action stands above the bar; 0 without an action or while the bar is hidden |
+
+The bar is hidden on wider layouts, while the on-screen keyboard is up and
+where the model has no bottom bar. Both tokens describe one shell: use one
+`AppShell` per page.
 
 ### Layers
 
