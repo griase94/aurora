@@ -1,0 +1,3 @@
+export const grabber = () => page.getByTestId("sheet-grabber");
+export const close = '[data-testid="sheet-close"]';
+export const slot = '[data-slot="sheet-grabber"]';

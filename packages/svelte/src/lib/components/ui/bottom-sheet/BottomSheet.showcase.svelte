@@ -2,7 +2,6 @@
   import { BottomSheet, SheetTile } from "./index.js";
   import { Button } from "../button/index.js";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
-  import { FRAMED } from "../overlay-motion/framed";
   import Stateful from "$atlas/demo/Stateful.svelte";
   import Receipt from "@lucide/svelte/icons/receipt-euro";
   import HandCoins from "@lucide/svelte/icons/hand-coins";
@@ -36,7 +35,7 @@
     playground,
     tile,
     code: (a) =>
-      `<BottomSheet isOpen={() => open} title="${a["title"] ?? "Neu buchen"}"${a["srOnlyHeader"] ? " srOnlyHeader" : ""}>\n  <div class="grid grid-cols-2 gap-2 px-5 pt-3 pb-2">\n    <SheetTile href="/app/auslagen/neu" label="Auslage" icon={Receipt} />\n    <SheetTile href="/app/einnahmen/neu" label="Einnahme" icon={HandCoins} />\n  </div>\n</BottomSheet>`,
+      `<BottomSheet bind:open title="${a["title"] ?? "Neu buchen"}"${a["srOnlyHeader"] ? " srOnlyHeader" : ""}>\n  <div class="grid grid-cols-2 gap-2 px-5 pt-3 pb-2">\n    <SheetTile href="/app/auslagen/neu" label="Auslage" icon={Receipt} />\n    <SheetTile href="/app/einnahmen/neu" label="Einnahme" icon={HandCoins} />\n  </div>\n</BottomSheet>`,
     codeScript: () =>
       `import { SheetTile } from "@aurora/svelte/bottom-sheet";\nimport Receipt from "@lucide/svelte/icons/receipt-euro";\nimport HandCoins from "@lucide/svelte/icons/hand-coins";\nlet open = $state(true);`,
     rules: [
@@ -67,14 +66,14 @@
   <Stateful initial={true}>
     {#snippet children(open, set)}
       <Button variant="secondary" onclick={() => set(true)}>Neu buchen</Button>
-      <BottomSheet isOpen={() => open} onclose={() => set(false)} title={String(a.title || "Neu buchen")} srOnlyHeader={Boolean(a.srOnlyHeader)}>{@render grid()}</BottomSheet>
+      <BottomSheet {open} onOpenChange={set} title={String(a.title || "Neu buchen")} srOnlyHeader={Boolean(a.srOnlyHeader)}>{@render grid()}</BottomSheet>
     {/snippet}
   </Stateful>
 {/snippet}
 {#snippet tile()}
   <OverlayFrame page fit height="16rem">
     {#snippet children(to)}
-      <BottomSheet isOpen={() => true} onclose={() => {}} title="Neu buchen" portalProps={{ to }} contentProps={FRAMED}>{@render grid()}</BottomSheet>
+      <BottomSheet open title="Neu buchen" portal={to}>{@render grid()}</BottomSheet>
     {/snippet}
   </OverlayFrame>
 {/snippet}

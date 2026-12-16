@@ -1,0 +1,2 @@
+line 23: portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand
+line 26: side may be `left` or `right`; use the logical `start` or `end` by hand

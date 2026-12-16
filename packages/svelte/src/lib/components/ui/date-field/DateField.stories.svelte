@@ -20,7 +20,6 @@
 	import { dateChromeMessagesDe } from "../../../locales/de/index.js";
 	import { BottomSheet } from "../bottom-sheet/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
-	import { FRAMED } from "../overlay-motion/framed.js";
 
 	import BoundDemo from "./DateFieldBound.demo.svelte";
 
@@ -418,12 +417,10 @@
 			<OverlayFrame fit height="34rem">
 				{#snippet children(to)}
 					<BottomSheet
-						isOpen={() => true}
-						onclose={() => {}}
+						open
 						title={dateChromeMessagesDe.chooseDay("Belegdatum")}
 						description={dateChromeMessagesDe.selectable(undefined, `${YEAR}-10-14`, `${YEAR}-10-14`)}
-						portalProps={{ to }}
-						contentProps={FRAMED}
+						portal={to}
 					>
 						<div class="px-[18px] pt-4 pb-3">
 							<DateCalendar value={BELEG} max={`${YEAR}-10-14`} label="Belegdatum" quick={["heute", "gestern"]} cellPx={44} onselect={() => {}} />

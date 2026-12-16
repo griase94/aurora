@@ -1,0 +1,289 @@
+/* ── Sheet: placement, keyed on the stamped side, size and presentation ──
+   Sheet.Content stamps `data-side` (start | end | top | bottom, logical),
+   `data-size` (sm | md | lg) and `data-presentation` (docked in a compact
+   box, sheet otherwise); every rule below reads those, never the viewport,
+   so a sheet inside an OverlayScope behaves by the scope's width.
+
+   Right to left: start and end mirror through logical properties; the
+   travel reads `--_sheet-dir`, which a `[dir="rtl"]` ancestor flips.
+
+   Everything sits in aurora.components, so a utility on the host still wins
+   (a caller's `w-[min(20rem,88vw)]`, `p-0`). The layer order is declared
+   first: this file is imported from JS and can reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="sheet-content"] {
+    /* The one inline padding of header, body and footer. */
+    --sheet-pad: 1.5rem;
+    --_sheet-dir: 1;
+    --_sheet-inline: 24rem;
+    --_sheet-block: 85%;
+    /* The edge a footer repeats where it covers this surface's own. */
+    --sheet-footer-edge: inset 1px 0 0 var(--hairline), inset -1px 0 0 var(--hairline),
+      inset 0 -1px 0 var(--hairline);
+    position: fixed;
+    box-shadow: var(--elev-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Docked (a phone): the inset stops at 20px, so at 200 % text the
+     footer's buttons keep the room for a word per line. */
+  [data-slot="sheet-content"][data-presentation="docked"] {
+    --sheet-pad: min(1.25rem, 20px);
+  }
+  [dir="rtl"] [data-slot="sheet-content"],
+  [data-slot="sheet-content"][dir="rtl"] {
+    --_sheet-dir: -1;
+  }
+  [data-slot="sheet-content"][data-size="sm"] {
+    --_sheet-inline: 20rem;
+    --_sheet-block: 50%;
+  }
+  [data-slot="sheet-content"][data-size="lg"] {
+    --_sheet-inline: 32rem;
+    --_sheet-block: calc(100% - 3rem);
+  }
+  /* With a Body only the body scrolls; header, X and footer stay pinned. */
+  [data-slot="sheet-content"]:has(> [data-slot="sheet-body"], > .contents > [data-slot="sheet-body"]) {
+    overflow: hidden;
+  }
+
+  /* ── start and end: full block size, a 3rem strip of page stays ───────
+     The strip is a place to tap, not text: it stops at 48px, so larger text
+     goes to the sheet. */
+  [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"]) {
+    inset-block: 0;
+    block-size: 100%;
+    inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - min(3rem, 48px)));
+  }
+  [data-slot="sheet-content"][data-side="start"] {
+    inset-inline-start: 0;
+    border-start-end-radius: var(--overlay-radius);
+    border-end-end-radius: var(--overlay-radius);
+  }
+  [data-slot="sheet-content"][data-side="end"] {
+    inset-inline-end: 0;
+    border-start-start-radius: var(--overlay-radius);
+    border-end-start-radius: var(--overlay-radius);
+  }
+
+  /* ── top and bottom: a centred column capped at 40rem ───────────────── */
+  [data-slot="sheet-content"]:is([data-side="top"], [data-side="bottom"]) {
+    inset-inline: 0;
+    margin-inline: auto;
+    max-inline-size: 40rem;
+    max-block-size: min(var(--au-sheet-size, var(--_sheet-block)), calc(100% - 3rem));
+  }
+  [data-slot="sheet-content"][data-side="bottom"] {
+    inset-block-end: 0;
+    border-start-start-radius: var(--overlay-radius-docked);
+    border-start-end-radius: var(--overlay-radius-docked);
+    padding-block-end: max(env(safe-area-inset-bottom), 1rem);
+    /* A 24px bleed of the surface's ground below its edge (a shadow, so it
+       adds nothing to the scroll area): a drag's settle never uncovers the
+       screen edge. */
+    box-shadow: var(--elev-4), 0 1.5rem 0 var(--popover);
+  }
+  [data-slot="sheet-content"][data-side="bottom"]:has([data-slot="sheet-footer"]) {
+    padding-block-end: 0;
+  }
+  /* With the iOS keyboard open the bottom side rides on it. */
+  [data-slot="sheet-content"][data-side="bottom"][data-keyboard] {
+    inset-block-end: var(--kb-inset);
+    max-block-size: calc(var(--vv-h) - 3rem);
+  }
+  [data-slot="sheet-content"][data-side="top"] {
+    inset-block-start: 0;
+    border-end-start-radius: var(--overlay-radius);
+    border-end-end-radius: var(--overlay-radius);
+    padding-block-start: max(env(safe-area-inset-top), 1rem);
+  }
+
+  /* ── travel: where each side comes from ─────────────────────────────── */
+  [data-slot="sheet-content"][data-side] {
+    --_ov-from-scale: none;
+    --_ov-from-opacity: 1;
+  }
+  [data-slot="sheet-content"][data-side="bottom"] {
+    --_ov-from-translate: 0 100%;
+  }
+  [data-slot="sheet-content"][data-side="top"] {
+    --_ov-from-translate: 0 -100%;
+  }
+  [data-slot="sheet-content"][data-side="end"] {
+    --_ov-from-translate: calc(100% * var(--_sheet-dir)) 0;
+  }
+  [data-slot="sheet-content"][data-side="start"] {
+    --_ov-from-translate: calc(-100% * var(--_sheet-dir)) 0;
+  }
+  /* Reduced motion: a fade only (after the sides, so it wins). */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="sheet-content"][data-side] {
+      --_ov-from-translate: none;
+      --_ov-from-opacity: 0;
+    }
+  }
+  :where([data-motion-reduce]) [data-slot="sheet-content"][data-side] {
+    --_ov-from-translate: none;
+    --_ov-from-opacity: 0;
+  }
+  /* The arrival: a critically damped spring (stiffness 450, bounce 0), so
+     the surface never passes its rest. sheet-motion.test.ts keeps this
+     curve equal to springCss() of SHEET_SPRING. The close keeps the exit
+     curve of overlay-motion.css. */
+  [data-slot="sheet-content"]:not([data-state="closed"], [data-closed], [data-nested-open]) {
+    transition-timing-function: linear(
+      0,
+      0.0192,
+      0.067,
+      0.1319,
+      0.2057,
+      0.2826,
+      0.359,
+      0.4321,
+      0.5005,
+      0.5634,
+      0.6204,
+      0.6715,
+      0.7168,
+      0.7568,
+      0.7917,
+      0.8222,
+      0.8486,
+      0.8713,
+      0.8909,
+      0.9077,
+      0.922,
+      0.9343,
+      0.9446,
+      0.9534,
+      0.9609,
+      0.9672,
+      0.9725,
+      0.977,
+      0.9808,
+      0.9839,
+      0.9866,
+      0.9888,
+      0.9907,
+      0.9922,
+      0.9935,
+      0.9946,
+      0.9955,
+      0.9963,
+      0.9969,
+      0.9975,
+      1
+    );
+  }
+
+  /* ── header, body, footer: one inline padding ────────────────────────
+     Header 24px above, 16px below; the body starts with no padding of its
+     own and spaces its groups 20px apart. */
+  [data-slot="sheet-content"] [data-slot="sheet-header"] {
+    padding: 1.5rem var(--sheet-pad) 1rem;
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="sheet-content"] [data-slot="sheet-header"][data-scrolled] {
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+  [data-slot="sheet-content"] [data-slot="sheet-body"] {
+    padding: 0 var(--sheet-pad) var(--sheet-pad);
+    gap: 1.25rem;
+  }
+  [data-slot="sheet-content"] [data-slot="sheet-footer"] {
+    padding: 0.75rem var(--sheet-pad) max(var(--sheet-pad), env(safe-area-inset-bottom));
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+  }
+  [data-slot="sheet-content"][data-keyboard] [data-slot="sheet-footer"] {
+    padding-block-end: var(--sheet-pad);
+  }
+  [data-slot="sheet-content"] [data-slot="sheet-footer"][data-equal] > * {
+    flex: 1 1 10rem;
+  }
+  /* The footer's corner on the side that faces the page. */
+  [data-slot="sheet-content"][data-side="start"] [data-slot="sheet-footer"] {
+    border-end-end-radius: var(--overlay-radius);
+  }
+  [data-slot="sheet-content"][data-side="end"] [data-slot="sheet-footer"] {
+    border-end-start-radius: var(--overlay-radius);
+  }
+  [data-slot="sheet-content"][data-side="top"] [data-slot="sheet-footer"] {
+    border-end-start-radius: var(--overlay-radius);
+    border-end-end-radius: var(--overlay-radius);
+  }
+  /* Docked: stacked full width, the act at the bottom nearest the thumb. */
+  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-footer"] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-footer"] > [data-button-size] {
+    width: 100%;
+  }
+  /* The docked Cancel rests on a faint neutral well, so its 44px bounds show. */
+  [data-slot="sheet-content"][data-presentation="docked"]
+    [data-slot="sheet-footer"]
+    > [data-button-size][data-variant="ghost"] {
+    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+  }
+
+  /* ── grabber: bottom side only, the drag zone across the top ────────────
+     A 24px strip spanning the surface's top edge, the 36 x 4 pill 8px from
+     the edge. Absolute, so it takes no row and moves nothing; under the X. */
+  [data-slot="sheet-content"] [data-slot="sheet-grabber"] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    height: 1.5rem;
+    padding-block-start: 0.5rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  [data-slot="sheet-content"][data-dragging] {
+    user-select: none;
+  }
+  [data-slot="sheet-content"][data-dragging] [data-slot="sheet-grabber"] {
+    cursor: grabbing;
+  }
+  [data-slot="sheet-content"] [data-slot="sheet-grabber-pill"] {
+    width: 2.25rem;
+    height: 0.25rem;
+    border-radius: 9999px;
+    background-color: var(--color-ink-300);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  :where(.dark, [data-aurora-mode="dark"]) [data-slot="sheet-grabber-pill"] {
+    background-color: var(--color-ink-500);
+  }
+  @media (prefers-color-scheme: dark) {
+    :where([data-aurora-mode="system"]) [data-slot="sheet-grabber-pill"] {
+      background-color: var(--color-ink-500);
+    }
+  }
+  /* In flight the grabber hides; a pull on its strip still refuses. */
+  [data-slot="sheet-content"][data-pending] [data-slot="sheet-grabber-pill"] {
+    opacity: 0;
+  }
+
+  /* Forced colours drop every shadow: the surface's edge is its transparent
+     outline, painted outside the box; a bottom sheet keeps 1px clear of the
+     screen's sides so it is not cut off. */
+  @media (forced-colors: active) {
+    [data-slot="sheet-content"]:is([data-side="top"], [data-side="bottom"]) {
+      inset-inline: 1px;
+    }
+    [data-slot="sheet-content"][data-presentation="docked"]
+      [data-slot="sheet-footer"]
+      > [data-button-size][data-variant="ghost"] {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+    }
+  }
+}
