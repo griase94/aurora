@@ -26,6 +26,7 @@ import { paginationMessagesEn } from "../../components/ui/pagination/messages.js
 import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
 import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
+import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
@@ -57,6 +58,7 @@ export const en: CompletePack = {
   postcode: postcodeMessagesEn,
   radioGroup: radioGroupMessagesEn,
   selectionBar: selectionBarMessagesEn,
+  sideNav: sideNavMessagesEn,
   signCaption: signCaptionMessagesEn,
   smartField: smartFieldMessagesEn,
   status: statusMessagesEn,

@@ -1,0 +1,139 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./BrandMark.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The app's brand as the Aurora context names it: the logo, drawn for Light or
+Dark, its square mark, or, for a brand without a logo, a monogram tile and the
+name. The brand comes from `brand` on the provider (`AuroraRoot`), so every
+BrandMark on a page shows the same one.
+
+| You want to …                                  | Use                              |
+| ---------------------------------------------- | -------------------------------- |
+| show the logo in a header or a sidebar         | `<BrandMark />`                  |
+| show only the square mark                      | `variant="mark"`                 |
+| always show the full logo                      | `variant="full"`                 |
+| show the name beside the mark                  | `variant="mark" showName`        |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give the logo its `width` and `height`, so it reserves its room before it
+  loads (a logo without them reserves its height only and warns in
+  development).
+- Give a `dark` image when the logo does not read on a dark ground.
+- Leave `variant` at `auto` in a slot that changes width: below 8rem it shows
+  the mark.
+
+```svelte
+<AuroraRoot brand={{ name: "Fieldwork", logo }}>
+  <BrandMark />
+</AuroraRoot>
+```
+
+## 02 Anatomy
+
+A `span` holds the images (the Light and the Dark wordmark, the square mark)
+and, when shown, the name. Without a logo it holds a monogram tile.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- The brand at the top of a navigation, a header or a sign-in page.
+
+**No**
+
+- A picture that is not the app's brand.
+
+**Instead**
+
+- A person or a record → IdChip.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`full` is the wordmark, `mark` the square mark, `auto` the wordmark that
+becomes the mark when its slot is under 8rem wide.
+
+<Canvas of={Stories.FullAndMark} sourceState="none" withToolbar={false} />
+
+### Monogram
+
+<Canvas of={Stories.Monogram} sourceState="none" withToolbar={false} />
+
+### Dark ground
+
+Inside an element with `data-nav-ground="dark"` the Dark logo shows in any
+mode.
+
+<Canvas of={Stories.DarkGround} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A logo has no interaction state. What varies is the mode: Light shows the
+Light image, Dark the Dark one, `system` follows the device.
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+
+Minimum width: the mark's, 24 px at `sm`.
+
+## 07 Accessibility
+
+**Sets**: the image on screen carries the logo's text as `alt`; the hidden
+one has an empty `alt`. When the name is shown as text, both images are
+silent. A monogram alone is an image named by the brand.
+
+**Expects**: a link around it, when it leads home, to name where it goes.
+
+In forced colours the monogram keeps a border. No focus, no motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The name and the logo's text come from the brand; BrandMark adds no words.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

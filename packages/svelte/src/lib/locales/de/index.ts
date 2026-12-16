@@ -33,6 +33,7 @@ import { listMessagesDe } from "./list.js";
 import { moneyMessagesDe } from "./money.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
+import { sideNavMessagesDe } from "./side-nav.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
 import { switchMessagesDe } from "./switch.js";
@@ -60,6 +61,7 @@ export { moneyMessagesDe } from "./money.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
+export { sideNavMessagesDe } from "./side-nav.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { toggletipMessagesDe } from "./toggletip.js";
@@ -92,6 +94,7 @@ export const de: CompletePack = {
   postcode: postcodeMessagesDe,
   radioGroup: radioGroupMessagesDe,
   selectionBar: selectionBarMessagesDe,
+  sideNav: sideNavMessagesDe,
   signCaption: signCaptionMessagesDe,
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
