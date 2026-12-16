@@ -61,8 +61,14 @@
 		slots: {
 			root: 'selection-bar z-20 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm',
 			lead: 'flex min-w-0 items-center gap-2',
-			/** One grid cell holding the count and the gate, stacked (stable width). */
-			status: 'grid min-w-[6.5rem] items-center',
+			/**
+			 * One grid cell holding the count and the gate, stacked (stable width).
+			 * The empty strut (::before) asks for 6.5rem, so the count keeps a stable
+			 * width while there is room; it is not a minimum, so a narrow bar still
+			 * shrinks the cell (min-w-0, a 0-to-1fr track) instead of overflowing.
+			 */
+			status:
+				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full',
 			count:
 				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
