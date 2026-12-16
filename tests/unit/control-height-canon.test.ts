@@ -215,10 +215,13 @@ describe("on the tokens: fields and buttons read --au-control-h-*", () => {
     },
   );
 
-  it("the deprecated `cta` and `row` render exactly `md`, and a Button without a size is `md`", () => {
-    expect(buttonVariants({ size: "cta" })).toBe(
-      buttonVariants({ size: "md" }),
-    );
+  it("the deprecated `cta` keeps its old look: 44px at every width with 20px padding", () => {
+    const cta = buttonVariants({ size: "cta" }).split(" ");
+    expect(cta).toEqual(expect.arrayContaining(["min-h-11", "px-5"]));
+    expect(cta.some((t) => t.startsWith("md:min-h-"))).toBe(false);
+  });
+
+  it("the deprecated `row` renders exactly `md`, and a Button without a size is `md`", () => {
     expect(buttonVariants({ size: "row" })).toBe(
       buttonVariants({ size: "md" }),
     );

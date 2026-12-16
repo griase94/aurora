@@ -58,20 +58,6 @@
   [data-button-size]:is([data-gate], .btn-gated):is(:hover, :active) {
     scale: none;
   }
-  /* The fill look (the old `fill`): one solid colour of the caller's, so no
-     brand glow and no duo shift; a hover brightens it, a press darkens it.
-     Above the utilities, which paint the primary's glow. */
-  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill):not([data-gate], .btn-gated) {
-    box-shadow: none;
-    @media (hover: hover) {
-      &:hover {
-        filter: brightness(1.05);
-      }
-    }
-    &:active {
-      filter: brightness(0.95);
-    }
-  }
 }
 @layer aurora.components {
   [data-button-size][data-look="primary"] {
@@ -92,6 +78,23 @@
   /* buttonVariants({ variant: "fill" }): the old knob, else the strong pink. */
   .btn-fill {
     --au-button-fill: var(--button-fill, var(--primary-strong));
+  }
+  /* The fill look (the old `fill`): one solid colour of the caller's, so no
+     brand glow (the primary's shadow utilities read these three tokens) and no
+     duo shift (the solid layer covers the duo); a hover brightens it, a press
+     darkens it. The gate (aurora-states) takes over while gated. */
+  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
+    --c-elev: none;
+    --c-elev-hi: none;
+    --c-press: none;
+    @media (hover: hover) {
+      &:hover {
+        filter: brightness(1.05);
+      }
+    }
+    &:active {
+      filter: brightness(0.95);
+    }
   }
   /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
      `fill`, BookingButton) fades that fill like the primary fades its own. */

@@ -245,14 +245,17 @@ describe("each act faded while it waits", () => {
     });
   });
 
-  it("fill: no brand glow, a hover that brightens, above the utilities (the old fill's look)", () => {
-    // The raw file: `button` has its layers unwrapped.
+  it("fill: no brand glow, a hover that brightens (the old fill's look), in the components layer", () => {
+    // The raw file: `button` has its layers unwrapped. The primary's shadow
+    // utilities read --c-elev / --c-elev-hi / --c-press, so emptying them here
+    // drops the glow without an aurora-states rule (which only selects states).
     const flat = readFileSync(join(ROOT, "packages/svelte/src/lib/components/ui/button/button.css"), "utf8").replace(/\s+/g, " ");
-    const states = flat.slice(flat.search(/@layer aurora-states ?\{/), flat.search(/@layer aurora\.components ?\{/));
-    const at = states.indexOf('[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill):not([data-gate], .btn-gated)');
+    const sel = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) { --c-elev: none;';
+    const at = flat.indexOf(sel);
     expect(at).toBeGreaterThan(0);
-    const body = states.slice(at, at + 400);
-    expect(body).toMatch(/box-shadow: none;/);
+    expect(flat.lastIndexOf("@layer aurora.components", at)).toBeGreaterThan(flat.lastIndexOf("@layer aurora-states", at));
+    const body = flat.slice(at, at + 400);
+    expect(body).toMatch(/--c-elev-hi: none; --c-press: none;/);
     expect(body).toMatch(/&:hover ?\{ ?filter: brightness\(1\.05\);/);
     expect(body).toMatch(/&:active ?\{ ?filter: brightness\(0\.95\);/);
   });
