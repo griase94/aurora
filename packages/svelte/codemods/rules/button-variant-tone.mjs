@@ -58,7 +58,10 @@ const MIGRATED =
   /\stone=|\spending[=\s/>]|\{pending\}|\svariant="(primary|secondary|ghost|link)"/;
 
 /** `buttonVariants({ … })` calls with an old variant or size name, or `lg` (now 52px). */
-function reportCalls(/** @type {string} */ text, /** @type {string[]} */ manual) {
+function reportCalls(
+  /** @type {string} */ text,
+  /** @type {string[]} */ manual,
+) {
   for (const m of text.matchAll(
     /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
   ))
@@ -106,7 +109,7 @@ function rewriteTag(
   else if (fillStyle === false)
     out = out.replace(
       /(\s)style="/,
-      "$1style=\"--au-button-fill: var(--primary-strong); ",
+      '$1style="--au-button-fill: var(--primary-strong); ',
     );
   if (/\ssize=\{/.test(out))
     manual.push(

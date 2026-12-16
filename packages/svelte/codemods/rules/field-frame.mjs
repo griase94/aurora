@@ -30,7 +30,8 @@ function tagEnd(/** @type {string} */ text, /** @type {number} */ at) {
 /** Native types Input no longer accepts; each has its own component or element. */
 const DROPPED_TYPES = /\stype="(file|checkbox|radio|range|color|hidden)"/;
 /** Padding and height utilities: on the frame now, they fight its own inset and size. */
-const FRAME_SIZE = /(?:^|\s)(?:[\w-]+:)*(?:p[xyse]?|ps|pe|pt|pb|pl|pr|h|min-h|max-h)-[\w[\]().%-]+/;
+const FRAME_SIZE =
+  /(?:^|\s)(?:[\w-]+:)*(?:p[xyse]?|ps|pe|pt|pb|pl|pr|h|min-h|max-h)-[\w[\]().%-]+/;
 
 /** The 1-based line of `index` in `text`. */
 function lineOf(/** @type {string} */ text, /** @type {number} */ index) {

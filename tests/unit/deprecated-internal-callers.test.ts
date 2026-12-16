@@ -167,7 +167,7 @@ describe("deprecated Button names and FIELD_HEIGHT inside the package", () => {
     ).toEqual([]);
   });
 
-  it("a new size=\"lg\" (the 52px step) is not an old name", () => {
+  it('a new size="lg" (the 52px step) is not an old name', () => {
     expect(usesOf('<Button size="lg">Go</Button>')).toEqual([]);
     expect(usesOf('buttonVariants({ size: "lg" })')).toEqual([]);
     expect(usesOf('<Button size="cta">Go</Button>')).toEqual(['size="cta"']);
