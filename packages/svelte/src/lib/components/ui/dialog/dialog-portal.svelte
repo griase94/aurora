@@ -1,18 +1,18 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
 
-	/** @deprecated since 0.13, remove in 0.14: Dialog.Content portals itself; set its `portal` prop. */
+	/** @deprecated Dialog.Content portals itself; set its `portal` prop. */
 	export type DialogPortalProps = {
 		/**
 		 * Deprecated alias, still mapped: the Content below portals into this
 		 * target (an element or a selector); set `portal` on Dialog.Content.
-		 * @deprecated since 0.13, remove in 0.14
+		 * @deprecated Use `portal` on Dialog.Content.
 		 */
 		to?: string | HTMLElement | null;
 		/**
 		 * Deprecated alias, still mapped: the Content below renders in place; set
 		 * `portal={null}` on Dialog.Content.
-		 * @deprecated since 0.13, remove in 0.14
+		 * @deprecated Use `portal={null}` on Dialog.Content.
 		 */
 		disabled?: boolean;
 		/** The content, rendered as is. */
@@ -22,7 +22,7 @@
 
 <!--
 @component
-@deprecated since 0.13, remove in 0.14: Dialog.Content portals itself. Its
+@deprecated Dialog.Content portals itself. Its
 `to` and `disabled` still reach the Content below; warns in development.
 -->
 <script lang="ts">
@@ -43,7 +43,7 @@
 
 	if (DEV)
 		warnOnce(
-			"Aurora: Dialog.Portal is deprecated (remove in 0.14): Dialog.Content portals itself. Set `portal={target}` (or `portal={null}`) on Dialog.Content and drop Dialog.Portal.",
+			"Aurora: Dialog.Portal is deprecated: Dialog.Content portals itself. Set `portal={target}` (or `portal={null}`) on Dialog.Content and drop Dialog.Portal.",
 		);
 </script>
 

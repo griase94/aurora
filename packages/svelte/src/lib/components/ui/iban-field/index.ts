@@ -25,7 +25,7 @@ export {
   ibanMessagesEn,
   type IbanMessages,
 } from "./iban-messages.js";
-/** @deprecated since 0.1, remove in 0.2: use the same name from `@aurora/svelte/locales/de`. */
+/** @deprecated Use the same name from `@aurora/svelte/locales/de`. */
 export { ibanMessagesDe } from "../../../locales/de/iban.js";
 export {
   createBankLookup,

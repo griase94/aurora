@@ -25,6 +25,7 @@ import { kitIcons } from "./plugins/kit-icons";
 import { deriveBrandCss, showcaseBrands } from "./plugins/brand-css";
 import { showcaseIndex } from "./plugins/showcase-index";
 import { atlasSpecimens } from "./plugins/atlas-specimens";
+import { atlasFacts } from "./plugins/atlas-facts";
 import { bootHtml } from "./plugins/boot-html";
 import { kitTreeGuard } from "../../../../scripts/kit-tree";
 import type { AuroraPackages } from "./install";
@@ -62,6 +63,14 @@ export interface AtlasOptions {
   manifestPass: boolean;
   /** Aurora's packages as the quick start names them (`__SC_PACKAGES__`). */
   packages: AuroraPackages;
+  /** kit:gen's output folder: status, contrast, tokens, history, components, icons. */
+  factsDir: string;
+  /**
+   * "required": a missing file fails ("run `pnpm kit:gen` first"), as in this
+   * repository. "optional": a missing file is no facts, and an entry renders
+   * without them (a tree that has no kit:gen run).
+   */
+  facts: "required" | "optional";
 }
 
 /**
@@ -160,6 +169,7 @@ function publicStubs(root: string, isPublic: boolean): Plugin {
 
 export function createAtlasConfig(o: AtlasOptions): UserConfig {
   const here = (p: string) => join(o.root, p);
+  const factsRequired = o.facts === "required";
   const componentRoots = o.componentRoots.map((r) => relative(o.repo, r));
   // The site's CSS through the kit sandbox: the kit's CSS entry as an app
   // imports it, the scan explicit (apps/docs/src/lib/kit/sandbox/app-css.ts).
@@ -193,11 +203,22 @@ export function createAtlasConfig(o: AtlasOptions): UserConfig {
         componentRoots,
         exampleAppCss: o.exampleAppCss,
         public: o.public,
+        factsDir: o.factsDir,
       }),
-      kitIcons({ repo: o.repo }),
+      kitIcons({ repo: o.repo, factsDir: o.factsDir }),
       showcaseBrands({ repo: o.repo, brandsDir: o.brandsDir }),
-      showcaseIndex({ repo: o.repo, public: o.public, componentRoots }),
+      showcaseIndex({
+        repo: o.repo,
+        public: o.public,
+        componentRoots,
+        facts: { dir: o.factsDir, required: factsRequired },
+      }),
       atlasSpecimens({ root: o.root, specimens: o.specimens }),
+      atlasFacts({
+        root: o.root,
+        factsDir: o.factsDir,
+        required: factsRequired,
+      }),
       ...(o.manifestPass
         ? []
         : [

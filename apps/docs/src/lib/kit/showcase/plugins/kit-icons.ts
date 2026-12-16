@@ -14,10 +14,14 @@ export interface KitIcon {
   callers: number;
 }
 
-export function kitIcons(opts: { repo: string }): Plugin {
+export function kitIcons(opts: {
+  repo: string;
+  /** kit:gen's output folder (absolute); default this repository's. */
+  factsDir?: string;
+}): Plugin {
   const file = join(
-    opts.repo,
-    "apps/docs/src/lib/kit/generated/kit-icons.json",
+    opts.factsDir ?? join(opts.repo, "apps/docs/src/lib/kit/generated"),
+    "kit-icons.json",
   );
   return {
     name: "atlas:kit-icons",

@@ -4,24 +4,13 @@
 // file (atlas-config.ts `publicStubs` swaps in maintainer-public.ts), so the
 // history chunk is not in the public bundle at all.
 import { REGISTER } from "./meta";
-
-const GENERATED = import.meta.glob(
-  [
-    "../generated/kit-changelog.json",
-    "../generated/kit-usage.json",
-    "../generated/kit-callers.json",
-  ],
-  { eager: true, import: "default" },
-);
-function generated(name: string): unknown {
-  const rows = GENERATED[`../generated/${name}.json`];
-  if (rows === undefined)
-    throw new Error(`${name}.json is missing: run \`pnpm kit:gen\` first`);
-  return rows;
-}
-const changelogRows = generated("kit-changelog");
-const usageRows = generated("kit-usage");
-const callerRows = generated("kit-callers");
+// From the config's `factsDir` (plugins/atlas-facts.ts): a missing file fails
+// loudly in this repository and reads as no rows where facts are optional.
+import {
+  changelog as changelogRows,
+  usage as usageRows,
+  callers as callerRows,
+} from "virtual:atlas-facts-maintainer";
 
 export interface HistoryEntry {
   date: string;

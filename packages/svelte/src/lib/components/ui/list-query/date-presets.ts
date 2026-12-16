@@ -22,7 +22,7 @@ export interface DatePreset {
 
 /**
  * The presets' English names.
- * @deprecated since 0.1, remove in 0.2: use `datePresets` of the list family (`useListFormat().messages`).
+ * @deprecated Use `datePresets` of the list family (`useListFormat().messages`).
  */
 export const DATE_PRESET_LABEL: Readonly<Record<DatePresetId, string>> =
   listMessagesEn.datePresets;

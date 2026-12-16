@@ -56,14 +56,15 @@ export const DEFAULT_BRAND_VALUES: BrandValues = Object.fromEntries(
 );
 
 /**
- * The window of the deprecated names (CHARTER C-DEPRECATED-1): they arrive
- * with the `--au-` prefix in 0.1 and leave in 0.2, the first minor after the
- * split (ADR L002: a deprecated name lives one minor).
+ * When the deprecated names were deprecated: they took the `--au-` prefix in
+ * 0.1. They carry no removal version (CHARTER C-DEPRECATED-1): they stay
+ * until a cleanup release removes them together (R-SEMVER-1).
  */
-export const ALIAS_WINDOW = { since: "0.1", removeIn: "0.2" } as const;
+export const ALIAS_WINDOW = { since: "0.1" } as const;
 
 /** The deprecation line every generated output writes for an old name. */
-export const ALIAS_DEPRECATION = `@deprecated since ${ALIAS_WINDOW.since}, remove in ${ALIAS_WINDOW.removeIn}`;
+export const ALIAS_DEPRECATION =
+  "@deprecated Use the --au-* token it resolves to.";
 
 /** Deprecated unprefixed name to the `--au-*` token it resolves to. */
 export const DEPRECATED_ALIASES: Readonly<Record<string, string>> =
