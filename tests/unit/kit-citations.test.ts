@@ -26,9 +26,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   blockHash,
   check,
@@ -40,6 +40,7 @@ import {
   parseCitations,
   planFix,
   readLock,
+  repoFiles,
   touchedFiles,
   type Finding,
 } from "../../apps/docs/scripts/kit-citations";
@@ -144,6 +145,36 @@ describe("Handbuch citations", () => {
     expect(() => touchedFiles("no-such-base", dir)).toThrow(
       /KIT_CITATIONS_BASE=no-such-base/,
     );
+  });
+
+  it("lists the files without git by walking the folder, skipping what git would not list", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-nogit-"));
+    try {
+      const put = (rel: string) => {
+        mkdirSync(join(dir, dirname(rel)), { recursive: true });
+        writeFileSync(join(dir, rel), "x\n");
+      };
+      for (const f of [
+        "packages/svelte/src/lib/components/ui/a/A.stories.svelte",
+        "apps/docs/src/lib/kit/Page.mdx",
+        "apps/docs/.storybook/main.ts",
+        "DESIGN.md",
+        "node_modules/x/index.js",
+        "apps/docs/src/lib/kit/generated/kit-status.json",
+        "apps/docs/storybook-static/index.html",
+        "packages/svelte/dist/index.js",
+        ".claude/worktrees/w/DESIGN.md",
+      ])
+        put(f);
+      expect(repoFiles(dir)).toEqual([
+        "DESIGN.md",
+        "apps/docs/.storybook/main.ts",
+        "apps/docs/src/lib/kit/Page.mdx",
+        "packages/svelte/src/lib/components/ui/a/A.stories.svelte",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("cites and pins the kit only — packages/ and the docs app", () => {

@@ -44,6 +44,30 @@ declare module "virtual:atlas-specimens-eager" {
     { entry: import("./contract").ShowcaseEntry }
   >;
 }
+// kit:gen's JSON from the config's `factsDir` (plugins/atlas-facts.ts): a
+// module, not a relative import, so a fresh checkout type-checks without it.
+// A missing file throws where `factsRequired`, else reads as empty.
+declare module "virtual:atlas-facts" {
+  export const factsRequired: boolean;
+  /** kit-status.json */
+  export const status: unknown;
+}
+declare module "virtual:atlas-facts-detail" {
+  export const factsRequired: boolean;
+  /** kit-contrast.json */
+  export const contrast: unknown;
+  /** kit-tokens.json */
+  export const tokens: unknown;
+}
+declare module "virtual:atlas-facts-maintainer" {
+  export const factsRequired: boolean;
+  /** kit-changelog.json */
+  export const changelog: unknown;
+  /** kit-usage.json */
+  export const usage: unknown;
+  /** kit-callers.json */
+  export const callers: unknown;
+}
 declare module "virtual:showcase-brands" {
   const brands: string[];
   export default brands;
