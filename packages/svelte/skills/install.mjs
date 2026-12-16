@@ -121,7 +121,7 @@ function readStamp(target) {
 
 /**
  * This package's entries in the stamp: its own name, and the same name under
- * any earlier npm scope (`@a/aurora-svelte` before a move to `@b/`). Their
+ * any earlier npm scope (after the packages moved to another scope). Their
  * skill lists are merged; the install then keeps one entry under `pkg`.
  * @param {Record<string, { version: string, skills: string[] }>} stamp
  * @param {string} pkg
