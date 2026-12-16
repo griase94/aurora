@@ -153,7 +153,7 @@ describe("Completion moment: „Dawn bloom“", () => {
 
   it("the glow is the variant's own: the primary keeps --c-elev-hi, every other variant flares its own hue", () => {
     // A primary with its own fill (the old `fill`) glows in that fill like the toned variants.
-    const NOT_PRIMARY = '[data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], [class*="[--au-button-fill:"], .btn-fill))';
+    const NOT_PRIMARY = '[data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill))';
     for (const sel of [NOT_PRIMARY, `${DARK} ${NOT_PRIMARY}`])
       expect(topDecls(button, sel)["--bloom-shadow"], sel).toMatch(
         /color-mix\(in oklab, var\(--bloom-hue\) \d+%, transparent\)/,
@@ -249,7 +249,7 @@ describe("each act faded while it waits", () => {
     // The raw file: `button` has its layers unwrapped.
     const flat = readFileSync(join(ROOT, "packages/svelte/src/lib/components/ui/button/button.css"), "utf8").replace(/\s+/g, " ");
     const states = flat.slice(flat.search(/@layer aurora-states ?\{/), flat.search(/@layer aurora\.components ?\{/));
-    const at = states.indexOf('[data-look="primary"]:is([style*="--au-button-fill"], [class*="[--au-button-fill:"], .btn-fill):not([data-gate], .btn-gated)');
+    const at = states.indexOf('[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill):not([data-gate], .btn-gated)');
     expect(at).toBeGreaterThan(0);
     const body = states.slice(at, at + 400);
     expect(body).toMatch(/box-shadow: none;/);

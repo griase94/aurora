@@ -105,18 +105,18 @@ describe("Button deprecated names (kept until a cleanup release)", () => {
       render(Button, { props: { variant: "primary", style: "--au-button-fill: var(--button-fill, var(--primary-strong))" } }).container,
     );
     // button.css paints both through one selector: the alias by its class, the migrated call by its style.
-    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="[--au-button-fill:"], .btn-fill)';
+    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill)';
     expect(alias.getAttribute("data-look")).toBe("primary");
     expect(alias.matches(ownFill)).toBe(true);
     expect(migrated.matches(ownFill)).toBe(true);
     expect(alias.className.replace(" btn-fill", "")).toBe(migrated.className);
   });
   it("an own fill set by a Tailwind arbitrary class counts as one, gated too", () => {
-    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="[--au-button-fill:"], .btn-fill)';
+    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill)';
     const cls = "[--au-button-fill:var(--x)]";
     const plain = root(render(Button, { props: { class: cls } }).container);
     expect(plain.matches(ownFill)).toBe(true);
-    expect(plain.matches(`[data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], [class*="[--au-button-fill:"], .btn-fill))`)).toBe(true);
+    expect(plain.matches(`[data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill))`)).toBe(true);
     const gated = root(render(Button, { props: { class: cls, gated: true } }).container);
     expect(gated.hasAttribute("data-gate")).toBe(true);
     expect(gated.matches(ownFill)).toBe(true);

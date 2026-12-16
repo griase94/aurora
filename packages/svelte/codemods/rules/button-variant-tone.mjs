@@ -147,10 +147,7 @@ function rewriteTag(
       `$1variant="primary" style="${OLD_FILL}"`,
     );
   else if (fillStyle === false)
-    out = out.replace(
-      /(\s)style="/,
-      `$1style="${OLD_FILL}; `,
-    );
+    out = out.replace(/(\s)style="/, `$1style="${OLD_FILL}; `);
   if (/\ssize=\{/.test(out))
     manual.push(
       `${where}: dynamic size: map old names by hand (cta, row → md; xs, default → sm; the old lg → md; icon* → IconButton)`,
@@ -199,8 +196,9 @@ const rule = {
     const manual = [];
     if (!path.endsWith(".svelte")) {
       // Script and CSS: only a buttonVariants call's own class is renamed; the rest is reported.
-      const { out, ranges } =
-        path.endsWith(".css") ? { out: text, ranges: [] } : renameCalls(text);
+      const { out, ranges } = path.endsWith(".css")
+        ? { out: text, ranges: [] }
+        : renameCalls(text);
       reportCalls(out, manual);
       reportFill(out, ranges, manual);
       return { text: out, manual };
@@ -228,7 +226,11 @@ const rule = {
             '<InlineConfirm data-testid="inline-confirm"',
           );
       } else {
-        next = rewriteTag(tag.replace(SETS_FILL, "--au-button-fill"), where, manual);
+        next = rewriteTag(
+          tag.replace(SETS_FILL, "--au-button-fill"),
+          where,
+          manual,
+        );
         ranges.push([m.index, m.index + next.length]);
       }
       out = out.slice(0, m.index) + next + out.slice(end + 1);

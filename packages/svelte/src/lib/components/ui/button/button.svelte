@@ -319,7 +319,7 @@
 			 * Emphasis: `primary` (default, the one brand act of a view), `secondary`, `ghost`, `link`.
 			 * The old names (`critical`, `critical-subtle`, `warn-subtle`, `success`, `fill`, …) still render.
 			 * An own fill on a primary (the old `fill`): set `--au-button-fill` in the Button's `style`,
-			 * with a Tailwind arbitrary class (`class="[--au-button-fill:var(--x)]"`) or via the
+			 * with a Tailwind arbitrary class (`[--au-button-fill:var(--x)]`) or via the
 			 * `btn-fill` class; a custom class of yours that sets the property is not recognised.
 			 */
 			variant?: ButtonVariant;
@@ -474,7 +474,7 @@
 	// The old `row` keeps its 40px at md: the button scopes itself as a row.
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));
 	// `cta` keeps its own class set (its old look); everything else draws its canonical size.
-	const cls = $derived(cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), variant === "fill" && "btn-fill", className));
+	const cls = $derived(cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), variant === "fill" && "btn-fill"));
 
 	// Only the explicit prop disables natively. Busy is aria-disabled and
 	// refused in handleClick, so a focused button that starts a submit keeps
@@ -844,7 +844,7 @@
 	<a
 		bind:this={ref}
 		data-slot="button"
-		class={cls}
+		class={cn(cls, className)}
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
@@ -873,7 +873,7 @@
 	<button
 		bind:this={ref}
 		data-slot="button"
-		class={cls}
+		class={cn(cls, className)}
 		{type}
 		disabled={isDisabled}
 		aria-disabled={(gated || busy) && !isDisabled ? "true" : undefined}
