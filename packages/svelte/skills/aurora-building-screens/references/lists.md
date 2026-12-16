@@ -11,9 +11,8 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
   hand, never parse them yourself: the words are the library's and can change in a release
   (the release notes then say how to redirect old links).
 - An app that changed its own URL words redirects old links in its own `load` or hook.
-- On SvelteKit 3, `page.url` is a read-only URL type. Versions before the library's
-  read-only-URL fix reject it in the type check: pass `new URL(page.url.href)` until the app's
-  version accepts it.
+- On SvelteKit 3, `page.url` is a read-only URL type. The list query and the nav helpers take
+  it as it is from 0.21.2; on an older version pass `new URL(page.url.href)`.
 
 ## A list in SvelteKit, end to end
 

@@ -29,7 +29,7 @@ export interface DateChromeMessages extends DateEngineMessages {
    * context's `locale` now, so a de-AT app gets "Jänner" and an en-US app
    * its own weekday start; packs keep only words.
    *
-   * @deprecated since 0.1, remove in 0.2: use the context's `locale` (`provideAurora({ locale })`).
+   * @deprecated Use the context's `locale` (`provideAurora({ locale })`).
    */
   locale: string;
   /** The calendar's name when the field has no label. */
@@ -104,7 +104,7 @@ export const dateChromeMessagesEn: DateChromeMessages = {
   },
 };
 
-/** @deprecated since 0.1, remove in 0.2: use `dateChromeMessagesEn`. */
+/** @deprecated Use `dateChromeMessagesEn`. */
 export const dateChromeEn = dateChromeMessagesEn;
 
 /** The date chrome family: its name and English defaults. */

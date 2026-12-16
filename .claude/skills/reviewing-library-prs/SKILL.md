@@ -23,14 +23,17 @@ Blockers:
 
 1. **Public hygiene.** Nothing in the diff, the commit messages or the body names an app, a
    customer, a person, a private repository or path, a dated decision or a quote; no
-   secrets; English only.
+   secrets; English only. Everything pushed is published at once and history cannot be
+   taken back.
 2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes
    under `packages/`; `minor` for a feature or any break while 0.x (the `release` skill).
+   The merge releases by the label, so a wrong one ships a wrong version.
 3. **A break without a migration note.** A removed or renamed prop, entry, export, token,
    default or behaviour is in `## Changelog` with what an app does, and a codemod when the
-   change is mechanical.
+   change is mechanical. The release notes are the only place an app learns what to do.
 4. **Charter.** `pnpm -C apps/docs kit:api` exits 0; `apps/docs/kit-api.exceptions.json`
-   did not grow (it only shrinks); a waiver has a reason and is recorded.
+   did not grow (it only shrinks); a waiver has a reason and is recorded. A raised count
+   lets every later component break the rule unnoticed.
 
 Majors:
 
@@ -45,8 +48,9 @@ Majors:
    an upgrade trap in `known-changes.md`).
 8. **Budgets.** Every raised file under `apps/docs/kit-entry-budgets/` is listed in the body
    with old bytes, new bytes and the reason, and is this pull request's own growth.
-9. **Deprecations** use the charter form (C-DEPRECATED-1) checked against the latest release
-   tag (`gh release list --limit 1`), keep the old name working, and say so in the Changelog.
+9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
+   (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
+   that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
 10. **Behaviour with a range** (a lifetime, delay, density, threshold) offers named values
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end

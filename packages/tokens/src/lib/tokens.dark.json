@@ -294,7 +294,7 @@
             "light": "var(--au-ink-3)"
           },
           "deprecatedAliases": ["--placeholder"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -312,7 +312,7 @@
             "light": "14px"
           },
           "deprecatedAliases": ["--blur-glass"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -367,7 +367,7 @@
             "light": "color-mix(in oklab, var(--au-primary-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--brand-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -382,7 +382,7 @@
             "light": "var(--au-primary-text)"
           },
           "deprecatedAliases": ["--brand-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -403,7 +403,7 @@
             "dark": "color-mix(in oklab, var(--au-primary-tint-source) 28%, var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--brand-tint-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -423,7 +423,7 @@
             "light": "color-mix(in oklab, var(--au-primary-mix-source) 40%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--brand-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -444,7 +444,7 @@
             "dark": "color-mix(in oklch, var(--au-primary-mix-source) 35%, transparent)"
           },
           "deprecatedAliases": ["--highlight"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -873,7 +873,7 @@
             "dark": "color-mix(in oklch, var(--au-ink-3) 10%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--c-off"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -894,7 +894,7 @@
             "dark": "color-mix(in oklch, var(--au-ink-3) 34%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--c-off-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -910,7 +910,7 @@
             "dark": "18%"
           },
           "deprecatedAliases": ["--tint-mix"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -930,7 +930,7 @@
             "--dataviz-deficit",
             "--color-severity-critical"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -951,7 +951,7 @@
             "dark": "var(--au-critical-text)"
           },
           "deprecatedAliases": ["--sev-critical-accent"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -971,7 +971,7 @@
             "--crit-text",
             "--color-severity-critical-text"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -986,7 +986,7 @@
             "light": "var(--au-ref-critical-10)"
           },
           "deprecatedAliases": ["--sev-critical-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1005,7 +1005,7 @@
             "--destructive-foreground",
             "--color-severity-critical-foreground"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1029,7 +1029,7 @@
             "--destructive-tint",
             "--dataviz-deficit-tint"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1044,7 +1044,7 @@
             "light": "var(--au-critical-text)"
           },
           "deprecatedAliases": ["--sev-critical-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1064,7 +1064,7 @@
             "light": "color-mix(in oklab, var(--au-critical-fill) 40%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-critical-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1085,7 +1085,7 @@
             "dark": "color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--destructive-tint-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1100,7 +1100,7 @@
             "light": "var(--au-ref-warn-9)"
           },
           "deprecatedAliases": ["--sev-warn", "--color-severity-warn"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1132,7 +1132,7 @@
             "--warn-text",
             "--color-severity-warn-text"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1156,7 +1156,7 @@
             "--sev-warn-accent",
             "--color-severity-warn-accent"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1176,7 +1176,7 @@
             "light": "color-mix(in oklab, var(--au-warn-fill) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--sev-warn-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1191,7 +1191,7 @@
             "light": "var(--au-warn-text)"
           },
           "deprecatedAliases": ["--sev-warn-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1211,7 +1211,7 @@
             "light": "color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-warn-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1226,7 +1226,7 @@
             "light": "var(--au-ref-info-9)"
           },
           "deprecatedAliases": ["--sev-info", "--color-severity-info"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1285,7 +1285,7 @@
             "light": "var(--au-info-mark)"
           },
           "deprecatedAliases": ["--sev-info-text"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1306,7 +1306,7 @@
             "dark": "var(--au-ref-info-8)"
           },
           "deprecatedAliases": ["--sev-info-tint-source"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1326,7 +1326,7 @@
             "light": "color-mix(in oklab, var(--au-info-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--sev-info-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1341,7 +1341,7 @@
             "light": "var(--au-info-text)"
           },
           "deprecatedAliases": ["--sev-info-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1361,7 +1361,7 @@
             "light": "color-mix(in oklab, var(--au-info-mark) 40%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-info-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1380,7 +1380,7 @@
             "--cta-success",
             "--cta-einnahme"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1395,7 +1395,7 @@
             "light": "var(--au-ref-white)"
           },
           "deprecatedAliases": ["--positive-foreground"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1415,7 +1415,7 @@
             "light": "color-mix(in oklab, var(--au-success-fill), var(--au-ref-black) 18%)"
           },
           "deprecatedAliases": ["--cta-success-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1435,7 +1435,7 @@
             "--einnahme-ink-aa",
             "--einnahme-strong"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1456,7 +1456,7 @@
             "dark": "var(--au-success-text)"
           },
           "deprecatedAliases": ["--sev-success"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1476,7 +1476,7 @@
             "light": "color-mix(in oklab, var(--au-success-mark) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--positive-tint", "--sev-success-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1491,7 +1491,7 @@
             "light": "var(--au-success-text)"
           },
           "deprecatedAliases": ["--sev-success-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1511,7 +1511,7 @@
             "light": "color-mix(in oklab, var(--au-success-mark) 40%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-success-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1531,7 +1531,7 @@
             "light": "color-mix(in oklab, var(--au-ink-3) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--neutral-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1546,7 +1546,7 @@
             "light": "var(--au-ink-2)"
           },
           "deprecatedAliases": ["--neutral-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1566,7 +1566,7 @@
             "light": "color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--neutral-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1586,7 +1586,7 @@
             "light": "color-mix(in oklab, var(--au-open-mark) var(--au-tint-mix), var(--au-tint-ground))"
           },
           "deprecatedAliases": ["--open-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1601,7 +1601,7 @@
             "light": "var(--au-ink-3)"
           },
           "deprecatedAliases": ["--open-on-tint"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1619,7 +1619,7 @@
             "light": "0.625rem"
           },
           "deprecatedAliases": ["--radius"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1637,7 +1637,7 @@
             "light": "6px"
           },
           "deprecatedAliases": ["--radius-inner"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1655,7 +1655,7 @@
             "light": "10px"
           },
           "deprecatedAliases": ["--radius-control"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1673,7 +1673,7 @@
             "light": "14px"
           },
           "deprecatedAliases": ["--radius-surface"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1691,7 +1691,7 @@
             "light": "24px"
           },
           "deprecatedAliases": ["--radius-stage"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1731,7 +1731,7 @@
             "dark": "oklch(0.165 0.022 295)"
           },
           "deprecatedAliases": ["--background"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1752,7 +1752,7 @@
             "dark": "oklch(0.21 0.026 295)"
           },
           "deprecatedAliases": ["--card"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1773,7 +1773,7 @@
             "dark": "oklch(0.255 0.03 295)"
           },
           "deprecatedAliases": ["--popover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1794,7 +1794,7 @@
             "dark": "oklch(0.245 0.035 295)"
           },
           "deprecatedAliases": ["--secondary"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1815,7 +1815,7 @@
             "dark": "oklch(0.245 0.035 295)"
           },
           "deprecatedAliases": ["--muted", "--accent"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1836,7 +1836,7 @@
             "dark": "var(--au-surface-sunken)"
           },
           "deprecatedAliases": ["--amount-surface"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1857,7 +1857,7 @@
             "dark": "rgb(20 16 32 / 0.72)"
           },
           "deprecatedAliases": ["--surface-glass"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1878,7 +1878,7 @@
             "dark": "rgb(20 16 32 / 0.9)"
           },
           "deprecatedAliases": ["--glass-bar"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1899,7 +1899,7 @@
             "dark": "rgb(0 0 0 / 0.66)"
           },
           "deprecatedAliases": ["--overlay-scrim"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1925,7 +1925,7 @@
             "--card-foreground",
             "--popover-foreground"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1950,7 +1950,7 @@
             "--secondary-foreground",
             "--accent-foreground"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1975,7 +1975,7 @@
             "--muted-foreground",
             "--open-ink"
           ],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -1996,7 +1996,7 @@
             "dark": "oklch(0.58 0.04 298)"
           },
           "deprecatedAliases": ["--ink-300"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2017,7 +2017,7 @@
             "dark": "rgb(255 255 255 / 0.1)"
           },
           "deprecatedAliases": ["--border"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2038,7 +2038,7 @@
             "dark": "rgb(255 255 255 / 0.14)"
           },
           "deprecatedAliases": ["--input"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2059,7 +2059,7 @@
             "dark": "rgb(255 255 255 / 0.07)"
           },
           "deprecatedAliases": ["--hairline"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2080,7 +2080,7 @@
             "dark": "rgb(255 255 255 / 0.34)"
           },
           "deprecatedAliases": ["--field-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2101,7 +2101,7 @@
             "dark": "rgb(255 255 255 / 0.46)"
           },
           "deprecatedAliases": ["--field-edge-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2122,7 +2122,7 @@
             "dark": "rgb(255 255 255 / 0.17)"
           },
           "deprecatedAliases": ["--field-edge-readonly"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2143,7 +2143,7 @@
             "dark": "rgb(255 255 255 / 0.45)"
           },
           "deprecatedAliases": ["--control-border"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2163,7 +2163,7 @@
             "light": "#ff1e8c"
           },
           "deprecatedAliases": ["--brand-vivid"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2183,7 +2183,7 @@
             "light": "#d6116f"
           },
           "deprecatedAliases": ["--primary-strong", "--primary"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2203,7 +2203,7 @@
             "light": "#ffffff"
           },
           "deprecatedAliases": ["--primary-foreground"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2224,7 +2224,7 @@
             "dark": "#ff70b0"
           },
           "deprecatedAliases": ["--primary-text"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2244,7 +2244,7 @@
             "light": "#c411b5"
           },
           "deprecatedAliases": ["--c-plum"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2264,7 +2264,7 @@
             "light": "color-mix(in oklab, var(--au-identity) 30%, var(--au-primary-partner))"
           },
           "deprecatedAliases": ["--brand-tint-source"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2292,7 +2292,7 @@
             "light": "var(--au-primary-text)"
           },
           "deprecatedAliases": ["--ring"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2313,7 +2313,7 @@
             "dark": "#a99cff"
           },
           "deprecatedAliases": ["--selection", "--control"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2334,7 +2334,7 @@
             "dark": "oklch(0.21 0 0)"
           },
           "deprecatedAliases": ["--tint-ground"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2355,7 +2355,7 @@
             "dark": "#8f85a8"
           },
           "deprecatedAliases": ["--neutral-open"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     }
@@ -2373,7 +2373,7 @@
             "light": "50%"
           },
           "deprecatedAliases": ["--c-duo-shift"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2393,7 +2393,7 @@
             "light": "color-mix(in srgb, var(--au-ink-1) 22%, transparent)"
           },
           "deprecatedAliases": ["--pill-edge"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2413,7 +2413,7 @@
             "light": "color-mix(in srgb, var(--au-ink-1) 4%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--pill-fill-hover"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2433,7 +2433,7 @@
             "light": "color-mix(in srgb, var(--au-ink-1) 8%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--pill-fill-press"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2453,7 +2453,7 @@
             "light": "color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--pill-count"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2468,7 +2468,7 @@
             "light": "var(--au-primary-on)"
           },
           "deprecatedAliases": ["--pill-count-on"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2483,7 +2483,7 @@
             "light": "var(--au-primary-fill)"
           },
           "deprecatedAliases": ["--pill-count-on-ink"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2503,7 +2503,7 @@
             "light": "color-mix(in oklab, var(--au-critical-fill) 15%, transparent)"
           },
           "deprecatedAliases": ["--sev-critical-tile"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2523,7 +2523,7 @@
             "light": "color-mix(in oklab, var(--au-warn-fill) 20%, transparent)"
           },
           "deprecatedAliases": ["--sev-warn-tile"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2543,7 +2543,7 @@
             "light": "color-mix(in oklab, var(--au-info-mark) 15%, transparent)"
           },
           "deprecatedAliases": ["--sev-info-tile"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2563,7 +2563,7 @@
             "light": "color-mix(in oklab, var(--au-success-mark) 15%, transparent)"
           },
           "deprecatedAliases": ["--sev-success-tile"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2583,7 +2583,7 @@
             "light": "color-mix(in oklab, var(--au-ink-3) 12%, transparent)"
           },
           "deprecatedAliases": ["--neutral-tile"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2604,7 +2604,7 @@
             "dark": "var(--au-surface-raised)"
           },
           "deprecatedAliases": ["--dataviz-halo"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2619,7 +2619,7 @@
             "light": "var(--au-ref-critical-chart)"
           },
           "deprecatedAliases": ["--dataviz-deficit-strong"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2639,7 +2639,7 @@
             "light": "color-mix(in oklab, var(--au-ink-1) var(--au-skeleton-mix), transparent)"
           },
           "deprecatedAliases": ["--skeleton"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2655,7 +2655,7 @@
             "dark": "8%"
           },
           "deprecatedAliases": ["--skeleton-mix"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2676,7 +2676,7 @@
             "dark": "rgb(255 255 255 / 0.08)"
           },
           "deprecatedAliases": ["--dataviz-track", "--color-dataviz-track"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2697,7 +2697,7 @@
             "dark": "rgb(255 255 255 / 0.14)"
           },
           "deprecatedAliases": ["--dataviz-baseline"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     },
@@ -2718,7 +2718,7 @@
             "dark": "#6f6685"
           },
           "deprecatedAliases": ["--dataviz-crosshair"],
-          "deprecatedAliasesNote": "@deprecated since 0.1, remove in 0.2"
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
         }
       }
     }
@@ -3984,7 +3984,7 @@
         "shadow-card-edge": "@deprecated alias of --elev-1",
         "shadow-card-edge-lift": "@deprecated alias of --elev-2"
       },
-      "aliasDeprecation": "@deprecated since 0.1, remove in 0.2"
+      "aliasDeprecation": "@deprecated Use the --au-* token it resolves to."
     }
   }
 }

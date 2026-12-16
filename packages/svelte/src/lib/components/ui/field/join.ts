@@ -10,7 +10,17 @@ import type { FieldContext, FieldJoin, FieldOwnAttrs } from "./context.svelte.js
 /**
  * Join the nearest Field with the control's own attributes (a getter, so
  * they stay reactive); undefined outside a Field. Spread `attrs` after the
- * control's own attributes. Call during component initialisation.
+ * control's own attributes. Call during component initialisation. A control
+ * a label cannot name (a radio group) passes `labelable` false and the
+ * `focus` its label calls when pressed.
  */
-export const joinField = (own: () => FieldOwnAttrs): FieldJoin | undefined =>
-  getContext<FieldContext | undefined>(Symbol.for("aurora.field"))?.join(own);
+export const joinField = (
+  own: () => FieldOwnAttrs,
+  focus?: () => (() => void) | undefined,
+  labelable?: boolean,
+): FieldJoin | undefined =>
+  getContext<FieldContext | undefined>(Symbol.for("aurora.field"))?.join(
+    own,
+    focus,
+    labelable,
+  );

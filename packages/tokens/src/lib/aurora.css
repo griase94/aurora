@@ -632,7 +632,7 @@
       0 3px 8px color-mix(in srgb, var(--au-ink-1) 9%, transparent),
       0 28px 64px -12px color-mix(in srgb, var(--au-ink-1) 30%, transparent);
 
-    /* ── Deprecated names (aliases of the tokens above), @deprecated since 0.1, remove in 0.2 ── */
+    /* ── Deprecated names (aliases of the tokens above), @deprecated Use the --au-* token it resolves to. ── */
     --placeholder: var(--au-field-placeholder);
     --blur-glass: var(--au-blur-glass);
     --brand-tint: var(--au-primary-tint);

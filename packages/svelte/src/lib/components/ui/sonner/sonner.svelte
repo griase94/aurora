@@ -9,7 +9,7 @@
 	 * The props the deprecated Toaster accepts: the new Toaster's, plus the
 	 * old ones it maps (`visibleToasts`, a physical `position`, `face="loud"`)
 	 * and any other svelte-sonner prop, which it drops.
-	 * @deprecated since 0.17, remove in 0.18: use `ToasterProps` from "@aurora/svelte/toast".
+	 * @deprecated Use `ToasterProps` from "@aurora/svelte/toast".
 	 */
 	export type DeprecatedToasterProps = Omit<NextProps, "face" | "position"> & {
 		/** Becomes `limit`. */
@@ -100,7 +100,7 @@
 
 <!--
 @component
-@deprecated since 0.17, remove in 0.18: import `Toaster` from "@aurora/svelte/toast".
+@deprecated Import `Toaster` from "@aurora/svelte/toast".
 The old Toaster of `@aurora/svelte/sonner`: the new Toaster, with
 svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
 `tint`, a physical `position` to its logical corner, `dir` onto the root) or

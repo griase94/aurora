@@ -111,8 +111,8 @@
 		/** ARIA role — 'status' (polite) by default, 'alert' for warn/critical. */
 		role?: 'status' | 'alert' | 'note';
 		/**
-		 * @deprecated Every density has one radius now, so a callout inside
-		 * the public stage card needs no flag. Accepted and ignored until the next major version.
+		 * @deprecated Drop it; every density has one radius now, so a callout
+		 * inside the public stage card needs no flag. Accepted and ignored.
 		 */
 		stage?: boolean;
 		/**
@@ -136,7 +136,7 @@
 	 * section, WirkungsKarte's tiles). The callout itself no longer reads it:
 	 * it paints through `toneStyle()` and {@link CALLOUT_CONTAINER}.
 	 *
-	 * @deprecated Use `toneStyle()`. The next major version removes it.
+	 * @deprecated Use `toneStyle()`.
 	 */
 	export const CALLOUT_SHELL: Record<CalloutTone, string> = {
 		brand: 'border-brand-edge bg-brand-tint',
@@ -153,7 +153,7 @@
 	/**
 	 * Icon-tile fill + ink per tone: a frozen copy, as {@link CALLOUT_SHELL}.
 	 *
-	 * @deprecated The next major version removes it, with CALLOUT_SHELL.
+	 * @deprecated Use `toneStyle()`, as for {@link CALLOUT_SHELL}.
 	 */
 	export const CALLOUT_TILE: Record<CalloutTone, string> = {
 		brand: 'bg-brand-tint-hover text-primary-text',

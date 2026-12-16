@@ -16,9 +16,8 @@ name (`labelable={false}` on the root) a text with an id that names the control 
 says `optional`.
 -->
 <script lang="ts">
-	import { getContext } from "svelte";
 	import { cn } from "../../../utils.js";
-	import type { MessagePack } from "../../../locales/types.js";
+	import { useWords } from "../_shared/words.js";
 	import { getFieldContext } from "./context.svelte.js";
 
 	let { ref = $bindable(null), class: className, children, ...rest }: FieldLabelProps = $props();
@@ -26,19 +25,10 @@ says `optional`.
 	const field = getFieldContext();
 	// The same attributes on the `<span>` a non-labelable field draws instead of a `<label>`.
 	const spanRest = $derived(rest as unknown as HTMLAttributes<HTMLSpanElement>);
-	// Only the `field.optional` key: read from the AuroraContext (its packs
-	// are merged), else from the realm's fallback input, else English. The
-	// whole messages machinery would cost this entry several kilobytes.
-	type Packs = MessagePack | readonly (MessagePack | null | undefined)[] | undefined;
-	const aurora = getContext<{ readonly messages: MessagePack } | undefined>(Symbol.for("aurora.context"));
-	const optionalWord = $derived.by(() => {
-		const packs: Packs = aurora
-			? aurora.messages
-			: (globalThis as { [k: symbol]: { messages?: Packs } | undefined })[Symbol.for("aurora.fallback")]?.messages;
-		let word = "optional";
-		for (const pack of [packs].flat()) word = pack?.field?.optional ?? word;
-		return word;
-	});
+	// Only the `field.optional` key, not the whole messages machinery: that
+	// would cost this entry several kilobytes.
+	const words = useWords("field", { optional: "optional" });
+	const optionalWord = $derived(words().optional);
 	const base = "flex flex-wrap items-baseline gap-x-1.5 text-body font-medium";
 </script>
 

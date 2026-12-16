@@ -156,7 +156,7 @@ describe("EmptyState — the heading level is the caller's choice", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("left out, it still renders an h3 and warns in development (until 0.8)", () => {
+  it("left out, it still renders an h3 and warns in development (until a cleanup release)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(EmptyStateTest, { props: { title: "x", headingLevel: null } });
     flushSync();

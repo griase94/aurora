@@ -435,10 +435,11 @@ function main() {
           problems.push(
             "pnpm exec aurora-skills installed no aurora-upgrading skill",
           );
+        // the tarball itself, not the copy (the installer skips evals anyway)
+        const packed = join(app, "node_modules", "@aurora", "svelte", "skills");
         if (
-          existsSync(
-            join(app, ".claude", "skills", "aurora-upgrading", "evals"),
-          )
+          existsSync(packed) &&
+          readdirSync(packed).some((n) => existsSync(join(packed, n, "evals")))
         )
           problems.push("the packed skills still carry their evals");
       } catch (e) {

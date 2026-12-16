@@ -124,7 +124,7 @@
     /* The one spring: springCss(SPRING_SHEET) from packages/svelte/src/lib/motion/spring.ts
      (stiffness 450, damping 35, about 1% past rest). motion-utilities.test.ts
      keeps the two equal. --ease-overlay-spring / --dur-overlay-spring alias
-     it for one release (overlay-motion.css). */
+     it until a cleanup release (overlay-motion.css). */
     --ease-spring: linear(
       0,
       0.0182,

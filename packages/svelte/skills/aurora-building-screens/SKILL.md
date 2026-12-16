@@ -48,12 +48,13 @@ Three rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
-  hand-written duration.
+  hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
-  its message pack, set at the root.
+  its message pack, set at the root, so a screen never mixes two languages.
 - **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
-  `ml-`/`mr-`/`left-`/`right-`/`text-left`. Direction-specific CSS uses a `[dir="rtl"]`
+  `ml-`/`mr-`/`left-`/`right-`/`text-left`. Right-to-left languages mirror the layout only this
+  way. Direction-specific CSS uses a `[dir="rtl"]`
   ancestor selector, never `:dir()`.
 
 ## When the library falls short

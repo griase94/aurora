@@ -29,10 +29,11 @@
  * an earlier install of this package recorded that this version no longer
  * ships. `<dir>/.aurora-skills.json` records, per package, the version and the
  * installed names; a folder it does not list (the app's own skills, an
- * `aurora-*` skill of another package) is never touched. `--check` compares
+ * `aurora-*` skill of another package) is never touched, and a shipped name
+ * that already exists unlisted stops the install (exit 2). `--check` compares
  * text with line endings normalised; keep the app's formatters away from the
  * installed folders. Exit codes: 0 done (or up to date), 1 `--check` found a
- * difference, 2 a usage error.
+ * difference, 2 a usage error or a folder it will not overwrite.
  */
 import {
   cpSync,
@@ -51,6 +52,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PREFIX = "aurora-";
 const STAMP = ".aurora-skills.json";
+/** A skill folder name the installer may create or remove: no path parts. */
+const SAFE_NAME = /^aurora-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
        aurora-skills check-screen <paths…>
@@ -128,7 +131,12 @@ export function differences(source, target, pkg = packageInfo(source).name) {
   /** @type {string[]} */
   const out = [];
   const shipped = shippedSkills(source);
-  const before = readStamp(target)[pkg]?.skills ?? [];
+  const recorded = readStamp(target)[pkg];
+  const before = (recorded?.skills ?? []).filter((n) => SAFE_NAME.test(n));
+  if (recorded && recorded.version !== packageInfo(source).version)
+    out.push(
+      `installed from ${pkg} ${recorded.version}, not ${packageInfo(source).version}`,
+    );
   for (const name of shipped) {
     const from = join(source, name);
     const to = join(target, name);
@@ -167,8 +175,16 @@ export function install(
   mkdirSync(target, { recursive: true });
   const shipped = shippedSkills(source);
   const stamp = readStamp(target);
-  for (const n of stamp[pkg]?.skills ?? [])
-    if (!shipped.includes(n) && n.startsWith(PREFIX))
+  const before = (stamp[pkg]?.skills ?? []).filter((n) => SAFE_NAME.test(n));
+  const foreign = shipped.filter(
+    (n) => existsSync(join(target, n)) && !before.includes(n),
+  );
+  if (foreign.length)
+    throw new Error(
+      `${foreign.join(", ")} already exist${foreign.length === 1 ? "s" : ""} in ${target} and were not installed by aurora-skills; rename or remove them first`,
+    );
+  for (const n of before)
+    if (!shipped.includes(n))
       rmSync(join(target, n), { recursive: true, force: true });
   for (const name of shipped) {
     const to = join(target, name);
@@ -244,9 +260,15 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
     );
     return 0;
   }
-  const done = install(source, target, version);
+  let done;
+  try {
+    done = install(source, target, version);
+  } catch (e) {
+    console.error(`aurora-skills: ${/** @type {Error} */ (e).message}`);
+    return 2;
+  }
   console.log(
-    `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}; commit the folder`,
+    `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}; commit the folder and keep formatters off it`,
   );
   return 0;
 }

@@ -47,7 +47,7 @@ export interface FieldControlInput {
   readonly?: boolean;
   invalid?: boolean;
   "aria-describedby"?: string;
-  /** What the control is; checked against `Field.Root labelable` in development. Default true. */
+  /** What the control is; false makes the label name it by id, as `Field.Root labelable={false}` does. Default true. */
   labelable?: boolean;
   /** Called when the label is pressed and the control is not labelable. */
   focus?: () => void;

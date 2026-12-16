@@ -15,6 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as installer from "../../packages/svelte/skills/install.mjs";
@@ -130,6 +131,27 @@ describe("the aurora-skills bin", () => {
     expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
   });
 
+  it("refuses to overwrite a folder it did not install, and --check names a version change", async () => {
+    quiet();
+    const root = app();
+    const own = join(root, ".claude", "skills", "aurora-upgrading");
+    mkdirSync(own, { recursive: true });
+    writeFileSync(join(own, "SKILL.md"), "the app's own\n");
+    expect(await installer.main([], root, SOURCE)).toBe(2);
+    expect(readFileSync(join(own, "SKILL.md"), "utf8")).toBe("the app's own\n");
+    rmSync(own, { recursive: true });
+    await installer.main([], root, SOURCE);
+    const stampFile = join(root, ".claude", "skills", ".aurora-skills.json");
+    const stamp = JSON.parse(readFileSync(stampFile, "utf8"));
+    stamp[manifest.name].version = "0.0.0-old";
+    stamp[manifest.name].skills.push("aurora-x/../../outside");
+    writeFileSync(stampFile, JSON.stringify(stamp));
+    mkdirSync(join(root, "outside"));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(1);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(existsSync(join(root, "outside"))).toBe(true);
+  });
+
   it("--check ignores line endings", async () => {
     quiet();
     const root = app();
@@ -202,6 +224,25 @@ describe("check-screen", () => {
     expect(
       ids(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
     ).toEqual(["error pin-translucent"]);
+  });
+
+  it("passes opaque surfaces with a shadow colour, a transparent border or an opacity utility, and other attributes' words", () => {
+    expect(
+      ids(
+        ".bar { position: sticky; background: var(--background); box-shadow: 0 1px 2px rgba(0,0,0,.08); border-top: 1px solid transparent; }",
+        "a.css",
+      ),
+    ).toEqual([]);
+    expect(ids('<div class="sticky top-0 bg-card opacity-100">')).toEqual([]);
+    expect(
+      ids('<Popover.Content strategy="fixed" class="bg-popover">'),
+    ).toEqual([]);
+    expect(ids('<!-- <EmptyState title="x" /> -->')).toEqual([]);
+    expect(
+      ids(
+        '<Dialog.Content>\n<input type="hidden" name="id" />\n</Dialog.Content>',
+      ),
+    ).toEqual([]);
   });
 
   it("passes an opaque sticky element, and asks about a shadow on one", () => {
@@ -349,7 +390,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
 
   it("every charter rule id a skill cites exists in CHARTER.md", () => {
     const missing = texts.flatMap(({ f, text }) =>
-      [...text.matchAll(/\b([CR]-[A-Z]+-\d+)\b/g)]
+      [...text.matchAll(/\b([CR]-[A-Z0-9]+-\d+)\b/g)]
         .map((m) => m[1] ?? "")
         .filter((id) => !charter.includes(`### ${id}:`))
         .map((id) => `${f.slice(SOURCE.length + 1)}: ${id}`),
@@ -382,9 +423,56 @@ describe("the shipped skills agree with the package (drift guard)", () => {
     {
       file: "aurora-building-screens/references/pinned-regions.md",
       sentence: "## Library status",
-      landed: () => /### [CR]-PIN[A-Z]*-\d+:/.test(charter),
+      // the shared fade utilities R-PINNED-1 names are defined in the package
+      landed: () => {
+        try {
+          // git grep exits 1 when nothing matches
+          return (
+            execFileSync(
+              "git",
+              [
+                "grep",
+                "-l",
+                "pinned-fade-above",
+                "--",
+                "packages/svelte/src",
+                "packages/tokens/src",
+              ],
+              { encoding: "utf8" },
+            ).trim() !== ""
+          );
+        } catch {
+          return false;
+        }
+      },
+    },
+    {
+      file: "aurora-building-screens/references/dialogs.md",
+      sentence: "## Library status",
+      landed: () =>
+        /const hasGrabber = \$derived\([^;]*alert/.test(
+          read(
+            "packages/svelte/src/lib/components/ui/dialog/dialog-content.svelte",
+          ),
+        ),
+    },
+    {
+      file: "aurora-upgrading/references/known-changes.md",
+      sentence: "Named toast lifetimes",
+      landed: () =>
+        read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
+          '"short"',
+        ),
     },
   ];
+  it("every pending section of a shipped skill has a row here", () => {
+    const sections = texts
+      .filter(({ text }) => /^## (Library status|Pending)/m.test(text))
+      .map(({ f }) => f.slice(SOURCE.length + 1));
+    expect(
+      sections.filter((f) => !PENDING.some((row) => row.file === f)),
+    ).toEqual([]);
+  });
   it.each(PENDING)("$file: the pending note goes once the fix lands", (row) => {
     const text = readFileSync(join(SOURCE, row.file), "utf8");
     expect(text.includes(row.sentence) && row.landed()).toBe(false);

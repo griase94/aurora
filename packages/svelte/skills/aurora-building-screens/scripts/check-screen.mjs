@@ -39,12 +39,12 @@ const TEST = /\.(test|spec)\.[cm]?[jt]s$|\.test\.svelte$/;
 
 /** Class tokens that make a region translucent, blurred or see-through. */
 const TRANSLUCENT =
-  /^(backdrop-blur(?:-[\w[\]-]+)?|bg-[\w-]+(?:\[[^\]]*\])?\/(?:\d+|\[[^\]]*\])|bg-transparent|opacity-\d+)$/;
+  /^(backdrop-blur(?:-[\w[\]-]+)?|bg-[\w-]+(?:\[[^\]]*\])?\/(?:\d+|\[[^\]]*\])|bg-transparent)$/;
 const HAIRLINE = /^(shadow(?:-[\w[\]-]+)?|border-[bt](?:-[\w[\]-]+)?)$/;
 /** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
 const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
 const TYPED_INPUT =
-  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|EmailField|IbanField|HeroField|Combobox|PostcodeCity|NumberField)\b/;
+  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|EmailField|IbanField|HeroField|Combobox|PostcodeCity|NumberField)\b/g;
 
 /**
  * The class tokens of a tag that apply without a variant: the words of every
@@ -53,7 +53,23 @@ const TYPED_INPUT =
  * @param {string} tag
  */
 export function bareTokens(tag) {
-  const words = [...tag.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
+  // only the class attribute's own value (`class="…"` or `class={…}`), not
+  // other attributes such as `strategy="fixed"`
+  const attr = /\bclass\s*=\s*("[^"]*"|'[^']*'|\{)/.exec(tag);
+  if (!attr) return [];
+  const start =
+    attr.index + attr[0].length - (attr[1] === "{" ? 1 : attr[1].length);
+  let value = attr[1];
+  if (value === "{") {
+    let depth = 0;
+    let end = start;
+    for (; end < tag.length; end++) {
+      if (tag[end] === "{") depth++;
+      else if (tag[end] === "}" && --depth === 0) break;
+    }
+    value = tag.slice(start, end + 1);
+  }
+  const words = [...value.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
     .map((m) => m[1] ?? m[2] ?? m[3] ?? "")
     .join(" ")
     .split(/\s+/)
@@ -117,10 +133,15 @@ export function checkText(text, path = "file.svelte") {
   };
   const isCss = path.endsWith(".css");
 
+  // Markup without its comments (newlines kept, so line numbers hold).
+  const markup = text.replace(/<!--[\s\S]*?-->/g, (c) =>
+    c.replace(/[^\n]/g, " "),
+  );
+
   // Pinned regions: each tag's own class tokens.
   if (!isCss)
-    for (const m of text.matchAll(/<[A-Za-z][\w.:-]*/g)) {
-      const tag = tagText(text, m.index ?? 0);
+    for (const m of markup.matchAll(/<[A-Za-z][\w.:-]*/g)) {
+      const tag = tagText(markup, m.index ?? 0);
       const tokens = bareTokens(tag);
       if (!tokens.some((t) => t === "sticky" || t === "fixed")) continue;
       if (tokens.some((t) => NOT_A_REGION.test(t))) continue;
@@ -186,7 +207,7 @@ export function checkText(text, path = "file.svelte") {
   for (const b of blocks)
     if (
       /position\s*:\s*(sticky|fixed)/.test(b.body) &&
-      /backdrop-filter|rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|transparent\)?\s*;|opacity\s*:\s*0?\.\d/.test(
+      /backdrop-filter\s*:\s*(?!none)|background(?:-color)?\s*:[^;]*(?:rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|\btransparent\b)/.test(
         b.body,
       )
     )
@@ -199,10 +220,10 @@ export function checkText(text, path = "file.svelte") {
       });
 
   // Tags: EmptyState / NoResults need a heading level.
-  for (const m of text.matchAll(
+  for (const m of markup.matchAll(
     /<(EmptyState|NoResults|EmptyState\.Root)\b/g,
   )) {
-    const tag = tagText(text, m.index ?? 0);
+    const tag = tagText(markup, m.index ?? 0);
     if (!/\bheadingLevel\b/.test(tag) && !/\{\s*\.\.\./.test(tag))
       add({
         line: lineOf(m.index ?? 0),
@@ -213,12 +234,11 @@ export function checkText(text, path = "file.svelte") {
   }
 
   // Dialogs with typed input and drag-to-dismiss left on.
-  const content = /(Dialog\.Content|DialogContent)\b/.exec(text);
-  if (
-    content &&
-    TYPED_INPUT.test(text) &&
-    !/dragToDismiss|NO_DRAG_DISMISS/.test(text)
-  )
+  const content = /(Dialog\.Content|DialogContent)\b/.exec(markup);
+  const typed = [...markup.matchAll(TYPED_INPUT)].some(
+    (m) => !/type\s*=\s*["']hidden["']/.test(tagText(markup, m.index ?? 0)),
+  );
+  if (content && typed && !/dragToDismiss|NO_DRAG_DISMISS/.test(text))
     add({
       line: lineOf(content.index),
       level: "review",

@@ -1,8 +1,9 @@
-// The app's SvelteKit configuration, written once for both majors: kit 3
+// The app's SvelteKit configuration, written once for both majors. Kit 3
 // takes the two parts together as the options of the `sveltekit()` Vite
-// plugin (vite.config.ts) and refuses a svelte.config.js; kit 2 reads them
-// through svelte.config.js, the kit options under `kit`.
-// scripts/sveltekit-consumer.mjs drops svelte.config.js on kit 3.
+// plugin (vite.config.ts) and refuses a svelte.config.js. Kit 2, which the
+// SvelteKit consumer lane also builds, reads them through the
+// svelte.config.js that scripts/sveltekit-consumer.mjs writes for it, the
+// kit options under `kit`.
 import adapter from "@sveltejs/adapter-node";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 

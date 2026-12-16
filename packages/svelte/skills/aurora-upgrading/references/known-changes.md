@@ -5,6 +5,13 @@ to decide. The release notes are the full list; this file holds the ones that bi
 upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
 same pull request.
 
+## Deprecated names, in every version
+
+A deprecated name keeps working until a cleanup release removes deprecated names in a batch;
+that release lists every removed name and its replacement, and the codemods of the versions
+in between rewrite most of them. Run those codemods when they first appear, not when the
+cleanup release forces it.
+
 ## 0.7: EmptyState announces only when asked
 
 - `EmptyState` no longer has `role="status"`; it announces only with `live`. It requires
@@ -82,13 +89,15 @@ same pull request.
 ## 0.21: NoResults takes a required heading level
 
 - Like `EmptyState`: pass `headingLevel` on every `NoResults`.
-- 0.21.1 fixed a field-context type that an app's strict type check rejected; an app on 0.21.0
-  with `strict` and `noUncheckedIndexedAccess` needs 0.21.1.
+- 0.21.1 fixed a field-context type that failed an app's type check when the app compiles
+  Aurora from source (since 0.20): an app on 0.20.x or 0.21.0 whose check reports an error
+  inside the field family moves to 0.21.1.
 
 ## SvelteKit 3
 
-- `page.url` from `$app/state` is a read-only URL type. Until the app's Aurora version
-  accepts it in `createListQuery` and the nav helpers, pass `new URL(page.url.href)`.
+- `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
+  nav helpers accept it; an app that passed `new URL(page.url.href)` as a workaround can drop
+  the copy when it moves to 0.21.2 or later.
 - `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
   landed.
 
@@ -99,5 +108,3 @@ same pull request.
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
 - Drag-to-dismiss never armed on alert dialogs: the app's guard for alert dialogs can go.
-- Deprecated names: an alias keeps working until a cleanup release removes deprecated names
-  in a batch; that release lists every removed name and its replacement.
