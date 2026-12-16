@@ -10,7 +10,7 @@ export type SheetSide = OverlaySide;
 /**
  * The physical names an older Sheet took. `left` maps to `start`, `right` to
  * `end`, so in a right-to-left page they mirror with everything else.
- * @deprecated since 0.19, remove in 0.20: use `start` or `end`.
+ * @deprecated Use `start` or `end`.
  */
 export type SheetLegacySide = "left" | "right";
 

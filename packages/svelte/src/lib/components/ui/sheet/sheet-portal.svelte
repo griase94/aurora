@@ -1,18 +1,18 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
 
-	/** @deprecated since 0.19, remove in 0.20: Sheet.Content portals itself; set its `portal` prop. */
+	/** @deprecated Use `portal` on Sheet.Content; it portals itself. */
 	export type SheetPortalProps = {
 		/**
 		 * Deprecated alias, still mapped: the Content below portals into this
 		 * target (an element or a selector); set `portal` on Sheet.Content.
-		 * @deprecated since 0.19, remove in 0.20
+		 * @deprecated Use `portal` on Sheet.Content.
 		 */
 		to?: string | HTMLElement | null;
 		/**
 		 * Deprecated alias, still mapped: the Content below renders in place; set
 		 * `portal={null}` on Sheet.Content.
-		 * @deprecated since 0.19, remove in 0.20
+		 * @deprecated Use `portal={null}` on Sheet.Content.
 		 */
 		disabled?: boolean;
 		/** The content, rendered as is. */
@@ -22,7 +22,7 @@
 
 <!--
 @component
-@deprecated since 0.19, remove in 0.20: Sheet.Content portals itself. Its
+@deprecated Use `portal` on Sheet.Content; it portals itself. Its
 `to` and `disabled` still reach the Content below; warns in development.
 -->
 <script lang="ts">
@@ -43,7 +43,7 @@
 
 	if (DEV)
 		warnOnce(
-			"Aurora: Sheet.Portal is deprecated (remove in 0.20): Sheet.Content portals itself. Set `portal={target}` (or `portal={null}`) on Sheet.Content and drop Sheet.Portal.",
+			"Aurora: Sheet.Portal is deprecated: Sheet.Content portals itself. Set `portal={target}` (or `portal={null}`) on Sheet.Content and drop Sheet.Portal.",
 		);
 </script>
 

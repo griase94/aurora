@@ -162,7 +162,7 @@ describe("ui/bottom-sheet — deprecated aliases still map", () => {
     expect(sheet()).toBeTruthy();
     await fireEvent.keyDown(document.body, { key: "Escape" });
     expect(back).toHaveBeenCalledTimes(1);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("BottomSheet `isOpen` is deprecated (remove in 0.20)"));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("BottomSheet `isOpen` is deprecated"));
   });
 
   it("isOpen: a committed drag pops once, and a second dismissal finds the guard", async () => {

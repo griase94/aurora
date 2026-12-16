@@ -135,7 +135,7 @@ describe("ui/sheet — deprecated aliases still map", () => {
     await openWith({ content: { motion: "overshoot", onOpenAutoFocus } });
     expect(content()!.className).not.toMatch(/overshoot/);
     expect(onOpenAutoFocus).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `motion` is deprecated (remove in 0.20)"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `motion` is deprecated"));
     // One warning for the prop, not a second from the shared overlay helper.
     expect(warn.mock.calls.filter(([m]) => String(m).includes("motion"))).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `onOpenAutoFocus` is deprecated"));

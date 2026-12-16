@@ -17,12 +17,12 @@
 		chipProps?: HTMLAttributes<HTMLSpanElement>;
 		/**
 		 * Deprecated alias, still mapped: the chip's tint classes; use `chipProps={{ class }}`.
-		 * @deprecated since 0.19, remove in 0.20
+		 * @deprecated Use `chipProps={{ class }}`.
 		 */
 		chip?: string;
 		/**
 		 * Deprecated alias, still mapped: use `aria-label`.
-		 * @deprecated since 0.19, remove in 0.20
+		 * @deprecated Use `aria-label`.
 		 */
 		ariaLabel?: string;
 	};
@@ -56,9 +56,9 @@ replacing the sheet's history entry.
 	if (DEV) {
 		$effect(() => {
 			if (chip !== undefined)
-				warnOnce('Aurora: SheetTile `chip` is deprecated (remove in 0.20): use `chipProps={{ class }}`.');
+				warnOnce('Aurora: SheetTile `chip` is deprecated: use `chipProps={{ class }}`.');
 			if (ariaLabel !== undefined)
-				warnOnce('Aurora: SheetTile `ariaLabel` is deprecated (remove in 0.20): use `aria-label`.');
+				warnOnce('Aurora: SheetTile `ariaLabel` is deprecated: use `aria-label`.');
 		});
 	}
 

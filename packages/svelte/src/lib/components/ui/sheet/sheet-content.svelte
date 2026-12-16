@@ -10,7 +10,7 @@
 
 	/**
 	 * The physical side names an older Sheet took.
-	 * @deprecated since 0.19, remove in 0.20: use `SheetSide` (`top`, `bottom`, `start`, `end`).
+	 * @deprecated Use `SheetSide` (`top`, `bottom`, `start`, `end`).
 	 */
 	export type Side = "top" | "right" | "bottom" | "left";
 
@@ -71,42 +71,42 @@
 			messages?: Partial<OverlayMessages>;
 			/**
 			 * Deprecated alias, still mapped: a no-op; every sheet arrives on the spring.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Drop it; every sheet arrives on the spring.
 			 */
 			motion?: "spring" | "overshoot";
 			/**
 			 * Deprecated alias, still mapped: use `portal` (`{ to }` maps to `portal={to}`, `{ disabled: true }` to `portal={null}`).
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `portal`.
 			 */
 			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
 			/**
 			 * Deprecated alias, still mapped: use `initialFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `initialFocus`.
 			 */
 			onOpenAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: use `returnFocus`; a handler that calls `preventDefault()` still takes over.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `returnFocus`.
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
 			/**
 			 * Deprecated alias, still mapped: `false` turns the focus trap off. All four FRAMED props make the sheet a picture: call `setFramedOverlays()` instead.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			trapFocus?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `false` leaves the page scrollable. All four FRAMED props make the sheet a picture: call `setFramedOverlays()` instead.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			preventScroll?: boolean;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` keeps the sheet open on a press outside (use `onInteractOutside` with `preventDefault()`).
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `onInteractOutside` and call `preventDefault()`.
 			 */
 			interactOutsideBehavior?: string;
 			/**
 			 * Deprecated alias, still mapped: `"ignore"` keeps the sheet open on Esc (use `onEscapeKeydown` with `preventDefault()`).
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `onEscapeKeydown` and call `preventDefault()`.
 			 */
 			escapeKeydownBehavior?: string;
 		};
@@ -226,7 +226,7 @@ and returns focus to the trigger.
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
-				warnOnce(`Aurora: Sheet.Content \`${name}\` is deprecated (remove in 0.20): ${instead}`);
+				warnOnce(`Aurora: Sheet.Content \`${name}\` is deprecated: ${instead}`);
 			if (motion !== undefined) warn("motion", "drop it; every sheet arrives on the spring.");
 			if (side === "left" || side === "right")
 				warn(`side="${side}"`, `use side="${side === "left" ? "start" : "end"}" (it follows \`dir\`).`);

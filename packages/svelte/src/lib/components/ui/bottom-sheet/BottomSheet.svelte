@@ -30,12 +30,12 @@
 
 	/**
 	 * The old spelling of {@link BottomSheetCloseButton}: `button` is `always`.
-	 * @deprecated since 0.19, remove in 0.20: use `BottomSheetCloseButton`.
+	 * @deprecated Use `BottomSheetCloseButton`.
 	 */
 	export type BottomSheetDismiss = 'button' | 'focus';
 	/**
 	 * The old default of `dismiss`.
-	 * @deprecated since 0.19, remove in 0.20: `closeButton` defaults to `always`.
+	 * @deprecated Drop it; `closeButton` defaults to `always`.
 	 */
 	export const BOTTOM_SHEET_DISMISS: BottomSheetDismiss = 'button';
 
@@ -76,36 +76,36 @@
 			 * history entry; a dismissal goes Back over it when the router has
 			 * one on top, else calls `onclose`, else clears the router's state.
 			 * Use `open` (bindable) with `onOpenChange`, or `historyEntry`.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `open` (bindable) with `onOpenChange`, or `historyEntry`.
 			 */
 			isOpen?: () => boolean;
 			/**
 			 * Deprecated alias, still mapped: with `isOpen`, the close when the
 			 * router has no entry of its own on top; otherwise it is called as
 			 * `onOpenChange(false)` would be. Use `onOpenChange` or `onDismiss`.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `onOpenChange` or `onDismiss`.
 			 */
 			onclose?: () => void;
 			/**
 			 * Deprecated alias, still mapped: `button` is `closeButton="always"`,
 			 * `focus` is `closeButton="focus"`.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `closeButton`.
 			 */
 			dismiss?: BottomSheetDismiss;
 			/**
 			 * Deprecated alias, still mapped: a no-op; the sheet arrives on the spring.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Drop it; the sheet arrives on the spring.
 			 */
 			motion?: 'spring' | 'overshoot';
 			/**
 			 * Deprecated alias, still mapped: `{ to }` portals there, `{ disabled: true }` renders in place.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use `portal`.
 			 */
 			portalProps?: { to?: string | HTMLElement | null; disabled?: boolean };
 			/**
 			 * Deprecated alias, still mapped: spread on the surface; pass the props
 			 * (and `ref`, `class`) to BottomSheet itself.
-			 * @deprecated since 0.19, remove in 0.20
+			 * @deprecated Use the props on BottomSheet itself.
 			 */
 			contentProps?: Record<string, unknown>;
 		};
@@ -162,7 +162,7 @@ use `Sheet side="bottom"`.
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
-				warnOnce(`Aurora: BottomSheet \`${name}\` is deprecated (remove in 0.20): ${instead}`);
+				warnOnce(`Aurora: BottomSheet \`${name}\` is deprecated: ${instead}`);
 			if (isOpen) warn('isOpen', 'use `bind:open` with `onOpenChange`, or `historyEntry`.');
 			if (onclose) warn('onclose', 'use `onOpenChange` or `onDismiss`.');
 			if (legacyDismissMode !== undefined) warn('dismiss', 'use `closeButton` (`button` is `always`).');
