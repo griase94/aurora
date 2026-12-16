@@ -1,0 +1,8 @@
+line 6: <Input type="file"> is no longer accepted: use a native <input type="file">
+line 7: <Input type="checkbox"> is no longer accepted: use Checkbox
+line 8: <Input type="range"> is no longer accepted: use a native <input type="range">
+line 9: <Input type="number">: bind:value still gives a number (null when empty); onValueChange gets the text, a string
+line 10: <Input> class sets padding or height; class lands on the frame now: use size, leading or trailing instead
+line 11: <Input> class={…} lands on the frame now: check it styles the frame, not the text
+line 12: <Input> style lands on the frame now (custom properties too), like class
+line 13: <Textarea> style lands on the frame now (custom properties too), like class

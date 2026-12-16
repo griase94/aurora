@@ -21,7 +21,7 @@
 		width?: FieldWidth;
 		/** Soft limit in UTF-16 code units (as `maxlength` counts): counts and warns, never blocks typing. */
 		limit?: number;
-		/** Props of the frame (`class` lands on the frame itself). */
+		/** Props of the frame. `class`, `style` (custom properties too) and `hidden` given to Textarea land on the frame as well; every other attribute goes to the native textarea. */
 		frameProps?: HTMLAttributes<HTMLDivElement>;
 		/** Overrides the component's own words. */
 		messages?: Partial<TextareaMessages>;
@@ -64,7 +64,7 @@
 
 <!--
 @component
-The multi-line field: a frame (`data-slot="textarea"`, `class`) around a bare native textarea
+The multi-line field: a frame (`data-slot="textarea"`, `class`, `style`, `hidden`) around a bare native textarea
 (`data-slot="textarea-input"`, `ref` and the native attributes). Grows with its text. With
 `limit`, a count sits inside the frame and an over-long text is refused by a native submit
 with a sentence, without blocking typing. Joins the nearest Field.
@@ -89,6 +89,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		frameProps,
 		messages,
 		class: className,
+		style,
+		hidden,
 		"data-slot": dataSlot = "textarea",
 		oninput,
 		...restProps
@@ -166,6 +168,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	data-disabled={dis ? "" : undefined}
 	data-readonly={ro ? "" : undefined}
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
+	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
+	{hidden}
 	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
 	onmousedown={handleFrameDown}
 >
