@@ -6,7 +6,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
-import { Switch } from "./index.js";
+import { Switch, type SwitchThumbGlyph } from "./index.js";
+import { AURORA_CONTEXT_KEY, createAuroraContext, setAuroraFallback } from "../_shared/aurora-context.js";
 import Harness from "./SwitchHarness.test.svelte";
 import ResetHarness from "./SwitchResetHarness.test.svelte";
 
@@ -131,5 +132,51 @@ describe("Switch", () => {
     flushSync();
     expect(input().checked).toBe(false);
     expect(container.querySelector('[data-slot="switch"]')!.getAttribute("data-state")).toBe("unchecked");
+  });
+});
+
+describe("Switch thumbGlyph", () => {
+  const look = (c: HTMLElement) => ({
+    check: !!c.querySelector('[data-slot="switch-glyph"]'),
+    marks: !!c.querySelector('[data-slot="switch-marks"]'),
+  });
+  const withLook = (switchThumbGlyph: SwitchThumbGlyph) =>
+    new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ switchThumbGlyph })]]);
+  afterEach(() => setAuroraFallback());
+
+  it("draws check by default: a check on the thumb while on, no marks", () => {
+    const { container } = render(Switch, { props: { "aria-label": "x", checked: true } });
+    expect(look(container)).toEqual({ check: true, marks: false });
+  });
+
+  it("each value per use: check, plain, marks", () => {
+    const seen = (["check", "plain", "marks"] as const).map((thumbGlyph) => {
+      const { container } = render(Switch, { props: { "aria-label": "x", checked: true, thumbGlyph } });
+      const out = look(container);
+      cleanup();
+      return out;
+    });
+    expect(seen).toEqual([
+      { check: true, marks: false },
+      { check: false, marks: false },
+      { check: false, marks: true },
+    ]);
+  });
+
+  it("takes the app-wide default from the context, and from a host fallback", () => {
+    const { container } = render(Switch, { props: { "aria-label": "x", checked: true }, context: withLook("marks") });
+    expect(look(container)).toEqual({ check: false, marks: true });
+    cleanup();
+    setAuroraFallback({ switchThumbGlyph: "plain" });
+    const other = render(Switch, { props: { "aria-label": "x", checked: true } });
+    expect(look(other.container)).toEqual({ check: false, marks: false });
+  });
+
+  it("the prop wins over the app-wide default", () => {
+    const { container } = render(Switch, {
+      props: { "aria-label": "x", checked: true, thumbGlyph: "check" },
+      context: withLook("marks"),
+    });
+    expect(look(container)).toEqual({ check: true, marks: false });
   });
 });

@@ -209,6 +209,10 @@ browser only.
   takes it as `FormatCellOptions.durationStyle`; no Table component exists
   yet, and a future DataTable reads `useAurora().durationStyle` into those
   options.
+- **Switch thumb.** `switchThumbGlyph` is `check`, `plain` or `marks` and is
+  the app-wide look of every Switch that names no `thumbGlyph`; unset, a
+  Switch draws `check`. A nested provider inherits it, and a Switch's own
+  prop wins.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither
