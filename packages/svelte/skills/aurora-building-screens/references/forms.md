@@ -10,9 +10,10 @@
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control.
-     The first list is complete for this version: a control not on it goes in a `FieldGroup`
-     (a release that adds one names it in its notes). A section with a legend is a
-     `Fieldset` (`@aurora/svelte/fieldset`, `headingLevel` set).
+     The first list is complete for this version (a release that adds one names it in its
+     notes); a control not on it goes in a `FieldGroup`, or, if it is a native control of your
+     own, joins through `Field.Control`. A section with a legend is a `Fieldset`
+     (`@aurora/svelte/fieldset`, `headingLevel` set).
 2. **Specialised fields for specialised values:** `DateField` (ISO `YYYY-MM-DD` string, empty
    for none), `MoneyField` (integer minor units in `cents`), `IbanField`, `EmailField`,
    `SmartField`. Never a plain input with a hand-written parser for these.
@@ -48,7 +49,9 @@
   let date = $state("");
   let cents = $state<number | null>(null);
   const missing = $derived(
-    [!title && "Title", !date && "Date", cents === null && "Amount"].filter(Boolean),
+    [!title && "Title", !date && "Date", cents === null && "Amount"].filter(
+      (x): x is string => !!x,
+    ),
   );
 </script>
 

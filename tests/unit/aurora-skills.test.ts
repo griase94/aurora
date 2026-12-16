@@ -172,6 +172,26 @@ describe("the aurora-skills bin", () => {
     expect(Object.keys(JSON.parse(readFileSync(stampFile, "utf8")))).toEqual([
       manifest.name,
     ]);
+    // two earlier scopes: their lists merge, and the install keeps one entry
+    const own = JSON.parse(readFileSync(stampFile, "utf8"))[manifest.name];
+    writeFileSync(
+      stampFile,
+      JSON.stringify({
+        [moved]: own,
+        [manifest.name.replace(/^@[^/]+\//, "@third-scope/")]: own,
+      }),
+    );
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(Object.keys(JSON.parse(readFileSync(stampFile, "utf8")))).toEqual([
+      manifest.name,
+    ]);
+    // a copy left over from a failed install is named by --check
+    mkdirSync(join(target, ".aurora-upgrading.next"));
+    expect(installer.differences(SOURCE, target)).toContain(
+      ".aurora-upgrading.next: left over from a failed install; run aurora-skills again",
+    );
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(existsSync(join(target, ".aurora-upgrading.next"))).toBe(false);
   });
 
   it("--check ignores line endings", async () => {
@@ -197,7 +217,9 @@ describe("the aurora-skills bin", () => {
     expect(
       await installer.main(["notes", "0.1.0", "0.2.0"], root, SOURCE),
     ).toBe(2);
-    expect(err.mock.calls.flat().join(" ")).toContain("--repo");
+    expect(err.mock.calls.flat().join(" ")).toContain(
+      "no GitHub release URL in package.json",
+    );
   });
 
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
@@ -337,6 +359,21 @@ describe("check-screen", () => {
     expect(
       ids(
         `<!-- dragToDismiss -->\n${dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss={true}>")}`,
+      ),
+    ).toEqual(["review dialog-drag"]);
+    // the bare attribute means true; a self-closing dialog has no body
+    expect(
+      ids(dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss>")),
+    ).toEqual(["review dialog-drag"]);
+    expect(
+      ids(
+        `<Dialog.Content />\n${dialog.replace("<Dialog.Content>", "<Dialog.Content dragToDismiss={false}>")}`,
+      ),
+    ).toEqual([]);
+    // a body that renders a snippet is judged by the file's inputs
+    expect(
+      ids(
+        "{#snippet form()}<Input />{/snippet}\n<Dialog.Content>{@render form()}</Dialog.Content>",
       ),
     ).toEqual(["review dialog-drag"]);
   });
