@@ -2,12 +2,12 @@
  * Field hydration parity: the server's HTML, hydrated by the client build of
  * the same component, keeps every id and wiring attribute and logs no
  * mismatch. This file runs in the DOM; the server half is a server build of
- * the harness (`tests/_helpers/server-render.ts`).
+ * the harness (`test-support/server-render.test.helpers.ts`).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushSync, hydrate, unmount } from "svelte";
 import { join } from "node:path";
-import { buildServer, type ServerBuild } from "../../../../../../../tests/_helpers/server-render.js";
+import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Harness from "./FieldHarness.test.svelte";
 
 let server: ServerBuild;

@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushSync, hydrate, mount, tick, unmount } from "svelte";
 import { join } from "node:path";
-import { buildServer, type ServerBuild } from "../../../../../../../tests/_helpers/server-render.js";
+import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Harness from "./FieldValue.test.svelte";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -64,6 +64,14 @@ describe.each(KINDS)("%s: text typed before hydration", (kind) => {
     expect(field().value).toBe("Old");
     expect(bound()).toBe("Old");
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a reset after hydration empties the field and the bound value", async () => {
+    await hydrated({ kind, initial: "Old" }, "Anna");
+    target.querySelector("form")!.reset();
+    await settle();
+    expect(field().value).toBe("");
+    expect(bound()).toBe("");
   });
 
   it("reaches a caller that only listens with onValueChange, once", async () => {

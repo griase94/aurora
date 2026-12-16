@@ -182,7 +182,9 @@ cleanup release forces it.
 - In 0.30.0 Input and Textarea lost text typed (or autofilled) before hydration, and
   `form.reset()` emptied the field but not the bound value. Both work again, as before 0.30.
 - An app that worked around it (reading the native fields before hydration, or clearing its
-  state beside `form.reset()`) can drop the workaround. Find: `grep -rn "\.reset()" src`.
+  state beside a reset) can drop the workaround. SvelteKit's `use:enhance` resets the form after
+  a successful submit too. Find:
+  `grep -rnE "\.reset\(\)|type=.reset|use:enhance" src`.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
 
