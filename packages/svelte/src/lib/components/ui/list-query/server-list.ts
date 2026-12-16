@@ -25,6 +25,7 @@
 
 import type { ListQueryController, ListQueryNavigate } from "./controller.js";
 import type { ResultStatus } from "./row-model.js";
+import { asURL, type ReadonlyURL } from "../_shared/readonly-url.js";
 import type { ListQueryResult } from "../../../engines/query/types.js";
 
 export interface ServerListOptions<T> {
@@ -50,12 +51,12 @@ export interface ServerList<T> {
     controller: ListQueryController<T>,
     initial: ListQueryResult<T> | null,
     /** The question `initial` answers (the page's URL). */
-    url?: URL,
+    url?: ReadonlyURL,
   ): void;
   /** Ask the endpoint for `url` (Back/Forward, „Nochmal versuchen“). */
-  load(url: URL): Promise<void>;
+  load(url: ReadonlyURL): Promise<void>;
   /** A fresh answer from the page's own load (an invalidation, a link). */
-  accept(url: URL, result: ListQueryResult<T>): void;
+  accept(url: ReadonlyURL, result: ListQueryResult<T>): void;
   destroy(): void;
 }
 
@@ -65,15 +66,15 @@ export function createServerList<T>(
   let controller: ListQueryController<T> | null = null;
   let lastGood: ListQueryResult<T> | null = null;
   /** The question `lastGood` answers: a failed answer goes back to it. */
-  let lastGoodUrl: URL | null = null;
+  let lastGoodUrl: ReadonlyURL | null = null;
   let inflight: AbortController | null = null;
 
-  async function load(url: URL): Promise<void> {
+  async function load(url: ReadonlyURL): Promise<void> {
     inflight?.abort();
     const mine = new AbortController();
     inflight = mine;
     try {
-      const result = await options.fetchResult(url, mine.signal);
+      const result = await options.fetchResult(asURL(url), mine.signal);
       if (mine.signal.aborted) return;
       inflight = null;
       lastGood = result;

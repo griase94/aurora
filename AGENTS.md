@@ -87,7 +87,7 @@ that matches your task before you start:
 - `llms.txt`, `kit.json`, per-component Markdown, example files: `writing-agent-ready-docs`
 - Atlas specimens, stage, frames, wall: `building-atlas-specimens`
 - the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
-- release labels, merging, release runs, rollbacks, deprecations: `release`
+- release labels, merging, release runs, rollbacks, deprecations, cleanup releases: `release`
 - adding or changing a rule or convention (charter, guard, codemod, migration note):
   `changing-a-rule`
 - reviewing an Aurora pull request before merge: `reviewing-library-prs`

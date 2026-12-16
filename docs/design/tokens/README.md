@@ -9,7 +9,7 @@ is in git history (`git log -p -- packages/tokens/src/lib/aurora.css`).
 every token is `--au-*` in a list, `packages/tokens/src/lib/tokens/`, and
 `aurora.css` is generated from it. This page still speaks the names the
 rulings were made under (`--ink-500`, `--sev-critical`, `--brand-tint`):
-each is an alias of its `--au-*` token for one minor, with the same value,
+each is an alias of its `--au-*` token until a cleanup release, with the same value,
 and the Handbook page Foundations/Theming and brands lists old name beside
 new. The values and the reasoning below are those of the default brand.
 

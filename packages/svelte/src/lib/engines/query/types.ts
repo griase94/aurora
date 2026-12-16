@@ -211,7 +211,7 @@ export interface ListQueryDef {
    * What the rows are called, in every plural form the language has:
    * `{ one: "member", other: "members" }` (Polish adds `few` and `many`).
    * The two-form `{ one, many }` of earlier versions still works and is
-   * deprecated (remove in 0.2).
+   * deprecated.
    */
   noun:
     | ({ other: string } & Partial<

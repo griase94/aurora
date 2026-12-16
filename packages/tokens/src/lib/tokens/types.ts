@@ -66,8 +66,8 @@ export interface TokenDef {
   description: string;
   /**
    * Old unprefixed names that still resolve to this token, as generated
-   * `--old: var(--au-new)` declarations. Deprecated since 0.1, removed in
-   * 0.2 (`ALIAS_WINDOW`).
+   * `--old: var(--au-new)` declarations. Deprecated (`ALIAS_WINDOW`) until
+   * a cleanup release removes them.
    */
   aliases?: readonly string[];
   /**

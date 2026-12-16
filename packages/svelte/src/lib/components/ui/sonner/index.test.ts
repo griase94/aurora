@@ -1,11 +1,11 @@
 /**
  * The deprecated `@aurora/svelte/sonner` entry keeps every export of 0.15
- * for one minor, with its old values.
+ * until a cleanup release, with its old values.
  */
 import { describe, expect, it, vi } from "vitest";
 import * as sonner from "./index.js";
 
-describe("@aurora/svelte/sonner (deprecated since 0.17)", () => {
+describe("@aurora/svelte/sonner (deprecated)", () => {
   it("keeps the old constants", () => {
     expect(sonner.TOASTER_LABELS).toEqual({
       containerAriaLabel: "Notifications, pause with",

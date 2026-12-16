@@ -64,5 +64,5 @@ export const smartFieldMessagesDe: SmartFieldMessages = {
   foldRefusals: (a, b) => foldRefusalsIn(refusalGrammarDe, a, b),
 };
 
-/** @deprecated since 0.1, remove in 0.2: use `smartFieldMessagesDe`. */
+/** @deprecated Use `smartFieldMessagesDe`. */
 export const smartMessagesDe = smartFieldMessagesDe;

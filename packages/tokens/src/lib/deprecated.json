@@ -3,823 +3,659 @@
   "names": {
     "--accent": {
       "replacedBy": "--au-surface-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--accent-foreground": {
       "replacedBy": "--au-ink-2",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--amount-surface": {
       "replacedBy": "--au-surface-hero",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--background": {
       "replacedBy": "--au-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--bg-wash": {
       "replacedBy": "--au-shell-ground",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--blur-glass": {
       "replacedBy": "--au-blur-glass",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--border": {
       "replacedBy": "--au-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-edge": {
       "replacedBy": "--au-primary-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-on-tint": {
       "replacedBy": "--au-primary-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-tint": {
       "replacedBy": "--au-primary-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-tint-hover": {
       "replacedBy": "--au-primary-tint-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-tint-source": {
       "replacedBy": "--au-primary-tint-source",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--brand-vivid": {
       "replacedBy": "--au-identity",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-duo": {
       "replacedBy": "--au-button-primary-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-duo-shift": {
       "replacedBy": "--au-button-primary-shift",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-elev": {
       "replacedBy": "--au-button-primary-elev",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-elev-hi": {
       "replacedBy": "--au-button-primary-elev-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-lip": {
       "replacedBy": "--au-button-primary-lip",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-off": {
       "replacedBy": "--au-disabled-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-off-edge": {
       "replacedBy": "--au-disabled-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-off-ring": {
       "replacedBy": "--au-disabled-ring",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-plum": {
       "replacedBy": "--au-primary-partner",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--c-press": {
       "replacedBy": "--au-button-primary-press",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--card": {
       "replacedBy": "--au-surface-raised",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--card-foreground": {
       "replacedBy": "--au-ink-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-dataviz-track": {
       "replacedBy": "--au-chart-track",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-critical": {
       "replacedBy": "--au-critical-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-critical-foreground": {
       "replacedBy": "--au-critical-on-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-critical-text": {
       "replacedBy": "--au-critical-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-info": {
       "replacedBy": "--au-info-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-warn": {
       "replacedBy": "--au-warn-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-warn-accent": {
       "replacedBy": "--au-warn-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--color-severity-warn-text": {
       "replacedBy": "--au-warn-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--control": {
       "replacedBy": "--au-selection",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--control-border": {
       "replacedBy": "--au-control-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--crit-text": {
       "replacedBy": "--au-critical-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--cta-einnahme": {
       "replacedBy": "--au-success-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--cta-success": {
       "replacedBy": "--au-success-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--cta-success-hover": {
       "replacedBy": "--au-success-fill-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-baseline": {
       "replacedBy": "--au-chart-baseline",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-crosshair": {
       "replacedBy": "--au-chart-crosshair",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-deficit": {
       "replacedBy": "--au-critical-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-deficit-strong": {
       "replacedBy": "--au-chart-negative-strong",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-deficit-tint": {
       "replacedBy": "--au-critical-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-halo": {
       "replacedBy": "--au-chart-halo",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--dataviz-track": {
       "replacedBy": "--au-chart-track",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--destructive": {
       "replacedBy": "--au-critical-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--destructive-foreground": {
       "replacedBy": "--au-critical-on-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--destructive-text": {
       "replacedBy": "--au-critical-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--destructive-tint": {
       "replacedBy": "--au-critical-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--destructive-tint-hover": {
       "replacedBy": "--au-critical-tint-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--einnahme-ink-aa": {
       "replacedBy": "--au-success-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--einnahme-strong": {
       "replacedBy": "--au-success-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-0": {
       "replacedBy": "--au-elev-0",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-1": {
       "replacedBy": "--au-elev-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-1-drop": {
       "replacedBy": "--au-elev-1-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-1-lip": {
       "replacedBy": "--au-elev-1-lip",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-1-surface": {
       "replacedBy": "--au-elev-1-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-2": {
       "replacedBy": "--au-elev-2",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-2-drop": {
       "replacedBy": "--au-elev-2-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-2-lip": {
       "replacedBy": "--au-elev-2-lip",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-2-surface": {
       "replacedBy": "--au-elev-2-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-3": {
       "replacedBy": "--au-elev-3",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-3-drop": {
       "replacedBy": "--au-elev-3-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-3-lip": {
       "replacedBy": "--au-elev-3-lip",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-3-surface": {
       "replacedBy": "--au-elev-3-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-4": {
       "replacedBy": "--au-elev-4",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-4-drop": {
       "replacedBy": "--au-elev-4-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-4-lip": {
       "replacedBy": "--au-elev-4-lip",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--elev-4-surface": {
       "replacedBy": "--au-elev-4-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--field-edge": {
       "replacedBy": "--au-field-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--field-edge-hover": {
       "replacedBy": "--au-field-edge-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--field-edge-readonly": {
       "replacedBy": "--au-field-edge-readonly",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--foreground": {
       "replacedBy": "--au-ink-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--glass-bar": {
       "replacedBy": "--au-surface-glass-bar",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--glow-brand": {
       "replacedBy": "--au-glow-brand",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--gradient-brand": {
       "replacedBy": "--au-gradient-brand",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--gradient-brand-soft": {
       "replacedBy": "--au-gradient-brand-soft",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--gradient-brand-strong": {
       "replacedBy": "--au-gradient-brand-strong",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--hairline": {
       "replacedBy": "--au-edge-hairline",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--highlight": {
       "replacedBy": "--au-highlight",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--ink-300": {
       "replacedBy": "--au-ink-4",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--ink-500": {
       "replacedBy": "--au-ink-3",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--ink-700": {
       "replacedBy": "--au-ink-2",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--ink-900": {
       "replacedBy": "--au-ink-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--input": {
       "replacedBy": "--au-edge-input",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--muted": {
       "replacedBy": "--au-surface-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--muted-foreground": {
       "replacedBy": "--au-ink-3",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--neutral-edge": {
       "replacedBy": "--au-neutral-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--neutral-on-tint": {
       "replacedBy": "--au-neutral-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--neutral-open": {
       "replacedBy": "--au-open-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--neutral-tile": {
       "replacedBy": "--au-neutral-tile",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--neutral-tint": {
       "replacedBy": "--au-neutral-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--open-ink": {
       "replacedBy": "--au-ink-3",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--open-on-tint": {
       "replacedBy": "--au-open-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--open-tint": {
       "replacedBy": "--au-open-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--overlay-scrim": {
       "replacedBy": "--au-scrim",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-count": {
       "replacedBy": "--au-pill-count",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-count-on": {
       "replacedBy": "--au-pill-count-on",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-count-on-ink": {
       "replacedBy": "--au-pill-count-on-ink",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-edge": {
       "replacedBy": "--au-pill-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-edge-ring": {
       "replacedBy": "--au-pill-edge-ring",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-fill-hover": {
       "replacedBy": "--au-pill-fill-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-fill-on": {
       "replacedBy": "--au-pill-fill-on",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--pill-fill-press": {
       "replacedBy": "--au-pill-fill-press",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--placeholder": {
       "replacedBy": "--au-field-placeholder",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--popover": {
       "replacedBy": "--au-surface-overlay",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--popover-foreground": {
       "replacedBy": "--au-ink-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--positive": {
       "replacedBy": "--au-success-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--positive-foreground": {
       "replacedBy": "--au-success-on-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--positive-text": {
       "replacedBy": "--au-success-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--positive-tint": {
       "replacedBy": "--au-success-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--primary": {
       "replacedBy": "--au-primary-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--primary-foreground": {
       "replacedBy": "--au-primary-on",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--primary-strong": {
       "replacedBy": "--au-primary-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--primary-text": {
       "replacedBy": "--au-primary-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--radius": {
       "replacedBy": "--au-radius",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--radius-control": {
       "replacedBy": "--au-radius-control",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--radius-inner": {
       "replacedBy": "--au-radius-inner",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--radius-stage": {
       "replacedBy": "--au-radius-stage",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--radius-surface": {
       "replacedBy": "--au-radius-surface",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--ring": {
       "replacedBy": "--au-focus-ring",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--secondary": {
       "replacedBy": "--au-surface-sunken",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--secondary-foreground": {
       "replacedBy": "--au-ink-2",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--selection": {
       "replacedBy": "--au-selection",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical": {
       "replacedBy": "--au-critical-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-accent": {
       "replacedBy": "--au-critical-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-edge": {
       "replacedBy": "--au-critical-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-foreground": {
       "replacedBy": "--au-critical-on-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-hover": {
       "replacedBy": "--au-critical-fill-hover",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-on-tint": {
       "replacedBy": "--au-critical-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-text": {
       "replacedBy": "--au-critical-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-tile": {
       "replacedBy": "--au-critical-tile",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-critical-tint": {
       "replacedBy": "--au-critical-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info": {
       "replacedBy": "--au-info-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-edge": {
       "replacedBy": "--au-info-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-on-tint": {
       "replacedBy": "--au-info-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-text": {
       "replacedBy": "--au-info-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-tile": {
       "replacedBy": "--au-info-tile",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-tint": {
       "replacedBy": "--au-info-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-info-tint-source": {
       "replacedBy": "--au-info-tint-source",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success": {
       "replacedBy": "--au-success-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success-edge": {
       "replacedBy": "--au-success-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success-on-tint": {
       "replacedBy": "--au-success-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success-text": {
       "replacedBy": "--au-success-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success-tile": {
       "replacedBy": "--au-success-tile",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-success-tint": {
       "replacedBy": "--au-success-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn": {
       "replacedBy": "--au-warn-fill",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-accent": {
       "replacedBy": "--au-warn-mark",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-edge": {
       "replacedBy": "--au-warn-edge",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-on-tint": {
       "replacedBy": "--au-warn-on-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-text": {
       "replacedBy": "--au-warn-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-tile": {
       "replacedBy": "--au-warn-tile",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--sev-warn-tint": {
       "replacedBy": "--au-warn-tint",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--shadow-card": {
       "replacedBy": "--au-elev-1-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--shadow-card-edge": {
       "replacedBy": "--au-elev-1",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--shadow-card-edge-lift": {
       "replacedBy": "--au-elev-2",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--shadow-lift": {
       "replacedBy": "--au-elev-2-drop",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--skeleton": {
       "replacedBy": "--au-skeleton",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--skeleton-mix": {
       "replacedBy": "--au-skeleton-mix",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--surface-glass": {
       "replacedBy": "--au-surface-glass",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--tint-ground": {
       "replacedBy": "--au-tint-ground",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--tint-mix": {
       "replacedBy": "--au-tint-mix",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     },
     "--warn-text": {
       "replacedBy": "--au-warn-text",
-      "since": "0.1",
-      "removeIn": "0.2"
+      "since": "0.1"
     }
   }
 }
