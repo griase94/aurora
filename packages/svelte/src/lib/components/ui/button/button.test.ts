@@ -98,15 +98,17 @@ describe("Button deprecated names (kept until a cleanup release)", () => {
     for (const size of ["icon", "icon-toolbar", "icon-lg", "icon-cta"])
       expect(buttonVariants({ size: size as never })).toContain("[--au-control-h-md:var(--au-control-h-row)]");
   });
-  it("fill renders as the codemod's output: a primary with --au-button-fill in its style", () => {
+  it("fill renders as the codemod's output: a primary with its own --au-button-fill", () => {
     const alias = root(render(Button, { props: { variant: "fill" } as Record<string, unknown> }).container);
     const migrated = root(
       render(Button, { props: { variant: "primary", style: "--au-button-fill: var(--button-fill, var(--primary-strong))" } }).container,
     );
+    // button.css paints both through one selector: the alias by its class, the migrated call by its style.
+    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], .btn-fill)';
     expect(alias.getAttribute("data-look")).toBe("primary");
-    expect(alias.style.getPropertyValue("--au-button-fill")).toBe("var(--button-fill, var(--primary-strong))");
-    expect(alias.className).toBe(migrated.className);
-    expect(alias.getAttribute("style")).toContain("--au-button-fill");
+    expect(alias.matches(ownFill)).toBe(true);
+    expect(migrated.matches(ownFill)).toBe(true);
+    expect(alias.className.replace(" btn-fill", "")).toBe(migrated.className);
   });
   it("an alias marks the element with its canonical names", () => {
     const { container } = render(Button, {
@@ -170,7 +172,8 @@ describe("Button core variants", () => {
   // --button-fill must not get a white label on a transparent ground.
   it("falls back to the primary's AA pink when the caller lends no fill", () => {
     const { container } = render(Button, { props: { variant: "fill" } as Record<string, unknown> });
-    expect(root(container).style.getPropertyValue("--au-button-fill")).toBe("var(--button-fill, var(--primary-strong))");
+    // button.css: `.btn-fill { --au-button-fill: var(--button-fill, var(--primary-strong)) }`
+    expect(root(container).classList).toContain("btn-fill");
   });
 });
 

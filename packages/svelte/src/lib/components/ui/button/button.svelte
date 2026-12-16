@@ -57,8 +57,7 @@
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 	} as const;
 	// The deprecated `fill` variant is a primary with the old `--button-fill` knob as its fill:
-	// the Button sets it in its style, buttonVariants with the `btn-fill` class (button.css).
-	const FILL = "var(--button-fill, var(--primary-strong))";
+	// the Button and buttonVariants both add the `btn-fill` class (button.css).
 	type Look = keyof typeof LOOK;
 
 	/** Emphasis: how loud the button is. */
@@ -461,7 +460,7 @@
 	// The old `row` keeps its 40px at md: the button scopes itself as a row.
 	const canonSize = $derived(resolveButtonSize(size ?? undefined));
 	// `cta` keeps its own class set (its old look); everything else draws its canonical size.
-	const cls = $derived(cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className));
+	const cls = $derived(cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), variant === "fill" && "btn-fill", className));
 
 	// Only the explicit prop disables natively. Busy is aria-disabled and
 	// refused in handleClick, so a focused button that starts a submit keeps
@@ -841,7 +840,6 @@
 		role={isDisabled || gated || busy ? "link" : undefined}
 		tabindex={isDisabled ? -1 : gated || busy ? 0 : undefined}
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
-		style:--au-button-fill={variant === "fill" ? FILL : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
@@ -870,7 +868,6 @@
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
-		style:--au-button-fill={variant === "fill" ? FILL : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
