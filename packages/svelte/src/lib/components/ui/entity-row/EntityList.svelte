@@ -56,6 +56,8 @@
 <script lang="ts">
 	import { statusMessages } from '../skeleton/messages.js';
 	import { useMessages } from '../_shared/aurora-context.js';
+	import { onMount } from 'svelte';
+	import { stuck } from '../../../actions/stuck.js';
 	/**
 	 * EntityList — one list wrapper for every entity list.
 	 *
@@ -82,6 +84,35 @@
 	const t = useMessages(statusMessages, () => ownMessages);
 
 	setContext(VARIANT_KEY, () => variant);
+
+	/**
+	 * The column header is pinned chrome while it sticks: opaque fill, its
+	 * rule drops out (the 1px stays reserved, so no row moves) and the rows
+	 * fade into it instead. `data-stuck` comes from the stuck action, whose
+	 * edge is the header's own `top`: `--list-head-h`, which a sticky ListHead
+	 * publishes once it has measured its bar, and changes when the bar does.
+	 */
+	let headerEl = $state<HTMLElement>();
+	let headTop = $state<number>();
+	onMount(() => {
+		if (!headerEl) return;
+		const el = headerEl;
+		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
+		const frame = requestAnimationFrame(read);
+		window.addEventListener('resize', read);
+		// ListHead writes `--list-head-bar-h` (and the class that turns it into
+		// `--list-head-h`) on its scope: read again whenever those change, after
+		// the write, so the edge is never a step behind the bar.
+		const scope = el.closest('[data-testid="list-head-scope"]');
+		const mo =
+			scope && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
+		if (scope) mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener('resize', read);
+			mo?.disconnect();
+		};
+	});
 </script>
 
 {#if loading}
@@ -104,8 +135,10 @@
 	>
 		{#if header}
 			<div
+				bind:this={headerEl}
+				use:stuck={{ offset: headTop }}
 				data-slot="entity-list-header"
-				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline bg-card px-(--card-pad) py-2 text-meta font-medium text-ink-500 has-[>[data-row-head]]:px-0"
+				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline chrome-pinned pinned-fade-below px-(--card-pad) py-2 text-meta font-medium text-ink-500 data-stuck:border-transparent has-[>[data-row-head]]:px-0"
 			>
 				{@render header()}
 			</div>

@@ -50,4 +50,15 @@ describe("EntityList", () => {
     expect(h.className).toContain("sticky");
     expect(h.className).toContain("text-meta");
   });
+
+  it("the column header is pinned chrome: opaque, no blur, its rule reserved and dropped while stuck", () => {
+    const header = createRawSnippet(() => ({ render: () => "<div>Name</div>" }));
+    render(EntityList, { props: { label: "Liste", header, children: rows } });
+    const head = document.querySelector<HTMLElement>('[data-slot="entity-list-header"]')!;
+    expect(head.className).toContain("chrome-pinned");
+    expect(head.className).toContain("pinned-fade-below");
+    expect(head.className).toContain("border-b");
+    expect(head.className).toContain("data-stuck:border-transparent");
+    expect(head.className).not.toMatch(/backdrop-blur|chrome-glass|shadow-/);
+  });
 });

@@ -83,7 +83,7 @@
 	{#if to}
 		{#if kind === "sheet"}
 			<Sheet.Root bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))}>
-				<Sheet.Content side="right" portalProps={{ to }}>
+				<Sheet.Content side="end" portal={to}>
 					<Sheet.Header>
 						<Sheet.Title>Filter</Sheet.Title>
 						<Sheet.Description>Status, Sphäre und Zeitraum.</Sheet.Description>
@@ -104,7 +104,7 @@
 				</Dialog.Content>
 			</Dialog.Root>
 		{:else}
-			<BottomSheet isOpen={() => !!open[k]} title="Neu anlegen" description="Was möchtest du erfassen?" portalProps={{ to }}>
+			<BottomSheet bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))} title="Neu anlegen" description="Was möchtest du erfassen?" portal={to}>
 				<div class="flex flex-col gap-2 px-4 pt-3 pb-2">
 					<Button variant="secondary" size="cta">Auslage</Button>
 					<Button variant="secondary" size="cta">Einnahme</Button>

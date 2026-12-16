@@ -24,7 +24,7 @@ import "./overlay-motion.css";
  *
  * The overshoot variant is gone: the spring is the one arrival. The
  * `motion` prop still exists on the surfaces as a deprecated no-op that warns
- * in dev, so no caller breaks before the next major version removes it.
+ * in dev, so no caller breaks.
  */
 
 /** @deprecated The spring is the only curve; drop the import. */

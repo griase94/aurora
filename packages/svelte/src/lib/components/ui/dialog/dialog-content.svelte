@@ -91,23 +91,23 @@
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
 			/**
-			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `false` turns the focus trap off. All four FRAMED props make the dialog a picture: call `setFramedOverlays()` instead.
 			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			trapFocus?: boolean;
 			/**
-			 * Deprecated alias, still mapped: `false` makes the dialog a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `false` leaves the page scrollable. All four FRAMED props make the dialog a picture: call `setFramedOverlays()` instead.
 			 * @deprecated Use `setFramedOverlays()`.
 			 */
 			preventScroll?: boolean;
 			/**
-			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated Use `setFramedOverlays()`.
+			 * Deprecated alias, still mapped: `"ignore"` keeps the dialog open on a press outside (use `onInteractOutside` with `preventDefault()`).
+			 * @deprecated Use `onInteractOutside` and call `preventDefault()`.
 			 */
 			interactOutsideBehavior?: string;
 			/**
-			 * Deprecated alias, still mapped: `"ignore"` makes the dialog a picture; call `setFramedOverlays()` instead.
-			 * @deprecated Use `setFramedOverlays()`.
+			 * Deprecated alias, still mapped: `"ignore"` keeps the dialog open on Esc (use `onEscapeKeydown` with `preventDefault()`).
+			 * @deprecated Use `onEscapeKeydown` and call `preventDefault()`.
 			 */
 			escapeKeydownBehavior?: string;
 		};
@@ -203,11 +203,19 @@ through `onDismiss`), and returns focus to the trigger.
 	const { router } = useAurora();
 
 	// ── deprecated props: map the value, warn once in development ──────────
+	// Only the full FRAMED spread makes a picture; one of these props alone
+	// maps to just its own behaviour and the surface stays modal.
 	const legacyFramed = $derived(
-		trapFocus === false ||
-			preventScroll === false ||
-			interactOutsideBehavior === "ignore" ||
+		trapFocus === false &&
+			preventScroll === false &&
+			interactOutsideBehavior === "ignore" &&
 			escapeKeydownBehavior === "ignore",
+	);
+	const legacyAny = $derived(
+		trapFocus !== undefined ||
+			preventScroll !== undefined ||
+			interactOutsideBehavior !== undefined ||
+			escapeKeydownBehavior !== undefined,
 	);
 	if (DEV) {
 		$effect(() => {
@@ -219,6 +227,11 @@ through `onDismiss`), and returns focus to the trigger.
 			if (onCloseAutoFocus) warn("onCloseAutoFocus", "use `returnFocus`.");
 			if (legacyFramed)
 				warn("trapFocus/preventScroll/…Behavior", "call `setFramedOverlays()` in the frame instead of spreading FRAMED.");
+			else if (legacyAny)
+				warn(
+					"trapFocus/preventScroll/…Behavior",
+					"use `dismissible`, `onEscapeKeydown` or `onInteractOutside` (call `preventDefault()`) instead.",
+				);
 			if (dismissible === false && !pending)
 				warnOnce(
 					"Aurora: Dialog.Content `dismissible={false}` now means a dialog that must be answered (no X, no dismissal). For a request in flight use `pending` instead.",
@@ -435,8 +448,8 @@ through `onDismiss`), and returns focus to the trigger.
 	<DialogOverlay {...densityAttrs(dens.current)} />
 	<DialogPrimitive.Content
 		bind:ref
-		trapFocus={modal}
-		preventScroll={modal}
+		trapFocus={modal && trapFocus !== false}
+		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
 				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -464,14 +477,15 @@ through `onDismiss`), and returns focus to the trigger.
 		onEscapeKeydown={(e) => {
 			onEscapeKeydown?.(e);
 			if (e.defaultPrevented) return back.rearm();
-			if (framed || (scoped && !ref?.contains(document.activeElement))) return e.preventDefault();
+			if (framed || escapeKeydownBehavior === "ignore") return e.preventDefault();
+			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!attempt("escape")) e.preventDefault();
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
 			onInteractOutside?.(e);
 			if (e.defaultPrevented) return;
-			if (framed || ctx?.alert) return e.preventDefault();
+			if (framed || ctx?.alert || interactOutsideBehavior === "ignore") return e.preventDefault();
 			if (scoped) {
 				const scope = ref?.closest("[data-overlay-scope]");
 				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();

@@ -137,6 +137,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     type: "dimension",
     aliases: ["blur-glass"],
   }),
+  core(
+    "Surfaces",
+    "au-pinned-fade",
+    "24px",
+    "how far content fades into pinned chrome (the pinned-fade ramp)",
+    { type: "dimension" },
+  ),
+  core(
+    "Surfaces",
+    "au-pinned-shade",
+    "color-mix(in srgb, var(--au-ink-1) 12%, transparent)",
+    "shadow colour of a card that floats on pinned chrome's ground",
+    { dark: "color-mix(in srgb, var(--au-ref-black) 50%, transparent)" },
+  ),
 
   // ── Primary: what derives from the brand's slots ──
   core(

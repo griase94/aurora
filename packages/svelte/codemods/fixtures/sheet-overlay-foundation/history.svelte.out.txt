@@ -1,0 +1,19 @@
+<script lang="ts">
+  import { page } from "$app/state";
+  import { pushState } from "$app/navigation";
+  import { BottomSheet } from "@aurora/svelte/bottom-sheet";
+
+  function openCreate() {
+    pushState("", { create: true });
+  }
+</script>
+
+<button onclick={openCreate}>New</button>
+<BottomSheet
+  historyEntry="create" bind:open={createOpen}
+  onOpenChange={(open) => { if (!open) history.back(); }}
+  title="Create"
+  closeButton="focus"
+>
+  <p>Choices</p>
+</BottomSheet>

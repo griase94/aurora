@@ -4,6 +4,6 @@
   let open = $state(true);
 </script>
 
-<BottomSheet isOpen={() => open} onclose={() => (open = false)} title="Neu anlegen">
+<BottomSheet bind:open historyEntry="create" title="Neu anlegen">
   <p>Name und Anschrift reichen fürs Erste.</p>
 </BottomSheet>

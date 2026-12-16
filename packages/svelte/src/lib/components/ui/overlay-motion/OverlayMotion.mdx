@@ -20,8 +20,8 @@ prop is on its way out.
 
 ```svelte
 <Dialog.Content>…</Dialog.Content>                 <!-- docks on phones, zooms from sm -->
-<Sheet.Content side="right">…</Sheet.Content>
-<BottomSheet isOpen={…} title="Neu anlegen">…</BottomSheet>
+<Sheet.Content side="end">…</Sheet.Content>
+<BottomSheet bind:open title="Neu anlegen">…</BottomSheet>
 ```
 
 A custom modal surface composes the class: `overlayMotion({ travel })` with
