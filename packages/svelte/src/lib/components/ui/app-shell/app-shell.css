@@ -561,7 +561,8 @@
       display: none;
     }
 
-    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-top-nav"] {
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-top-nav"],
+    [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
       display: block;
       order: 0;
       flex: 1 1 auto;

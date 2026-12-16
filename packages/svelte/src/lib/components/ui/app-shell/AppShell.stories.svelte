@@ -381,6 +381,18 @@
 	{/snippet}
 </Story>
 
+<Story name="Top navigation with a bottom bar" exportName="TopNavigationBottom" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<!-- The links sit in the top bar from 40rem; on a phone the bottom bar takes their place. -->
+			<AppShell items={TOP_NAV} navigation="top" bottomItems={BOTTOM} url={pageOf("top-bottom", "/schedule")} onclick={follow("top-bottom")} command={search} account={me}>
+				{@render standIn("Schedule")}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}<div dir="rtl">{@render app("rtl", "/invoices")}</div>{/snippet}
