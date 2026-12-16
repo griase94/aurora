@@ -37,7 +37,8 @@
     "kit.json"
   ],
   "scripts": {
-    "build": "svelte-package --input src/lib --output dist"
+    "build": "svelte-package --input src/lib --output dist",
+    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error"
   },
   "exports": {
     "./a11y": {
@@ -1010,6 +1011,7 @@
     "@sveltejs/package": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "svelte": "^5.57.3",
+    "svelte-check": "^4.4.6",
     "svelte-sonner": "^1.1.1",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.2",

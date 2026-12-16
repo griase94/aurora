@@ -1,5 +1,5 @@
 // The public build's stand-in for maintainer.ts: no callers,
-// no git history. vite.config.ts `publicStubs` resolves maintainer.ts to this
+// no git history. atlas-config.ts `publicStubs` resolves maintainer.ts to this
 // file when KIT_PUBLIC=1, so none of that data reaches the public bundle. The
 // pages that would show it are gated by INTERNAL as well; this is the second
 // lock, the one a static check can see.
