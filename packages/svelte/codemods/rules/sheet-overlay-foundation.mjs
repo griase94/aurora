@@ -3,6 +3,12 @@
  * props. Plain Node, no dependencies. Only attributes and identifiers change;
  * imports keep their shape.
  *
+ * Only a file that imports from an aurora entry is touched: the Sheet tags
+ * need an import from `<aurora>/sheet`, the BottomSheet and SheetTile tags
+ * one from `<aurora>/bottom-sheet` (`<aurora>` is `@aurora/svelte` or a
+ * published `@<scope>/aurora-svelte`). A Sheet of another kit (shadcn-svelte
+ * in `$lib/components/ui/sheet`) stays as written.
+ *
  * Rewritten on `<Sheet.Content ...>` (and `<SheetContent ...>`):
  *   `side="right"` becomes `side="end"`, `side="left"` becomes `side="start"`.
  *   `motion=...` is dropped.
@@ -12,7 +18,9 @@
  * Rewritten on `<BottomSheet ...>`:
  *   `isOpen={() => page.state.KEY === true}` becomes
  *     `historyEntry="KEY" bind:open={KEYOpen}` (the opener is reported).
- *   `onclose=` becomes `onOpenChange=` (unless an `isOpen` getter stays).
+ *   `onclose={H}` becomes `onOpenChange={(open) => { if (!open) H(); }}`
+ *     (unless an `isOpen` getter stays): onOpenChange also fires `true`
+ *     when a `historyEntry` reopens the sheet.
  *   `dismiss="button"` becomes `closeButton="always"`, `dismiss="focus"`
  *     becomes `closeButton="focus"`.
  *   `motion=...` is dropped; `portalProps` as on Sheet.Content.
@@ -34,6 +42,12 @@
  * `BOTTOM_SHEET_DISMISS`, a selector string or a richer `portalProps`, and a
  * class ending in `-sheet-bottom` (an app's own bridge CSS for the old
  * bottom sheet).
+ *
+ * Reported in .svelte, .ts, .js and .css files: a `data-side="left"` or
+ * `"right"` selector beside a sheet (the side is `start` or `end` now) and
+ * the test ids `sheet-grabber` and `sheet-close`, which BottomSheet no
+ * longer stamps (select `[data-slot="sheet-grabber"]` or the close button's
+ * role and name).
  *
  * Every manual note counts lines in the file as it was before the rewrite.
  */
@@ -117,6 +131,35 @@ const FRAMING = new Set([
   "escapeKeydownBehavior",
 ]);
 
+/** `@aurora/svelte` or a published `@<scope>/aurora-svelte`. */
+const AURORA = String.raw`(?:@aurora\/svelte|@[\w.-]+\/aurora-svelte)`;
+
+/** Whether the file imports anything from one of the `sources`. */
+function importsFrom(/** @type {string} */ text, /** @type {RegExp} */ source) {
+  return [...text.matchAll(/\bimport\b[^;]*?\bfrom\s*["']([^"']+)["']/g)].some(
+    (m) => source.test(m[1]),
+  );
+}
+
+/**
+ * The handler `h` (an `onclose` expression) wrapped so it runs on a close
+ * only: `(open) => { if (!open) ...; }`.
+ */
+function onCloseOnly(/** @type {string} */ h) {
+  const p = ["open", "next", "isOpenNow"].find(
+    (n) => !new RegExp(`(?<![\\w$])${n}(?![\\w$])`).test(h),
+  );
+  const arrow = /^\(\s*\)\s*=>\s*([\s\S]+)$/.exec(h);
+  let call;
+  if (arrow) {
+    const body = arrow[1].trim();
+    call = body.startsWith("{") ? body : `${body};`;
+  } else if (/^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*$/.test(h))
+    call = `${h}();`;
+  else call = `(${h})();`;
+  return `(${p}) => { if (!${p}) ${call} }`;
+}
+
 const NAVIGATES =
   /\bhistory\b|\bgoto\s*\(|\bpushState\s*\(|\breplaceState\s*\(|\.back\s*\(/;
 
@@ -125,8 +168,10 @@ const rule = {
   id: "sheet-overlay-foundation",
   description:
     "Moves Sheet.Content, BottomSheet and SheetTile callers to the overlay foundation: logical sides, portal, historyEntry and bind:open, onOpenChange, closeButton, aria-label, chipProps and the renamed types; reports the rest by hand.",
-  files: "**/*.{svelte,ts,js}",
+  files: "**/*.{svelte,ts,js,css}",
   apply(text, path) {
+    const sheetFile = importsFrom(text, SHEET_SOURCE);
+    const bottomFile = importsFrom(text, BOTTOM_SOURCE);
     const notes = [];
     const lineOf = (/** @type {number} */ i) =>
       text.slice(0, i).split("\n").length;
@@ -186,9 +231,9 @@ const rule = {
         );
     };
 
-    for (const m of text.matchAll(
-      /<(Sheet\.Content|SheetContent)(?=[\s/>])/g,
-    )) {
+    for (const m of sheetFile
+      ? text.matchAll(/<(Sheet\.Content|SheetContent)(?=[\s/>])/g)
+      : []) {
       const { attrs } = scanTag(text, m.index, m[0].length);
       for (const a of attrs) {
         if (a.name === "side") {
@@ -216,7 +261,9 @@ const rule = {
       }
     }
 
-    for (const m of text.matchAll(/<BottomSheet(?=[\s/>])/g)) {
+    for (const m of bottomFile
+      ? text.matchAll(/<BottomSheet(?=[\s/>])/g)
+      : []) {
       const { attrs } = scanTag(text, m.index, m[0].length);
       const isOpen = attrs.find((a) => a.name === "isOpen");
       let legacy = false;
@@ -259,8 +306,10 @@ const rule = {
             );
           else {
             swap(
-              { start: a.start, end: a.start + "onclose".length },
-              "onOpenChange",
+              a,
+              x === null
+                ? `onOpenChange=${a.value}`
+                : `onOpenChange={${onCloseOnly(x)}}`,
             );
             if (NAVIGATES.test(a.value ?? ""))
               flag(
@@ -290,7 +339,7 @@ const rule = {
       }
     }
 
-    for (const m of text.matchAll(/<SheetTile(?=[\s/>])/g)) {
+    for (const m of bottomFile ? text.matchAll(/<SheetTile(?=[\s/>])/g) : []) {
       const { attrs } = scanTag(text, m.index, m[0].length);
       const hasChipProps = attrs.some((a) => a.name === "chipProps");
       for (const a of attrs) {
@@ -313,23 +362,46 @@ const rule = {
       }
     }
 
-    for (const m of text.matchAll(/<(Sheet\.Portal|SheetPortal)(?=[\s/>])/g))
+    for (const m of sheetFile
+      ? text.matchAll(/<(Sheet\.Portal|SheetPortal)(?=[\s/>])/g)
+      : [])
       flag(
         m.index,
         "Sheet.Portal is deprecated: Sheet.Content portals itself; drop the wrapper and set portal on Sheet.Content by hand",
       );
-    for (const m of text.matchAll(/\bBOTTOM_SHEET_DISMISS\b/g))
+    for (const m of bottomFile
+      ? text.matchAll(/\bBOTTOM_SHEET_DISMISS\b/g)
+      : [])
       flag(
         m.index,
         'BOTTOM_SHEET_DISMISS is deprecated; closeButton defaults to "always" (type BottomSheetCloseButton)',
       );
-    for (const m of text.matchAll(
-      /(?<![\w-])[A-Za-z][\w]*(?:-[\w]+)*-sheet-bottom\b/g,
-    ))
+    for (const m of sheetFile || bottomFile
+      ? text.matchAll(/(?<![\w-])[A-Za-z][\w]*(?:-[\w]+)*-sheet-bottom\b/g)
+      : [])
       flag(
         m.index,
         `${m[0]} styles the old bottom sheet from outside; the surface's own tokens cover it now, so remove it by hand`,
       );
+
+    // Selectors the new markup no longer matches: report them in any file.
+    for (const line of text.matchAll(/^.*$/gm)) {
+      const l = line[0];
+      if (/sheet/i.test(l))
+        for (const d of l.matchAll(/data-side\s*=\s*\\?["']?(left|right)\b/g))
+          flag(
+            (line.index ?? 0) + (d.index ?? 0),
+            `data-side="${d[1]}" no longer matches a sheet: it carries data-side="${d[1] === "left" ? "start" : "end"}" (logical, it follows dir)`,
+          );
+      if (/test-?id/i.test(l))
+        for (const t of l.matchAll(/(["'`])(sheet-grabber|sheet-close)\1/g))
+          flag(
+            (line.index ?? 0) + (t.index ?? 0),
+            t[2] === "sheet-grabber"
+              ? 'the test id sheet-grabber is gone from BottomSheet; select [data-slot="sheet-grabber"]'
+              : 'the test id sheet-close is gone from BottomSheet; select the close button by its role and name ("Close")',
+          );
+    }
 
     let out = text;
     for (const e of edits.sort((p, q) => q.start - p.start))
@@ -346,10 +418,12 @@ const rule = {
 };
 
 /** The sheet entry, or the old Content module that declared `Side`. */
-const SHEET_SOURCE =
-  /(?:^|\/)sheet(?:\/index(?:\.[jt]s)?|\/sheet-content\.svelte)?$/;
-const BOTTOM_SOURCE =
-  /(?:^|\/)bottom-sheet(?:\/index(?:\.[jt]s)?|\/BottomSheet\.svelte)?$/;
+const SHEET_SOURCE = new RegExp(
+  String.raw`^${AURORA}\/sheet(?:\/index(?:\.[jt]s)?|\/sheet-content\.svelte)?$`,
+);
+const BOTTOM_SOURCE = new RegExp(
+  String.raw`^${AURORA}\/bottom-sheet(?:\/index(?:\.[jt]s)?|\/BottomSheet\.svelte)?$`,
+);
 
 /**
  * Renames an imported type in the scripts of a file (the whole of a .ts or

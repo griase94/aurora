@@ -148,7 +148,10 @@ Run the codemod `sheet-overlay-foundation` (`pnpm exec aurora-codemods --rule sh
 | `<Sheet.Portal>` around Content | drop it; Content portals itself |
 | `onOpenAutoFocus` | `initialFocus` (by hand) |
 | `onCloseAutoFocus` | `returnFocus` (by hand) |
-| `{...FRAMED}`, `trapFocus`, `preventScroll`, `interactOutsideBehavior`, `escapeKeydownBehavior` | `setFramedOverlays()` in the frame (by hand) |
+| `{...FRAMED}` (all four framing props) | `setFramedOverlays()` in the frame (by hand) |
+| `trapFocus={false}`, `preventScroll={false}` alone | still mapped; the sheet stays modal (by hand: drop them) |
+| `interactOutsideBehavior="ignore"` / `escapeKeydownBehavior="ignore"` alone | `onInteractOutside` / `onEscapeKeydown` calling `preventDefault()` (by hand) |
+| a `[data-side="left"]` / `"right"` selector on the sheet | `[data-side="start"]` / `"end"`: the side is logical and follows `dir` (reported) |
 | a scroll `div` with `data-scroll-region` | `Sheet.Body` |
 | type `Side` | `SheetSide` |
 

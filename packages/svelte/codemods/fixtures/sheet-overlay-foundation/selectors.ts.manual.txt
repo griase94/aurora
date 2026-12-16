@@ -1,0 +1,2 @@
+line 1: the test id sheet-grabber is gone from BottomSheet; select [data-slot="sheet-grabber"]
+line 2: the test id sheet-close is gone from BottomSheet; select the close button by its role and name ("Close")

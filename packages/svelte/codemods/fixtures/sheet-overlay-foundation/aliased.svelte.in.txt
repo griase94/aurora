@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Root, type Side as Edge } from "$lib/components/ui/sheet/index.js";
+  import { Root, type Side as Edge } from "@aurora/svelte/sheet";
   let edge: Edge = "top";
 </script>
 

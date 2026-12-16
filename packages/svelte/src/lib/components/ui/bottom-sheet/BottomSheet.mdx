@@ -112,7 +112,7 @@ Run the codemod `sheet-overlay-foundation` (`pnpm exec aurora-codemods --rule sh
 | --- | --- |
 | `isOpen={() => page.state.key === true}` | `historyEntry="key" bind:open={keyOpen}`; the opener sets `keyOpen = true` instead of pushing the state (by hand) |
 | any other `isOpen` getter | `bind:open` with `onOpenChange`, and `closeOnBack={false}` while the caller owns the history entry (by hand) |
-| `onclose={…}` | `onOpenChange={…}`; a handler that navigates or goes Back is checked by hand |
+| `onclose={handler}` | `onOpenChange={(open) => { if (!open) handler(); }}` (onOpenChange also reports a reopen); a handler that navigates or goes Back is checked by hand |
 | `dismiss="button"` / `dismiss="focus"` | `closeButton="always"` / `closeButton="focus"` |
 | `BOTTOM_SHEET_DISMISS` | drop it; `closeButton` defaults to `always` |
 | `motion="…"` | drop it |
@@ -121,6 +121,7 @@ Run the codemod `sheet-overlay-foundation` (`pnpm exec aurora-codemods --rule sh
 | SheetTile `ariaLabel=` | `aria-label=` |
 | SheetTile `chip="…"` | `chipProps={{ class: "…" }}` |
 | type `BottomSheetDismiss` | `BottomSheetCloseButton` |
+| `data-testid="sheet-grabber"` / `"sheet-close"` in tests | `[data-slot="sheet-grabber"]` / the close button by role and name (reported) |
 | an app's own `*-sheet-bottom` bridge class | remove it; the surface carries its own tokens (by hand) |
 
 <KitProps of={Stories.Playground} />
