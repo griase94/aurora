@@ -70,6 +70,7 @@ The multi-line field: a frame (`data-slot="textarea"`, `class`, `style`, `hidden
 with a sentence, without blocking typing. Joins the nearest Field.
 -->
 <script lang="ts">
+	import { onMount } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import Lock from "@lucide/svelte/icons/lock";
 	import { cn } from "../../../utils.js";
@@ -143,9 +144,22 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		return () => clearTimeout(t);
 	});
 
+	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
+	// person typed (or autofill put in) before hydration and follows a form reset.
+	let wroteEarly = false;
+	function write(next: typeof value) {
+		value = next;
+		if (!ref) wroteEarly = true;
+	}
+	onMount(() => {
+		if (!wroteEarly || !ref) return;
+		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
+		const given = restProps.defaultValue;
+		if (given == null || ref.value !== String(given).replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
+	});
+
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) {
-		value = e.currentTarget.value;
-		onValueChange?.(value);
+		onValueChange?.(e.currentTarget.value);
 		(oninput as ((e: Event) => void) | null | undefined)?.(e);
 	}
 
@@ -177,7 +191,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		bind:this={ref}
 		data-slot="textarea-input"
 		class={cn(INNER, (inv || ro) && "pe-9")}
-		value={value ?? ""}
+		bind:value={() => value, write}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		{...restProps}

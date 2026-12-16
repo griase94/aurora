@@ -2,51 +2,21 @@
  * Field hydration parity: the server's HTML, hydrated by the client build of
  * the same component, keeps every id and wiring attribute and logs no
  * mismatch. This file runs in the DOM; the server half is a server build of
- * the harness, made here with Vite (the DOM environment compiles for the
- * client only).
+ * the harness (`test-support/server-render.test.helpers.ts`).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushSync, hydrate, unmount } from "svelte";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Harness from "./FieldHarness.test.svelte";
 
-type ServerRender = (props: Record<string, unknown>) => string;
-let renderServer: ServerRender;
-let dir: string;
+let server: ServerBuild;
 
 beforeAll(async () => {
-  const { build } = await import("vite");
-  const { svelte } = await import("@sveltejs/vite-plugin-svelte");
-  // Under the workspace's ignored cache, so the test runner resolves the import.
-  const cache = join(process.cwd(), "node_modules/.cache");
-  mkdirSync(cache, { recursive: true });
-  dir = mkdtempSync(join(cache, "field-hydrate-"));
-  const entry = join(dir, "entry.js");
-  const harness = join(import.meta.dirname, "FieldHarness.test.svelte");
-  writeFileSync(
-    entry,
-    `import { render } from "svelte/server";
-import Harness from ${JSON.stringify(harness)};
-export default (props) => render(Harness, { props }).body;`,
-  );
-  const out = (await build({
-    configFile: false,
-    logLevel: "silent",
-    mode: "development",
-    plugins: [svelte({ configFile: false, compilerOptions: { runes: true }, emitCss: false })],
-    ssr: { noExternal: true },
-    build: { ssr: entry, write: false, minify: false, rollupOptions: { output: { format: "es" } } },
-  })) as { output: { type: string; code?: string }[] };
-  const code = out.output.find((c) => c.type === "chunk")!.code!;
-  const file = join(dir, "server.mjs");
-  writeFileSync(file, code);
-  renderServer = (await import(/* @vite-ignore */ file)).default;
+  server = await buildServer(join(import.meta.dirname, "FieldHarness.test.svelte"));
 }, 60_000);
 
-afterAll(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
-});
+afterAll(() => server?.dispose());
 
 /** Each element's wiring attributes, in document order. */
 const WIRING = ["id", "for", "aria-describedby", "aria-labelledby", "aria-invalid", "aria-required", "required", "disabled", "name"];
@@ -68,7 +38,7 @@ describe("hydration", () => {
   ] as const)("%s: same ids and wiring, no mismatch", (_name, props) => {
     const target = document.createElement("div");
     document.body.append(target);
-    target.innerHTML = renderServer(props);
+    target.innerHTML = server.render(props);
     const before = wiring(target);
     expect(before.some((a) => / id=/.test(a))).toBe(true);
 

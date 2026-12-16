@@ -177,6 +177,17 @@ cleanup release forces it.
   colour), small buttons on a phone (`sm` is 44 px tall under a coarse pointer), and toolbar
   squares on a narrow desktop window (40 px).
 
+## 0.30.1: fields keep text typed before hydration and follow a form reset
+
+- In 0.30.0 Input and Textarea lost text typed (or autofilled) before hydration, and
+  `form.reset()` emptied the field but not the bound value. Both work again, as before 0.30.
+- An app that worked around it (reading the native fields before hydration, or clearing its
+  state beside a reset) can drop the workaround. SvelteKit's `use:enhance` resets the form after
+  a successful submit too. Find:
+  `grep -rnE "\.reset\(\)|type=.reset|use:enhance" src`.
+- Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
+  it: a caller that passes `value` without `bind:` clears its own state on a reset.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the

@@ -119,6 +119,7 @@ states, an optional leading icon or prefix, a status mark (pending, invalid, rea
 button and a trailing unit or action. Joins the nearest Field.
 -->
 <script lang="ts">
+	import { onMount } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 	import Lock from "@lucide/svelte/icons/lock";
@@ -168,20 +169,24 @@ button and a trailing unit or action. Joins the nearest Field.
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
-	// Never write back a number the field already shows: "0.0" and "1e1" parse to the value they
-	// hold, and writing it would turn the typed "0.0" into "0" mid-edit (Svelte's bind:value guard).
-	const shown = $derived(
-		type === "number" && ref && value === (ref.value === "" ? null : +ref.value) ? ref.value : (value ?? "")
-	);
-
-	function set(next: string) {
-		// Svelte's number binding: a number, or null for an empty field.
-		value = type === "number" ? (next === "" ? null : +next) : next;
-		onValueChange?.(next);
+	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
+	// person typed (or autofill put in) before hydration and follows a form reset.
+	// For a number it hands over a number, or null for an empty field, and never rewrites a
+	// half-typed "0.0".
+	let wroteEarly = false;
+	function write(next: typeof value) {
+		value = next;
+		if (!ref) wroteEarly = true;
 	}
+	onMount(() => {
+		if (!wroteEarly || !ref) return;
+		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
+		const given = restProps.defaultValue;
+		if (given == null || ref.value !== String(given)) onValueChange?.(ref.value);
+	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
-		set(e.currentTarget.value);
+		onValueChange?.(e.currentTarget.value);
 		(oninput as ((e: Event) => void) | null | undefined)?.(e);
 	}
 
@@ -242,7 +247,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		data-slot="input-input"
 		class={INNER}
 		{type}
-		value={shown}
+		bind:value={() => value, write}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		onkeydown={handleKeydown}
