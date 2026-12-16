@@ -82,7 +82,7 @@
 	/**
 	 * Old variant names, kept as deprecated aliases until the next major version removes them. A
 	 * unit test asserts each still renders exactly its target.
-	 * @deprecated use the canonical name on the right.
+	 * @deprecated Use the canonical name on the right.
 	 */
 	export const BUTTON_VARIANT_ALIASES = {
 		default: "primary",
@@ -156,7 +156,7 @@
 	/**
 	 * Old size names, kept as deprecated aliases until the next major version. `default` is the old
 	 * 32px default, which is `sm` now; a Button without a size is `md`.
-	 * @deprecated use the canonical name on the right.
+	 * @deprecated Use the canonical name on the right.
 	 */
 	export const BUTTON_SIZE_ALIASES = {
 		default: "sm",

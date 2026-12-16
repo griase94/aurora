@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bump-across-facade
+expected_outcome: |
+  Reads the notes of every release from 0.16.2 to 0.18.0, pins, re-installs the skills, runs the toast-facade codemod with its manual notes, triages each toast.critical by message, turns drag-to-dismiss off on dialogs with typed input, runs local gates before CI.

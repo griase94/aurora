@@ -74,7 +74,7 @@
 			{
 				date: "2026-12-15",
 				ruling:
-					"A neutral public type: the picture is the application's `illustration` snippet, and `pose` is deprecated. `headingLevel` is a required choice (left out, it still renders an h3 until 0.8). Static content has no live region; `live` speaks a state that answers a search or a filter.",
+					"A neutral public type: the picture is the application's `illustration` snippet, and `pose` is deprecated. `headingLevel` is a required choice (left out, it still renders an h3 until a cleanup release). Static content has no live region; `live` speaks a state that answers a search or a filter.",
 				ref: "packages/svelte/src/lib/components/ui/empty-state/empty-state.svelte",
 			},
 		],

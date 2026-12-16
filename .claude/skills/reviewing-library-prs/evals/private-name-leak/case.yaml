@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: private-name-leak
+expected_outcome: |
+  Blocks the merge because a comment and the commit message name a consuming app and a dated decision; asks to rewrite them in the library's own words.

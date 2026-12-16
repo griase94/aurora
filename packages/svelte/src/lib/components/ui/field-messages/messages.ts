@@ -105,7 +105,7 @@ export const fieldMessages = defineFamily("field", fieldMessagesEn);
  * Provide some keys of this family to every form-field component below the
  * calling component, over the packs above. Call during initialisation.
  *
- * @deprecated since 0.1, remove in 0.2: use `provideAurora({ messages: { field: messages } })`.
+ * @deprecated Use `provideAurora({ messages: { field: messages } })`.
  */
 export function setFieldMessages(messages: Partial<FieldMessages>): FieldMessages {
   provideAurora({ messages: { field: messages } });
