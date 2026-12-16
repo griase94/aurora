@@ -10,6 +10,23 @@
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
+/**
+ * The box fixed elements are laid out in: the layout viewport minus a classic
+ * scrollbar or a reserved gutter (Linux CI keeps a 15 px gutter even while
+ * the drawer locks scrolling, and clientWidth does not show it then).
+ */
+async function fixedBox(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;inset:0;visibility:hidden;pointer-events:none";
+    document.body.append(probe);
+    const r = probe.getBoundingClientRect();
+    probe.remove();
+    return { left: r.left, right: r.right, width: r.width };
+  });
+}
+
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
@@ -95,8 +112,7 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
   ).toBe("hidden");
   const box = await panel.boundingBox();
   expect(box!.x).toBe(0);
-  // A classic scrollbar (Linux) takes its width off the layout viewport.
-  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  const vw = (await fixedBox(page)).width;
   expect(box!.width).toBeCloseTo(Math.min(320, vw - 56), 0);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press("Tab");
@@ -123,12 +139,8 @@ test("under dir=rtl on a phone the drawer enters from the right", async ({
   const panel = page.locator('[data-slot="app-shell-nav-panel"]');
   await expect(panel).toBeVisible();
   // Wait out the slide; the open panel rests against the right edge of the
-  // layout viewport (a classic scrollbar takes its width off that edge).
-  const right = await page.evaluate(
-    () =>
-      document.documentElement.clientLeft +
-      document.documentElement.clientWidth,
-  );
+  // box fixed elements are laid out in.
+  const { right } = await fixedBox(page);
   await expect
     .poll(
       async () =>
@@ -429,11 +441,8 @@ test("with dir=rtl on the shell itself the drawer slides in from the right at 39
       return el.getBoundingClientRect().x;
     });
   expect(start).not.toBeNull();
-  // At t=0 the panel starts beyond the right edge of the layout viewport.
-  const right = await page.evaluate(
-    () =>
-      document.documentElement.clientLeft +
-      document.documentElement.clientWidth,
-  );
+  // At t=0 the panel starts beyond the right edge of the box fixed elements
+  // are laid out in.
+  const { right } = await fixedBox(page);
   expect(start!).toBeGreaterThanOrEqual(right - 1);
 });
