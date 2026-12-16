@@ -92,10 +92,13 @@
 /* Input's and Textarea's field frame keys its ring the same way,
  * `has-[input:focus-visible]` / `has-[textarea:focus-visible]`; its clear
  * button is the field's own and never rings beside it. */
-[data-force-state~="focus-visible"] :is([data-slot="input"], [data-slot="textarea"]) {
+[data-force-state~="focus-visible"]
+  :is([data-slot="input"], [data-slot="textarea"]) {
   @apply focus-ring;
 }
-[data-force-state~="focus-visible"] :is([data-slot="input"], [data-slot="textarea"]) button {
+[data-force-state~="focus-visible"]
+  :is([data-slot="input"], [data-slot="textarea"])
+  button {
   outline: none;
 }
 /* PostcodeCity is two fields on one row; a keyboard focus sits in one of
