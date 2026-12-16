@@ -118,7 +118,7 @@ function rewriteTag(
 ) {
   const migrated = MIGRATED.test(tag);
   const ownFill = /--au-button-fill/.test(tag);
-  /** @type {boolean | null} add a style attribute (true), extend the one there (false) */
+  /** @type {"new" | '"' | "'" | null} add a style attribute, or extend the one there (by its quote) */
   let fillStyle = null;
   let out = tag.replace(/(\s)variant="([\w-]+)"/, (all, sp, name) => {
     const to = VARIANTS[name];
@@ -136,18 +136,25 @@ function rewriteTag(
       manual.push(
         `${where}: variant="fill" became variant="primary" with ${OLD_FILL} in its style (the old fill's colour; an ancestor's --button-fill still reaches it)`,
       );
-      fillStyle = !/\sstyle="/.test(tag);
+      fillStyle = /\sstyle="/.test(tag) ? '"' : /\sstyle='/.test(tag) ? "'" : "new";
+      if (fillStyle === "new" && /\{\s*\.\.\./.test(tag))
+        manual.push(
+          `${where}: its spread may carry a style too, and only one of the two applies: merge them by hand`,
+        );
       return `${sp}variant="primary"`;
     }
     return `${sp}variant="${to[0]}"${to[1] === "neutral" ? "" : ` tone="${to[1]}"`}`;
   });
-  if (fillStyle === true)
+  if (fillStyle === "new")
     out = out.replace(
       /(\s)variant="primary"/,
       `$1variant="primary" style="${OLD_FILL}"`,
     );
-  else if (fillStyle === false)
-    out = out.replace(/(\s)style="/, `$1style="${OLD_FILL}; `);
+  else if (fillStyle)
+    out = out.replace(
+      new RegExp(`(\\s)style=${fillStyle}`),
+      `$1style=${fillStyle}${OLD_FILL}; `,
+    );
   if (/\ssize=\{/.test(out))
     manual.push(
       `${where}: dynamic size: map old names by hand (cta, row → md; xs, default → sm; the old lg → md; icon* → IconButton)`,
@@ -226,6 +233,11 @@ const rule = {
             '<InlineConfirm data-testid="inline-confirm"',
           );
       } else {
+        if (SETS_FILL.test(tag) && !/\svariant="fill"/.test(tag))
+          manual.push(
+            `${where}: this Button sets --button-fill without variant="fill": before, it ignored it; now it paints that colour as its own fill (remove it to keep the primary's look)`,
+          );
+        SETS_FILL.lastIndex = 0;
         next = rewriteTag(
           tag.replace(SETS_FILL, "--au-button-fill"),
           where,

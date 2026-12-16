@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  let { p } = $props();
+</script>
+
+<Button variant="primary" style='--au-button-fill: var(--button-fill, var(--primary-strong)); color: white'>Book</Button>
+<Button variant="primary" style="--au-button-fill: var(--button-fill, var(--primary-strong))" {...p}>Book</Button>
+<Button style="--au-button-fill: var(--x)">Save</Button>

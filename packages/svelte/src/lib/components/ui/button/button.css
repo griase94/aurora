@@ -80,13 +80,14 @@
     --au-button-fill: var(--button-fill, var(--primary-strong));
   }
   /* The fill look (the old `fill`): one solid colour of the caller's, so no
-     brand glow (the primary's shadow utilities read these three tokens) and no
+     brand glow (the primary's shadow utilities read these three tokens; an
+     empty shadow, not `none`, so a caller's ring still composes) and no
      duo shift (the solid layer covers the duo); a hover brightens it, a press
      darkens it. The gate (aurora-states) takes over while gated. */
   [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
-    --c-elev: none;
-    --c-elev-hi: none;
-    --c-press: none;
+    --c-elev: 0 0 #0000;
+    --c-elev-hi: 0 0 #0000;
+    --c-press: 0 0 #0000;
     @media (hover: hover) {
       &:hover {
         filter: brightness(1.05);
@@ -99,7 +100,7 @@
   /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
      `fill`, BookingButton) fades that fill like the primary fades its own. */
   [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
-    --gate-ground: color-mix(in oklab, var(--au-button-fill) 70%, transparent);
+    --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--primary-strong)) 70%, transparent);
     --gate-ink: var(--primary-foreground);
     --gate-edge: transparent;
   }
@@ -279,7 +280,7 @@
     --bloom-hue: var(--cta-success);
   }
   [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
-    --bloom-hue: var(--au-button-fill);
+    --bloom-hue: var(--au-button-fill, var(--primary-strong));
   }
 }
 

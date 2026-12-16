@@ -1,0 +1,4 @@
+line 6: variant="fill" became variant="primary" with --au-button-fill: var(--button-fill, var(--primary-strong)) in its style (the old fill's colour; an ancestor's --button-fill still reaches it)
+line 7: variant="fill" became variant="primary" with --au-button-fill: var(--button-fill, var(--primary-strong)) in its style (the old fill's colour; an ancestor's --button-fill still reaches it)
+line 7: its spread may carry a style too, and only one of the two applies: merge them by hand
+line 8: this Button sets --button-fill without variant="fill": before, it ignored it; now it paints that colour as its own fill (remove it to keep the primary's look)
