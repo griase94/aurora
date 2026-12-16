@@ -2,6 +2,5 @@ Bernd pseudonymisieren… Abbrechen Rechnung stornieren Nein Ja Mitglied pseudon
 --
 aria-label=Bestätigung
 placeholder=Zum Bestätigen LÖSCHEN tippen
-title=Zum Schließen nach unten ziehen
 aria-label=Schließen
 aria-label=Schließen

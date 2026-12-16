@@ -519,12 +519,6 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       return false;
     }
   };
-  const alertDragFixed = () =>
-    /const hasGrabber = \$derived\([^;]*alert/.test(
-      read(
-        "packages/svelte/src/lib/components/ui/dialog/dialog-content.svelte",
-      ),
-    );
   const PENDING = [
     {
       file: "aurora-building-screens/references/toasts.md",
@@ -537,11 +531,6 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       landed: pinnedFade,
     },
     {
-      file: "aurora-building-screens/references/dialogs.md",
-      sentence: "## Library status",
-      landed: alertDragFixed,
-    },
-    {
       file: "aurora-upgrading/references/known-changes.md",
       sentence: "- Pinned regions: library bars become opaque",
       landed: pinnedFade,
@@ -550,11 +539,6 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       file: "aurora-upgrading/references/known-changes.md",
       sentence: "- Named toast lifetimes",
       landed: toastLifetimes,
-    },
-    {
-      file: "aurora-upgrading/references/known-changes.md",
-      sentence: "- Drag-to-dismiss never armed on alert dialogs",
-      landed: alertDragFixed,
     },
   ];
   it("every row names a sentence its file still has", () => {
