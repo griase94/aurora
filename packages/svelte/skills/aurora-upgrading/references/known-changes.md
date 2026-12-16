@@ -77,8 +77,7 @@ cleanup release forces it.
 - Find: every `Dialog.Content` whose dialog holds typed input or asks for a confirmation.
 - Do: `dragToDismiss={false}` on those, through one shared constant
   (`NO_DRAG_DISMISS = { dragToDismiss: false }`) so a later library default removes it in
-  one place. Until the library fix that never arms drag on alert dialogs is in the app's
-  version, set it on alert dialogs too.
+  one place.
 
 ## 0.19: Field wires label, description and error
 
@@ -123,6 +122,14 @@ cleanup release forces it.
   is unchanged. `SwitchThumbGlyph` and `SWITCH_THUMB_GLYPH` moved from `studio-looks` to
   `@aurora/svelte/switch`: change the import if the app used the old one.
 
+## 0.26.2: alert dialogs never arm drag; refused closes stay refused
+
+- An alert dialog has no grabber and never closes on a drag: take `NO_DRAG_DISMISS` off
+  alert dialogs (keep it on dialogs with typed input).
+- A close that a controlled `open` refuses (Esc, the close button, the scrim, a drag, Back)
+  stays refused, and `onDismiss` fires on every attempt: check app code that counted
+  dismissals or reopened the dialog itself.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
@@ -140,4 +147,3 @@ cleanup release forces it.
   sticky head or a bottom bar after the bump.
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
-- Drag-to-dismiss never armed on alert dialogs: the app's guard for alert dialogs can go.
