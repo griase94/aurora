@@ -90,11 +90,11 @@ describe("a number field", () => {
     expect(bound()).toBe(42);
   });
 
-  it("starts from defaultValue without calling it a change", async () => {
+  it.each([["5"], ["05"], ["1e3"]])("starts from defaultValue %s without calling it a change", async (defaultValue) => {
     const onValueChange = vi.fn();
-    app = mount(Harness, { target, props: { type: "number", defaultValue: "5", onValueChange } });
+    app = mount(Harness, { target, props: { type: "number", defaultValue, onValueChange } });
     await settle();
-    expect(bound()).toBe(5);
+    expect(bound()).toBe(Number(defaultValue));
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
@@ -138,5 +138,38 @@ describe.each(KINDS)("%s: a form reset", (kind) => {
     await settle();
     expect(field().value).toBe("Start");
     expect(bound()).toBe("Start");
+  });
+});
+
+describe.each(KINDS)("%s: typing", (kind) => {
+  it("shows what a caller writes back", async () => {
+    app = mount(Harness, { target, props: { kind, initial: "", oneway: true, upper: true } });
+    await settle();
+    field().value = "anna";
+    field().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await settle();
+    expect(field().value).toBe("ANNA");
+    expect(bound()).toBe("ANNA");
+  });
+
+  it("has written the bound value when onValueChange runs", async () => {
+    const onBound = vi.fn();
+    app = mount(Harness, { target, props: { kind, initial: "", onBound } });
+    await settle();
+    field().value = "a";
+    field().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    expect(onBound.mock.calls).toEqual([["a"]]);
+  });
+
+  it("calls onValueChange before the caller's own oninput", async () => {
+    const order: string[] = [];
+    app = mount(Harness, {
+      target,
+      props: { kind, initial: "", onValueChange: () => order.push("value"), oninput: () => order.push("input") },
+    });
+    await settle();
+    field().value = "a";
+    field().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    expect(order).toEqual(["value", "input"]);
   });
 });

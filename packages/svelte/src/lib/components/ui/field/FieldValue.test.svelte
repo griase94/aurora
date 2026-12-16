@@ -10,20 +10,27 @@
 		kind = "input",
 		initial,
 		oneway = false,
+		upper = false,
 		onValueChange,
+		onBound,
 		...rest
 	}: {
 		kind?: "input" | "textarea";
 		initial?: string | number | null;
 		oneway?: boolean;
+		/** The one-way caller writes back in capitals. */
+		upper?: boolean;
 		onValueChange?: (value: string) => void;
+		/** The bound value as a caller reads it inside `onValueChange`. */
+		onBound?: (value: string | number | null | undefined) => void;
 		[key: string]: unknown;
 	} = $props();
 	let v = $state<string | number | null | undefined>(untrack(() => initial));
 	let text = $derived(v as string | null | undefined);
 	const heard = (next: string) => {
 		onValueChange?.(next);
-		if (oneway) v = next;
+		onBound?.(v);
+		if (oneway) v = upper ? next.toUpperCase() : next;
 	};
 </script>
 

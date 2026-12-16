@@ -146,15 +146,16 @@ with a sentence, without blocking typing. Joins the nearest Field.
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
-	let typedEarly = false;
+	let wroteEarly = false;
 	function write(next: typeof value) {
 		value = next;
-		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
-		const given = restProps.defaultValue;
-		if (!ref && (given == null || String(next ?? "") !== String(given))) typedEarly = true;
+		if (!ref) wroteEarly = true;
 	}
 	onMount(() => {
-		if (typedEarly && ref) onValueChange?.(ref.value);
+		if (!wroteEarly || !ref) return;
+		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
+		const given = restProps.defaultValue;
+		if (given == null || ref.value !== String(given).replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
 	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) {
