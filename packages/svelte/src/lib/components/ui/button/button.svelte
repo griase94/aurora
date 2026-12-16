@@ -19,7 +19,8 @@
 	/**
 	 * The looks: emphasis (`variant`) × `tone`. Each valid pair has one class set; the
 	 * `data-look` attribute names it for button.css. A primary paints `--au-button-fill`
-	 * as a solid layer over the brand duo when the caller sets that knob.
+	 * as a solid layer over the brand duo when the caller sets that knob in its `style`;
+	 * button.css then drops the glow and brightens on hover (the old `fill` look).
 	 */
 	const PRIMARY =
 		"text-primary-foreground [background-image:linear-gradient(var(--au-button-fill,transparent),var(--au-button-fill,transparent)),var(--c-duo)] [background-size:200%_100%] [background-position:0%_0] shadow-(--c-elev) " +
@@ -54,9 +55,10 @@
 		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
-		// The deprecated `fill` variant: a primary with the old `--button-fill` knob as its fill.
-		fill: PRIMARY + " [--au-button-fill:var(--button-fill,var(--primary-strong))]",
 	} as const;
+	// The deprecated `fill` variant is a primary with the old `--button-fill` knob as its fill:
+	// the Button sets it in its style, buttonVariants with this class (`btn-fill` for button.css).
+	const FILL = "var(--button-fill, var(--primary-strong))";
 	type Look = keyof typeof LOOK;
 
 	/** Emphasis: how loud the button is. */
@@ -102,7 +104,7 @@
 		const v: ButtonEmphasis = legacy ? legacy[0] : variant && variant in PAIRS ? (variant as ButtonEmphasis) : "primary";
 		const wanted = (legacy ? legacy[1] : tone) ?? "neutral";
 		const t = (PAIRS[v][wanted as ButtonTone] ? wanted : "neutral") as ButtonTone;
-		return { variant: v, tone: t, look: variant === "fill" ? "fill" : PAIRS[v][t]! };
+		return { variant: v, tone: t, look: PAIRS[v][t]! };
 	}
 
 	export const BUTTON_WRAP =
@@ -131,9 +133,11 @@
 		md: "h-auto min-h-control-md gap-2 px-4 py-2 font-semibold " + WRAP,
 		lg: "h-auto min-h-control-lg gap-2 px-5 py-2 text-[1.0625rem] font-semibold rounded-xl [&_svg:not([class*='size-'])]:size-5 " + WRAP,
 		xl: "h-auto min-h-control-xl gap-2.5 px-7 py-2 text-xl font-semibold rounded-[0.875rem] [&_svg:not([class*='size-'])]:size-6 " + WRAP,
-		// Deprecated squares: IconButton draws these now.
+		// Deprecated, kept at their old look: `cta` is 44 at every width with 20px padding;
+		// the squares (IconButton draws them now) take the row step, 40 on a fine pointer.
+		cta: "h-auto min-h-11 gap-2 px-5 py-2 font-semibold " + WRAP,
 		"icon-sm": "size-control-sm hit-area",
-		icon: "size-control-md [&_svg:not([class*='size-'])]:size-5",
+		icon: "size-control-md [--au-control-h-md:var(--au-control-h-row)] [&_svg:not([class*='size-'])]:size-5",
 	} as const;
 
 	/** The sizes a Button takes. */
@@ -178,7 +182,11 @@
 	/** The Button's classes, for an element that must look like one (a bits-ui trigger). */
 	export const buttonVariants = Object.assign(
 		(o: { variant?: ButtonEmphasis | LegacyButtonVariant; tone?: ButtonTone; size?: ButtonSize | LegacyButtonSize; class?: string } = {}) =>
-			tvButton({ look: resolveButtonLook(o.variant, o.tone).look, size: resolveButtonSize(o.size), class: o.class }),
+			tvButton({
+				look: resolveButtonLook(o.variant, o.tone).look,
+				size: o.size === "cta" ? "cta" : resolveButtonSize(o.size),
+				class: [o.variant === "fill" && "btn-fill [--au-button-fill:var(--button-fill,var(--primary-strong))]", o.class],
+			}),
 		{ variants: { variant: PAIRS, tone: { neutral: "", critical: "", warn: "", success: "" }, size: { sm: SIZE.sm, md: SIZE.md, lg: SIZE.lg, xl: SIZE.xl } } }
 	);
 
@@ -815,7 +823,7 @@
 	<a
 		bind:this={ref}
 		data-slot="button"
-		class={cn(tvButton({ look: look.look, size: canonSize }), className)}
+		class={cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className)}
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
@@ -825,6 +833,7 @@
 		role={isDisabled || gated || busy ? "link" : undefined}
 		tabindex={isDisabled ? -1 : gated || busy ? 0 : undefined}
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
+		style:--au-button-fill={variant === "fill" ? FILL : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
@@ -844,7 +853,7 @@
 	<button
 		bind:this={ref}
 		data-slot="button"
-		class={cn(tvButton({ look: look.look, size: canonSize }), className)}
+		class={cn(tvButton({ look: look.look, size: size === "cta" ? "cta" : canonSize }), className)}
 		{type}
 		disabled={isDisabled}
 		aria-disabled={(gated || busy) && !isDisabled ? "true" : undefined}
@@ -853,6 +862,7 @@
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
 		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
+		style:--au-button-fill={variant === "fill" ? FILL : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}

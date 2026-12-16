@@ -281,10 +281,6 @@
       "replacedBy": "--au-elev-4-surface",
       "since": "0.1"
     },
-    "--field-disabled-ground": {
-      "replacedBy": "--au-field-disabled-ground",
-      "since": "0.1"
-    },
     "--field-edge": {
       "replacedBy": "--au-field-edge",
       "since": "0.1"

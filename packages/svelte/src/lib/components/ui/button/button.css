@@ -50,6 +50,20 @@
   [data-button-size]:is([data-gate], .btn-gated):is(:hover, :active) {
     scale: none;
   }
+  /* The fill look (the old `fill`): one solid colour of the caller's, so no
+     brand glow and no duo shift; a hover brightens it, a press darkens it.
+     Above the utilities, which paint the primary's glow. */
+  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], .btn-fill):not([data-gate], .btn-gated) {
+    box-shadow: none;
+    @media (hover: hover) {
+      &:hover {
+        filter: brightness(1.05);
+      }
+    }
+    &:active {
+      filter: brightness(0.95);
+    }
+  }
 }
 @layer aurora.components {
   [data-button-size][data-look="primary"] {
@@ -67,10 +81,10 @@
     --gate-ink: var(--sev-critical-foreground);
     --gate-edge: transparent;
   }
-  /* Own colour, quieter: a `fill` act (BookingButton) fades its own fill
-     like the primary; with no fill set, the primary's own. */
-  [data-button-size][data-look="fill"] {
-    --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--button-fill, var(--primary-strong))) 70%, transparent);
+  /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
+     `fill`, BookingButton) fades that fill like the primary fades its own. */
+  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], .btn-fill) {
+    --gate-ground: color-mix(in oklab, var(--au-button-fill) 70%, transparent);
     --gate-ink: var(--primary-foreground);
     --gate-edge: transparent;
   }
@@ -219,19 +233,19 @@
    --c-elev-hi's two layers in its own hue, so a red act never glows pink.
    The bordered and ghost variants have no hue and flare their ink. */
 @layer aurora.components {
-  [data-button-size]:not([data-look="primary"]) {
+  [data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], .btn-fill)) {
     --bloom-hue: var(--ink-500);
     --bloom-shadow:
       0 2px 4px color-mix(in oklab, var(--bloom-hue) 32%, transparent),
       0 12px 26px -8px color-mix(in oklab, var(--bloom-hue) 46%, transparent);
   }
-  :is(.dark, [data-aurora-mode="dark"]) [data-button-size]:not([data-look="primary"]) {
+  :is(.dark, [data-aurora-mode="dark"]) [data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], .btn-fill)) {
     --bloom-shadow:
       0 2px 4px rgb(0 0 0 / 0.55),
       0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
   }
   @media (prefers-color-scheme: dark) {
-    [data-aurora-mode="system"] [data-button-size]:not([data-look="primary"]) {
+    [data-aurora-mode="system"] [data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], .btn-fill)) {
       --bloom-shadow:
         0 2px 4px rgb(0 0 0 / 0.55),
         0 14px 30px -8px color-mix(in oklab, var(--bloom-hue) 58%, transparent);
@@ -249,8 +263,8 @@
   [data-button-size][data-look="success"] {
     --bloom-hue: var(--cta-success);
   }
-  [data-button-size][data-look="fill"] {
-    --bloom-hue: var(--au-button-fill, var(--button-fill, var(--primary-strong)));
+  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], .btn-fill) {
+    --bloom-hue: var(--au-button-fill);
   }
 }
 

@@ -86,8 +86,27 @@ describe("Button deprecated names (kept until a cleanup release)", () => {
       );
     },
   );
-  it.each(Object.entries(BUTTON_SIZE_ALIASES))("size %s renders exactly %s", (alias, target) => {
+  it.each(Object.entries(BUTTON_SIZE_ALIASES).filter(([a]) => a !== "cta"))("size %s renders exactly %s", (alias, target) => {
     expect(buttonVariants({ size: alias as never })).toBe(buttonVariants({ size: target }));
+  });
+  it("cta keeps its old look: 44px at every width, 20px padding", () => {
+    const cls = buttonVariants({ size: "cta" as never }).split(" ");
+    expect(cls).toEqual(expect.arrayContaining(["min-h-11", "px-5"]));
+    expect(cls).not.toContain("px-4");
+  });
+  it("the old squares keep their 40px step on a fine pointer (the row token)", () => {
+    for (const size of ["icon", "icon-toolbar", "icon-lg", "icon-cta"])
+      expect(buttonVariants({ size: size as never })).toContain("[--au-control-h-md:var(--au-control-h-row)]");
+  });
+  it("fill renders as the codemod's output: a primary with --au-button-fill in its style", () => {
+    const alias = root(render(Button, { props: { variant: "fill" } as Record<string, unknown> }).container);
+    const migrated = root(
+      render(Button, { props: { variant: "primary", style: "--au-button-fill: var(--button-fill, var(--primary-strong))" } }).container,
+    );
+    expect(alias.getAttribute("data-look")).toBe("primary");
+    expect(alias.style.getPropertyValue("--au-button-fill")).toBe("var(--button-fill, var(--primary-strong))");
+    expect(alias.className).toBe(migrated.className);
+    expect(alias.getAttribute("style")).toContain("--au-button-fill");
   });
   it("an alias marks the element with its canonical names", () => {
     const { container } = render(Button, {
@@ -140,7 +159,7 @@ describe("Button core variants", () => {
   it("names no booking-* variant", () => {
     expect(BUTTON_VARIANTS.filter((v) => v.startsWith("booking"))).toEqual([]);
     // `fill` is deprecated: a primary with `--au-button-fill` set paints that fill.
-    expect(buttonVariants({ variant: "fill" })).toContain("[--au-button-fill:var(--button-fill,var(--primary-strong))]");
+    expect(buttonVariants({ variant: "fill" })).toContain("btn-fill [--au-button-fill:var(--button-fill,var(--primary-strong))]");
     expect(buttonVariants({ variant: "primary" })).toContain("linear-gradient(var(--au-button-fill,transparent)");
   });
 
@@ -318,7 +337,7 @@ describe("Button wrapping (WCAG 1.4.4)", () => {
   it("md and cta are minimum heights that wrap between words; sm and icons stay on one line", () => {
     for (const size of ["md", "cta"] as const) {
       const cls = buttonVariants({ size });
-      expect(cls).toContain("min-h-control-md");
+      expect(cls).toContain(size === "md" ? "min-h-control-md" : "min-h-11");
       expect(cls).toContain("h-auto");
       expect(cls).toContain("whitespace-normal");
       expect(cls).not.toContain("whitespace-nowrap");

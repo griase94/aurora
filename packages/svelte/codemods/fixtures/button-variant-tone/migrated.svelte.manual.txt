@@ -1,0 +1,1 @@
+line 1: size="lg" kept: it is 52px now; use size="md" if this Button predates the change

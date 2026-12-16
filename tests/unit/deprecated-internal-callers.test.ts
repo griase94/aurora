@@ -112,7 +112,7 @@ const DYNAMIC: Record<string, { owner: string; uses: string }> = {
 
 const LEGACY_VARIANT =
   /\bvariant[=:]\s*["'{]?\s*["']?(critical|critical-subtle|warn-subtle|success|fill|default|outline|quiet|danger|destructive|danger-outline|safe)["']/;
-const LEGACY_SIZE = /\bsize[=:]\s*["']?(cta|row|xs|default|lg|icon[\w-]*)["']/;
+const LEGACY_SIZE = /\bsize[=:]\s*["']?(cta|row|xs|default|icon[\w-]*)["']/;
 const SKIP_FILE = /\.(test|stories|showcase|spec)\.|\.test\.svelte$/;
 const OWN = /^components\/ui\/(button|icon-button|field-class)\//;
 
@@ -165,6 +165,12 @@ describe("deprecated Button names and FIELD_HEIGHT inside the package", () => {
       unlisted,
       "a new internal use of a deprecated name: use the new API instead",
     ).toEqual([]);
+  });
+
+  it("a new size=\"lg\" (the 52px step) is not an old name", () => {
+    expect(usesOf('<Button size="lg">Go</Button>')).toEqual([]);
+    expect(usesOf('buttonVariants({ size: "lg" })')).toEqual([]);
+    expect(usesOf('<Button size="cta">Go</Button>')).toEqual(['size="cta"']);
   });
 
   it("every listed use still exists (delete an entry once its owner migrated)", () => {

@@ -1,5 +1,4 @@
 line 11: size="row" became size="md": stamp CONTROL_ROW_SCOPE on the row's container for 40px
-line 12: variant="fill" became variant="primary": set --au-button-fill for its colour
 line 13: size="icon" is a square: use <IconButton icon={…} size="md">
 line 14: size="icon-sm" is a square: use <IconButton icon={…} size="sm"> and give it an aria-label
 line 15: dynamic variant: map old names to variant + tone by hand

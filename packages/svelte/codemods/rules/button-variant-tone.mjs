@@ -5,9 +5,11 @@
  * one its old `data-testid="inline-confirm"`. Reports what needs a person: square `icon*`
  * sizes (IconButton), `size="row"` (a row scope), dynamic variants, `buttonVariants` calls.
  *
- * `size="lg"` was an alias of `md` and is now the 52px step: in a file that does not use the
- * new API yet (no `tone=`, `pending`, `IconButton` or `size="xl"`), it becomes `size="md"`, so
- * migrated code looks the same. A file that already uses the new API keeps its `lg`.
+ * `size="lg"` was an alias of `md` and is now the 52px step. The rule decides per tag: a
+ * `<Button>` that does not use the new API yet (no `tone=`, no `pending`, no new variant name)
+ * gets `size="md"`, so migrated code looks the same. A tag that already does keeps its `lg`,
+ * and every `lg` the rule leaves is reported, as are `buttonVariants({ size: "lg" })`, a
+ * dynamic `size={…}` and `<Button.Root>`.
  */
 
 /** Where the opening tag that starts at `at` ends (its `>`), braces and quotes skipped. */
@@ -51,22 +53,65 @@ const VARIANTS = {
 /** @type {Record<string, string>} */
 const SIZES = { cta: "md", row: "md", xs: "sm", default: "sm" };
 
+/** A tag that already uses the new API: `tone=`, `pending` or a new variant name. */
+const MIGRATED =
+  /\stone=|\spending[=\s/>]|\{pending\}|\svariant="(primary|secondary|ghost|link)"/;
+
+/** `buttonVariants({ … })` calls with an old variant or size name, or `lg` (now 52px). */
+function reportCalls(/** @type {string} */ text, /** @type {string[]} */ manual) {
+  for (const m of text.matchAll(
+    /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
+  ))
+    if (
+      VARIANTS[m[2]] ||
+      SIZES[m[2]] ||
+      m[2].startsWith("icon") ||
+      m[2] === "lg"
+    )
+      manual.push(
+        `line ${lineOf(text, m.index)}: buttonVariants with an old ${m[1]} name "${m[2]}": use variant + tone and sm | md | lg | xl (lg is 52px now; the old lg is md)`,
+      );
+}
+
 /** Rewrites one opening tag; returns the new tag text. */
 function rewriteTag(
   /** @type {string} */ tag,
-  /** @type {boolean} */ migrated,
   /** @type {string} */ where,
   /** @type {string[]} */ manual,
 ) {
+  const migrated = MIGRATED.test(tag);
+  const ownFill = /--au-button-fill/.test(tag);
+  /** @type {boolean | null} add a style attribute (true), extend the one there (false) */
+  let fillStyle = null;
   let out = tag.replace(/(\s)variant="([\w-]+)"/, (all, sp, name) => {
     const to = VARIANTS[name];
     if (!to) return all;
-    if (name === "fill")
+    if (name === "fill" && !ownFill) {
+      // The old fill read `--button-fill`, else the brand's strong pink: keep that colour on
+      // the button's own style (a primary paints the fill look only from its style).
       manual.push(
-        `${where}: variant="fill" became variant="primary": set --au-button-fill for its colour`,
+        `${where}: variant="fill" became variant="primary" with --au-button-fill: var(--primary-strong) in its style: if an ancestor set --button-fill, put its colour here`,
       );
+      if (/\sstyle=\{/.test(tag)) return `${sp}variant="primary"`;
+      fillStyle = !/\sstyle="/.test(tag);
+      return `${sp}variant="primary"`;
+    }
     return `${sp}variant="${to[0]}"${to[1] === "neutral" ? "" : ` tone="${to[1]}"`}`;
   });
+  if (fillStyle === true)
+    out = out.replace(
+      /(\s)variant="primary"/,
+      '$1variant="primary" style="--au-button-fill: var(--primary-strong)"',
+    );
+  else if (fillStyle === false)
+    out = out.replace(
+      /(\s)style="/,
+      "$1style=\"--au-button-fill: var(--primary-strong); ",
+    );
+  if (/\ssize=\{/.test(out))
+    manual.push(
+      `${where}: dynamic size: map old names by hand (cta, row → md; xs, default → sm; the old lg → md; icon* → IconButton)`,
+    );
   if (/\svariant=\{/.test(out) && !/\stone=/.test(out))
     manual.push(
       `${where}: dynamic variant: map old names to variant + tone by hand`,
@@ -88,7 +133,13 @@ function rewriteTag(
       manual.push(
         `${where}: size="row" became size="md": stamp CONTROL_ROW_SCOPE on the row's container for 40px`,
       );
-    if (size === "lg" && !migrated) return `${sp}size="md"`;
+    if (size === "lg") {
+      if (!migrated && tag.startsWith("<Button")) return `${sp}size="md"`;
+      if (tag.startsWith("<Button"))
+        manual.push(
+          `${where}: size="lg" kept: it is 52px now; use size="md" if this Button predates the change`,
+        );
+    }
     return SIZES[size] ? `${sp}size="${SIZES[size]}"` : all;
   });
   return out;
@@ -105,22 +156,13 @@ const rule = {
     const manual = [];
     let out = text.replace(/--button-fill\b/g, "--au-button-fill");
     if (!path.endsWith(".svelte")) {
-      for (const m of out.matchAll(
-        /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
-      ))
-        if (
-          VARIANTS[m[2]] ||
-          SIZES[m[2]] ||
-          m[2].startsWith("icon") ||
-          m[2] === "lg"
-        )
-          manual.push(
-            `line ${lineOf(out, m.index)}: buttonVariants with an old ${m[1]} name "${m[2]}": use variant + tone and sm | md | lg | xl`,
-          );
+      reportCalls(out, manual);
       return { text: out, manual };
     }
-    const migrated =
-      /\stone=|\spending[=\s/>]|<IconButton[\s/>]|size="xl"/.test(out);
+    for (const m of out.matchAll(/<Button\.Root(?=[\s/>])/g))
+      manual.push(
+        `line ${lineOf(out, m.index)}: <Button.Root>: map its variant, size and loading by hand (variant + tone, sm | md | lg | xl, pending)`,
+      );
     const open = /<(Button|IconButton|InlineConfirm)(?=[\s/>])/g;
     /** @type {RegExpExecArray | null} */
     let m;
@@ -136,17 +178,11 @@ const rule = {
             /^<InlineConfirm/,
             '<InlineConfirm data-testid="inline-confirm"',
           );
-      } else next = rewriteTag(tag, migrated, where, manual);
+      } else next = rewriteTag(tag, where, manual);
       out = out.slice(0, m.index) + next + out.slice(end + 1);
       open.lastIndex = m.index + next.length;
     }
-    for (const b of out.matchAll(
-      /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
-    ))
-      if (VARIANTS[b[2]] || SIZES[b[2]] || b[2].startsWith("icon"))
-        manual.push(
-          `line ${lineOf(out, b.index)}: buttonVariants with an old ${b[1]} name "${b[2]}": use variant + tone and sm | md | lg | xl`,
-        );
+    reportCalls(out, manual);
     return { text: out, manual };
   },
 };

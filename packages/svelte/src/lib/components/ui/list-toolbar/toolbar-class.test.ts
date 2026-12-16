@@ -64,6 +64,17 @@ describe("toolbar-class — one control scale", () => {
     expect(cls).not.toMatch(/(^|\s)(md:)?(min-)?h-1[01](\s|$)/);
   });
 
+  it("the list head's old icon-toolbar squares keep the row height, 40px on a fine pointer", () => {
+    // ListHead, SortButton and ToolbarOverflow still pass `size="icon-toolbar"`.
+    // On main that square was 44 on a phone and 40 from md, the row step; the
+    // alias keeps it by re-pointing the md token to the row token on itself.
+    for (const variant of ["ghost", "outline"] as const) {
+      const cls = buttonVariants({ variant, size: "icon-toolbar" });
+      expect(cls).toMatch(/(^|\s)size-control-md(\s|$)/);
+      expect(cls).toContain("[--au-control-h-md:var(--au-control-h-row)]");
+    }
+  });
+
   it("uses the md breakpoint, never lg", () => {
     for (const cls of [TOOLBAR_CONTROL, TOOLBAR_BUTTON]) {
       expect(cls).not.toMatch(/\blg:h-/);

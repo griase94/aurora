@@ -1174,9 +1174,6 @@
     "--fab-overhang": {
       "source": "tailwind.css"
     },
-    "--field-disabled-ground": {
-      "source": "aliases.css"
-    },
     "--field-edge": {
       "source": "aliases.css"
     },

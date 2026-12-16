@@ -135,7 +135,6 @@
     --hairline: var(--au-edge-hairline);
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
-    --field-disabled-ground: var(--au-field-disabled-ground);
     --field-edge-readonly: var(--au-field-edge-readonly);
     --control-border: var(--au-control-edge);
     --brand-vivid: var(--au-identity);

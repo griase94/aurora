@@ -2085,9 +2085,7 @@
           "css": {
             "light": "var(--au-surface-sunken)",
             "dark": "var(--au-surface)"
-          },
-          "deprecatedAliases": ["--field-disabled-ground"],
-          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+          }
         }
       }
     },
