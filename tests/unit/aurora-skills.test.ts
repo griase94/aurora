@@ -496,6 +496,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
     read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
       '"short"',
     );
+
   const alertDragFixed = () =>
     /const hasGrabber = \$derived\([^;]*alert/.test(
       read(
