@@ -60,7 +60,7 @@
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
 			returnFocus?: () => HTMLElement | null;
-			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
+			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle (again after a controlled `open` refused the close). */
 			onDismiss?: (details: OverlayDismissDetails) => void;
 			/** Esc was pressed; `preventDefault()` keeps the dialog open. */
 			onEscapeKeydown?: (event: KeyboardEvent) => void;
@@ -253,8 +253,14 @@ through `onDismiss`), and returns focus to the trigger.
 	// Every bottom surface wears a grabber under the `all` policy; a docked
 	// dialog only, never a fullscreen one (a scroll in a long form must not
 	// pull it away) and never a kiosk (it never docks).
+	// An alertdialog asks for a decision, so it is never pulled away: a drag
+	// would lose what was typed into it, like a scrim press it never honours.
 	const hasGrabber = $derived(
-		resolved === "docked" && dragToDismiss && dismissible && policy.grabber === "all",
+		resolved === "docked" &&
+			dragToDismiss &&
+			dismissible &&
+			!ctx?.alert &&
+			policy.grabber === "all",
 	);
 
 	// ── one open cycle: the first dismissal reason wins ────────────────────
@@ -265,14 +271,19 @@ through `onDismiss`), and returns focus to the trigger.
 	let trigger: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
-	function refuse(): void {
+	/**
+	 * The refuse motion; `say` (the default) also announces the pending
+	 * refusal once. A controlled `open` that keeps the dialog plays the
+	 * motion only: nothing is in flight.
+	 */
+	function refuse(say = true): void {
 		refused = false;
 		clearTimeout(refuseTimer);
 		requestAnimationFrame(() => {
 			refused = true;
 			refuseTimer = setTimeout(() => (refused = false), 400);
 		});
-		if (!announced) {
+		if (say && !announced) {
 			announced = true;
 			announce(t.pendingRefuse, { from: ref });
 		}
@@ -291,16 +302,30 @@ through `onDismiss`), and returns focus to the trigger.
 		return true;
 	}
 
+	/**
+	 * The close guard for every reason: the gate, then the close itself. A
+	 * controlled `open` that stays true refuses here, before Back pops: the
+	 * surface plays the refuse motion (no announcement), the cycle stays
+	 * open, and the next attempt reports `onDismiss` again. Closing here
+	 * also means bits-ui finds the dialog closed and fires no second
+	 * `onOpenChange(false)`.
+	 */
+	function guard(reason: OverlayDismissReason): boolean {
+		if (!gate(reason)) return false;
+		if (!ctx) return true;
+		ctx.setOpen(false);
+		if (!ctx.open) return true;
+		cycleReason = null;
+		refuse(false);
+		return false;
+	}
+
 	// Read once: Back is armed per surface, not per render.
 	const back = createOverlayBack({
 		router,
 		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
 		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
-		onDismiss: ({ reason }) => {
-			const ok = gate(reason);
-			if (ok && reason === "back") ctx?.setOpen(false);
-			return ok;
-		},
+		onDismiss: ({ reason }) => guard(reason),
 		onRestore: () => ctx?.setOpen(true),
 	});
 
@@ -311,7 +336,7 @@ through `onDismiss`), and returns focus to the trigger.
 			back.dismiss(reason);
 			return cycleReason !== null;
 		}
-		return gate(reason);
+		return guard(reason);
 	}
 	if (ctx) ctx.attempt = attempt;
 
@@ -399,12 +424,10 @@ through `onDismiss`), and returns focus to the trigger.
 		handle: '[data-slot="dialog-grabber"]',
 		enabled: () => hasGrabber && !framed,
 		pending: () => pending,
-		refuse,
-		dismiss: () => {
-			if (!attempt("drag")) return false;
-			ctx?.setOpen(false);
-			return true;
-		},
+		refuse: () => refuse(),
+		// A controlled `open` that keeps the dialog refuses in the guard: the
+		// surface settles back with the refuse motion.
+		dismiss: () => attempt("drag"),
 	});
 </script>
 

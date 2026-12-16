@@ -15,6 +15,7 @@
 		nested = false,
 		sibling = false,
 		alert = false,
+		keep = false,
 		content = {},
 		policy,
 	}: {
@@ -28,6 +29,8 @@
 		nested?: boolean;
 		sibling?: boolean;
 		alert?: boolean;
+		/** A controlled `open` that refuses every close (unsaved input). */
+		keep?: boolean;
 		content?: Partial<DialogContentProps>;
 		policy?: Partial<OverlayPolicy>;
 	} = $props();
@@ -55,7 +58,12 @@
 	>
 {/if}
 
-<Dialog.Root bind:open {alert}>
+<Dialog.Root
+	bind:open={() => open, (next) => {
+		if (next || !keep) open = next;
+	}}
+	{alert}
+>
 	{#if trigger}<Dialog.Trigger data-testid="dialog-trigger">Rename</Dialog.Trigger>{/if}
 	<Dialog.Content {...content}>
 		<Dialog.Header>
