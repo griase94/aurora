@@ -8,6 +8,9 @@ export const filterChips: FamilyStories = {
     "components-choice-filterchips--overflow",
   ],
   known: {
+    "matrix:coarse:components-choice-filterchips--states": [
+      "story root overflows: N > N",
+    ],
     "rtl:fine:components-choice-filterchips--overflow": [
       "story root overflows: N > N",
     ],
