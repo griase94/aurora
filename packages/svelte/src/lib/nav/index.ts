@@ -2,6 +2,8 @@ export type {
   BreadcrumbItem,
   NavBadgeTone,
   NavItem,
+  NavItemState,
+  NavLayout,
   NavMatch,
   NavMatchResult,
   ShellSlotLayout,
