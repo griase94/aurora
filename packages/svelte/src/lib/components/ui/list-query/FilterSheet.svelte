@@ -84,7 +84,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { BottomSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry, portalFromProps } from '../bottom-sheet/legacy.js';
+	import { closeOverRouterEntry, passPortalProps } from '../bottom-sheet/legacy.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 	import { Button } from '../button/index.js';
 	import { cn } from '../../../utils.js';
@@ -115,6 +115,7 @@
 	const t = lf.messages;
 
 	const { router } = useAurora();
+	passPortalProps(() => portalProps);
 	const uid = $props.id();
 	const open = $derived(isOpen());
 	const facets = $derived(def.facets.filter((f) => !exclude.includes(f.key)));
@@ -259,7 +260,6 @@
 	title={current ? current.label : t.filters}
 	description={t.sheetDescription}
 	data-testid={testId}
-	portal={portalFromProps(portalProps)}
 	initialFocus="none"
 	{...contentProps}
 >

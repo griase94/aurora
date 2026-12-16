@@ -126,8 +126,7 @@ use `Sheet side="bottom"`.
 	import SheetContent from '../sheet/sheet-content.svelte';
 	import { setSheetPreset } from '../sheet/preset.js';
 	import { warnOnce } from '../dialog/context.js';
-	import { warnOverlayMotionProp } from '../overlay-motion/index.js';
-	import { closeOverRouterEntry, portalFromProps } from './legacy.js';
+	import { closeOverRouterEntry, takePortalProps } from './legacy.js';
 
 	let {
 		ref = $bindable(null),
@@ -157,6 +156,7 @@ use `Sheet side="bottom"`.
 	}: BottomSheetProps = $props();
 
 	setSheetPreset('bottom-sheet');
+	const passedPortalProps = takePortalProps();
 	const { router } = useAurora();
 
 	if (DEV) {
@@ -166,7 +166,6 @@ use `Sheet side="bottom"`.
 			if (isOpen) warn('isOpen', 'use `bind:open` with `onOpenChange`, or `historyEntry`.');
 			if (onclose) warn('onclose', 'use `onOpenChange` or `onDismiss`.');
 			if (legacyDismissMode !== undefined) warn('dismiss', 'use `closeButton` (`button` is `always`).');
-			warnOverlayMotionProp('BottomSheet', motion);
 			if (motion !== undefined) warn('motion', 'drop it; the sheet arrives on the spring.');
 			if (portalProps !== undefined) warn('portalProps', 'use `portal={target}` (or `portal={null}` to render in place).');
 			if (contentProps !== undefined) warn('contentProps', 'pass the props to BottomSheet itself.');
@@ -179,7 +178,8 @@ use `Sheet side="bottom"`.
 	const closeMode = $derived<BottomSheetCloseButton>(
 		closeButton ?? (legacyDismissMode === 'focus' ? 'focus' : 'always'),
 	);
-	const portalTarget = $derived(portal !== undefined ? portal : portalFromProps(portalProps));
+	// Handed to Sheet.Content as it is: a selector `to` resolves when the sheet opens.
+	const legacyPortalProps = $derived(portal !== undefined ? undefined : (portalProps ?? passedPortalProps?.()));
 
 	/** The old dismissal: Back over the caller's entry, once. */
 	function legacyClose(): void {
@@ -212,7 +212,8 @@ use `Sheet side="bottom"`.
 		size="md"
 		{onDismiss}
 		{messages}
-		portal={portalTarget}
+		{portal}
+		portalProps={legacyPortalProps}
 		{initialFocus}
 		{returnFocus}
 		closeOnBack={legacy ? false : closeOnBack}

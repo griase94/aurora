@@ -21,6 +21,7 @@ Renders no element: it holds the open state for its Trigger and Content.
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { setDialogContext, type DialogContext } from "../dialog/context.js";
+	import { claimSheetPreset } from "./preset.js";
 
 	let {
 		open = $bindable(false),
@@ -66,6 +67,7 @@ Renders no element: it holds the open state for its Trigger and Content.
 		attempt: () => true,
 	};
 	setDialogContext(ctx);
+	claimSheetPreset();
 </script>
 
 <DialogPrimitive.Root bind:open {onOpenChange} {onOpenChangeComplete}>

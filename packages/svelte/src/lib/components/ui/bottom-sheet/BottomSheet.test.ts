@@ -86,6 +86,14 @@ describe("ui/bottom-sheet — a preset over Sheet", () => {
     expect(sheet()!.getAttribute("aria-labelledby")).toBe(title.id);
   });
 
+  it("a plain Sheet side=\"bottom\" nested in its content is no bottom sheet", async () => {
+    render(Harness, { props: { open: true, nested: true, policy: { grabber: "bottom-sheet" } } });
+    await waitFor(() => expect(document.querySelector('[data-testid="nested-sheet"]')).toBeTruthy());
+    expect(sheet()!.querySelector('[data-slot="sheet-grabber"]')).toBeTruthy();
+    const nestedSheet = document.querySelector<HTMLElement>('[data-testid="nested-sheet"]')!;
+    expect(nestedSheet.querySelector('[data-slot="sheet-grabber"]')).toBeNull();
+  });
+
   it("wears a grabber under the `all` and `bottom-sheet` policies, never under `none`", async () => {
     render(Harness, { props: { open: true } });
     expect(grabber()).toBeTruthy();
@@ -222,6 +230,20 @@ describe("ui/bottom-sheet — deprecated aliases still map", () => {
     render(Harness, { props: { open: true, sheet: { dismiss: "button" } } });
     expect(sheet()!.className).not.toContain(":sr-only");
     expect(closeX()).toBeTruthy();
+  });
+
+  it("portalProps.to as a selector reaches the portal unresolved, as before", async () => {
+    const target = document.createElement("div");
+    target.id = "late-target";
+    document.body.append(target);
+    try {
+      render(Harness, { props: { sheet: { portalProps: { to: "#late-target" } } } });
+      await fireEvent.click(screen.getByTestId("bs-opener"));
+      await waitFor(() => expect(sheet()).toBeTruthy());
+      expect(target.contains(sheet())).toBe(true);
+    } finally {
+      target.remove();
+    }
   });
 
   it("contentProps still land on the surface", async () => {
