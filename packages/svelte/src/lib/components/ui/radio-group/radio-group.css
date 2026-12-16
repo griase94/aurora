@@ -1,0 +1,286 @@
+/* ── RadioGroup: native radios in a fieldset, as a list or as cards ───────
+   The fieldset stamps data-layout, data-size, data-indicator, data-columns
+   and the state flags; each item label stamps data-state and data-disabled.
+   Columns answer to the group's own width (a container), never the viewport.
+   Logical properties only.
+
+   Knobs: --au-radio-on (the chosen colour, default --au-selected). Everything
+   sits in aurora.components, so a utility on the host still wins. The layer
+   order is declared first: this file is imported from JS and can reach the
+   page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-slot="radio-group"] {
+    --au-radio-size: 1.25rem;
+    --_on: var(--au-radio-on, var(--au-selected));
+    container: radio-group / inline-size;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--ink-900);
+  }
+  [data-slot="radio-group"][data-size="sm"] {
+    --au-radio-size: 1rem;
+  }
+  [data-slot="radio-group"][data-size="lg"] {
+    --au-radio-size: 1.5rem;
+  }
+  [data-slot="radio-group"][data-size="xl"] {
+    --au-radio-size: 2rem;
+  }
+  [data-slot="radio-group-legend"] {
+    padding: 0;
+    margin-block-end: 0.375rem;
+    font-weight: 500;
+    color: var(--ink-700);
+  }
+  [data-slot="radio-group-description"],
+  [data-slot="radio-group-item-description"] {
+    margin: 0;
+    font-size: var(--text-meta, 0.75rem);
+    line-height: var(--text-meta--line-height, 1rem);
+    color: var(--ink-500);
+  }
+  [data-slot="radio-group-description"] {
+    margin-block-end: 0.5rem;
+  }
+  [data-slot="radio-group-error"] {
+    margin: 0.375rem 0 0;
+    font-size: var(--text-meta, 0.75rem);
+    line-height: var(--text-meta--line-height, 1rem);
+    color: var(--sev-critical-text);
+  }
+
+  [data-slot="radio-group-items"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  [data-orientation="horizontal"][data-layout="list"] > [data-slot="radio-group-items"] {
+    flex-flow: row wrap;
+    column-gap: 1.5rem;
+  }
+
+  [data-slot="radio-group-item"] {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-block-size: 2rem;
+    cursor: pointer;
+  }
+  @media (pointer: coarse), (any-pointer: coarse) {
+    [data-layout="list"] [data-slot="radio-group-item"] {
+      min-block-size: 2.75rem;
+      padding-block: calc((2.75rem - 1lh) / 2);
+    }
+  }
+  [data-slot="radio-group-item"][data-disabled] {
+    color: var(--ink-500);
+    cursor: not-allowed;
+  }
+  [data-slot="radio-group"][data-readonly] [data-slot="radio-group-item"] {
+    cursor: default;
+  }
+  [data-slot="radio-group-input"] {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    appearance: none;
+    opacity: 0;
+    cursor: inherit;
+  }
+  [data-slot="radio-group-text"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The indicator: centred on the first line of the label. */
+  [data-slot="radio-group-indicator"] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--au-radio-size);
+    block-size: var(--au-radio-size);
+    margin-block-start: max(0px, calc((1lh - var(--au-radio-size)) / 2));
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 2px var(--control-border);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="radio-group-indicator"]::after {
+    content: "";
+    inline-size: 40%;
+    block-size: 40%;
+    border-radius: 999px;
+    background: var(--au-on-selected);
+    scale: 0.5;
+    opacity: 0;
+    transition:
+      scale var(--dur-fast) var(--ease-spring),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  [data-state="checked"] > [data-slot="radio-group-indicator"] {
+    background: var(--_on);
+    box-shadow: none;
+  }
+  [data-state="checked"] > [data-slot="radio-group-indicator"]::after {
+    scale: 1;
+    opacity: 1;
+  }
+  [data-slot="radio-group"]:not([data-readonly]) [data-slot="radio-group-item"]:not([data-disabled]):hover
+    > [data-slot="radio-group-indicator"] {
+    box-shadow: inset 0 0 0 2px var(--ink-500);
+  }
+  [data-slot="radio-group"]:not([data-readonly])
+    [data-slot="radio-group-item"][data-state="checked"]:not([data-disabled]):hover
+    > [data-slot="radio-group-indicator"] {
+    background: var(--au-radio-on, var(--au-selected-hover));
+    box-shadow: none;
+  }
+  /* The ring look: a ring and a dot in the chosen colour on the card. */
+  [data-indicator="ring"] [data-state="checked"] > [data-slot="radio-group-indicator"] {
+    background: var(--card);
+    box-shadow: inset 0 0 0 2px var(--_on);
+  }
+  [data-indicator="ring"] [data-slot="radio-group-indicator"]::after {
+    background: var(--_on);
+    inline-size: 50%;
+    block-size: 50%;
+  }
+  [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-slot="radio-group"][data-readonly] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
+    box-shadow: none;
+    outline: 2px dashed var(--control-border);
+    outline-offset: -2px;
+  }
+  [data-slot="radio-group"][data-invalid] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
+    box-shadow: inset 0 0 0 2px var(--color-severity-critical-accent);
+  }
+  [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
+    background: var(--secondary);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+  [data-slot="radio-group-item"][data-disabled][data-state="checked"] > [data-slot="radio-group-indicator"] {
+    background: var(--ink-300);
+  }
+
+  /* Cards: a grid that fills the column; columns by the group's width. */
+  [data-layout="cards"] > [data-slot="radio-group-items"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    inline-size: 100%;
+  }
+  @container radio-group (min-width: 28rem) {
+    [data-layout="cards"]:not([data-columns="1"]) [data-slot="radio-group-items"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container radio-group (min-width: 48rem) {
+    [data-layout="cards"][data-columns="3"] [data-slot="radio-group-items"],
+    [data-layout="cards"][data-columns="auto"] [data-slot="radio-group-items"]:has(> :nth-child(5)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  [data-layout="cards"] [data-slot="radio-group-item"][data-wide] {
+    grid-column: 1 / -1;
+  }
+  [data-layout="cards"] [data-slot="radio-group-item"] {
+    min-block-size: 3.5rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: var(--radius-control, 0.625rem);
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--field-edge);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-layout="cards"][data-size="lg"] [data-slot="radio-group-item"] {
+    min-block-size: 4rem;
+  }
+  [data-layout="cards"][data-size="xl"] [data-slot="radio-group-item"] {
+    min-block-size: 5.5rem;
+  }
+  [data-layout="cards"] [data-slot="radio-group-label"] {
+    font-weight: 600;
+  }
+  [data-layout="cards"]:not([data-readonly]) [data-slot="radio-group-item"]:not([data-disabled]):hover {
+    background: color-mix(in oklab, var(--card), var(--au-state-hover));
+    box-shadow: inset 0 0 0 1px var(--field-edge-hover);
+  }
+  [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
+    background: var(--au-selected-tint);
+    /* The edge role, not the fill: --au-selected on the tint is 2.99:1 in Dark. */
+    box-shadow: inset 0 0 0 2px var(--au-radio-on, var(--au-selected-edge));
+  }
+  [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-layout="cards"] [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
+    outline: none;
+  }
+  [data-layout="cards"][data-invalid] [data-slot="radio-group-item"][data-state="unchecked"] {
+    box-shadow: inset 0 0 0 1px var(--color-severity-critical-accent);
+  }
+  [data-layout="cards"] [data-slot="radio-group-item"][data-disabled] {
+    background: var(--secondary);
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="radio-group-indicator"] {
+      forced-color-adjust: none;
+      background: Canvas;
+      box-shadow: inset 0 0 0 2px CanvasText;
+    }
+    [data-state="checked"] > [data-slot="radio-group-indicator"],
+    [data-indicator="ring"] [data-state="checked"] > [data-slot="radio-group-indicator"] {
+      background: Highlight;
+      box-shadow: none;
+    }
+    [data-slot="radio-group-indicator"]::after,
+    [data-indicator="ring"] [data-slot="radio-group-indicator"]::after {
+      background: HighlightText;
+    }
+    [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
+      box-shadow: inset 0 0 0 2px GrayText;
+    }
+    [data-slot="radio-group"][data-invalid] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
+      outline: 2px dashed CanvasText;
+    }
+    [data-layout="cards"] [data-slot="radio-group-item"] {
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+    [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
+      box-shadow: inset 0 0 0 2px Highlight;
+    }
+    [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"],
+    [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
+      outline-color: CanvasText;
+    }
+  }
+}
+
+@layer aurora-states {
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="radio-group-indicator"]::after {
+      scale: 1;
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+  }
+}
