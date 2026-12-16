@@ -425,28 +425,46 @@
 			background: var(--_badge-mark);
 		}
 
-		/* ── The centre action: the caller's button, sized and coloured through the hooks ── */
+		/* ── The centre action: the caller's button, sized and coloured through the hooks ──
+		   Raised by default: the button's top edge rises a third of its size above
+		   the bar's top edge, ringed in the bar's surface so it reads as cut out of
+		   the bar. The lift is measured from the centred position, so a lift of 0
+		   puts the button back in the middle of the bar. */
 		[data-slot="bottom-nav-action"] {
+			--_action-size: var(--au-bottom-nav-action-size, 3.625rem);
+			--_action-lift: var(
+				--au-bottom-nav-action-lift,
+				calc((max(var(--_height), 56px) - var(--_action-size)) / 2 + var(--_action-size) / 3)
+			);
 			display: grid;
+			/* One track the row's height, not the button's: a button taller than the
+			   row stays centred on it instead of growing the track from its top. */
+			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			min-inline-size: 48px;
-			padding-inline: 0.5rem;
-			translate: 0 calc(-1 * var(--au-bottom-nav-action-lift, 0px));
+			inline-size: max(4rem, calc(var(--_action-size) + 0.75rem));
+			block-size: max(var(--_height), 56px);
+			translate: 0 calc(-1 * var(--_action-lift));
 		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			display: inline-grid;
 			place-items: center;
 			box-sizing: border-box;
-			inline-size: var(--au-bottom-nav-action-size, 2.75rem);
-			min-inline-size: var(--au-bottom-nav-action-size, 2.75rem);
-			block-size: var(--au-bottom-nav-action-size, 2.75rem);
-			min-block-size: var(--au-bottom-nav-action-size, 2.75rem);
+			inline-size: var(--_action-size);
+			min-inline-size: var(--_action-size);
+			block-size: var(--_action-size);
+			min-block-size: var(--_action-size);
 			padding: 0;
 			border: 0;
 			border-radius: var(--au-bottom-nav-action-radius, 9999px);
 			background: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
 			color: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
-			box-shadow: var(--au-bottom-nav-action-elevation, none);
+			box-shadow: var(
+				--au-bottom-nav-action-elevation,
+				inset 0 0 0 1px var(--au-primary-edge, transparent),
+				0 0 0 4px var(--_surface),
+				0 2px 6px -1px color-mix(in oklab, var(--au-ink-1) 22%, transparent),
+				0 6px 16px -6px color-mix(in oklab, var(--au-ink-1) 18%, transparent)
+			);
 		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
 			inline-size: 1.25rem;

@@ -12,6 +12,8 @@
     id: "bottom-nav",
     title: "BottomNav",
     group: "frames",
+    // A bar is a row: a wide cell keeps the frames group free of holes beside the tall shells.
+    tileShape: "wide",
     source: "packages/svelte/src/lib/components/ui/bottom-nav/BottomNav.svelte",
     importFrom: "@aurora/svelte/bottom-nav",
     importName: "BottomNav",
@@ -23,6 +25,8 @@
     },
     playground,
     tile,
+    codeScript: (a) =>
+      `import type { NavItem } from "@aurora/svelte/nav";\n${a["action"] === false ? "" : `import { Button } from "@aurora/svelte/button";\nimport Plus from "@lucide/svelte/icons/plus";\n`}\nconst items: NavItem[] = [\n  { id: "dashboard", label: "Dashboard", href: "/" },\n  { id: "jobs", label: "Jobs", href: "/jobs" },\n  { id: "schedule", label: "Schedule", href: "/schedule" },\n  { id: "invoices", label: "Invoices", href: "/invoices" },\n];`,
     code: (a) =>
       a["action"] === false
         ? `<BottomNav {items} bottomItems={["dashboard", "jobs", "schedule", "invoices"]} />`
@@ -51,7 +55,9 @@
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="w-72 overflow-hidden {CARD_SURFACE}">
+  <!-- Room above the bar for the raised action; never wider than the cell, so a 320 px wall does not scale it down. -->
+  <div class="w-72 max-w-full overflow-hidden {CARD_SURFACE}">
+    <div class="h-8"></div>
     <BottomNav items={FIELD_NAV} bottomItems={BOTTOM} url={fieldUrl("/jobs/open")} action={newJob} />
   </div>
 {/snippet}

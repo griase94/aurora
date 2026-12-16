@@ -39,6 +39,41 @@ for (const width of [320, 390]) {
   });
 }
 
+test("the raised action stands a third above the bar, centred, whole and at least 44 px", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(CENTRING), { waitUntil: "load" });
+  const frame = page.locator('[data-bar-frame="centring-390"]');
+  const nav = frame.locator('[data-slot="bottom-nav"]');
+  const row = frame.locator('[data-slot="bottom-nav-row"]');
+  const button = frame.locator('[data-slot="bottom-nav-action"] > button');
+  await expect(button).toBeVisible();
+  const bar = (await nav.boundingBox())!;
+  const cells = (await row.boundingBox())!;
+  const box = (await button.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(
+    Math.abs(box.x + box.width / 2 - (bar.x + bar.width / 2)),
+  ).toBeLessThanOrEqual(0.5);
+  // Raised: its top edge a third of its size above the row's top edge.
+  expect(cells.y - box.y).toBeCloseTo(box.height / 3, 0);
+  // Not into the safe area: its bottom edge stays inside the row.
+  expect(box.y + box.height).toBeLessThanOrEqual(cells.y + cells.height);
+  // Not clipped: its top and bottom edges are the button's own pixels.
+  const hits = await page.evaluate(
+    ([x, top, bottom]) =>
+      [top, bottom].map(
+        (y) =>
+          !!document
+            .elementFromPoint(x!, y!)
+            ?.closest('[data-slot="bottom-nav-action"]'),
+      ),
+    [box.x + box.width / 2, box.y + 2, box.y + box.height - 2],
+  );
+  expect(hits).toEqual([true, true]);
+});
+
 test("Tab walks the cells from the start, the action in the middle", async ({
   page,
 }) => {

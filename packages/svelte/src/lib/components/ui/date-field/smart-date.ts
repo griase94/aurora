@@ -64,6 +64,15 @@ export interface DateMessages extends DateChromeMessages {
   farFuture(to: string | null): string;
   /** Both far questions where they do not fit (half a phone column). */
   farShort: string;
+  /**
+   * A day after today where the field expects the past (`plausible: "past"`)
+   * or before today where it expects the future (`"future"`): the year is
+   * not the likely slip there, so the question is the day itself.
+   */
+  inFuture: string;
+  inPast: string;
+  /** Both of those where they do not fit (half a phone column). */
+  sideShort: string;
   /** Only a day was typed and no month within one fits it: ask, don't guess. */
   dayOnly: string;
   /**
@@ -144,6 +153,9 @@ export const dateMessagesEn: DateMessages = {
       ? `That's after ${dayEn(to)}. Is the year right?`
       : "That's over a year away. Is the year right?",
   farShort: "Is the year right?",
+  inFuture: "That's in the future. Is that right?",
+  inPast: "That's in the past. Is that right?",
+  sideShort: "Is that right?",
   dayOnly: "Which month? Add it too.",
   yearNeeded: "With the year, please – e.g. 15.03.1989.",
   weekdayMismatch: (iso, stated) =>
@@ -210,6 +222,39 @@ export function localTodayIso(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Years either side of today in the `recent` plausibility window (the default). */
+export const PLAUSIBLE_RECENT_YEARS = 1;
+/** Years back from today in the `past` window: birth dates, start dates. */
+export const PLAUSIBLE_PAST_YEARS = 120;
+/** Years ahead of today in the `future` window: due dates, deadlines. */
+export const PLAUSIBLE_FUTURE_YEARS = 10;
+
+/** A named plausibility window, `false` for none, or an own `{ from, to }`. */
+export type PlausibleOption =
+  | "recent"
+  | "past"
+  | "future"
+  | false
+  | { from: string; to: string };
+
+/** The window a `plausible` option means on `today`; `false` for no window. */
+export function plausibleRange(
+  option: PlausibleOption | undefined,
+  today: string,
+): { from: string; to: string } | false {
+  if (option === false) return false;
+  if (option === "past")
+    return { from: addYears(today, -PLAUSIBLE_PAST_YEARS), to: today };
+  if (option === "future")
+    return { from: today, to: addYears(today, PLAUSIBLE_FUTURE_YEARS) };
+  if (option === undefined || option === "recent")
+    return {
+      from: addYears(today, -PLAUSIBLE_RECENT_YEARS),
+      to: addYears(today, PLAUSIBLE_RECENT_YEARS),
+    };
+  return option;
+}
+
 export interface SmartDateOptions {
   /** The day „today" is, ISO. Default: the device's calendar day (`localTodayIso`). */
   today?: string;
@@ -239,11 +284,12 @@ export interface SmartDateOptions {
    */
   yearRequired?: boolean;
   /**
-   * The soft "stimmt das Jahr?" range. Default ±1 year from today, so an
-   * ordinary past date (a birth date) gets the "unusual" hint:
-   * pass `false`, or a wide `{ from, to }`, for such a field.
+   * The soft "stimmt das Jahr?" range: a named window, `false` for none, or
+   * your own `{ from, to }`. Default `"recent"`, one year either side of
+   * today, so an ordinary past date (a birth date) gets the "unusual" hint:
+   * name `"past"` for such a field, `"future"` for a due date.
    */
-  plausible?: { from: string; to: string } | false;
+  plausible?: PlausibleOption;
   /**
    * The years the field accepts at all, inclusive (rule c). Default
    * 1900–2100. A year outside is the field's own problem, never confirmed.
@@ -605,11 +651,21 @@ export function readDate(
       },
     };
   }
-  const custom = options.plausible !== undefined;
-  const plausible =
-    options.plausible === undefined
-      ? { from: addYears(today, -1), to: addYears(today, 1) }
-      : options.plausible;
+  // `recent` (also the default) keeps the one-year wording; every other window
+  // names its bound in the sentence.
+  const custom =
+    options.plausible !== undefined && options.plausible !== "recent";
+  const plausible = plausibleRange(options.plausible, today);
+  // `future` starts today and `past` ends today: a day on the wrong side of
+  // today is a wrong side, not a wrong year.
+  const before =
+    options.plausible === "future"
+      ? { text: messages.inPast, short: messages.sideShort }
+      : null;
+  const after =
+    options.plausible === "past"
+      ? { text: messages.inFuture, short: messages.sideShort }
+      : null;
   if (plausible && r.iso < plausible.from) {
     return {
       ...common,
@@ -619,8 +675,8 @@ export function readDate(
       echo,
       problem: {
         key: "dateFarPast",
-        text: messages.farPast(custom ? plausible.from : null),
-        short: messages.farShort,
+        text: before?.text ?? messages.farPast(custom ? plausible.from : null),
+        short: before?.short ?? messages.farShort,
       },
     };
   }
@@ -633,8 +689,8 @@ export function readDate(
       echo,
       problem: {
         key: "dateFarFuture",
-        text: messages.farFuture(custom ? plausible.to : null),
-        short: messages.farShort,
+        text: after?.text ?? messages.farFuture(custom ? plausible.to : null),
+        short: after?.short ?? messages.farShort,
       },
     };
   }

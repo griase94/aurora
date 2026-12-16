@@ -12,6 +12,8 @@
     id: "app-shell",
     title: "AppShell",
     group: "frames",
+    // A phone frame is a column: a 1×1 cell scaled its text under the wall's floor.
+    tileShape: "tall",
     source: "packages/svelte/src/lib/components/ui/app-shell/AppShell.svelte",
     importFrom: "@aurora/svelte/app-shell",
     importName: "AppShell",
@@ -23,6 +25,8 @@
     },
     playground,
     tile,
+    codeScript: () =>
+      `import type { Snippet } from "svelte";\nimport type { NavItem } from "@aurora/svelte/nav";\nimport { Button } from "@aurora/svelte/button";\nimport Plus from "@lucide/svelte/icons/plus";\n\nlet { children }: { children: Snippet } = $props();\n\nconst items: NavItem[] = [\n  { id: "dashboard", label: "Dashboard", href: "/" },\n  { id: "jobs", label: "Jobs", href: "/jobs" },\n  { id: "schedule", label: "Schedule", href: "/schedule" },\n  { id: "invoices", label: "Invoices", href: "/invoices" },\n];`,
     code: (a) =>
       `<AppShell {items} bottomItems={["dashboard", "jobs", "schedule"]}${a["navigation"] && a["navigation"] !== "auto" ? ` navigation="${a["navigation"]}"` : ""}>\n  {#snippet action()}<Button size="icon" aria-label="New job"><Plus /></Button>{/snippet}\n  {@render children()}\n</AppShell>`,
     rules: [

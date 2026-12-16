@@ -56,6 +56,18 @@ direct child button or link (`> :is(button, a)`) through the
 `--au-bottom-nav-action-*` hooks: size, fill, ink, radius, elevation and
 lift. The icon inside is 20 px.
 
+The action is raised by default: a 58 px (`3.625rem`) tinted button whose
+top edge stands a third of its size above the bar, in a column at least
+4rem wide. A 4 px ring in the bar's own surface and a soft shadow, both
+from role tokens, set it off the bar. It stays exactly centred, its hit
+area is the whole 58 px button (never under 44 px), and it is lifted, never
+clipped: nothing of it reaches into the safe area below the row. Set
+`--au-bottom-nav-action-lift: 0px` to put it back inside the bar (with a
+smaller `--au-bottom-nav-action-size` and
+`--au-bottom-nav-action-elevation: none`). Inside an app shell the bottom
+inset (`--au-app-shell-inset-bottom`) includes the part that stands above
+the bar, so the page's last line is never under the button.
+
 ```svelte
 <BottomNav {items} bottomItems={["dashboard", "jobs", "schedule"]}>
   {#snippet action()}
