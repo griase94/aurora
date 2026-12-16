@@ -310,6 +310,12 @@
     "--au-pill-fill-press": {
       "source": "core.css"
     },
+    "--au-pinned-fade": {
+      "source": "core.css"
+    },
+    "--au-pinned-shade": {
+      "source": "core.css"
+    },
     "--au-press": {
       "source": "core.css"
     },

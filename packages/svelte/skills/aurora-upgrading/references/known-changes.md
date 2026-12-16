@@ -130,6 +130,23 @@ cleanup release forces it.
   stays refused, and `onDismiss` fires on every attempt: check app code that counted
   dismissals or reopened the dialog itself.
 
+## 0.27: Pinned chrome is opaque; the selection dock is fixed
+
+- `StickyActionBar`, the sticky `ListHead`, EntityList's column head and the Table's sticky
+  head are opaque with a content fade (no glass, no hairline, no `--elev-3` lift). Check every
+  screen with a sticky head or a bottom bar after the bump.
+- `SelectionBar` `placement="dock"` is fixed to the window and reserves its own height:
+  remove page padding the app added for the old sticky dock. Keep the bar mounted and pass
+  `open` (bindable) to get its exit; `bind:open` turns false when the user dismisses it.
+- `--selection-dock-bottom` is now the height of the chrome below the dock at every width
+  (it was the floating card's offset): a shell with a tab bar sets it, and the tab bar and
+  FAB must paint above the dock. A shell with a sidebar sets
+  `--au-selection-bar-dock-inset-start` to the sidebar's width from md.
+- Table: drop any app-drawn surface on the stuck head (`th::before`); use
+  `--au-table-ground` and `data-head-stuck`.
+- New: `chrome-pinned`, `pinned-fade-above`, `pinned-fade-below`, tokens `--au-pinned-fade`
+  and `--au-pinned-shade`; build new pinned regions of the app's own with them.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
@@ -143,7 +160,5 @@ cleanup release forces it.
 
 ## Pending (not released when this file was written; check the target's notes)
 
-- Pinned regions: library bars become opaque with a content fade; check every screen with a
-  sticky head or a bottom bar after the bump.
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.

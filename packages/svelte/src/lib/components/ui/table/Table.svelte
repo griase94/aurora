@@ -225,6 +225,15 @@
 	let region = $state(false);
 	let overflowStart = $state(false);
 	let overflowEnd = $state(false);
+	/**
+	 * The sticky head is over rows: its cells have left their place in the
+	 * flow (the head's top sits below the thead's own). Read once per frame
+	 * on scroll in any scroller (capture), on resize and when the table's own
+	 * size changes (rows loading), and only for a head that can stick
+	 * (`stickyHead` or `own` scroll); it turns the head into pinned
+	 * chrome (square corners, no rule, the fade below).
+	 */
+	let headStuck = $state(false);
 
 	function measure(scroller: HTMLDivElement) {
 		const track = scroller.firstElementChild as HTMLElement;
@@ -232,6 +241,23 @@
 			'[data-slot="table-sentinel"]',
 		);
 		const sticky = stickyHead;
+		// Only a head that can stick is read: `stickyHead`, or a scroller of
+		// its own. Every other table skips the layout reads.
+		let mode: "fit" | "own" | "viewport" | "sideways" = "fit";
+		let frame = 0;
+		const readStuck = () => {
+			const th = sticky || mode === "own" ? track.querySelector<HTMLElement>("thead th") : null;
+			const head = th?.closest("thead");
+			if (!th || !head || getComputedStyle(th).position !== "sticky") {
+				headStuck = false;
+				return;
+			}
+			headStuck = th.getBoundingClientRect().top - head.getBoundingClientRect().top > 0.5;
+		};
+		const onScroll = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(readStuck);
+		};
 		const read = () => {
 			const height = getComputedStyle(scroller)
 				.getPropertyValue("--au-table-max-height")
@@ -239,7 +265,7 @@
 			const ownHeight = height !== "" && height !== "none";
 			const fits = track.offsetWidth <= scroller.clientWidth + 1;
 			// A local, not `scroll`: reading the state here would rebuild the observers.
-			const mode = ownHeight
+			mode = ownHeight
 				? "own"
 				: fits
 					? "fit"
@@ -250,6 +276,8 @@
 			region =
 				!fits ||
 				(mode !== "fit" && scroller.scrollHeight > scroller.clientHeight + 1);
+			// Rows loading or leaving move the head without a scroll.
+			onScroll();
 		};
 		const ro = new ResizeObserver(read);
 		ro.observe(scroller);
@@ -266,9 +294,14 @@
 		if (start) io.observe(start);
 		if (end) io.observe(end);
 		read();
+		window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+		window.addEventListener("resize", onScroll);
 		return () => {
 			ro.disconnect();
 			io.disconnect();
+			cancelAnimationFrame(frame);
+			window.removeEventListener("scroll", onScroll, { capture: true });
+			window.removeEventListener("resize", onScroll);
 		};
 	}
 </script>
@@ -279,6 +312,7 @@
 	data-variant={variant}
 	data-scroll={scroll}
 	data-sticky-head={stickyHead ? "" : undefined}
+	data-head-stuck={headStuck ? "" : undefined}
 	data-overflow-start={overflowStart ? "" : undefined}
 	data-overflow-end={overflowEnd ? "" : undefined}
 	data-pending={pending ? "" : undefined}
@@ -763,6 +797,38 @@
 		}
 		.au-table :global(thead th[data-pin]) {
 			z-index: 3;
+		}
+		/* Stuck, the head is pinned chrome: opaque ground, square corners (the
+		   surface's rounded head would open two notches the rows show
+		   through), no rule, and the rows fade into the ground over
+		   --au-pinned-fade (the pinned-fade ramp) while they run beneath. */
+		.au-table[data-head-stuck][data-variant] :global(thead tr:first-child > th:is(:first-child, :last-child)) {
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
+		}
+		.au-table[data-head-stuck] :global(thead th::after) {
+			background: transparent;
+		}
+		.au-table:is([data-sticky-head], [data-scroll="own"]) :global(thead tr:last-child > th::before) {
+			content: "";
+			position: absolute;
+			inset-inline: 0;
+			inset-block-start: 100%;
+			block-size: var(--au-pinned-fade, 24px);
+			pointer-events: none;
+			opacity: 0;
+			background: linear-gradient(
+				to bottom,
+				var(--au-table-ground) 0%,
+				color-mix(in oklab, var(--au-table-ground) 82%, transparent) 22%,
+				color-mix(in oklab, var(--au-table-ground) 55%, transparent) 46%,
+				color-mix(in oklab, var(--au-table-ground) 24%, transparent) 72%,
+				transparent 100%
+			);
+			transition: opacity var(--dur-base) var(--ease-out);
+		}
+		.au-table[data-head-stuck] :global(thead tr:last-child > th::before) {
+			opacity: 1;
 		}
 
 		/* Skeleton rows, empty row, failure row. */

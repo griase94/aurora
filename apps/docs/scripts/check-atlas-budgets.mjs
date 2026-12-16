@@ -4,7 +4,7 @@
 //   storybook-static/showcase-single/  (`pnpm kit:showcase:single`)
 //
 //   initial JS   ≤ 250 KB gzip   the entry script and its modulepreloads
-//   CSS share    ≤ 22.5 KB gzip   every stylesheet index.html links, minus
+//   CSS share    ≤ 22.6 KB gzip   every stylesheet index.html links, minus
 //                                the kit's own sheet (@aurora/svelte/css with
 //                                its fonts and Tailwind, compiled here as an
 //                                app of the kit compiles it)
@@ -89,6 +89,11 @@
 // (325 entries), so 3172.1 KB without it. Measured plus under 1 %: 3200 KB.
 // The history is printed beside the share.
 //
+// CSS 22.6 KB (16.12, pinned regions): the kit grew (chrome-pinned and the
+// pinned fades in its CSS entry) and the share, a difference of two gzipped
+// sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
+// 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
+//
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about
 // 327 KB gzip with CSS and the font). Measured now: 12 files, 63.3 KB of JS
@@ -138,7 +143,7 @@ const count = [join(REPO, "packages")]
   .reduce((n, d) => n + specimens(d), 0);
 const BUDGET = {
   js: 250 * KB,
-  cssShare: 22.5 * KB,
+  cssShare: 22.6 * KB,
   single:
     ANCHOR.share + Math.max(0, count - ANCHOR.specimens) * ANCHOR.perSpecimen,
 };

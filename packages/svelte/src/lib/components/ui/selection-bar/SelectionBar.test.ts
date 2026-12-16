@@ -13,6 +13,7 @@ import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { SelectionBar } from "./index.js";
 import Harness from "./SelectionBar.test.svelte";
+import DockHarness from "./SelectionBarDock.test.svelte";
 import { selectionBarMessagesDe } from "../../../locales/de/selection-bar.js";
 
 afterEach(() => cleanup());
@@ -126,9 +127,77 @@ describe("SelectionBar", () => {
     render(SelectionBar, { props: { ...base(), placement: "dock" } });
     expect(commit().className).toContain("max-md:w-full");
     expect(commit().className).toContain("max-md:h-11");
+    const dock = document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock, "the dock wraps the bar").toBeTruthy();
+    expect(dock.contains(document.querySelector('[data-slot="selection-bar"]'))).toBe(true);
+  });
+
+  it("the dock is pinned chrome: fixed, opaque, no blur, the fade above", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    const dock = document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock.className).toContain("chrome-pinned");
+    expect(dock.className).toContain("pinned-fade-above");
+    const src = readFileSync(resolve(__dirname, "SelectionBar.svelte"), "utf8");
+    const css = src.slice(src.indexOf("<style>"));
+    expect(css).toMatch(/\.selection-dock \{[^}]*position: fixed/);
+    expect(css, "no glass anywhere").not.toMatch(/backdrop-filter|blur\(/);
+    expect(css, "the bar's own fill is opaque").toMatch(
+      /background: var\(--selection-bar-bg, var\(--au-surface-raised\)\)/,
+    );
+  });
+
+  it("the dock reserves its height in the flow, unless reserve is false", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    const r = document.querySelector<HTMLElement>('[data-slot="selection-dock-reserve"]')!;
+    expect(r.getAttribute("aria-hidden")).toBe("true");
+    expect(r.style.height).toBe("0px"); // happy-dom measures no height
+    cleanup();
+    render(SelectionBar, { props: { ...base(), placement: "dock", reserve: false } });
     expect(
-      document.querySelector('[data-slot="selection-bar"]')!.className,
-    ).toContain("sticky");
+      document.querySelector<HTMLElement>('[data-slot="selection-dock-reserve"]')!.style.height,
+    ).toBe("0px");
+  });
+
+  it("closing the dock keeps the last count, makes it inert and drops data-open", async () => {
+    const { rerender } = render(SelectionBar, {
+      props: { ...base(), placement: "dock", count: 3, open: true },
+    });
+    const dock = () => document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+    expect(dock().hasAttribute("data-open")).toBe(true);
+    await rerender({ ...base(), placement: "dock", count: 0, open: false });
+    expect(dock().hasAttribute("data-open")).toBe(false);
+    expect(dock().inert).toBe(true);
+    expect(screen.getByText("3 selected", { ignore: "x" })).toBeTruthy();
+    expect(commit().disabled, "a kept count keeps the commit as it was").toBe(false);
+  });
+
+  it("publishes its height on the document root while mounted", () => {
+    render(SelectionBar, { props: { ...base(), placement: "dock" } });
+    expect(document.documentElement.style.getPropertyValue("--au-selection-bar-dock-h")).toBe("0px");
+    cleanup();
+    expect(document.documentElement.style.getPropertyValue("--au-selection-bar-dock-h")).toBe("");
+  });
+
+  it("the ✕ reports onOpenChange(false) beside onexit", async () => {
+    const onOpenChange = vi.fn();
+    const props = { ...base(), placement: "dock" as const, onOpenChange };
+    render(SelectionBar, { props });
+    await fireEvent.click(document.querySelector('[data-slot="selection-exit"]')!);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(props.onexit).toHaveBeenCalledOnce();
+  });
+
+  it("Escape does nothing while the dock is closed", async () => {
+    const props = { ...base(), placement: "dock" as const, open: false };
+    render(SelectionBar, { props });
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onexit).not.toHaveBeenCalled();
+  });
+
+  it("the dock moves only its opacity under reduced motion", () => {
+    const src = readFileSync(resolve(__dirname, "SelectionBar.svelte"), "utf8");
+    const block = src.slice(src.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(block).toMatch(/\.selection-dock:not\(\[data-open\]\)\s*\{\s*translate:\s*none/);
   });
 
   it("the entrance has a reduced-motion path", () => {
@@ -280,4 +349,77 @@ describe("SelectionBar", () => {
       expect(commit().hasAttribute("aria-describedby")).toBe(false);
     },
   );
+});
+
+describe("SelectionBar dock: open, height, focus", () => {
+  const exit = () =>
+    document.querySelector<HTMLButtonElement>('[data-slot="selection-exit"]')!;
+  const dock = () =>
+    document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
+
+  it("the ✕ writes bind:open = false before it reports", async () => {
+    const onopen = vi.fn();
+    render(DockHarness, { props: { onopen } });
+    expect(onopen).toHaveBeenLastCalledWith(0, true);
+    await fireEvent.click(exit());
+    expect(onopen).toHaveBeenLastCalledWith(0, false);
+    expect(dock().hasAttribute("data-open")).toBe(false);
+  });
+
+  it("Escape writes bind:open = false", async () => {
+    const onopen = vi.fn();
+    render(DockHarness, { props: { onopen } });
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(onopen).toHaveBeenLastCalledWith(0, false);
+  });
+
+  it("two docks: the root carries the tallest shown, removed with the last", async () => {
+    const heights = [48, 64];
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.slot !== "selection-dock") return 0;
+        const all = [...document.querySelectorAll('[data-slot="selection-dock"]')];
+        return heights[all.indexOf(this)] ?? 0;
+      });
+    const prop = () =>
+      document.documentElement.style.getPropertyValue("--au-selection-bar-dock-h");
+    try {
+      render(DockHarness, { props: { docks: 2 } });
+      // bind:offsetHeight reads on its first measurement.
+      await new Promise((r) => setTimeout(r, 20));
+      expect(prop()).toBe("64px");
+      // The taller one leaves: the other's height stays published.
+      const exits = document.querySelectorAll<HTMLButtonElement>(
+        '[data-slot="selection-exit"]',
+      );
+      await fireEvent.click(exits[1]);
+      expect(prop()).toBe("48px");
+      await fireEvent.click(exits[0]);
+      expect(prop()).toBe("0px");
+      cleanup();
+      expect(prop()).toBe("");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("focus inside a closing dock goes back to where it came from", async () => {
+    render(DockHarness);
+    const after = screen.getByTestId("after");
+    after.focus();
+    exit().focus();
+    await fireEvent.click(exit());
+    expect(document.activeElement).toBe(after);
+  });
+
+  it("without a way back, focus goes to the last control before the dock", async () => {
+    render(DockHarness);
+    const after = screen.getByTestId("after");
+    after.focus();
+    exit().focus();
+    after.remove();
+    await fireEvent.click(exit());
+    expect(document.activeElement).toBe(screen.getByTestId("before"));
+  });
 });
