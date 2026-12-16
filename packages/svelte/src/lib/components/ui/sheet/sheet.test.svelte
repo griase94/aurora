@@ -14,6 +14,7 @@
 		titleLevel,
 		content = {},
 		policy,
+		refuseClose = false,
 	}: {
 		open?: boolean;
 		footer?: boolean;
@@ -24,6 +25,8 @@
 		titleLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 		content?: Partial<SheetContentProps>;
 		policy?: Partial<OverlayPolicy>;
+		/** A controlled `open` that keeps the sheet (unsaved input). */
+		refuseClose?: boolean;
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	if (policy) setOverlayPolicy(policy);
@@ -42,7 +45,14 @@
 		>
 	{/if}
 
-	<Sheet.Root bind:open>
+	<Sheet.Root
+		bind:open={
+			() => open,
+			(next) => {
+				if (next || !refuseClose) open = next;
+			}
+		}
+	>
 		<!-- In place, so the `dir` wrapper is the sheet's ancestor. -->
 		<Sheet.Content portal={null} {...content}>
 			<Sheet.Header>

@@ -9,6 +9,7 @@ import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/sv
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { tick } from "svelte";
 import Harness from "./sheet.test.svelte";
 import { physicalSheetEdge, resolveSheetSide } from "./side.js";
 import { SHEET_SPRING } from "./sheet-motion.js";
@@ -135,15 +136,63 @@ describe("ui/sheet — deprecated aliases still map", () => {
     expect(content()!.className).not.toMatch(/overshoot/);
     expect(onOpenAutoFocus).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `motion` is deprecated (remove in 0.20)"));
+    // One warning for the prop, not a second from the shared overlay helper.
+    expect(warn.mock.calls.filter(([m]) => String(m).includes("motion"))).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Sheet.Content `onOpenAutoFocus` is deprecated"));
   });
 
   it("a spread FRAMED still makes the sheet a picture: not modal, Esc keeps it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    await openWith({ content: { ...FRAMED } });
+    const onEscapeKeydown = vi.fn();
+    const onDismiss = vi.fn();
+    await openWith({ content: { ...FRAMED, onEscapeKeydown, onDismiss } });
     expect(content()!.getAttribute("aria-modal")).toBe("false");
     await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onEscapeKeydown).toHaveBeenCalled());
+    await tick();
     expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["trapFocus", { trapFocus: false }],
+    ["preventScroll", { preventScroll: false }],
+    ["interactOutsideBehavior", { interactOutsideBehavior: "ignore" }],
+  ] as const)("%s alone keeps the sheet modal: Esc still closes it", async (_name, legacy) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onDismiss = vi.fn();
+    await openWith({ content: { ...legacy, onDismiss } });
+    expect(content()!.getAttribute("aria-modal")).toBe("true");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+  });
+
+  it('interactOutsideBehavior="ignore" alone keeps the sheet on a press outside', async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onInteractOutside = vi.fn();
+    const onDismiss = vi.fn();
+    await openWith({ content: { interactOutsideBehavior: "ignore", onInteractOutside, onDismiss } });
+    const outside = screen.getByTestId("sheet-opener");
+    await fireEvent.pointerDown(outside, { button: 0, pointerType: "mouse" });
+    await fireEvent.pointerUp(outside, { button: 0, pointerType: "mouse" });
+    await fireEvent.click(outside);
+    await tick();
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('escapeKeydownBehavior="ignore" alone keeps the sheet modal and open on Esc', async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onEscapeKeydown = vi.fn();
+    const onDismiss = vi.fn();
+    await openWith({ content: { escapeKeydownBehavior: "ignore", onEscapeKeydown, onDismiss } });
+    expect(content()!.getAttribute("aria-modal")).toBe("true");
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onEscapeKeydown).toHaveBeenCalled());
+    await tick();
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it("portalProps={{ disabled: true }} still renders in place", async () => {
@@ -299,6 +348,24 @@ describe("ui/sheet — grabber", () => {
     at("pointerup", 130, 400);
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+  });
+
+  it("a pull a controlled open refuses settles back: the sheet stays, onDismiss saw the drag", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ refuseClose: true, content: { side: "bottom", onDismiss } });
+    const el = grabber()!;
+    const at = (type: string, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientY: y });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      el.dispatchEvent(e);
+    };
+    at("pointerdown", 10, 1);
+    at("pointermove", 70, 200);
+    at("pointermove", 130, 400);
+    at("pointerup", 130, 400);
+    await waitFor(() => expect(content()!.hasAttribute("data-refused")).toBe(true));
+    expect(content()).toBeTruthy();
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
   });
 });

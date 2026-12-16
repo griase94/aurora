@@ -90,22 +90,22 @@
 			 */
 			onCloseAutoFocus?: (event: Event) => void;
 			/**
-			 * Deprecated alias, still mapped: `false` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `false` turns the focus trap off. All four FRAMED props make the sheet a picture: call `setFramedOverlays()` instead.
 			 * @deprecated since 0.19, remove in 0.20
 			 */
 			trapFocus?: boolean;
 			/**
-			 * Deprecated alias, still mapped: `false` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `false` leaves the page scrollable. All four FRAMED props make the sheet a picture: call `setFramedOverlays()` instead.
 			 * @deprecated since 0.19, remove in 0.20
 			 */
 			preventScroll?: boolean;
 			/**
-			 * Deprecated alias, still mapped: `"ignore"` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `"ignore"` keeps the sheet open on a press outside (use `onInteractOutside` with `preventDefault()`).
 			 * @deprecated since 0.19, remove in 0.20
 			 */
 			interactOutsideBehavior?: string;
 			/**
-			 * Deprecated alias, still mapped: `"ignore"` makes the sheet a picture; call `setFramedOverlays()` instead.
+			 * Deprecated alias, still mapped: `"ignore"` keeps the sheet open on Esc (use `onEscapeKeydown` with `preventDefault()`).
 			 * @deprecated since 0.19, remove in 0.20
 			 */
 			escapeKeydownBehavior?: string;
@@ -134,7 +134,7 @@ and returns focus to the trigger.
 	import { announce } from "../../../a11y/announce.js";
 	import { aboveKeyboard } from "../sticky-action-bar/edges.js";
 	import { openAtTop } from "../overlay-motion/open-at-top.js";
-	import { overlayMotion, warnOverlayMotionProp, type OverlayTravel } from "../overlay-motion/index.js";
+	import { overlayMotion, type OverlayTravel } from "../overlay-motion/index.js";
 	import { CloseButton, CLOSE_PLACEMENT } from "../close-button/index.js";
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -209,25 +209,38 @@ and returns focus to the trigger.
 	const { router } = useAurora();
 
 	// ── deprecated props: map the value, warn once in development ──────────
+	// Only the full FRAMED spread makes a picture; one of these props alone
+	// maps to just its own behaviour and the surface stays modal.
 	const legacyFramed = $derived(
-		trapFocus === false ||
-			preventScroll === false ||
-			interactOutsideBehavior === "ignore" ||
+		trapFocus === false &&
+			preventScroll === false &&
+			interactOutsideBehavior === "ignore" &&
 			escapeKeydownBehavior === "ignore",
+	);
+	const legacyAny = $derived(
+		trapFocus !== undefined ||
+			preventScroll !== undefined ||
+			interactOutsideBehavior !== undefined ||
+			escapeKeydownBehavior !== undefined,
 	);
 	if (DEV) {
 		$effect(() => {
 			const warn = (name: string, instead: string) =>
 				warnOnce(`Aurora: Sheet.Content \`${name}\` is deprecated (remove in 0.20): ${instead}`);
-			warnOverlayMotionProp("Sheet.Content", motion);
 			if (motion !== undefined) warn("motion", "drop it; every sheet arrives on the spring.");
 			if (side === "left" || side === "right")
 				warn(`side="${side}"`, `use side="${side === "left" ? "start" : "end"}" (it follows \`dir\`).`);
-			if (portalProps !== undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
+			// BottomSheet hands its own `portalProps` down here and warns itself.
+			if (portalProps !== undefined && preset !== "bottom-sheet") warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
 			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");
 			if (onCloseAutoFocus) warn("onCloseAutoFocus", "use `returnFocus`.");
 			if (legacyFramed)
 				warn("trapFocus/preventScroll/…Behavior", "call `setFramedOverlays()` in the frame instead of spreading FRAMED.");
+			else if (legacyAny)
+				warn(
+					"trapFocus/preventScroll/…Behavior",
+					"use `dismissible`, `onEscapeKeydown` or `onInteractOutside` (call `preventDefault()`) instead.",
+				);
 		});
 	}
 
@@ -406,6 +419,13 @@ and returns focus to the trigger.
 		dismiss: () => {
 			if (!attempt("drag")) return false;
 			ctx?.setOpen(false);
+			// A controlled `open` (a function binding that keeps the sheet
+			// for unsaved input) refused: settle back, as for `pending`.
+			if (ctx?.open) {
+				cycleReason = null;
+				refuse();
+				return false;
+			}
 			return true;
 		},
 	});
@@ -415,8 +435,8 @@ and returns focus to the trigger.
 	<SheetOverlay {...densityAttrs(dens.current)} />
 	<DialogPrimitive.Content
 		bind:ref
-		trapFocus={modal}
-		preventScroll={modal}
+		trapFocus={modal && trapFocus !== false}
+		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
 				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -442,14 +462,15 @@ and returns focus to the trigger.
 		onEscapeKeydown={(e) => {
 			onEscapeKeydown?.(e);
 			if (e.defaultPrevented) return back.rearm();
-			if (framed || (scoped && !ref?.contains(document.activeElement))) return e.preventDefault();
+			if (framed || escapeKeydownBehavior === "ignore") return e.preventDefault();
+			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!attempt("escape")) e.preventDefault();
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
 			onInteractOutside?.(e);
 			if (e.defaultPrevented) return;
-			if (framed) return e.preventDefault();
+			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
 			if (scoped) {
 				const scope = ref?.closest("[data-overlay-scope]");
 				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
