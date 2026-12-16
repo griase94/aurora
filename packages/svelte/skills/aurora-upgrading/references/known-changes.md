@@ -82,9 +82,11 @@ cleanup release forces it.
 
 ## 0.19: Field wires label, description and error
 
-- `Field` and `Fieldset` own the ids, `aria-describedby` and the error. Remove hand-written
-  ids and `aria-describedby` on controls inside a `Field`; tests that queried the old ids
-  are stale.
+- `Field` and `Fieldset` own the ids, `aria-describedby` and the error of the controls that
+  join a Field (`Input`, `Textarea`, `Select`, `Checkbox`; `RadioGroup` and `Switch` from
+  0.23). Remove hand-written ids and `aria-describedby` on those; tests that queried the old
+  ids are stale. `DateField`, `MoneyField` and the other specialised fields do not join: they
+  keep their `id` (MoneyField requires it) and sit in a `FieldGroup`.
 
 ## 0.21: NoResults takes a required heading level
 
@@ -93,11 +95,37 @@ cleanup release forces it.
   Aurora from source (since 0.20): an app on 0.20.x or 0.21.0 whose check reports an error
   inside the field family moves to 0.21.1.
 
+## 0.22: deprecation data without a removal version
+
+- Deprecated names no longer carry the version they leave in (`removeIn` is gone from the
+  tokens' deprecation data); see "Deprecated names, in every version" above. An app that read
+  `removeIn` reads the replacement only.
+
+## 0.23: Switch and RadioGroup
+
+- New entries `@aurora/svelte/switch` and `@aurora/svelte/radio-group`; both join a `Field`.
+  An app with its own switch or radio group (a stand-in, a wrapper over a native input) swaps
+  it in this upgrade where the look stays the same; where it would not, list the swap in
+  the pull request as a decision for whoever owns the app's look.
+- 0.23.1 adds charter rule R-PINNED-1: pinned chrome is opaque and stands still. Nothing in
+  the library changed yet, but every sticky head and pinned bar the APP built now has a rule:
+  run `pnpm exec aurora-skills check-screen src` (finding `pin-translucent`) and read
+  `aurora-building-screens`' pinned-regions reference; list what does not meet it.
+
+## 0.25: the Switch thumb is a setting
+
+- `thumbGlyph` per Switch, `switchThumbGlyph` app-wide on `AuroraRoot`; the default (`check`)
+  is unchanged. `SwitchThumbGlyph` and `SWITCH_THUMB_GLYPH` moved from `studio-looks` to
+  `@aurora/svelte/switch`: change the import if the app used the old one.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
-  nav helpers accept it; an app that passed `new URL(page.url.href)` as a workaround can drop
-  the copy when it moves to 0.21.2 or later.
+  nav helpers accept it; an app that passed `new URL(page.url.href)` to them as a workaround
+  can drop the copy when it moves to 0.21.2 or later. A copy the app then changes
+  (`searchParams.set`) stays: `page.url` itself is read-only.
+- `pnpm install` warns that `runed` (a dependency of the library's primitives) wants
+  `@sveltejs/kit@^2.21.0`. The peer is optional and the warning harmless on SvelteKit 3.
 - `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
   landed.
 

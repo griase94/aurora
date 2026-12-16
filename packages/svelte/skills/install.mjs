@@ -42,6 +42,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -118,6 +119,21 @@ function readStamp(target) {
   }
 }
 
+/**
+ * This package's entry in the stamp. After the npm scope moves
+ * (`@a/aurora-svelte` to `@b/aurora-svelte`) the entry is still under the old
+ * name: the one key with the same name after the scope counts as ours.
+ * @param {Record<string, { version: string, skills: string[] }>} stamp
+ * @param {string} pkg
+ * @returns {[string, { version: string, skills: string[] }] | []}
+ */
+function ownEntry(stamp, pkg) {
+  if (stamp[pkg]) return [pkg, stamp[pkg]];
+  const bare = (/** @type {string} */ n) => n.replace(/^@[^/]+\//, "");
+  const keys = Object.keys(stamp).filter((k) => bare(k) === bare(pkg));
+  return keys.length === 1 ? [keys[0], stamp[keys[0]]] : [];
+}
+
 /** Text with line endings normalised, so a CRLF checkout compares equal. */
 const text = (/** @type {string} */ p) =>
   readFileSync(p, "utf8").replace(/\r\n?/g, "\n");
@@ -131,7 +147,7 @@ export function differences(source, target, pkg = packageInfo(source).name) {
   /** @type {string[]} */
   const out = [];
   const shipped = shippedSkills(source);
-  const recorded = readStamp(target)[pkg];
+  const [, recorded] = ownEntry(readStamp(target), pkg);
   const before = (recorded?.skills ?? []).filter((n) => SAFE_NAME.test(n));
   if (recorded && recorded.version !== packageInfo(source).version)
     out.push(
@@ -142,6 +158,12 @@ export function differences(source, target, pkg = packageInfo(source).name) {
     const to = join(target, name);
     if (!existsSync(to)) {
       out.push(`${name}: not installed`);
+      continue;
+    }
+    if (!before.includes(name)) {
+      out.push(
+        `${name}: exists but was not installed by aurora-skills; rename or remove it, then install`,
+      );
       continue;
     }
     const want = files(from);
@@ -175,7 +197,8 @@ export function install(
   mkdirSync(target, { recursive: true });
   const shipped = shippedSkills(source);
   const stamp = readStamp(target);
-  const before = (stamp[pkg]?.skills ?? []).filter((n) => SAFE_NAME.test(n));
+  const [key, entry] = ownEntry(stamp, pkg);
+  const before = (entry?.skills ?? []).filter((n) => SAFE_NAME.test(n));
   const foreign = shipped.filter(
     (n) => existsSync(join(target, n)) && !before.includes(n),
   );
@@ -187,13 +210,19 @@ export function install(
     if (!shipped.includes(n))
       rmSync(join(target, n), { recursive: true, force: true });
   for (const name of shipped) {
+    // Copy beside the folder first, then swap: a failed copy leaves the old
+    // version in place instead of half a skill.
     const to = join(target, name);
-    rmSync(to, { recursive: true, force: true });
+    const next = join(target, `.${name}.next`);
+    rmSync(next, { recursive: true, force: true });
     for (const f of files(join(source, name))) {
-      mkdirSync(dirname(join(to, f)), { recursive: true });
-      cpSync(join(source, name, f), join(to, f));
+      mkdirSync(dirname(join(next, f)), { recursive: true });
+      cpSync(join(source, name, f), join(next, f));
     }
+    rmSync(to, { recursive: true, force: true });
+    renameSync(next, to);
   }
+  if (key && key !== pkg) delete stamp[key];
   stamp[pkg] = { version, skills: shipped };
   writeFileSync(join(target, STAMP), `${JSON.stringify(stamp, null, 2)}\n`);
   return shipped;
