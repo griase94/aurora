@@ -22,3 +22,6 @@ packages/svelte/src/lib/components/ui/**
 docs/design/**
 # File snapshots of generated brand stylesheets: the generator's own text.
 packages/tokens/snapshots/
+
+# Fixture apps of the shipped skills' eval cases: an app's own files, kept as written.
+packages/svelte/skills/*/evals/*/files/

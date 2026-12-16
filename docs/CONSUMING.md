@@ -126,6 +126,25 @@ Run `--check` on its own: with `--write` the files are already rewritten and it 
 Without the bin link, call the file directly: `node node_modules/@aurora/svelte/codemods/run.mjs --list`.
 "Codemods: none" means nothing to run.
 
+## Agent skills
+
+Each version ships agent skills for the app's coding agents: how to build screens the
+library's way (`aurora-building-screens`) and how to move to a new version
+(`aurora-upgrading`). Install them into the app's `.claude/skills/` and commit the folder:
+
+```sh
+pnpm exec aurora-skills            # copy this version's skills in
+pnpm exec aurora-skills --check    # CI: exit 1 when they are not this version's
+pnpm exec aurora-skills --list     # the skills this version ships
+```
+
+Run it after every bump, right after `aurora-pin`: the skills describe the version you pinned.
+It replaces the folders it installed before (recorded in `.claude/skills/.aurora-skills.json`)
+and never touches a skill it did not install. Keep the app's formatters and linters off the
+installed folders (for example `.claude/skills/aurora-*` in `.prettierignore`), or `--check`
+reports their rewrites as differences.
+Without the bin link: `node node_modules/@aurora/svelte/skills/install.mjs`.
+
 ## How a bump reaches an app
 
 1. A pull request merges into Aurora `main`; the release workflow publishes `vX.Y.Z`.
@@ -135,7 +154,8 @@ Without the bin link, call the file directly: `node node_modules/@aurora/svelte/
    (`gh release list --repo <owner>/aurora --exclude-drafts --limit 1 --json tagName`;
    `--exclude-drafts` matters to a token with write access, and `gh release view` without a tag
    skips pre-releases, and every `0.0.x` release is one).
-3. The app opens a pull request that runs `aurora-pin.mjs <version>`; its own CI decides. Read the
+3. The app opens a pull request that runs `aurora-pin.mjs <version>` and `pnpm exec aurora-skills`;
+   its own CI decides. Read the
    release notes: each entry says whether the change is visible in apps (`fix`, `improvement`, `none`).
 4. Rolling back is the same command with the previous version.
 

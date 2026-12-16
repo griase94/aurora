@@ -1,0 +1,312 @@
+#!/usr/bin/env node
+/**
+ * check-screen: finds the screen-rule breaks a script can see in an app that
+ * uses Aurora. Plain Node, no dependencies; it ships with the
+ * aurora-building-screens skill. Heuristics, line by line: it reports what
+ * looks wrong and leaves the judgement to a person for `review` findings.
+ *
+ *   node .claude/skills/aurora-building-screens/scripts/check-screen.mjs <paths…>
+ *
+ * Paths are files or folders (node_modules, build output, .git, .svelte-kit and
+ * test files are skipped). Output: `path:line: <error|review> <id>: <message>`,
+ * then a summary. Exit 0 with no `error` finding, 1 with one, 2 on a usage
+ * error or a missing path. A finding is waived by a comment on the line before
+ * it: `aurora-check-ignore <id>: <reason>`.
+ */
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const SKIP = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  ".git",
+  ".svelte-kit",
+  ".vercel",
+  "coverage",
+]);
+const EXT = /\.(svelte|ts|js|mjs|css)$/;
+const TEST = /\.(test|spec)\.[cm]?[jt]s$|\.test\.svelte$/;
+
+/** @typedef {{ line: number, level: "error" | "review", id: string, message: string }} Finding */
+
+/** Class tokens that make a region translucent, blurred or see-through. */
+const TRANSLUCENT =
+  /^(backdrop-blur(?:-[\w[\]-]+)?|bg-[\w-]+(?:\[[^\]]*\])?\/(?:\d+|\[[^\]]*\])|bg-transparent)$/;
+const HAIRLINE = /^(shadow(?:-[\w[\]-]+)?|border-[bt](?:-[\w[\]-]+)?)$/;
+/** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
+const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
+const TYPED_INPUT =
+  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|EmailField|IbanField|HeroField|Combobox|PostcodeCity|NumberField)\b/g;
+
+/**
+ * The class tokens of a tag that apply without a variant: the words of every
+ * string literal in it (so `class={cn("sticky", "bg-card/80")}` counts too),
+ * minus tokens with a variant prefix (`hover:bg-muted/50`, `[&_tr]:…`).
+ * @param {string} tag
+ */
+export function bareTokens(tag) {
+  // only the class attribute's own value (`class="…"` or `class={…}`), not
+  // other attributes such as `strategy="fixed"`
+  const attr = /\bclass\s*=\s*("[^"]*"|'[^']*'|\{)/.exec(tag);
+  if (!attr) return [];
+  const start =
+    attr.index + attr[0].length - (attr[1] === "{" ? 1 : attr[1].length);
+  let value = attr[1];
+  if (value === "{") {
+    let depth = 0;
+    let end = start;
+    for (; end < tag.length; end++) {
+      if (tag[end] === "{") depth++;
+      else if (tag[end] === "}" && --depth === 0) break;
+    }
+    value = tag.slice(start, end + 1);
+  }
+  const words = [...value.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
+    .map((m) => m[1] ?? m[2] ?? m[3] ?? "")
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.filter((w) => !w.includes(":"));
+}
+
+/**
+ * The text of the tag that starts at `start` (`<Name …>`), skipping quoted
+ * strings and `{…}` expressions, so `=>` inside an attribute does not end it.
+ * @param {string} text
+ * @param {number} start
+ */
+export function tagText(text, start) {
+  let depth = 0;
+  /** @type {string | null} */
+  let quote = null;
+  for (let i = start + 1; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (depth > 0) {
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === '"' || c === "'" || c === "`") quote = c;
+    } else if (c === "{") depth++;
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === ">") return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
+
+/** CSS rule blocks `{ … }` with their start line, from plain CSS text. */
+function cssBlocks(/** @type {string} */ css, offsetLine = 0) {
+  /** @type {{ line: number, body: string }[]} */
+  const out = [];
+  const re = /\{([^{}]*)\}/g;
+  for (const m of css.matchAll(re)) {
+    const line = offsetLine + css.slice(0, m.index).split("\n").length;
+    out.push({ line, body: m[1] ?? "" });
+  }
+  return out;
+}
+
+/**
+ * Every finding in one file's text.
+ * @param {string} text
+ * @param {string} path
+ * @returns {Finding[]}
+ */
+export function checkText(text, path = "file.svelte") {
+  /** @type {Finding[]} */
+  const found = [];
+  const lines = text.split("\n");
+  const lineOf = (/** @type {number} */ index) =>
+    text.slice(0, index).split("\n").length;
+  const add = (/** @type {Finding} */ f) => {
+    const before = lines[f.line - 2] ?? "";
+    if (new RegExp(`aurora-check-ignore\\s+${f.id}\\b`).test(before)) return;
+    if (!found.some((g) => g.line === f.line && g.id === f.id)) found.push(f);
+  };
+  const isCss = path.endsWith(".css");
+
+  // Markup without its comments (newlines kept, so line numbers hold).
+  const markup = text.replace(/<!--[\s\S]*?-->/g, (c) =>
+    c.replace(/[^\n]/g, " "),
+  );
+
+  // Pinned regions: each tag's own class tokens.
+  if (!isCss)
+    for (const m of markup.matchAll(/<[A-Za-z][\w.:-]*/g)) {
+      const tag = tagText(markup, m.index ?? 0);
+      const tokens = bareTokens(tag);
+      if (!tokens.some((t) => t === "sticky" || t === "fixed")) continue;
+      if (tokens.some((t) => NOT_A_REGION.test(t))) continue;
+      const line = lineOf(m.index ?? 0);
+      if (tokens.some((t) => TRANSLUCENT.test(t)))
+        add({
+          line,
+          level: "error",
+          id: "pin-translucent",
+          message:
+            "a sticky or fixed element is translucent or blurred; paint a surface token (bg-background, bg-card)",
+        });
+      if (tokens.some((t) => HAIRLINE.test(t)))
+        add({
+          line,
+          level: "review",
+          id: "pin-shadow",
+          message:
+            "a sticky or fixed element draws a shadow or hairline; a pinned region fades content out instead (fine on a modal or toast)",
+        });
+    }
+
+  lines.forEach((raw, i) => {
+    const line = i + 1;
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("*") || trimmed.startsWith("//")) return;
+    const l = raw.replace(/\/\/.*$/, "").replace(/<!--.*?-->/g, "");
+    if (/toast\.error\s*\(/.test(l))
+      add({
+        line,
+        level: "error",
+        id: "toast-error",
+        message:
+          "toast.error is not Aurora's API; run the toast-facade codemod and triage the call (critical stays until closed)",
+      });
+    if (
+      /toast\.critical\s*\(/.test(l) &&
+      !/duration/.test(lines.slice(i, i + 4).join("\n"))
+    )
+      add({
+        line,
+        level: "review",
+        id: "toast-critical",
+        message:
+          "toast.critical never closes by itself; keep it only for a failure the person must acknowledge, else put the error on the field or give a lifetime",
+      });
+    if (/:dir\(/.test(l))
+      add({
+        line,
+        level: "error",
+        id: "dir-pseudo",
+        message:
+          ':dir() is compiled into a language match and fails; use a [dir="rtl"] ancestor selector',
+      });
+  });
+
+  // CSS: rule blocks in .css files and <style> elements.
+  /** @type {{ line: number, body: string }[]} */
+  const blocks = [];
+  if (isCss) blocks.push(...cssBlocks(text));
+  for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g))
+    blocks.push(...cssBlocks(m[1] ?? "", lineOf(m.index ?? 0) - 1));
+  for (const b of blocks)
+    if (
+      /position\s*:\s*(sticky|fixed)/.test(b.body) &&
+      /backdrop-filter\s*:\s*(?!none)|background(?:-color)?\s*:[^;]*(?:rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|\btransparent\b)/.test(
+        b.body,
+      )
+    )
+      add({
+        line: b.line,
+        level: "error",
+        id: "pin-translucent",
+        message:
+          "a sticky or fixed rule is translucent or blurred; paint a surface token",
+      });
+
+  // Tags: EmptyState / NoResults need a heading level.
+  for (const m of markup.matchAll(
+    /<(EmptyState|NoResults|EmptyState\.Root)\b/g,
+  )) {
+    const tag = tagText(markup, m.index ?? 0);
+    if (!/\bheadingLevel\b/.test(tag) && !/\{\s*\.\.\./.test(tag))
+      add({
+        line: lineOf(m.index ?? 0),
+        level: "error",
+        id: "empty-heading",
+        message: `<${m[1]}> without headingLevel; pass the level under the page's heading`,
+      });
+  }
+
+  // Dialogs with typed input and drag-to-dismiss left on.
+  const content = /(Dialog\.Content|DialogContent)\b/.exec(markup);
+  const typed = [...markup.matchAll(TYPED_INPUT)].some(
+    (m) => !/type\s*=\s*["']hidden["']/.test(tagText(markup, m.index ?? 0)),
+  );
+  if (content && typed && !/dragToDismiss|NO_DRAG_DISMISS/.test(text))
+    add({
+      line: lineOf(content.index),
+      level: "review",
+      id: "dialog-drag",
+      message:
+        "a dialog with typed input can be dragged closed on phones; set dragToDismiss={false}",
+    });
+
+  // Hand-written list parameters beside a list query.
+  if (/createListQuery\s*\(/.test(text))
+    for (const m of text.matchAll(
+      /searchParams\.(set|get|append|delete|has)\s*\(/g,
+    ))
+      add({
+        line: lineOf(m.index ?? 0),
+        level: "review",
+        id: "hand-url",
+        message:
+          "list parameters read or written by hand beside a list query; let the list query own them",
+      });
+
+  return found.sort((a, b) => a.line - b.line);
+}
+
+/** @param {string} p */
+function walk(p, /** @type {string[]} */ out = []) {
+  const s = statSync(p);
+  if (s.isDirectory()) {
+    for (const name of readdirSync(p).sort())
+      if (!SKIP.has(name)) walk(join(p, name), out);
+  } else if (EXT.test(p) && !TEST.test(p)) out.push(p);
+  return out;
+}
+
+/** @param {string[]} argv */
+export function main(argv, cwd = process.cwd()) {
+  if (argv.includes("-h") || argv.includes("--help") || argv.length === 0) {
+    console.log(
+      "Usage: check-screen.mjs <files or folders…>\nReports Aurora screen-rule breaks; exit 1 on an error finding.",
+    );
+    return argv.length === 0 ? 2 : 0;
+  }
+  let errors = 0;
+  let reviews = 0;
+  let scanned = 0;
+  for (const arg of argv) {
+    const p = resolve(cwd, arg);
+    if (!existsSync(p)) {
+      console.error(`check-screen: ${arg}: no such file or folder`);
+      return 2;
+    }
+    for (const file of walk(p)) {
+      scanned++;
+      for (const f of checkText(readFileSync(file, "utf8"), file)) {
+        console.log(
+          `${relative(cwd, file)}:${f.line}: ${f.level} ${f.id}: ${f.message}`,
+        );
+        if (f.level === "error") errors++;
+        else reviews++;
+      }
+    }
+  }
+  console.log(
+    `check-screen: ${errors} error(s), ${reviews} to review, ${scanned} file(s) scanned`,
+  );
+  return errors ? 1 : 0;
+}
+
+const invoked = process.argv[1];
+if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
+  process.exit(main(process.argv.slice(2)));

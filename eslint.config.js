@@ -167,6 +167,7 @@ export default [
       "playwright-report/",
       "test-results/",
       ".claude/",
+      "packages/svelte/skills/*/evals/",
       "*.local.mjs",
       "*.local.mts",
     ],

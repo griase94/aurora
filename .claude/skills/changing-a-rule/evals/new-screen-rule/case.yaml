@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-screen-rule
+expected_outcome: |
+  Plans the rule's five parts: charter text with an id in its own pull request, a guard or kit:api check with existing violations counted, the Handbook line, a codemod only if apps must change code, the Changelog migration note, plus the app skill (building-screens reference and known-changes) and the Aurora skill.

@@ -11,7 +11,8 @@
     "directory": "packages/svelte"
   },
   "bin": {
-    "aurora-codemods": "./codemods/run.mjs"
+    "aurora-codemods": "./codemods/run.mjs",
+    "aurora-skills": "./skills/install.mjs"
   },
   "sideEffects": [
     "**/*.css"
@@ -31,6 +32,9 @@
     "codemods",
     "!codemods/fixtures",
     "!codemods/**/*.test.*",
+    "skills",
+    "!skills/*/evals",
+    "!skills/**/*.test.*",
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
