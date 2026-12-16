@@ -117,7 +117,10 @@ describe.each(MODES)("field edge (%s)", (mode, tokens) => {
     const card = px("--card", tokens);
     const rest = overSurface(tokens["--field-edge"]!, card);
     const hover = overSurface(tokens["--field-edge-hover"]!, card);
-    expect(ratio(hover, rest), `${mode} hover against rest`).toBeGreaterThanOrEqual(1.25);
+    expect(
+      ratio(hover, rest),
+      `${mode} hover against rest`,
+    ).toBeGreaterThanOrEqual(1.25);
   });
 
   it("the read-only edge sits between the hairline and the field edge", () => {

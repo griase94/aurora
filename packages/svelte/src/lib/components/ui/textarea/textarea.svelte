@@ -4,7 +4,6 @@
 	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
 	import type { TextareaMessages } from "./messages.js";
 
-	export type { TextareaMessages } from "./messages.js";
 
 	export type TextareaProps = WithElementRef<
 		Omit<HTMLTextareaAttributes, "value" | "children">,

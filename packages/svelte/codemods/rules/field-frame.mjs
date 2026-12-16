@@ -13,7 +13,8 @@ function lineOf(/** @type {string} */ text, /** @type {number} */ index) {
 }
 
 const SLOT = /\[data-slot=(["']?)(input|textarea)\1\]/g;
-const INPUT_ONLY = /(?:^|\s)(?:[\w-]+:)*(?:placeholder:|file:|caret-|selection:|autofill:)/;
+const INPUT_ONLY =
+  /(?:^|\s)(?:[\w-]+:)*(?:placeholder:|file:|caret-|selection:|autofill:)/;
 
 /** @type {import("../run.mjs").Rule} */
 const rule = {
@@ -24,21 +25,32 @@ const rule = {
   apply(text, path = "") {
     /** @type {string[]} */
     const manual = [];
-    const out = text.replace(SLOT, (_all, q, name) => `[data-slot=${q}${name}-input${q}]`);
+    const out = text.replace(
+      SLOT,
+      (_all, q, name) => `[data-slot=${q}${name}-input${q}]`,
+    );
     for (const m of out.matchAll(/\bFIELD_HEIGHT\b/g))
-      manual.push(`line ${lineOf(out, m.index)}: FIELD_HEIGHT is deprecated: use FIELD_CLASS or the control's size`);
+      manual.push(
+        `line ${lineOf(out, m.index)}: FIELD_HEIGHT is deprecated: use FIELD_CLASS or the control's size`,
+      );
     if (path.endsWith(".svelte")) {
       for (const m of out.matchAll(/<(Input|Textarea)(?=[\s/>])[^>]*?>/g)) {
         const where = `line ${lineOf(out, m.index)}`;
         if (m[1] === "Input" && /\stype="file"/.test(m[0]))
-          manual.push(`${where}: <Input type="file"> is no longer accepted: use a native <input type="file">`);
+          manual.push(
+            `${where}: <Input type="file"> is no longer accepted: use a native <input type="file">`,
+          );
         const cls = /\sclass="([^"]*)"/.exec(m[0]);
         if (cls && INPUT_ONLY.test(cls[1]))
-          manual.push(`${where}: <${m[1]}> class has input-only utilities; class lands on the frame now: move them to the native element's selector`);
+          manual.push(
+            `${where}: <${m[1]}> class has input-only utilities; class lands on the frame now: move them to the native element's selector`,
+          );
       }
       if (/<Label(?=[\s/>])/.test(out))
         for (const m of out.matchAll(/\{#snippet child\(/g))
-          manual.push(`line ${lineOf(out, m.index)}: Label has no child snippet any more: render the <label> content directly`);
+          manual.push(
+            `line ${lineOf(out, m.index)}: Label has no child snippet any more: render the <label> content directly`,
+          );
     }
     return { text: out, manual };
   },

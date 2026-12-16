@@ -62,12 +62,19 @@ function rewriteTag(
     const to = VARIANTS[name];
     if (!to) return all;
     if (name === "fill")
-      manual.push(`${where}: variant="fill" became variant="primary": set --au-button-fill for its colour`);
+      manual.push(
+        `${where}: variant="fill" became variant="primary": set --au-button-fill for its colour`,
+      );
     return `${sp}variant="${to[0]}"${to[1] === "neutral" ? "" : ` tone="${to[1]}"`}`;
   });
   if (/\svariant=\{/.test(out) && !/\stone=/.test(out))
-    manual.push(`${where}: dynamic variant: map old names to variant + tone by hand`);
-  out = out.replace(/(\s)loading(=\{|\s|\/|>)/, (all, sp, rest) => `${sp}pending${rest}`);
+    manual.push(
+      `${where}: dynamic variant: map old names to variant + tone by hand`,
+    );
+  out = out.replace(
+    /(\s)loading(=\{|\s|\/|>)/,
+    (all, sp, rest) => `${sp}pending${rest}`,
+  );
   out = out.replace(/(\s)\{loading\}/, "$1pending={loading}");
   out = out.replace(/(\s)size="([\w-]+)"/, (all, sp, size) => {
     if (size.startsWith("icon")) {
@@ -78,7 +85,9 @@ function rewriteTag(
       return all;
     }
     if (size === "row")
-      manual.push(`${where}: size="row" became size="md": stamp CONTROL_ROW_SCOPE on the row's container for 40px`);
+      manual.push(
+        `${where}: size="row" became size="md": stamp CONTROL_ROW_SCOPE on the row's container for 40px`,
+      );
     if (size === "lg" && !migrated) return `${sp}size="md"`;
     return SIZES[size] ? `${sp}size="${SIZES[size]}"` : all;
   });
@@ -96,12 +105,22 @@ const rule = {
     const manual = [];
     let out = text.replace(/--button-fill\b/g, "--au-button-fill");
     if (!path.endsWith(".svelte")) {
-      for (const m of out.matchAll(/buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g))
-        if (VARIANTS[m[2]] || SIZES[m[2]] || m[2].startsWith("icon") || m[2] === "lg")
-          manual.push(`line ${lineOf(out, m.index)}: buttonVariants with an old ${m[1]} name "${m[2]}": use variant + tone and sm | md | lg | xl`);
+      for (const m of out.matchAll(
+        /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
+      ))
+        if (
+          VARIANTS[m[2]] ||
+          SIZES[m[2]] ||
+          m[2].startsWith("icon") ||
+          m[2] === "lg"
+        )
+          manual.push(
+            `line ${lineOf(out, m.index)}: buttonVariants with an old ${m[1]} name "${m[2]}": use variant + tone and sm | md | lg | xl`,
+          );
       return { text: out, manual };
     }
-    const migrated = /\stone=|\spending[=\s/>]|<IconButton[\s/>]|size="xl"/.test(out);
+    const migrated =
+      /\stone=|\spending[=\s/>]|<IconButton[\s/>]|size="xl"/.test(out);
     const open = /<(Button|IconButton|InlineConfirm)(?=[\s/>])/g;
     /** @type {RegExpExecArray | null} */
     let m;
@@ -112,14 +131,22 @@ const rule = {
       const where = `line ${lineOf(out, m.index)}`;
       let next = tag;
       if (m[1] === "InlineConfirm") {
-        if (!/\sdata-testid=/.test(tag)) next = tag.replace(/^<InlineConfirm/, '<InlineConfirm data-testid="inline-confirm"');
+        if (!/\sdata-testid=/.test(tag))
+          next = tag.replace(
+            /^<InlineConfirm/,
+            '<InlineConfirm data-testid="inline-confirm"',
+          );
       } else next = rewriteTag(tag, migrated, where, manual);
       out = out.slice(0, m.index) + next + out.slice(end + 1);
       open.lastIndex = m.index + next.length;
     }
-    for (const b of out.matchAll(/buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g))
+    for (const b of out.matchAll(
+      /buttonVariants\(\s*\{[^}]*\b(variant|size):\s*['"]([\w-]+)['"]/g,
+    ))
       if (VARIANTS[b[2]] || SIZES[b[2]] || b[2].startsWith("icon"))
-        manual.push(`line ${lineOf(out, b.index)}: buttonVariants with an old ${b[1]} name "${b[2]}": use variant + tone and sm | md | lg | xl`);
+        manual.push(
+          `line ${lineOf(out, b.index)}: buttonVariants with an old ${b[1]} name "${b[2]}": use variant + tone and sm | md | lg | xl`,
+        );
     return { text: out, manual };
   },
 };

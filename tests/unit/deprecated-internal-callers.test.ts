@@ -17,25 +17,82 @@ const LIB = join(REPO, "packages/svelte/src/lib");
 
 /** File (relative to src/lib) → owning family and the deprecated names it uses. */
 const KNOWN: Record<string, { owner: string; uses: string[] }> = {
-  "components/ui/ConfirmDialog.svelte": { owner: "overlays", uses: ["loading", 'size="cta"'] },
-  "components/ui/dialog/dialog-footer.svelte": { owner: "overlays", uses: ['size="cta"'] },
-  "components/ui/FormFooter.svelte": { owner: "fields (form layout)", uses: ["loading", 'size="cta"'] },
-  "components/ui/empty-state/empty-state.svelte": { owner: "states", uses: ['size="row"', 'variant="outline"'] },
-  "components/ui/list-query/FilterSheet.svelte": { owner: "table", uses: ['size="cta"'] },
-  "components/ui/list-query/ListContinuation.svelte": { owner: "table", uses: ["loading", 'size="row"'] },
-  "components/ui/list-query/NoResults.svelte": { owner: "table", uses: ['variant="outline"'] },
-  "components/ui/list-toolbar/ListHead.svelte": { owner: "table", uses: ['size="icon-toolbar"', 'variant="outline"'] },
-  "components/ui/list-toolbar/SortButton.svelte": { owner: "table", uses: ['size="icon-toolbar"'] },
-  "components/ui/list-toolbar/ToolbarOverflow.svelte": { owner: "table", uses: ['size="icon-toolbar"'] },
-  "components/ui/pagination/pagination.svelte": { owner: "table", uses: ['size="row"', 'variant="outline"'] },
-  "components/ui/selection-bar/SelectionBar.svelte": { owner: "table", uses: ["loading", 'size="cta"', 'size="icon-sm"'] },
-  "components/ui/iban-field/IbanField.svelte": { owner: "smart fields", uses: ["FIELD_HEIGHT"] },
-  "components/ui/date-field/SmartDateField.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
-  "components/ui/email-field/EmailField.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
-  "components/ui/iban-field/IbanField.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
-  "components/ui/money-field/MoneyField.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
-  "components/ui/smart-field/SmartField.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
-  "components/ui/smart-field/SmartField.general.demo.svelte": { owner: "smart fields", uses: ['size="cta"'] },
+  "components/ui/ConfirmDialog.svelte": {
+    owner: "overlays",
+    uses: ["loading", 'size="cta"'],
+  },
+  "components/ui/dialog/dialog-footer.svelte": {
+    owner: "overlays",
+    uses: ['size="cta"'],
+  },
+  "components/ui/FormFooter.svelte": {
+    owner: "fields (form layout)",
+    uses: ["loading", 'size="cta"'],
+  },
+  "components/ui/empty-state/empty-state.svelte": {
+    owner: "states",
+    uses: ['size="row"', 'variant="outline"'],
+  },
+  "components/ui/list-query/FilterSheet.svelte": {
+    owner: "table",
+    uses: ['size="cta"'],
+  },
+  "components/ui/list-query/ListContinuation.svelte": {
+    owner: "table",
+    uses: ["loading", 'size="row"'],
+  },
+  "components/ui/list-query/NoResults.svelte": {
+    owner: "table",
+    uses: ['variant="outline"'],
+  },
+  "components/ui/list-toolbar/ListHead.svelte": {
+    owner: "table",
+    uses: ['size="icon-toolbar"', 'variant="outline"'],
+  },
+  "components/ui/list-toolbar/SortButton.svelte": {
+    owner: "table",
+    uses: ['size="icon-toolbar"'],
+  },
+  "components/ui/list-toolbar/ToolbarOverflow.svelte": {
+    owner: "table",
+    uses: ['size="icon-toolbar"'],
+  },
+  "components/ui/pagination/pagination.svelte": {
+    owner: "table",
+    uses: ['size="row"', 'variant="outline"'],
+  },
+  "components/ui/selection-bar/SelectionBar.svelte": {
+    owner: "table",
+    uses: ["loading", 'size="cta"', 'size="icon-sm"'],
+  },
+  "components/ui/iban-field/IbanField.svelte": {
+    owner: "smart fields",
+    uses: ["FIELD_HEIGHT"],
+  },
+  "components/ui/date-field/SmartDateField.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
+  "components/ui/email-field/EmailField.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
+  "components/ui/iban-field/IbanField.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
+  "components/ui/money-field/MoneyField.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
+  "components/ui/smart-field/SmartField.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
+  "components/ui/smart-field/SmartField.general.demo.svelte": {
+    owner: "smart fields",
+    uses: ['size="cta"'],
+  },
 };
 
 /**
@@ -99,18 +156,26 @@ describe("deprecated Button names and FIELD_HEIGHT inside the package", () => {
   const found = scanAll();
 
   it("every internal use is listed with its owner (the list only shrinks)", () => {
-    const unlisted = Object.entries(found)
-      .flatMap(([file, uses]) => uses.filter((u) => !KNOWN[file]?.uses.includes(u)).map((u) => `${file}: ${u}`));
-    expect(unlisted, "a new internal use of a deprecated name: use the new API instead").toEqual([]);
+    const unlisted = Object.entries(found).flatMap(([file, uses]) =>
+      uses
+        .filter((u) => !KNOWN[file]?.uses.includes(u))
+        .map((u) => `${file}: ${u}`),
+    );
+    expect(
+      unlisted,
+      "a new internal use of a deprecated name: use the new API instead",
+    ).toEqual([]);
   });
 
   it("every listed use still exists (delete an entry once its owner migrated)", () => {
-    const gone = Object.entries(KNOWN)
-      .flatMap(([file, { uses }]) => uses.filter((u) => !found[file]?.includes(u)).map((u) => `${file}: ${u}`));
+    const gone = Object.entries(KNOWN).flatMap(([file, { uses }]) =>
+      uses.filter((u) => !found[file]?.includes(u)).map((u) => `${file}: ${u}`),
+    );
     expect(gone, "migrated: delete these entries").toEqual([]);
   });
 
   it("every dynamic entry names a file that exists", () => {
-    for (const file of Object.keys(DYNAMIC)) expect(statSync(join(LIB, file)).isFile(), file).toBe(true);
+    for (const file of Object.keys(DYNAMIC))
+      expect(statSync(join(LIB, file)).isFile(), file).toBe(true);
   });
 });

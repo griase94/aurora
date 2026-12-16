@@ -144,7 +144,9 @@ describe("kit index", () => {
     // offered `danger-outline` or `row` to an agent as a valid choice.
     const button = components.find((c) => c.name === "Button")!;
     expect(button.variants).toEqual(["primary", "secondary", "ghost", "link"]);
-    expect(button.props.find((p) => p.name === "tone")?.values).toContain("warn");
+    expect(button.props.find((p) => p.name === "tone")?.values).toContain(
+      "warn",
+    );
     expect(button.sizes).toEqual(["sm", "md", "lg", "xl"]);
     expect(button.deprecatedVariants?.["danger-outline"]).toBe(
       'secondary tone="critical"',
