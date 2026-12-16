@@ -145,3 +145,29 @@ test("under dir=rtl the indicator sits under the current cell", async ({
     })
     .toBeLessThanOrEqual(2);
 });
+
+// dir="rtl" on the bar itself (not on an ancestor) mirrors the indicator too.
+test("with dir=rtl on the bar itself the indicator sits under the current cell", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
+  const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
+  await expect(indicator).toBeVisible();
+  await nav.evaluate((el) => {
+    el.setAttribute("dir", "rtl");
+    el.closest('div[dir="rtl"]:not([data-slot])')?.removeAttribute("dir");
+  });
+  expect(
+    await nav.evaluate((el) => el.parentElement!.closest('[dir="rtl"]')),
+  ).toBeNull();
+  const current = (await nav
+    .locator('[data-slot="bottom-nav-cell"][data-current]')
+    .boundingBox())!;
+  await expect
+    .poll(async () => {
+      const box = (await indicator.boundingBox())!;
+      return Math.abs(box.x + box.width / 2 - (current.x + current.width / 2));
+    })
+    .toBeLessThanOrEqual(2);
+});
