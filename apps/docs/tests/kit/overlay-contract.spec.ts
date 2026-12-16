@@ -356,13 +356,17 @@ for (const { width } of WIDTHS) {
     await expect(trigger).toBeVisible();
 
     // Forward again is a fresh entry: open, then Esc pops it, once.
+    // history.length never shrinks on back(), so read the current entry: it
+    // carries the sheet's key while open and no longer once Esc popped it.
+    const ownsEntry = () =>
+      page.evaluate(() => /"actions":true/.test(JSON.stringify(history.state ?? {})));
     await trigger.click();
     await expect(page.locator(SHEET)).toBeVisible();
+    await expect.poll(ownsEntry).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.locator(SHEET)).toHaveCount(0);
-    // The pop lands on the entry under the sheet's: Back from here leaves
-    // nothing open and the story stays.
-    await expect.poll(depth).toBe(before + 1);
+    await expect.poll(ownsEntry).toBe(false);
+    // The pop lands on the entry under the sheet's: nothing open, the story stays.
     expect(page.url()).toBe(url);
     await expect(trigger).toBeVisible();
   });
