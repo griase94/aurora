@@ -12,6 +12,8 @@
     id: "app-shell",
     title: "AppShell",
     group: "frames",
+    // A phone frame is a column: a 1×1 cell scaled its text under the wall's floor.
+    tileShape: "tall",
     source: "packages/svelte/src/lib/components/ui/app-shell/AppShell.svelte",
     importFrom: "@aurora/svelte/app-shell",
     importName: "AppShell",

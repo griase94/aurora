@@ -127,11 +127,11 @@ sets `aria-busy` on main.
 The shell writes three custom properties to `html` and removes them when it
 unmounts. Bars, toasts and anything fixed read them; they are public API.
 
-| Property                       | Value                                                       |
-| ------------------------------ | ----------------------------------------------------------- |
-| `--au-app-shell-inset-top`     | the banner stack plus the top bar                           |
-| `--au-app-shell-inset-bottom`  | the fixed bottom bar, 0 with `scroll="main"` or no bar      |
-| `--au-app-shell-inset-start`   | the rail or sidebar width, 0 on a phone and in `top`        |
+| Property                      | Value                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `--au-app-shell-inset-top`    | the banner stack plus the top bar                                                          |
+| `--au-app-shell-inset-bottom` | the fixed bottom bar and what its raised action stands above it, 0 with `scroll="main"` or no bar |
+| `--au-app-shell-inset-start`  | the rail or sidebar width, 0 on a phone and in `top`                                       |
 
 Measured values arrive after hydration. Until then the server does not know
 the width, so `app-shell.css` publishes defaults only where the model makes

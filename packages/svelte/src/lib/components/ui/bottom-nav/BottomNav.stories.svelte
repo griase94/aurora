@@ -32,7 +32,7 @@
 		],
 		canon: [
 			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells at least 48 px wide and 56 px tall", guard: "bottom-nav.spec.ts" },
-			{ size: "action", classes: "--au-bottom-nav-action-size (2.75rem) in its own centre column", guard: "bottom-nav.spec.ts" },
+			{ size: "action", classes: "raised by default: --au-bottom-nav-action-size (3.625rem), lifted a third of its size above the bar (--au-bottom-nav-action-lift), centred in its own column", guard: "bottom-nav.spec.ts" },
 		],
 		tokens: [
 			"--au-bottom-nav-height",
@@ -60,7 +60,13 @@
 
 	/** With a centre action the row holds four cells: three items and More. */
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
-	const ACTION_SIZES = ["2.75rem", "3.25rem", "3.5rem"] as const;
+	/** The action's forms: raised (the default) and two sizes inside the bar (lift 0, no ring). */
+	const ACTION_SIZES = ["raised", "2.75rem in the bar", "3.25rem in the bar"] as const;
+	const ACTION_STYLE: Record<string, string> = {
+		raised: "",
+		"2.75rem in the bar": "--au-bottom-nav-action-size: 2.75rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-elevation: none",
+		"3.25rem in the bar": "--au-bottom-nav-action-size: 3.25rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-elevation: none",
+	};
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/BottomNav",
@@ -70,7 +76,7 @@
 		argTypes: {
 			actionSize: { control: "inline-radio", options: ACTION_SIZES },
 		} as never,
-		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionSize: "2.75rem" } as never,
+		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionSize: "raised" } as never,
 	});
 </script>
 
@@ -99,7 +105,7 @@
 		data-bar-frame={key}
 		data-width={width}
 		class="max-w-full overflow-hidden rounded-xl bg-(--au-surface)"
-		style="inline-size: {width}px; {opts.size ? `--au-bottom-nav-action-size: ${opts.size}` : ''}"
+		style="inline-size: {width}px; {opts.size ? ACTION_STYLE[opts.size] : ''}"
 	>
 		<div class="h-16"></div>
 		<BottomNav
@@ -123,7 +129,7 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
-		<div class="w-[390px] max-w-full overflow-hidden rounded-xl bg-(--au-surface)" style="--au-bottom-nav-action-size: {a.actionSize}">
+		<div class="w-[390px] max-w-full overflow-hidden rounded-xl bg-(--au-surface)" style={ACTION_STYLE[String(a.actionSize)] ?? ""}>
 			<div class="h-24"></div>
 			<BottomNav
 				items={FIELD_NAV}
@@ -241,14 +247,14 @@
 
 <Story name="Action size" exportName="ActionSize" tags={["!dev"]}>
 	{#snippet template(args)}
-		{@const size = String((args as Record<string, unknown>).actionSize ?? "2.75rem")}
-		<!-- The actionSize control sets --au-bottom-nav-action-size on the frame. -->
+		{@const size = String((args as Record<string, unknown>).actionSize ?? "raised")}
+		<!-- The actionSize control sets the action's size, lift and elevation tokens on the frame. -->
 		<div class="flex flex-wrap items-start gap-6">
 			{#each [320, 390, 430] as width (width)}
 				{@render figure(`${width} px, action ${size}`, `size-${width}`, "/jobs", width, { size })}
 			{/each}
 		</div>
-		<!-- Every value of the actionSize control at one width, so 2.75rem, 3.25rem and 3.5rem can be compared side by side. -->
+		<!-- Every value of the actionSize control at one width, so the raised action and the two in-bar sizes can be compared side by side. -->
 		<div class="mt-6 flex flex-wrap items-start gap-6">
 			{#each ACTION_SIZES as value (value)}
 				{@render figure(`390 px, action ${value}`, `compare-${value}`, "/jobs", 390, { size: value })}

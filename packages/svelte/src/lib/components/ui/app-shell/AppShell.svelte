@@ -314,7 +314,11 @@
 			width = root.getBoundingClientRect().width;
 			bannerH = bannerEl?.getBoundingClientRect().height ?? 0;
 			topH = topEl?.getBoundingClientRect().height ?? 0;
-			barH = barEl?.getBoundingClientRect().height ?? 0;
+			// The raised centre action stands above the bar: the bottom inset
+			// clears its top edge too, so the page's last line is not under it.
+			const bar = barEl?.getBoundingClientRect();
+			const lifted = barEl?.querySelector('[data-slot="bottom-nav-action"] > *')?.getBoundingClientRect();
+			barH = bar ? bar.height + Math.max(0, lifted ? bar.top - lifted.top : 0) : 0;
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			syncKeyboard();
 		};
