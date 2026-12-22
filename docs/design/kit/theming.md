@@ -115,7 +115,10 @@ minifier (Lightning CSS in Vite) adds a `lab()` fallback copy of such a
 declaration and converts every colour in it, white included.
 
 `light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5; a consumer's
-build lowers it for the browsers it targets. A stylesheet from
+build lowers it for the browsers it targets. The app frame sets Aurora's floor
+higher, at Chrome 129, Firefox 133 and Safari 18.4: in older versions a size
+container holds `position: fixed` content, so the bottom bar and the drawer
+would stand at the end of the page instead of the screen. A stylesheet from
 `createBrand` is served without a build, so it writes plain values and a
 Dark block instead.
 
