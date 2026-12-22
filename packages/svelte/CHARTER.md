@@ -2052,6 +2052,42 @@ Don't:
 <Card.Title level={3} as="h3">Payouts</Card.Title>
 ```
 
+### R-PRESET-1: A range gets named values and a custom one
+
+Where more than one setting is right (how long a toast stays, how strong an
+edge is, which form a surface takes), the setting is neither a constant
+inside the component nor a bare number in its API:
+
+- the prop takes a few named values, each with a stated meaning, and a
+  custom value in the behaviour's own unit where the names do not fit;
+- one named value is the default, and the docs say why it is recommended;
+- an app sets its choice once, as a field of the Aurora context or a token,
+  and a single use may still differ: the use wins over the app, the app over
+  the library.
+
+A setting with one right answer (the focus outline, a touch target's
+minimum) stays a constant: a preset nobody should pick is not a choice.
+
+Do:
+
+```svelte
+<!-- the app, once -->
+<AuroraRoot toastLifetimes={{ short: 5000 }}>{@render children()}</AuroraRoot>
+```
+
+```ts
+// one use: a named value, or its own
+toast.success("Saved", { duration: "long" });
+toast.info("Export started", { duration: 20_000 });
+```
+
+Don't:
+
+```ts
+/** Milliseconds. Every caller picks its own number. */
+duration?: number;
+```
+
 ### R-LOOKS-1: Design comparisons stay off the public API
 
 A look that exists only to compare candidates side by side, in a docs page
