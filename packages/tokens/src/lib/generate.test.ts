@@ -970,6 +970,21 @@ describe("look axes", () => {
       },
     );
 
+    it.each(["light", "dark"] as const)(
+      "a neutral button is quieter than a field in every preset but the strongest (%s)",
+      (mode) => {
+        const { presets } = LOOK_AXES.edges;
+        const steps = presets.map((p) => alpha(p, "au-button-edge", mode));
+        expect(steps).toEqual([...steps].sort((a, b) => a - b));
+        for (const [i, preset] of presets.entries()) {
+          const field = alpha(preset, "au-field-edge", mode);
+          if (i < presets.length - 1)
+            expect(steps[i], preset).toBeLessThan(field);
+          else expect(steps[i], preset).toBe(field);
+        }
+      },
+    );
+
     it("leaves the edge of a checkbox, a radio and a switch alone", () => {
       expect(axisRoles(TOKENS).map((r) => r.token.name)).not.toContain(
         "au-control-edge",

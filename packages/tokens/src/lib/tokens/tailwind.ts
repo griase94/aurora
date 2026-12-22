@@ -147,6 +147,7 @@ export const TAILWIND_COLORS: Readonly<Record<string, string>> = {
   "state-hover": "au-state-hover",
   "state-press": "au-state-press",
   press: "au-press",
+  "button-edge": "au-button-edge",
 };
 
 /**

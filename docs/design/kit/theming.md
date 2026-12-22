@@ -41,6 +41,7 @@ Roles, by family:
 - **Edges**: `--au-edge`, `--au-edge-input`, `--au-edge-hairline`,
   `--au-field-edge[-hover|-readonly]` (a share of the brand's
   `--au-field-edge[-hover|-readonly]-strong`, see Look axes),
+  `--au-button-edge` (a neutral outline button, on the same axis),
   `--au-control-edge`.
 - **Primary**: `--au-identity` (the brand's own colour, never text),
   `--au-primary-fill`, `-on`, `-text`, `-partner`, `-tint`, `-on-tint`,
@@ -241,9 +242,10 @@ declares it.
 
 | Knob | quiet | regular | strong | What it is |
 | --- | --- | --- | --- | --- |
-| `--au-edges-rest` | 24% | 44% | 100% | the share of `--au-field-edge-strong` a field and a secondary button rest on |
+| `--au-edges-rest` | 24% | 44% | 100% | the share of `--au-field-edge-strong` a field rests on |
 | `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
 | `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
+| `--au-edges-action` | 13% | 25% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): an action is quieter than the field beside it |
 | `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
 
 **Per app**, on the root; **per use**, on any part of it:

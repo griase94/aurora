@@ -13,6 +13,9 @@
     "--au-blur-glass": {
       "source": "core.css"
     },
+    "--au-button-edge": {
+      "source": "core.css"
+    },
     "--au-button-primary-elev": {
       "source": "brands/default.css"
     },
@@ -123,6 +126,9 @@
     },
     "--au-edge-input": {
       "source": "brands/default.css"
+    },
+    "--au-edges-action": {
+      "source": "core.css"
     },
     "--au-edges-hover": {
       "source": "core.css"
@@ -665,6 +671,9 @@
       "source": "tailwind.css"
     },
     "--color-brand-vivid": {
+      "source": "tailwind.css"
+    },
+    "--color-button-edge": {
       "source": "tailwind.css"
     },
     "--color-card": {

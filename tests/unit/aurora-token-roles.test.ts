@@ -88,7 +88,7 @@ describe.each(MODES)(
       const declared = Object.keys(tokens).filter(
         (k) =>
           /^--au-[\w-]+-edge$/.test(k) &&
-          !/^--au-(neutral|field|pill|disabled|control)-edge$/.test(k),
+          !/^--au-(neutral|field|button|pill|disabled|control)-edge$/.test(k),
       );
       expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
     });

@@ -211,6 +211,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   knob(
     "edges",
+    "au-edges-action",
+    "percentage",
+    { quiet: "13%", regular: "25%", strong: "100%" },
+    "edges: the share of the strong field edge a neutral outline button rests on",
+  ),
+  knob(
+    "edges",
     "au-edges-mark-width",
     "dimension",
     { quiet: "1.5px", regular: "1.5px", strong: "2px" },
@@ -507,6 +514,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "50%",
     "hover moves the primary fill by this much",
     { tier: "comp", type: "percentage", aliases: ["c-duo-shift"] },
+  ),
+  core(
+    "Button",
+    "au-button-edge",
+    share("au-field-edge-strong", "au-edges-action"),
+    "edge of a neutral outline button: an action is no field, so it is quieter than the field beside it (the same at strong)",
+    { tier: "comp" },
   ),
   core(
     "Button",
