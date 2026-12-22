@@ -387,7 +387,7 @@
 	{/snippet}
 </Story>
 
-<!-- Rows that open a record: every cell is the link, a cell's own control is not. -->
+<!-- Rows that open a record: every cell is the link but the one of the controls. -->
 <Story name="Linked rows" exportName="LinkedRows" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="max-w-xl">
@@ -404,9 +404,9 @@
 					{#each STAFF.slice(0, 4) as row (row.id)}
 						<Table.Row disabled={row.id === "s4"}>
 							<Table.RowHeader column="name" href="#{row.id}">{row.name}</Table.RowHeader>
-							<Table.Cell column="area">{row.area}</Table.Cell>
+							<Table.Cell column="area"><span title="Works on {row.area}">{row.area}</span></Table.Cell>
 							<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
-							<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
+							<Table.Cell opensRow={false} class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
 								<Button variant="secondary" aria-label="Edit {row.name}">Edit</Button>
 							</Table.Cell>
 						</Table.Row>

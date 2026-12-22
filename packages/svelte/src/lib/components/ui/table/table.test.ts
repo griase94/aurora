@@ -362,11 +362,37 @@ describe("a linked row", () => {
 
   it("follows a cell's link once: the row does not forward it as well", async () => {
     const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
-    const row = getByTestId("row-a");
-    const seen = vi.fn((e: Event) => e.preventDefault());
-    row.addEventListener("click", seen);
+    const forwarded = vi.fn();
+    getByTestId("row-a")
+      .querySelector('[data-slot="table-row-action"]')!
+      .addEventListener("click", forwarded);
+    // Last of all, so the row's own handler sees the click as it came.
+    window.addEventListener("click", (e) => e.preventDefault(), { once: true });
     await fireEvent.click(cover(getByTestId("hours-a"))!);
-    expect(seen).toHaveBeenCalledOnce();
+    expect(forwarded).not.toHaveBeenCalled();
+  });
+
+  it("leaves a cell out with opensRow={false}: no link, and no click passed on", async () => {
+    const linked = render(Host, {
+      props: { href: "/staff/a", opensRow: false },
+    });
+    const cell = linked.getByTestId("actions-a");
+    expect(cover(cell)).toBeNull();
+    expect(cover(linked.getByTestId("hours-a"))).not.toBeNull();
+    const followed = vi.fn((e: Event) => e.preventDefault());
+    linked
+      .getByTestId("row-a")
+      .querySelector('[data-slot="table-row-action"]')!
+      .addEventListener("click", followed);
+    await fireEvent.click(cell);
+    expect(followed).not.toHaveBeenCalled();
+    cleanup();
+    const onAction = vi.fn();
+    const action = render(Host, { props: { onAction, opensRow: false } });
+    await fireEvent.click(action.getByTestId("actions-a"));
+    expect(onAction).not.toHaveBeenCalled();
+    await fireEvent.click(action.getByTestId("hours-a"));
+    expect(onAction).toHaveBeenCalledOnce();
   });
 
   it("forwards a click on content above the link, with its modifier keys", async () => {

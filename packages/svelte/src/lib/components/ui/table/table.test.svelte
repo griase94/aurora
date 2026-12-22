@@ -29,6 +29,7 @@
 		disabled = false,
 		scope,
 		cellAlign,
+		opensRow,
 		customHead = false,
 	}: {
 		sort?: TableSort<Key>;
@@ -46,6 +47,7 @@
 		disabled?: boolean;
 		scope?: TableFooterScope;
 		cellAlign?: "start" | "center" | "end";
+		opensRow?: boolean;
 		customHead?: boolean;
 	} = $props();
 </script>
@@ -76,7 +78,7 @@
 				{:else}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}" />
 				{/if}
-				<Table.Cell>
+				<Table.Cell {opensRow} data-testid="actions-{row.id}">
 					<button type="button" data-testid="inner-{row.id}">Edit</button>
 				</Table.Cell>
 			</Table.Row>

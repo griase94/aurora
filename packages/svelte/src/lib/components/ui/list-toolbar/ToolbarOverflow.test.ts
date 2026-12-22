@@ -83,6 +83,24 @@ describe("a download action", () => {
     await waitFor(() => expect(screen.queryByTestId("export-menu")).toBeNull());
   });
 
+  it("sheet: a file of another origin is followed and the sheet stays, so Back cannot cancel it", async () => {
+    render(ToolbarOverflow, {
+      props: {
+        actions: [{ ...file(true), href: "https://files.example/list.csv" }],
+        label: "More",
+        placement: "bar",
+      },
+    });
+    const back = vi.spyOn(history, "back");
+    await fireEvent.click(screen.getByTestId("list-head-overflow"));
+    const item = await screen.findByTestId("export-menu");
+    expect(await follows(item)).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("export-menu")).not.toBeNull();
+    back.mockRestore();
+  });
+
   it("sheet: a page still goes through the router, in place of the sheet's entry", async () => {
     render(ToolbarOverflow, {
       props: { actions: [file()], label: "More", placement: "bar" },

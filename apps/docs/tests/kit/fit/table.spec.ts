@@ -155,12 +155,17 @@ test.describe("table pinned totals", () => {
             gap(pinned, "::before"),
             gap(head, "::after"),
             gap(body, "::after"),
+            // The stuck head's fade; no such layer on a head that cannot stick.
+            ...(getComputedStyle(head, "::before").content === "none"
+              ? []
+              : [gap(head, "::before")]),
           ],
+          own: root.getAttribute("data-scroll") === "own",
           onTop: top !== null && pinned.contains(top),
         };
       });
       expect(m.scrolled).toBeGreaterThan(30);
-      expect(m.gaps).toEqual([0, 0, 0]);
+      expect(m.gaps).toEqual(m.own ? [0, 0, 0, 0] : [0, 0, 0]);
       expect(m.onTop).toBe(true);
     }
   });
@@ -175,7 +180,7 @@ test.describe("table linked rows", () => {
   }) => {
     await page.goto(storyUrl(`${TITLE}--linked-rows`), { waitUntil: "load" });
     const row = page.locator("tbody tr").nth(1);
-    const cell = row.locator("td").nth(1);
+    const cell = row.locator('[data-slot="table-cell"]').nth(1);
     await cell.waitFor();
 
     const opened = context.waitForEvent("page");
@@ -197,7 +202,23 @@ test.describe("table linked rows", () => {
     });
     expect(onTop).toBe(true);
     await edit.click();
+    // Nor does a near miss in the controls' cell open the record.
+    await row.locator('[data-slot="table-cell"]').last().click({
+      position: { x: 2, y: 2 },
+    });
     expect(new URL(page.url()).hash).toBe("");
+    // A title in a linked cell keeps the pointer.
+    const titled = row.locator("[title]").first();
+    expect(
+      await titled.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        return el.contains(top);
+      }),
+    ).toBe(true);
 
     await cell.click();
     expect(new URL(page.url()).hash).toBe("#s2");

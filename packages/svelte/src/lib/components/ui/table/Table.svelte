@@ -650,18 +650,28 @@
 			cursor: pointer;
 		}
 		/* The row's link fills every cell of a linked row (a cell is the
-		   containing block, so a pinned one keeps its own). */
-		.au-table :global([data-slot="table-row-action"]::after),
-		.au-table :global([data-slot="table-cell-link"]) {
-			content: "";
+		   containing block, so a pinned one keeps its own). In the header it
+		   lies behind the name, whose own content keeps the pointer. */
+		.au-table :global([data-slot="table-cell-link"]),
+		.au-table :global(a[data-slot="table-row-action"]::before) {
 			position: absolute;
 			inset: 0;
 			outline: none;
 		}
+		.au-table :global(a[data-slot="table-row-action"]) {
+			isolation: isolate;
+		}
+		.au-table :global(a[data-slot="table-row-action"]::before) {
+			content: "";
+			z-index: -1;
+		}
+		.au-table :global(tbody tr > td[data-keeps-click]) {
+			cursor: auto;
+		}
 		/* A cell's own controls stand above the link by their place in the
 		   markup, with no layer of their own that could rise over a pinned
 		   column. No specificity: a control positioned otherwise stays so. */
-		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"])) {
+		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"])) {
 			position: relative;
 		}
 		/* Keyboard focus rings the whole row, not the link. Painted by the cells
@@ -706,13 +716,14 @@
 			border-inline-start: 1px solid transparent;
 		}
 		/* The rules, the sum line and the head's fade run on across that edge:
-		   a pseudo-element ends at the padding box, one pixel short of it. */
-		.au-table :global([data-pin="start"]:not(:last-child)::before),
-		.au-table :global([data-pin="start"]:not(:last-child)::after) {
+		   a pseudo-element ends at the padding box, one pixel short of it.
+		   The attribute twice: it has to outweigh the fade's own insets. */
+		.au-table :global([data-pin][data-pin="start"]:not(:last-child)::before),
+		.au-table :global([data-pin][data-pin="start"]:not(:last-child)::after) {
 			inset-inline-end: -1px;
 		}
-		.au-table :global([data-pin="end"]:not(:first-child)::before),
-		.au-table :global([data-pin="end"]:not(:first-child)::after) {
+		.au-table :global([data-pin][data-pin="end"]:not(:first-child)::before),
+		.au-table :global([data-pin][data-pin="end"]:not(:first-child)::after) {
 			inset-inline-start: -1px;
 		}
 		.au-table[data-overflow-start] :global([data-pin="start"]) {

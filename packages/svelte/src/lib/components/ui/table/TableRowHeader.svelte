@@ -38,7 +38,7 @@
 	};
 
 	/** What stays on the row header's own link: identity, name and look. */
-	const OWN = /^(aria-.*|id|name|class|style|title|role|tabindex|data-testid|data-slot)$/;
+	const OWN = /^(aria-.*|data-test.*|data-slot|id|name|class|style|title|role|tabindex|accesskey|autofocus)$/;
 
 	function navigation(props: object | undefined): Record<string, unknown> {
 		return Object.fromEntries(

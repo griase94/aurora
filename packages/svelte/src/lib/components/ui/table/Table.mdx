@@ -151,16 +151,24 @@ never draws a stuck surface or a divider on them, and never needs to.
 
 With `href` on its row header, a row is a link in every cell: a middle click
 or Cmd/Ctrl click opens it in a new tab, and the browser's link menu works
-wherever the pointer stands. A keyboard and a screen reader meet one link, the
-name. Buttons, fields and links of a cell stand above the row's link and keep
-their own click.
+there too. A keyboard and a screen reader meet one link, the name. Buttons,
+fields, links and anything focusable or with a `title` stand above the row's
+link and keep the pointer; so does content an app positions itself, where a
+plain click still opens the row.
+
+Give a cell of controls `opensRow={false}`: a near miss beside a checkbox or a
+menu then does nothing. Stopping the click's propagation does not do that, since
+the cell holds a real link.
 
 The text of a linked cell cannot be selected with the pointer, as in any
 link. Give a value people copy `class="relative"`: it then stands above the
 link, can be selected, and a click on it still opens the row. `linkProps` (its
 `onclick` too) apply to the cells' links as well, less what names or styles the
-one link (`id`, `class`, `style`, `title`, `aria-*`, a test id). A row with
-`onAction` stays a button on its name; a click on the row presses it.
+one link (`id`, `class`, `style`, `title`, `aria-*`, a test id). A router that
+loads a page when the pointer rests on its link does so over the whole row; in
+SvelteKit `linkProps={{ "data-sveltekit-preload-data": "tap" }}` waits for the
+press. In server HTML a cell before the row header gets its link on hydration.
+A row with `onAction` stays a button on its name; a click on the row presses it.
 
 <Canvas of={Stories.LinkedRows} sourceState="none" withToolbar={false} />
 

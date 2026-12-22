@@ -16,9 +16,9 @@
 		children?: Snippet;
 	};
 
-	/** What a click on a row leaves alone: its own controls and links. */
+	/** What a click on a row leaves alone: its own controls and links, and a cell with `opensRow={false}`. */
 	const INTERACTIVE =
-		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"]';
+		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="menuitem"], [role="tab"], [contenteditable="true"], [data-keeps-click]';
 </script>
 
 <script lang="ts">
@@ -53,18 +53,24 @@
 	const body = useBody();
 	if (body) onDestroy(body.addRow());
 
-	let readLink = $state.raw<() => TableRowLink | undefined>();
+	let linkReads = $state.raw<(() => TableRowLink | undefined)[]>([]);
 	setRowContext({
 		get disabled() {
 			return disabled;
 		},
 		get link() {
-			return disabled ? undefined : readLink?.();
+			if (disabled) return undefined;
+			// The first header that leads somewhere, as `forward` finds it.
+			for (const read of linkReads) {
+				const link = read();
+				if (link) return link;
+			}
+			return undefined;
 		},
 		registerLink(read) {
-			untrack(() => (readLink = read));
+			untrack(() => (linkReads = [...linkReads, read]));
 			return () => {
-				if (readLink === read) readLink = undefined;
+				linkReads = linkReads.filter((r) => r !== read);
 			};
 		},
 	});

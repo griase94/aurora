@@ -17,6 +17,12 @@
 		wrap?: TableWrap;
 		/** Keeps the cell in view while the table scrolls sideways; inherited from the column. */
 		pin?: TablePin;
+		/**
+		 * Whether a press on the cell opens its row, where the row header leads
+		 * somewhere; default `true`. `false` for a cell of controls (a
+		 * checkbox, a menu), so a near miss beside them does nothing.
+		 */
+		opensRow?: boolean;
 		/** The value. Without it the cell shows the no-value dash, and says so to a screen reader. */
 		children?: Snippet;
 	};
@@ -38,6 +44,7 @@
 		numeric,
 		wrap,
 		pin,
+		opensRow = true,
 		children,
 		...rest
 	}: TableCellProps = $props();
@@ -57,10 +64,11 @@
 	data-numeric={isNumeric ? "" : undefined}
 	data-wrap={how}
 	data-pin={pin ?? facts?.pin}
+	data-keeps-click={opensRow ? undefined : ""}
 	class={cn(className)}
 	{...rest}
 >
-	{#if row.link}
+	{#if row.link && opensRow}
 		<!-- The row header holds the link people hear and tab to; this one is the
 		     pointer's, and hands on the focus a press gives it. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the row header's caller-supplied href -->

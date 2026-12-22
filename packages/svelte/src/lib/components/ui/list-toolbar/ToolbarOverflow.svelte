@@ -93,10 +93,15 @@
 
 	/**
 	 * A page replaces the sheet's history entry; a file is the browser's own
-	 * business, and the sheet closes once the click has started it.
+	 * business, and the sheet closes once the click has started it. For
+	 * another origin the browser drops `download` and navigates until the
+	 * answer turns out to be a file: going Back over the sheet's entry could
+	 * cancel that, so the sheet stays for the person to close.
 	 */
 	function followFromSheet(e: MouseEvent, action: ToolbarAction): void {
 		if (downloadName(action) !== undefined) {
+			const { origin } = new URL(action.href!, location.href);
+			if (origin !== location.origin) return;
 			setTimeout(() => closeOverRouterEntry(router), 0);
 			return;
 		}
