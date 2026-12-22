@@ -85,11 +85,42 @@ The badge wears the act's tone (chapter 04), so a green confirm never sits
 under a red triangle. With `requireTyped` the act is `gated` (focusable,
 announced, refusing) until the phrase matches, and its description points at
 the hint „Gib „X“ genau so ein.“ A click on the gated act moves focus into the
-field. While `loading`, nothing dismisses the dialog: Abbrechen and the X are
-disabled and Esc and the scrim do nothing until the request settles, so the
-dialog never vanishes under its own spinner.
+field.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+**An act that takes time, or fails.** Return a promise from `onConfirm` and the
+dialog waits for it. The act shows its spinner, and nothing dismisses the dialog
+until the promise settles: not Cancel, the X, Esc, the scrim or Back. Then:
+
+- it resolves: the dialog closes;
+- it resolves to `{ error: "…" }`: the dialog stays open and shows that reason
+  above its buttons. Write what is wrong and what to do;
+- it rejects: the dialog stays open and says that the act did not work and to
+  check before trying again. The error's own text is never shown; it goes to
+  `reportError`, so the app's logging sees it.
+
+The reason is spoken once, focus stays on the act, and the next press clears it.
+
+```svelte
+<ConfirmDialog
+  bind:open
+  title="Delete invoice?"
+  consequence="The invoice and its file are gone for good."
+  confirmLabel="Delete invoice"
+  onConfirm={async () => {
+    const res = await fetch(url, { method: "DELETE" });
+    if (res.status === 409) return { error: "The invoice was paid a minute ago." };
+    if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+  }}
+/>
+```
+
+An act the dialog cannot see end, such as a form post, sets the same states from
+outside: `pending` while it runs, `error` when it failed, and
+`closeOnConfirm={false}` so that the caller closes the dialog.
+
+<Canvas of={Stories.Failure} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -129,8 +160,9 @@ phone the act sits last, nearest the thumb.
 `confirmLabel`, `title`, `consequence` and `onConfirm` are required. `severity`
 (`critical`, `warn`), `confirmVariant` (`critical`, `success`; `danger` and
 `safe` are the deprecated names), `subtitle`, `content`, `wide` (`size="lg"`),
-`requireTyped` with a bindable `typedValue`, `loading`, `closeOnConfirm`.
-`typedConfirm` is the deprecated name of `requireTyped`.
+`requireTyped` with a bindable `typedValue`, `pending`, `error`,
+`closeOnConfirm`. `typedConfirm` is the deprecated name of `requireTyped`,
+`loading` that of `pending`.
 
 <KitProps of={Stories.Playground} />
 

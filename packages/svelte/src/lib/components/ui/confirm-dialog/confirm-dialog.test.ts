@@ -1,0 +1,132 @@
+/**
+ * ConfirmDialog: an act that can fail. A synchronous act closes at once, a
+ * promise keeps the dialog open and pending until it settles, and a failure
+ * stays in the dialog with its reason.
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmDialog, type ConfirmDialogProps } from "./index.js";
+import { confirmMessagesEn } from "../inline-confirm/messages.js";
+
+const reported = vi.fn();
+beforeEach(() => vi.stubGlobal("reportError", reported));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  reported.mockClear();
+});
+
+const act = () => screen.getByTestId("confirm-dialog-confirm");
+const surface = () => screen.queryByTestId("confirm-dialog");
+const reason = () => screen.queryByRole("alert");
+
+/** A promise the test settles by hand. */
+function deferred<T = void>() {
+  let resolve!: (value: T) => void;
+  let reject!: (cause: unknown) => void;
+  const promise = new Promise<T>((res, rej) => ([resolve, reject] = [res, rej]));
+  return { promise, resolve, reject };
+}
+
+function open(props: Partial<ConfirmDialogProps> & Pick<ConfirmDialogProps, "onConfirm">) {
+  return render(ConfirmDialog, {
+    props: {
+      open: true,
+      title: "Delete invoice?",
+      consequence: "The invoice and its file are gone for good.",
+      confirmLabel: "Delete invoice",
+      ...props,
+    },
+  });
+}
+
+describe("ConfirmDialog", () => {
+  it("closes at once when the act is synchronous", async () => {
+    const onConfirm = vi.fn();
+    open({ onConfirm });
+    await fireEvent.click(act());
+    expect(onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(surface()).toBeNull());
+  });
+
+  it("waits for a promise: pending, refusing every way out and a second press, then closed", async () => {
+    const work = deferred();
+    const onConfirm = vi.fn(() => work.promise);
+    open({ onConfirm });
+    await fireEvent.click(act());
+    await waitFor(() => expect(act().getAttribute("aria-disabled")).toBe("true"));
+    await fireEvent.click(act());
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(true);
+    expect(surface()).toBeTruthy();
+    expect(onConfirm).toHaveBeenCalledOnce();
+    work.resolve();
+    await waitFor(() => expect(surface()).toBeNull());
+  });
+
+  it("stays open with the reason the act gives, keeps focus on the act, and clears it on the next press", async () => {
+    const second = deferred();
+    const onConfirm = vi
+      .fn()
+      .mockResolvedValueOnce({ error: "The invoice was paid meanwhile." })
+      .mockReturnValueOnce(second.promise);
+    open({ onConfirm });
+    act().focus();
+    await fireEvent.click(act());
+    await waitFor(() => expect(reason()?.textContent?.trim()).toBe("The invoice was paid meanwhile."));
+    expect(document.activeElement).toBe(act());
+    expect(act().getAttribute("aria-disabled")).toBeNull();
+    const described = document.getElementById(act().getAttribute("aria-describedby")!);
+    expect(described?.contains(reason())).toBe(true);
+    await fireEvent.click(act());
+    await waitFor(() => expect(reason()).toBeNull());
+    second.resolve();
+    await waitFor(() => expect(surface()).toBeNull());
+  });
+
+  it.each([
+    ["rejects", () => Promise.reject(new Error("ECONNRESET at 10.0.0.1"))],
+    [
+      "throws",
+      () => {
+        throw new Error("ECONNRESET at 10.0.0.1");
+      },
+    ],
+  ])("an act that %s shows the pack's words, never the error's, and reports the error", async (_, onConfirm) => {
+    open({ onConfirm });
+    await fireEvent.click(act());
+    await waitFor(() => expect(reason()?.textContent?.trim()).toBe(confirmMessagesEn.failed));
+    expect(surface()).toBeTruthy();
+    expect(reported).toHaveBeenCalledOnce();
+  });
+
+  it("closeOnConfirm={false} leaves closing to the caller", async () => {
+    open({ onConfirm: async () => {}, closeOnConfirm: false });
+    await fireEvent.click(act());
+    await waitFor(() => expect(act().getAttribute("aria-disabled")).toBeNull());
+    expect(surface()).toBeTruthy();
+  });
+
+  it("shows a reason from outside, except while an attempt is in flight; loading is the old name of pending", async () => {
+    const { rerender } = open({ onConfirm: () => {}, closeOnConfirm: false, error: "The year is already closed." });
+    expect(reason()?.textContent?.trim()).toBe("The year is already closed.");
+    await rerender({ pending: true });
+    expect(reason()).toBeNull();
+    await rerender({ pending: undefined, loading: true });
+    expect(act().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("a promise that fails after the caller closed the dialog leaves nothing behind for the next opening", async () => {
+    const work = deferred<{ error: string }>();
+    const { rerender } = open({ onConfirm: () => work.promise });
+    await fireEvent.click(act());
+    await rerender({ open: false });
+    await waitFor(() => expect(surface()).toBeNull());
+    work.resolve({ error: "Too late." });
+    await work.promise;
+    await rerender({ open: true });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    expect(reason()).toBeNull();
+    expect(act().getAttribute("aria-disabled")).toBeNull();
+  });
+});

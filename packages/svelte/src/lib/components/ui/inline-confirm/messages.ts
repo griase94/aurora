@@ -18,12 +18,15 @@ export interface ConfirmMessages {
    * component shows in its own type: [before, after].
    */
   typeExactly: (phrase: string) => readonly [string, string];
+  /** ConfirmDialog: the act failed and nobody said why, so its outcome is unknown. */
+  failed: string;
 }
 
 export const confirmMessagesEn: ConfirmMessages = {
   armed: (label) => `${label}?`,
   typeToConfirm: "Type to confirm",
   typeExactly: () => ["Type “", "” exactly as shown."],
+  failed: "That didn’t work. Reload the page and check before you try again.",
 };
 
 /** The confirm family: its name and English defaults. */

@@ -32,6 +32,8 @@ export const confirmMessagesDe: ConfirmMessages = {
   armed: (label) => `Wirklich ${label.toLowerCase()}?`,
   typeToConfirm: "Zur Bestätigung eingeben",
   typeExactly: () => ["Gib „", "“ genau so ein."],
+  failed:
+    "Das hat nicht geklappt. Lad die Seite neu und schau nach, bevor du es noch einmal versuchst.",
 };
 
 export const formMessagesDe: FormMessages = {
