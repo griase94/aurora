@@ -30,13 +30,52 @@ class FakeWatcher {
   }
 }
 
+/**
+ * A router whose entries sit in browser history. `history.back()` is queued:
+ * `land()` applies it, `cancel()` drops it as a host's navigation guard does.
+ */
+function historyLikeRouter() {
+  const router = memoryRouter();
+  const stack: Record<string, unknown>[] = [{}];
+  let index = 0;
+  let queued = 0;
+  const push = router.pushState;
+  router.pushState = (href, state) => {
+    push(href, state);
+    stack.splice(++index, Infinity, state);
+  };
+  router.historyIndex = () => index;
+  router.hasShallowEntry = () => index > 0;
+  const back = vi.spyOn(history, "back").mockImplementation(() => void queued++);
+  /** The browser goes one entry back (the person's Back). */
+  const goBack = (react = true) => {
+    index = Math.max(0, index - 1);
+    router.replaceState("", stack[index]!);
+    if (react) flushSync();
+  };
+  return {
+    router,
+    back,
+    goBack,
+    index: () => index,
+    land: (react = true) => {
+      for (; queued > 0; queued--) goBack(react);
+    },
+    cancel: () => void (queued = 0),
+  };
+}
+
 function stubWatcher() {
   FakeWatcher.live = [];
   FakeWatcher.created = 0;
   vi.stubGlobal("CloseWatcher", FakeWatcher);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  vi.useRealTimers();
+  // A Back ends with the next task: let it, so it arms nothing in a later test.
+  await new Promise((r) => setTimeout(r));
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -119,7 +158,7 @@ describe("closeOnBack (CloseWatcher)", () => {
 describe("historyEntry (the Aurora router)", () => {
   it("pushes its key on open and creates no CloseWatcher", () => {
     stubWatcher();
-    const router = memoryRouter();
+    const { router } = historyLikeRouter();
     const back = createOverlayBack({ router, historyEntry: "filters", onDismiss: () => {} });
     back.start();
     expect(router.calls).toEqual([{ kind: "pushState", href: "", state: { filters: true } }]);
@@ -214,6 +253,98 @@ describe("historyEntry (the Aurora router)", () => {
   });
 });
 
+describe("historyEntry: the traversal of a dismissal", () => {
+  function setup() {
+    const h = historyLikeRouter();
+    const reasons: OverlayDismissReason[] = [];
+    const ctl = createOverlayBack({
+      router: h.router,
+      historyEntry: "edit",
+      onDismiss: (d) => void reasons.push(d.reason),
+    });
+    /** Dismiss and end the cycle, as a surface does. */
+    const close = (reason: OverlayDismissReason) => {
+      ctl.dismiss(reason);
+      ctl.end();
+      flushSync();
+    };
+    ctl.start();
+    flushSync();
+    return { ...h, ctl, reasons, close };
+  }
+
+  it("cancelled by the host: the reopened surface owns the entry that stayed, and Back closes it", () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    const { ctl, reasons, close, cancel, goBack, index } = setup();
+    close("escape");
+    cancel();
+    vi.advanceTimersByTime(5000);
+    ctl.start();
+    flushSync();
+    expect(index()).toBe(1); // no second entry
+    goBack();
+    expect(reasons).toEqual(["escape", "back"]);
+    ctl.end();
+    ctl.destroy();
+  });
+
+  it("cancelled by the host: the next dismissal pops again", () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    const { ctl, close, cancel, back, land, index } = setup();
+    close("escape");
+    cancel();
+    vi.advanceTimersByTime(5000);
+    ctl.start();
+    flushSync();
+    close("escape");
+    expect(back).toHaveBeenCalledTimes(2);
+    land();
+    expect(index()).toBe(0);
+    ctl.destroy();
+  });
+
+  it("reopened before it lands: the surface stays, gets its entry back, and Back closes it", () => {
+    const { router, ctl, reasons, close, land, goBack, index } = setup();
+    close("escape");
+    ctl.start();
+    flushSync();
+    land();
+    expect(ctl.open).toBe(true);
+    expect(reasons).toEqual(["escape"]);
+    expect(router.state).toEqual({ edit: true });
+    expect(index()).toBe(1);
+    goBack();
+    expect(reasons).toEqual(["escape", "back"]);
+    ctl.end();
+    ctl.destroy();
+  });
+
+  it("reopened and dismissed again before it lands: history is popped once", () => {
+    const { router, ctl, close, land, back, index } = setup();
+    close("escape");
+    ctl.start();
+    flushSync();
+    close("close-button");
+    expect(back).toHaveBeenCalledTimes(1);
+    land();
+    expect(index()).toBe(0);
+    expect(router.state).toEqual({});
+    ctl.destroy();
+  });
+
+  it("reopened after it landed, before anything reacted: Back closes it", () => {
+    const { ctl, reasons, land, goBack } = setup();
+    ctl.dismiss("escape");
+    ctl.end();
+    land(false);
+    ctl.start();
+    flushSync();
+    goBack();
+    expect(reasons).toEqual(["escape", "back"]);
+    ctl.destroy();
+  });
+});
+
 describe("a nested pair with mixed Back mechanisms", () => {
   // The open cycles are module state: start from a fresh module, free of the
   // cycles the tests above leave open.
@@ -225,7 +356,7 @@ describe("a nested pair with mixed Back mechanisms", () => {
 
   it("a parent's CloseWatcher is disarmed while a child owns a history entry, and re-armed after", () => {
     stubWatcher();
-    const router = memoryRouter();
+    const { router } = historyLikeRouter();
     const parentReasons: OverlayDismissReason[] = [];
     const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
     const child = createOverlayBack({ router, historyEntry: "edit", onDismiss: () => {} });
@@ -247,7 +378,7 @@ describe("a nested pair with mixed Back mechanisms", () => {
 
   it("re-arms below in stack order, so the top watcher still gets Back first", () => {
     stubWatcher();
-    const router = memoryRouter();
+    const { router } = historyLikeRouter();
     const order: string[] = [];
     const bottom = createOverlayBack({ router, onDismiss: () => void order.push("bottom") });
     const middle = createOverlayBack({ router, historyEntry: "m", onDismiss: () => {} });
@@ -261,5 +392,97 @@ describe("a nested pair with mixed Back mechanisms", () => {
     FakeWatcher.back();
     expect(order).toEqual(["top"]);
     for (const c of [bottom, middle, top]) c.destroy();
+  });
+
+  it("a memory-only router: the child takes Back through a CloseWatcher, the parent keeps its own", () => {
+    stubWatcher();
+    const router = memoryRouter();
+    const order: string[] = [];
+    let allow = false;
+    const parent = createOverlayBack({ router, onDismiss: () => void order.push("parent") });
+    const child = createOverlayBack({
+      router,
+      historyEntry: "edit",
+      onDismiss: () => {
+        order.push("child");
+        return allow;
+      },
+    });
+    parent.start();
+    child.start();
+    flushSync();
+    expect(FakeWatcher.live).toHaveLength(2);
+    FakeWatcher.back(); // refused
+    flushSync();
+    expect(router.state).toEqual({ edit: true });
+    expect(FakeWatcher.live).toHaveLength(2);
+    allow = true;
+    FakeWatcher.back();
+    child.end();
+    flushSync();
+    expect(order).toEqual(["child", "child"]);
+    expect(router.state.edit).toBeUndefined();
+    expect(FakeWatcher.live).toHaveLength(1);
+    parent.destroy();
+    child.destroy();
+  });
+});
+
+describe("CloseWatchers Chromium groups", () => {
+  let createOverlayBack: typeof import("./back.svelte.js").createOverlayBack;
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ createOverlayBack } = await import("./back.svelte.js"));
+  });
+
+  /** One Back closes every live watcher, newest first: they were armed without a user activation. */
+  const groupedBack = () => {
+    for (const w of [...FakeWatcher.live].reverse()) {
+      w.destroy();
+      w.onclose?.(new Event("close"));
+    }
+  };
+  const nextTask = () => new Promise((r) => setTimeout(r));
+
+  it("one Back closes the top layer only, and the next one the layer below", async () => {
+    stubWatcher();
+    const order: string[] = [];
+    const router = memoryRouter();
+    const parent = createOverlayBack({ router, onDismiss: () => void order.push("parent") });
+    const child = createOverlayBack({ router, onDismiss: () => void order.push("child") });
+    parent.start();
+    child.start();
+    groupedBack();
+    child.end();
+    expect(order).toEqual(["child"]);
+    await nextTask();
+    expect(FakeWatcher.live).toHaveLength(1);
+    groupedBack();
+    expect(order).toEqual(["child", "parent"]);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a refused Back keeps every layer, armed again in stack order", async () => {
+    stubWatcher();
+    const order: string[] = [];
+    const router = memoryRouter();
+    const parent = createOverlayBack({ router, onDismiss: () => void order.push("parent") });
+    const child = createOverlayBack({
+      router,
+      onDismiss: () => {
+        order.push("child");
+        return false;
+      },
+    });
+    parent.start();
+    child.start();
+    groupedBack();
+    await nextTask();
+    expect(FakeWatcher.live).toHaveLength(2);
+    FakeWatcher.back();
+    expect(order).toEqual(["child", "child"]);
+    parent.destroy();
+    child.destroy();
   });
 });
