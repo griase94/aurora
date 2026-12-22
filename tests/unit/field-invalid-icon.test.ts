@@ -45,7 +45,7 @@ describe("--field-invalid-icon follows --sev-critical-accent", () => {
     expect(FIELD_CLASS).toContain(
       "aria-invalid:bg-(image:--field-invalid-icon)",
     );
-    expect(FIELD_CLASS).toContain("aria-invalid:pr-9");
+    expect(FIELD_CLASS).toContain("aria-invalid:pe-9");
     expect(FIELD_CLASS).not.toMatch(/(^| )bg-\(image:/);
   });
 });

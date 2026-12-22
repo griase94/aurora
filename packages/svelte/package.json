@@ -265,6 +265,11 @@
       "svelte": "./src/lib/components/ui/iban-field/index.ts",
       "default": "./src/lib/components/ui/iban-field/index.ts"
     },
+    "./icon-button": {
+      "types": "./src/lib/components/ui/icon-button/index.ts",
+      "svelte": "./src/lib/components/ui/icon-button/index.ts",
+      "default": "./src/lib/components/ui/icon-button/index.ts"
+    },
     "./icon-swap": {
       "types": "./src/lib/components/ui/icon-swap/index.ts",
       "svelte": "./src/lib/components/ui/icon-swap/index.ts",
@@ -785,6 +790,11 @@
         "types": "./dist/components/ui/iban-field/index.d.ts",
         "svelte": "./dist/components/ui/iban-field/index.js",
         "default": "./dist/components/ui/iban-field/index.js"
+      },
+      "./icon-button": {
+        "types": "./dist/components/ui/icon-button/index.d.ts",
+        "svelte": "./dist/components/ui/icon-button/index.js",
+        "default": "./dist/components/ui/icon-button/index.js"
       },
       "./icon-swap": {
         "types": "./dist/components/ui/icon-swap/index.d.ts",

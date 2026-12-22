@@ -54,7 +54,7 @@
     { key: "adopt.step.theme", code: [`<!-- Light -->`, `<html lang="de" data-theme="aurora">`, `<!-- Dark: the same, with class="dark" -->`, `<html lang="de" data-theme="aurora" class="dark">`].join("\n"), label: "src/app.html" },
     {
       key: "adopt.step.first",
-      code: [`<script lang="ts">`, `  import { Button } from "${ALIAS.svelte}/button";`, `</` + `script>`, ``, `<Button size="cta">Beitrag buchen</Button>`].join("\n"),
+      code: [`<script lang="ts">`, `  import { Button } from "${ALIAS.svelte}/button";`, `</` + `script>`, ``, `<Button size="md">Beitrag buchen</Button>`].join("\n"),
       label: "+page.svelte",
     },
   ] as const;
@@ -162,7 +162,7 @@
             {#if step.key === "adopt.step.first"}
               <!-- The step's result, live: the real kit Button. -->
               <div class="sc-ground-neutral flex items-center justify-center rounded-2xl px-6 py-8 ring-1 ring-(--sc-chrome-edge)" lang="de" data-specimen="adopt-first">
-                <Button size="cta">Beitrag buchen</Button>
+                <Button size="md">Beitrag buchen</Button>
               </div>
             {/if}
           </div>

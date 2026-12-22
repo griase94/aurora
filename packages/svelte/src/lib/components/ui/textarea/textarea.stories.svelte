@@ -27,12 +27,12 @@
 			{
 				date: "2026-10-29",
 				what: "Where the browser sizes a field to its content (field-sizing), `rows` sets no height: every textarea starts at the 80 px floor, so rows={4} looks like rows={3}. Two admin fields ask for four rows.",
-				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:44",
+				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:71",
 			},
 			{
 				date: "2026-09-15",
 				what: "No render test, for many callers: only field-primitives-guard.test.ts reads its class string.",
-				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:21",
+				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:45",
 			},
 		],
 		history: [

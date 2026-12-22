@@ -1,0 +1,14 @@
+<script lang="ts">
+  import { Input } from "@aurora/svelte/input";
+  import { Label } from "@aurora/svelte/label";
+  import { FIELD_HEIGHT } from "@aurora/svelte/field-class";
+  const el = document.querySelector('[data-slot="input"]');
+</script>
+
+<Input type="file" />
+<Input class="placeholder:text-ink-300 text-end" />
+<Label>{#snippet child({ props })}<span {...props}>Name</span>{/snippet}</Label>
+
+<style>
+  :global([data-slot=textarea]) { min-height: 6rem; }
+</style>

@@ -7,6 +7,6 @@
 <StickyActionBar desktop="inset">
   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <span class="text-meta whitespace-nowrap text-ink-700">3 ausgewählt</span>
-    <Button variant="success"><Check />Als bezahlt markieren</Button>
+    <Button variant="primary" tone="success"><Check />Als bezahlt markieren</Button>
   </div>
 </StickyActionBar>

@@ -16,10 +16,10 @@ describe("Label disabled", () => {
   it("marks itself and carries the self rule that reads the mark", () => {
     const { container } = render(Label, { props: { disabled: true } });
     const label = container.querySelector('[data-slot="label"]')!;
-    expect(label.getAttribute("data-disabled")).toBe("true");
+    expect(label.getAttribute("data-disabled")).toBe("");
     const tokens = label.className.split(/\s+/);
-    expect(tokens).toContain("data-[disabled=true]:text-ink-500");
-    expect(tokens).toContain("data-[disabled=true]:cursor-not-allowed");
+    expect(tokens).toContain("data-disabled:text-ink-500");
+    expect(tokens).toContain("data-disabled:cursor-not-allowed");
   });
 
   it("leaves an enabled label unmarked", () => {

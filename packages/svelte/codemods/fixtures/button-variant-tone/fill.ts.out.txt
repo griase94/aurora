@@ -1,0 +1,4 @@
+import { buttonVariants } from "@aurora/svelte/button";
+
+export const act = buttonVariants({ class: "[--au-button-fill:var(--x)]" });
+export const wrap = "[--button-fill:var(--x)]";

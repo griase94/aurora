@@ -1,0 +1,1 @@
+line 4: an ancestor's --button-fill now reaches only buttons migrated from variant="fill"; a plain primary ignores it

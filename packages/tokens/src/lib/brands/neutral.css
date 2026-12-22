@@ -42,8 +42,12 @@
     );
     --au-field-edge: light-dark(rgb(24 24 24 / 0.48), rgb(255 255 255 / 0.34));
     --au-field-edge-hover: light-dark(
-      rgb(24 24 24 / 0.64),
-      rgb(255 255 255 / 0.46)
+      rgb(24 24 24 / 0.72),
+      rgb(255 255 255 / 0.55)
+    );
+    --au-field-disabled-ground: light-dark(
+      var(--au-surface-sunken),
+      var(--au-surface)
     );
     --au-field-edge-readonly: light-dark(
       rgb(24 24 24 / 0.2),

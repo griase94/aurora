@@ -169,7 +169,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
 			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
-			ruleSource="Checkbox.svelte:156-165"
+			ruleSource="Checkbox.svelte:162-171"
 		>
 			{#snippet specimen(state)}
 				{#if state === "ungueltig" || state === "fokus-ungueltig"}

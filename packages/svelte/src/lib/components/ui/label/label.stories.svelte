@@ -18,10 +18,10 @@
 		purpose: "Names a control that stands without a FieldGroup.",
 		lineage: "bits-ui",
 		source: "packages/svelte/src/lib/components/ui/label/label.svelte",
-		anatomy: [{ n: 1, label: "Label: bits-ui Label.Root, a <label>", selector: '[data-slot="label"]' }],
+		anatomy: [{ n: 1, label: "Label: a native <label>", selector: '[data-slot="label"]' }],
 		keymap: [],
 		canon: [{ size: "only", classes: "text-body font-medium text-ink-700 gap-2", guard: "—" }],
-		// Today (label.svelte:50): ink-700 at rest, ink-500 when its
+		// Today (label.svelte:59): ink-700 at rest, ink-500 when its
 		// control is disabled; no opacity step.
 		tokens: ["--ink-700", "--ink-500"],
 		related: ["Components/Fields/FieldGroup", "Components/Fields/Input", "Components/Choice/Checkbox"],
@@ -98,7 +98,7 @@
 		-->
 		<StatesRow
 			states={["ruhe", "gesperrt"]}
-			rule="Disabled sets `text-ink-500` and `cursor-not-allowed`, also when it comes from a `group/field` wrapper or `peer-disabled`."
+			rule="Disabled sets `text-ink-500` and the `not-allowed` cursor, also when it comes from a `group/field` wrapper or `peer-disabled`."
 			ruleSource="label.svelte"
 		>
 			{#snippet specimen(state)}

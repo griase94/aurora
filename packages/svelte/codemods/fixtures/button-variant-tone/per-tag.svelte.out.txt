@@ -1,0 +1,18 @@
+<script lang="ts">
+  import { Button, buttonVariants } from "@aurora/svelte/button";
+  import { Badge } from "@aurora/svelte/badge";
+  let pending = $state(false);
+  const cls = buttonVariants({ size: "lg" });
+</script>
+
+<p>Payment pending</p>
+<Badge tone="warn">Draft</Badge>
+<Button size="md">Old lg beside a pending variable</Button>
+<Button variant="primary" size="lg">New variant name keeps lg</Button>
+<Button tone="critical" size="lg">Tone keeps lg</Button>
+<Button {pending} size="lg">Pending keeps lg</Button>
+<Button onclick={() => go()} variant="primary" tone="critical" size="md">Arrow before the variant</Button>
+<Button size={big ? "lg" : "sm"}>Dynamic size</Button>
+<Button variant="primary" style="--au-button-fill: var(--button-fill, var(--primary-strong))">Fill without a colour</Button>
+<Button.Root variant="danger">Dotted</Button.Root>
+<Button variant="primary" style="--au-button-fill: var(--button-fill, var(--primary-strong)); color: white">Fill with a style</Button>

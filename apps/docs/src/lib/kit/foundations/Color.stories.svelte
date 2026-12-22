@@ -175,8 +175,8 @@
 {#snippet brandInUse(theme: "Light" | "Dark")}
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-wrap items-center gap-3">
-			<Button size="cta">Rechnung senden</Button>
-			<Button variant="outline">Abbrechen</Button>
+			<Button size="md">Rechnung senden</Button>
+			<Button variant="secondary">Abbrechen</Button>
 			<span class="text-primary-text text-sm font-semibold">Alle Rechnungen</span>
 			<span
 				class="inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-semibold"

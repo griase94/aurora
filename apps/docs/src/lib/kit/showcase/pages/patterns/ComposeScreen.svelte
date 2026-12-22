@@ -89,8 +89,8 @@
            rows faintly readable through it. -->
       <StickyActionBar desktop="static" class="bottom-0 [--fab-overhang:0px] {desk ? 'md:mx-auto md:max-w-3xl md:px-4 md:pb-6' : ''}">
         <div class="flex gap-2">
-          <Button size="cta" class="flex-1"><Plus class="size-4" />Neue Buchung</Button>
-          <Button size="cta" variant="ghost">Entwurf</Button>
+          <Button size="md" class="flex-1"><Plus class="size-4" />Neue Buchung</Button>
+          <Button size="md" variant="ghost">Entwurf</Button>
         </div>
       </StickyActionBar>
     </Xr>

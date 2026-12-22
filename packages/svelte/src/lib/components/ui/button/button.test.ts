@@ -24,6 +24,7 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_VARIANT_ALIASES,
   BUTTON_VARIANTS,
+  resolveButtonVariant,
 } from "./button.svelte";
 
 afterEach(() => cleanup());
@@ -39,7 +40,7 @@ function root(container: HTMLElement): HTMLElement {
 describe("Button data-button-size", () => {
   it("marks a cta button", () => {
     const { container } = render(Button, { props: { size: "cta" } });
-    expect(root(container).getAttribute("data-button-size")).toBe("cta");
+    expect(root(container).getAttribute("data-button-size")).toBe("md");
   });
 
   it("a Button without a size is md, the 44/40 row geometry", () => {
@@ -67,7 +68,7 @@ describe("Button data-button-size", () => {
     });
     const el = root(container);
     expect(el.getAttribute("data-slot")).toBe("dialog-close");
-    expect(el.getAttribute("data-button-size")).toBe("cta");
+    expect(el.getAttribute("data-button-size")).toBe("md");
   });
 
   it("no kit stylesheet or class keys on data-slot=button, which a caller may rename", () => {
@@ -77,23 +78,68 @@ describe("Button data-button-size", () => {
   });
 });
 
-describe("Button deprecated names (kept until the next major version)", () => {
-  it.each(Object.entries(BUTTON_VARIANT_ALIASES))(
+describe("Button deprecated names (kept until a cleanup release)", () => {
+  it.each(Object.entries(BUTTON_VARIANT_ALIASES).filter(([a]) => a !== "fill"))(
     "variant %s renders exactly %s",
-    (alias, target) => {
+    (alias, [variant, tone]) => {
       expect(buttonVariants({ variant: alias as never })).toBe(
-        buttonVariants({ variant: target }),
+        buttonVariants({ variant, tone }),
       );
     },
   );
-  it.each(Object.entries(BUTTON_SIZE_ALIASES))("size %s renders exactly %s", (alias, target) => {
+  it.each(Object.entries(BUTTON_SIZE_ALIASES).filter(([a]) => a !== "cta"))("size %s renders exactly %s", (alias, target) => {
     expect(buttonVariants({ size: alias as never })).toBe(buttonVariants({ size: target }));
+  });
+  it("cta keeps its old look: 44px at every width, 20px padding", () => {
+    const cls = buttonVariants({ size: "cta" as never }).split(" ");
+    expect(cls).toEqual(expect.arrayContaining(["min-h-11", "px-5"]));
+    expect(cls).not.toContain("px-4");
+  });
+  it("the old squares keep their 40px step on a fine pointer (the row token)", () => {
+    for (const size of ["icon", "icon-toolbar", "icon-lg", "icon-cta"])
+      expect(buttonVariants({ size: size as never })).toContain("[--au-control-h-md:var(--au-control-h-row)]");
+  });
+  it("fill renders as the codemod's output: a primary with its own --au-button-fill", () => {
+    const alias = root(render(Button, { props: { variant: "fill" } as Record<string, unknown> }).container);
+    const migrated = root(
+      render(Button, { props: { variant: "primary", style: "--au-button-fill: var(--button-fill, var(--primary-strong))" } }).container,
+    );
+    // button.css paints both through one selector: the alias by its class, the migrated call by its style.
+    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill)';
+    expect(alias.getAttribute("data-look")).toBe("primary");
+    expect(alias.matches(ownFill)).toBe(true);
+    expect(migrated.matches(ownFill)).toBe(true);
+    expect(alias.className.replace(" btn-fill", "")).toBe(migrated.className);
+  });
+  it("an own fill set by a Tailwind arbitrary class counts as one, gated too", () => {
+    const ownFill = '[data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill)';
+    const cls = "[--au-button-fill:var(--x)]";
+    const plain = root(render(Button, { props: { class: cls } }).container);
+    expect(plain.matches(ownFill)).toBe(true);
+    expect(plain.matches(`[data-button-size]:not([data-look="primary"]:not([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill))`)).toBe(true);
+    const gated = root(render(Button, { props: { class: cls, gated: true } }).container);
+    expect(gated.hasAttribute("data-gate")).toBe(true);
+    expect(gated.matches(ownFill)).toBe(true);
+    // A primary without one keeps the brand glow and the pink gate ground.
+    expect(root(render(Button, { props: { gated: true } }).container).matches(ownFill)).toBe(false);
+  });
+  it("resolveButtonVariant (deprecated) returns the name a Button still accepts, tone kept", () => {
+    expect(resolveButtonVariant("critical")).toBe("critical");
+    expect(resolveButtonVariant("danger")).toBe("critical");
+    expect(resolveButtonVariant("destructive")).toBe("critical-subtle");
+    expect(resolveButtonVariant("safe")).toBe("success");
+    expect(resolveButtonVariant("fill")).toBe("fill");
+    expect(resolveButtonVariant("outline")).toBe("secondary");
+    expect(resolveButtonVariant(undefined)).toBe("primary");
+    const { container } = render(Button, { props: { variant: resolveButtonVariant("danger") } });
+    expect(root(container).getAttribute("data-look")).toBe("critical");
   });
   it("an alias marks the element with its canonical names", () => {
     const { container } = render(Button, {
       props: { variant: "danger", size: "icon-toolbar" } as Record<string, unknown>,
     });
-    expect(root(container).getAttribute("data-variant")).toBe("critical");
+    expect(root(container).getAttribute("data-variant")).toBe("primary");
+    expect(root(container).getAttribute("data-tone")).toBe("critical");
     expect(root(container).getAttribute("data-button-size")).toBe("icon");
   });
 });
@@ -138,17 +184,26 @@ describe("Button core variants", () => {
   // BookingButton on the generic `fill` variant.
   it("names no booking-* variant", () => {
     expect(BUTTON_VARIANTS.filter((v) => v.startsWith("booking"))).toEqual([]);
-    expect(BUTTON_VARIANTS).toContain("fill");
-    expect(buttonVariants({ variant: "fill" })).toContain("bg-[color:var(--button-fill,var(--primary-strong))]");
+    // `fill` is deprecated: a primary with `--au-button-fill` set paints that fill.
+    expect(buttonVariants({ variant: "fill" }).split(" ")).toContain("btn-fill");
+    expect(readFileSync(join(__dirname, "button.css"), "utf8")).toMatch(
+      /\.btn-fill \{\s*--au-button-fill: var\(--button-fill, var\(--primary-strong\)\);/,
+    );
+    expect(buttonVariants({ variant: "primary" })).toContain("linear-gradient(var(--au-button-fill,transparent)");
+  });
+
+  it("an ancestor's --au-button-fill never reaches a plain primary (registered, not inherited)", () => {
+    expect(readFileSync(join(__dirname, "button.css"), "utf8")).toMatch(
+      /@property --au-button-fill \{\s*syntax: "\*";\s*inherits: false;\s*\}/,
+    );
   });
 
   // A core caller that writes `variant="fill"` and sets no
   // --button-fill must not get a white label on a transparent ground.
   it("falls back to the primary's AA pink when the caller lends no fill", () => {
-    const fillGround = buttonVariants({ variant: "fill" })
-      .split(" ")
-      .filter((c) => c.startsWith("bg-") && c.includes("--button-fill"));
-    expect(fillGround).toEqual(["bg-[color:var(--button-fill,var(--primary-strong))]"]);
+    const { container } = render(Button, { props: { variant: "fill" } as Record<string, unknown> });
+    // button.css: `.btn-fill { --au-button-fill: var(--button-fill, var(--primary-strong)) }`
+    expect(root(container).classList).toContain("btn-fill");
   });
 });
 
@@ -316,7 +371,7 @@ describe("Button wrapping (WCAG 1.4.4)", () => {
   it("md and cta are minimum heights that wrap between words; sm and icons stay on one line", () => {
     for (const size of ["md", "cta"] as const) {
       const cls = buttonVariants({ size });
-      expect(cls).toContain("min-h-11");
+      expect(cls).toContain(size === "md" ? "min-h-control-md" : "min-h-11");
       expect(cls).toContain("h-auto");
       expect(cls).toContain("whitespace-normal");
       expect(cls).not.toContain("whitespace-nowrap");

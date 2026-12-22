@@ -228,9 +228,16 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   slot(
     "Fields",
     "au-field-edge-hover",
-    "rgb(36 24 48 / 0.64)",
-    "field border under a pointer",
-    { dark: "rgb(255 255 255 / 0.46)", aliases: ["field-edge-hover"] },
+    "rgb(36 24 48 / 0.72)",
+    "field border under a pointer: >= 1.25:1 against the rest edge",
+    { dark: "rgb(255 255 255 / 0.55)", aliases: ["field-edge-hover"] },
+  ),
+  slot(
+    "Fields",
+    "au-field-disabled-ground",
+    "var(--au-surface-sunken)",
+    "disabled field ground: the well in Light, recessed to the page ground in Dark",
+    { dark: "var(--au-surface)" },
   ),
   slot(
     "Fields",

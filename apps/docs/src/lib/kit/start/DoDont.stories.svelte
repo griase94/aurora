@@ -23,11 +23,11 @@
 	{#snippet template()}
 		<div class="flex flex-wrap items-center gap-8">
 			<div class="flex flex-col items-start gap-1.5">
-				<InlineConfirm label="Stornieren" confirmLabel="Wirklich stornieren?" onConfirm={() => {}} />
+				<InlineConfirm data-testid="inline-confirm" label="Stornieren" confirmLabel="Wirklich stornieren?" onConfirm={() => {}} />
 				<span class="text-ink-500 text-xs">In the row, reversible</span>
 			</div>
 			<div class="flex flex-col items-start gap-1.5">
-				<Button variant="danger">Mitglied löschen…</Button>
+				<Button variant="primary" tone="critical">Mitglied löschen…</Button>
 				<span class="text-ink-500 text-xs">Opens a dialog, final</span>
 			</div>
 		</div>

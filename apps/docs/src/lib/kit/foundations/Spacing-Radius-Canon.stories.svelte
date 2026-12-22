@@ -35,15 +35,15 @@
 	{#snippet template()}
 		<div class="flex flex-wrap items-end gap-4">
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button size="cta">Beitrag buchen</Button>
+				<Button size="md">Beitrag buchen</Button>
 				<figcaption class="text-ink-500 text-xs"
 					><code>cta</code> — flat h-11, 44 at every width</figcaption
 				>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button size="row">Neues Mitglied</Button>
+				<Button size="md" data-control-scope="row">Neues Mitglied</Button>
 				<figcaption class="text-ink-500 text-xs"
-					><code>row</code> — h-11 md:h-10</figcaption
+					><code>md</code> in a row scope — 44, 40 from md</figcaption
 				>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
@@ -55,7 +55,7 @@
 				>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button size="default">Mehr</Button>
+				<Button size="sm">Mehr</Button>
 				<figcaption class="text-ink-500 text-xs"><code>default</code> — h-8</figcaption>
 			</figure>
 		</div>
@@ -127,7 +127,7 @@
 						<span class="text-lead text-ink-700 tabular-nums">0,00 €</span>
 					</div>
 				</div>
-				<div><Button size="row">Beleg ansehen</Button></div>
+				<div data-control-scope="row"><Button size="md">Beleg ansehen</Button></div>
 			</section>
 		</div>
 	{/snippet}

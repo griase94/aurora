@@ -226,7 +226,7 @@
 						<span class="text-meta text-ink-500 tabular-nums">Befreit seit 01.03.</span>
 					</div>
 					<!-- A trailing row action stays at the row end when the row wraps. -->
-					<div class="ms-auto"><InlineConfirm label="Befreiung aufheben" confirmLabel="Wirklich aufheben?" onConfirm={fn()} /></div>
+					<div class="ms-auto"><InlineConfirm data-testid="inline-confirm" label="Befreiung aufheben" confirmLabel="Wirklich aufheben?" onConfirm={fn()} /></div>
 				</div>
 			</figure>
 			<OverlayFrame fit height="16rem" label="In a dialog: it cannot be undone, with consequence and facts">
@@ -269,8 +269,8 @@
 			Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar.
 		</p>
 		<div class="mt-4 flex gap-2">
-			<Button variant="ghost" size="cta" onclick={fn()}>Abbrechen</Button>
-			<Button variant="critical" size="cta" onclick={fn()}>Beitrag stornieren</Button>
+			<Button variant="ghost" size="md" onclick={fn()}>Abbrechen</Button>
+			<Button variant="primary" tone="critical" size="md" onclick={fn()}>Beitrag stornieren</Button>
 		</div>
 	</div>
 {/snippet}
@@ -279,8 +279,8 @@
 	<div class="max-w-sm rounded-surface bg-card p-4 shadow-elev-1">
 		<p class="text-sm font-semibold text-ink-900">Sind Sie sicher?</p>
 		<div class="mt-4 flex gap-2">
-			<Button variant="ghost" size="cta" onclick={fn()}>Abbrechen</Button>
-			<Button variant="critical" size="cta" onclick={fn()}>OK</Button>
+			<Button variant="ghost" size="md" onclick={fn()}>Abbrechen</Button>
+			<Button variant="primary" tone="critical" size="md" onclick={fn()}>OK</Button>
 		</div>
 	</div>
 {/snippet}

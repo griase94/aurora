@@ -153,8 +153,8 @@
     </div>
     <span class="contents" data-part="fill"><FileLine fileName="Quittung_Baumarkt_0914.jpg" meta="JPG · eingereicht am 14.09.2026" /></span>
     <div class="flex items-center gap-2">
-      <Xr name="Button"><span class="contents" data-part="duo"><Button size="cta" class="flex-1" tabindex={-1}><Check class="size-4" />Freigeben</Button></span></Xr>
-      <Button variant="ghost" size="cta" tabindex={-1}>Ablehnen</Button>
+      <Xr name="Button"><span class="contents" data-part="duo"><Button size="md" class="flex-1" tabindex={-1}><Check class="size-4" />Freigeben</Button></span></Xr>
+      <Button variant="ghost" size="md" tabindex={-1}>Ablehnen</Button>
     </div>
   </article>
 {/snippet}

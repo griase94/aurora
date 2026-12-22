@@ -72,11 +72,11 @@
 			<Button>Beitrag buchen</Button>
 			<Button variant="secondary">Abbrechen</Button>
 			<Button variant="ghost">Später</Button>
-			<Button variant="critical">Löschen</Button>
+			<Button variant="primary" tone="critical">Löschen</Button>
 		</div>
 		<div class="flex flex-wrap items-center gap-2" data-specimen="button-states">
 			<Button data-gate="Nichts ausgewählt" aria-disabled="true">Als bezahlt markieren</Button>
-			<Button loading>Wird gebucht</Button>
+			<Button pending>Wird gebucht</Button>
 			<Button disabled>Nicht möglich</Button>
 		</div>
 		<div data-specimen="field" style="width: 18rem; max-width: 100%">

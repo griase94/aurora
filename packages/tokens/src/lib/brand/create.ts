@@ -878,7 +878,7 @@ export function createBrand(input: BrandInput): Brand {
       wash,
       strong,
       fieldEdge: light ? 0.48 : 0.34,
-      fieldEdgeHover: light ? 0.64 : 0.46,
+      fieldEdgeHover: light ? 0.72 : 0.55,
       controlEdge: light ? 0.5 : 0.45,
     };
   }

@@ -16,7 +16,10 @@ const stories = [
   ]),
 ];
 
-for (const c of fitCases("field", stories)) {
+// A bare input forwards a press to its field frame, so the frame is the target.
+const targetFrames = ["[data-slot=input]"];
+
+for (const c of fitCases("field", stories, { targetFrames })) {
   test.describe(c.group, () => {
     test.use(c.use);
     test(c.title, ({ page }, info) => runFitCase(page, info, c));

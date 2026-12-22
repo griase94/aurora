@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Button, buttonVariants } from "@aurora/svelte/button";
+  const s = "color: white";
+  const link = buttonVariants({ variant: "primary", class: "[--au-button-fill:var(--x)]" });
+</script>
+
+<Button variant="primary" class="[--au-button-fill:var(--x)]">Book</Button>
+<Button variant="primary" style={s}>Dynamic style</Button>

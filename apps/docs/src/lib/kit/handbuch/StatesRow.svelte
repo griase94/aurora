@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { STRINGS } from "./strings";
 	import { currentCitation } from "./generated";
+	import CodeText from "./CodeText.svelte";
 	import type { Snippet } from "svelte";
 
 	/**
@@ -89,7 +90,7 @@
 
 {#if rule}
 	<p class="text-ink-700 mt-3 max-w-[60ch] text-sm text-pretty">
-		{#if ruleParts}{#each ruleParts as part, i (i)}{#if i % 2}<code class="text-xs whitespace-nowrap">{part}</code>{:else}{part}{/if}{/each}{:else}<code class="text-xs">{rule}</code>{/if}
+		{#if ruleParts}{#each ruleParts as part, i (i)}{#if i % 2}<code class="text-xs"><CodeText text={part} /></code>{:else}{part}{/if}{/each}{:else}<code class="text-xs">{rule}</code>{/if}
 		{#if ruleSource}<span class="text-ink-500 text-xs"> — {currentCitation(ruleSource)}</span>{/if}
 	</p>
 {/if}

@@ -175,6 +175,9 @@
     "--au-elev-4-surface": {
       "source": "brands/default.css"
     },
+    "--au-field-disabled-ground": {
+      "source": "brands/default.css"
+    },
     "--au-field-edge": {
       "source": "brands/default.css"
     },

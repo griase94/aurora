@@ -14,25 +14,27 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 ## 02 Anatomy
 
-One node, and its anatomy is not its own: it is called `FIELD_CLASS` and lives
-in `ui/field-class/index.ts:93-118` (`FIELD_HEIGHT` plus `FIELD_SURFACE`). Input, Textarea, Select, the Combobox and the
-compact DateField all wear the same string. That is why a dialog with eight
-fields looks like one dialog and not like eight decisions.
+Two nodes: a frame (`data-slot="input"`, where `class` lands) that draws the
+edge, the ground and every state, and a bare native `<input>` inside it
+(`data-slot="input-input"`). The frame's string is `FRAME`
+(`input.svelte:73-87`); a raw field wears `FIELD_SURFACE`
+(`ui/field-class/index.ts:97-122`), the same edge, hover step, invalid edge and
+disabled ground on the same tokens. That is why a dialog with eight fields
+looks like one dialog and not like eight decisions.
 
-What Input adds on top (`input.svelte:46-51`): the `file:` utilities (a file
-field needs a styled button) and the disabled surface. The invalid red border
-is `FIELD_CLASS`'s own, so every field shares it.
+What the frame adds around the text (`input.svelte:59-64`): a leading icon or
+prefix, a status mark (pending, invalid, read-only), a clear button and a
+trailing unit or action.
 
 The pin points at the `<input>` element itself, not at `[data-slot="input"]`.
 The component does render `data-slot="input"`, but as a prop default a caller
-may override (`input.svelte:39`), so the source holds no literal attribute the
+may override (`input.svelte:145`), so the source holds no literal attribute the
 staleness guard could check the pin against.
 
-A detail with a history: `w-full` still sits in `FIELD_CLASS`, but it belongs
-to the **wrapper**. The rule is "field width = content type": an amount
-and a label must not be the same width. Taking it out is follow-up work,
-because every callsite has to get its own width first
-(`field-class/index.ts:74-77`).
+Width follows the content type: a field fills its column by default (on a
+phone too), and a narrower field is the caller's choice, through Input's
+`width` or the `--au-field-width` knob on an ancestor
+(`field-class/index.ts:74-76`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -77,7 +79,7 @@ forgotten.
 ## 05 States
 
 Four, and one of them is where callsites most often get it wrong: the invalid
-state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:108`, `FIELD_SURFACE`).
+state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:110`, `FIELD_SURFACE`).
 To colour a field red, set the attribute. Then the look and the screen-reader
 announcement are one and the same event. `FieldGroup` does this on its own as
 soon as it holds an `error`.
@@ -112,7 +114,7 @@ check what belongs here.
 
 `text-base sm:text-sm` is an accessibility decision, not a typographic one:
 16 px on the phone so iOS does not zoom into the page on focus
-(`field-class/index.ts:107`).
+(`field-class/index.ts:109`).
 
 Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--field-edge` (at least 3:1 against the card); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
 
@@ -135,12 +137,14 @@ Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FI
 
 ## 10 API
 
-The props are `HTMLInputAttributes` plus `ref` and `files`, with one quirk the
-table below shows: the type is a **discriminated union** (`input.svelte:21-31`).
-`type="file"` brings `files` along, every other type rules it out. That is why
-the markup has two `<input>` branches instead of one (`input.svelte:58-79`).
+The props are the native input's attributes plus `ref`, with one quirk the
+table below shows: the type and `clearable` are a **discriminated union**
+(`input.svelte:34-41`). Date, time and password types rule `clearable` out,
+because their native chrome already clears or must not; every other text type
+may take it. File, checkbox, radio, range and colour have their own components
+(`input.svelte:14-27`).
 
-`value` and `files` are bindable.
+`value` and `ref` are bindable.
 
 <KitProps of={Stories.Playground} />
 

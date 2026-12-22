@@ -1,0 +1,2 @@
+<Button variant="secondary" tone="critical" size="lg">Remove</Button>
+<Button variant="danger" size="lg">Old name in a migrated file</Button>

@@ -28,7 +28,7 @@ change of state. Instead they cross-fade — opacity, scale and a touch of blur
 over `--dur-fast` (150 ms), at the house values (0.6 / 2 px), deliberately gentler than
 better-ui's 0.25 / 4 px because the glyph is small. The label works the same
 way: it and the copy family's `copied` word share one grid cell and cross-fade, so the button keeps
-the width of the longer one (`CopyField.svelte:137-178`).
+the width of the longer one (`CopyField.svelte:144-185`).
 
 **Motion is never the only channel**: the colour changes too, and the
 announcer says it out loud.
@@ -82,7 +82,7 @@ where the value belongs (`CopyField.svelte:16-18`, header comment).
 
 Four on the button, plus the copied state after a copy: the check and
 „Kopiert“ in place of the label for 1.6 s (`MORPH_MS = 1600`,
-`CopyField.svelte:61`), which `data-copied="true"` makes visible from outside.
+`CopyField.svelte:63`), which `data-copied="true"` makes visible from outside.
 The Copied specimen holds it through the bindable `copied` prop, the way
 Button's `loading` is held. Hover steps the field edge one token
 (`--field-edge` to `--field-edge-hover`) as well as the ink.
@@ -113,7 +113,7 @@ empties (`CopyAnnouncer.svelte`), so the message ends with „Kopiert“ and a
 stale „IBAN kopiert“ is never read again on the next focus change.
 
 **Sets** a speaking name from the copy family: “Copy *Label*”, and when disabled
-“*Label* – nothing to copy” (`CopyField.svelte:103`; German: “*Label* – nichts zu kopieren”). So the field says what is missing
+“*Label* – nothing to copy” (`CopyField.svelte:110`; German: “*Label* – nichts zu kopieren”). So the field says what is missing
 even when it is empty.
 
 **Known gap**: `navigator.clipboard` needs a secure context. When the write

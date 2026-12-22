@@ -11,6 +11,7 @@ import { commonMessagesEn } from "../../components/ui/_shared/common-messages.js
 import { checklistMessagesEn } from "../../components/ui/checklist/messages.js";
 import { confirmMessagesEn } from "../../components/ui/inline-confirm/messages.js";
 import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
+import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
@@ -74,6 +75,7 @@ export const en: CompletePack = {
   status: statusMessagesEn,
   switch: switchMessagesEn,
   table: tableMessagesEn,
+  textarea: textareaMessagesEn,
   toast: toastMessagesEn,
   toggletip: toggletipMessagesEn,
 };

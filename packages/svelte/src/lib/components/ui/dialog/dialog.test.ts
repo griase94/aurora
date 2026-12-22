@@ -120,7 +120,7 @@ describe("ui/dialog — a Cancel wrapped in Dialog.Close gets the footer rules",
     const footer = document.querySelector<HTMLElement>('[data-slot="dialog-footer"]')!;
     // bits-ui's child props rename the slot; the size marker stays.
     expect(cancel.getAttribute("data-slot")).toBe("dialog-close");
-    expect(cancel.getAttribute("data-button-size")).toBe("cta");
+    expect(cancel.getAttribute("data-button-size")).toBe("md");
     expect(cancel.parentElement).toBe(footer);
     expect(cancel.matches("[data-button-size][data-variant=ghost]")).toBe(true);
   });

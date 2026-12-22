@@ -1,0 +1,3 @@
+.cta {
+  background: var(--button-fill, teal);
+}

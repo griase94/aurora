@@ -25,7 +25,7 @@
 					{#snippet specimen(state)}
 						<Button
 							disabled={state === "gesperrt"}
-							loading={state === "laeuft" ? true : undefined}
+							pending={state === "laeuft" ? true : undefined}
 						>
 							Beitrag buchen
 						</Button>
@@ -77,7 +77,7 @@
 	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-6">
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button variant="safe" disabled>Als bezahlt markieren</Button>
+				<Button variant="primary" tone="success" disabled>Als bezahlt markieren</Button>
 				<figcaption class="text-ink-500 max-w-48 text-xs">
 					<code>disabled</code> — leaves the tab order. Right when the action is not
 					possible at all.
@@ -85,7 +85,7 @@
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
 				<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<Button variant="safe" data-gate="Nichts ausgewählt" aria-disabled="true" aria-describedby="states-gate-reason">Als bezahlt markieren</Button>
+					<Button variant="primary" tone="success" data-gate="Nichts ausgewählt" aria-disabled="true" aria-describedby="states-gate-reason">Als bezahlt markieren</Button>
 					<span id="states-gate-reason" class="text-meta text-ink-500">Nichts ausgewählt</span>
 				</span>
 				<figcaption class="text-ink-500 max-w-48 text-xs">
@@ -94,7 +94,7 @@
 				</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col items-start gap-1">
-				<Button variant="safe" loading>Als bezahlt markieren</Button>
+				<Button variant="primary" tone="success" pending>Als bezahlt markieren</Button>
 				<figcaption class="text-ink-500 max-w-48 text-xs">
 					<code>aria-busy</code> — running right now. Keeps the colour, because "running"
 					is not a refusal.
