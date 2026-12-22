@@ -4,26 +4,23 @@
 	import type { WithElementRef } from "../../../utils.js";
 	import type { PageShellMessages } from "./messages.js";
 
-	/** The column cap: `form` 640, `list` 1200, `wide` 1680, `full` 2400 (px). */
+	/** The named column caps: `form` 40rem, `list` 75rem, `wide` 105rem, `full` 150rem, gutter included. */
 	export type PageWidth = "form" | "list" | "wide" | "full";
 
-	/** The column caps in px, gutter included. */
-	export const PAGE_WIDTH_PX: Readonly<Record<PageWidth, number>> = { form: 640, list: 1200, wide: 1680, full: 2400 };
+	const PAGE_WIDTHS: readonly string[] = ["form", "list", "wide", "full"] satisfies PageWidth[];
 
 	export type PageShellProps = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		/** The column cap: `form` 640, `list` 1200 (default), `wide` 1680, `full` 2400 px, gutter included. */
-		width?: PageWidth;
-		/** From a 140rem (2240px) container a `list` column widens to 1680px, room for a docked rail beside the list. */
-		rail?: boolean;
+		/** The content's cap, gutter included: `form` 40rem, `list` 75rem (default), `wide` 105rem, `full` 150rem, or any CSS length ("60rem"). Side columns add to it. */
+		width?: PageWidth | (string & {});
 		/** A local navigation, such as a SideNav: a 14rem start column from a 56rem container, below it a disclosure above the content. */
 		nav?: Snippet;
 		/** The disclosure's text below 56rem: the current section, such as "Settings: Billing". Default: the message `navToggle`. */
 		navLabel?: string;
-		/** Whether the local-nav disclosure is open below 56rem. It closes when a link in it is followed. */
+		/** Whether the local-nav disclosure is open below 56rem. It closes when a link in it is followed or the page changes. */
 		navOpen?: boolean;
 		/** Called with the new state when the user opens or closes the local-nav disclosure. */
 		onNavOpenChange?: (open: boolean) => void;
-		/** A secondary pane: a 20rem end column from a 72rem container, after the content below it. Name it with an `aside` element of your own if it is a landmark. */
+		/** A secondary pane: a 20rem end column from a 72rem container, under the content below it. Name it with an `aside` element of your own if it is a landmark. */
 		aside?: Snippet;
 		/** Overrides the shell's own words. */
 		messages?: Partial<PageShellMessages>;
@@ -34,23 +31,27 @@
 <script lang="ts">
 	/**
 	 * @component
-	 * PageShell: a page's column. It caps the content at one of four widths,
-	 * centres it in its container and owns the content gutter (16, 24 or
-	 * 32px by its own container width). A local navigation and a secondary
+	 * PageShell: a page's column. It caps the content at a named or a custom
+	 * width, centres it in its container (or anchors it, as the shell around
+	 * it says) and owns the content gutter. A local navigation and a secondary
 	 * pane become columns beside the content when there is room, and stack
-	 * with it when there is not. It publishes `--page-max` and `--page-pad`
-	 * to its content.
+	 * with it when there is not. It publishes `--au-page-max` and
+	 * `--au-page-pad` to its content; an AppShell's bars follow the same rules
+	 * (_shared/page-column.css).
 	 */
+	import { DEV } from "esm-env";
+	import { untrack } from "svelte";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import { cn } from "../../../utils.js";
-	import { useMessages } from "../_shared/aurora-context.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { pageColumn } from "../_shared/page-column.js";
 	import { pageShellMessages } from "./messages.js";
+	import "../_shared/page-column.css";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		width = "list",
-		rail = false,
 		nav,
 		navLabel,
 		navOpen = $bindable(false),
@@ -65,6 +66,15 @@
 	const t = useMessages(pageShellMessages, () => messages);
 	const navId = `${uid}-nav`;
 	let toggleEl = $state<HTMLButtonElement | null>(null);
+	const aurora = useAurora();
+
+	/** A width that is not one of the names is the cap itself. */
+	const customWidth = $derived(width && !PAGE_WIDTHS.includes(width) ? width : undefined);
+	const claimWidth = pageColumn();
+	$effect(() => (customWidth ? claimWidth?.(customWidth) : undefined));
+	$effect(() => {
+		if (DEV && width === "") console.warn('PageShell: width="" is no width; the page keeps the list width.');
+	});
 
 	function setNavOpen(next: boolean) {
 		const prev = navOpen;
@@ -81,23 +91,31 @@
 		if (area.contains(document.activeElement)) toggleEl?.focus();
 		setNavOpen(false);
 	}
+
+	// A page change closes the disclosure, also when no link in it was followed.
+	let lastHref: string | null = null;
+	$effect(() => {
+		const href = aurora.router.url.href;
+		if (lastHref !== null && lastHref !== href) untrack(() => setNavOpen(false));
+		lastHref = href;
+	});
 </script>
 
 <div
 	bind:this={ref}
 	data-slot="page-shell"
 	data-page-shell=""
-	data-width={width}
-	data-rail={rail ? "" : undefined}
+	data-width={customWidth ? "custom" : width || "list"}
 	data-nav={nav ? "" : undefined}
 	data-aside={aside ? "" : undefined}
 	data-nav-open={nav && navOpen ? "" : undefined}
 	class={cn("page-shell", className)}
 	{...rest}
+	style:--au-page-width-custom={customWidth}
 >
-	<div data-slot="page-shell-column" class="column">
+	<div data-slot="page-shell-column">
 		{#if nav}
-			<div class="nav-area">
+			<div data-slot="page-shell-nav-area">
 				<button
 					bind:this={toggleEl}
 					type="button"
@@ -111,16 +129,16 @@
 					<ChevronDown aria-hidden="true" class="nav-toggle-chevron" />
 				</button>
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<div id={navId} data-slot="page-shell-nav" class="nav" onclick={followed}>
+				<div id={navId} data-slot="page-shell-nav" onclick={followed}>
 					{@render nav()}
 				</div>
 			</div>
 		{/if}
-		<div data-slot="page-shell-content" class="content">
+		<div data-slot="page-shell-content">
 			{@render children()}
 		</div>
 		{#if aside}
-			<div data-slot="page-shell-aside" class="aside">
+			<div data-slot="page-shell-aside">
 				{@render aside()}
 			</div>
 		{/if}
@@ -131,46 +149,11 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
+		/* The column, its widths and its thresholds: _shared/page-column.css. */
 		.page-shell {
-			--page-max: 1200px;
 			display: block;
 			min-inline-size: 0;
-			container: page-shell / inline-size;
-		}
-
-		.page-shell[data-width="form"] {
-			--page-max: 640px;
-		}
-
-		.page-shell[data-width="wide"] {
-			--page-max: 1680px;
-		}
-
-		.page-shell[data-width="full"] {
-			--page-max: 2400px;
-		}
-
-		/* The gutter: 16px, 24px from a 40rem container, 32px from 64rem. */
-		.column {
-			--page-pad: 1rem;
-			--_pad-top: 1.5rem;
-			--_pad-bottom: 1.5rem;
-			box-sizing: border-box;
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
-			align-items: start;
-			gap: 1.5rem 2rem;
-			inline-size: 100%;
-			max-inline-size: var(--page-max);
-			margin-inline: auto;
-			padding-inline: var(--page-pad);
-			padding-block: var(--_pad-top) var(--_pad-bottom);
-		}
-
-		.content,
-		.aside,
-		.nav-area {
-			min-inline-size: 0;
+			container: page-shell page-frame / inline-size;
 		}
 
 		.nav-toggle {
@@ -214,78 +197,13 @@
 			transition: transform var(--dur-fast) ease;
 		}
 
-		[data-nav-open] .nav-toggle :global(.nav-toggle-chevron) {
+		.nav-toggle[aria-expanded="true"] :global(.nav-toggle-chevron) {
 			transform: rotate(180deg);
-		}
-
-		.nav {
-			display: none;
-			margin-block-start: 0.5rem;
-		}
-
-		[data-nav-open] .nav {
-			display: block;
 		}
 
 		@media (prefers-reduced-motion: reduce) {
 			.nav-toggle :global(.nav-toggle-chevron) {
 				transition: none;
-			}
-		}
-
-		@container page-shell (min-width: 40rem) {
-			.column {
-				--page-pad: 1.5rem;
-			}
-		}
-
-		@container page-shell (min-width: 48rem) {
-			.column {
-				--_pad-top: 2rem;
-				--_pad-bottom: 3rem;
-			}
-		}
-
-		@container page-shell (min-width: 56rem) {
-			[data-nav] > .column {
-				grid-template-columns: 14rem minmax(0, 1fr);
-			}
-
-			.nav-toggle {
-				display: none;
-			}
-
-			.nav,
-			[data-nav-open] .nav {
-				display: block;
-				margin-block-start: 0;
-			}
-
-			.nav-area {
-				position: sticky;
-				inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem);
-			}
-		}
-
-		@container page-shell (min-width: 64rem) {
-			.column {
-				--page-pad: 2rem;
-			}
-		}
-
-		@container page-shell (min-width: 72rem) {
-			[data-aside] > .column {
-				grid-template-columns: minmax(0, 1fr) 20rem;
-			}
-
-			[data-nav][data-aside] > .column {
-				grid-template-columns: 14rem minmax(0, 1fr) 20rem;
-			}
-		}
-
-		@container page-shell (min-width: 140rem) {
-			[data-rail][data-width="list"] > .column {
-				--page-max: 1680px;
 			}
 		}
 	}

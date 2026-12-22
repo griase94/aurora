@@ -55,6 +55,9 @@
 			"--au-app-shell-nav-active-ink",
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-ground",
+			"--au-app-shell-bar-min",
+			"--au-page-max",
+			"--au-page-pad",
 			"--au-app-shell-main-surface",
 			"--au-app-shell-z-sticky",
 			"--au-app-shell-z-bar",
@@ -129,7 +132,7 @@
 {/snippet}
 
 {#snippet standIn(title: string, field = true)}
-	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
+	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--au-page-max,75rem) flex-col gap-4 px-(--au-page-pad,1rem) py-6">
 		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
 		{#if field}
 			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">

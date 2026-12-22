@@ -19,7 +19,7 @@
 		importLine: 'import { PageShell } from "@aurora/svelte/page-shell";',
 		status: "unverified",
 		purpose:
-			"Hold a page's content in a centred column of one of four widths, with the content gutter, a local navigation and a side pane.",
+			"Hold a page's content in a column of a named or custom width, with the content gutter, a local navigation and a side pane.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/page-shell/PageShell.svelte",
 		anatomy: [
@@ -34,10 +34,20 @@
 			{ keys: "Tab", effect: "Moves from the disclosure into the open navigation, then into the content.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "gutter", classes: "--page-pad 16px, 24px from a 40rem container, 32px from 64rem", guard: "page-frame.spec.ts" },
-			{ size: "widths", classes: "--page-max form 640, list 1200, wide 1680, full 2400 px", guard: "page-shell.test.ts" },
+			{ size: "gutter", classes: "--au-page-pad 1rem, 1.5rem from a 40rem container, 2rem from 64rem", guard: "page-frame.spec.ts" },
+			{ size: "widths", classes: "--au-page-width-form 40rem, -list 75rem, -wide 105rem, -full 150rem; side columns add to the cap", guard: "page-frame.spec.ts" },
+			{ size: "side columns", classes: "local nav --au-page-nav-width 14rem from 56rem, side pane --au-page-aside-width 20rem from 72rem, 2rem apart", guard: "page-frame.spec.ts" },
+			{ size: "anchored", classes: "free room before the column at most --au-page-gutter-max 8rem", guard: "page-frame.spec.ts" },
 		],
-		tokens: ["--au-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
+		tokens: [
+			"--au-page-width-form",
+			"--au-page-width-list",
+			"--au-page-width-wide",
+			"--au-page-width-full",
+			"--au-page-nav-width",
+			"--au-page-aside-width",
+			"--au-page-gutter-max",
+			"--au-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
 		related: ["Components/Page frames/PageHeader", "Components/Page frames/AppShell", "Components/Page frames/SideNav"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/page-shell/page-shell.test.ts",
@@ -53,7 +63,7 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			width: { control: "inline-radio", options: ["form", "list", "wide", "full"] },
+			width: { control: "select", options: ["form", "list", "wide", "full", "60rem"] },
 		},
 		args: { width: "list" },
 	});
@@ -65,12 +75,23 @@
 		{ id: "notifications", label: "Notifications", href: "/settings/notifications" },
 	];
 
+	/** Each named width and when to use it. */
+	const WIDTHS = [
+		["form", "one column of fields."],
+		["list", "tables and lists; the default."],
+		["wide", "two panes or a workspace."],
+		["full", "a dashboard that composes its own grid."],
+	] as const;
+	const SCREEN = 2560;
+
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const JOBS = Array.from({ length: 12 }, (_, i) => ({ id: 1040 + i, site: `Unit ${i + 3}, North depot`, what: i % 3 === 0 ? "Boiler service" : i % 3 === 1 ? "Leak check" : "Annual inspection" }));
 </script>
 
 <script lang="ts">
 	let navOpen = $state(false);
+	let docsWidth = $state(960);
+	const screenScale = $derived(Math.min(1, docsWidth / SCREEN));
 	const pages = $state<Record<string, URL>>({});
 	const pageOf = (key: string, start: string) => pages[key] ?? fieldUrl(start);
 	const follow = (key: string) => (e: MouseEvent) => {
@@ -156,7 +177,7 @@
 			{#snippet specimen()}
 				<div class="w-[64rem] max-w-full rounded-xl bg-(--au-surface)">
 					<PageShell width="wide" nav={anatomyNav} aside={sidePane}>
-						<PageHeader title="Billing" titleHandoff={false} />
+						<PageHeader title="Billing" />
 						<p class="text-sm text-(--au-ink-2)">Payment method, invoices and the billing address.</p>
 					</PageShell>
 				</div>
@@ -174,10 +195,10 @@
 			badWhy="Padding added around the shell doubles the gutter and moves the column off the top bar's edges."
 		>
 			{#snippet good()}
-				<article class="w-full rounded-lg bg-(--au-surface)"><PageShell width="form"><PageHeader title="New job" headingLevel={2} titleHandoff={false} /></PageShell></article>
+				<article class="w-full rounded-lg bg-(--au-surface)"><PageShell width="form"><PageHeader title="New job" headingLevel={2} /></PageShell></article>
 			{/snippet}
 			{#snippet bad()}
-				<article class="w-full rounded-lg bg-(--au-surface) p-8"><PageShell width="form"><PageHeader title="New job" headingLevel={2} titleHandoff={false} /></PageShell></article>
+				<article class="w-full rounded-lg bg-(--au-surface) p-8"><PageShell width="form"><PageHeader title="New job" headingLevel={2} /></PageShell></article>
 			{/snippet}
 		</DoDont>
 	{/snippet}
@@ -186,11 +207,11 @@
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-col gap-6">
-			{#snippet closed()}<PageShell nav={closedNav} navLabel="Settings: Billing"><PageHeader title="Billing" headingLevel={2} titleHandoff={false} /></PageShell>{/snippet}
+			{#snippet closed()}<PageShell nav={closedNav} navLabel="Settings: Billing"><PageHeader title="Billing" headingLevel={2} /></PageShell>{/snippet}
 			{#snippet closedNav()}{@render settingsNav("closed")}{/snippet}
-			{#snippet open()}<PageShell nav={openNav} navLabel="Settings: Billing" navOpen><PageHeader title="Billing" headingLevel={2} titleHandoff={false} /></PageShell>{/snippet}
+			{#snippet open()}<PageShell nav={openNav} navLabel="Settings: Billing" navOpen><PageHeader title="Billing" headingLevel={2} /></PageShell>{/snippet}
 			{#snippet openNav()}{@render settingsNav("open")}{/snippet}
-			{#snippet wide()}<PageShell nav={wideNav} aside={sidePane}><PageHeader title="Billing" headingLevel={2} titleHandoff={false} /><p class="text-sm text-(--au-ink-2)">Nav and side pane as columns.</p></PageShell>{/snippet}
+			{#snippet wide()}<PageShell nav={wideNav} aside={sidePane}><PageHeader title="Billing" headingLevel={2} /><p class="text-sm text-(--au-ink-2)">Nav and side pane as columns.</p></PageShell>{/snippet}
 			{#snippet wideNav()}{@render settingsNav("wide")}{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render frame(390, closed, "nav-closed")}<figcaption class="text-xs text-(--au-ink-3)">Local nav closed below 56rem</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render frame(390, open, "nav-open")}<figcaption class="text-xs text-(--au-ink-3)">Local nav open</figcaption></figure>
@@ -217,7 +238,7 @@
 	{#snippet template()}
 		{#snippet body()}
 			<PageShell nav={kbNav} navLabel="Settings: Billing" bind:navOpen>
-				<PageHeader title="Billing" headingLevel={2} titleHandoff={false} />
+				<PageHeader title="Billing" headingLevel={2} />
 			</PageShell>
 		{/snippet}
 		{#snippet kbNav()}{@render settingsNav("keyboard")}{/snippet}
@@ -225,16 +246,25 @@
 	{/snippet}
 </Story>
 
+<!-- A 2560px screen drawn to fit: the page is laid out at its real width, then scaled as a picture. -->
+{#snippet widthsScreen(w: string)}
+	<div data-testid="screen-{w}" class="w-full overflow-hidden rounded-lg bg-(--au-surface) outline outline-1 outline-(--au-edge-hairline)" style="block-size: {240 * screenScale}px" aria-hidden="true">
+		<div class="origin-top-left" style="inline-size: {SCREEN}px; transform: scale({screenScale})">
+			<PageShell width={w}>
+				<div data-testid="width-{w}" class="h-44 rounded-2xl bg-(--au-primary-tint)"></div>
+			</PageShell>
+		</div>
+	</div>
+{/snippet}
+
 <Story name="Widths" exportName="Widths" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex flex-col gap-4">
-			{#each ["form", "list", "wide"] as const as w (w)}
-				{#snippet body()}
-					<PageShell width={w}>
-						<div data-testid="width-{w}" class="rounded-lg bg-(--au-primary-tint) p-3 text-sm text-(--au-primary-on-tint)">width="{w}"</div>
-					</PageShell>
-				{/snippet}
-				{@render frame(1400, body)}
+		<div class="flex w-full flex-col gap-4" bind:clientWidth={docsWidth}>
+			{#each WIDTHS as [w, use] (w)}
+				<figure class="m-0 flex flex-col gap-1.5">
+					<figcaption class="text-sm text-(--au-ink-2)"><strong class="font-medium text-(--au-ink-1)">width="{w}"</strong> {use}</figcaption>
+					{@render widthsScreen(w)}
+				</figure>
 			{/each}
 		</div>
 	{/snippet}
@@ -255,7 +285,7 @@
 	{#snippet template()}
 		{#snippet body()}
 			<PageShell nav={rtlNav} aside={sidePane}>
-				<PageHeader title="Billing" headingLevel={2} titleHandoff={false} back={{ href: "/settings", label: "Settings" }} />
+				<PageHeader title="Billing" headingLevel={2} back={{ href: "/settings", label: "Settings" }} />
 			</PageShell>
 		{/snippet}
 		{#snippet rtlNav()}{@render settingsNav("rtl")}{/snippet}
@@ -274,7 +304,7 @@
 	{#snippet template()}
 		{#snippet body()}
 			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfängerverwaltung">
-				<PageHeader title="Rechnungsempfängerverwaltung und Zahlungsbedingungen" headingLevel={2} titleHandoff={false} />
+				<PageHeader title="Rechnungsempfängerverwaltung und Zahlungsbedingungen" headingLevel={2} />
 			</PageShell>
 		{/snippet}
 		{#snippet longNav()}{@render settingsNav("long")}{/snippet}
@@ -282,19 +312,20 @@
 	{/snippet}
 </Story>
 
+<!-- CSS zoom scales every rem the way page zoom does; a font size on the frame would not reach them. -->
 <Story name="Zoom" exportName="Zoom" tags={["!dev"]}>
 	{#snippet template()}
 		{#snippet body()}<PageShell>{@render listPage()}</PageShell>{/snippet}
-		<div style="font-size: 200%">{@render frame(640, body)}</div>
+		<div style="zoom: 2">{@render frame(320, body)}</div>
 	{/snippet}
 </Story>
 
-{#snippet shellApp(key: string)}
-	<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf(key, "/jobs/open")} onclick={follow(key)}>
+{#snippet shellApp(key: string, opts: { pageAnchor?: "centred" | "anchored" | "rail"; scroll?: "document" | "main"; width?: string } = {})}
+	<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf(key, "/jobs/open")} pageAnchor={opts.pageAnchor} scroll={opts.scroll} onclick={follow(key)}>
 		{#snippet notice()}
 			<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">Two jobs were moved to tomorrow.</div>
 		{/snippet}
-		<PageShell>{@render listPage()}</PageShell>
+		<PageShell width={opts.width}>{@render listPage()}</PageShell>
 	</AppShell>
 {/snippet}
 
@@ -314,5 +345,39 @@
 		{:else}
 			<AuroraRoot brand={FIELD_BRAND}>{@render shellApp("in-shell")}</AuroraRoot>
 		{/if}
+	{/snippet}
+</Story>
+
+{#snippet oneShell(viewMode: string, width: number, body: import("svelte").Snippet)}
+	{#if viewMode === "docs"}
+		<div
+			class="overflow-auto rounded-xl outline outline-1 outline-(--au-edge-hairline)"
+			style="inline-size: {width}px; max-inline-size: 100%; block-size: 32rem; transform: translateZ(0)"
+		>
+			<AuroraRoot brand={FIELD_BRAND}>{@render body()}</AuroraRoot>
+		</div>
+	{:else}
+		<AuroraRoot brand={FIELD_BRAND}>{@render body()}</AuroraRoot>
+	{/if}
+{/snippet}
+
+<Story name="Anchored in shell" exportName="InShellAnchored" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render shellApp("in-shell-anchored", { pageAnchor: "anchored" })}{/snippet}
+		{@render oneShell(ctx.viewMode, 2560, body)}
+	{/snippet}
+</Story>
+
+<Story name="Custom width in shell" exportName="InShellCustom" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render shellApp("in-shell-custom", { width: "50rem" })}{/snippet}
+		{@render oneShell(ctx.viewMode, 1440, body)}
+	{/snippet}
+</Story>
+
+<Story name="Scrolling main in shell" exportName="InShellScrollMain" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}{@render shellApp("in-shell-scroll-main", { scroll: "main" })}{/snippet}
+		{@render oneShell(ctx.viewMode, 1440, body)}
 	{/snippet}
 </Story>

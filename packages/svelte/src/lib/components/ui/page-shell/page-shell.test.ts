@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render as renderServer } from "svelte/server";
 import PageShell from "./PageShell.svelte";
-import { PAGE_WIDTH_PX, type PageShellProps } from "./index.js";
+import type { PageShellProps } from "./index.js";
 
 const bare = (body: string) => body.replace(/<!--.*?-->/g, "");
 const snip = (markup: string) => createRawSnippet(() => ({ render: () => markup }));
@@ -18,8 +18,15 @@ describe("PageShell on the server", () => {
     expect(out).not.toContain("page-shell-nav");
   });
 
-  it("marks the width and the rail", () => {
-    expect(html({ width: "form", rail: true })).toMatch(/data-width="form"[^>]*data-rail=""/);
+  it("marks a named width, and carries a custom one inline", () => {
+    for (const width of ["form", "list", "wide", "full"]) {
+      const out = html({ width });
+      expect(out).toContain(`data-width="${width}"`);
+      expect(out).not.toContain("--au-page-width-custom");
+    }
+    const out = html({ width: "60rem", style: "color: red" });
+    expect(out).toContain('data-width="custom"');
+    expect(out).toMatch(/style="[^"]*color: red[^"]*--au-page-width-custom: 60rem/);
   });
 
   it("puts a local nav behind a disclosure that controls it", () => {
@@ -35,9 +42,5 @@ describe("PageShell on the server", () => {
 
   it("renders the aside after the content", () => {
     expect(html({ aside: snip("<p>Help</p>") })).toMatch(/page-shell-content.*data-slot="page-shell-aside"[^>]*><p>Help<\/p>/s);
-  });
-
-  it("knows the four caps", () => {
-    expect(PAGE_WIDTH_PX).toEqual({ form: 640, list: 1200, wide: 1680, full: 2400 });
   });
 });

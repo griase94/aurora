@@ -18,18 +18,20 @@ import * as Stories from "./PageShell.stories.svelte";
 
 ## 01 Overview
 
-A page's column. It caps the content at one of four widths, centres it in the
-space it gets and owns the content gutter: 16 px, 24 px from a 40rem
-container and 32 px from a 64rem container. It answers to its own width, not
+A page's column. It caps the content at a named or a custom width, centres it
+in the space it gets and owns the content gutter: 1rem, 1.5rem from a 40rem
+container and 2rem from a 64rem container. It answers to its own width, not
 the window's, so it pads the same inside a shell with a sidebar, a rail or
 none. A local navigation and a side pane become columns beside the content
 when there is room and stack with it when there is not.
 
 | You want to …                                   | Use                                        |
 | ----------------------------------------------- | ------------------------------------------ |
-| hold a list page                                | `<PageShell>` (`width="list"`, 1200 px)    |
-| hold a form                                     | `width="form"` (640 px)                    |
-| hold a dashboard or a wide table                | `width="wide"` (1680 px) or `"full"`       |
+| hold a table or a list                          | `<PageShell>` (`width="list"`)             |
+| hold one column of fields                       | `width="form"`                             |
+| hold two panes or a workspace                   | `width="wide"`                             |
+| hold a dashboard with its own grid              | `width="full"`                             |
+| cap the content at another width                | a CSS length: `width="60rem"`              |
 | give a settings page a section navigation       | the `nav` snippet with a SideNav           |
 | show help or a summary beside the content       | the `aside` snippet                        |
 
@@ -47,8 +49,8 @@ when there is room and stack with it when there is not.
 ## 02 Anatomy
 
 A root that is the size container, the column inside it with the gutter, then
-the local navigation, the content and the side pane. The root publishes
-`--page-max`; the column publishes `--page-pad` to everything in it.
+the local navigation, the content and the side pane. The column publishes its
+cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -56,18 +58,26 @@ the local navigation, the content and the side pane. The root publishes
 
 **Yes**
 
-- Every page inside an app shell that reads as a column of content.
-- Settings pages with a section navigation beside the content.
+- For every page inside an app shell that reads as a column: lists, records, forms, settings, dashboards.
+- For a page without an app shell that needs the same column and gutter, such as a public form.
+- When a page needs a local navigation or a secondary pane beside its content.
 
 **No**
 
-- A full-bleed page such as a map or a board.
-- A dialog or a sheet: they have their own padding.
+- For a full-bleed page such as a map or a board: the cap and the gutter would fight it.
+- Inside a dialog or a sheet: they have their own padding.
+- Twice on one page: the app shell's bar follows one column.
 
 **Instead**
 
-- A map or a board → render it straight into the AppShell.
-- Content in an overlay → Sheet or Dialog.
+- A map or a board → render it straight into `ui/app-shell`.
+- Content in an overlay → `ui/dialog` or `ui/sheet`.
+
+**Ask first**
+
+- What does the page mostly hold? One column of fields: `width="form"`; a list or a table: `list`; two panes: `wide`; a dashboard with its own grid: `full`.
+- Do several pages belong to one section, such as settings? Then give it `nav`, not tabs.
+- Is the second pane needed to do the task? If not, leave it out: below 72rem it stands under the content.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -75,30 +85,67 @@ the local navigation, the content and the side pane. The root publishes
 
 ### Widths
 
-The cap includes the gutter, so a `list` page and a centred table of
-1200 px share both edges. With `rail` a `list` column widens to 1680 px from
-a 140rem container, room for a docked rail beside the list.
+- **`form`** (40rem): one column of fields.
+- **`list`** (75rem, the default): tables and lists.
+- **`wide`** (105rem): two panes or a workspace.
+- **`full`** (150rem): a dashboard that composes its own grid.
+
+The cap is the content's, gutter included. A local navigation or a side pane
+that stands as a column adds its own width to it, so a form is as wide beside a
+navigation as without one. A `list` page whose ListHead docks its rail takes
+the `wide` cap from a 140rem container.
+
+An app changes a width once, on `:root`, with `--au-page-width-form`,
+`--au-page-width-list`, `--au-page-width-wide` or `--au-page-width-full`.
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
+### A custom width
+
+`width` also takes any CSS length, such as `"60rem"`. The notice of an
+AppShell, and its top bar on a page wider than `list`, follow it once the page
+has hydrated; in the server's markup they still stand on the `list` cap, so prefer a named width, or a changed
+`--au-page-width-*`, for a page that many people open first.
+
+<Canvas of={Stories.InShellCustom} sourceState="none" withToolbar={false} />
+
 ### Inside an app shell
 
+The shell's notice lines up with the column at every width, and so does the top
+bar for `list` and wider. On a narrower page the bar keeps the edges of a `list`
+page, so its controls do not move between pages.
+
 <Canvas of={Stories.InShell} sourceState="none" withToolbar={false} />
+
+With `scroll="main"` the bar also steps in by main's own scrollbar.
+
+<Canvas of={Stories.InShellScrollMain} sourceState="none" withToolbar={false} />
+
+On a very wide screen AppShell's `pageAnchor` decides where the column stands.
+`centred` is the default. With `anchored` or `rail` the free room before the
+column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end.
+
+<Canvas of={Stories.InShellAnchored} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
 Below a 56rem container the local navigation folds into one 44 px
 disclosure button above the content, labelled with `navLabel` (the current
 section). Opening it shows the same navigation in place; following a link in
-it closes it again. From 56rem the navigation is a 14rem start column; from
-72rem the side pane is a 20rem end column.
+it, or any other page change, closes it again. From 56rem the navigation is a
+14rem start column that stays in view and scrolls by itself when it is taller
+than the window. The side pane stands under the content, in the content's
+column, and becomes a 20rem end column from 72rem. `--au-page-nav-width` and
+`--au-page-aside-width` change the two columns for an app.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-Inline padding 16 / 24 / 32 px at 0 / 40 / 64rem of its own width; block
-padding 24 px top and bottom, 32 px and 48 px from 48rem.
+Inline padding 1 / 1.5 / 2rem at 0 / 40 / 64rem of its own width, never less
+than the safe area inside an AppShell; block padding 1.5rem top and bottom, 2rem
+and 3rem from 48rem. Every size and threshold is in rem, so a larger root font
+size moves the thresholds with the text.
 
 <KitCanon />
 

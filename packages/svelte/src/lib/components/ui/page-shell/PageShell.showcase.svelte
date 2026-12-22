@@ -19,10 +19,10 @@
     source: "packages/svelte/src/lib/components/ui/page-shell/PageShell.svelte",
     importFrom: "@aurora/svelte/page-shell",
     importName: "PageShell",
-    line: { en: "A page's column: four widths, the content gutter, a local nav and a side pane" },
+    line: { en: "A page's column: named or custom widths, the content gutter, a local nav and a side pane" },
     keywords: ["page", "layout", "column", "gutter", "container", "width", "settings"],
     controls: {
-      width: { type: "select", options: ["form", "list", "wide", "full"], default: "list" },
+      width: { type: "select", options: ["form", "list", "wide", "full", "60rem"], default: "list" },
       nav: { type: "boolean", default: false },
     },
     playground,
@@ -50,15 +50,15 @@
 {/snippet}
 {#snippet playground(a: Args)}
   <div class="w-full {CARD_SURFACE}">
-    <PageShell width={a.width as never} nav={a.nav ? settingsNav : undefined} navLabel="Settings: Billing">
-      <PageHeader title="Billing" headingLevel={2} titleHandoff={false} />
+    <PageShell width={a.width as string} nav={a.nav ? settingsNav : undefined} navLabel="Settings: Billing">
+      <PageHeader title="Billing" headingLevel={2} />
       <p class="text-sm text-(--au-ink-2)">Payment method, invoices and the billing address.</p>
     </PageShell>
   </div>
 {/snippet}
 {#snippet tile()}
   <div class="w-72 {CARD_SURFACE}">
-    <PageShell width="form"><PageHeader title="New job" headingLevel={3} titleHandoff={false} /></PageShell>
+    <PageShell width="form"><PageHeader title="New job" headingLevel={3} /></PageShell>
   </div>
 {/snippet}
 {#snippet ruleDo()}<div class="w-56"><PageShell width="form"><p class="text-sm">Content</p></PageShell></div>{/snippet}
