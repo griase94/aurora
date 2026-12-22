@@ -43,7 +43,9 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
 none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
   and what to do when it breaks them. A breaking change carries its migration note there.
   Each note states whether an app must run a codemod: `Codemods: none`, or `Codemods: <rule ids>`
-  with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`).
+  with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`). The upgrade notes
+  added since the last tag (`packages/svelte/upgrade-notes/<slug>.md`) follow under
+  `## Upgrade notes`.
 
 ## Assets and npm
 

@@ -23,6 +23,15 @@ const note = (title: string, body = "- What changed.\n- Find: `grep`.") =>
   `# ${title}\n\n${body}\n`;
 
 describe("parseFragment", () => {
+  it("refuses an open code fence and a marker of the packed file", () => {
+    expect(parseFragment(note("T", "```sh\ngrep"), "t.md").problems).toEqual([
+      "t.md: a code fence is not closed",
+    ]);
+    expect(parseFragment(note("T", `x ${END}`), "t.md").problems).toEqual([
+      "t.md: the text contains a marker of the packed file",
+    ]);
+  });
+
   it("reads the title and the body", () => {
     expect(
       parseFragment(note("Toasts close sooner"), "toast-close.md"),
@@ -222,6 +231,24 @@ describe("the git reader", () => {
     expect(text.text).toMatch(
       /^## 0\.1\.0\n\n### Note a[\s\S]*## 0\.2\.0\n\n### Note b[\s\S]*## 0\.3\.0\n\n### Note c/,
     );
+  });
+
+  it("a renamed note, and a new one that resembles a deleted one, belong to the release that brought them", () => {
+    const root = repo();
+    git(root, "mv", `${DIR}/a.md`, `${DIR}/renamed.md`);
+    git(root, "commit", "-q", "-m", "rename a");
+    git(root, "rm", "-q", `${DIR}/b.md`);
+    writeFileSync(join(root, DIR, "fresh.md"), note("Note b, again"));
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "replace b");
+    git(root, "tag", "v0.3.0");
+    const { placed } = gitVersions({
+      repo: root,
+      dir: DIR,
+      env: { AURORA_RELEASE_VERSION: "0.4.0" },
+    });
+    expect(placed.get("renamed")?.version).toBe("0.3.0");
+    expect(placed.get("fresh")?.version).toBe("0.3.0");
   });
 
   it("a shallow clone labels every note Unreleased, and fails the release build", () => {

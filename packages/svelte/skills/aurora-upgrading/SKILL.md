@@ -33,7 +33,7 @@ the screens it touches, and the pull request says all of it.
 3. **Read the known changes before you pin.** The installed skills describe your current
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
-   `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzO package/skills/aurora-upgrading/references/known-changes.md`.
+   `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
 4. **Pin and re-install the skills.** `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`

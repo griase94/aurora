@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as installer from "../../packages/svelte/skills/install.mjs";
 import * as screen from "../../packages/svelte/skills/aurora-building-screens/scripts/check-screen.mjs";
@@ -436,7 +436,14 @@ describe("the shipped skills agree with the package (drift guard)", () => {
           ? [join(dir, e.name)]
           : [],
     );
-  const texts = docs(SOURCE).map((f) => ({ f, text: readFileSync(f, "utf8") }));
+  // The upgrade notes ship inside known-changes.md, so they are held too.
+  const notes = docs(join(PKG, "upgrade-notes")).filter(
+    (f) => !f.endsWith("README.md"),
+  );
+  const texts = [...docs(SOURCE), ...notes].map((f) => ({
+    f,
+    text: readFileSync(f, "utf8"),
+  }));
   /** The source file an entry resolves to in the repository. */
   const entryFile = (entry: string): string | undefined => {
     const target = exportsMap[`./${entry}`];
@@ -458,7 +465,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       ]
         .map((m) => m[1] ?? "")
         .filter((e) => !(`./${e}` in exportsMap))
-        .map((e) => `${f.slice(SOURCE.length + 1)}: @aurora/svelte/${e}`),
+        .map((e) => `${relative(SOURCE, f)}: @aurora/svelte/${e}`),
     );
     expect(missing).toEqual([]);
   });
@@ -474,7 +481,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
           file && existsSync(file) ? readFileSync(file, "utf8") : "";
         for (const name of (m[1] ?? "").split(",").map((n) => n.trim()))
           if (name && !new RegExp(`\\b${name}\\b`).test(source))
-            missing.push(`${f.slice(SOURCE.length + 1)}: ${name} from ${m[2]}`);
+            missing.push(`${relative(SOURCE, f)}: ${name} from ${m[2]}`);
       }
     expect(missing).toEqual([]);
   });
@@ -484,7 +491,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       [...text.matchAll(/\b([CR]-[A-Z0-9]+-\d+)\b/g)]
         .map((m) => m[1] ?? "")
         .filter((id) => !charter.includes(`### ${id}:`))
-        .map((id) => `${f.slice(SOURCE.length + 1)}: ${id}`),
+        .map((id) => `${relative(SOURCE, f)}: ${id}`),
     );
     expect(missing).toEqual([]);
   });
@@ -568,7 +575,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
         text,
       )?.[1];
       if (!section) return [];
-      const file = f.slice(SOURCE.length + 1);
+      const file = relative(SOURCE, f);
       return section
         .split("\n")
         .filter((l) => l.startsWith("- "))
@@ -585,7 +592,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
   it("every pending section of a shipped skill has a row here", () => {
     const sections = texts
       .filter(({ text }) => /^## (Library status|Pending)/m.test(text))
-      .map(({ f }) => f.slice(SOURCE.length + 1));
+      .map(({ f }) => relative(SOURCE, f));
     expect(
       sections.filter((f) => !PENDING.some((row) => row.file === f)),
     ).toEqual([]);

@@ -561,6 +561,7 @@ function addedUpgradeNotes(head) {
     ? git(
         "diff",
         "--name-only",
+        "--no-renames",
         "--diff-filter=A",
         last,
         head,

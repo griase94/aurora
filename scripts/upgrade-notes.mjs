@@ -75,6 +75,10 @@ export function parseFragment(text, file) {
     if (VERSION_TEXT.test(line))
       fail(`line ${i + 1} names a version; the tag decides the version`);
   });
+  // Either would swallow or cut off the notes that follow in the packed file.
+  if (fenced) fail("a code fence is not closed");
+  if (text.includes(START) || text.includes(END))
+    fail("the text contains a marker of the packed file");
   return {
     fragment: problems.length ? null : { slug, title, body },
     problems,
@@ -211,9 +215,12 @@ export function gitVersions({
       note: "a shallow clone: every upgrade note is labelled Unreleased",
     };
   }
-  // Newest first; a file added twice keeps its newest add.
+  // Newest first; a file added twice keeps its newest add. Without rename
+  // detection a renamed note, or a new one that resembles a deleted one,
+  // counts as added too: git would call it a rename and the filter drop it.
   const log = git(
     "log",
+    "--no-renames",
     "--diff-filter=A",
     "--format=%x00%H",
     "--name-only",

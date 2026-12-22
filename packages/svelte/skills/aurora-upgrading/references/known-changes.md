@@ -2,7 +2,7 @@
 
 Per version: what changes on screen or in behaviour, how to find the app's sites, and what
 to decide. The release notes are the full list; this file holds the ones that bit real
-upgrades. Newest last. From 0.31 on, the sections are added when the package is packed: one
+upgrades. Newest last. After 0.30.1, the sections are added when the package is packed: one
 `## <version>` per release, with one `###` entry per change.
 
 ## Deprecated names, in every version
