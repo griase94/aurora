@@ -18,6 +18,7 @@
 		keep = false,
 		content = {},
 		policy,
+		onOpenChange,
 	}: {
 		open?: boolean;
 		footer?: boolean;
@@ -33,6 +34,7 @@
 		keep?: boolean;
 		content?: Partial<DialogContentProps>;
 		policy?: Partial<OverlayPolicy>;
+		onOpenChange?: (open: boolean) => void;
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	if (policy) setOverlayPolicy(policy);
@@ -63,6 +65,7 @@
 		if (next || !keep) open = next;
 	}}
 	{alert}
+	{onOpenChange}
 >
 	{#if trigger}<Dialog.Trigger data-testid="dialog-trigger">Rename</Dialog.Trigger>{/if}
 	<Dialog.Content {...content}>
