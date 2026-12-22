@@ -203,3 +203,10 @@ cleanup release forces it.
 
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
+- Popover joins the overlay foundation (codemod `popover-overlay-foundation`). Under a finger
+  on a small screen `Popover.Content` now opens as a bottom sheet; `presentation="anchored"`
+  keeps the old surface. Decide per site (`grep -rn "Popover.Content" src`): a picker that must
+  hang on its field stays anchored, and a hand-made phone switch between a Popover and a Sheet
+  becomes one Popover. Anchored, Tab past the last control closes it instead of cycling inside,
+  and so does focus moving to another control. Every Content has `role="dialog"`: give each a
+  `Popover.Title` or an `aria-label`; without one it warns in development.
