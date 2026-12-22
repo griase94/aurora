@@ -1,0 +1,77 @@
+/* ── Form rhythm: one pitch for every field of a form ──────────────────
+   The pitch is the way from a field's frame to the next label. The fields'
+   container gives `stack` (1rem) of it, the field keeps the rest under its
+   frame, and the one line it can say stands in there. A sentence is
+   0.375rem of gap and one text row (1.05rem): at the regular pitch that is
+   0.425rem more than the field keeps, so it reaches into the container's gap
+   by that much and stops 9 px before the next label.
+
+     --au-form-row-gap      the pitch a scope names (a token: set any length)
+     --au-form-row-default  what the density asks for, where none is named
+     --_form-rows           set inside a form: its fields keep one pitch
+
+   A smart field always keeps its room, in a form or alone: it speaks while
+   someone types. A plain field keeps it only inside a form (a Fieldset or
+   `.form-rows`), so a lone field in a toolbar has no space under it. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* Registered, so a script reads the resolved length. */
+@property --smart-line-min {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 16.8px;
+}
+
+@layer aurora.components {
+  [data-aurora-density] {
+    --au-form-row-default: 2rem;
+  }
+  [data-aurora-density="compact"] {
+    --au-form-row-default: 1rem;
+  }
+  [data-aurora-form-rhythm="tight"] {
+    --au-form-row-gap: 1rem;
+  }
+  [data-aurora-form-rhythm="regular"] {
+    --au-form-row-gap: 2rem;
+  }
+  [data-aurora-form-rhythm="roomy"] {
+    --au-form-row-gap: 2.5rem;
+  }
+
+  :is([data-slot="fieldset"], .form-rows) {
+    --_form-rows: var(--au-form-row-gap, var(--au-form-row-default, 2rem));
+  }
+  .form-rows {
+    gap: var(--space-stack, 1rem);
+  }
+
+  /* A plain field with nothing to say keeps the room empty… */
+  :is([data-slot="field"], [data-slot="field-group"])[data-line="empty"] {
+    padding-block-end: max(0px, calc(var(--_form-rows, 1rem) - 1rem));
+  }
+  /* …with a sentence, the sentence stands in it. */
+  :is([data-slot="field"], [data-slot="field-group"])[data-line="text"] {
+    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.425rem);
+  }
+  /* A smart field's line keeps its room by itself (FieldLine) and reaches as far. */
+  [data-smart-line]:not(:has(~ [data-slot="field-after"])) {
+    margin-block-end: calc(max(var(--_pitch) - 1rem, 1rem) - 1.425rem);
+  }
+  /* Its resting row (quick picks) under a sentence: close to it, and as far
+     from the next label as in the line. */
+  [data-rest-row] {
+    margin-block: -0.1875rem -0.425rem;
+  }
+  /* The last field of the form has no next label. */
+  :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *)
+    > [data-line="empty"]:last-child {
+    padding-block-end: 0;
+  }
+  /* A checkbox between two fields is a row of the form as well; the rows of
+     one list of checkboxes stay together. */
+  :is([data-slot="fieldset"], .form-rows)
+    > [data-slot="checkbox-row"]:not(:last-child, :has(+ [data-slot="checkbox-row"])) {
+    margin-block-end: max(0px, calc(var(--_form-rows) - 1rem));
+  }
+}

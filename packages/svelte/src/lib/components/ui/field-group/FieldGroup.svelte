@@ -142,6 +142,7 @@
 		type FieldLineContent
 	} from './field-line.js';
 	import { createRestRow } from './rest-row.svelte.js';
+	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
 
 	let {
@@ -376,6 +377,7 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	class={[
 		'group/field flex flex-col gap-1.5',
 		// What the control inside says about the field, handed down as custom
@@ -518,7 +520,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" class="-mt-1.5 min-h-7">
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
 			{#if restAt === 'after'}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

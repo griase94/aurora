@@ -8,8 +8,9 @@
 	 * an updated problem) replaces the text in place, so typing never flickers.
 	 *
 	 * No layout shift while the person is in the field (doctrine 12): the line
-	 * reserves `reserve` rows (one chip row, `--smart-line-min`, 28 px; 24 px
-	 * under `[data-density="compact"]`; each further row one text line). While
+	 * reserves `reserve` text rows inside the form's pitch (form-rhythm.css: one
+	 * at the regular pitch, none at the tight one), and a chip row draws over
+	 * the free room under it instead of opening a taller one. While
 	 * `hold` is on (focused) the line keeps the height it had when focus came,
 	 * and a sentence that needs more rows is clamped to them with an ellipsis
 	 * (the whole sentence stays in the DOM, so the description reads it all).
@@ -21,6 +22,7 @@
 	 * SmartField standing alone. Tokens only.
 	 */
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import './form-rhythm.css';
 	import { flushSync, untrack, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import {
@@ -205,6 +207,8 @@
 	// The ruling is that sentences fit one line in the narrowest field they
 	// ship in (lineRows for two).
 	let clamped = $state(false);
+	/** How far a chip row may draw below the line's own rows, px: the room the pitch leaves. */
+	const CHIP_ROOM = 12;
 	$effect(() => {
 		void shown;
 		void shownText;
@@ -236,7 +240,7 @@
 				return bottom;
 			};
 			const over = shown?.snippet
-				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + CHIP_ROOM + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -315,8 +319,8 @@
 		if (!rows) return 0;
 		const cs = getComputedStyle(node);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-		const raw = cs.getPropertyValue('--smart-line-min').trim() || '1.75rem';
-		const min = parseFloat(raw) * (raw.endsWith('rem') ? rem : 1);
+		const raw = cs.getPropertyValue('--smart-line-min').trim();
+		const min = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) * (raw.endsWith('rem') ? rem : 1) : 1.05 * rem;
 		const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 359.98px)').matches;
 		const n = narrow && !roomBelow ? Math.max(rows, 2) : rows;
 		return min + (n - 1) * 1.05 * rem;
@@ -393,6 +397,11 @@
 		// focus during the min-height transition (or before it ran) must never
 		// pin the half-grown box.
 		const reserved = () => reservedHeight(node);
+		// A tight form keeps no room: there is no height to hold, the line opens.
+		if (reserved() < parseFloat(getComputedStyle(node).lineHeight) - 1) {
+			held = 0;
+			return;
+		}
 		// The box is read once, when focus comes (a two-row hint on screen then
 		// keeps its rows); after that only the reservation and `grow` move it.
 		// A re-measure (a resize, a still driven again) never ratchets a
@@ -436,6 +445,7 @@
 	lang={shown?.lang}
 	data-tone={shown?.tone ?? 'idle'}
 	data-reserve={rows || undefined}
+	data-rest={shown?.key === REST_KEY ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
 	class="smart-line"
@@ -447,6 +457,7 @@
 	{#key shown?.key ?? ''}
 		<div
 			class="smart-line-cell"
+			data-chips={shown?.snippet && shown.key !== REST_KEY && shown.snippet !== hintSnippet ? '' : undefined}
 			in:fade={{ duration: dur(IN_MS), delay: problemNow ? 0 : dur(OUT_MS) }}
 			out:exit={{ duration: problemNow ? 0 : dur(OUT_MS) }}
 			onintrostart={(e) => {
@@ -490,11 +501,24 @@
 			line-height: var(--text-meta--line-height);
 			transition: min-height var(--dur-fast) var(--ease-out);
 		}
+		/* The room of form-rhythm.css: what the pitch leaves under the frame, at
+		   most one text row; a sentence reaches into the container's gap. */
+		.smart-line {
+			--_pitch: var(--_form-rows, var(--au-form-row-gap, var(--au-form-row-default, 2rem)));
+			--smart-line-min: min(1.05rem, var(--_pitch) - 0.95rem);
+			--smart-chip-h: clamp(1.5rem, var(--_pitch) - 0.75rem, 1.625rem);
+		}
 		.smart-line[data-reserve] {
-			/* one chip row, then one text row per further reserved row */
-			min-height: calc(
-				var(--smart-line-min, 1.75rem) + (var(--smart-line-rows, 1) - 1) * 1.05rem
-			);
+			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
+		}
+		/* A chip row is taller than a sentence. It draws over the free room, so a
+		   question that comes while someone types moves nothing. */
+		.smart-line-cell[data-chips] {
+			margin-block: -0.1875rem calc(1.05rem - var(--smart-chip-h) + 0.0625rem);
+		}
+		/* The field's resting row (quick picks) is content: it has its own height. */
+		.smart-line[data-reserve][data-rest] {
+			min-height: 1.75rem;
 		}
 		/* BELOW 360 px the longest field sentences need two rows: the 320 rule is
 		   "max two rows, never a cut", so a reserving line holds
@@ -503,18 +527,15 @@
 		@media (max-width: 359.98px) {
 			.smart-line[data-reserve] {
 				min-height: calc(
-					var(--smart-line-min, 1.75rem) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem
+					var(--smart-line-min) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem
 				);
 			}
 		}
 		/* The field's resting row follows: a sentence keeps one text row, a chip
 		   row draws over into the room below. Nothing under the field moves. */
 		.smart-line[data-reserve][data-room-below] {
-			--smart-line-min: 1.25rem;
+			--smart-line-min: 1.05rem;
 			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
-		}
-		.smart-line[data-reserve][data-room-below='chips'] {
-			height: var(--smart-line-min);
 		}
 		/* Focused: the line keeps its height; a longer sentence is clamped to the
 		   rows that fit (the full text stays in the DOM for the description). */
@@ -524,9 +545,6 @@
 			-webkit-line-clamp: var(--smart-line-fit, 1);
 			line-clamp: var(--smart-line-fit, 1);
 			overflow: hidden;
-		}
-		:global([data-density='compact']) .smart-line {
-			--smart-line-min: 1.5rem;
 		}
 		.smart-line-cell {
 			grid-area: 1 / 1;

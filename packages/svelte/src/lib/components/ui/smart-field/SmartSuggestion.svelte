@@ -448,7 +448,7 @@
 		.smart-chip {
 			display: inline-flex;
 			align-items: center;
-			height: 1.625rem;
+			height: var(--smart-chip-h, 1.625rem);
 			/* 8 px: the „?" after the pill sits a letter's gap from the last
 			   character, not a pill's round end away. */
 			padding-inline: 0.5rem;
