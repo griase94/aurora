@@ -23,8 +23,7 @@ const TOKEN_DEFINITIONS = new Set(["overlay/overlay.css"]);
  * token when its own family is reworked.
  */
 const BASELINE: Record<string, number> = {
-  // the overlays themselves, moved by the Dialog, Sheet, Popover and menu work
-  "popover/popover-content.svelte": 1,
+  // the overlays themselves, moved by the menu work
   "dropdown-menu/dropdown-menu-content.svelte": 1,
   // an in-flow listbox above its field
   "list-query/SearchField.svelte": 1,

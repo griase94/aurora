@@ -164,7 +164,7 @@
 				<Popover.Trigger>
 					{#snippet child({ props })}<Button {...props} variant="secondary">Filter</Button>{/snippet}
 				</Popover.Trigger>
-				<Popover.Content>
+				<Popover.Content aria-label="Filter">
 					<p class="text-body m-0 text-ink-700">Status, Sphäre und Zeitraum.</p>
 				</Popover.Content>
 			</Popover.Root>

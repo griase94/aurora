@@ -63,6 +63,8 @@
 	 * fallback.md), not part of this component.
 	 */
 	import * as Popover from "../popover/index.js";
+	import { loadPopoverSheet } from "../popover/sheet-surface.svelte.js";
+	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { announce } from "../../../a11y/announce.js";
 	import { connection } from "./connection.js";
 	import { cn } from "../../../utils.js";
@@ -141,6 +143,13 @@
 	$effect(() => {
 		if (shown !== "offline") open = false;
 	});
+
+	// The popover opens offline, when its sheet can no longer be fetched: on a
+	// device that shows one, load it while the connection stands.
+	const pres = overlayPresentation();
+	$effect(() => {
+		if (isOnline && pres.sheet) void loadPopoverSheet();
+	});
 </script>
 
 <span class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
@@ -150,7 +159,7 @@
 				<WifiOff aria-hidden="true" />
 				{label}
 			</Popover.Trigger>
-			<Popover.Content class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
+			<Popover.Content aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
 				{message}
 			</Popover.Content>
 		</Popover.Root>
