@@ -273,7 +273,7 @@
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
 		.lined:not(:first-child) {
-			border-top: 1px solid var(--color-hairline);
+			border-top: 1px solid var(--hairline);
 		}
 		.late {
 			order: 1;
