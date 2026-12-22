@@ -1,0 +1,108 @@
+name: Component request
+description: A component, part or capability Aurora does not have yet.
+title: "<Component or family>: <what is missing>"
+labels: ["kind:request", "state:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An issue is ready when someone can build from it without asking. The required fields are the minimum; triage completes the rest with you. Everything here is public: describe the case in general words, with made-up data, and leave out the names of apps, people and organisations, private links and screenshots of real records.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Who needs to do what, on which kind of screen, how often. The task, not the solution.
+      placeholder: "People entering a cash receipt pick today or yesterday nine times out of ten; they should not open a calendar for it."
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What was tried
+      description: Each existing component or composition you considered, what you tried with it, and why it does not cover the case. `pnpm exec aurora-skills choose <words>` lists the candidates.
+      placeholder: |
+        - DateField: has no place for shortcuts inside its frame; chips above it read as a separate control.
+        - FilterChips: a filter, not a value; no form name, no error wiring.
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Layer
+      description: Core serves any app. Brand is decided by a theme. Product is one app's own composition and usually stays in that app.
+      options:
+        - Core (any app)
+        - Brand (a theme decides it)
+        - Product (one app's composition)
+    validations:
+      required: true
+  - type: textarea
+    id: anatomy
+    attributes:
+      label: Anatomy
+      description: The parts, what each is for, which are optional, how they nest.
+      placeholder: |
+        1. Root: the field frame
+        2. Input: the typed date
+        3. Shortcuts (optional): up to three one-tap values inside the frame, after the input
+    validations:
+      required: true
+  - type: textarea
+    id: states
+    attributes:
+      label: States
+      description: Every state and what it shows. Rest, hover, press, focus, disabled, busy, error, empty, overflow, long text, right-to-left; say which do not apply.
+  - type: textarea
+    id: api
+    attributes:
+      label: API sketch
+      description: Props, events and snippets in the words of the API charter (`value` and `onValueChange`, `size`, `tone`, `variant`), with one usage example.
+  - type: textarea
+    id: a11y
+    attributes:
+      label: Accessibility
+      description: Role and accessible name, the keyboard map, where focus goes, what is announced, target size on touch, reduced motion.
+  - type: textarea
+    id: responsive
+    attributes:
+      label: Responsive
+      description: How it behaves from a 320 px container to a wide one, and at 200 % text size.
+  - type: textarea
+    id: content
+    attributes:
+      label: Content
+      description: Default copy in English and its message keys, the longest plausible label, empty and error wording.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions for the maintainer
+      description: Each open question of taste or behaviour, with its options and the one you recommend. Every option must be one a good designer could defend; each becomes a live variant to choose from.
+      placeholder: |
+        1. Where do the shortcuts sit? a) inside the frame after the input (recommended: one control, one focus ring) b) under the field as quiet links
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Lines that can be checked, each one a test, a story or a rendering.
+      placeholder: |
+        - A story shows the shortcuts at 320 px without wrapping the input
+        - Tab reaches the input, then each shortcut; Enter on a shortcut sets the value and announces it
+  - type: textarea
+    id: size
+    attributes:
+      label: Size and upgrade notes
+      description: Your guess at the size (S, a prop or part; M, a component; L, a family) and what apps would have to change, if anything.
+  - type: textarea
+    id: demo
+    attributes:
+      label: Demo
+      description: Optional. A self-contained sketch in HTML and CSS with made-up data, so the idea can be seen. No script, no images, no external links.
+      value: |
+        <details>
+        <summary>Demo (HTML and CSS, made-up data)</summary>
+
+        ```html
+
+        ```
+
+        </details>

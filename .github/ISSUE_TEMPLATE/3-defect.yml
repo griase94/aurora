@@ -1,0 +1,75 @@
+name: Defect
+description: Something in Aurora does not work as its page or the API charter says.
+title: "<Component or package>: <what goes wrong>"
+labels: ["kind:defect", "state:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything here is public: leave out secrets, the names of apps, people and organisations, and private links. A minimal snippet with made-up data helps most.
+  - type: input
+    id: version
+    attributes:
+      label: Aurora version
+      description: The release you use (the version in the pinned tarball name), or the commit.
+    validations:
+      required: true
+  - type: input
+    id: component
+    attributes:
+      label: Component or package
+      placeholder: "DateField, tokens, the aurora-codemods bin"
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What happens, and what you expected instead. One case per issue.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What was tried
+      description: Steps to reproduce, with a minimal snippet. Name a workaround if you found one.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Behaviour or logic
+        - Accessibility (keyboard, screen reader, contrast, motion)
+        - Layout at some width
+        - Visual or theme
+        - Types or packaging
+        - Docs, skills or generated files
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, device, viewport or container width, theme, input (mouse, touch, keyboard, screen reader).
+      placeholder: "Safari 18 on a phone, 390 px, Dark, VoiceOver on"
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Optional. What would show it is fixed.
+  - type: textarea
+    id: demo
+    attributes:
+      label: Demo
+      description: Optional. A self-contained reproduction in HTML and CSS with made-up data, where the defect shows without script.
+      value: |
+        <details>
+        <summary>Demo (HTML and CSS, made-up data)</summary>
+
+        ```html
+
+        ```
+
+        </details>
