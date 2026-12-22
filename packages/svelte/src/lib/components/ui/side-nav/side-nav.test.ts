@@ -69,6 +69,20 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/href="\/jobs".*?data-tone="warn"[^>]*>3</s);
   });
 
+  it("shows a sign for a new tab in the full list, and none in the rail", () => {
+    expect(html({ url: at("/") })).toContain('data-slot="side-nav-external"');
+    expect(html({ url: at("/"), layout: "rail" })).not.toContain('data-slot="side-nav-external"');
+  });
+
+  it("names a rail without labels by a tooltip, and leaves the link's own name alone", () => {
+    const out = html({ url: at("/"), layout: "rail", railLabels: "never" });
+    expect(out).toMatch(/<span[^>]*data-slot="tooltip"[^>]*hidden[^>]*>Invoices</);
+    const link = tagWith(out, "href", "/invoices");
+    expect(link).not.toContain("aria-labelledby");
+    expect(link).not.toContain("aria-describedby");
+    expect(html({ url: at("/"), layout: "rail" })).not.toContain('data-slot="tooltip"');
+  });
+
   it("speaks a badge's meaning when the item names one, and says an external link opens a tab", () => {
     const items: NavItem[] = [
       { id: "a", label: "Bills", href: "/bills", badge: 1, badgeLabel: "1 overdue" },
@@ -94,7 +108,9 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/<button[^>]*id="[^"]+-trigger-jobs"[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+-flyout-jobs"/);
     expect(out).toMatch(/data-slot="side-nav-flyout" id="[^"]+-flyout-jobs" hidden/);
     expect(out).toMatch(/<a data-slot="side-nav-flyout-title" href="\/jobs" aria-current="page"/);
-    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    // The flyout is closed: the button is what says that the page is in here.
+    expect(tagWith(out, "id", '[^"]+-trigger-jobs')).toContain('aria-current="true"');
+    expect(out.match(/aria-current=/g)).toHaveLength(2);
   });
 
   it("keeps the rail badge dot when the item snippet draws the content", () => {

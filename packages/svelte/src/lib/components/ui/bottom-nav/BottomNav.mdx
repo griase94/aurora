@@ -79,19 +79,35 @@ the bar, so the page's last line is never under the button.
 <Canvas of={Stories.Centring} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.ActionSize} sourceState="none" withToolbar={false} />
 
-## 02 When to use
+## 02 Anatomy
 
-Use the bar on a phone for three to five destinations people switch between
-all the time. Beyond five, or for a deep tree, keep the most used ones in the
-bar and the rest behind More; on wider screens use the SideNav.
+A `nav` with one row of equal cells, each an icon over a label, the optional
+centre action in a column of its own, and More as the last cell when places are
+left over. The bar pads itself by the bottom safe area.
+
+## 03 When to use
+
+**Yes**
+
+- For the three to five places people open most on a phone, inside an app shell (AppShell renders it from `bottomItems`).
+
+**No**
+
+- For actions on the page, such as save or filter: the bar holds places.
+- On a desktop: from 40rem the rail or the sidebar takes over.
+
+**Instead**
+
+- Actions that must stay in reach → `ui/sticky-action-bar`.
+- More than five places → `ui/side-nav` in the app shell's drawer.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
-## 03 Variants
+## 04 Variants
 
 <Canvas of={Stories.NoAction} sourceState="none" withToolbar={false} />
 
-## 04 States
+## 05 States
 
 The current cell shows a heavier icon, its label in the active ink and a
 short indicator on the bar's top edge that slides between cells. A page below
@@ -101,7 +117,7 @@ up its children's; More shows a dot when an item behind it has a badge.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-## 05 Sizes & canon
+## 06 Sizes & canon
 
 The bar is `--au-bottom-nav-height` (3.5rem) tall plus the safe area. Cells
 share the width equally, never by label length, and are at least 48 px wide
@@ -117,7 +133,7 @@ half labelled. Minimum width: 280 px.
 <Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
 
-## 06 Accessibility
+## 07 Accessibility
 
 **Sets**: a `nav` named "Main" unless you pass `aria-label`; each cell is a
 link, not a tab (it changes pages); `aria-current="page"` on the cell of the
@@ -140,24 +156,24 @@ stays visible. Under reduced motion the indicator jumps.
 
 <KitKnownGaps />
 
-## 07 Content & voice
+## 08 Content & voice
 
 - Labels are short nouns in sentence case: "Jobs", "Invoices". Long labels
   are cut with an ellipsis; the full label stays the cell's name.
 - The words the bar adds (its name, More, the badge notes) come from the
   message family `bottomNav`.
 
-## 08 Playground
+## 09 Playground
 
 <Canvas of={Stories.Playground} />
 
 <KitControls of={Stories.Playground} />
 
-## 09 API
+## 10 API
 
 <KitProps of={Stories.Playground} />
 
-## 10 Tokens
+## 11 Tokens
 
 The bar's colours are read through the app shell's navigation hooks, each
 with a role token as its fallback; the action's look through its own hooks.

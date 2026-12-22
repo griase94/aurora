@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import Host from "./side-nav.test.svelte";
@@ -36,5 +36,20 @@ describe("SideNav in the DOM", () => {
     await fireEvent.click(jobs);
     await tick();
     expect(jobs.getAttribute("aria-expanded")).toBe("false");
+    // The current link is out of reach now: its parent says where the page is.
+    expect(container.querySelector('a[href="/jobs"]')!.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("scrolls the current item into view in its own scroller, not the page", async () => {
+    const box = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top, toJSON() {} }) as DOMRect;
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.getAttribute("data-slot") === "side-nav" ? box(0, 300) : box(this.getAttribute("href") === "/invoices" ? 800 : 0, 40);
+    });
+    const sizes = [vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1000), vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(300)];
+    const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ overflowY: "auto", direction: "ltr" } as CSSStyleDeclaration);
+    const { container } = render(Host, { props: { items: ITEMS, url: at("/invoices") } });
+    await tick();
+    expect(container.querySelector('[data-slot="side-nav"]')!.scrollTop).toBe(800 + 40 - 300 + 24);
+    for (const spy of [rects, style, ...sizes]) spy.mockRestore();
   });
 });

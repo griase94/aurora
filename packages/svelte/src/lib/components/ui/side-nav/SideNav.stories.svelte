@@ -50,6 +50,7 @@
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
 			"--au-app-shell-rail-width",
+			"--au-app-shell-nav-surface",
 		],
 		related: ["Components/Status & identity/BrandMark"],
 		guards: [
