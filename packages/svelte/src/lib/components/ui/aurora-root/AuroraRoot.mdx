@@ -10,9 +10,15 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 AuroraRoot is the app's one root. It provides the context (it takes the same
 input as `provideAurora`) and renders one element that carries what the page
-needs to match it: `lang` and `dir` from the locale, `data-aurora-density`,
-`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The attributes are part of the server's HTML, so the first
-paint is right.
+needs to match it: `lang` and `dir` from the locale, the brand's id as
+`data-aurora-brand`, and `data-aurora-density` and `data-aurora-mode` where you
+name them. The attributes are part of the server's HTML, so the first paint is
+right.
+
+What you leave out stays off the element, so a density or a mode on `<html>`
+still reaches the content. One exception: a brand starts its colours anew, so a
+root with a brand always carries a mode, `system` unless you name one. Name
+`mode` beside `brand`.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -29,10 +35,10 @@ you pass land on it, and `ref` binds to it.
 
 **Yes**
 
-- Once, at the root of the app or of a page, instead of calling `provideAurora`
-  and writing the attributes by hand.
-- In a subtree that needs its own language, density, mode or brand: a nested
-  AuroraRoot provides again and stamps its own element.
+- Once, at the root of the app or of a page: it provides language, brand,
+  density and mode and stamps them on its element.
+- Around a part of a page that needs its own language, density, mode or brand:
+  a nested AuroraRoot provides again and stamps its own element.
 
 **No**
 
@@ -43,7 +49,13 @@ you pass land on it, and `ref` binds to it.
 
 **Instead**
 
-- values without an element → `provideAurora` (see Start/Context and languages)
+- Values without an element → `provideAurora` from `@aurora/svelte/context`
+  (see Start/Context and languages).
+
+**Ask first**
+
+- Can people switch language or mode at runtime? Then pass the values from
+  state, not from a constant.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

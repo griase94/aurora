@@ -388,6 +388,12 @@ class AuroraContextState implements AuroraContext {
   #hasProviderAbove() {
     return this.#base instanceof AuroraContextState && this.#base.isProvider;
   }
+  /** What this context or one it inherits from names for `key`; `undefined` where only the built-in default applies. */
+  named<K extends keyof AuroraContextInput>(key: K): AuroraContextInput[K] {
+    const own = withPatch(this.#input(), this.#patch)[key];
+    if (own !== undefined) return own;
+    return this.#base instanceof AuroraContextState ? this.#base.named(key) : undefined;
+  }
   /** Read the browser's platform once after mount, in the outermost provider only. */
   adoptDevicePlatform() {
     if (!this.#shared && !this.#hasProviderAbove()) this.#measured = devicePlatform();
@@ -416,6 +422,18 @@ class AuroraContextState implements AuroraContext {
  */
 export function adoptDevicePlatform(ctx: AuroraContext): void {
   if (ctx instanceof AuroraContextState) ctx.adoptDevicePlatform();
+}
+
+/**
+ * The value `ctx` or a provider above it names for `key`, or `undefined` where
+ * the field only shows the built-in default. AuroraRoot stamps a scope
+ * attribute from it, so an unnamed value never overrides the page's own.
+ */
+export function namedInput<K extends keyof AuroraContextInput>(
+  ctx: AuroraContext,
+  key: K,
+): AuroraContextInput[K] {
+  return ctx instanceof AuroraContextState ? ctx.named(key) : undefined;
 }
 
 /**
