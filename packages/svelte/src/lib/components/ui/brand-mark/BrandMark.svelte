@@ -2,7 +2,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 
-	/** `full` is the wordmark, `mark` the square mark, `auto` the wordmark that becomes the mark when its slot is narrow. */
+	/** `full` is the wordmark, `mark` the square mark, `auto` the wordmark that becomes the mark (or the monogram) when its slot is narrow. */
 	export type BrandMarkVariant = "auto" | "full" | "mark";
 	/** The height: `sm` 24, `md` 28, `lg` 40, `xl` 96 px. */
 	export type BrandMarkSize = "sm" | "md" | "lg" | "xl";
@@ -12,7 +12,8 @@
 	> & {
 		/**
 		 * Which form of the logo: `full`, `mark`, or `auto` (default), which
-		 * fills its slot and shows the mark when the slot is under 8rem wide.
+		 * fills its slot and shows the mark when the slot is under 8rem wide. A
+		 * logo without a mark shows the monogram there.
 		 */
 		variant?: BrandMarkVariant;
 		/** The height: `sm` 24, `md` (default) 28, `lg` 40, `xl` 96 px. */
@@ -30,13 +31,13 @@
 	 * @component
 	 * BrandMark: the app's brand from the Aurora context, as its logo, its
 	 * square mark, or a monogram tile with the name when it has no logo. A
-	 * Light and a Dark image are both in the page and the mode shows one; a
-	 * `[data-nav-ground="dark"]` ancestor always shows the Dark one.
+	 * Light and a Dark image are both in the page and the nearest mode scope
+	 * shows one, in CSS, so the server's page is right before any script runs.
+	 * A `[data-nav-ground="dark"]` element is such a scope and always dark.
 	 */
 	import { DEV } from "esm-env";
 	import { cn } from "../../../utils.js";
 	import { useAurora } from "../_shared/aurora-context.js";
-	import { darkSchemeOf } from "./scheme.js";
 
 	let {
 		ref = $bindable(null),
@@ -54,46 +55,33 @@
 	const alt = $derived(logo?.alt || name);
 	const showsFull = $derived(variant !== "mark" || !logo?.mark);
 	const showsMark = $derived(!!logo?.mark && variant !== "full");
+	/** A narrow slot has no room for the wordmark: without a square mark the monogram stands in. */
+	const showsMonogram = $derived(!!brand && !logo?.mark && (!logo || variant === "auto"));
 	const named = $derived(showName || (!logo && variant !== "mark"));
 
-	/** Whether the Dark image is the one the scheme picks; read from the page after mount. */
-	let measured = $state<boolean | null>(null);
-	const darkShown = $derived(measured ?? aurora.mode === "dark");
-	let darkImage = $state<HTMLImageElement | null>(null);
-
-	$effect(() => {
-		// A mode change re-renders the scope's attribute: read again after it.
-		void aurora.mode;
-		const img = darkImage;
-		if (!img) return;
-		const scheme = matchMedia("(prefers-color-scheme: dark)");
-		// The scheme alone decides: `display` also changes with the slot width.
-		const read = () => (measured = darkSchemeOf(img, scheme.matches));
-		read();
-		scheme.addEventListener("change", read);
-		const watch = new MutationObserver(read);
-		watch.observe(document.documentElement, {
-			attributes: true,
-			attributeFilter: ["class", "data-aurora-mode"],
-		});
-		return () => {
-			scheme.removeEventListener("change", read);
-			watch.disconnect();
-		};
-	});
+	/** The first letter with its combining marks, in upper case. */
+	const initial = $derived(
+		(/^\P{M}\p{M}*/u.exec(name.trim())?.[0] ?? "").toLocaleUpperCase(aurora.locale),
+	);
 
 	$effect(() => {
 		if (!DEV || warned || !logo) return;
-		if (logo.width === undefined || logo.height === undefined) {
+		const unsized =
+			showsFull && (logo.width === undefined || logo.height === undefined)
+				? "logo has no width and height"
+				: showsMark && (logo.markWidth === undefined || logo.markHeight === undefined)
+					? "square mark has no markWidth and markHeight"
+					: "";
+		if (unsized) {
 			warned = true;
 			console.warn(
-				"BrandMark: the brand's logo has no width and height; it reserves its height only, so the page shifts when the image loads.",
+				`BrandMark: the brand's ${unsized}; it reserves its height only, so the page shifts when the image loads.`,
 			);
 		}
 	});
 
-	/** The visible image speaks the name, the hidden one nothing; a shown name speaks for both. */
-	const altFor = (dark: boolean) => (named || dark !== darkShown ? "" : alt);
+	/** Every image carries the text: a hidden one is `display: none`, so only the visible one is read. A shown name speaks for all. */
+	const imageAlt = $derived(named ? "" : alt);
 </script>
 
 <span
@@ -114,18 +102,17 @@
 				src={logo.light}
 				width={logo.width}
 				height={logo.height}
-				alt={logo.dark ? altFor(false) : named ? "" : alt}
+				alt={imageAlt}
 			/>
 			{#if logo.dark}
 				<img
-					bind:this={darkImage}
 					data-slot="brand-mark-image"
 					data-form="full"
 					data-scheme="dark"
 					src={logo.dark}
 					width={logo.width}
 					height={logo.height}
-					alt={altFor(true)}
+					alt={imageAlt}
 				/>
 			{/if}
 		{/if}
@@ -136,11 +123,18 @@
 				src={logo.mark}
 				width={logo.markWidth}
 				height={logo.markHeight}
-				alt={named ? "" : alt}
+				alt={imageAlt}
 			/>
 		{/if}
-	{:else if brand}
-		<span data-slot="brand-mark-monogram" aria-hidden={named ? "true" : undefined} role={named ? undefined : "img"} aria-label={named ? undefined : name}>{name.slice(0, 1)}</span>
+	{/if}
+	{#if showsMonogram}
+		<span
+			data-slot="brand-mark-monogram"
+			data-form={logo ? "mark" : undefined}
+			aria-hidden={named ? "true" : undefined}
+			role={named ? undefined : "img"}
+			aria-label={named ? undefined : alt}>{initial}</span
+		>
 	{/if}
 	{#if named && name}
 		<span data-slot="brand-mark-name">{name}</span>
@@ -151,15 +145,31 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
+		/* Which image shows is inherited, so the nearest scope wins: a Light part of a Dark page shows the Light logo. */
+		:global(:is([data-aurora-mode="light"], [data-aurora-mode="system"])) {
+			--_logo-light: block;
+			--_logo-dark: none;
+		}
+		@media (prefers-color-scheme: dark) {
+			:global([data-aurora-mode="system"]) {
+				--_logo-light: none;
+				--_logo-dark: block;
+			}
+		}
+		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) {
+			--_logo-light: none;
+			--_logo-dark: block;
+		}
 		.brand-mark {
 			--_h: 1.75rem;
 			--_name: 1rem;
+			--_tile: var(--au-radius-inner);
 			display: inline-flex;
 			align-items: center;
 			gap: 0.5rem;
 			vertical-align: middle;
 			min-inline-size: 0;
-			block-size: var(--_h);
+			min-block-size: var(--_h);
 			color: var(--au-ink-1);
 		}
 		.brand-mark[data-size="sm"] {
@@ -169,11 +179,13 @@
 		.brand-mark[data-size="lg"] {
 			--_h: 2.5rem;
 			--_name: 1.25rem;
+			--_tile: var(--au-radius-control);
 			gap: 0.625rem;
 		}
 		.brand-mark[data-size="xl"] {
 			--_h: 6rem;
 			--_name: 2.5rem;
+			--_tile: var(--au-radius-stage);
 			gap: 1rem;
 		}
 		[data-slot="brand-mark-image"] {
@@ -184,39 +196,11 @@
 			max-inline-size: 100%;
 			object-fit: contain;
 		}
-		[data-scheme="dark"] {
-			display: none;
+		[data-slot="brand-mark-image"][data-paired] {
+			display: var(--_logo-light, block);
 		}
-		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-paired][data-scheme="light"] {
-			display: none;
-		}
-		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) [data-scheme="dark"] {
-			display: block;
-		}
-		@media (prefers-color-scheme: dark) {
-			:global([data-aurora-mode="system"]) [data-paired][data-scheme="light"] {
-				display: none;
-			}
-			:global([data-aurora-mode="system"]) [data-scheme="dark"] {
-				display: block;
-			}
-		}
-		/* auto: the wordmark, and the mark when the slot is narrow. */
-		.brand-mark[data-variant="auto"] {
-			display: flex;
-			inline-size: 100%;
-			container-type: inline-size;
-		}
-		.brand-mark[data-variant="auto"] [data-form="mark"] {
-			display: none;
-		}
-		@container (inline-size < 8rem) {
-			.brand-mark[data-variant="auto"] [data-form="full"] {
-				display: none;
-			}
-			.brand-mark[data-variant="auto"] [data-form="mark"] {
-				display: block;
-			}
+		[data-slot="brand-mark-image"][data-scheme="dark"] {
+			display: var(--_logo-dark, none);
 		}
 		[data-slot="brand-mark-monogram"] {
 			display: inline-grid;
@@ -224,7 +208,7 @@
 			place-items: center;
 			inline-size: var(--_h);
 			block-size: var(--_h);
-			border-radius: var(--au-radius-control);
+			border-radius: var(--_tile);
 			background: var(--au-primary-tint);
 			color: var(--au-primary-on-tint);
 			font-size: calc(var(--_h) * 0.5);
@@ -237,6 +221,39 @@
 			font-weight: 600;
 			line-height: 1.2;
 			overflow-wrap: anywhere;
+		}
+		/* auto: the wordmark, and the mark when the slot is narrow. */
+		.brand-mark[data-variant="auto"] {
+			display: flex;
+			position: relative;
+			inline-size: 100%;
+			/* A container is sized without its content: in a parent that hugs it, it would be 0 wide. */
+			min-inline-size: var(--_h);
+			container-type: inline-size;
+		}
+		.brand-mark[data-variant="auto"] [data-form="mark"] {
+			display: none;
+		}
+		@container (inline-size < 8rem) {
+			.brand-mark[data-variant="auto"] [data-form="full"] {
+				display: none;
+			}
+			.brand-mark[data-variant="auto"] [data-form="mark"] {
+				display: block;
+			}
+			.brand-mark[data-variant="auto"] [data-slot="brand-mark-monogram"] {
+				display: inline-grid;
+			}
+			/* No room beside the mark: the name is read, not shown. */
+			.brand-mark[data-variant="auto"] [data-slot="brand-mark-name"] {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				margin: -1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
 		}
 		@media (forced-colors: active) {
 			[data-slot="brand-mark-monogram"] {

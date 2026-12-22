@@ -40,7 +40,9 @@ BrandMark on a page shows the same one.
   development).
 - Give a `dark` image when the logo does not read on a dark ground.
 - Leave `variant` at `auto` in a slot that changes width: below 8rem it shows
-  the mark.
+  the mark, or the monogram for a logo without one.
+- `auto` needs a slot with a width: in a parent that hugs its content it is
+  only as wide as the mark.
 
 ```svelte
 <AuroraRoot brand={{ name: "Fieldwork", logo }}>
@@ -59,15 +61,15 @@ and, when shown, the name. Without a logo it holds a monogram tile.
 
 **Yes**
 
-- The brand at the top of a navigation, a header or a sign-in page.
+- For the app's own brand at the top of a navigation, a header, a sign-in page or a document.
 
 **No**
 
-- A picture that is not the app's brand.
+- For a person, a customer or any picture that is not the app's brand.
 
 **Instead**
 
-- A person or a record → IdChip.
+- A record's short identifier → `ui/id-chip`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -80,6 +82,9 @@ becomes the mark when its slot is under 8rem wide.
 
 ### Monogram
 
+The first letter of the name, in upper case. The tile's corner grows with its
+size, about a quarter of the height.
+
 <Canvas of={Stories.Monogram} sourceState="none" withToolbar={false} />
 
 ### Dark ground
@@ -88,6 +93,12 @@ Inside an element with `data-nav-ground="dark"` the Dark logo shows in any
 mode.
 
 <Canvas of={Stories.DarkGround} sourceState="none" withToolbar={false} />
+
+### Nested modes
+
+The nearest mode decides: a Light part of a Dark page shows the Light logo.
+
+<Canvas of={Stories.NestedModes} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
@@ -103,14 +114,17 @@ Light image, Dark the Dark one, `system` follows the device.
 
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rail} sourceState="none" withToolbar={false} />
 
 Minimum width: the mark's, 24 px at `sm`.
 
 ## 07 Accessibility
 
-**Sets**: the image on screen carries the logo's text as `alt`; the hidden
-one has an empty `alt`. When the name is shown as text, both images are
-silent. A monogram alone is an image named by the brand.
+**Sets**: every image carries the logo's text as `alt`; the ones the mode or
+the width hides are `display: none`, so a screen reader meets one. When the
+name is shown as text, the images are silent. A monogram alone is an image
+named by the brand. In a slot under 8rem `auto` takes the name out of view, and
+it is still read.
 
 **Expects**: a link around it, when it leads home, to name where it goes.
 
