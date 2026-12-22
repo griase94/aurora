@@ -97,10 +97,10 @@ Every timer pauses on hover, while keyboard focus is in the stack, and while
 the page is hidden.
 
 **The undo window.** The undo toast carries an action (Undo) and still times
-out, because its timer is the undo window. That window is 8 seconds whatever
-the app's `toastLifetimes` say; `duration` on `undoToast` takes `short`, `long`
-(both then follow the app) or milliseconds, never `off`. When it closes, the
-change stands. `countdown: "meter"` draws it as a 2px edge that drains and
+out, because its timer is the undo window. That window is the app's `short`, but
+never under 8 seconds: a longer setting reaches it, a brisker one does not.
+`duration` on `undoToast` takes `short`, `long` or milliseconds, never `off`.
+When it closes, the change stands. `countdown: "meter"` draws it as a 2px edge that drains and
 pauses with it.
 
 <Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
@@ -108,7 +108,8 @@ pauses with it.
 **Undo.** `onUndo` reverts the optimistic change. When it returns the revert's
 outcome, the same toast says "Undone", or turns critical with the server's
 reason (or the Toaster's failure text). It then stays as long as its new tone
-does: by default a failure stays until closed. `onUndo` and `onExpire` exclude each other and each fire at most once.
+does: by default a failure stays until closed. `onUndo` and `onExpire` exclude
+each other and each fire at most once.
 
 **Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
 press on it never closes the modal.

@@ -22,8 +22,8 @@ on their own input that stays on screen forever covers the screen's controls.
 
 ## Lifetime
 
-Name a lifetime, do not write a number (needs 0.31; on an older version `duration` takes
-milliseconds only, so keep ONE named constant until the bump):
+Name a lifetime, do not write a number. (Where the installed `ToastOptions.duration` is still
+a plain `number`, keep ONE named constant until the bump.)
 
 - `duration: "short" | "long" | "off" | <ms>` on a call. `short` is 8 s, `long` 12 s, `off`
   stays until closed. A custom number gets a comment saying why.
@@ -38,8 +38,8 @@ milliseconds only, so keep ONE named constant until the bump):
   news also stands on the page. An app with a "time to read" preference passes it at run time:
   `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })` on the context the root
   provides (WCAG 2.2.1).
-- `undoToast` keeps an 8 s undo window of its own; `duration: "long"` or ms changes it, and
-  `off` is not accepted.
+- `undoToast`'s window is the app's `short`, never under 8 s; `duration: "long"` or ms changes
+  it, and `off` is not accepted.
 
 This is the library's general rule for any behaviour with a range (a lifetime, a delay, a
 density, a threshold): a few named values with good defaults, a custom value accepted,

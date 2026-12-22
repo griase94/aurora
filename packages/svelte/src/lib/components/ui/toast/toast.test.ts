@@ -147,10 +147,14 @@ describe("the app's lifetimes", () => {
     expect(currentToastLifetimes()).toEqual({ short: 2000 });
   });
 
-  it("an undo toast keeps its 8 s window; a named one follows the app", () => {
-    release = lendToastLifetimes(() => ({ short: 4000, long: 30000 }));
+  it("an undo window is never under 8 s and follows a longer short; a named one follows the app", () => {
+    let short = 4000;
+    release = lendToastLifetimes(() => ({ short, long: 30000 }));
     undoToast("Archived", { onUndo: () => {} });
     expect(last().duration).toBe(8000);
+    short = 20000;
+    undoToast("Archived", { onUndo: () => {} });
+    expect(last().duration).toBe(20000);
     undoToast("Archived", { onUndo: () => {}, duration: "long" });
     expect(last().duration).toBe(30000);
   });

@@ -27,7 +27,7 @@ import ToastWord from "./ToastWord.svelte";
 /** What a revert reports: it worked, or it did not and why. */
 export type UndoOutcome = { ok: true } | { ok: false; error?: string };
 
-/** Default undo window (ms). */
+/** The undo window (ms) when the call names none: at least this, longer where the app's `short` is. */
 export const UNDO_DURATION = TOAST_SHORT_MS;
 
 /** Class the Toaster's stylesheet keys the undo meter on. */
@@ -44,8 +44,8 @@ export interface UndoToastOptions {
   /** The second line: what was changed. */
   description?: string;
   /**
-   * The undo window: `short`, `long` or ms; default 8000 ms, whatever the app's `toastLifetimes`
-   * say. Pauses on hover, on focus and while the page is hidden.
+   * The undo window: `short`, `long` or ms. Default: the app's `short`, but never under 8000 ms.
+   * Pauses on hover, on focus and while the page is hidden.
    */
   duration?: Exclude<ToastLifetime, "off">;
   /**
@@ -174,6 +174,11 @@ export function undoToast(message: string, options: UndoToastOptions): string {
     onAutoClose: expire,
     onDismiss: expire,
   });
-  deliver(() => sonner(message, first(lifetimeMs(duration, currentToastLifetimes()) ?? UNDO_DURATION)));
+  deliver(() => {
+    const app = currentToastLifetimes();
+    // A reader who asked for more time gets it here too; an app's brisk `short` takes none away.
+    const ms = lifetimeMs(duration, app) ?? Math.max(UNDO_DURATION, lifetimeMs("short", app) ?? 0);
+    sonner(message, first(ms));
+  });
   return id;
 }
