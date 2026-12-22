@@ -172,7 +172,7 @@
 			inline-size: 100%;
 			min-block-size: var(--au-hit-min);
 			padding-inline: 0.75rem;
-			border: 1px solid var(--au-edge);
+			border: 1px solid var(--au-field-edge);
 			border-radius: var(--au-radius-control);
 			background: var(--au-surface-raised);
 			color: var(--au-ink-1);
