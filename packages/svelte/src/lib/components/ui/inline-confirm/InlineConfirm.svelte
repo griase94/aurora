@@ -21,7 +21,7 @@
 	 * First click arms (label swaps to the confirm phrasing, ghost → solid
 	 * danger); the second click confirms. Esc or blur disarms — no nested dialog,
 	 * no accidental commit. Arming and confirming are two gestures: a double
-	 * click arms and stays armed, and so does a held Enter.
+	 * click, a double tap or a held Enter takes one step, never both.
 	 *
 	 * Reusable L1 primitive (Storno / Befreiung-Aufheben today; any future inline
 	 * destructive action). Danger tone uses the `severity-critical` token family.
@@ -151,16 +151,26 @@
 		return !fits(preferred) && fits(other);
 	}
 
+	/**
+	 * Two touch clicks closer than this are one double tap (ms). Safari on iOS
+	 * reports both with `detail` 1; every other double click counts them.
+	 */
+	const DOUBLE_TAP_MS = 500;
+	let touched = false;
+	let lastStep = Number.NEGATIVE_INFINITY;
+
 	function handleClick(e: MouseEvent) {
 		if (disabled) return;
+		// The rest of a double click or double tap belongs to the step it made.
+		const now = performance.now();
+		if (e.detail > 1 || (touched && now - lastStep < DOUBLE_TAP_MS)) return;
+		lastStep = now;
 		if (!armed) {
 			flipped = shouldFlip();
 			armed = true;
 			announce(consequence ? `${armedLabel} ${consequence}` : armedLabel, { from: buttonEl });
 			return;
 		}
-		// The rest of a double click belongs to the gesture that armed it.
-		if (e.detail > 1) return;
 		armed = false;
 		onConfirm();
 	}
@@ -218,6 +228,7 @@
 		data-armed={armed ? 'true' : undefined}
 		data-held={held ? '' : undefined}
 		aria-describedby={armed && consequence ? consequenceId : undefined}
+		onpointerdown={(e) => (touched = e.pointerType !== 'mouse')}
 		onclick={handleClick}
 		onblur={() => {
 			keyboardFocus = false;

@@ -70,17 +70,43 @@ describe("InlineConfirm", () => {
     expect(btn.getAttribute("data-armed")).toBeNull();
   });
 
-  it("a double click arms and never confirms; the next click does", async () => {
+  it("a double click takes one step: it arms, or it confirms once and does not arm again", async () => {
     const onConfirm = vi.fn();
     render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm } });
     const btn = screen.getByTestId("inline-confirm");
-    await fireEvent.click(btn, { detail: 1 });
-    await fireEvent.click(btn, { detail: 2 });
-    await fireEvent.click(btn, { detail: 3 });
+    const tripleClick = async () => {
+      for (const detail of [1, 2, 3]) await fireEvent.click(btn, { detail });
+    };
+    await tripleClick();
     expect(btn.getAttribute("data-armed")).toBe("true");
     expect(onConfirm).not.toHaveBeenCalled();
-    await fireEvent.click(btn, { detail: 1 });
+    await tripleClick();
+    expect(btn.getAttribute("data-armed")).toBeNull();
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("a double tap that reports two single clicks takes one step; a later tap confirms", async () => {
+    const now = vi.spyOn(performance, "now");
+    const onConfirm = vi.fn();
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm } });
+    const btn = screen.getByTestId("inline-confirm");
+    const tapAt = async (ms: number, pointerType = "touch") => {
+      now.mockReturnValue(ms);
+      const down = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(down, "pointerType", { value: pointerType });
+      btn.dispatchEvent(down);
+      await fireEvent.click(btn, { detail: 1 });
+    };
+    await tapAt(1000);
+    await tapAt(1200);
+    expect(btn.getAttribute("data-armed")).toBe("true");
+    expect(onConfirm).not.toHaveBeenCalled();
+    await tapAt(1600);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    // A mouse counts its clicks itself: two single clicks are two gestures.
+    await tapAt(3000, "mouse");
+    await tapAt(3100, "mouse");
+    expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
   it("a held Enter counts as one press: its repeats are cancelled, armed or not", async () => {

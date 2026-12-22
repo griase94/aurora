@@ -22,8 +22,8 @@ Arming is spoken as well as shown: the armed label, with the consequence when
 there is one, goes through the shared announcer (`announce()`).
 
 **One gesture never does both.** Enter and Space press the button like a click:
-the first press arms, the second confirms. A double click arms and stays
-armed, and a held Enter counts as one press, so nobody confirms by accident.
+the first press arms, the second confirms. A double click, a double tap and a
+held Enter each count as one press. To confirm, pause and press again.
 
 The parts carry `data-slot`: the wrapper (`inline-confirm`, with a
 consequence), the drain underline (`inline-confirm-drain`) and the consequence
@@ -121,7 +121,7 @@ action is genuinely unavailable rather than waiting for a selection.
 ## 10 API
 
 The props are `label`, `confirmLabel`, `onConfirm`, `disabled` and
-`data-testid`; none is bindable. `onConfirm` fires only on the second click.
+`data-testid`; `armed` is bindable. `onConfirm` fires only on the second click.
 There is no `onArm`, because arming is a state of this component, not a
 message to the caller.
 
