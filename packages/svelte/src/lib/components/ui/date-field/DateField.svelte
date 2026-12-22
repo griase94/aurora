@@ -79,6 +79,8 @@
 		| 'openAt'
 	>;
 
+	export type { DateQuick, DateQuickAt, DateQuickName, DateQuickOption } from './quick-picks.js';
+
 	export type HeroDateAnatomy = 'field' | 'figure';
 
 	/**
@@ -177,7 +179,7 @@
 	const aurora = useAurora();
 	const smartToday = $derived(today ?? aurora.today());
 
-	/** The mask's chip pins (`date-field-quick-heute`), kept on the smart engine. */
+	/** The first two picks keep the test ids callers have pinned (`date-field-quick-heute`). */
 	const QUICK_TESTID_KEYS = { today: 'heute', yesterday: 'gestern' } as const;
 
 	/** Both engines call this after a write that changed `value`, with the value read back. */
@@ -186,11 +188,6 @@
 		onValueChange?.(iso);
 	};
 
-	// The smart engine names its quick chips in English (`today`), the core in
-	// German (`heute`): one list in, the engine's own keys out.
-	const smartQuick = $derived(
-		props.quick?.map((k) => (k === 'heute' ? ('today' as const) : ('yesterday' as const)))
-	);
 </script>
 
 {#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
@@ -205,7 +202,8 @@
 		max={props.max}
 		minError={props.minError}
 		maxError={props.maxError}
-		quick={smartQuick}
+		quick={props.quick}
+		quickAt={props.quickAt}
 		years={props.years}
 		label={props.label}
 		aria-invalid={props['aria-invalid']}

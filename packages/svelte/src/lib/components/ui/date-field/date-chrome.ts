@@ -15,6 +15,7 @@ import {
   type DateEngineMessages,
 } from "../../../engines/date/input.js";
 import type { DateDisplayOrder } from "../../../engines/date/order.js";
+import type { DateQuickName } from "./quick-picks.js";
 
 /** The reader's letters for the three groups of an empty date field. */
 export interface DatePlaceholderLetters {
@@ -45,7 +46,9 @@ export interface DateChromeMessages extends DateEngineMessages {
   /** The reader's letters for day, month and year (`DD`, `MM`, `YYYY`). */
   placeholderLetters: DatePlaceholderLetters;
   /** The quick-pick chips. */
-  quickLabel(key: "today" | "yesterday"): string;
+  quickLabel(key: DateQuickName): string;
+  /** Names the row of quick picks for a screen reader. */
+  quickGroup: string;
   /** The calendar glyph's name. */
   openCalendar: string;
   /** The calendar's own controls. */
@@ -88,7 +91,8 @@ export const dateChromeMessagesEn: DateChromeMessages = {
   // an app pack's own `placeholder` reaches the field.
   placeholder: undefined,
   placeholderLetters: { day: "DD", month: "MM", year: "YYYY" },
-  quickLabel: (key) => (key === "today" ? "Today" : "Yesterday"),
+  quickLabel: (key) => ({ today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow" })[key],
+  quickGroup: "Quick picks",
   openCalendar: "Open calendar",
   prevMonth: "Previous month",
   nextMonth: "Next month",

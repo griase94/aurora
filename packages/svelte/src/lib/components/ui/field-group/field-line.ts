@@ -63,6 +63,38 @@ export interface FieldLineContent {
   fieldMark?: boolean;
 }
 
+/**
+ * The line's content for a field's resting row: what the line shows while
+ * nothing is said (a date field's quick picks). It is not a voice: no
+ * sentence, no announcement, no part of the field's description.
+ */
+export const restContent = (rest: Snippet): FieldLineContent => ({
+  key: "rest",
+  tone: "idle",
+  snippet: rest,
+  describe: "",
+});
+
+/**
+ * Where the resting row stands beside what the line says now.
+ *
+ *  - `line`: in the line itself, while it is silent.
+ *  - `after`: in a row of its own after the line. Beside a hint always, so a
+ *    voice replacing the hint moves nothing; after a problem because the row
+ *    is the way out of it.
+ *  - `null`: nowhere, while the field says something else.
+ */
+export function restPlace(
+  voice: FieldLineContent | null,
+  hasHint: boolean,
+  rest: Snippet | null | undefined,
+): "line" | "after" | null {
+  if (!rest) return null;
+  if (hasHint) return "after";
+  if (!voice) return "line";
+  return voice.tone === "critical" || voice.tone === "warn" ? "after" : null;
+}
+
 export interface FieldLineHost {
   readonly forId: string;
   readonly hintId: string;
@@ -90,6 +122,18 @@ export interface FieldLineHost {
    * sentence that describes it. null removes it. Optional for hosts.
    */
   after?(content: Snippet | null): void;
+  /**
+   * The field's resting row (`restPlace` says where it stands); null removes
+   * it. Optional for hosts: without it the row goes to `after`.
+   */
+  atRest?(content: Snippet | null): void;
+  /** The line has a hint of its own, so a resting row stands after it. */
+  readonly hinted?: boolean;
+  /**
+   * Rendered at the end of the label's row; null removes it. Absent where the
+   * row is taken (the group has an `aside` of its own).
+   */
+  aside?(content: Snippet | null): void;
 }
 
 const KEY = Symbol.for("aurora.field-line");

@@ -29,8 +29,7 @@
 		SmartFieldState,
 		TimingOptions
 	} from '../smart-field/index.js';
-	/** A quick-pick chip under the field; its label comes from the message pack. */
-	export type SmartDateQuick = 'today' | 'yesterday';
+	import type { DateQuick, DateQuickAt } from './quick-picks.js';
 	import type { DateMessages, DateReading, PlausibleOption } from './smart-date.js';
 	import type { DateStatusAt } from './date-trail.js';
 
@@ -61,8 +60,10 @@
 		max?: string;
 		minError?: BoundMessage;
 		maxError?: BoundMessage;
-		/** Quick-pick chips under the field (the phone path to words). */
-		quick?: SmartDateQuick[];
+		/** The quick picks (the phone path to words): named days and picks of the app's own. */
+		quick?: DateQuick[];
+		/** Where they stand. Default: the app's `dateQuickAt`, else `line`. */
+		quickAt?: DateQuickAt;
 		/**
 		 * Inclusive year range: the calendar's year select, and the years the
 		 * field accepts at all (a year outside is the field's own problem,
@@ -161,13 +162,13 @@
 		/** `data-testid` on the input. None by default: two fields never share one. */
 		inputTestId?: string;
 		wrapperTestId?: string;
-		/** Stamps `data-testid="<prefix>-today|yesterday"` on the quick chips when set. */
+		/** Stamps `data-testid="<prefix>-<key>"` on the quick picks when set. */
 		quickTestIdPrefix?: string;
 		/**
-		 * The chip's testid suffix per key (default: the key). DateField passes
+		 * The pick's testid suffix per key (default: the key). DateField passes
 		 * `heute` / `gestern`, the testid pins its callers and e2e use.
 		 */
-		quickTestIdKeys?: Partial<Record<SmartDateQuick, string>>;
+		quickTestIdKeys?: Partial<Record<string, string>>;
 	}
 
 	/** What the shell hands back as `parsed`: the whole reading plus the raw text it was made from. */
@@ -175,7 +176,7 @@
 </script>
 
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { cn } from '../../../utils.js';
 	import {
 		SmartField,
@@ -204,12 +205,8 @@
 	import { dateMessages } from './date-messages.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
-	import {
-		QUICK_PICK_BUTTON,
-		QUICK_PICK_CHIP,
-		quickPickIso,
-		type DateQuickPick
-	} from './quick-picks.js';
+	import DateQuickPicks from './DateQuickPicks.svelte';
+	import { DATE_QUICK_AT, resolveQuicks } from './quick-picks.js';
 	/** A line at least this wide quotes 12 characters, a narrower one 8. */
 	const LINE_WIDE_PX = 300;
 
@@ -226,6 +223,7 @@
 		minError,
 		maxError,
 		quick,
+		quickAt: quickAtProp,
 		years,
 		openAt,
 		label,
@@ -294,16 +292,14 @@
 			// groups mean something else in the new order.
 			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
 			// A prefill, never an edit: no undo step back to the old order's text.
-			if (rewritten !== raw) field?.reseed(rewritten);
+			if (rewritten === raw) return;
+			if (ownText !== null) ownText = rewritten;
+			field?.reseed(rewritten);
 		});
 	});
-	/** The calendar (shared with the field) still names its chips heute / gestern. */
-	const pickerKey = (k: SmartDateQuick): DateQuickPick => (k === 'today' ? 'heute' : 'gestern');
-	/** A quick chip that says what the line's word chip already offers („Gestern" / „gestern"). */
-	const duplicatesWordChip = (k: SmartDateQuick) =>
-		!!leftWord &&
-		(!focused || asked) &&
-		m.quickLabel(k).toLowerCase() === leftWord.trim().toLowerCase();
+	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */
+	const duplicatesWordChip = (word: string) =>
+		!!leftWord && (!focused || asked) && word.toLowerCase() === leftWord.trim().toLowerCase();
 	const maskOpts = $derived<SmartDateOptions>({
 		today,
 		direction,
@@ -472,7 +468,7 @@
 		}
 		const trail =
 			shell
-				.querySelector<HTMLElement>('.smart-trail > :not(.smart-status)')
+				.querySelector<HTMLElement>('.smart-trail > :not(.smart-status, .date-quick)')
 				?.getBoundingClientRect().width ?? 36;
 		const room = width - pad - trail - STATUS_PX - 2 * gap;
 		return value + FIT_SLACK > room;
@@ -518,7 +514,8 @@
 			seedValue = v;
 			// A reset to the value seeded before leaves `seedValue` as it was, so
 			// SmartField's own re-seed never hears it: write the text here too.
-			field?.reseed(isoToDisplay(v, order));
+			ownText = isoToDisplay(v, order);
+			field?.reseed(ownText);
 		});
 	});
 
@@ -605,10 +602,16 @@
 		// ambiguous word is explained by its choices.
 		const offered = !!r.offer && offerDismissedFor !== raw;
 		const chosen = (r.verdict === 'partial' || r.verdict === 'malformed') && !!r.choices;
-		// Echo B and C show no sentence: a screen reader hears the day instead
-		// of the bare „Passt." when the value becomes right.
+		// Picks that stand in the line keep it for a date nobody typed (stored,
+		// picked): the field shows it whole, and its echo would push the picks
+		// out just when the person comes to change the day. Typed text is
+		// echoed; beside a hint the picks have a row of their own.
+		const quiet =
+			quickOn && quickAt === 'line' && !(host ? host.hinted : hint) && raw !== '' && raw === ownText;
+		// Echo B and C (and a quiet date) show no sentence: a screen reader hears
+		// the day instead of the bare „Passt." when the value becomes right.
 		const spoken =
-			!lineEcho && r.iso && (r.verdict === 'valid' || r.verdict === 'unusual')
+			(!lineEcho || quiet) && r.iso && (r.verdict === 'valid' || r.verdict === 'unusual')
 				? m.echo(r.iso)
 				: undefined;
 		// A chip that explains a value which cannot be sent (a bare day, a year
@@ -635,14 +638,14 @@
 			problem: explainedByChip ? undefined : r.problem?.text,
 			problemShort: explainedByChip ? undefined : r.problem?.short,
 			confirmation:
-				r.verdict === 'unusual' ? r.problem?.text : echoOn ? said : undefined,
+				r.verdict === 'unusual' ? r.problem?.text : echoOn && !quiet ? said : undefined,
 			confirmationShort: r.verdict === 'unusual' ? r.problem?.short : undefined,
 			// An unusual value asks a question: the quiet „?", never a full ring or check.
 			confirmationTone: r.verdict === 'unusual' ? 'nudge' : undefined,
 			announce: spoken,
 			// A reading the next key may still change (`15.1`, `15.10.`, `mo`)
 			// names no day while typing; it is said when it blooms (rest, leave).
-			progressText: r.growing ? undefined : said,
+			progressText: r.growing || quiet ? undefined : said,
 			// A weekday that contradicts its date stops the first submit once (the
 			// soft stop keeps focus here and says the choices); the next one
 			// sends the date as written.
@@ -856,6 +859,117 @@
 		}
 	}
 
+	// ── the quick picks ─────────────────────────────────────────────────────
+	const picks = $derived(
+		resolveQuicks(quick, { today, min, max, years, label: (k) => m.quickLabel(k) }).filter(
+			(p) => !duplicatesWordChip(p.label)
+		)
+	);
+	/** Nothing typed: the picks are an offer. */
+	const blank = $derived((reading ? reading.raw : normalisedProp) === '');
+	const askedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	/** `inside` and `label` need room (measured below); without it the picks stand in the line. */
+	let quickFits = $state(true);
+	const quickAt = $derived(
+		(askedQuickAt === 'inside' || askedQuickAt === 'label') &&
+			(!quickFits || (askedQuickAt === 'label' && !host?.aside))
+			? 'line'
+			: askedQuickAt
+	);
+	const quickOn = $derived(picks.length > 0 && !readonly);
+	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
+	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
+	// svelte-ignore state_referenced_locally
+	let ownText = $state<string | null>(isoToDisplay(normalisedProp, order));
+	/** A day chosen from the calendar or a quick pick. */
+	function takeDay(iso: string) {
+		ownText = isoToDisplay(iso, order);
+		setFromPicker(iso);
+	}
+	function takePick(iso: string) {
+		const active = document.activeElement;
+		// Activated from the pick itself (a screen reader on a phone) and about to
+		// leave the frame with it: the calendar's button beside it takes the focus.
+		const leaves = quickInside && active?.closest('[data-slot="date-field-quick"]');
+		takeDay(iso);
+		if (!coarse) return;
+		// The date is whole: under a finger the keypad has nothing left to do.
+		if (active === input) input?.blur();
+		else if (leaves) triggerEl?.focus();
+	}
+	$effect(() => {
+		host?.aside?.(quickOn && quickAt === 'label' ? quickLabel : null);
+		return () => host?.aside?.(null);
+	});
+
+	/** The picks' own width, kept while they stand elsewhere, so the two places never flicker. */
+	let picksWidth = 0;
+	function measureText(el: Element, text: string, pseudo?: string): number {
+		measureCtx ??= document.createElement('canvas').getContext('2d');
+		if (!measureCtx) return 0;
+		const cs = getComputedStyle(el, pseudo);
+		measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+		return measureCtx.measureText(text).width * 1.06;
+	}
+	/** Room between the picks and what stands beside them, px. */
+	const QUICK_GAP = 12;
+	/** The list `picksWidth` was measured for. */
+	let measuredPicks: typeof picks | null = null;
+	$effect(() => {
+		void metricsTick;
+		// Cleared: the picks are drawn again, the first chance to measure them in
+		// a field that started with a date.
+		void blank;
+		const list = picks;
+		const at = askedQuickAt;
+		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
+		if (!input || !shell || !quickOn || (at !== 'inside' && at !== 'label')) return;
+		const node = input;
+		const labelEl = document.querySelector<HTMLElement>(`label[for="${CSS.escape(fieldId)}"]`);
+		const box = at === 'inside' ? shell : labelEl?.parentElement;
+		if (!box) return;
+		const read = () => {
+			const row = (at === 'inside' ? shell : box).querySelector<HTMLElement>(
+				'[data-slot="date-field-quick"]'
+			);
+			if (row?.firstElementChild && row.lastElementChild) {
+				const a = row.firstElementChild.getBoundingClientRect();
+				const b = row.lastElementChild.getBoundingClientRect();
+				picksWidth = Math.max(a.right, b.right) - Math.min(a.left, b.left);
+			}
+			// Not laid out yet (hidden, or no layout at all): unknown, not narrow.
+			if (!picksWidth || !box.clientWidth) return;
+			let taken: number;
+			if (at === 'label') {
+				taken = labelEl ? measureText(labelEl, (labelEl.textContent ?? '').trim()) : 0;
+			} else {
+				taken =
+					parseFloat(getComputedStyle(shell).paddingInlineStart) +
+					QUICK_GAP +
+					measureText(node, node.placeholder, '::placeholder');
+				// The keys that share the frame: the calendar's, and the letters' where it has one.
+				const letters = shell.querySelector('[data-slot="date-field-letters"]');
+				for (const key of [triggerEl, letters]) taken += key?.getBoundingClientRect().width ?? 0;
+			}
+			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
+		};
+		let live = true;
+		if (list !== measuredPicks) {
+			// Another list (or language): its width is unknown until it stood in
+			// the place that was asked for.
+			measuredPicks = list;
+			picksWidth = 0;
+			quickFits = true;
+			void tick().then(() => live && read());
+		} else read();
+		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+		ro?.observe(box);
+		return () => {
+			live = false;
+			ro?.disconnect();
+		};
+	});
+
 	// ── chips and calendar put a day into the FIELD, then focus it ──────────
 	function setFromPicker(iso: string) {
 		pickedRaw = isoToDisplay(iso, order);
@@ -895,6 +1009,7 @@
 	function handleState(s: SmartFieldState<Parsed>) {
 		const parsed = s.parsed;
 		reading = parsed;
+		if (ownText !== null && parsed && parsed.raw !== ownText) ownText = null;
 		if (parsed && parsed.raw !== pickedRaw) {
 			pickedRaw = null;
 			if (s.focused) typedRaw = parsed.raw;
@@ -923,7 +1038,10 @@
 		// names no date yet (typing, a rejected day) stays for the person to fix.
 		if (after !== iso && iso !== '') {
 			const shown = isoToDisplay(lastIso, order);
-			queueMicrotask(() => field?.reseed(shown));
+			queueMicrotask(() => {
+				ownText = shown;
+				field?.reseed(shown);
+			});
 		}
 	}
 
@@ -998,7 +1116,8 @@
 		{maxError}
 		{years}
 		{openAt}
-		quick={quick?.map(pickerKey)}
+		{quick}
+		quickPlace={askedQuickAt === 'calendar' ? 'head' : 'foot'}
 		{disabled}
 		label={pickerLabel}
 		pickerId={uid}
@@ -1019,7 +1138,7 @@
 					'date-figure-trigger size-6 min-w-11 items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
 				: 'date-trigger h-full w-11 focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
 		)}
-		onselect={setFromPicker}
+		onselect={takeDay}
 	/>
 	{#if triggerFor}<span id={triggerForId} hidden>{triggerFor}</span>{/if}
 {/snippet}
@@ -1034,25 +1153,25 @@
 	>
 {/snippet}
 
-{#snippet quickChips()}
-	<!-- After the line in the DOM as on screen (the foundation's afterLine):
-	     Tab goes field → line chips → Heute / Gestern, never back up. -->
-	<div class="flex flex-wrap items-center gap-2" data-slot="date-field-quick">
-		{#each (quick ?? []).filter((k) => !duplicatesWordChip(k)) as key (key)}
-			<button
-				type="button"
-				{disabled}
-				onclick={() => setFromPicker(quickPickIso(pickerKey(key), today))}
-				data-testid={quickTestIdPrefix ? `${quickTestIdPrefix}-${quickTestIdKeys?.[key] ?? key}` : undefined}
-				class={QUICK_PICK_BUTTON}
-			>
-				<span class={QUICK_PICK_CHIP}
-					>{m.quickLabel(key)}</span
-				>
-			</button>
-		{/each}
-	</div>
+{#snippet quickRow(look: 'line' | 'inside' | 'label')}
+	<DateQuickPicks
+		{picks}
+		value={normalisedProp}
+		{look}
+		{disabled}
+		label={m.quickGroup}
+		testIdPrefix={quickTestIdPrefix}
+		testIdKey={(key) => quickTestIdKeys?.[key] ?? key}
+		onpick={takePick}
+	/>
 {/snippet}
+<!-- In the DOM where they are on screen: Tab meets the picks in the order read. -->
+{#snippet quickLine()}{@render quickRow('line')}{/snippet}
+{#snippet quickLabel()}{@render quickRow('label')}{/snippet}
+<!-- One snippet for the frame whether the picks are in it or not: another
+     snippet there would build the calendar anew, and an open one would close. -->
+{#snippet frameTrail()}{#if quickInside}{@render quickRow('inside')}{/if}{@render calendarTrigger()}{/snippet}
+{#snippet frameLead()}{@render calendarTrigger()}{#if quickInside}{@render quickRow('inside')}{/if}{/snippet}
 
 {#snippet lineChip()}
 	{#if choices}
@@ -1131,10 +1250,10 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant === 'hero' ? (readonly ? staticGlyph : calendarTrigger) : undefined}
+		lead={variant === 'hero' ? (readonly ? staticGlyph : frameLead) : undefined}
 		leadInteractive={variant === 'hero' && !readonly}
-		trail={variant !== 'hero' && !readonly ? calendarTrigger : undefined}
-		afterLine={quick && quick.length > 0 && !readonly ? quickChips : undefined}
+		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
+		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
 		onkeydown={onKeydown}
 		onfocus={onFocus}
 		onleave={onLeave}

@@ -376,6 +376,12 @@
 		 * follows the line in tab order. Inside a FieldGroup the group renders it.
 		 */
 		afterLine?: Snippet;
+		/**
+		 * What the line shows while nothing is said (a date field's quick picks).
+		 * Beside a hint or after a problem it stands in a row of its own under
+		 * the line. Inside a FieldGroup the group places it.
+		 */
+		atRest?: Snippet;
 		/** Bindable: the input element. */
 		input?: HTMLInputElement;
 		class?: string;
@@ -416,7 +422,8 @@
 	import { FIELD_SHELL_CLASS } from '../field-class/index.js';
 	import { registerChargeSource } from '../button/charge-source.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
-	import { getFieldLineHost, type FieldLineContent } from '../field-group/field-line.js';
+	import { getFieldLineHost, restContent, restPlace, type FieldLineContent } from '../field-group/field-line.js';
+	import { createRestRow } from '../field-group/rest-row.svelte.js';
 	import { applyWhole, type EditResult, type Refusal } from './edit-model.js';
 	import { plainMask, withRefuse, type PasteRefusal, type Refuse } from './plain-mask.js';
 	import { attachMask, type EditMeta, type MaskBinding } from './bind-input.js';
@@ -504,6 +511,7 @@
 		marks = [],
 		lineRows = 1,
 		afterLine,
+		atRest,
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
@@ -1261,7 +1269,11 @@
 	);
 
 	const release = host?.claim();
-	$effect(() => () => release?.());
+	$effect(() => () => {
+		// Replaced while focused: no leave follows, so the line lets go here.
+		if (untrack(() => focused)) host?.hold(false);
+		release?.();
+	});
 	$effect(() => {
 		host?.set(lineContent);
 	});
@@ -1270,8 +1282,21 @@
 		host?.rows?.(lineRows);
 	});
 	$effect(() => {
-		host?.after?.(afterLine ?? null);
+		host?.after?.(afterLine ?? (host.atRest ? null : atRest) ?? null);
 	});
+	// At init too: the server draws the resting row with the field, so nothing
+	// appears under it when the page wakes up.
+	// svelte-ignore state_referenced_locally
+	host?.atRest?.(atRest ?? null);
+	$effect(() => {
+		host?.atRest?.(atRest ?? null);
+	});
+	/** The resting row's place where this field renders its own line. */
+	const restAt = $derived(host ? null : restPlace(lineContent, !!hint, atRest));
+	const restRow = createRestRow(
+		() => restAt,
+		() => focused
+	);
 
 	/**
 	 * The check arrived without the person: a prefill, an autofill, a restore.
@@ -2017,9 +2042,12 @@
 	<FieldLine
 		id={lineId}
 		forId={id}
-		content={lineContent}
+		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
+	{#if atRest && restRow.open}<div data-slot="field-after" class="-mt-1.5 min-h-7">
+			{#if restAt === 'after'}{@render atRest()}{/if}
+		</div>{/if}
 {/if}

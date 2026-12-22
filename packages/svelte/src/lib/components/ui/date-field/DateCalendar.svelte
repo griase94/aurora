@@ -29,8 +29,7 @@
 	import { cn } from '../../../utils.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
-	import type { DateQuickPick } from './quick-picks.js';
-	import { quickPickIso } from './quick-picks.js';
+	import { quickTestKey, resolveQuicks, type DateQuick } from './quick-picks.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
 
 	export interface DateCalendarProps {
@@ -44,8 +43,10 @@
 		maxError?: BoundMessage;
 		/** Inclusive year range for the year select. Default `[today-10, today+1]`. */
 		years?: [from: number, to: number];
-		/** Chips in the foot. "Leeren" is added automatically when a value is set. */
-		quick?: DateQuickPick[];
+		/** Quick picks. The foot adds a "Clear" button by itself when a value is set. */
+		quick?: DateQuick[];
+		/** Where the picks stand: `foot` (default, under the days) or `head`, the first thing read. */
+		quickPlace?: 'head' | 'foot';
 		/** Names the grid for screen readers — the field's own label. */
 		label?: string;
 		/** 36 on a mouse, 44 under a finger. */
@@ -87,6 +88,7 @@
 		maxError,
 		years,
 		quick,
+		quickPlace = 'foot',
 		label,
 		cellPx = 36,
 		messages: messagesProp,
@@ -235,9 +237,12 @@
 			?.focus();
 	}
 
-	function chooseQuick(key: DateQuickPick) {
+	const picks = $derived(
+		resolveQuicks(quick, { today: todayIso, min, max, years, label: (k) => messages.quickLabel(k) })
+	);
+	function chooseQuick(iso: string) {
 		note = '';
-		onselect(quickPickIso(key, todayIso));
+		onselect(iso);
 	}
 
 	// Plate v2 metrics. The grid is seven equal COLUMNS with a fixed row height,
@@ -265,6 +270,24 @@
 	);
 	const sizeStyle = $derived(`--cal-cell: ${cellPx}px`);
 </script>
+
+{#snippet quickButtons()}
+	{#each picks as pick (pick.key)}
+		<button
+			type="button"
+			onclick={() => chooseQuick(pick.iso)}
+			aria-pressed={pick.iso === value}
+			data-testid="date-calendar-quick-{quickTestKey(pick.key)}"
+			class={cn(
+				controlH,
+				'flex items-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) aria-pressed:bg-(--au-selected-tint) aria-pressed:text-(--au-selected-text) focus-visible:focus-ring press-scale forced-colors:border'
+			)}
+		>
+			{pick.label}
+		</button>
+	{/each}
+{/snippet}
+
 <div
 	class="flex w-full flex-col"
 	bind:this={board}
@@ -272,6 +295,14 @@
 	data-testid="date-calendar"
 	data-cell-size={cellPx}
 >
+	{#if quickPlace === 'head' && picks.length > 0}
+		<div
+			class={cn('flex flex-wrap items-center gap-2', cellPx === 44 ? 'mb-3' : 'mb-2.5')}
+			data-slot="date-calendar-head"
+		>
+			{@render quickButtons()}
+		</div>
+	{/if}
 	<Calendar.Root
 		type="single"
 		value={selected}
@@ -494,21 +525,9 @@
 	</p>
 
 	<!-- No chips and nothing to clear: no foot, so no empty band under the weeks. -->
-	{#if (quick?.length ?? 0) > 0 || value !== ''}
+	{#if (picks.length > 0 && quickPlace === 'foot') || value !== ''}
 	<div class="mt-2.5 flex flex-wrap items-center gap-2" data-slot="date-calendar-foot">
-		{#each quick ?? [] as key (key)}
-			<button
-				type="button"
-				onclick={() => chooseQuick(key)}
-				data-testid="date-calendar-quick-{key}"
-				class={cn(
-					controlH,
-					'flex items-center rounded-full border border-hairline bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
-				)}
-			>
-				{messages.quickLabel(key === 'heute' ? 'today' : 'yesterday')}
-			</button>
-		{/each}
+		{#if quickPlace === 'foot'}{@render quickButtons()}{/if}
 		{#if value !== ''}
 			<button
 				type="button"

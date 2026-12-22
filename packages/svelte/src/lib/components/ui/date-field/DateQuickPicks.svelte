@@ -1,0 +1,231 @@
+<!--
+	DateQuickPicks: the row of quick picks a date field shows, in the one chip
+	of the smart fields' line (a quiet well, no edge), so a suggestion and a
+	shortcut under a field look like the same thing: a word you can tap.
+
+	Internal to the date field; `look` is where it stands (`DateQuickAt`).
+	The pick that names the field's day is marked and pressed. A press never
+	takes focus from the input (`keepFocus`): the tap is not a leave, so the
+	row cannot be swapped away under the finger.
+-->
+<script lang="ts">
+	import { keepFocus } from '../smart-field/keep-focus.js';
+	import { quickTestKey, type ResolvedQuick } from './quick-picks.js';
+
+	let {
+		picks,
+		value,
+		look = 'line',
+		disabled = false,
+		label,
+		testIdPrefix,
+		testIdKey = quickTestKey,
+		onpick
+	}: {
+		picks: ResolvedQuick[];
+		/** The field's day, ISO: its pick is marked. */
+		value: string;
+		look?: 'line' | 'inside' | 'label';
+		disabled?: boolean;
+		/** Names the group for a screen reader. */
+		label: string;
+		testIdPrefix?: string;
+		testIdKey?: (key: string) => string;
+		onpick: (iso: string) => void;
+	} = $props();
+
+	/** `data-more` / `data-scrolled` while the row runs past an edge: it fades there. */
+	function scrollEdges(node: HTMLElement) {
+		const update = () => {
+			const from = Math.abs(node.scrollLeft);
+			node.toggleAttribute('data-more', from + node.clientWidth < node.scrollWidth - 1);
+			node.toggleAttribute('data-scrolled', from > 1);
+		};
+		update();
+		node.addEventListener('scroll', update, { passive: true });
+		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+		ro?.observe(node);
+		return {
+			destroy() {
+				node.removeEventListener('scroll', update);
+				ro?.disconnect();
+			}
+		};
+	}
+</script>
+
+<div
+	use:scrollEdges
+	role="group"
+	aria-label={label}
+	class="date-quick"
+	data-look={look}
+	data-slot="date-field-quick"
+>
+	{#each picks as pick (pick.key)}
+		<button
+			type="button"
+			use:keepFocus
+			{disabled}
+			aria-pressed={pick.iso === value}
+			onclick={() => onpick(pick.iso)}
+			data-smart-chip=""
+			data-testid={testIdPrefix ? `${testIdPrefix}-${testIdKey(pick.key)}` : undefined}
+			class="group/quick date-quick-pick press-scale rounded-full focus-visible:outline-none"
+			><span class="date-quick-cap rounded-full group-focus-visible/quick:focus-ring">{pick.label}</span></button
+		>
+	{/each}
+</div>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		/* One row: more picks than fit scroll sideways and fade at the edge. The
+		   button is the target (44 px under a finger), the cap the visible chip;
+		   the row's negative margin keeps the line its own height. */
+		.date-quick {
+			/* The line's own row: 28 px, 24 in a compact form. */
+			--date-quick-row: var(--smart-line-min, 1.75rem);
+			--date-quick-target: var(--date-quick-row);
+			/* A scroller cuts what stands outside it: this room, given back by the
+			   margins, is the focus ring's. */
+			--date-quick-room: 0.25rem;
+			display: flex;
+			gap: 0.375rem;
+			min-width: 0;
+			margin-block: calc(
+				(var(--date-quick-row) - var(--date-quick-target)) / 2 - var(--date-quick-room)
+			);
+			margin-inline: -0.25rem;
+			padding: var(--date-quick-room) 0.25rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.date-quick::-webkit-scrollbar {
+			display: none;
+		}
+		@media (pointer: coarse) {
+			.date-quick {
+				--date-quick-target: 2.75rem;
+				/* Inside the 44 px already; more would take taps from the field above. */
+				--date-quick-room: 0px;
+			}
+		}
+		.date-quick-pick {
+			display: flex;
+			flex: none;
+			align-items: center;
+			justify-content: center;
+			height: var(--date-quick-target);
+			min-width: 2.75rem;
+			cursor: pointer;
+		}
+		.date-quick-cap {
+			display: inline-flex;
+			align-items: center;
+			height: min(1.625rem, var(--date-quick-row));
+			padding-inline: 0.625rem;
+			background: var(--secondary);
+			color: var(--ink-700);
+			font-size: var(--text-body);
+			font-weight: 500;
+			white-space: nowrap;
+			transition:
+				background-color var(--dur-fast) var(--ease-out),
+				color var(--dur-fast) var(--ease-out);
+		}
+		/* The field's own day, in the roles of every chosen option. Tint and
+		   text, no edge: the value itself stands right above it, and a ring
+		   around a small chip reads as focus. */
+		.date-quick-pick[aria-pressed='true'] .date-quick-cap {
+			background: var(--au-selected-tint);
+			color: var(--au-selected-text);
+		}
+		.date-quick-pick:disabled {
+			cursor: not-allowed;
+		}
+		.date-quick-pick:disabled .date-quick-cap {
+			color: var(--ink-500);
+		}
+		@media (hover: hover) {
+			.date-quick .date-quick-pick:enabled:not([aria-pressed='true']):hover .date-quick-cap {
+				background: color-mix(in oklab, var(--ink-900) 7%, var(--secondary));
+				color: var(--ink-900);
+			}
+		}
+
+		/* In the label's row: words, not chips. The row is 20 px and belongs to
+		   the label; a filled chip there reads as a badge of the field. */
+		.date-quick[data-look='label'] {
+			gap: 0;
+			/* The last word ends where the frame below ends. */
+			margin-inline-end: -0.75rem;
+			--date-quick-row: 1.25rem;
+		}
+		.date-quick[data-look='label'] .date-quick-pick {
+			min-width: 0;
+		}
+		.date-quick[data-look='label'] .date-quick-pick:not([aria-pressed='true']) .date-quick-cap {
+			background: transparent;
+		}
+		.date-quick[data-look='label'] .date-quick-cap {
+			height: 1.25rem;
+			padding-inline: 0.5rem;
+			font-size: var(--text-meta);
+		}
+		@media (pointer: coarse) {
+			/* 44 px tall towards the free side: the label row above the field. */
+			.date-quick[data-look='label'] {
+				margin-block: -1.25rem -0.25rem;
+			}
+			.date-quick[data-look='label'] .date-quick-pick {
+				align-items: flex-end;
+				padding-block-end: 0.25rem;
+				min-width: 2.75rem;
+			}
+		}
+
+		.date-quick:global([data-more]) {
+			mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+		}
+		.date-quick:global([data-scrolled]) {
+			mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+		}
+		.date-quick:global([data-more][data-scrolled]) {
+			mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+		}
+		:global([dir='rtl']) .date-quick:global([data-more]) {
+			mask-image: linear-gradient(to left, #000 calc(100% - 1.5rem), transparent);
+		}
+		:global([dir='rtl']) .date-quick:global([data-scrolled]) {
+			mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+		}
+		:global([dir='rtl']) .date-quick:global([data-more][data-scrolled]) {
+			mask-image: linear-gradient(to left, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+		}
+	}
+
+	@layer aurora-states {
+		@media (prefers-reduced-motion: reduce) {
+			.date-quick-cap {
+				transition: none;
+			}
+		}
+		@media (forced-colors: active) {
+			.date-quick-cap {
+				border: 1px solid ButtonText;
+			}
+			.date-quick-pick[aria-pressed='true'] .date-quick-cap {
+				forced-color-adjust: none;
+				background: Highlight;
+				border-color: Highlight;
+				color: HighlightText;
+			}
+			.date-quick-pick:disabled .date-quick-cap {
+				border-color: GrayText;
+				color: GrayText;
+			}
+		}
+	}
+</style>

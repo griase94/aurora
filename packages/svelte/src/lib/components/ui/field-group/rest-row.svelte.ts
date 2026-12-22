@@ -1,0 +1,29 @@
+import { untrack } from "svelte";
+import { afterPress, trackPress } from "../_shared/after-press.js";
+
+/**
+ * Whether the row after a field's line is open (`restPlace` = `after`).
+ *
+ * It opens with a problem and keeps its room until the field is left, so the
+ * first keystroke of the repair does not pull the form up; and neither change
+ * lands under a press (`afterPress`). Before the first effect, on the server
+ * too, it is where the place says.
+ */
+export function createRestRow(place: () => "line" | "after" | null, held: () => boolean) {
+  let open = $state<boolean | null>(null);
+  $effect(trackPress);
+  $effect(() => {
+    const at = place();
+    const hold = held();
+    return afterPress(() => {
+      if (at === "after") open = true;
+      else if (at === "line" || !hold) open = false;
+      else open = untrack(() => open) ?? false;
+    });
+  });
+  return {
+    get open() {
+      return open ?? place() === "after";
+    },
+  };
+}

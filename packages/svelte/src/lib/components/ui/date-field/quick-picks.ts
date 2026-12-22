@@ -1,32 +1,116 @@
 /**
- * The quick picks, once — shared by the field's inline chips and the calendar
- * foot so the two can never mean different days.
- *
- * Three hand-built "Heute" buttons in two anatomies is what this replaces
- * (SelectionBar, BeitragCellDialog, SendReminderBulkSheet).
+ * The quick picks, once: which days a date field offers, what each is called
+ * and where the row stands. The field, the calendar and both date engines read
+ * them here, so „today" can never mean two different days on one form.
  */
 import { addDays } from "../../../engines/date/calendar.js";
 
+/** The days Aurora names itself; their words come from the message pack. */
+export type DateQuickName = "today" | "yesterday" | "tomorrow";
+
+/** The first names of two picks, kept: `heute` is `today`, `gestern` is `yesterday`. */
 export type DateQuickPick = "heute" | "gestern";
 
-/**
- * The chip's two layers, once, for both date engines (the mask core and the
- * smart engine): a 44px button under a finger at every width, 36px from sm
- * only for a fine pointer (a coarse tablet must not get 36px from
- * the breakpoint), around a 32px pill (28px from sm). Disabled is quiet ink on the well, never opacity;
- * focus is the shared outline on the button.
- */
-export const QUICK_PICK_BUTTON =
-  "group/quick flex min-h-11 items-center rounded-full focus-visible:focus-ring disabled:cursor-not-allowed sm:pointer-fine:min-h-9";
-export const QUICK_PICK_CHIP =
-  "flex h-8 items-center rounded-full border border-hairline bg-background px-3 text-body font-semibold text-ink-700 transition-colors group-enabled/quick:hover:bg-secondary group-enabled/quick:hover:text-ink-900 group-disabled/quick:bg-secondary group-disabled/quick:text-ink-500 sm:h-7";
+/** A pick of the app's own: „In 14 days", „End of the month". */
+export interface DateQuickOption {
+  /** The word on the button. */
+  label: string;
+  /** The day it stands for, ISO, or a function of the field's today (ISO in, ISO out). */
+  date: string | ((today: string) => string);
+  /** Names the pick in test ids; default: its place in the list. */
+  key?: string;
+}
+
+/** One entry of `quick`: a named day or a pick of the app's own. */
+export type DateQuick = DateQuickName | DateQuickPick | DateQuickOption;
 
 /**
- * The ISO date a chip stands for, counted from `today` (ISO, in the zone the
- * caller counts in: `useAurora().today()` in a component; the reference app's
- * zone is Europe/Berlin). The day arithmetic is the date engine's,
- * on calendar dates, so no local offset is ever consulted.
+ * Where a date field's quick picks stand.
+ *
+ *  - `line`: in the row the field keeps under its frame. The picks are what
+ *    that row says at rest; the field's own voice takes it while it speaks.
+ *    They cost the form no height.
+ *  - `inside`: in the field's frame while it is empty, beside the calendar.
+ *    The first character clears them away.
+ *  - `label`: at the end of the label's row, above the field.
+ *  - `calendar`: only in the calendar, at its head. The form shows none.
+ *
+ * `inside` and `label` need room: where the picks do not fit beside the
+ * format or the label, they stand in the `line`.
+ *
+ * Set per use with DateField's `quickAt`, or app-wide with the context's
+ * `dateQuickAt` (`provideAurora`, `AuroraRoot`); a prop wins.
  */
-export function quickPickIso(key: DateQuickPick, today: string): string {
-  return key === "heute" ? today : addDays(today, -1);
+export type DateQuickAt = "line" | "inside" | "label" | "calendar";
+
+/**
+ * The library default, used where neither the prop nor the context names one.
+ * @default "line"
+ */
+export const DATE_QUICK_AT: DateQuickAt = "line";
+
+/** A pick ready to draw: its name, its word and the day it stands for. */
+export interface ResolvedQuick {
+  key: string;
+  label: string;
+  iso: string;
 }
+
+const OFFSET: Record<DateQuickName, number> = { today: 0, yesterday: -1, tomorrow: 1 };
+const FIRST_NAMES: Record<DateQuickPick, DateQuickName> = { heute: "today", gestern: "yesterday" };
+
+const nameOf = (q: DateQuickName | DateQuickPick): DateQuickName =>
+  q in FIRST_NAMES ? FIRST_NAMES[q as DateQuickPick] : (q as DateQuickName);
+
+/**
+ * The ISO date a named pick stands for, counted from `today` (ISO, in the zone
+ * the caller counts in: `useAurora().today()` in a component). The day
+ * arithmetic is the date engine's, on calendar dates, so no local offset is
+ * ever consulted.
+ */
+export function quickPickIso(key: DateQuickName | DateQuickPick, today: string): string {
+  const days = OFFSET[nameOf(key)];
+  return days === 0 ? today : addDays(today, days);
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The picks a field can offer right now. One that lies outside `min`/`max` or
+ * `years`, or that names no day, is left out (ISO dates compare as text): a
+ * button that only leads to a refusal is not a shortcut. A pick named twice
+ * stands once.
+ */
+export function resolveQuicks(
+  quick: readonly DateQuick[] | undefined,
+  at: {
+    today: string;
+    min?: string;
+    max?: string;
+    /** Inclusive, as DateField's `years`. */
+    years?: readonly [from: number, to: number];
+    label: (key: DateQuickName) => string;
+  },
+): ResolvedQuick[] {
+  const out: ResolvedQuick[] = [];
+  quick?.forEach((q, i) => {
+    let pick: ResolvedQuick;
+    if (typeof q === "string") {
+      const key = nameOf(q);
+      pick = { key, label: at.label(key), iso: quickPickIso(key, at.today) };
+    } else {
+      const iso = typeof q.date === "function" ? q.date(at.today) : q.date;
+      pick = { key: q.key ?? `${i + 1}`, label: q.label, iso };
+    }
+    if (!ISO_DAY.test(pick.iso) || out.some((p) => p.key === pick.key)) return;
+    if ((at.min && pick.iso < at.min) || (at.max && pick.iso > at.max)) return;
+    const year = Number(pick.iso.slice(0, 4));
+    if (at.years && (year < at.years[0] || year > at.years[1])) return;
+    out.push(pick);
+  });
+  return out;
+}
+
+/** The test id suffix callers have pinned: the two first picks keep their first names. */
+export const quickTestKey = (key: string): string =>
+  key === "today" ? "heute" : key === "yesterday" ? "gestern" : key;
