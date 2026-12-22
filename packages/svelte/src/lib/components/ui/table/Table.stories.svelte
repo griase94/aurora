@@ -32,7 +32,7 @@
 		keymap: [
 			{ keys: "Tab", effect: "Moves through the sort buttons, then each row's link or action, then the controls of the rows. A table wider than its box adds its scroll region as one stop.", provenBy: "Keyboard" },
 			{ keys: "Enter / Space on a sort button", effect: "Sorts by the column; again, the other direction. The status announces the sort.", provenBy: "Keyboard" },
-			{ keys: "Enter on a row's link or action", effect: "Opens the row. A click anywhere on the row does the same, unless it lands on a control of its own or ends a text selection.", provenBy: "Keyboard" },
+			{ keys: "Enter on a row's link or action", effect: "Opens the row. A click anywhere on the row does the same, unless it lands on a control of its own. A row with an href is a link in every cell: a middle click opens it in a new tab.", provenBy: "Keyboard" },
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
@@ -50,6 +50,7 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-inset",
 		],
 		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
 		guards: ["packages/svelte/src/lib/components/ui/table/table.test.ts"],
@@ -185,6 +186,34 @@
 				<Table.Cell />
 				<Table.RowHeader />
 				<Table.Cell column="cents">{figure(LEDGER.reduce((a, r) => a + (r.cents ?? 0), 0), { locale: "en-US" })}</Table.Cell>
+			</Table.Row>
+		</Table.Footer>
+	</Table.Root>
+{/snippet}
+
+<!-- A week of hours: a pinned name, more days than fit, and the totals. -->
+{#snippet hours(o: { label: string; style?: string; dir?: "rtl" })}
+	{@const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}
+	{@const rows = STAFF.slice(0, 6)}
+	<Table.Root aria-label={o.label} style={o.style} dir={o.dir}>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Name" column="name" pin="start" wrap="nowrap" />
+				{#each days as day (day)}<Table.Head label={day} column={day} numeric />{/each}
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each rows as row (row.id)}
+				<Table.Row>
+					<Table.RowHeader column="name">{row.name.split(" ")[0]}</Table.RowHeader>
+					{#each days as day, i (day)}<Table.Cell column={day}>{clock(Math.round(row.minutes / 6) + i * 5)}</Table.Cell>{/each}
+				</Table.Row>
+			{/each}
+		</Table.Body>
+		<Table.Footer>
+			<Table.Row>
+				<Table.RowHeader column="name" />
+				{#each days as day, i (day)}<Table.Cell column={day}>{clock(rows.reduce((a, r) => a + Math.round(r.minutes / 6) + i * 5, 0))}</Table.Cell>{/each}
 			</Table.Row>
 		</Table.Footer>
 	</Table.Root>
@@ -341,6 +370,59 @@
 		<div class="flex max-w-xl flex-col gap-6">
 			{@render staff({ label: "Pinned name", rows: STAFF.slice(0, 4), pin: true, actions: true })}
 			{@render staff({ label: "Without a pin", rows: STAFF.slice(0, 4), actions: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Totals under a pinned name: the sum line runs through the pinned column's
+     edge, and with a height of its own the pinned total stays above the
+     figures that scroll beneath it. -->
+<Story name="Pinned totals" exportName="PinnedTotals" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-sm flex-col gap-6">
+			{@render hours({ label: "Hours by day" })}
+			{@render hours({ label: "Hours by day, own height", style: "--au-table-max-height: 12rem" })}
+			{@render hours({ label: "Hours by day, mirrored", dir: "rtl" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Rows that open a record: every cell is the link, a cell's own control is not. -->
+<Story name="Linked rows" exportName="LinkedRows" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="max-w-xl">
+			<Table.Root aria-label="Linked staff">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Name" column="name" pin="start" />
+						<Table.Head label="Area" column="area" />
+						<Table.Head label="Hours" column="minutes" numeric />
+						<Table.Head label="Actions" />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each STAFF.slice(0, 4) as row (row.id)}
+						<Table.Row disabled={row.id === "s4"}>
+							<Table.RowHeader column="name" href="#{row.id}">{row.name}</Table.RowHeader>
+							<Table.Cell column="area">{row.area}</Table.Cell>
+							<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
+							<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
+								<Button variant="secondary" aria-label="Edit {row.name}">Edit</Button>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The inset, set once on the card: the plain table's text stands on the card's own edge. -->
+<Story name="Inset" exportName="Inset" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="max-w-2xl rounded-surface bg-card py-4 shadow-elev-1" style="--au-table-inset: var(--inset-card)">
+			<h2 class="m-0 px-inset-card pb-2 text-lead font-semibold text-ink-900">Staff this week</h2>
+			{@render staff({ label: "On the card's inset", variant: "plain", rows: STAFF.slice(0, 3) })}
 		</div>
 	{/snippet}
 </Story>

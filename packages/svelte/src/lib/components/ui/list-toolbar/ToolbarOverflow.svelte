@@ -35,6 +35,7 @@
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import {
+		downloadName,
 		menuClass,
 		overflowClass,
 		overflowCount,
@@ -89,6 +90,19 @@
 		history.back();
 		setTimeout(() => action.onclick?.(), 0);
 	}
+
+	/**
+	 * A page replaces the sheet's history entry; a file is the browser's own
+	 * business, and the sheet closes once the click has started it.
+	 */
+	function followFromSheet(e: MouseEvent, action: ToolbarAction): void {
+		if (downloadName(action) !== undefined) {
+			setTimeout(() => closeOverRouterEntry(router), 0);
+			return;
+		}
+		e.preventDefault();
+		navigateFromSheet(action.href!);
+	}
 </script>
 
 {#if visibility !== null && placement === 'row'}
@@ -133,7 +147,7 @@
 						{#snippet child({ props })}
 							{#if action.href}
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
-								<a {...props} href={action.href} aria-label={action.ariaLabel}>
+								<a {...props} href={action.href} download={downloadName(action)} aria-label={action.ariaLabel}>
 									<action.icon class="size-4 text-ink-500" aria-hidden="true" />
 									<span class="flex-1">{action.label}</span>
 									{#if action.count}<CountBadge count={action.count} />{/if}
@@ -200,10 +214,8 @@
 							<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
 							<a
 								href={action.href}
-								onclick={(e) => {
-									e.preventDefault();
-									navigateFromSheet(action.href!);
-								}}
+								download={downloadName(action)}
+								onclick={(e) => followFromSheet(e, action)}
 								data-testid="{action.id}-menu"
 								aria-label={action.ariaLabel}
 								class="flex h-12 items-center gap-3 rounded-control px-2 text-sm font-medium text-ink-900 hover:bg-secondary focus-visible:focus-ring"

@@ -23,14 +23,21 @@
 
 <script lang="ts">
 	/**
-	 * Table.Row: one record. A click anywhere on a row whose header has a
-	 * link or an action is forwarded to it (with its modifier keys), unless
-	 * it landed on a control of its own, ended a text selection, or the row
-	 * is disabled.
+	 * Table.Row: one record. In a row whose header has a link every cell is
+	 * that link (Table.Cell lays it over its content), so a middle click and
+	 * the browser's link menu work on the whole row. A click that reaches the
+	 * row itself (a row with an action, or content that stands above the
+	 * link) is forwarded to the header's link or action with its modifier
+	 * keys, unless it landed on a control of its own, ended a text selection,
+	 * or the row is disabled.
 	 */
-	import { onDestroy } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
-	import { setRowContext, useBody } from "./context.js";
+	import {
+		setRowContext,
+		useBody,
+		type TableRowLink,
+	} from "./context.js";
 
 	let {
 		ref = $bindable(null),
@@ -46,9 +53,19 @@
 	const body = useBody();
 	if (body) onDestroy(body.addRow());
 
+	let readLink = $state.raw<() => TableRowLink | undefined>();
 	setRowContext({
 		get disabled() {
 			return disabled;
+		},
+		get link() {
+			return disabled ? undefined : readLink?.();
+		},
+		registerLink(read) {
+			untrack(() => (readLink = read));
+			return () => {
+				if (readLink === read) readLink = undefined;
+			};
 		},
 	});
 

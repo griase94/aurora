@@ -113,3 +113,120 @@ test.describe("table margins", () => {
     expect(m.bleed.width).toBeCloseTo(m.bleed.content + 2 * m.rem, 0);
   });
 });
+
+// Totals under a pinned name (the "Pinned totals" story): the sum line has no
+// gap at the pinned column's edge, and a pinned total stays above the figures
+// that scroll beneath it, also in a sticky footer.
+test.describe("table pinned totals", () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+  test("the rules run across the pinned edge and the pinned total stays on top", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--pinned-totals`), { waitUntil: "load" });
+    const tables = page.locator('[data-slot="table"][data-overflow-end]');
+    await expect(tables).toHaveCount(3);
+    for (const table of await tables.all()) {
+      const m = await table.evaluate((root) => {
+        const scroller = root.querySelector<HTMLElement>(
+          '[data-slot="table-scroll"]',
+        )!;
+        const rtl = getComputedStyle(scroller).direction === "rtl";
+        const pinned = root.querySelector<HTMLElement>("tfoot [data-pin]")!;
+        // How far each rule stops short of the pinned cell's outer edge.
+        const gap = (cell: HTMLElement, pseudo: string) => {
+          const own = getComputedStyle(cell);
+          const rule = getComputedStyle(cell, pseudo);
+          return (
+            parseFloat(own.borderInlineEndWidth) +
+            parseFloat(rule.insetInlineEnd)
+          );
+        };
+        const head = root.querySelector<HTMLElement>("thead [data-pin]")!;
+        const body = root.querySelector<HTMLElement>("tbody [data-pin]")!;
+        scroller.scrollLeft = (rtl ? -1 : 1) * 60;
+        pinned.scrollIntoView({ block: "center" });
+        const r = pinned.getBoundingClientRect();
+        // The half of the pinned cell the scrolled figures run beneath.
+        const x = rtl ? r.left + r.width * 0.25 : r.right - r.width * 0.25;
+        const top = document.elementFromPoint(x, r.top + r.height / 2);
+        return {
+          scrolled: Math.abs(scroller.scrollLeft),
+          gaps: [
+            gap(pinned, "::before"),
+            gap(head, "::after"),
+            gap(body, "::after"),
+          ],
+          onTop: top !== null && pinned.contains(top),
+        };
+      });
+      expect(m.scrolled).toBeGreaterThan(30);
+      expect(m.gaps).toEqual([0, 0, 0]);
+      expect(m.onTop).toBe(true);
+    }
+  });
+});
+
+// A linked row is a native link in every cell (the "Linked rows" story).
+test.describe("table linked rows", () => {
+  test.use({ viewport: { width: 1000, height: 800 } });
+  test("any cell opens the record, also in a new tab, and a control keeps its click", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--linked-rows`), { waitUntil: "load" });
+    const row = page.locator("tbody tr").nth(1);
+    const cell = row.locator("td").nth(1);
+    await cell.waitFor();
+
+    const opened = context.waitForEvent("page");
+    await cell.click({ button: "middle" });
+    const tab = await opened;
+    expect(new URL(tab.url()).hash).toBe("#s2");
+    await tab.close();
+    expect(new URL(page.url()).hash).toBe("");
+
+    // The control of the row stands above the link.
+    const edit = row.getByRole("button", { name: /^Edit/ });
+    const onTop = await edit.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      return el.contains(top);
+    });
+    expect(onTop).toBe(true);
+    await edit.click();
+    expect(new URL(page.url()).hash).toBe("");
+
+    await cell.click();
+    expect(new URL(page.url()).hash).toBe("#s2");
+    // The press leaves focus on the row's one link, its name.
+    await expect(row.getByRole("link")).toBeFocused();
+  });
+
+  test("the control under a pinned name does not rise over it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(storyUrl(`${TITLE}--linked-rows`), { waitUntil: "load" });
+    const over = await page
+      .locator('[data-slot="table-scroll"]')
+      .evaluate((scroller) => {
+        scroller.scrollLeft = scroller.scrollWidth;
+        const seen: boolean[] = [];
+        for (const th of scroller.querySelectorAll<HTMLElement>(
+          "tbody [data-pin]",
+        )) {
+          const r = th.getBoundingClientRect();
+          for (let x = r.left + 2; x < r.right - 2; x += 8) {
+            const top = document.elementFromPoint(x, r.top + r.height / 2);
+            seen.push(top !== null && th.contains(top));
+          }
+        }
+        return seen;
+      });
+    expect(over.length).toBeGreaterThan(8);
+    expect(over.every(Boolean)).toBe(true);
+  });
+});

@@ -48,7 +48,8 @@ columns and a stuck head. The table holds no data model: you render the rows.
 - Leave an empty value out: a `Table.Cell` without children draws the
   no-value dash and says "No value" to a screen reader.
 - One row header per row names it; its link or action is the row's, and a
-  click anywhere on the row follows it.
+  click anywhere on the row follows it. Prefer `href` where the row leads to a
+  page: every `Table.Cell` is then that link to the pointer (see Linked rows).
 - Brand colour marks the current row and the primary action, never numbers or
   status.
 
@@ -146,6 +147,23 @@ The sticky head's public hooks are exactly these: `stickyHead` and
 `::before` and `::after` (the fade, the rule) are the table's own: an app
 never draws a stuck surface or a divider on them, and never needs to.
 
+### Linked rows
+
+With `href` on its row header, a row is a link in every cell: a middle click
+or Cmd/Ctrl click opens it in a new tab, and the browser's link menu works
+wherever the pointer stands. A keyboard and a screen reader meet one link, the
+name. Buttons, fields and links of a cell stand above the row's link and keep
+their own click.
+
+The text of a linked cell cannot be selected with the pointer, as in any
+link. Give a value people copy `class="relative"`: it then stands above the
+link, can be selected, and a click on it still opens the row. `linkProps` (its
+`onclick` too) apply to the cells' links as well, less what names or styles the
+one link (`id`, `class`, `style`, `title`, `aria-*`, a test id). A row with
+`onAction` stays a button on its name; a click on the row presses it.
+
+<Canvas of={Stories.LinkedRows} sourceState="none" withToolbar={false} />
+
 ### Layout
 
 A table wider than its box scrolls sideways inside its region, which becomes a
@@ -153,6 +171,7 @@ named tab stop. A pinned first column (`pin="start"`) stays in view and draws
 its edge only while content passes under it; a side without a pin fades.
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.PinnedTotals} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
@@ -166,6 +185,15 @@ without it, it fills its box.
 
 <Canvas of={Stories.Wide} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Margins} sourceState="none" withToolbar={false} />
+
+`--au-table-inset` (default `1rem`) is the distance from the table's edge to
+the first and the last column's content; the hairlines, the sum line and the
+caption start and end there too. The table reads it from any ancestor, so an
+app or a card sets it once. A `plain` table inside a card lines up with the
+card's heading when both take the same value, such as the card inset role:
+`style="--au-table-inset: var(--inset-card)"`.
+
+<Canvas of={Stories.Inset} sourceState="none" withToolbar={false} />
 
 ## 07 Accessibility
 
