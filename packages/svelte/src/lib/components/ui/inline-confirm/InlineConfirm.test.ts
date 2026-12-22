@@ -70,6 +70,30 @@ describe("InlineConfirm", () => {
     expect(btn.getAttribute("data-armed")).toBeNull();
   });
 
+  it("a double click arms and never confirms; the next click does", async () => {
+    const onConfirm = vi.fn();
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm } });
+    const btn = screen.getByTestId("inline-confirm");
+    await fireEvent.click(btn, { detail: 1 });
+    await fireEvent.click(btn, { detail: 2 });
+    await fireEvent.click(btn, { detail: 3 });
+    expect(btn.getAttribute("data-armed")).toBe("true");
+    expect(onConfirm).not.toHaveBeenCalled();
+    await fireEvent.click(btn, { detail: 1 });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("a held Enter counts as one press: its repeats are cancelled, armed or not", async () => {
+    render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {} } });
+    const btn = screen.getByTestId("inline-confirm");
+    // fireEvent returns false when the default (the click) was prevented.
+    expect(await fireEvent.keyDown(btn, { key: "Enter" })).toBe(true);
+    expect(await fireEvent.keyDown(btn, { key: "Enter", repeat: true })).toBe(false);
+    await fireEvent.click(btn);
+    expect(await fireEvent.keyDown(btn, { key: "Enter", repeat: true })).toBe(false);
+    expect(btn.getAttribute("data-armed")).toBe("true");
+  });
+
   it("Esc disarms without confirming", async () => {
     const onConfirm = vi.fn();
     render(InlineConfirm, { props: { "data-testid": "inline-confirm", label: "Aufheben", onConfirm } });

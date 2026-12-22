@@ -20,8 +20,8 @@
 	 *
 	 * First click arms (label swaps to the confirm phrasing, ghost → solid
 	 * danger); the second click confirms. Esc or blur disarms — no nested dialog,
-	 * no accidental commit. Enter never auto-confirms
-	 * stage 2: arming and confirming are two deliberate gestures.
+	 * no accidental commit. Arming and confirming are two gestures: a double
+	 * click arms and stays armed, and so does a held Enter.
 	 *
 	 * Reusable L1 primitive (Storno / Befreiung-Aufheben today; any future inline
 	 * destructive action). Danger tone uses the `severity-critical` token family.
@@ -151,7 +151,7 @@
 		return !fits(preferred) && fits(other);
 	}
 
-	function handleClick() {
+	function handleClick(e: MouseEvent) {
 		if (disabled) return;
 		if (!armed) {
 			flipped = shouldFlip();
@@ -159,6 +159,8 @@
 			announce(consequence ? `${armedLabel} ${consequence}` : armedLabel, { from: buttonEl });
 			return;
 		}
+		// The rest of a double click belongs to the gesture that armed it.
+		if (e.detail > 1) return;
 		armed = false;
 		onConfirm();
 	}
@@ -168,6 +170,8 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
+		// A held Enter clicks a button again and again: only the first press counts.
+		if (e.key === 'Enter' && e.repeat) return e.preventDefault();
 		// Esc disarms without bubbling to a parent dialog's close handler.
 		if (e.key === 'Escape' && armed) {
 			e.preventDefault();
@@ -307,6 +311,9 @@
 		:global([data-pin-drain]) .confirm-drain {
 			animation-play-state: paused;
 			animation-delay: calc(var(--confirm-window) * -0.5);
+		}
+		:global([dir="rtl"]) .confirm-drain {
+			transform-origin: right center;
 		}
 		@keyframes confirm-drain {
 			to {
