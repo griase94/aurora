@@ -63,7 +63,7 @@ A missing variant, a wrong default or a library bug is fixed in Aurora, not patc
 many places:
 
 1. Build the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site.
+   (`NO_DRAG_DISMISS`), never copies at every call site.
 2. Mark it with one comment:
    `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`.
    The upgrade skill (`aurora-upgrading`) greps for that word on every bump.

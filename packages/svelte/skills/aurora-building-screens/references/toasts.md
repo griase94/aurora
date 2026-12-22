@@ -13,7 +13,7 @@
 | Something worked with a caveat they should know                                                   | `toast.warn`                                                                                 | closes itself, longer                                |
 | A failure the person did not cause and must know about (server down, payment rejected, sync lost) | `toast.critical`                                                                             | stays until closed                                   |
 | The person's own input was refused (a missing choice, a value out of range, a locked record)      | NOT a toast: the field's `error`, `FormFooter`'s `nonFieldError`, or a `Callout` in the form | stays where the input is                             |
-| A short refusal that has no field (a click on a locked row)                                       | `toast.warn`, or `toast.critical` with a lifetime                                            | closes itself                                        |
+| A short refusal that has no field (a click on a locked row)                                       | `toast.warn`, or `toast.critical` with `duration: "long"`                                    | closes itself                                        |
 | A destructive action that can be taken back                                                       | `undoToast`                                                                                  | closes after its undo window                         |
 | A toast with an action button                                                                     | any tone with `action: { label, onAction }`                                                  | stays until closed, unless the call gives a lifetime |
 
@@ -22,18 +22,28 @@ on their own input that stays on screen forever covers the screen's controls.
 
 ## Lifetime
 
-Today the library takes `duration` in milliseconds per call, with defaults per tone (info and
-success about 8 s, warn about 12 s, critical never). An app that needs another lifetime for a
-class of toasts defines ONE named constant (`const FEEDBACK_TOAST_MS = 12_000`) and uses it at
-every such call, so the value changes in one place.
+Name a lifetime, do not write a number (needs 0.31; on an older version `duration` takes
+milliseconds only, so keep ONE named constant until the bump):
 
-**Named lifetimes are coming:** the library is adding `duration: "off" | "short" | "long" |
-<ms>`, app-wide values per tone, and a timer that pauses on hover, focus and a hidden page.
-Once the app's pinned version has it (its release notes say so), replace the constant with the
-named value. This is the library's general rule for any behaviour with a range (a lifetime, a
-delay, a density, a threshold): a few named values with good defaults, a custom value
-accepted, settable once per app and per use. Take a named value first; a custom number gets a
-comment saying why.
+- `duration: "short" | "long" | "off" | <ms>` on a call. `short` is 8 s, `long` 12 s, `off`
+  stays until closed. A custom number gets a comment saying why.
+- `toastLifetimes` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`, sets what
+  the names mean and a lifetime per tone for the whole app:
+  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}`.
+- What wins: the call's `duration`; then a toast with an `action` stays until closed; then the
+  app's `tone`; then the library's (neutral, info, success `short`; warn `long`; critical `off`).
+- Every timer pauses on hover, on keyboard focus in the stack and while the page is hidden.
+  Never build a pause or a timer around a toast.
+- Shortening a lifetime below the defaults takes reading time away: do it only when the same
+  news also stands on the page. An app with a "time to read" preference passes it at run time:
+  `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })` on the context the root
+  provides (WCAG 2.2.1).
+- `undoToast` keeps an 8 s undo window of its own; `duration: "long"` or ms changes it, and
+  `off` is not accepted.
+
+This is the library's general rule for any behaviour with a range (a lifetime, a delay, a
+density, a threshold): a few named values with good defaults, a custom value accepted,
+settable once per app and per use. Take a named value first.
 
 ## Placement
 
@@ -46,15 +56,11 @@ moving toasts by hand.
 ```ts
 import { toast } from "@aurora/svelte/toast";
 
-const FEEDBACK_TOAST_MS = 12_000; // refusals of the person's own action close themselves
-
 async function save() {
   const res = await fetch("/api/entries", { method: "POST", body });
   if (res.ok) return toast.success("Saved");
   if (res.status === 409)
-    return toast.warn("This entry is locked", {
-      duration: FEEDBACK_TOAST_MS,
-    });
+    return toast.warn("This entry is locked"); // closes itself after `long`
   toast.critical("Saving failed. Your entry is kept; try again.");
 }
 ```

@@ -61,8 +61,9 @@ cleanup release forces it.
     stays;
   - a refusal of their own input or action (validation, a missing choice, a locked record):
     the field's `error` or `FormFooter`'s `nonFieldError`; where there is no field, a toast
-    with a lifetime from ONE named constant (`FEEDBACK_TOAST_MS`), so the named lifetimes
-    that follow replace it in one place.
+    with a lifetime: `duration: "long"` from 0.31, on an older target ONE named constant
+    (`FEEDBACK_TOAST_MS`).
+- From 0.31 the codemod prints a manual note at every former `toast.error`: triage each one.
 - Also: `toast.warning` becomes `toast.warn` and `toast.message` becomes `toast`;
   `action: { onClick }` becomes `{ label, onAction }`; a toast with an action stays until
   closed unless the call gives a `duration`; `toast.promise`'s error state is `critical`.
@@ -188,6 +189,17 @@ cleanup release forces it.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
 
+## 0.31: Named toast lifetimes
+
+- `duration` on a toast also takes `"short"` (8 s), `"long"` (12 s) and `"off"` (until closed);
+  numbers still work. `toastLifetimes` on `AuroraRoot` or `provideAurora` sets `short`, `long`
+  and a lifetime per tone for the whole app. An app that sets nothing keeps every lifetime.
+- Find: `grep -rnE "FEEDBACK_TOAST_MS|toast.*duration|duration:.*(Infinity|[0-9]_?000)" src`.
+- Do: replace the app's lifetime constant (12 s) with `duration: "long"`, and
+  `duration: Infinity` with `"off"`. A lifetime repeated for a whole tone moves to
+  `toastLifetimes.tone`.
+- `duration: 0`, a negative number and `NaN` are ignored now, with a warning in development.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
@@ -198,8 +210,3 @@ cleanup release forces it.
   `@sveltejs/kit@^2.21.0`. The peer is optional and the warning harmless on SvelteKit 3.
 - `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
   landed.
-
-## Pending (not released when this file was written; check the target's notes)
-
-- Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
-  app's lifetime constant with the named value.
