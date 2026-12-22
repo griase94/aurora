@@ -11,10 +11,17 @@ export const SHORT_REM = 30;
 /** Inline size under this many px: narrow, for the `narrow-viewport` sheet rule. */
 export const NARROW_PX = 768;
 
-/** The root font size in px, the rem the thresholds count in. */
-export function rootRem(): number {
-  if (typeof document === "undefined") return 16;
-  const px = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+/**
+ * The rem of a media query, in px: the browser's initial font size, whatever
+ * the page sets on its root. A scope counts its thresholds in it, so a preview
+ * and the page (`(width < 40rem)`) switch at the same width.
+ */
+function mediaRem(): number {
+  const probe = document.createElement("span");
+  probe.style.cssText = "font:initial;display:none";
+  document.documentElement.append(probe);
+  const px = Number.parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
   return Number.isFinite(px) && px > 0 ? px : 16;
 }
 
@@ -24,12 +31,13 @@ export class ScopeBox {
   inline = $state<number | null>(null);
   /** Block size in px; `null` until the first measurement. */
   block = $state<number | null>(null);
+  #rem = 16;
 
   get compact(): boolean {
-    return this.inline !== null && this.inline < COMPACT_REM * rootRem();
+    return this.inline !== null && this.inline < COMPACT_REM * this.#rem;
   }
   get short(): boolean {
-    return this.block !== null && this.block < SHORT_REM * rootRem();
+    return this.block !== null && this.block < SHORT_REM * this.#rem;
   }
   get narrow(): boolean {
     return this.inline !== null && this.inline < NARROW_PX;
@@ -46,6 +54,7 @@ export class ScopeBox {
    * Measures once at once, so a read right after mount is not stale.
    */
   observe(el: HTMLElement): () => void {
+    this.#rem = mediaRem();
     const rect = el.getBoundingClientRect();
     this.measure(rect.width, rect.height);
     scopes.set(el, this);

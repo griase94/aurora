@@ -122,6 +122,24 @@ describe("overlayPresentation in an OverlayScope", () => {
     }
   });
 
+  it("counts rem like the media queries do, whatever the page's root font size", () => {
+    const scope = document.createElement("div");
+    document.body.append(scope);
+    document.documentElement.style.fontSize = "18px";
+    const box = new ScopeBox();
+    const stop = box.observe(scope);
+    try {
+      box.measure(650, 490); // over 40 and 30 rem of 16px, under those of 18px
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: false, short: false });
+      box.measure(639, 479);
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: true, short: true });
+    } finally {
+      stop();
+      scope.remove();
+      document.documentElement.removeAttribute("style");
+    }
+  });
+
   it("reads the scope and the policy from context during component initialisation", () => {
     stubMedia({ "(pointer: coarse)": true });
     const { getByTestId } = render(Harness, { width: 320 });
