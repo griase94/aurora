@@ -134,7 +134,7 @@ checked against: change them in a pull request of their own, not beside a compon
 
 ## Codemods, fit specs and size budgets
 
-Three pieces of shared tooling; a change adds a file to each, never a framework.
+Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 - **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
@@ -152,7 +152,15 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
 - **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
   entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
   today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
-  without a file. Raising a number needs a reason in the pull request.
+  without a file. A pull request that grows past a budget never edits the base file: it adds
+  `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
+  folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
+  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
+  `atlas` part. The reason also goes in the pull request.
+- **Upgrade note** (a change an app must act on that no type check catches): add
+  `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
+  heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
+  release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 
 ## Rules
 

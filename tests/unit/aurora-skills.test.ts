@@ -491,24 +491,69 @@ describe("the shipped skills agree with the package (drift guard)", () => {
 
   // A sentence that describes a library fix as pending must go when the fix
   // lands: each row says where the sentence is and how to see the fix.
+  // To add rows, add tests/unit/skills-pending/<slug>.json, one file per
+  // change: { "landed": { "file": "<repo path>", "includes": "<text the fix
+  // adds>" }, "rows": [{ "file": "<path under packages/svelte/skills>",
+  // "sentence": "<start of the line>" }] }. Remove the file with the sentences.
+  const PENDING_DIR = resolve("tests/unit/skills-pending");
   const read = (p: string) => readFileSync(resolve(p), "utf8");
-  const toastLifetimes = () =>
-    read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
-      '"short"',
+  const pendingFiles = existsSync(PENDING_DIR)
+    ? readdirSync(PENDING_DIR)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+    : [];
+  const shapeProblems: string[] = [];
+  const isText = (v: unknown) => typeof v === "string" && v.length > 0;
+  const keys = (v: unknown, allowed: string[], where: string) => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) {
+      shapeProblems.push(`${where}: not an object`);
+      return false;
+    }
+    for (const k of Object.keys(v))
+      if (!allowed.includes(k))
+        shapeProblems.push(`${where}: unknown key ${k}`);
+    for (const k of allowed)
+      if (!(k in v)) shapeProblems.push(`${where}: missing ${k}`);
+    return true;
+  };
+  type PendingRow = { file: string; sentence: string; landed: () => boolean };
+  const PENDING: PendingRow[] = pendingFiles.flatMap((name) => {
+    const json: unknown = JSON.parse(
+      readFileSync(join(PENDING_DIR, name), "utf8"),
     );
+    if (!keys(json, ["landed", "rows"], name)) return [];
+    const { landed, rows } = json as { landed: unknown; rows: unknown };
+    if (keys(landed, ["file", "includes"], `${name}: landed`)) {
+      const l = landed as Record<string, unknown>;
+      if (!isText(l["file"]) || !isText(l["includes"]))
+        shapeProblems.push(`${name}: landed.file and landed.includes are text`);
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      shapeProblems.push(`${name}: rows is not a list with rows`);
+      return [];
+    }
+    const l = landed as { file: string; includes: string };
+    return rows.flatMap((row: unknown, i) => {
+      const where = `${name}: rows[${i}]`;
+      if (!keys(row, ["file", "sentence"], where)) return [];
+      const r = row as Record<string, unknown>;
+      if (!isText(r["file"]) || !isText(r["sentence"])) {
+        shapeProblems.push(`${where}: file and sentence are text`);
+        return [];
+      }
+      return [
+        {
+          file: String(r["file"]),
+          sentence: String(r["sentence"]),
+          landed: () => read(l.file).includes(l.includes),
+        },
+      ];
+    });
+  });
 
-  const PENDING = [
-    {
-      file: "aurora-building-screens/references/toasts.md",
-      sentence: "Named lifetimes are coming",
-      landed: toastLifetimes,
-    },
-    {
-      file: "aurora-upgrading/references/known-changes.md",
-      sentence: "- Named toast lifetimes",
-      landed: toastLifetimes,
-    },
-  ];
+  it("every pending file has the shape above", () => {
+    expect(shapeProblems).toEqual([]);
+  });
   it("every row names a sentence its file still has", () => {
     expect(
       PENDING.filter(
