@@ -10,7 +10,7 @@
  * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
  * measures a pair of two Aurora roles this contract does not hold.
  */
-import { AURORA_TOKENS } from "../tokens/index.js";
+import { AURORA_TOKENS, RENAMED_SLOTS } from "../tokens/index.js";
 import { cssValue, splitLightDark } from "../generate.js";
 import type { BrandValues, TokenDef } from "../tokens/types.js";
 import { apca, contrast } from "./color.js";
@@ -92,8 +92,13 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ),
 
   // Edges that are a control's only boundary, on the card and on the page
-  // ground (a search field in a toolbar on the wash).
-  ...ui("au-field-edge", "au-surface-raised", ...GROUNDS),
+  // ground (a search field in a toolbar on the wash). The field edge is
+  // measured at full strength, which is what a brand fills. The role a field
+  // wears, --au-field-edge, is the share of it that the app picks with
+  // data-aurora-edges: the `strong` preset, and every preset under
+  // prefers-contrast: more, is this 3:1 edge; a quieter preset is the app's
+  // choice, not the brand's.
+  ...ui("au-field-edge-strong", "au-surface-raised", ...GROUNDS),
   ...ui("au-control-edge", "au-surface-raised"),
   // The primary button stands off whatever it sits on, not only the card.
   ...ui("au-primary-fill", ...GROUNDS),
@@ -131,8 +136,13 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
 export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
   // #b45309 on the lilac wash: 4.42:1 (a status tone on the page ground).
   { fg: "au-warn-text", bg: "au-shell-ground", kind: "text", mode: "light" },
-  // The 34 % white field edge on the near-black wash: 2.98:1.
-  { fg: "au-field-edge", bg: "au-shell-ground", kind: "ui", mode: "dark" },
+  // The 34 % white strong field edge on the near-black wash: 2.98:1.
+  {
+    fg: "au-field-edge-strong",
+    bg: "au-shell-ground",
+    kind: "ui",
+    mode: "dark",
+  },
 ];
 
 /** Whether a measured pair is one of today's palette's known gaps. */
@@ -151,15 +161,25 @@ export interface PairResult extends ContrastPair {
   pass: boolean;
 }
 
-/** The token maps of both modes, a brand's values laid over the list. */
+/**
+ * The token maps of both modes, a brand's values laid over the list. A look
+ * axis stands at its default preset. A value under a slot's earlier name
+ * (RENAMED_SLOTS) pins the role, and stands for the new slot as well when the
+ * brand does not fill it: that is the edge the contract has to measure.
+ */
 export function brandTokenMaps(
   values: BrandValues = {},
   tokens: readonly TokenDef[] = AURORA_TOKENS,
 ): Record<Mode, TokenMap> {
   const light: Record<string, string> = {};
   const dark: Record<string, string> = {};
+  const pinned = Object.fromEntries(
+    Object.entries(RENAMED_SLOTS).flatMap(([old, slot]) =>
+      values[old] ? [[slot, values[old]]] : [],
+    ),
+  );
   for (const t of tokens) {
-    const v = values[t.name] ?? t;
+    const v = values[t.name] ?? pinned[t.name] ?? t;
     const css = cssValue(t.type, v.light, v.dark);
     const split = splitLightDark(css.base);
     light[`--${t.name}`] = split.light;

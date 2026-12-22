@@ -20,9 +20,13 @@
  *   `data-theme`, never on `:root` alone. A custom property substitutes its
  *   `var()`s on the element that declares it, so a formula declared only on
  *   the root would hand a nested brand scope the root's finished colour.
- * - Except the sizes a density restates: a brand scope declares them only
- *   outside every density scope, and each density scope restates all of
- *   them, so the nearest `data-aurora-density` wins.
+ * - Except the values an attribute's nearest scope decides, the sizes of a
+ *   density and the knobs of a look axis: a brand scope declares them only
+ *   outside every scope of that attribute, and each scope restates all of
+ *   them, so the nearest `data-aurora-density` or `data-aurora-edges` wins.
+ * - A role whose formula reads a knob is declared on every scope of the
+ *   knob's axis as well: the scope may be any element inside a brand, and
+ *   what it inherits there is the brand scope's finished value.
  * - Core and the default brand use `:where()`: zero specificity, so any brand
  *   file (`[data-aurora-brand="id"]`) wins without caring about import order.
  */
@@ -31,6 +35,7 @@ import {
   ALIAS_NOTES,
   ALIAS_WINDOW,
   DEPRECATED_ALIASES,
+  RENAMED_SLOTS,
   token as findToken,
 } from "./tokens/index.js";
 import {
@@ -40,8 +45,10 @@ import {
 } from "./tokens/tailwind.js";
 import {
   DENSITIES,
+  LOOK_AXES,
   type BrandValue,
   type BrandValues,
+  type LookAxis,
   type TokenDef,
   type TokenDensity,
   type TokenType,
@@ -59,23 +66,37 @@ export const DARK_SWITCH = ':where(.dark, [data-aurora-mode="dark"])';
 export const SYSTEM_SWITCH = ':where([data-aurora-mode="system"])';
 /** A pointer whose target must be larger: a finger. */
 export const COARSE_POINTER = "@media (pointer: coarse)";
+/** A reader who asked the system for more contrast. */
+export const MORE_CONTRAST = "@media (prefers-contrast: more)";
 
 /**
- * Appended to a scope's selector for the size tokens a density restates: an
- * element of the scope that sits inside no density scope. A brand scope
- * nested in a density scope declares every other token again, but not these:
- * it inherits them from the nearest density scope around it.
+ * Appended to a scope's selector for the values the nearest scope of an
+ * attribute decides: an element that sits inside no scope of the attribute.
+ * A brand scope nested in such a scope declares every other token again, but
+ * not these: it inherits them from the nearest scope around it.
  */
-export const OUTSIDE_DENSITY = ":where(:not([data-aurora-density] *))";
+export function outsideScopes(attribute: string): string {
+  return `:where(:not([${attribute}] *))`;
+}
 
 /**
- * A density scope: the element that carries `data-aurora-density`. Every
- * scope restates every size token a density moves, and nothing below a
- * density scope declares them again unless it is a density scope itself, so
+ * A scope of an attribute: the elements that carry it, with this value or
+ * with any. Every named value restates every token the attribute moves, and
+ * nothing below a scope declares them again unless it is a scope itself, so
  * the nearest scope wins by inheritance.
  */
+export function attributeScope(attribute: string, value?: string): string {
+  return value === undefined
+    ? `:where([${attribute}])`
+    : `:where([${attribute}="${value}"])`;
+}
+
+const DENSITY_ATTRIBUTE = "data-aurora-density";
+/** Outside every density scope (`outsideScopes`). */
+export const OUTSIDE_DENSITY = outsideScopes(DENSITY_ATTRIBUTE);
+/** A density scope: the element that carries `data-aurora-density`. */
 export function densityScope(density: TokenDensity): string {
-  return `:where([data-aurora-density="${density}"])`;
+  return attributeScope(DENSITY_ATTRIBUTE, density);
 }
 
 /**
@@ -163,21 +184,185 @@ interface Lines {
   p3Dark: string[];
   /** Values under a coarse pointer. */
   coarse?: string[];
-  /**
-   * The size tokens a density restates, fine and coarse pointer: declared on
-   * the scope only outside every density scope (OUTSIDE_DENSITY).
-   */
-  sized?: { base: string[]; coarse: string[] };
-  /** Values per density scope, fine and coarse pointer. */
-  density?: Partial<Record<TokenDensity, { base: string[]; coarse: string[] }>>;
+  /** What the nearest scope of an attribute decides, by attribute. */
+  nearest?: Map<string, NearestLines>;
+  /** The roles that follow a look axis: restated on every scope of it. */
+  roles: AxisLine[];
 }
 
-function scoped(
-  lines: Lines,
-  density: TokenDensity,
-): { base: string[]; coarse: string[] } {
-  lines.density ??= {};
-  return (lines.density[density] ??= { base: [], coarse: [] });
+/** A declaration every scope of a look axis restates. */
+interface AxisLine {
+  attribute: string;
+  line: string;
+}
+
+/** Declarations under a fine pointer, and those a coarse one changes. */
+interface PointerLines {
+  base: string[];
+  coarse: string[];
+}
+
+/** The lines of one attribute whose nearest scope decides: see `Nearest`. */
+interface NearestLines {
+  outsideNote: string;
+  /** Declared on the brand scope only outside every scope (outsideScopes). */
+  outside: PointerLines;
+  /** Per value of the attribute, in the attribute's order. */
+  scopes: Map<string, PointerLines & { note: string }>;
+  /** What every scope takes under `prefers-contrast: more`. */
+  moreContrast: string[];
+}
+
+/** One value for every pointer, or one per pointer. */
+interface PointerValue {
+  value: string;
+  coarse?: string | undefined;
+}
+
+/**
+ * A token whose value the nearest scope of an attribute decides: its value
+ * outside every scope, and in each one. The density and every look axis are
+ * read into this one shape, so both are written by the same rules.
+ */
+interface Nearest {
+  attribute: string;
+  outsideNote: string;
+  outside: PointerValue;
+  scopes: Array<PointerValue & { name: string; note: string }>;
+  moreContrast?: string;
+}
+
+function nearestOf(t: TokenDef): Nearest | undefined {
+  if (t.density) {
+    // A density the map leaves out restates the comfortable value, so a
+    // scope nested in another one reads its own.
+    const own: PointerValue = { value: t.light, coarse: t.coarse };
+    return {
+      attribute: DENSITY_ATTRIBUTE,
+      outsideNote: [
+        "/* The sizes a density restates, outside every density scope: the",
+        "   comfortable values. Inside one, the nearest scope's values inherit. */",
+      ].join("\n"),
+      outside: own,
+      scopes: DENSITIES.map((d) => ({
+        ...((d === "comfortable" ? undefined : t.density?.[d]) ?? own),
+        name: d,
+        note: `/* Density ${d}: the values this scope restates. */`,
+      })),
+    };
+  }
+  if (t.look) {
+    const { axis: name, presets } = t.look;
+    const axis: LookAxis = LOOK_AXES[name];
+    const values: Readonly<Record<string, string>> = presets;
+    return {
+      attribute: axis.attribute,
+      outsideNote: [
+        `/* Look axis ${name}, outside every scope of it: the ${axis.default} preset.`,
+        "   Inside one, the nearest scope's values inherit. */",
+      ].join("\n"),
+      outside: { value: t.light },
+      scopes: axis.presets.map((preset) => ({
+        value: values[preset]!,
+        name: preset,
+        note: `/* Look axis ${name}, ${preset}: the values this scope restates. */`,
+      })),
+      ...(axis.moreContrast === undefined
+        ? {}
+        : { moreContrast: values[axis.moreContrast]! }),
+    };
+  }
+  return undefined;
+}
+
+/** The lines of an attribute, made empty on its first token. */
+function nearestLines(lines: Lines, n: Nearest): NearestLines {
+  lines.nearest ??= new Map();
+  let out = lines.nearest.get(n.attribute);
+  if (!out) {
+    out = {
+      outsideNote: n.outsideNote,
+      outside: { base: [], coarse: [] },
+      scopes: new Map(
+        n.scopes.map((s) => [s.name, { note: s.note, base: [], coarse: [] }]),
+      ),
+      moreContrast: [],
+    };
+    lines.nearest.set(n.attribute, out);
+  }
+  return out;
+}
+
+function declareNearest(lines: Lines, t: TokenDef, n: Nearest): void {
+  const to = nearestLines(lines, n);
+  const write = (out: PointerLines, v: PointerValue) => {
+    out.base.push(`--${t.name}: ${v.value};`);
+    if (v.coarse !== undefined && v.coarse !== v.value)
+      out.coarse.push(`--${t.name}: ${v.coarse};`);
+  };
+  to.outside.base.push(`/* ${t.description} */`);
+  write(to.outside, n.outside);
+  for (const s of n.scopes) write(to.scopes.get(s.name)!, s);
+  if (n.moreContrast !== undefined)
+    to.moreContrast.push(`--${t.name}: ${n.moreContrast} !important;`);
+}
+
+/**
+ * The tokens of a list whose formula follows a look axis, each with the
+ * axis's attribute: they read one of its knobs, directly or through another
+ * role. A knob itself is not among them.
+ */
+export function axisRoles(
+  tokens: readonly TokenDef[],
+): Array<{ token: TokenDef; attribute: string }> {
+  const own = new Map(tokens.map((t) => [t.name, t]));
+  const attributes = (t: TokenDef): Set<string> => {
+    const out = new Set<string>();
+    const seen = new Set<string>([t.name]);
+    const walk = (value: string) => {
+      for (const m of value.matchAll(/var\(\s*--([\w-]+)/g)) {
+        const read = own.get(m[1]!) ?? findToken(m[1]!);
+        if (!read || seen.has(read.name)) continue;
+        seen.add(read.name);
+        if (read.look) out.add(LOOK_AXES[read.look.axis].attribute);
+        else walk(`${read.light} ${read.dark ?? ""}`);
+      }
+    };
+    if (!t.look) walk(`${t.light} ${t.dark ?? ""}`);
+    return out;
+  };
+  return tokens.flatMap((token) =>
+    [...attributes(token)].map((attribute) => ({ token, attribute })),
+  );
+}
+
+/**
+ * The declarations an axis scope restates. The scope may be any element, and
+ * no selector says which mode it is in: a role that needs a Dark block of its
+ * own cannot be restated and keeps the value of its brand scope. Aurora's own
+ * roles put what differs by mode into a token they read (a test holds that).
+ */
+function axisLines(tokens: readonly TokenDef[]): AxisLine[] {
+  return axisRoles(tokens).flatMap(({ token: t, attribute }) => {
+    const v = cssValue(t.type, t.light, t.dark);
+    return v.dark === undefined
+      ? [{ attribute, line: `--${t.name}: ${v.base};` }]
+      : [];
+  });
+}
+
+/** One rule per axis for the declarations its scopes restate. */
+function axisRules(lines: readonly AxisLine[], note: string): string[] {
+  return [...new Set(lines.map((l) => l.attribute))].flatMap((attribute) => [
+    "",
+    note,
+    `${attributeScope(attribute)} {`,
+    indent(
+      lines.filter((l) => l.attribute === attribute).map((l) => l.line),
+      "  ",
+    ),
+    "}",
+  ]);
 }
 
 function section(title: string): string {
@@ -185,30 +370,16 @@ function section(title: string): string {
 }
 
 function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
+  const nearest = nearestOf(t);
+  if (nearest) {
+    declareNearest(lines, t, nearest);
+    return;
+  }
   if (groups.last !== t.group) {
     lines.base.push("", section(t.group));
     groups.last = t.group;
   }
   const v = cssValue(t.type, t.light, t.dark);
-  if (t.density) {
-    // Outside every density scope, the comfortable values. Every density
-    // scope restates every value, a density the map leaves out with the
-    // comfortable one, so a scope nested in another one reads its own.
-    const sized = (lines.sized ??= { base: [], coarse: [] });
-    sized.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
-    if (t.coarse !== undefined && t.coarse !== t.light)
-      sized.coarse.push(`--${t.name}: ${t.coarse};`);
-    for (const d of DENSITIES) {
-      const own = d === "comfortable" ? undefined : t.density[d];
-      const value = own?.value ?? t.light;
-      const coarse = own ? own.coarse : t.coarse;
-      const out = scoped(lines, d);
-      out.base.push(`--${t.name}: ${value};`);
-      if (coarse !== undefined && coarse !== value)
-        out.coarse.push(`--${t.name}: ${coarse};`);
-    }
-    return;
-  }
   lines.base.push(`/* ${t.description} */`, `--${t.name}: ${v.base};`);
   if (v.dark !== undefined) lines.dark.push(`--${t.name}: ${v.dark};`);
   if (t.p3) {
@@ -220,8 +391,11 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
     (lines.coarse ??= []).push(`--${t.name}: ${t.coarse};`);
 }
 
-/** The pointer and density rules: after every mode block, in density order. */
-function sizeRules(scope: string, lines: Lines): string[] {
+/**
+ * The pointer rules and those of every attribute whose nearest scope decides
+ * (the density, the look axes): after every mode block.
+ */
+function nearestRules(scope: string, lines: Lines): string[] {
   const out: string[] = [];
   const coarse = (selector: string, decls: readonly string[]) => {
     if (decls.length === 0) return;
@@ -238,30 +412,42 @@ function sizeRules(scope: string, lines: Lines): string[] {
     out.push("", "/* A coarse pointer: the touch floors. */");
     coarse(scope, lines.coarse);
   }
-  if (lines.sized) {
-    const outside = `${scope}${OUTSIDE_DENSITY}`;
+  for (const [attribute, n] of lines.nearest ?? []) {
+    const outside = `${scope}${outsideScopes(attribute)}`;
+    const any = attributeScope(attribute);
     out.push(
       "",
-      "/* The sizes a density restates, outside every density scope: the",
-      "   comfortable values. Inside one, the nearest scope's values inherit. */",
+      n.outsideNote,
       `${outside} {`,
-      indent(lines.sized.base, "  "),
+      indent(n.outside.base, "  "),
       "}",
     );
-    coarse(outside, lines.sized.coarse);
+    coarse(outside, n.outside.coarse);
+    for (const [value, block] of n.scopes) {
+      const selector = attributeScope(attribute, value);
+      out.push("", block.note, `${selector} {`, indent(block.base, "  "), "}");
+      coarse(selector, block.coarse);
+    }
+    if (n.moreContrast.length > 0)
+      out.push(
+        "",
+        "/* More contrast asked for: every scope takes the preset the axis names",
+        "   for it, a `custom` one too, whose own values are often inline (hence",
+        "   !important). */",
+        `${MORE_CONTRAST} {`,
+        `  ${outside},`,
+        `  ${any} {`,
+        indent(n.moreContrast, "    "),
+        "  }",
+        "}",
+      );
   }
-  for (const d of DENSITIES) {
-    const block = lines.density?.[d];
-    if (!block) continue;
-    out.push(
-      "",
-      `/* Density ${d}: the values this scope restates. */`,
-      `${densityScope(d)} {`,
-      indent(block.base, "  "),
-      "}",
-    );
-    coarse(densityScope(d), block.coarse);
-  }
+  out.push(
+    ...axisRules(
+      lines.roles,
+      "/* The roles that read a look axis, on every scope of it: a formula\n   resolves on the element that declares it. */",
+    ),
+  );
   return out;
 }
 
@@ -341,12 +527,18 @@ function scopeRules(
       "}",
     );
   }
-  out.push(...sizeRules(scope, lines));
+  out.push(...nearestRules(scope, lines));
   return out.join("\n");
 }
 
 function collect(tokens: readonly TokenDef[]): Lines {
-  const lines: Lines = { base: [], dark: [], p3: [], p3Dark: [] };
+  const lines: Lines = {
+    base: [],
+    dark: [],
+    p3: [],
+    p3Dark: [],
+    roles: axisLines(tokens),
+  };
   const groups: { last?: string } = {};
   for (const t of tokens) declare(lines, t, groups);
   return lines;
@@ -358,6 +550,22 @@ function aliasLines(tokens: readonly TokenDef[]): string[] {
     for (const alias of t.aliases ?? [])
       out.push(`--${alias}: var(--${t.name});`);
   return out;
+}
+
+/**
+ * The old names of the roles that read a knob, on every scope of its axis:
+ * an alias resolves on the element that declares it, like the role itself.
+ */
+function aliasScopeRules(tokens: readonly TokenDef[]): string {
+  const lines = axisRoles(tokens).flatMap(({ token: t, attribute }) =>
+    aliasLines([t]).map((line) => ({ attribute, line })),
+  );
+  return axisRules(
+    lines,
+    "/* The old names of the roles an axis scope restates. */",
+  )
+    .map((l) => `\n${l}`)
+    .join("");
 }
 
 function layered(body: string): string {
@@ -424,7 +632,10 @@ export function renderAliasCss(tokens: readonly TokenDef[]): string {
       "longer moves the roles derived from it: set the --au-* token instead.",
     ]) +
     "\n" +
-    layered(`${BRAND_SCOPE} {\n${indent(aliasLines(tokens), "  ")}\n}`)
+    layered(
+      `${BRAND_SCOPE} {\n${indent(aliasLines(tokens), "  ")}\n}` +
+        aliasScopeRules(tokens),
+    )
   );
 }
 
@@ -469,9 +680,9 @@ export function renderBundleCss(parts: {
     dark: [...lines.dark, ...product.dark],
     p3: [...lines.p3, ...product.p3],
     p3Dark: [...lines.p3Dark, ...product.p3Dark],
+    roles: [...lines.roles, ...product.roles],
     ...(lines.coarse ? { coarse: lines.coarse } : {}),
-    ...(lines.sized ? { sized: lines.sized } : {}),
-    ...(lines.density ? { density: lines.density } : {}),
+    ...(lines.nearest ? { nearest: lines.nearest } : {}),
   };
   return (
     header(
@@ -491,6 +702,7 @@ export function renderBundleCss(parts: {
     "\n" +
     layered(
       scopeRules(BRAND_SCOPE, all, { colorScheme: true }) +
+        aliasScopeRules([...parts.core, ...parts.slots]) +
         "\n\n" +
         CONTROL_ROW_RULE,
     )
@@ -500,7 +712,11 @@ export function renderBundleCss(parts: {
 export interface BrandCssOptions {
   /** The brand's id: the value of `data-aurora-brand`. */
   id: string;
-  /** A value per slot it refills. Unknown slot names throw. */
+  /**
+   * A value per slot it refills. Unknown slot names throw; the earlier name
+   * of a slot (`RENAMED_SLOTS`, deprecated) is written as it is and pins that
+   * role, which then ignores its look axis.
+   */
   values: BrandValues;
   /** Extra colour primitives the brand declares (`au-ref-primary-9` …). */
   refs?: BrandValues;
@@ -531,7 +747,7 @@ export interface BrandCssOptions {
 /** A brand as CSS: the slots it refills, written under its own selector. */
 export function renderBrandCss(options: BrandCssOptions): string {
   const scope = options.selector ?? `[data-aurora-brand="${options.id}"]`;
-  const lines: Lines = { base: [], dark: [], p3: [], p3Dark: [] };
+  const lines: Lines = { base: [], dark: [], p3: [], p3Dark: [], roles: [] };
   const write = (name: string, type: TokenType, value: BrandValue) => {
     let v = cssValue(type, value.light, value.dark);
     if (options.lightDark === false) {
@@ -548,9 +764,14 @@ export function renderBrandCss(options: BrandCssOptions): string {
     write(name, "color", value);
   for (const [name, value] of Object.entries(options.values)) {
     const slot = findToken(name);
-    if (!slot || slot.owner !== "brand")
+    const renamed = slot && RENAMED_SLOTS[slot.name];
+    if (!slot || (slot.owner !== "brand" && !renamed))
       throw new Error(
         `renderBrandCss: "${name}" is not a slot of the brand contract`,
+      );
+    if (renamed)
+      lines.base.push(
+        `/* Deprecated slot name: it pins the role, so a look axis does not move it. Fill --${renamed}. */`,
       );
     write(name, slot.type, value);
     if (value.p3) {
@@ -598,7 +819,8 @@ export function renderTokensCss(options: TokensCssOptions): string {
         ? [...lines.base, "", section("Old names"), ...aliases]
         : lines.base,
   };
-  const rules = scopeRules(options.selector, all);
+  const rules =
+    scopeRules(options.selector, all) + aliasScopeRules(options.tokens);
   const banner = options.banner ? `/* ${options.banner} */\n` : "";
   return (
     banner +

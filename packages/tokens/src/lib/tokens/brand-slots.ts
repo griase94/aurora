@@ -220,17 +220,17 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   ),
   slot(
     "Fields",
-    "au-field-edge",
+    "au-field-edge-strong",
     "rgb(36 24 48 / 0.48)",
-    "field border at rest: the only edge of a card-on-card field (>= 3:1)",
-    { dark: "rgb(255 255 255 / 0.34)", aliases: ["field-edge"] },
+    "the field edge at full strength (>= 3:1 on the card and the page grounds): what --au-field-edge takes its share of",
+    { dark: "rgb(255 255 255 / 0.34)" },
   ),
   slot(
     "Fields",
-    "au-field-edge-hover",
+    "au-field-edge-hover-strong",
     "rgb(36 24 48 / 0.72)",
-    "field border under a pointer: >= 1.25:1 against the rest edge",
-    { dark: "rgb(255 255 255 / 0.55)", aliases: ["field-edge-hover"] },
+    "the field edge under a pointer at full strength: >= 1.25:1 against the strong rest edge",
+    { dark: "rgb(255 255 255 / 0.55)" },
   ),
   slot(
     "Fields",
@@ -241,10 +241,10 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   ),
   slot(
     "Fields",
-    "au-field-edge-readonly",
+    "au-field-edge-readonly-strong",
     "rgb(36 24 48 / 0.2)",
-    "read-only field edge: quieter than the field, firmer than the hairline",
-    { dark: "rgb(255 255 255 / 0.17)", aliases: ["field-edge-readonly"] },
+    "the read-only field edge at full strength: quieter than the field, firmer than the hairline",
+    { dark: "rgb(255 255 255 / 0.17)" },
   ),
   slot(
     "Fields",
@@ -527,3 +527,17 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     },
   ),
 ];
+
+/**
+ * Slot names of an earlier brand contract, to the slot that took over. Each
+ * old name is a role of the core now, a share of that slot which follows a
+ * look axis. `renderBrandCss` still accepts one: the brand then pins the role
+ * to its value, and the axis does not move it.
+ *
+ * @deprecated Fill the new slot, so the brand follows `data-aurora-edges`.
+ */
+export const RENAMED_SLOTS: Readonly<Record<string, string>> = {
+  "au-field-edge": "au-field-edge-strong",
+  "au-field-edge-hover": "au-field-edge-hover-strong",
+  "au-field-edge-readonly": "au-field-edge-readonly-strong",
+};

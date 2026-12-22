@@ -49,6 +49,24 @@
     /* ── Fields ── */
     /* input placeholder (>= 4.5:1 on card and amount surface) */
     --au-field-placeholder: var(--au-ink-3);
+    /* field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 at strong) */
+    --au-field-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-rest),
+      transparent
+    );
+    /* field border under a pointer: firmer than the rest edge in every preset */
+    --au-field-edge-hover: color-mix(
+      in srgb,
+      var(--au-field-edge-hover-strong) var(--au-edges-hover),
+      transparent
+    );
+    /* read-only field edge: quieter than the field at rest in every preset */
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      transparent
+    );
 
     /* ── Surfaces ── */
     /* blur behind a glass surface */
@@ -462,6 +480,58 @@
     }
   }
 
+  /* Look axis edges, outside every scope of it: the regular preset.
+     Inside one, the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-edges] *)) {
+    /* edges: the share of the strong field edge a field rests on */
+    --au-edges-rest: 44%;
+    /* edges: the share of the strong hover edge under a pointer */
+    --au-edges-hover: 52%;
+    /* edges: the share of the strong read-only edge */
+    --au-edges-readonly: 55%;
+    /* edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share */
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, quiet: the values this scope restates. */
+  :where([data-aurora-edges="quiet"]) {
+    --au-edges-rest: 24%;
+    --au-edges-hover: 34%;
+    --au-edges-readonly: 30%;
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, regular: the values this scope restates. */
+  :where([data-aurora-edges="regular"]) {
+    --au-edges-rest: 44%;
+    --au-edges-hover: 52%;
+    --au-edges-readonly: 55%;
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, strong: the values this scope restates. */
+  :where([data-aurora-edges="strong"]) {
+    --au-edges-rest: 100%;
+    --au-edges-hover: 100%;
+    --au-edges-readonly: 100%;
+    --au-edges-mark-width: 2px;
+  }
+
+  /* More contrast asked for: every scope takes the preset the axis names
+     for it, a `custom` one too, whose own values are often inline (hence
+     !important). */
+  @media (prefers-contrast: more) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-edges] *)
+    ),
+    :where([data-aurora-edges]) {
+      --au-edges-rest: 100% !important;
+      --au-edges-hover: 100% !important;
+      --au-edges-readonly: 100% !important;
+      --au-edges-mark-width: 2px !important;
+    }
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -573,6 +643,26 @@
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
     }
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-edges]) {
+    --au-field-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-rest),
+      transparent
+    );
+    --au-field-edge-hover: color-mix(
+      in srgb,
+      var(--au-field-edge-hover-strong) var(--au-edges-hover),
+      transparent
+    );
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      transparent
+    );
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions

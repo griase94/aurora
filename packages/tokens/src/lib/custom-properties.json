@@ -124,6 +124,18 @@
     "--au-edge-input": {
       "source": "brands/default.css"
     },
+    "--au-edges-hover": {
+      "source": "core.css"
+    },
+    "--au-edges-mark-width": {
+      "source": "core.css"
+    },
+    "--au-edges-readonly": {
+      "source": "core.css"
+    },
+    "--au-edges-rest": {
+      "source": "core.css"
+    },
     "--au-elev-0": {
       "source": "core.css"
     },
@@ -179,12 +191,21 @@
       "source": "brands/default.css"
     },
     "--au-field-edge": {
-      "source": "brands/default.css"
+      "source": "core.css"
     },
     "--au-field-edge-hover": {
+      "source": "core.css"
+    },
+    "--au-field-edge-hover-strong": {
       "source": "brands/default.css"
     },
     "--au-field-edge-readonly": {
+      "source": "core.css"
+    },
+    "--au-field-edge-readonly-strong": {
+      "source": "brands/default.css"
+    },
+    "--au-field-edge-strong": {
       "source": "brands/default.css"
     },
     "--au-field-h": {

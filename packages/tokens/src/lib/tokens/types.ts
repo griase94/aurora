@@ -82,6 +82,13 @@ export interface TokenDef {
    * Dimensions only.
    */
   density?: Partial<Record<ScopedDensity, DensityValue>>;
+  /**
+   * A knob of a look axis (`LOOK_AXES`): its axis and its value per preset.
+   * `light` holds the default preset's value. A knob is a plain number, never
+   * a `var()`: it inherits into a nested brand scope or a Dark island as it
+   * is, and the role formula there mixes that scope's own colours with it.
+   */
+  look?: LookValues;
 }
 
 /**
@@ -101,6 +108,53 @@ export interface DensityValue {
   /** Under a coarse pointer. */
   coarse?: string;
 }
+
+/**
+ * A look axis: one choice about how the interface looks that an app makes
+ * for all of it and may make again for a part of it. The attribute goes on
+ * any element, and the nearest one wins.
+ */
+export interface LookAxis {
+  attribute: `data-aurora-${string}`;
+  /**
+   * The named presets, from the quietest to the strongest. Every axis also
+   * takes `custom`: a scope that restates nothing, where the element sets the
+   * knobs itself.
+   */
+  presets: readonly string[];
+  /** The preset that applies outside every scope of the axis. */
+  default: string;
+  /** The preset every scope takes under `prefers-contrast: more`, if any. */
+  moreContrast?: string;
+}
+
+/**
+ * The look axes. A new axis is one row here and its knobs in the token list
+ * (`core.ts`); the generator needs no change.
+ *
+ * `edges` how firmly a field and a secondary button draw their outline.
+ */
+export const LOOK_AXES = {
+  edges: {
+    attribute: "data-aurora-edges",
+    presets: ["quiet", "regular", "strong"],
+    default: "regular",
+    moreContrast: "strong",
+  },
+} as const satisfies Readonly<Record<string, LookAxis>>;
+
+export type LookAxisName = keyof typeof LOOK_AXES;
+/** The named presets of an axis, without `custom`. */
+export type LookPreset<A extends LookAxisName = LookAxisName> =
+  (typeof LOOK_AXES)[A]["presets"][number];
+
+/** A knob's axis and its value in every preset of that axis. */
+export type LookValues = {
+  [A in LookAxisName]: {
+    axis: A;
+    presets: Readonly<Record<LookPreset<A>, string>>;
+  };
+}[LookAxisName];
 
 /** A brand's value for one slot of the brand contract. */
 export interface BrandValue {
