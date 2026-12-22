@@ -19,8 +19,14 @@
  *   --section-chip-bg     default var(--secondary)         the number chip
  *   --section-chip-done   default var(--sev-success-tint)  the chip once complete
  *
- * The brand declares the edge roles on every brand scope, so a `.dark`
- * island resolves its own; the presets below override them per subtree.
+ * The core declares the edge roles on every brand scope, so a `.dark`
+ * island resolves its own: each is the share of the brand's strong edge that
+ * data-aurora-edges="quiet|regular|strong|custom" picks. The two presets below
+ * set the roles themselves on a subtree, whatever that share is.
+ *
+ * @deprecated data-field-style: use data-aurora-edges. `crisp` is close to
+ * `strong`; `flat` is quieter than `quiet` (use `custom`). Both keep working
+ * until a cleanup release removes them.
  */
 
 /*

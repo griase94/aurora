@@ -39,7 +39,9 @@ Roles, by family:
   `--au-shell-ground`.
 - **Ink**: `--au-ink-1` to `--au-ink-4` (4 is for marks, never text).
 - **Edges**: `--au-edge`, `--au-edge-input`, `--au-edge-hairline`,
-  `--au-field-edge[-hover|-readonly]`, `--au-control-edge`.
+  `--au-field-edge[-hover|-readonly]` (a share of the brand's
+  `--au-field-edge[-hover|-readonly]-strong`, see Look axes),
+  `--au-control-edge`.
 - **Primary**: `--au-identity` (the brand's own colour, never text),
   `--au-primary-fill`, `-on`, `-text`, `-partner`, `-tint`, `-on-tint`,
   `-tint-hover`, `-edge`; `--au-focus-ring`; `--au-selection`; the
@@ -86,9 +88,9 @@ the element that declares it. To move a token for a subtree, set the
 `--au-*` token and restate the old name beside it:
 
 ```css
-[data-field-style="crisp"] {
-  --au-field-edge: var(--au-control-edge);
-  --field-edge: var(--au-field-edge); /* until the aliases are removed */
+.quote {
+  --au-surface-raised: var(--au-surface-sunken);
+  --card: var(--au-surface-raised); /* until the aliases are removed */
 }
 ```
 
@@ -211,15 +213,98 @@ wrong one throws an English sentence naming it. `BrandInput` (an id and at most 
 `accent`, `neutral`, `radius`, `font`, `ground`, `mode`, `logo`) is
 experimental. Status tones are not brandable.
 
-## 4 · The rule
+## 4 · Look axes
+
+A look axis is a choice about how the interface looks that an app makes for
+all of it and may make again for a part of it. It is an attribute on any
+element, `data-aurora-<axis>`, with named presets and `custom`; the nearest
+one wins, like `data-aurora-density`. A preset is a set of knobs, plain
+numbers. A role is a formula, the same in every brand, that reads the knobs
+and the brand's slots. So an axis works in every brand, in Light and Dark, and
+under a brand stylesheet that is served without a build.
+
+The table of axes is `LOOK_AXES` (`packages/tokens/src/lib/tokens/types.ts`):
+attribute, presets, default, and the preset `prefers-contrast: more` takes. A
+knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
+the scopes; it also restates, on every scope of an axis, the roles that read
+its knobs and their old names, because a formula resolves on the element that
+declares it.
+
+### `edges`: how firmly a field draws its outline
+
+| `data-aurora-edges` | What it is for |
+| --- | --- |
+| `quiet` | a dense screen where labels and layout already say what is a field |
+| `regular` | the default: a field is easy to find and does not outshout its content |
+| `strong` | the brand's full edge, 3:1 on the card and the page grounds: public forms, bright surroundings |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | quiet | regular | strong | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-edges-rest` | 24% | 44% | 100% | the share of `--au-field-edge-strong` a field and a secondary button rest on |
+| `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
+| `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
+| `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
+
+**Per app**, on the root; **per use**, on any part of it:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-edges="quiet">
+  …
+  <form data-aurora-edges="strong">…</form>
+</html>
+```
+
+**Custom.** The element sets the knobs, inline or in its own CSS, and
+everything below inherits them. A knob it leaves out keeps the value of the
+scope around it. Write a plain number, never a `var()`.
+
+```css
+.booking-form {
+  /* <form class="booking-form" data-aurora-edges="custom"> */
+  --au-edges-rest: 35%;
+  --au-edges-hover: 45%;
+  --au-edges-readonly: 45%;
+}
+```
+
+**More contrast.** Under `prefers-contrast: more` every scope takes the
+`strong` values, a custom one too (the generated rule is `!important`, so it
+also holds over inline knobs). Forced colours need nothing: the system paints
+the borders.
+
+**Marks are not on the axis.** The outline of a checkbox, a radio or a switch
+is the control itself, with no label or fill inside it that says so.
+`--au-control-edge` therefore keeps 3:1 in every preset, and only the width of
+a mark is a knob.
+
+**A brand that sets the role pins it.** `--au-field-edge`, `-hover` and
+`-readonly` were brand slots before they became roles. A brand that still sets
+one, in a hand-written file, in the values for `renderBrandCss` or in a cached
+stylesheet, keeps that exact edge on its scope: `data-aurora-edges` on the
+brand element does nothing, and neither does `prefers-contrast: more`. An
+element below that carries `data-aurora-edges` itself is a scope of its own
+again and takes its share of `--au-field-edge-strong`, which is the default
+brand's as long as this brand does not fill it. The old names are deprecated:
+rename them with
+`pnpm exec aurora-codemods --rule field-edge-slots --write src`, and the brand
+follows the axis.
+
+**The older field presets.** `data-field-style="crisp"` and `"flat"` set the
+roles on a subtree and still work. They are deprecated in favour of the axis:
+`crisp` is close to `strong`, `flat` is quieter than `quiet` (use `custom`).
+
+## 5 · The rule
 
 Components reference role tokens only. A colour with no token is added to
 the list (and to `tokens/tailwind.ts` when it needs a utility), never
 inlined. Every brand the package ships passes the contrast contract in
-Light and Dark; a new pair that matters is added to `brand/contract.ts`.
+Light and Dark; a new pair that matters is added to `brand/contract.ts`. The
+contract measures the field edge at full strength (`--au-field-edge-strong`):
+that is what a brand fills, and how much of it shows is the app's choice.
 Today's palette (the default brand, which the first app's brand reproduces)
 misses two pairs on the page ground, `PALETTE_GAPS` in `brand/contract.ts`:
-warn text on the Light wash (4.42:1) and the field edge on the Dark wash
-(2.98:1). Fixing them moves the reference app's pixels, so they wait for the
+warn text on the Light wash (4.42:1) and the strong field edge on the Dark
+wash (2.98:1). Fixing them moves the reference app's pixels, so they wait for the
 owner; the list only shrinks. Until then a field or a warn text on the page
 ground of the default brand sits on a card.

@@ -107,6 +107,27 @@ own pinned ink ladder (`--paper-*`) with no Dark counterpart.
 `--primary`), `caret-color` `--primary-text`, `scrollbar-color` `--ink-300`,
 native `accent-color` `--primary-strong`, placeholders `--placeholder`.
 
+## Look axes
+
+A brand answers "which colours"; it does not answer "how loud". The outline of
+a field reaches 3:1 against the card because a control whose boundary is its
+only cue needs that much (WCAG 1.4.11), but a screen full of fields at 3:1
+reads louder than its content, and most fields have a label, a place in a form
+and a value that say what they are. No single number is right for both a public
+form and a dense work screen. So the brand fills the strong edge
+(`--au-field-edge-strong`, held to 3:1 by the contrast contract) and the app
+picks the share of it that shows, with `data-aurora-edges`. `regular` is the
+default, `strong` is the 3:1 edge, and `prefers-contrast: more` always takes
+it. The outline of a checkbox, a radio or a switch is the control itself: it
+keeps 3:1 in every preset.
+
+A preset holds plain numbers and the role holds the formula, not the other way
+round. A number inherits through a nested brand or a Dark island as it is, and
+the formula there mixes that scope's own ink with it; a finished colour would
+carry the outer scope's ink along. It also means a preset needs no value per
+brand or per mode. The mechanism, the knobs and how a brand pins the role are
+in `docs/design/kit/theming.md`.
+
 ## Elevation
 
 `--elev-0` (hairline only) to `--elev-4` (modal). Each rung is a top lip, a
