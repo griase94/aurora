@@ -76,8 +76,8 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   is `<Canvas of={Stories.X} sourceState="none" withToolbar={false} />`; the Playground keeps
   its source. The page's copyable example is `apps/docs/examples/<slug>.svelte`, printed by
   `<KitExample />`.
-- Chapter `03 When to use` keeps its shape (`**Yes**`, `**No**`, `**Instead**` with
-  `situation → Component` bullets): `kit:gen` reads it for "Choose a component".
+- The chapter "When to use" holds five blocks and nothing else; `kit:gen` reads them for the
+  agents' index, and a guard fails on any other shape ([examples.md](references/examples.md)).
 - Build a block on documented APIs (`useOf`, `Canvas`, `ArgTypes`, `Controls`), never on
   Storybook's internal class names or undocumented exports. Blocks are type-checked through
   `apps/docs/.storybook/tsconfig.json` (`jsx: react-jsx`).

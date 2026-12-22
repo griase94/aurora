@@ -67,8 +67,9 @@ many places:
 2. Mark it with one comment:
    `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`.
    The upgrade skill (`aurora-upgrading`) greps for that word on every bump.
-3. Write the Aurora issue in generic words: the component, the case, the expected behaviour.
-   Aurora's repository is public; no app names, data or screenshots of real records.
+3. Draft the Aurora issue in generic words: the component, the case, the expected behaviour.
+   Aurora's repository is public; no app names, data or screenshots of real records. Do not
+   post it: show the draft to the person, who files it.
 
 ## Check your work
 

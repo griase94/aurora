@@ -68,8 +68,8 @@ the screens it touches, and the pull request says all of it.
    and the fix belongs in Aurora: put the smallest workaround in ONE named place (a constant,
    helper or wrapper) with the comment
    `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`, and
-   open that issue in generic words (the public repository never names the app or its
-   data). On every later bump, run `grep -rn "aurora-workaround" src` first and remove the
+   draft that issue in generic words (the public repository never names the app or its
+   data). Do not post it: show the draft to the person, who files it. On every later bump, run `grep -rn "aurora-workaround" src` first and remove the
    ones the new version fixes.
 9. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
    than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
