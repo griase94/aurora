@@ -3,4 +3,4 @@ line 3: ExternalToast is svelte-sonner's own; the facade has no such export, so 
 line 3: useSonner is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand
 line 4: ToasterProps is svelte-sonner's own type, not the facade's type of the same name, so it stays on svelte-sonner: replace it by hand
 line 4: ToastOptions is svelte-sonner's own type, not the facade's type of the same name, so it stays on svelte-sonner: replace it by hand
-line 6: toast.error is toast.critical now and stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot
+line 6: toast.error is toast.critical now and, unless the call names a duration, stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot

@@ -98,7 +98,8 @@ the page is hidden.
 
 **The undo window.** The undo toast carries an action (Undo) and still times
 out, because its timer is the undo window. That window is the app's `short`, but
-never under 8 seconds: a longer setting reaches it, a brisker one does not.
+never under 8 seconds: a longer setting reaches it, a brisker one does not. Where
+the app's `short` has no end, the window is 80 seconds, so `onExpire` always runs.
 `duration` on `undoToast` takes `short`, `long` or milliseconds, never `off`.
 When it closes, the change stands. `countdown: "meter"` draws it as a 2px edge that drains and
 pauses with it.
@@ -148,7 +149,9 @@ from. A click that focuses a toast holds nothing once the pointer leaves, and a
 window that loses focus while still visible pauses nothing. Reduced motion
 changes how a toast moves and hides the undo meter; it changes no lifetime.
 How the lifetimes meet WCAG 2.2.1 is on the
-[Accessibility page](?path=/docs/foundations-accessibility--docs). Every toast can be closed by hand, and its close X and action are 44px
+[Accessibility page](?path=/docs/foundations-accessibility--docs).
+
+Every toast can be closed by hand, and its close X and action are 44px
 targets on a coarse pointer. Anything undoable also has a way back that does
 not depend on catching the toast. Swipe to dismiss follows the inline end in
 RTL. Under an open modal the toasts stay in the accessibility tree.

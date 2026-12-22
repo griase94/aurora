@@ -134,10 +134,11 @@ export interface AuroraContext {
    * Change values of this provider at runtime, from an event handler (a
    * kiosk's language button). A patched value wins over the provider's input
    * until `update(null)` drops every patch; patched `messages` layer over the
-   * input's packs, patched `toastLifetimes` over the input's keys. Not during server rendering: the server keeps the first
-   * resolution, so the client would hydrate other words. On the built-in
-   * default or a host fallback it does nothing (they are shared by the whole
-   * page); provide a context and update that one.
+   * input's packs, patched `toastLifetimes` over the input's keys. Not during
+   * server rendering: the server keeps the first resolution, so the client
+   * would hydrate other words. On the built-in default or a host fallback it
+   * does nothing (they are shared by the whole page); provide a context and
+   * update that one.
    */
   update(patch: AuroraContextInput | null): void;
 }
@@ -187,7 +188,8 @@ export interface AuroraContextInput {
    * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
    * `short`, `long` or ms) per `tone`. Merged per key over the provider above
    * and, through `update()`, over this input, so a reader's own setting names
-   * only what it changes. Name it on the provider the Toaster stands in.
+   * only what it changes; a second `update({ toastLifetimes })` replaces the
+   * first. Name it on the provider the Toaster stands in.
    * Default: `short` 8000, `long` 12000; neutral, info and success `short`,
    * warn `long`, critical `off`.
    */

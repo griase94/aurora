@@ -8,8 +8,8 @@
  * outcome turns the same toast into "Undone" on success, or into a critical
  * toast with the server's reason (or the Toaster's failure text). Both then
  * stay as long as the app's lifetime for their tone says (critical: until
- * closed, unless the app sets another). An `onUndo` that returns nothing leaves the reporting to the
- * caller and the toast closes.
+ * closed, unless the app sets another). An `onUndo` that returns nothing
+ * leaves the reporting to the caller and the toast closes.
  *
  * Every word ("Undo", "Undone", the failure text) is resolved by the mounted
  * Toaster at render time, unless the call passes its own in `messages`.
@@ -30,6 +30,13 @@ export type UndoOutcome = { ok: true } | { ok: false; error?: string };
 /** The undo window (ms) when the call names none: at least this, longer where the app's `short` is. */
 export const UNDO_DURATION = TOAST_SHORT_MS;
 
+/**
+ * The window where the app's `short` has no end: ten times the default, the
+ * extension WCAG 2.2.1 asks for. `onExpire` commits when the window closes,
+ * so it always closes.
+ */
+export const UNDO_LONGEST_DEFAULT = 10 * UNDO_DURATION;
+
 /** Class the Toaster's stylesheet keys the undo meter on. */
 export const UNDO_METER_CLASS = "toast-undo-meter";
 
@@ -44,7 +51,8 @@ export interface UndoToastOptions {
   /** The second line: what was changed. */
   description?: string;
   /**
-   * The undo window: `short`, `long` or ms. Default: the app's `short`, but never under 8000 ms.
+   * The undo window: `short`, `long` or ms. Default: the app's `short`, but
+   * never under 8000 ms, and 80000 ms where the app's `short` has no end.
    * Pauses on hover, on focus and while the page is hidden.
    */
   duration?: Exclude<ToastLifetime, "off">;
@@ -177,7 +185,10 @@ export function undoToast(message: string, options: UndoToastOptions): string {
   deliver(() => {
     const app = currentToastLifetimes();
     // A reader who asked for more time gets it here too; an app's brisk `short` takes none away.
-    const ms = lifetimeMs(duration, app) ?? Math.max(UNDO_DURATION, lifetimeMs("short", app) ?? 0);
+    const short = lifetimeMs("short", app) ?? UNDO_DURATION;
+    const ms =
+      lifetimeMs(duration, app) ??
+      (short === Number.POSITIVE_INFINITY ? UNDO_LONGEST_DEFAULT : Math.max(UNDO_DURATION, short));
     sonner(message, first(ms));
   });
   return id;

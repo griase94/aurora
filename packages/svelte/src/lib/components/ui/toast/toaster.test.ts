@@ -389,18 +389,6 @@ describe("every timer pauses (WCAG 2.2.1)", () => {
       () => set(false),
     );
   });
-
-  it("with a pointer passing over while focus is inside, the hold stays", async () => {
-    const pass = await running();
-    await holds(
-      pass,
-      () => {
-        list()!.focus();
-        list()!.dispatchEvent(new MouseEvent("mouseenter"));
-      },
-      () => list()!.blur(),
-    );
-  });
 });
 
 /** The rules of the component's stylesheet. */

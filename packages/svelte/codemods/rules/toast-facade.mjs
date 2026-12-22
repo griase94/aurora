@@ -79,7 +79,7 @@ const SONNER_PROPS = [
 
 /** The note at every former `toast.error`. */
 const CRITICAL_STAYS =
-  'toast.error is toast.critical now and stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot';
+  'toast.error is toast.critical now and, unless the call names a duration, stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot';
 
 const IMPORT =
   /(import\s+(?:type\s+)?)(\{[^}]*\}|[\w$]+|\*\s+as\s+[\w$]+)(\s*from\s*)(["'])(svelte-sonner|(@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/sonner)\4/g;

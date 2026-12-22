@@ -193,10 +193,13 @@ or extend it. Aurora covers it in layers:
   to notice the toast first.
 - **The reader's own setting.** An app with a preference for more time passes
   it to `update({ toastLifetimes })` on its context: longer values, or `off` for
-  a tone. It applies to the next toast, with no reload.
+  a tone. It applies to the next toast, with no reload. It changes what `short`
+  and `long` mean, so it cannot reach a tone or a call that names milliseconds:
+  an app that offers the setting uses the names everywhere.
 - **Nothing lives only in a toast.** What a toast says also shows on the page
   (the saved record, the status), and what it undoes has another way back. The
-  undo window follows the reader's longer `short` and is never under 8 seconds.
+  undo window follows the reader's longer `short`, is never under 8 seconds, and
+  is 80 seconds where `short` has no end.
 
 An app that shortens the lifetimes takes on the first question itself: whether
 its slowest reader still finishes the longest message.

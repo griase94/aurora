@@ -37,8 +37,9 @@ a plain `number`, keep ONE named constant until the bump.)
 - Shortening a lifetime below the defaults takes reading time away: do it only when the same
   news also stands on the page. An app with a "time to read" preference passes it at run time:
   `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })` on the context the root
-  provides (WCAG 2.2.1).
-- `undoToast`'s window is the app's `short`, never under 8 s; `duration: "long"` or ms changes
+  provides (WCAG 2.2.1). It reaches named lifetimes only, so name them (`short`, `long`) rather
+  than writing ms on a call or a tone.
+- `undoToast`'s window is the app's `short`, never under 8 s and never endless; `duration: "long"` or ms changes
   it, and `off` is not accepted.
 
 This is the library's general rule for any behaviour with a range (a lifetime, a delay, a
@@ -59,8 +60,7 @@ import { toast } from "@aurora/svelte/toast";
 async function save() {
   const res = await fetch("/api/entries", { method: "POST", body });
   if (res.ok) return toast.success("Saved");
-  if (res.status === 409)
-    return toast.warn("This entry is locked"); // closes itself after `long`
+  if (res.status === 409) return toast.warn("This entry is locked"); // closes itself after `long`
   toast.critical("Saving failed. Your entry is kept; try again.");
 }
 ```

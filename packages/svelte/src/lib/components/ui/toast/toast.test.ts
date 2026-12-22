@@ -158,6 +158,13 @@ describe("the app's lifetimes", () => {
     undoToast("Archived", { onUndo: () => {}, duration: "long" });
     expect(last().duration).toBe(30000);
   });
+
+  it("an undo window always closes, also where short has no end", () => {
+    release = lendToastLifetimes(() => ({ short: Number.POSITIVE_INFINITY }));
+    undoToast("Archived", { onUndo: () => {}, countdown: "meter" });
+    expect(last().duration).toBe(80000);
+    expect(String(last().style)).toContain("--undo-ms: 80000ms");
+  });
 });
 
 describe("tones", () => {

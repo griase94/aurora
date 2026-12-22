@@ -1,2 +1,2 @@
-line 3: toast.error is toast.critical now and stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot
+line 3: toast.error is toast.critical now and, unless the call names a duration, stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot
 line 6: toast.promise takes { loading, success, critical } now: rename its error state by hand
