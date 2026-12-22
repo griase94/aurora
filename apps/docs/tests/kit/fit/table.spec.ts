@@ -203,9 +203,12 @@ test.describe("table linked rows", () => {
     expect(onTop).toBe(true);
     await edit.click();
     // Nor does a near miss in the controls' cell open the record.
-    await row.locator('[data-slot="table-cell"]').last().click({
-      position: { x: 2, y: 2 },
-    });
+    await row
+      .locator('[data-slot="table-cell"]')
+      .last()
+      .click({
+        position: { x: 2, y: 2 },
+      });
     expect(new URL(page.url()).hash).toBe("");
     // A title in a linked cell keeps the pointer.
     const titled = row.locator("[title]").first();
