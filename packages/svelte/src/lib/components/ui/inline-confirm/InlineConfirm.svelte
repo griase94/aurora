@@ -157,14 +157,14 @@
 	 */
 	const DOUBLE_TAP_MS = 500;
 	let touched = false;
-	let lastStep = Number.NEGATIVE_INFINITY;
+	let lastClick = Number.NEGATIVE_INFINITY;
 
 	function handleClick(e: MouseEvent) {
 		if (disabled) return;
 		// The rest of a double click or double tap belongs to the step it made.
-		const now = performance.now();
-		if (e.detail > 1 || (touched && now - lastStep < DOUBLE_TAP_MS)) return;
-		lastStep = now;
+		const sinceLast = performance.now() - lastClick;
+		lastClick = performance.now();
+		if (e.detail > 1 || (touched && sinceLast < DOUBLE_TAP_MS)) return;
 		if (!armed) {
 			flipped = shouldFlip();
 			armed = true;

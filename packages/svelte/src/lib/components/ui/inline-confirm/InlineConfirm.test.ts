@@ -98,10 +98,11 @@ describe("InlineConfirm", () => {
       await fireEvent.click(btn, { detail: 1 });
     };
     await tapAt(1000);
-    await tapAt(1200);
+    // Each tap extends the gesture: a quick row of them never confirms.
+    for (const ms of [1200, 1400, 1600]) await tapAt(ms);
     expect(btn.getAttribute("data-armed")).toBe("true");
     expect(onConfirm).not.toHaveBeenCalled();
-    await tapAt(1600);
+    await tapAt(2200);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     // A mouse counts its clicks itself: two single clicks are two gestures.
     await tapAt(3000, "mouse");
