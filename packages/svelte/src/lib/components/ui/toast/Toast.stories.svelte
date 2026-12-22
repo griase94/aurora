@@ -25,7 +25,7 @@
 		keymap: [],
 		canon: [
 			{ size: "toast", classes: "radius-surface, 16 px padding, elev-3; the face (panel | tint | quiet) sets its colours from the core Tone", guard: "toast-face.test.ts" },
-			{ size: "panel", classes: "--au-toast-panel-size (48 px, 22 px glyph), the text 14 px after it; --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
+			{ size: "panel", classes: "--au-toast-panel-size (48 px, 24 px glyph), the text 14 px after it; --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
 			{ size: "icon in tint and quiet", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
 			{ size: "action", classes: "28 tall, control radius, 600, on a wash of the ink (panel) or none (tint, quiet); 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
 		],

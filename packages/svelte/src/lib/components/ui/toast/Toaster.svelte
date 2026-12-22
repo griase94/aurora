@@ -457,7 +457,7 @@ on-screen keyboard on a coarse pointer.
 	 * too. It stands out of the flow: an action that drops under the text
 	 * lines up with the text. A neutral toast has no icon and so no panel.
 	 *   --au-toast-panel-size   the panel's width (default 48px; the glyph is
-	 *                           26px smaller, at least 16px, so 48 → 22)
+	 *                           24px smaller, at least 16px, so 48 → 24)
 	 */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]) {
 		--_au-toast-panel: var(--au-toast-panel-size, 48px);
@@ -573,8 +573,8 @@ on-screen keyboard on a coarse pointer.
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] > *),
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] svg) {
-		width: max(1rem, calc(var(--_au-toast-panel) - 26px));
-		height: max(1rem, calc(var(--_au-toast-panel) - 26px));
+		width: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		height: max(1rem, calc(var(--_au-toast-panel) - 24px));
 	}
 	/* The loading face: the spinner in ink-500 on the neutral tile. */
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="loading"] [data-icon]) {

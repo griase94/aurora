@@ -80,7 +80,7 @@ test.describe("Toast: the undo action and the face", () => {
       });
       expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 22] : [28, 18]);
+      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 24] : [28, 18]);
       if (face === "panel")
         for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
     });
