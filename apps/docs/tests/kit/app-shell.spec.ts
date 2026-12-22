@@ -5,7 +5,10 @@
  * bottom bar with scroll="main", the shell tokens it publishes on html
  * (--tabbar-h, --fab-overhang), scroll="main" holding positioned content
  * inside main, and the navigation pinned to the inline
- * start on an ultrawide screen with the page column centred beside it.
+ * start on an ultrawide screen with the page column centred beside it. Then
+ * the frame's structure: head and foot that stand still around the scrolling
+ * list, the bars' fades, the drawer's exit, safe areas, low windows, print,
+ * the top links and where the sidebar starts.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -30,6 +33,11 @@ async function fixedBox(page: Page) {
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
+const PLAYGROUND = "components-page-frames-appshell--playground";
+const BANNER = "components-page-frames-appshell--banner-notice";
+const PENDING = "components-page-frames-appshell--pending";
+const SIDEBAR_FROM = "components-page-frames-appshell--sidebar-from";
+const TOP = "components-page-frames-appshell--top-navigation";
 const TOP_BOTTOM = "components-page-frames-appshell--top-navigation-bottom";
 
 const shell = (page: Page) => page.locator('[data-slot="app-shell"]');
@@ -110,9 +118,19 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
       () => getComputedStyle(document.documentElement).overflow,
     ),
   ).toBe("hidden");
+  // Focus starts at the place the person is at.
+  await expect(
+    panel.locator('[data-slot="side-nav-link"][aria-current="page"]'),
+  ).toBeFocused();
+  // More stands at the inline end: the drawer comes from there.
+  const { right, width: vw } = await fixedBox(page);
+  await expect
+    .poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return Math.round(box.x + box.width - right);
+    })
+    .toBe(0);
   const box = await panel.boundingBox();
-  expect(box!.x).toBe(0);
-  const vw = (await fixedBox(page)).width;
   expect(box!.width).toBeCloseTo(Math.min(320, vw - 56), 0);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press("Tab");
@@ -131,22 +149,15 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
   await expect(more).toHaveAttribute("aria-expanded", "false");
 });
 
-test("under dir=rtl on a phone the drawer enters from the right", async ({
+test("under dir=rtl on a phone More's drawer stands at the left, its side", async ({
   page,
 }) => {
   await open(page, RTL, 390);
   await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
   const panel = page.locator('[data-slot="app-shell-nav-panel"]');
   await expect(panel).toBeVisible();
-  // Wait out the slide; the open panel rests against the right edge of the
-  // box fixed elements are laid out in.
-  const { right } = await fixedBox(page);
-  await expect
-    .poll(
-      async () =>
-        (await panel.boundingBox())!.x + (await panel.boundingBox())!.width,
-    )
-    .toBe(right);
+  const { left } = await fixedBox(page);
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBe(left);
 });
 
 for (const width of [390, 768, 1280]) {
@@ -471,9 +482,9 @@ test("scroll=main: the bar hidden for the keyboard leaves its row, main reaches 
   ).toBe(true);
 });
 
-// dir="rtl" on the shell element itself: the drawer still enters from the
-// inline start (the right).
-test("with dir=rtl on the shell itself the drawer slides in from the right at 390 px", async ({
+// dir="rtl" on the shell element itself: More's drawer enters from the inline
+// end (the left).
+test("with dir=rtl on the shell itself the drawer slides in from the left at 390 px", async ({
   page,
 }) => {
   // The kit runs with reduced motion; the slide is what this proves.
@@ -490,11 +501,548 @@ test("with dir=rtl on the shell itself the drawer slides in from the right at 39
       if (!slide) return null;
       slide.pause();
       slide.currentTime = 0;
-      return el.getBoundingClientRect().x;
+      return el.getBoundingClientRect().right;
     });
   expect(start).not.toBeNull();
-  // At t=0 the panel starts beyond the right edge of the box fixed elements
-  // are laid out in.
-  const { right } = await fixedBox(page);
-  expect(start!).toBeGreaterThanOrEqual(right - 1);
+  // At t=0 the panel ends before the left edge of the box fixed elements are
+  // laid out in.
+  const { left } = await fixedBox(page);
+  expect(start!).toBeLessThanOrEqual(left + 1);
+});
+
+// ── The panel: head and foot stand still, the list between them scrolls ──
+
+const slot = (page: Page, name: string) =>
+  page.locator(`[data-slot="${name}"]`);
+/** The opacity of a bar's fade, a pseudo element. */
+const fade = (page: Page, name: string, side: "::before" | "::after") =>
+  slot(page, name).evaluate(
+    (el, pseudo) => getComputedStyle(el, pseudo).opacity,
+    side,
+  );
+
+test("rail: the foot is on screen, items stand on the panel's centre, nothing scrolls sideways", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 900);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "rail");
+  const foot = (await slot(page, "app-shell-nav-foot").boundingBox())!;
+  expect(foot.y + foot.height).toBeLessThanOrEqual(600);
+  const m = await slot(page, "app-shell-nav-panel").evaluate((panel) => {
+    const nav = panel.querySelector<HTMLElement>('[data-slot="side-nav"]')!;
+    const box = panel.getBoundingClientRect();
+    const centre = (el: Element) => {
+      const b = el.getBoundingClientRect();
+      return b.x + b.width / 2 - box.x;
+    };
+    const icons = nav.querySelectorAll(
+      '[data-slot="side-nav-list"] > li > * > [data-slot="side-nav-icon"]',
+    );
+    return {
+      // The panel's content, without its 1 px edge and the list's scrollbar.
+      panel: nav.clientWidth / 2,
+      items: Array.from(icons, centre),
+      brand: centre(panel.querySelector('[data-slot="brand-mark"]')!),
+      sideways: [panel, nav].map((el) => el.scrollWidth - el.clientWidth),
+    };
+  });
+  expect(m.items.length).toBeGreaterThan(2);
+  for (const x of m.items)
+    expect(Math.abs(x - m.panel)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(m.brand - m.panel)).toBeLessThanOrEqual(8);
+  expect(m.sideways).toEqual([0, 0]);
+});
+
+test("rail: a label stands nearer to its own icon than to the next one", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 900);
+  const { inside, between } = await page
+    .locator('[data-layout="rail"] [data-slot="side-nav-list"]')
+    .evaluate((list) => {
+      const rect = (li: Element, sel: string) =>
+        li.querySelector(sel)!.getBoundingClientRect();
+      const [a, b] = Array.from(list.children);
+      const label = rect(a!, ':scope > * > [data-slot="side-nav-label"]');
+      return {
+        inside: label.top - rect(a!, '[data-slot="side-nav-icon"] svg').bottom,
+        between: rect(b!, '[data-slot="side-nav-icon"] svg').top - label.bottom,
+      };
+    });
+  expect(between).toBeGreaterThan(inside + 4);
+});
+
+test("sidebar: only the list scrolls, and head and foot fade while rows run beneath", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  await page.setViewportSize({ width: 1280, height: 360 });
+  const head = slot(page, "app-shell-nav-head");
+  const foot = slot(page, "app-shell-nav-foot");
+  const nav = page.locator(
+    '[data-slot="app-shell-nav-panel"] > [data-slot="side-nav"]',
+  );
+  await expect(foot).toHaveAttribute("data-scrolled", "");
+  await nav.evaluate((el) => (el.scrollTop = 0));
+  await expect(head).not.toHaveAttribute("data-scrolled");
+  const before = [await head.boundingBox(), await foot.boundingBox()];
+  expect(before[1]!.y + before[1]!.height).toBeLessThanOrEqual(360);
+  await nav.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(head).toHaveAttribute("data-scrolled", "");
+  await expect(foot).not.toHaveAttribute("data-scrolled");
+  await expect
+    .poll(() => fade(page, "app-shell-workspace", "::after"))
+    .toBe("1");
+  expect([await head.boundingBox(), await foot.boundingBox()]).toEqual(before);
+});
+
+test("sidebar: brand and icons share the start edge, and every pill is one width", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const x = async (sel: string) =>
+    (await page
+      .locator(`[data-slot="app-shell-nav-panel"] ${sel}`)
+      .first()
+      .boundingBox())!;
+  const brand = await x('[data-slot="brand-mark"]');
+  const icon = await x('[data-slot="side-nav-icon"]');
+  expect(Math.abs(brand.x - icon.x)).toBeLessThanOrEqual(1);
+  const parent = await x('[data-slot="side-nav-link"][data-has-toggle]');
+  const child = await x(
+    '[data-slot="side-nav-children"] [data-slot="side-nav-link"]',
+  );
+  expect(child.x).toBeCloseTo(parent.x, 0);
+  expect(child.width).toBeCloseTo(parent.width, 0);
+});
+
+// ── The bars ──
+
+test("the bars fade only while content runs beneath them, and scroll padding clears the fade", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  const top = slot(page, "app-shell-topbar");
+  const bar = slot(page, "app-shell-bottom-bar");
+  await expect(top).not.toHaveAttribute("data-scrolled");
+  await expect(bar).toHaveAttribute("data-scrolled", "");
+  expect(await fade(page, "app-shell-topbar", "::after")).toBe("0");
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(top).toHaveAttribute("data-scrolled", "");
+  await expect(bar).not.toHaveAttribute("data-scrolled");
+  await expect.poll(() => fade(page, "app-shell-topbar", "::after")).toBe("1");
+  await expect
+    .poll(() => fade(page, "app-shell-bottom-bar", "::before"))
+    .toBe("0");
+  const inset = parseFloat(await rootVar(page, "--au-app-shell-inset-top"));
+  await expect(page.locator("html")).toHaveCSS(
+    "scroll-padding-top",
+    `${inset + 24}px`,
+  );
+});
+
+test("scroll=main: an action bar resting on the bottom bar is not washed over by its fade", async ({
+  page,
+}) => {
+  await open(page, SCROLL_MAIN, 390);
+  await expect(slot(page, "app-shell-bottom-bar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  expect(await fade(page, "app-shell-bottom-bar", "::before")).toBe("0");
+});
+
+test("the home link is as wide as the brand, not as the free room beside it", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  const home = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]',
+  );
+  expect((await home.boundingBox())!.width).toBeLessThanOrEqual(133);
+  await shell(page).evaluate((el) =>
+    el.style.setProperty("--au-app-shell-brand-width", "10rem"),
+  );
+  await expect
+    .poll(async () => (await home.boundingBox())!.width)
+    .toBeCloseTo(160, 0);
+});
+
+test("the search stands at the end beside the actions, and its width is a hook", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1440);
+  const command = slot(page, "app-shell-command");
+  const box = (await command.boundingBox())!;
+  const next = (await slot(page, "app-shell-actions").boundingBox())!;
+  expect(box.width).toBeCloseTo(384, 0);
+  expect(next.x - (box.x + box.width)).toBeLessThanOrEqual(9);
+  await shell(page).evaluate((el) =>
+    el.style.setProperty("--au-app-shell-command-width", "20rem"),
+  );
+  await expect
+    .poll(async () => (await command.boundingBox())!.width)
+    .toBeCloseTo(320, 0);
+});
+
+test("the glyphs, not their boxes, stand on the bar's text edges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+  const m = await slot(page, "app-shell-topbar-row").evaluate((row) => {
+    const cs = getComputedStyle(row);
+    const box = row.getBoundingClientRect();
+    const at = (sel: string) => row.querySelector(sel)!.getBoundingClientRect();
+    return {
+      start:
+        at('[data-slot="app-shell-menu-button"] svg').left -
+        (box.left + parseFloat(cs.paddingLeft)),
+      end:
+        at('[data-slot="app-shell-account"] button > span').right -
+        (box.right - parseFloat(cs.paddingRight)),
+    };
+  });
+  expect(Math.abs(m.start)).toBeLessThanOrEqual(1);
+  expect(Math.abs(m.end)).toBeLessThanOrEqual(3);
+});
+
+test("the shell's own buttons are 44 px and show the shell's focus ring", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const toggle = slot(page, "app-shell-collapse-toggle");
+  await shell(page).evaluate((el) =>
+    el.style.setProperty("--au-app-shell-nav-focus-ring", "rgb(1, 2, 3)"),
+  );
+  await page.keyboard.press("Tab");
+  await toggle.focus();
+  await expect(toggle).toHaveCSS("outline-color", "rgb(1, 2, 3)");
+  await expect(toggle).toHaveCSS("outline-width", "2px");
+  const box = (await toggle.boundingBox())!;
+  expect([box.width, box.height]).toEqual([44, 44]);
+});
+
+// ── Access ──
+
+test("scroll=main: main shows a focus ring when the keyboard reaches it", async ({
+  page,
+}) => {
+  await open(page, SCROLL_MAIN, 1280);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  const main = slot(page, "app-shell-main");
+  await expect(main).toBeFocused();
+  await expect(main).toHaveCSS("outline-style", "solid");
+  await expect(main).toHaveCSS("outline-width", "2px");
+});
+
+test("Skip to navigation lands on the current link", async ({ page }) => {
+  await open(page, OVERVIEW, 1280);
+  await page
+    .locator('[data-slot="app-shell-skip-link"][data-target="nav"]')
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.locator('[data-slot="side-nav-link"][aria-current="page"]'),
+  ).toBeFocused();
+});
+
+test("in the rail the button of the group that holds the page says so", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 900);
+  await expect(
+    page.locator(
+      '[data-layout="rail"] [data-slot="side-nav-toggle"][data-in-trail]',
+    ),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+// ── Exits ──
+
+test("the drawer leaves before it is gone, inert while it does", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, OVERVIEW, 390);
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  const panel = slot(page, "app-shell-nav-panel");
+  await expect(panel).toHaveAttribute("data-state", "open");
+  const leaving = await panel.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+    el.querySelector<HTMLElement>(
+      '[data-slot="app-shell-close-button"]',
+    )!.click();
+    await new Promise((done) => requestAnimationFrame(done));
+    return {
+      display: getComputedStyle(el).display,
+      inert: (el as HTMLElement).inert,
+      moves: el
+        .getAnimations()
+        .map((a) => (a as CSSTransition).transitionProperty),
+    };
+  });
+  expect(leaving.display).toBe("flex");
+  expect(leaving.inert).toBe(true);
+  expect(leaving.moves).toContain("translate");
+  await expect(panel).toBeHidden();
+  await expect(slot(page, "app-shell-scrim")).toBeHidden();
+});
+
+test("under reduced motion the hidden bottom bar fades and does not slide", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  const bar = slot(page, "app-shell-bottom-bar");
+  await bar.evaluate((el) => el.setAttribute("data-hidden", ""));
+  await expect(bar).toHaveCSS("opacity", "0");
+  await expect(bar).toHaveCSS("translate", "none");
+});
+
+// ── Edges ──
+
+test("safe areas: the panel's head and the top bar clear the notch, a shown banner takes it over", async ({
+  page,
+}) => {
+  const notch = (el: HTMLElement) => {
+    el.style.setProperty("--au-app-shell-safe-top", "59px");
+    el.style.setProperty("--au-app-shell-safe-start", "40px");
+  };
+  await open(page, OVERVIEW, 900);
+  await shell(page).evaluate(notch);
+  const head = slot(page, "app-shell-nav-head");
+  const top = slot(page, "app-shell-topbar");
+  await expect(head).toHaveCSS("padding-top", "59px");
+  await expect(top).toHaveCSS("padding-top", "59px");
+  // The docked panel covers the start inset; the page does not pad for it again.
+  await expect
+    .poll(
+      async () =>
+        (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
+    )
+    .toBeCloseTo(136, 0);
+  expect(
+    await slot(page, "app-shell-column").evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--au-app-shell-safe-start").trim(),
+    ),
+  ).toBe("0px");
+  await open(page, BANNER, 900);
+  await shell(page).evaluate(notch);
+  await expect(shell(page)).toHaveAttribute("data-banner", "");
+  await expect(head).toHaveCSS("padding-top", "0px");
+  await expect(top).toHaveCSS("padding-top", "0px");
+});
+
+test("a window too low for its bars: the top bar scrolls away, the bottom bar is a 44 px row", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 320);
+  await expect(shell(page)).not.toHaveAttribute("data-short");
+  await page.setViewportSize({ width: 320, height: 180 });
+  await expect(shell(page)).toHaveAttribute("data-short", "");
+  const bar = slot(page, "app-shell-bottom-bar");
+  await expect
+    .poll(async () => (await bar.boundingBox())!.height)
+    .toBeCloseTo(44, 0);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect
+    .poll(async () => (await slot(page, "app-shell-topbar").boundingBox())!.y)
+    .toBeLessThan(-56);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(shell(page)).not.toHaveAttribute("data-short");
+});
+
+test("print: only the page is left, with scroll=main at its full length", async ({
+  page,
+}) => {
+  await open(page, SCROLL_MAIN, 1280);
+  await page.emulateMedia({ media: "print" });
+  for (const name of ["app-shell-topbar", "app-shell-nav-panel"])
+    await expect(slot(page, name)).toBeHidden();
+  const main = await slot(page, "app-shell-main").evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    content: el.scrollHeight,
+    x: el.getBoundingClientRect().x,
+  }));
+  expect(main.height).toBeGreaterThan(800);
+  expect(main.content).toBeLessThanOrEqual(Math.ceil(main.height));
+  expect(main.x).toBe(0);
+});
+
+test("scroll=main: a new page starts at its top", async ({ page }) => {
+  await open(page, SCROLL_MAIN, 1280);
+  const main = slot(page, "app-shell-main");
+  await main.evaluate((el) => (el.scrollTop = 600));
+  await page
+    .locator('[data-slot="side-nav-link"]', { hasText: "Schedule" })
+    .click();
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("a rail flyout in a low window stays inside it", async ({ page }) => {
+  await open(page, OVERVIEW, 900);
+  await page.setViewportSize({ width: 900, height: 170 });
+  const trigger = page
+    .locator('[data-layout="rail"] [data-slot="side-nav-toggle"]')
+    .first();
+  await trigger.click();
+  const box = (await page
+    .locator('[data-slot="side-nav-flyout"]:not([hidden])')
+    .boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(170);
+});
+
+test("navigation=sidebar on a phone keeps a 64 px rail without labels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:sidebar`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-rail-labels", "never");
+  await expect
+    .poll(
+      async () =>
+        (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
+    )
+    .toBeCloseTo(64, 0);
+});
+
+test("forced colours: the pending line and the open drawer's edge are drawn", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, PENDING, 390);
+  const line = page.getByRole("progressbar");
+  await expect(line).toBeAttached();
+  expect(
+    await line.evaluate((el) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = "forced-color-adjust: none; background: Highlight";
+      document.body.append(probe);
+      const same =
+        getComputedStyle(probe).backgroundColor ===
+        getComputedStyle(el).backgroundColor;
+      probe.remove();
+      return same;
+    }),
+  ).toBe(true);
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  await expect(slot(page, "app-shell-nav-panel")).toHaveCSS(
+    "border-left-width",
+    "1px",
+  );
+});
+
+// ── navigation="top" ──
+
+test("top: the links are a strip under the row below 56rem and stand in it from there", async ({
+  page,
+}) => {
+  await open(page, TOP, 800);
+  const links = slot(page, "app-shell-top-nav");
+  const row = slot(page, "app-shell-topbar-row");
+  await expect(links).toHaveAttribute("data-form", "strip");
+  // Drawn after the row and after it in the document: focus follows the eye.
+  const under = (await links.boundingBox())!;
+  const bar = (await row.boundingBox())!;
+  expect(under.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  expect(
+    await links.evaluate((el) =>
+      el.previousElementSibling?.getAttribute("data-slot"),
+    ),
+  ).toBe("app-shell-topbar-row");
+  expect(
+    await links.evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("0px");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(links).toHaveAttribute("data-form", "inline");
+  await expect(row.locator('[data-slot="app-shell-top-nav"]')).toHaveCount(1);
+  const home = (await slot(page, "app-shell-home").boundingBox())!;
+  expect(home.width).toBeGreaterThan(24);
+});
+
+test("top: a strip that scrolls fades where links wait and shows the current one", async ({
+  page,
+}) => {
+  await open(page, TOP, 320);
+  const links = slot(page, "app-shell-top-nav");
+  await expect(links).toHaveAttribute("data-overflow", /left|right|both/);
+  const nav = (await links.boundingBox())!;
+  const current = (await links.locator("[aria-current]").boundingBox())!;
+  expect(current.x).toBeGreaterThanOrEqual(nav.x);
+  expect(current.x + current.width).toBeLessThanOrEqual(nav.x + nav.width);
+});
+
+// ── Where the sidebar starts, and the first paint ──
+
+test("sidebarFrom=lg starts the sidebar at 64rem, with its toggle", async ({
+  page,
+}) => {
+  await open(page, SIDEBAR_FROM, 1100);
+  await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
+  const panel = slot(page, "app-shell-nav-panel");
+  expect((await panel.boundingBox())!.width).toBeCloseTo(240, 0);
+  await expect(slot(page, "app-shell-collapse-toggle")).toBeVisible();
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "rail");
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBeCloseTo(96, 0);
+  await expect(slot(page, "app-shell-collapse-toggle")).toBeHidden();
+});
+
+test("a custom sidebarFrom moves the sidebar once the shell has measured itself", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=sidebarFrom:1050px`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
+  expect(
+    (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
+  ).toBeCloseTo(240, 0);
+  await expect(slot(page, "app-shell-collapse-toggle")).toBeVisible();
+});
+
+test("first paint: the server's desktop markup fits a tablet's rail column", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const wide = await page.evaluate(() => {
+    // What the server sends: the desktop form, not measured yet.
+    const copy = document
+      .querySelector('[data-slot="app-shell"]')!
+      .cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-measured");
+    copy.style.inlineSize = "700px";
+    document.querySelector('[data-slot="app-shell"]')!.replaceWith(copy);
+    const panel = copy.querySelector('[data-slot="app-shell-nav-panel"]')!;
+    const nav = panel.querySelector('[data-slot="side-nav"]')!;
+    const edge = panel.getBoundingClientRect().right;
+    return {
+      panel: panel.getBoundingClientRect().width,
+      over: Array.from(
+        nav.querySelectorAll('[data-slot="side-nav-label"]'),
+        (el) => el.getBoundingClientRect().right - edge,
+      ).filter((x) => x > 0).length,
+      sideways: nav.scrollWidth - nav.clientWidth,
+      search: copy
+        .querySelector('[data-slot="app-shell-command"]')!
+        .getBoundingClientRect().width,
+    };
+  });
+  expect(wide.panel).toBeCloseTo(96, 0);
+  expect(wide.over).toBe(0);
+  expect(wide.sideways).toBe(0);
+  expect(wide.search).toBeCloseTo(44, 0);
 });
