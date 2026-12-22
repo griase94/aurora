@@ -63,7 +63,8 @@ stop the free room before the column at `--au-page-gutter-max` (8rem). With
 PageShell inside, with its side columns and the anchor. The bar never follows a
 column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so its
 controls stay where they are between a list and a form; the notice stands on
-the page's own column. An app's own page frame joins in by setting `--page-max` and `--page-pad` on `:root`.
+the page's own column. An app's own page frame joins in by setting `--page-max`
+and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
 
 <Canvas of={Stories.Phone} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Tablet} sourceState="none" withToolbar={false} />

@@ -41,9 +41,11 @@ describe("the local-nav disclosure", () => {
     toggle().click();
     flushSync();
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    document.querySelector<HTMLAnchorElement>('[data-slot="page-shell-nav"] a')!.focus();
     await router.goto("/settings/team");
     flushSync();
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle());
   });
 });
 
