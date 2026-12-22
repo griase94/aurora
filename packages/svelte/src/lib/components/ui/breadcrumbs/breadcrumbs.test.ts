@@ -50,7 +50,19 @@ describe("Breadcrumbs on the server", () => {
   it("renders a back link to the nearest linked parent, for narrow containers", () => {
     const out = html({ items: TRAIL });
     expect(out).toMatch(/<a data-slot="breadcrumbs-back"[^>]*href="\/customers\/north\/sites\/7"/);
+    expect(out).toMatch(/data-slot="breadcrumbs-back"[^>]*aria-label="Back to Boiler room"/);
     expect(html({ items: [{ label: "Home" }] })).not.toContain("breadcrumbs-back");
+  });
+
+  it("renders nothing for an empty trail", () => {
+    expect(html({ items: [] })).toBe("");
+  });
+
+  it("gives a level without a link its own slot, never aria-current", () => {
+    const out = html({ items: [{ label: "Home", href: "/" }, { label: "Archive" }, { label: "Agreements" }] });
+    expect(out).toMatch(/<span data-slot="breadcrumbs-text"[^>]*><span[^>]*>Archive</);
+    expect(out.match(/data-slot="breadcrumbs-text"[^>]*>/)![0]).not.toContain("aria-current");
+    expect(out.match(/data-slot="breadcrumbs-current"/g)).toHaveLength(1);
   });
 
   it("gives a long label its full text as a title", () => {
@@ -74,6 +86,19 @@ describe("Breadcrumbs on the server", () => {
     expect(out).toMatch(/<a data-slot="breadcrumbs-link"[^>]*href="\/jobs"/);
     expect(out).toMatch(/aria-current="page"[^>]*><span[^>]*>Open</);
   });
+
+  it("links the last item of a page below the navigation, and leads back to it when narrow", () => {
+    const items: NavItem[] = [{ id: "jobs", label: "Jobs", href: "/jobs" }];
+    const result = matchNav(items, new URL("https://app.example.test/jobs/1042"));
+    expect(result.via).toBe("prefix");
+    const crumbs = navTrailToBreadcrumbs(result);
+    let out = html({ items: crumbs });
+    expect(out).toMatch(/<a data-slot="breadcrumbs-link"[^>]*href="\/jobs"/);
+    expect(out).toMatch(/<a data-slot="breadcrumbs-back"[^>]*href="\/jobs"/);
+    expect(out).not.toContain("aria-current");
+    out = html({ items: [...crumbs, { label: "Job 1042" }] });
+    expect(out).toMatch(/aria-current="page"[^>]*><span[^>]*>Job 1042</);
+  });
 });
 
 describe("splitTrail and trailParent", () => {
@@ -86,8 +111,9 @@ describe("splitTrail and trailParent", () => {
     expect(splitTrail(TRAIL, 1).hidden).toHaveLength(4);
   });
 
-  it("finds the nearest linked item before the current one", () => {
+  it("finds the last linked item, a linked last one included", () => {
     expect(trailParent([{ label: "A", href: "/a" }, { label: "B" }, { label: "C" }])?.label).toBe("A");
+    expect(trailParent([{ label: "A", href: "/a" }, { label: "B", href: "/b" }])?.label).toBe("B");
     expect(trailParent([{ label: "A" }])).toBeUndefined();
   });
 

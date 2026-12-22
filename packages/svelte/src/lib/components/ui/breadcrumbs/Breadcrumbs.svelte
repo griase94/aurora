@@ -5,7 +5,7 @@
 	import type { BreadcrumbsMessages } from "./messages.js";
 
 	export type BreadcrumbsProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
-		/** The trail from the root to the current page; the last item is the current page and needs no `href`. */
+		/** The trail from the root to the current page. A last item without `href` is the current page; with one it is a link, for a page below it. An empty trail renders nothing. */
 		items: BreadcrumbItem[];
 		/** How many items show before the middle of the trail collapses into a menu; default 4, at least 2. */
 		maxVisible?: number;
@@ -31,10 +31,9 @@
 		};
 	}
 
-	/** The nearest item before the current one that links somewhere: where the back link leads. */
+	/** The last item that links somewhere, where the back link leads. The current page has no `href`; a linked last item is the parent. */
 	export function trailParent(items: BreadcrumbItem[]): BreadcrumbItem | undefined {
-		for (let i = items.length - 2; i >= 0; i--) if (items[i]!.href !== undefined) return items[i];
-		return undefined;
+		return items.findLast((item) => item.href !== undefined);
 	}
 </script>
 
@@ -42,11 +41,12 @@
 	/**
 	 * @component
 	 * Breadcrumbs: the trail from the root to the current page, as a
-	 * navigation landmark with an ordered list of links. The last item is the
-	 * current page (`aria-current="page"`, not a link). Over `maxVisible`
+	 * navigation landmark with an ordered list of links. A last item without
+	 * `href` is the current page (`aria-current="page"`). Over `maxVisible`
 	 * items the middle collapses into a menu; below a 40rem container the
 	 * trail becomes one back link to the parent.
 	 */
+	import { untrack } from "svelte";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import Ellipsis from "@lucide/svelte/icons/ellipsis";
@@ -71,6 +71,7 @@
 	const parts = $derived(splitTrail(items, maxVisible));
 	const parent = $derived(trailParent(items));
 	const label = $derived(rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : t.label));
+	let backEl = $state<HTMLElement | null>(null);
 	const lastIndex = $derived(items.length - 1);
 
 	function setOverflow(next: boolean) {
@@ -78,15 +79,42 @@
 		overflowOpen = next;
 		if (overflowOpen !== prev) onOverflowOpenChange?.(overflowOpen);
 	}
+
+	/** The menu's button is on screen: the trail has a hidden middle and is not the narrow back link. */
+	const triggerShown = () =>
+		(ref?.querySelector('[data-slot="breadcrumbs-overflow-trigger"]')?.getClientRects().length ?? 0) > 0;
+
+	// The menu closes with its button: when the trail gets short enough to
+	// show whole, or the container so narrow that the back link takes over.
+	$effect(() => {
+		if (!overflowOpen) return;
+		if (parts.hidden.length === 0) {
+			untrack(() => setOverflow(false));
+			return;
+		}
+		if (!ref || typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => {
+			if (!triggerShown()) setOverflow(false);
+		});
+		ro.observe(ref);
+		return () => ro.disconnect();
+	});
+
+	/** Focus returns to the button; to the back link where that took its place. */
+	function returnFocus(e: Event) {
+		if (triggerShown()) return;
+		e.preventDefault();
+		backEl?.focus();
+	}
 </script>
 
 {#snippet crumb(item: BreadcrumbItem, current: boolean, sep: boolean)}
 	{@const long = item.label.length >= LONG_LABEL}
 	<li data-slot="breadcrumbs-item">
 		{#if sep}{@render separator()}{/if}
-		{#if current || item.href === undefined}
+		{#if item.href === undefined}
 			<span
-				data-slot="breadcrumbs-current"
+				data-slot={current ? "breadcrumbs-current" : "breadcrumbs-text"}
 				class="crumb"
 				aria-current={current ? "page" : undefined}
 				title={long ? item.label : undefined}
@@ -121,46 +149,56 @@
 	<span data-slot="breadcrumbs-separator" class="sep" aria-hidden="true"><ChevronRight /></span>
 {/snippet}
 
-<nav
-	bind:this={ref}
-	data-slot="breadcrumbs"
-	class={cn("breadcrumbs", className)}
-	{...rest}
-	aria-label={label}
->
-	<ol data-slot="breadcrumbs-list" class="list">
-		{#each parts.head as item, i (i)}
-			{@render crumb(item, parts.hidden.length === 0 && i === lastIndex, i > 0)}
-		{/each}
-		{#if parts.hidden.length > 0}
-			<li data-slot="breadcrumbs-overflow">
-				{@render separator()}
-				<DropdownMenu.Root bind:open={() => overflowOpen, setOverflow}>
-					<DropdownMenu.Trigger
-						data-slot="breadcrumbs-overflow-trigger"
-						class="overflow-trigger"
-						aria-label={t.showHidden({ count: parts.hidden.length })}
-					>
-						<Ellipsis aria-hidden="true" />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="start" data-slot="breadcrumbs-overflow-content">
-						{@render hiddenItems()}
-					</DropdownMenu.Content>
-				</DropdownMenu.Root>
-			</li>
-			{#each parts.tail as item, i (i)}
-				{@render crumb(item, i === parts.tail.length - 1, true)}
+{#if items.length > 0}
+	<nav
+		bind:this={ref}
+		data-slot="breadcrumbs"
+		class={cn("breadcrumbs", className)}
+		{...rest}
+		aria-label={label}
+	>
+		<ol data-slot="breadcrumbs-list" class="list">
+			{#each parts.head as item, i (i)}
+				{@render crumb(item, parts.hidden.length === 0 && i === lastIndex, i > 0)}
 			{/each}
+			{#if parts.hidden.length > 0}
+				<li data-slot="breadcrumbs-overflow">
+					{@render separator()}
+					<DropdownMenu.Root bind:open={() => overflowOpen, setOverflow}>
+						<DropdownMenu.Trigger
+							data-slot="breadcrumbs-overflow-trigger"
+							class="overflow-trigger"
+							aria-label={t.showHidden({ count: parts.hidden.length })}
+						>
+							<Ellipsis aria-hidden="true" />
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="start" data-slot="breadcrumbs-overflow-content" onCloseAutoFocus={returnFocus}>
+							{@render hiddenItems()}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</li>
+				{#each parts.tail as item, i (i)}
+					{@render crumb(item, i === parts.tail.length - 1, true)}
+				{/each}
+			{/if}
+		</ol>
+		{#if parent}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+			<a
+				bind:this={backEl}
+				data-slot="breadcrumbs-back"
+				class="back"
+				href={parent.href}
+				aria-label={t.backTo({ label: parent.label })}
+				title={parent.label.length >= LONG_LABEL ? parent.label : undefined}
+			>
+				<ChevronLeft aria-hidden="true" class="back-chevron" />
+				<span class="crumb-label">{parent.label}</span>
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}
-	</ol>
-	{#if parent}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller's href, base path included -->
-		<a data-slot="breadcrumbs-back" class="back" href={parent.href}>
-			<ChevronLeft aria-hidden="true" class="back-chevron" />
-			<span class="crumb-label">{parent.label}</span>
-		</a>
-	{/if}
-</nav>
+	</nav>
+{/if}
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
@@ -168,6 +206,8 @@
 	@layer aurora.components {
 		.breadcrumbs {
 			display: block;
+			/* A size container has no width of its own: in a row it would collapse. */
+			inline-size: 100%;
 			min-inline-size: 0;
 			container: breadcrumbs / inline-size;
 			font-size: 0.8125rem;

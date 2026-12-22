@@ -9,4 +9,5 @@ export const breadcrumbsMessagesDe: BreadcrumbsMessages = {
       one: "1 weitere Ebene zeigen",
       other: (n) => `${n} weitere Ebenen zeigen`,
     }),
+  backTo: ({ label }) => `Zurück zu ${label}`,
 };

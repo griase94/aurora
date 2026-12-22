@@ -11,6 +11,8 @@ export interface BreadcrumbsMessages {
   label: string;
   /** The name of the button that shows the collapsed middle of the trail. */
   showHidden: (a: { count: number }) => string;
+  /** The accessible name of the narrow back link; its visible text stays the label. */
+  backTo: (a: { label: string }) => string;
 }
 
 export const breadcrumbsMessagesEn: BreadcrumbsMessages = {
@@ -20,6 +22,7 @@ export const breadcrumbsMessagesEn: BreadcrumbsMessages = {
       one: "Show 1 more level",
       other: (n) => `Show ${n} more levels`,
     }),
+  backTo: ({ label }) => `Back to ${label}`,
 };
 
 /** The breadcrumbs family: its name and English defaults. */

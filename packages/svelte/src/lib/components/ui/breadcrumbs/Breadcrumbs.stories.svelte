@@ -3,6 +3,7 @@
 	import { expect, waitFor } from "storybook/test";
 	import { Breadcrumbs } from "@aurora/svelte/breadcrumbs";
 	import { matchNav, navTrailToBreadcrumbs, type BreadcrumbItem } from "@aurora/svelte/nav";
+	import { Button } from "@aurora/svelte/button";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -30,7 +31,7 @@
 			{ keys: "Escape", effect: "Closes the menu and returns focus to its button.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "items", classes: "13px / 500 --au-ink-3, current --au-ink-1; links 32px tall, a --au-hit-min target under a coarse pointer; labels cut at 16rem", guard: "breadcrumbs.test.ts" },
+			{ size: "items", classes: "13px / 500 --au-ink-3, current --au-ink-1; links 32px tall; labels cut at 16rem", guard: "page-frame.spec.ts" },
 		],
 		tokens: ["--au-ink-1", "--au-ink-3", "--au-state-hover", "--au-focus-ring", "--au-radius-inner", "--au-hit-min"],
 		related: ["Components/Page frames/PageHeader", "Components/Page frames/SideNav"],
@@ -57,8 +58,11 @@
 		{ label: "Wartungsvertragsverlängerungsbestätigung" },
 	];
 
-	/** A trail made from the navigation model for the page /jobs/open. */
-	const FROM_NAV = navTrailToBreadcrumbs(matchNav(FIELD_NAV, fieldUrl("/jobs/open")));
+	/** The trail of a job's own page, which the navigation does not list: its last item is a link, and the job is appended. */
+	const FROM_NAV: BreadcrumbItem[] = [...navTrailToBreadcrumbs(matchNav(FIELD_NAV, fieldUrl("/jobs/open/1042"))), { label: "Job 1042" }];
+
+	/** "Archive" is a group without a page of its own. */
+	const UNLINKED: BreadcrumbItem[] = [{ label: "Home", href: "/" }, { label: "Archive" }, { label: "Agreements", href: "/archive/agreements" }];
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/Breadcrumbs",
@@ -124,11 +128,15 @@
 			{#snippet short()}<Breadcrumbs aria-label="Short trail" items={TRAIL.slice(0, 3).concat({ label: "Sites" })} />{/snippet}
 			{#snippet collapsed()}<Breadcrumbs aria-label="Collapsed trail" items={TRAIL} />{/snippet}
 			{#snippet narrow()}<Breadcrumbs aria-label="Narrow trail" items={TRAIL} />{/snippet}
+			{#snippet unlinked()}<Breadcrumbs aria-label="Trail with an unlinked level" items={UNLINKED} />{/snippet}
+			{#snippet toolbar()}<div class="flex items-center gap-4"><Breadcrumbs aria-label="Trail in a toolbar" items={TRAIL.slice(0, 2).concat({ label: "Sites" })} /><Button variant="outline">Export</Button></div>{/snippet}
 			{#snippet nav()}<Breadcrumbs aria-label="Trail from the navigation" items={FROM_NAV} />{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, short)}<figcaption class="text-xs text-(--au-ink-3)">Up to maxVisible items: the whole trail</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, collapsed, "collapsed")}<figcaption class="text-xs text-(--au-ink-3)">Over maxVisible: the middle in a menu</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrow, "narrow")}<figcaption class="text-xs text-(--au-ink-3)">Below a 40rem container: a back link to the parent</figcaption></figure>
-			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, nav)}<figcaption class="text-xs text-(--au-ink-3)">Made by navTrailToBreadcrumbs from the navigation model</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, nav)}<figcaption class="text-xs text-(--au-ink-3)">Made by navTrailToBreadcrumbs, with the page itself appended</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, unlinked, "unlinked")}<figcaption class="text-xs text-(--au-ink-3)">A level without a page is plain text; a linked last item is the parent, not the current page</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(900, toolbar, "toolbar")}<figcaption class="text-xs text-(--au-ink-3)">In a row the trail takes the room the rest leaves</figcaption></figure>
 		</div>
 	{/snippet}
 </Story>
@@ -181,9 +189,10 @@
 	{/snippet}
 </Story>
 
+<!-- CSS zoom scales every rem the way page zoom does; a font size on the frame would not reach them. -->
 <Story name="Zoom" exportName="Zoom" tags={["!dev"]}>
 	{#snippet template()}
 		{#snippet body()}<Breadcrumbs items={TRAIL} />{/snippet}
-		<div style="font-size: 200%">{@render box(720, body)}</div>
+		<div style="zoom: 2">{@render box(320, body)}</div>
 	{/snippet}
 </Story>

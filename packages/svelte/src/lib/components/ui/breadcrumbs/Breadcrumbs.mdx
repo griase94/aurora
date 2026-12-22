@@ -18,8 +18,8 @@ import * as Stories from "./Breadcrumbs.stories.svelte";
 
 ## 01 Overview
 
-The trail from the root to the current page. The last item is the current
-page and is not a link. A trail longer than `maxVisible` keeps its first item
+The trail from the root to the current page. A last item without `href` is the
+current page; with one it is a link to the level above the page. A trail longer than `maxVisible` keeps its first item
 and its last ones and puts the middle into a menu. Below a 40rem container the
 trail becomes one back link to its parent, the same switch point as
 PageHeader's.
@@ -35,6 +35,20 @@ PageHeader's.
 
 <KitExample />
 
+### From the navigation
+
+`navTrailToBreadcrumbs(matchNav(items, url))` ends at the current page when the
+navigation lists it. A page below a listed one, such as `/jobs/open/1042`, is
+not in the navigation: the trail then ends with a link to "Open". Append the
+page itself:
+
+```ts
+const items = [
+  ...navTrailToBreadcrumbs(matchNav(nav, url)),
+  { label: "Job 1042" },
+];
+```
+
 ### Rules
 
 - Start at the app's root and end at the current page.
@@ -49,17 +63,22 @@ PageHeader's.
 
 **Yes**
 
-- Deep pages whose place in a hierarchy helps the reader.
+- When a page lies three or more levels deep and people move between the levels.
 
 **No**
 
-- A page one level below its parent.
-- Steps of a process.
+- For a page one level below its parent: the trail repeats the back link.
+- For the steps of a process: a trail says where a page lives, not what comes next.
 
 **Instead**
 
-- One level down → PageHeader with `back`.
-- Steps of a process → a stepper.
+- One level down → `ui/page-header` with `back`.
+- Moving between sibling pages → `ui/side-nav` in the page shell's `nav`.
+
+**Ask first**
+
+- Does the tree of the navigation already know this page? Then build the trail with `navTrailToBreadcrumbs` and append the page itself.
+- Can a person open every level? A level without a page of its own is an item without `href`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -69,7 +88,8 @@ PageHeader's.
 
 Over `maxVisible` (default 4) the first item stays, then one "…" button, then
 the last `maxVisible - 1` items. The button opens a menu of the hidden levels
-as links; `overflowOpen` is its open state.
+as links; `overflowOpen` is its open state. The menu closes when its button
+goes away, because the trail got shorter or the container narrower.
 
 <Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
 
@@ -79,7 +99,8 @@ as links; `overflowOpen` is its open state.
 
 ## 06 Sizes & canon
 
-Items 13 px / 500 in `--au-ink-3`, the current page in `--au-ink-1`. Each
+The trail fills its container, also in a row beside other controls, and an empty
+trail renders nothing. Items 13 px / 500 in `--au-ink-3`, the current page in `--au-ink-1`; a level without a link is plain text. Each
 link is 32 px tall with a 44 px target under a coarse pointer. A label longer
 than 16rem is cut with an ellipsis; a long label carries its full text as a
 `title` until the kit has a Tooltip.
@@ -98,7 +119,8 @@ than 16rem is cut with an ellipsis; a long label carries its full text as a
 **Sets**: a `nav` named "Breadcrumb" unless you pass `aria-label`; an
 ordered list; `aria-current="page"` on the current item; separators hidden
 from assistive technology and mirrored right to left; the menu button named
-by how many levels it holds ("Show 2 more levels").
+by how many levels it holds ("Show 2 more levels"); the narrow back link shows
+the parent's name and is announced as "Back to Sites".
 
 **Expects**: a distinct `aria-label` when a page has a second trail.
 
