@@ -806,12 +806,12 @@ these names on every component that waits. `pending` is an operation in flight o
 save, a retry): the component dims, sets `aria-busy` and `data-pending`, and
 refuses to be dismissed until it ends. `loading` is content that is not
 there yet: the component shows a skeleton at the size the real content will
-have. No `busy`, `submitting`, `resolving` or `retrying` props. Three
-components predate this vocabulary: `Button` and `ConfirmDialog` call an
-operation in flight `loading`, and `FormFooter` calls it `submitting`.
-Each moves to `pending` in a later pull request, with the old name kept as
-a deprecated alias until a cleanup release (R-SEMVER-1); a new component uses
-`pending` from its first commit.
+have. No `busy`, `submitting`, `resolving` or `retrying` props. `FormFooter`
+predates this vocabulary and calls an operation in flight `submitting`. It
+moves to `pending` in a later pull request, with the old name kept as a
+deprecated alias until a cleanup release (R-SEMVER-1), as `loading` is on
+`Button` and `ConfirmDialog`; a new component uses `pending` from its first
+commit.
 
 Do:
 

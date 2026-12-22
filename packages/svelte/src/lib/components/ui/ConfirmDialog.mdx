@@ -96,11 +96,14 @@ until the promise settles: not Cancel, the X, Esc, the scrim or Back. Then:
 - it resolves: the dialog closes;
 - it resolves to `{ error: "…" }`: the dialog stays open and shows that reason
   above its buttons. Write what is wrong and what to do;
-- it rejects: the dialog stays open and says that the act did not work and to
-  check before trying again. The error's own text is never shown; it goes to
-  `reportError`, so the app's logging sees it.
+- it rejects, or `error` is empty or no text: the outcome is unknown, so the
+  dialog stays open and asks the person to check before they try again. The
+  error's own text is never shown; it goes to `reportError`, so the app's logging
+  sees it.
 
 The reason is spoken once, focus stays on the act, and the next press clears it.
+A promise that never settles leaves no way out, so give the request a time limit
+(`AbortSignal.timeout(20_000)`).
 
 ```svelte
 <ConfirmDialog
@@ -109,8 +112,9 @@ The reason is spoken once, focus stays on the act, and the next press clears it.
   consequence="The invoice and its file are gone for good."
   confirmLabel="Delete invoice"
   onConfirm={async () => {
-    const res = await fetch(url, { method: "DELETE" });
-    if (res.status === 409) return { error: "The invoice was paid a minute ago." };
+    const res = await fetch(url, { method: "DELETE", signal: AbortSignal.timeout(20_000) });
+    if (res.status === 409)
+      return { error: "The invoice was paid a minute ago. Reload the page to see it." };
     if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
   }}
 />

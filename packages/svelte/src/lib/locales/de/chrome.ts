@@ -33,7 +33,7 @@ export const confirmMessagesDe: ConfirmMessages = {
   typeToConfirm: "Zur Bestätigung eingeben",
   typeExactly: () => ["Gib „", "“ genau so ein."],
   failed:
-    "Das hat nicht geklappt. Lad die Seite neu und schau nach, bevor du es noch einmal versuchst.",
+    "Es ist unklar, ob das geklappt hat. Lad die Seite neu und schau nach, bevor du es noch einmal versuchst.",
 };
 
 export const formMessagesDe: FormMessages = {

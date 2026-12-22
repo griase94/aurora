@@ -26,7 +26,7 @@ export const confirmMessagesEn: ConfirmMessages = {
   armed: (label) => `${label}?`,
   typeToConfirm: "Type to confirm",
   typeExactly: () => ["Type “", "” exactly as shown."],
-  failed: "That didn’t work. Reload the page and check before you try again.",
+  failed: "We can’t tell whether that worked. Reload the page and check before you try again.",
 };
 
 /** The confirm family: its name and English defaults. */

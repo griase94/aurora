@@ -126,7 +126,10 @@
 		/**
 		 * Called when the person confirms. Return a promise and the dialog waits
 		 * for it, pending. It closes when the promise resolves. When it resolves
-		 * to `{ error }`, or rejects, the dialog stays open and says why.
+		 * to `{ error }`, or rejects, the dialog stays open and says why. Any
+		 * other result counts as success, and the types cannot catch a misspelt
+		 * `error`. A promise that never settles leaves the dialog pending, so
+		 * give the request a time limit.
 		 */
 		onConfirm: (() => void) | (() => void | ConfirmFailure | Promise<void | ConfirmFailure>);
 		/** Where the dialog portals to (default: body); set it to keep the dialog inside a framed preview. */
@@ -210,16 +213,22 @@
 	let running = $state(false);
 	/** What the last attempt reported. */
 	let failure = $state<string>();
-	/** Counts openings, so a promise that settles after the dialog closed says nothing. */
-	let opening = 0;
+	/** Counts failures, so the same reason twice is spoken twice. */
+	let failures = $state(0);
+	/** Counts closings, so a promise that settles after the dialog closed says nothing. */
+	let closings = 0;
 	const busy = $derived((pending ?? loading) || running);
-	const shownError = $derived(busy ? undefined : (error ?? failure));
+	const shownError = $derived(busy ? undefined : (error || failure));
 
+	// A binding that reads other state runs again without `open` changing.
+	const shown = $derived(open === true);
 	$effect(() => {
-		if (!open) return;
+		if (!shown) return;
 		running = false;
 		failure = undefined;
-		return () => (opening += 1);
+		// A new question asks for the phrase again.
+		if (closings > 0) typedValue = '';
+		return () => (closings += 1);
 	});
 
 	function cancel(): void {
@@ -231,10 +240,22 @@
 	}
 	/** The act ended: close, or say why it did not work. */
 	function settle(result: unknown): void {
-		const cause = (result as Partial<ConfirmFailure> | undefined)?.error;
-		if (cause) failure = typeof cause === 'string' ? cause : t.failed;
-		else if (closeOnConfirm) return void (open = false);
-		running = false;
+		const cause = (result as { error?: unknown } | null | undefined)?.error;
+		if (cause !== undefined && cause !== null && cause !== false) {
+			fail(typeof cause === 'string' ? cause : '');
+			if (typeof cause !== 'string') reportError(cause);
+		} else if (closeOnConfirm && open) {
+			// Already false where the act itself closed it: a caller's setter
+			// must not hear a second close.
+			open = false;
+		}
+		// Closed, the spinner stays while the dialog leaves; the next opening
+		// clears it. Still open: a failure, or a caller that keeps it open.
+		if (open) running = false;
+	}
+	function fail(why: string): void {
+		failure = why || t.failed;
+		failures += 1;
 	}
 	async function confirm(): Promise<void> {
 		if (!matched || busy) {
@@ -243,16 +264,16 @@
 			return;
 		}
 		failure = undefined;
-		const mine = opening;
+		const mine = closings;
 		try {
 			let result: unknown = onConfirm();
 			if (isPromise(result)) {
 				running = true;
 				result = await result;
 			}
-			if (mine === opening) settle(result);
+			if (mine === closings) settle(result);
 		} catch (cause) {
-			if (mine === opening) settle({ error: t.failed });
+			if (mine === closings) settle({ error: '' });
 			// Caught here, but still the app's to log.
 			reportError(cause);
 		}
@@ -355,9 +376,11 @@
 		{/if}
 
 		{#if shownError}
-			<div id={errorId} use:reveal>
-				<Callout tone="critical" slim data-testid="confirm-dialog-error">{shownError}</Callout>
-			</div>
+			{#key failures}
+				<div id={errorId} use:reveal>
+					<Callout tone="critical" slim data-testid="confirm-dialog-error">{shownError}</Callout>
+				</div>
+			{/key}
 		{/if}
 
 		<Dialog.Footer>
