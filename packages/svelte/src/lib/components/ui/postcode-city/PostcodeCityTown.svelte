@@ -336,9 +336,10 @@
 	const host = getFieldLineHost();
 	const release = host?.claim();
 	$effect(() => () => release?.());
-	$effect(() => {
-		host?.reserve(!disabled && !readonly);
-	});
+	// At init too: the server draws the line at the height it will have.
+	const reserveLine = () => host?.reserve(!disabled && !readonly);
+	reserveLine();
+	$effect(reserveLine);
 
 	const lineContent = $derived.by<FieldLineContent | null>(() => {
 		if (errorShown && error)

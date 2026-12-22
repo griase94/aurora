@@ -1,7 +1,7 @@
 <!--
-	DateQuickPicks: the row of quick picks a date field shows, in the one chip
-	of the smart fields' line (a quiet well, no edge), so a suggestion and a
-	shortcut under a field look like the same thing: a word you can tap.
+	DateQuickPicks: the row of quick picks a date field shows. In the line and
+	in the frame they are quiet chips (a fill, no edge), a type step under the
+	label so a pick never reads as one; in the label's row they are words.
 
 	Internal to the date field; `look` is where it stands (`DateQuickAt`).
 	The pick that names the field's day is marked and pressed. A press never
@@ -92,7 +92,7 @@
 			   margins, is the focus ring's. */
 			--date-quick-room: 0.25rem;
 			display: flex;
-			gap: 0.375rem;
+			gap: var(--space-stack-tight, 0.5rem);
 			min-width: 0;
 			margin-block: calc(
 				(var(--date-quick-row) - var(--date-quick-target)) / 2 - var(--date-quick-room)
@@ -104,6 +104,15 @@
 		}
 		.date-quick::-webkit-scrollbar {
 			display: none;
+		}
+		/* A mouse has no way to scroll a row it cannot see is longer: under the
+		   field the picks wrap (the line keeps that height for the field's words). */
+		@media (pointer: fine) {
+			.date-quick[data-look='line'] {
+				--date-quick-room: 0px;
+				flex-wrap: wrap;
+				overflow: visible;
+			}
 		}
 		@media (pointer: coarse) {
 			.date-quick {
@@ -126,9 +135,9 @@
 			align-items: center;
 			height: min(1.625rem, var(--date-quick-row));
 			padding-inline: 0.625rem;
-			background: var(--secondary);
+			background: color-mix(in oklab, var(--ink-900) 7%, transparent);
 			color: var(--ink-700);
-			font-size: var(--text-body);
+			font-size: var(--text-meta);
 			font-weight: 500;
 			white-space: nowrap;
 			transition:
@@ -146,17 +155,19 @@
 			cursor: not-allowed;
 		}
 		.date-quick-pick:disabled .date-quick-cap {
+			background: transparent;
 			color: var(--ink-500);
 		}
 		@media (hover: hover) {
 			.date-quick .date-quick-pick:enabled:not([aria-pressed='true']):hover .date-quick-cap {
-				background: color-mix(in oklab, var(--ink-900) 7%, var(--secondary));
+				background: color-mix(in oklab, var(--ink-900) 12%, transparent);
 				color: var(--ink-900);
 			}
 		}
 
-		/* In the label's row: words, not chips. The row is 20 px and belongs to
-		   the label; a filled chip there reads as a badge of the field. */
+		/* In the label's row: words, not chips, in the look of a quiet link. The
+		   row is 20 px and belongs to the label; a filled chip there reads as a
+		   badge of the field. The chosen word is marked by its line and colour. */
 		.date-quick[data-look='label'] {
 			gap: 0;
 			/* The last word ends where the frame below ends. */
@@ -166,13 +177,20 @@
 		.date-quick[data-look='label'] .date-quick-pick {
 			min-width: 0;
 		}
-		.date-quick[data-look='label'] .date-quick-pick:not([aria-pressed='true']) .date-quick-cap {
-			background: transparent;
-		}
+		.date-quick[data-look='label'] .date-quick-pick:enabled .date-quick-cap,
 		.date-quick[data-look='label'] .date-quick-cap {
 			height: 1.25rem;
 			padding-inline: 0.5rem;
-			font-size: var(--text-meta);
+			background: transparent;
+			text-decoration: underline 1px;
+			text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+			text-underline-offset: 3px;
+		}
+		.date-quick[data-look='label'] .date-quick-pick[aria-pressed='true'] .date-quick-cap {
+			text-decoration: underline 2px;
+		}
+		.date-quick[data-look='label'] .date-quick-pick:disabled .date-quick-cap {
+			text-decoration: none;
 		}
 		@media (pointer: coarse) {
 			/* 44 px tall towards the free side: the label row above the field. */

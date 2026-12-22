@@ -3,7 +3,7 @@
  * and where the row stands. The field, the calendar and both date engines read
  * them here, so „today" can never mean two different days on one form.
  */
-import { addDays } from "../../../engines/date/calendar.js";
+import { addDays, dayExists, isoParts } from "../../../engines/date/calendar.js";
 
 /** The days Aurora names itself; their words come from the message pack. */
 export type DateQuickName = "today" | "yesterday" | "tomorrow";
@@ -73,12 +73,12 @@ export function quickPickIso(key: DateQuickName | DateQuickPick, today: string):
   return days === 0 ? today : addDays(today, days);
 }
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && dayExists(...isoParts(iso));
 
 /**
  * The picks a field can offer right now. One that lies outside `min`/`max` or
  * `years`, or that names no day, is left out (ISO dates compare as text): a
- * button that only leads to a refusal is not a shortcut. A pick named twice
+ * button that only leads to a refusal is not a shortcut. A day named twice
  * stands once.
  */
 export function resolveQuicks(
@@ -97,12 +97,16 @@ export function resolveQuicks(
     let pick: ResolvedQuick;
     if (typeof q === "string") {
       const key = nameOf(q);
+      if (out.some((p) => p.key === key)) return;
       pick = { key, label: at.label(key), iso: quickPickIso(key, at.today) };
     } else {
       const iso = typeof q.date === "function" ? q.date(at.today) : q.date;
-      pick = { key: q.key ?? `${i + 1}`, label: q.label, iso };
+      // Two picks never share a key: the later one takes its place in the list.
+      let key = q.key ?? `${i + 1}`;
+      while (out.some((p) => p.key === key)) key += `-${i + 1}`;
+      pick = { key, label: q.label, iso };
     }
-    if (!ISO_DAY.test(pick.iso) || out.some((p) => p.key === pick.key)) return;
+    if (!isDay(pick.iso)) return;
     if ((at.min && pick.iso < at.min) || (at.max && pick.iso > at.max)) return;
     const year = Number(pick.iso.slice(0, 4));
     if (at.years && (year < at.years[0] || year > at.years[1])) return;

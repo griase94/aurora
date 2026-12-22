@@ -888,14 +888,13 @@
 	}
 	function takePick(iso: string) {
 		const active = document.activeElement;
-		// Activated from the pick itself (a screen reader on a phone) and about to
-		// leave the frame with it: the calendar's button beside it takes the focus.
-		const leaves = quickInside && active?.closest('[data-slot="date-field-quick"]');
 		takeDay(iso);
 		if (!coarse) return;
 		// The date is whole: under a finger the keypad has nothing left to do.
 		if (active === input) input?.blur();
-		else if (leaves) triggerEl?.focus();
+		// Activated from the pick itself (a screen reader on a phone), and the row
+		// went elsewhere with it: the calendar's button beside the date takes the focus.
+		else void tick().then(() => active && !active.isConnected && triggerEl?.focus());
 	}
 	$effect(() => {
 		host?.aside?.(quickOn && quickAt === 'label' ? quickLabel : null);
@@ -950,6 +949,9 @@
 				// The keys that share the frame: the calendar's, and the letters' where it has one.
 				const letters = shell.querySelector('[data-slot="date-field-letters"]');
 				for (const key of [triggerEl, letters]) taken += key?.getBoundingClientRect().width ?? 0;
+				// A status shown beside an empty field (the server's error).
+				const status = shell.querySelector('[data-slot="smart-status"]:not([data-s="none"])');
+				if (status) taken += status.getBoundingClientRect().width + 8;
 			}
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
@@ -964,6 +966,8 @@
 		} else read();
 		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
 		ro?.observe(box);
+		// The text's own box: it narrows when a status comes to stand beside it.
+		if (at === 'inside' && node.parentElement) ro?.observe(node.parentElement);
 		return () => {
 			live = false;
 			ro?.disconnect();

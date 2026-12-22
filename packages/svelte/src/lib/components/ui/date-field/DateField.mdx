@@ -105,8 +105,8 @@ way it ships (the figure in a HeroPair), and next to it the field grammar at
 
 `quick` lists the days one tap can fill in: `today`, `yesterday`, `tomorrow`,
 and picks of the app's own, `{ label: "In 14 days", date: (today) => … }`. A
-pick that `min` or `max` would refuse is left out. The pick that names the
-field's day is marked, so the other one stays a tap away.
+pick that `min`, `max` or `years` would refuse is left out. The pick that names
+the field's day is marked, so the other one stays a tap away.
 
 `quickAt` says where they stand; set it app-wide with the context's
 `dateQuickAt` (`provideAurora`, `AuroraRoot`), and a field's own prop wins:
@@ -114,11 +114,13 @@ field's day is marked, so the other one stays a tap away.
 - `line` (the default): in the row the field keeps under its frame for its
   messages. They cost the form no height, they sit right under the field they
   fill, and the field's own sentence takes the row while it speaks. Beside a
-  hint, and after a problem, they stand in a row of their own below it.
+  hint, and after a problem, they stand in a row of their own right below it.
+  A long list wraps under a mouse and scrolls sideways under a finger.
 - `inside`: in the frame while the field is empty; the first character clears
   them. For a wide field in a form whose rows must all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
-  nothing may stand under a field.
+  nothing may stand under a field. The one placement that comes before the
+  field, in reading order and for a keyboard.
 - `calendar`: the form shows none, the open calendar starts with them. For a
   date that is rarely today.
 

@@ -56,7 +56,7 @@ describe("resolveQuicks", () => {
   it("leaves out a day outside the years, and one that is no day", () => {
     const own = (date: string) => ({ label: date, date });
     const isos = resolveQuicks(
-      [own("2025-12-31"), own("2026-01-01"), own(""), own("tomorrow")],
+      [own("2025-12-31"), own("2026-01-01"), own(""), own("tomorrow"), own("2026-02-31")],
       at({ years: [2026, 2026] }),
     ).map((p) => p.iso);
     expect(isos).toEqual(["2026-01-01"]);
@@ -64,6 +64,17 @@ describe("resolveQuicks", () => {
 
   it("stands a day named twice once", () => {
     expect(resolveQuicks(["today", "heute"], at())).toHaveLength(1);
+  });
+
+  it("keeps two picks of the app that ask for one key", () => {
+    const keys = resolveQuicks(
+      [
+        { key: "2", label: "A", date: "2026-01-01" },
+        { label: "B", date: "2026-01-02" },
+      ],
+      at(),
+    ).map((p) => p.key);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it("is empty without a list", () => {

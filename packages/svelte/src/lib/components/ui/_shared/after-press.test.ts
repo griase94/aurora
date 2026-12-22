@@ -30,6 +30,22 @@ describe("afterPress", () => {
     expect(order).toEqual(["click", "change"]);
   });
 
+  it("a release that never came ends with the next key", async () => {
+    const change = vi.fn();
+    fire("pointerdown");
+    afterPress(change);
+    fire("keydown");
+    await later();
+    expect(change).toHaveBeenCalledOnce();
+  });
+
+  it("the second button is no press: its menu swallows the release", () => {
+    const change = vi.fn();
+    document.dispatchEvent(new MouseEvent("pointerdown", { button: 2 }));
+    afterPress(change);
+    expect(change).toHaveBeenCalledOnce();
+  });
+
   it("a cancelled change never runs, and a cancelled press lets the rest go", async () => {
     const dropped = vi.fn();
     const kept = vi.fn();

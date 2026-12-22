@@ -926,6 +926,16 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(container.querySelectorAll("[data-slot=date-field-quick]")).toHaveLength(1);
   });
 
+  it("the field's own chips take the row's place, and its room stays", async () => {
+    const { container } = show({});
+    type("15");
+    await leave();
+    const offered = container.querySelector("[data-smart-line] [data-smart-chip]");
+    expect(offered, "a bare day is offered as a whole date").not.toBeNull();
+    expect(row(container)).toBeNull();
+    expect(container.querySelector("[data-slot=field-after]")).not.toBeNull();
+  });
+
   it("calendar: the form shows none", () => {
     const { container } = show({ quickAt: "calendar" });
     expect(row(container)).toBeNull();

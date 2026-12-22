@@ -21,6 +21,15 @@ describe("FieldGroup with a smart field on the server", () => {
     expect(body).not.toContain('data-slot="field-after"');
   });
 
+  it("reserves nothing for a field nobody types in, as the browser will", () => {
+    expect(html({ quickAt: "calendar" })).toMatch(/data-smart-line[^>]*data-reserve="1"/);
+    for (const props of [{ disabled: true }, { readonly: true }]) {
+      const body = html({ quickAt: "calendar", ...props });
+      expect(count(body, "data-smart-line")).toBe(1);
+      expect(body).not.toContain("data-reserve");
+    }
+  });
+
   it("draws the line for a field without a resting row too", () => {
     const body = html({ quickAt: "calendar" });
     expect(count(body, "data-smart-line")).toBe(1);

@@ -1277,10 +1277,13 @@
 	$effect(() => {
 		host?.set(lineContent);
 	});
-	$effect(() => {
+	// At init too: the server draws the line at the height it will have.
+	const reserveLine = () => {
 		host?.reserve(!disabled && !readonly);
 		host?.rows?.(lineRows);
-	});
+	};
+	reserveLine();
+	$effect(reserveLine);
 	$effect(() => {
 		host?.after?.(afterLine ?? (host.atRest ? null : atRest) ?? null);
 	});
@@ -1295,7 +1298,7 @@
 	const restAt = $derived(host ? null : restPlace(lineContent, !!hint, atRest));
 	const restRow = createRestRow(
 		() => restAt,
-		() => focused
+		() => focused || !!hint
 	);
 
 	/**
@@ -2045,6 +2048,7 @@
 		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
+		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
 	{#if atRest && restRow.open}<div data-slot="field-after" class="-mt-1.5 min-h-7">

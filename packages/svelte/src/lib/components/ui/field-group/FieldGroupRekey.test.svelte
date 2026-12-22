@@ -8,8 +8,16 @@
 		error,
 		hint,
 		quickAt,
-		value = ''
-	}: { round?: number; error?: string; hint?: string; quickAt?: DateQuickAt; value?: string } = $props();
+		disabled = false,
+		readonly = false
+	}: {
+		round?: number;
+		error?: string;
+		hint?: string;
+		quickAt?: DateQuickAt;
+		disabled?: boolean;
+		readonly?: boolean;
+	} = $props();
 </script>
 
 <FieldGroup label="Datum" for="rekeyed" {error} {hint}>
@@ -22,7 +30,8 @@
 				today="2026-09-30"
 				quick={['today']}
 				{quickAt}
-				{value}
+				{disabled}
+				{readonly}
 				aria-describedby={describedBy}
 				aria-invalid={invalid}
 			/>

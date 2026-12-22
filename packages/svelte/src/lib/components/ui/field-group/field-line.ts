@@ -63,13 +63,16 @@ export interface FieldLineContent {
   fieldMark?: boolean;
 }
 
+/** Marks the resting row among the contents of a line. */
+export const REST_KEY = "rest";
+
 /**
  * The line's content for a field's resting row: what the line shows while
  * nothing is said (a date field's quick picks). It is not a voice: no
  * sentence, no announcement, no part of the field's description.
  */
 export const restContent = (rest: Snippet): FieldLineContent => ({
-  key: "rest",
+  key: REST_KEY,
   tone: "idle",
   snippet: rest,
   describe: "",
@@ -79,17 +82,17 @@ export const restContent = (rest: Snippet): FieldLineContent => ({
  * Where the resting row stands beside what the line says now.
  *
  *  - `line`: in the line itself, while it is silent.
- *  - `after`: in a row of its own after the line. Beside a hint always, so a
- *    voice replacing the hint moves nothing; after a problem because the row
- *    is the way out of it.
- *  - `null`: nowhere, while the field says something else.
+ *  - `after`: in a row of its own after the line: beside a hint, and after a
+ *    problem, because the row is the way out of it.
+ *  - `null`: nowhere, while the field says something else, or offers chips of
+ *    its own: one row of chips under a field at a time.
  */
 export function restPlace(
   voice: FieldLineContent | null,
   hasHint: boolean,
   rest: Snippet | null | undefined,
 ): "line" | "after" | null {
-  if (!rest) return null;
+  if (!rest || voice?.snippet) return null;
   if (hasHint) return "after";
   if (!voice) return "line";
   return voice.tone === "critical" || voice.tone === "warn" ? "after" : null;

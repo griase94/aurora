@@ -334,7 +334,7 @@
 	const restAt = $derived(restPlace(voice, !!hint, smartRest));
 	const restRow = createRestRow(
 		() => restAt,
-		() => smartHold
+		() => smartHold || !!hint
 	);
 
 	// One voice per refusal: a form with an ErrorSummary (its live wrapper is
@@ -433,6 +433,7 @@
 			{hintSnippet}
 			hold={smartClaims > 0 && smartHold}
 			reserve={smartClaims > 0 ? smartReserve && smartRows : (lineRows ?? true)}
+			roomBelow={!!smartRest && restRow.open}
 		/>
 	{:else}
 

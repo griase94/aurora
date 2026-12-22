@@ -22,7 +22,10 @@ function flush() {
 export function trackPress(): void {
   if (wired || typeof document === "undefined") return;
   wired = true;
-  const down = () => (pressed = true);
+  const down = (e: PointerEvent) => {
+    // A second button opens a menu, and its release may never come.
+    if (!(e.button > 0)) pressed = true;
+  };
   // The click follows the release in the same task; a timer runs after it.
   const up = () => {
     pressed = false;
@@ -32,6 +35,10 @@ export function trackPress(): void {
   document.addEventListener("pointerdown", down, opts);
   document.addEventListener("pointerup", up, opts);
   document.addEventListener("pointercancel", up, opts);
+  // A release somebody swallowed (a native list, a drag out of the page) ends
+  // with the next key or the next move without a button.
+  document.addEventListener("keydown", () => pressed && up(), opts);
+  document.addEventListener("pointermove", (e) => pressed && e.buttons === 0 && up(), opts);
   window.addEventListener("blur", up, opts);
 }
 

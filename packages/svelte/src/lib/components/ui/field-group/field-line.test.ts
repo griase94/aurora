@@ -17,8 +17,14 @@ describe("restPlace: where a field's resting row stands", () => {
     expect(restPlace(voice("warn"), false, rest)).toBe("after");
   });
 
-  it("beside a hint always after it, whatever the line says, so nothing moves", () => {
+  it("beside a hint always after it, whatever sentence the line says", () => {
     for (const v of [null, voice("idle"), voice("critical")]) expect(restPlace(v, true, rest)).toBe("after");
+  });
+
+  it("steps aside for the field's own chips: one row of chips at a time", () => {
+    const chips: FieldLineContent = { key: "c", tone: "warn", snippet: rest };
+    expect(restPlace(chips, false, rest)).toBeNull();
+    expect(restPlace(chips, true, rest)).toBeNull();
   });
 
   it("nowhere without a row", () => {
