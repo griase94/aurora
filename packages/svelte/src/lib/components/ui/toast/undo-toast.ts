@@ -6,8 +6,9 @@
  *
  * The toast reports what really happened: an `onUndo` that returns an
  * outcome turns the same toast into "Undone" on success, or into a critical
- * toast with the server's reason (or the Toaster's failure text) that stays
- * until closed. An `onUndo` that returns nothing leaves the reporting to the
+ * toast with the server's reason (or the Toaster's failure text). Both then
+ * stay as long as the app's lifetime for their tone says (critical: until
+ * closed, unless the app sets another). An `onUndo` that returns nothing leaves the reporting to the
  * caller and the toast closes.
  *
  * Every word ("Undo", "Undone", the failure text) is resolved by the mounted
@@ -17,7 +18,9 @@ import { DEV } from "esm-env";
 import { toast as sonner } from "svelte-sonner";
 import { withProps } from "./bind.js";
 import type { ToastMessages } from "./messages.js";
-import { deliver, nextToastId, TOAST_DURATION } from "./toast.js";
+import { currentToastLifetimes, lifetimeMs, resolveToastLifetime, type ToastLifetime } from "./lifetime.js";
+import { TOAST_SHORT_MS } from "./timing.js";
+import { deliver, nextToastId } from "./toast.js";
 import ToastAction from "./ToastAction.svelte";
 import ToastWord from "./ToastWord.svelte";
 
@@ -25,7 +28,7 @@ import ToastWord from "./ToastWord.svelte";
 export type UndoOutcome = { ok: true } | { ok: false; error?: string };
 
 /** Default undo window (ms). */
-export const UNDO_DURATION = 8000;
+export const UNDO_DURATION = TOAST_SHORT_MS;
 
 /** Class the Toaster's stylesheet keys the undo meter on. */
 export const UNDO_METER_CLASS = "toast-undo-meter";
@@ -40,8 +43,11 @@ export interface UndoToastOptions {
   onExpire?: () => void;
   /** The second line: what was changed. */
   description?: string;
-  /** The undo window in ms; default 8000. Pauses on hover, on focus and while the page is hidden. */
-  duration?: number;
+  /**
+   * The undo window: `short`, `long` or ms; default 8000 ms, whatever the app's `toastLifetimes`
+   * say. Pauses on hover, on focus and while the page is hidden.
+   */
+  duration?: Exclude<ToastLifetime, "off">;
   /**
    * How the remaining window shows: `none` (default), or `meter`, a 2 px
    * edge along the toast's bottom that drains over the window and pauses
@@ -81,7 +87,7 @@ function warnDeprecatedWords(options: UndoToastOptions): void {
  * Raise an undo toast. Returns the toast's id.
  */
 export function undoToast(message: string, options: UndoToastOptions): string {
-  const { onUndo, onExpire, description, duration = UNDO_DURATION, countdown = "none" } = options;
+  const { onUndo, onExpire, description, duration, countdown = "none" } = options;
   warnDeprecatedWords(options);
   const words = {
     undo: options.messages?.undo ?? options.actionLabel,
@@ -108,7 +114,7 @@ export function undoToast(message: string, options: UndoToastOptions): string {
         sonner.success(withProps(ToastWord, { word: "undone", text: words.undone }), {
           id,
           description,
-          duration: TOAST_DURATION.success,
+          duration: resolveToastLifetime("success", {}, currentToastLifetimes()),
           ...NONE,
         }),
       );
@@ -119,7 +125,7 @@ export function undoToast(message: string, options: UndoToastOptions): string {
       sonner.error(withProps(ToastWord, { word: "undoFailed", text }), {
         id,
         description,
-        duration: TOAST_DURATION.critical,
+        duration: resolveToastLifetime("critical", {}, currentToastLifetimes()),
         important: true,
         ...NONE,
       }),
@@ -151,20 +157,23 @@ export function undoToast(message: string, options: UndoToastOptions): string {
     Promise.resolve(reverted).then(report, () => report({ ok: false }));
   };
 
-  const first = {
+  const first = (ms: number) => ({
     id,
     description,
-    duration,
+    duration: ms,
     // The meter is drawn by the toast's own background (no extra DOM). The
     // leading `;` is load-bearing: svelte-sonner 1.1.1 joins its styles as
     // `${restProps.style} ${toast.style}`, which starts with the word
     // "undefined" when the Toaster passes none, and that would swallow the
     // first declaration.
-    ...(meter ? { class: UNDO_METER_CLASS, style: `;--undo-ms: ${duration}ms;` } : {}),
+    // A window without an end has nothing to drain.
+    ...(meter && ms !== Number.POSITIVE_INFINITY
+      ? { class: UNDO_METER_CLASS, style: `;--undo-ms: ${ms}ms;` }
+      : {}),
     action: withProps(ToastAction, { word: "undo", label: words.undo, onpress: undo }),
     onAutoClose: expire,
     onDismiss: expire,
-  };
-  deliver(() => sonner(message, first));
+  });
+  deliver(() => sonner(message, first(lifetimeMs(duration, currentToastLifetimes()) ?? UNDO_DURATION)));
   return id;
 }
