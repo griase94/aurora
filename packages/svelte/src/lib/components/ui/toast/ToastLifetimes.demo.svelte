@@ -148,8 +148,8 @@
 
 <AuroraRoot toastLifetimes={lifetimes}>
 	<Toaster limit={5} stacking="responsive" />
-	<div class="@container w-full max-w-3xl pb-48 text-body text-ink-900 @3xl:pb-0">
-		<div class="grid gap-5 @2xl:grid-cols-[3fr_2fr]">
+	<div class="room @container w-full max-w-3xl text-body text-ink-900">
+		<div class="settings grid gap-5">
 			<div class="grid content-start gap-2">
 				<p class="m-0 font-semibold">Short / long</p>
 				<SegmentedControl
@@ -192,8 +192,8 @@
 		</div>
 
 		<div role="table" aria-label="What each tone resolves to" class="mt-6 overflow-hidden rounded-surface border border-hairline bg-card">
-			<div role="rowgroup" class="sr-only @2xl:not-sr-only">
-				<div role="row" class="grid grid-cols-[8.5rem_10.5rem_minmax(0,1fr)_auto] gap-x-4 px-4 pt-3 text-meta text-ink-500">
+			<div role="rowgroup" class="heads">
+				<div role="row" class="tone-row grid gap-x-4 px-4 pt-3 text-meta text-ink-500">
 					<span role="columnheader">Tone</span>
 					<span role="columnheader">The app’s lifetime</span>
 					<span role="columnheader">Resolves to</span>
@@ -206,7 +206,7 @@
 					<div
 						role="row"
 						data-lifetime-row={row.tone}
-						class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-hairline px-4 py-3 not-first:border-t @2xl:grid-cols-[8.5rem_10.5rem_minmax(0,1fr)_auto]"
+						class="tone-row lined grid items-center gap-x-4 gap-y-3 px-4 py-3"
 					>
 						<span role="rowheader" class="flex items-center gap-2.5 font-semibold">
 							<span
@@ -218,7 +218,7 @@
 							</span>
 							{row.name}
 						</span>
-						<div role="cell" class="order-1 @2xl:order-none">
+						<div role="cell" class="late">
 							<Select
 								aria-label="{row.name}: the app’s lifetime"
 								bind:value={() => choices[row.tone], (v) => pick(row.tone, v)}
@@ -232,17 +232,17 @@
 							<span class="font-semibold tabular-nums" data-resolved>{say(row.ms)}</span>
 							<span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
 								<span
-									class="block h-full rounded-full transition-[width] duration-(--dur-base) motion-reduce:transition-none"
+									class="bar block h-full rounded-full"
 									style:width="{Number.isFinite(row.ms) ? (row.ms / longest) * 100 : 100}%"
 									style:background={toneVar(row.tone, "dot")}
 								></span>
 							</span>
 						</div>
-						<div role="cell" class="order-1 justify-self-end @2xl:order-none">
+						<div role="cell" class="late justify-self-end">
 							<Button size="sm" variant="secondary" aria-label="Show the {row.name.toLowerCase()} toast" onclick={() => raise(row)}>Show</Button>
 						</div>
 						{#if last[row.tone]}
-							<div role="cell" class="order-2 col-span-full text-meta text-ink-500 tabular-nums">Last toast: {last[row.tone]}</div>
+							<div role="cell" class="last col-span-full text-meta text-ink-500 tabular-nums">Last toast: {last[row.tone]}</div>
 						{/if}
 					</div>
 				{/each}
@@ -256,6 +256,67 @@
 		</div>
 
 		<p class="mt-6 mb-2 text-meta text-ink-500">What the app writes</p>
-		<pre class="m-0 rounded-control bg-muted p-3 text-meta break-words whitespace-pre-wrap text-ink-900"><code data-code>{code}</code></pre>
+		<pre class="wrap m-0 rounded-control bg-muted p-3 text-meta break-words text-ink-900"><code data-code>{code}</code></pre>
 	</div>
 </AuroraRoot>
+
+<!-- The demo's one-off layout, here and not as utilities: it would grow the stylesheet of every page of the Handbook. -->
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		/* Room under the table for the stack, where it would cover it. */
+		.room {
+			padding-bottom: 12rem;
+		}
+		.tone-row {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.lined:not(:first-child) {
+			border-top: 1px solid var(--color-hairline);
+		}
+		.late {
+			order: 1;
+		}
+		.last {
+			order: 2;
+		}
+		.bar {
+			transition: width var(--dur-base) var(--ease-out);
+		}
+		.wrap {
+			white-space: pre-wrap;
+		}
+		@container (width < 42rem) {
+			.heads {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+		}
+		@container (width >= 42rem) {
+			.settings {
+				grid-template-columns: 3fr 2fr;
+			}
+			.tone-row {
+				grid-template-columns: 8.5rem 10.5rem minmax(0, 1fr) auto;
+			}
+			.late {
+				order: 0;
+			}
+		}
+		@media (width >= 80rem) {
+			.room {
+				padding-bottom: 0;
+			}
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.bar {
+				transition: none;
+			}
+		}
+	}
+</style>
