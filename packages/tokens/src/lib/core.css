@@ -68,6 +68,10 @@
       transparent
     );
 
+    /* ── Edges ── */
+    /* the rule above a total: the one divider firmer than the hairline */
+    --au-edge-rule: color-mix(in srgb, var(--au-ink-1) 20%, transparent);
+
     /* ── Surfaces ── */
     /* blur behind a glass surface */
     --au-blur-glass: 14px;

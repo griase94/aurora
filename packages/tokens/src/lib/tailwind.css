@@ -248,6 +248,7 @@
     --color-state-press: var(--au-state-press);
     --color-press: var(--au-press);
     --color-button-edge: var(--au-button-edge);
+    --color-rule: var(--au-edge-rule);
     --shadow-card: var(--au-elev-1-drop);
     --shadow-glow-brand: var(--au-glow-brand);
     --shadow-2xs: var(--au-elev-1-drop);

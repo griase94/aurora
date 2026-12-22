@@ -426,6 +426,24 @@
         }
       }
     },
+    "au-edge-rule": {
+      "$description": "the rule above a total: the one divider firmer than the hairline",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9608, 0.9451, 0.9843],
+        "alpha": 0.2,
+        "hex": "#f5f1fb"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-ink-1) 20%, transparent)"
+          }
+        }
+      }
+    },
     "au-blur-glass": {
       "$description": "blur behind a glass surface",
       "$type": "dimension",

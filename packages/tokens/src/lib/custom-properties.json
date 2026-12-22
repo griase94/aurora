@@ -127,6 +127,9 @@
     "--au-edge-input": {
       "source": "brands/default.css"
     },
+    "--au-edge-rule": {
+      "source": "core.css"
+    },
     "--au-edges-action": {
       "source": "core.css"
     },
@@ -884,6 +887,9 @@
       "source": "tailwind.css"
     },
     "--color-ring": {
+      "source": "tailwind.css"
+    },
+    "--color-rule": {
       "source": "tailwind.css"
     },
     "--color-secondary": {

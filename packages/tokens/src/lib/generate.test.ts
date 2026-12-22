@@ -54,9 +54,9 @@ import {
   TAILWIND_SHADOWS,
   TAILWIND_SPACING,
 } from "./tokens/tailwind.js";
-import { hex, parseColor } from "./brand/color.js";
+import { contrast, hex, parseColor } from "./brand/color.js";
 import { brandTokenMaps } from "./brand/contract.js";
-import { resolveColor } from "./brand/resolve.js";
+import { flatten, resolveColor, toHex } from "./brand/resolve.js";
 
 const LIB = dirname(fileURLToPath(import.meta.url));
 const read = (file: string) => readFileSync(resolve(LIB, file), "utf8");
@@ -991,6 +991,22 @@ describe("look axes", () => {
       );
     });
   });
+});
+
+describe("the rule above a total", () => {
+  it.each(["light", "dark"] as const)(
+    "shows on the card, firmer than the hairline (%s)",
+    (mode) => {
+      const map = brandTokenMaps()[mode];
+      const read = (name: string) => resolveColor(`var(--${name})`, map, mode);
+      const card = read("au-surface-raised");
+      const on = (name: string) =>
+        contrast(flatten(read(name), card), toHex(card));
+      expect(on("au-edge-rule")).toBeGreaterThanOrEqual(1.45);
+      expect(on("au-edge-rule")).toBeLessThan(2);
+      expect(on("au-edge-rule")).toBeGreaterThan(on("au-edge-hairline") + 0.25);
+    },
+  );
 });
 
 describe("slots with an earlier name", () => {

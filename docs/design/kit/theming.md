@@ -39,6 +39,7 @@ Roles, by family:
   `--au-shell-ground`.
 - **Ink**: `--au-ink-1` to `--au-ink-4` (4 is for marks, never text).
 - **Edges**: `--au-edge`, `--au-edge-input`, `--au-edge-hairline`,
+  `--au-edge-rule` (the rule above a total, firmer than the hairline),
   `--au-field-edge[-hover|-readonly]` (a share of the brand's
   `--au-field-edge[-hover|-readonly]-strong`, see Look axes),
   `--au-button-edge` (a neutral outline button, on the same axis),

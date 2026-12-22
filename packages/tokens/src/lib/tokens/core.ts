@@ -223,6 +223,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { quiet: "1.5px", regular: "1.5px", strong: "2px" },
     "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
   ),
+  core(
+    "Edges",
+    "au-edge-rule",
+    "color-mix(in srgb, var(--au-ink-1) 20%, transparent)",
+    "the rule above a total: the one divider firmer than the hairline",
+  ),
   core("Surfaces", "au-blur-glass", "14px", "blur behind a glass surface", {
     type: "dimension",
     aliases: ["blur-glass"],
