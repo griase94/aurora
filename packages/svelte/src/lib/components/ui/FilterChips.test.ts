@@ -325,6 +325,23 @@ describe("FilterChips", () => {
     );
   });
 
+  it("right to left, ArrowLeft is the next option and ArrowRight the previous one", async () => {
+    const onSelect = vi.fn();
+    document.documentElement.style.setProperty("direction", "rtl");
+    try {
+      render(FilterChips, { props: { options: OPTIONS, active: "ausgaben", onSelect } });
+      const chip = screen.getByRole("radio", { name: "Ausgaben" });
+      await fireEvent.keyDown(chip, { key: "ArrowLeft" });
+      expect(onSelect).toHaveBeenLastCalledWith("einnahmen");
+      await fireEvent.keyDown(chip, { key: "ArrowRight" });
+      expect(onSelect).toHaveBeenLastCalledWith("");
+      await fireEvent.keyDown(chip, { key: "ArrowDown" });
+      expect(onSelect).toHaveBeenLastCalledWith("einnahmen");
+    } finally {
+      document.documentElement.removeAttribute("style");
+    }
+  });
+
   it("click writes ?{paramName}= via goto keepFocus, preserves other params, deletes ?page=", async () => {
     render(FilterChips, {
       props: { options: OPTIONS, active: "ausgaben", paramName: "typ" },

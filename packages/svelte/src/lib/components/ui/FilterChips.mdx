@@ -68,11 +68,11 @@ is meant to fail:
 | chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:305`     |
 | any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:307-308` |
 | navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:305`     |
-| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:573`     |
-| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:618-626` |
-| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:627`     |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:578`     |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:623-631` |
+| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:632`     |
 | `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:292-297` |
-| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:415-448` |
+| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:417-453` |
 | `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:300-303` |
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />

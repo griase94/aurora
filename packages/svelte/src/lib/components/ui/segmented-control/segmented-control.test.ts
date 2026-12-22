@@ -19,6 +19,19 @@ describe("SegmentedControl", () => {
     expect(group).toBeTruthy();
   });
 
+  it("right to left, ArrowLeft picks the next option and ArrowDown still does", async () => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: { "aria-label": "Auswahl", options, value: "a", onValueChange, style: "direction: rtl" },
+    });
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowLeft" });
+    expect(onValueChange).toHaveBeenLastCalledWith("b");
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option B" }), { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenLastCalledWith("a");
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowDown" });
+    expect(onValueChange).toHaveBeenLastCalledWith("b");
+  });
+
   it("renders one radio per option", () => {
     render(SegmentedControl, {
       props: { "aria-label": "Auswahl", options, value: "a", onChange: () => {} },

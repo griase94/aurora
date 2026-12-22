@@ -15,7 +15,7 @@
 		SEGMENT_TRACK_SIZE,
 		type SegmentSize
 	} from "./segment-class.js";
-	import { slidingIndicator } from "./sliding-indicator.js";
+	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 
 	export type SegmentedOption = {
 		value: string;
@@ -181,10 +181,12 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+		// Left and Right follow the writing direction; Up and Down do not.
+		const next = ref && isRtl(ref) ? "ArrowLeft" : "ArrowRight";
+		if (e.key === next || e.key === "ArrowDown") {
 			e.preventDefault();
 			moveSelection(1);
-		} else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+		} else if (e.key.startsWith("Arrow")) {
 			e.preventDefault();
 			moveSelection(-1);
 		} else if (e.key === "Home") {

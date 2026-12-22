@@ -236,7 +236,7 @@
 	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
-	import { overflowFade } from './segmented-control/sliding-indicator.js';
+	import { inlineEdges, isRtl, overflowFade, OVERFLOW_FADE_RTL } from './segmented-control/sliding-indicator.js';
 	import { CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
 	import {
 		PILL_CAP,
@@ -324,13 +324,15 @@
 	 */
 	function onKeydown(event: KeyboardEvent, current: number): void {
 		const last = options.length - 1;
+		// Left and Right follow the writing direction; Up and Down do not.
+		const rtl = isRtl(event.currentTarget as Element);
 		switch (event.key) {
-			case 'ArrowRight':
+			case rtl ? 'ArrowLeft' : 'ArrowRight':
 			case 'ArrowDown':
 				event.preventDefault();
 				moveTo(current === last ? 0 : current + 1);
 				break;
-			case 'ArrowLeft':
+			case rtl ? 'ArrowRight' : 'ArrowLeft':
 			case 'ArrowUp':
 				event.preventDefault();
 				moveTo(current === 0 ? last : current - 1);
@@ -364,7 +366,7 @@
 	 * 40px fade. Composed from CHIP_ROW, never by editing another constant's
 	 * string (a rename there silently kept the old mask).
 	 */
-	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pr-10 max-sm:scroll-pr-10 max-sm:pl-1 max-sm:-ml-1 ${OVERFLOW_FADE}`;
+	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pr-10 max-sm:scroll-pr-10 max-sm:pl-1 max-sm:-ml-1 ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`;
 	/**
 	 * A scrolling multiple row that bleeds: it runs on under the page gutter
 	 * to the screen's edge, where the measured fade (not the gutter) ends it.
@@ -417,15 +419,18 @@
 		const target = buttons[focusIndex];
 		const row = target?.parentElement;
 		if (!target || !row) return;
-		const chip = target.getBoundingClientRect();
-		const box = row.getBoundingClientRect();
+		const rtl = isRtl(row);
+		const chip = inlineEdges(target.getBoundingClientRect(), rtl);
+		const box = inlineEdges(row.getBoundingClientRect(), rtl);
+		const forward = rtl ? -1 : 1;
 		const clearance = parseFloat(getComputedStyle(row).paddingRight) || 0;
-		const overRight = chip.right + clearance - box.right;
-		const overLeft = box.left + (row.scrollLeft > 0 ? clearance : 0) - chip.left;
-		if (overRight > 0) row.scrollLeft += overRight + wholeChipAtStart(box, chip, overRight, clearance);
-		else if (overLeft > 0) row.scrollLeft -= overLeft;
+		const overEnd = chip.end + clearance - box.end;
+		const overStart = box.start + (row.scrollLeft !== 0 ? clearance : 0) - chip.start;
+		if (overEnd > 0) row.scrollLeft += forward * (overEnd + wholeChipAtStart(box, chip, overEnd, clearance, rtl));
+		else if (overStart > 0) row.scrollLeft -= forward * overStart;
 	});
 
+	type Edges = ReturnType<typeof inlineEdges>;
 	/**
 	 * The row rests on whole chips at its start (TF2 r2, „745" at 390): the
 	 * scroll that brings the chosen chip clear of the end fade could leave the
@@ -434,15 +439,15 @@
 	 * in the fade's transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem),
 	 * as long as the chosen chip stays clear of the start fade.
 	 */
-	function wholeChipAtStart(box: DOMRect, chosen: DOMRect, shift: number, clearance: number): number {
+	function wholeChipAtStart(box: Edges, chosen: Edges, shift: number, clearance: number, rtl: boolean): number {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-		const edge = box.left + 0.75 * rem;
+		const edge = box.start + 0.75 * rem;
 		for (const b of buttons) {
 			if (!b) continue;
-			const r = b.getBoundingClientRect();
-			if (r.left - shift >= edge || r.right - shift <= edge) continue;
-			const extra = r.right - shift - edge;
-			return chosen.left - shift - extra >= box.left + clearance ? extra : 0;
+			const r = inlineEdges(b.getBoundingClientRect(), rtl);
+			if (r.start - shift >= edge || r.end - shift <= edge) continue;
+			const extra = r.end - shift - edge;
+			return chosen.start - shift - extra >= box.start + clearance ? extra : 0;
 		}
 		return 0;
 	}

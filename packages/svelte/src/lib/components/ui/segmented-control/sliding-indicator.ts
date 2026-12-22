@@ -1,10 +1,55 @@
+/** Whether `el` lays out right to left: its computed direction, so a `dir` on any ancestor counts. */
+export const isRtl = (el: Element) => getComputedStyle(el).direction === "rtl";
+
 /**
- * slidingIndicator — the one authored motion of the selection family: the selected chip of a SegmentedControl or a segmented Tabs track
- * slides to its new place instead of jumping.
+ * How far a strip is scrolled from its inline start, never negative. In RTL
+ * `scrollLeft` starts at 0 and runs to minus the scroll range.
+ */
+export const scrollFromStart = (el: Element) =>
+  isRtl(el) ? -el.scrollLeft : el.scrollLeft;
+
+/** A box's inline edges on an axis that grows in the writing direction. */
+export const inlineEdges = (box: DOMRect, rtl: boolean) =>
+  rtl
+    ? { start: -box.right, end: -box.left }
+    : { start: box.left, end: box.right };
+
+/**
+ * Calls `onChange` when the track or one of its children changes size, and
+ * when children are added, removed or reordered (new ones are watched too).
+ * The indicator is left out: its size is what the measurement writes, and
+ * watching it would loop the observer.
+ */
+function watchChildren(track: HTMLElement, onChange: () => void) {
+  const ro =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onChange);
+  const observe = () => {
+    ro?.disconnect();
+    ro?.observe(track);
+    for (const child of Array.from(track.children))
+      if (!(child as HTMLElement).dataset.slot?.endsWith("indicator"))
+        ro?.observe(child);
+  };
+  observe();
+  const mo = new MutationObserver(() => {
+    observe();
+    onChange();
+  });
+  mo.observe(track, { childList: true });
+  return () => {
+    ro?.disconnect();
+    mo.disconnect();
+  };
+}
+
+/**
+ * slidingIndicator: the one authored motion of the selection family. The
+ * selected chip of a SegmentedControl or a segmented Tabs track slides to its
+ * new place instead of jumping.
  *
  * The track renders a single `[data-slot="segment-indicator"]` element and its
  * segments; this action measures the selected segment and writes its box as
- * two custom properties on the track (`--ind-x`, `--ind-w`). The indicator
+ * custom properties on the track (`--ind-x`, `--ind-w`). The indicator
  * moves on `translate` (a transform, no layout) and takes the new width; a
  * width change on an absolutely positioned element reflows nothing around it.
  *
@@ -47,6 +92,12 @@ export function slidingIndicator(
     // offsetLeft is relative to the offsetParent, which is the track itself
     // (it is `relative`), and it already includes the track's scroll content.
     track.style.setProperty("--ind-x", `${el.offsetLeft}px`);
+    // The same place from the inline start (negative in RTL), for an indicator
+    // that is positioned with `start-0`.
+    const fromStart = isRtl(track)
+      ? el.offsetLeft + el.offsetWidth - track.clientWidth
+      : el.offsetLeft;
+    track.style.setProperty("--ind-start", `${fromStart}px`);
     track.style.setProperty("--ind-y", `${el.offsetTop}px`);
     track.style.setProperty("--ind-w", `${el.offsetWidth}px`);
     track.style.setProperty("--ind-h", `${el.offsetHeight}px`);
@@ -59,14 +110,7 @@ export function slidingIndicator(
     }
   }
 
-  const ro =
-    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-  ro?.observe(track);
-  // Observe the track and its segments, never the indicator: its size is
-  // what measure() writes, and observing it would loop the observer.
-  for (const child of Array.from(track.children)) {
-    if (!(child as HTMLElement).dataset.slot?.endsWith("indicator")) ro?.observe(child);
-  }
+  const unwatch = watchChildren(track, measure);
   measure();
 
   return {
@@ -77,21 +121,21 @@ export function slidingIndicator(
     },
     destroy() {
       cancelAnimationFrame(frame);
-      ro?.disconnect();
+      unwatch();
     },
   };
 }
 
 /**
- * overflowFade — a scrolling track says that it scrolls (Tabs at 390 clipped „Auslag|" with no cue). Sets `data-overflow` on the track to
- * `start`, `end` or `both` while content hides past an edge; the track's CSS
- * fades that edge with a mask.
+ * overflowFade: a scrolling track says that it scrolls. Sets `data-overflow`
+ * on the track to `start`, `end` or `both` (inline edges, so `start` is the
+ * right one in RTL) while content hides past an edge; the track's CSS fades
+ * that edge with a mask.
  *
  * `whole: true` (a chip row): the fade ends on a chip's boundary, never in
  * its words. An item cut by an edge shows only the first or last few pixels
- * of its capsule, the „more this way" cue, and none of its label or count
- * („B" after „Überfällig", „Abgel", a half „5" under the fade). The
- * mask's `--fade-*` / `--hide-*` lengths are written per check, from the
+ * of its capsule, the "more this way" cue, and none of its label or count.
+ * The mask's `--fade-*` / `--hide-*` lengths are written per check, from the
  * items' own boxes.
  */
 export interface OverflowFadeOptions {
@@ -103,23 +147,34 @@ const PEEK_PX = 8;
 /** The ramp from opaque to gone, ending at the peek. */
 const RAMP_PX = 10;
 
+/**
+ * OVERFLOW_FADE (segment-class.ts) for a right-to-left strip: a gradient has
+ * no logical direction, so each of its three masks has a mirrored twin.
+ */
+export const OVERFLOW_FADE_RTL =
+  "rtl:data-[overflow=end]:[mask-image:linear-gradient(to_left,black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))] " +
+  "rtl:data-[overflow=start]:[mask-image:linear-gradient(to_right,black_calc(100%-var(--fade-start,2.5rem)),transparent_calc(100%-var(--hide-start,0.75rem)))] " +
+  "rtl:data-[overflow=both]:[mask-image:linear-gradient(to_left,transparent_var(--hide-start,0.75rem),black_var(--fade-start,2.5rem),black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))]";
+
 export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = {}) {
   let opts = options;
   function wholeEdges(at: "start" | "end" | "both") {
-    const box = track.getBoundingClientRect();
+    const rtl = isRtl(track);
+    const box = inlineEdges(track.getBoundingClientRect(), rtl);
     const items = Array.from(track.children)
-      .map((c) => (c as HTMLElement).getBoundingClientRect())
-      .filter((r) => r.width > 0);
+      .map((c) => c.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => inlineEdges(r, rtl));
     let hideEnd = 0;
     let hideStart = 0;
     if (at !== "start") {
-      const cut = items.find((r) => r.right > box.right + 0.5);
+      const cut = items.find((r) => r.end > box.end + 0.5);
       // Nothing of the next item shows: no fade over a whole one.
-      if (cut && cut.left < box.right - 0.5) hideEnd = Math.max(0, box.right - (cut.left + PEEK_PX));
+      if (cut && cut.start < box.end - 0.5) hideEnd = Math.max(0, box.end - (cut.start + PEEK_PX));
     }
     if (at !== "end") {
-      const cut = [...items].reverse().find((r) => r.left < box.left - 0.5);
-      if (cut && cut.right > box.left + 0.5) hideStart = Math.max(0, cut.right - PEEK_PX - box.left);
+      const cut = [...items].reverse().find((r) => r.start < box.start - 0.5);
+      if (cut && cut.end > box.start + 0.5) hideStart = Math.max(0, cut.end - PEEK_PX - box.start);
     }
     const set = (name: string, px: number) => track.style.setProperty(name, `${Math.round(px)}px`);
     set("--hide-end", hideEnd);
@@ -133,18 +188,16 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       track.removeAttribute("data-overflow");
       return;
     }
-    const atStart = track.scrollLeft <= 1;
-    const atEnd = track.scrollLeft >= max - 1;
+    const from = scrollFromStart(track);
+    const atStart = from <= 1;
+    const atEnd = from >= max - 1;
     const at = atStart ? "end" : atEnd ? "start" : "both";
     track.dataset.overflow = at;
     if (opts.whole) wholeEdges(at);
   }
-  const ro =
-    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
-  ro?.observe(track);
   // The track keeps its size while its content grows (a web font landing,
-  // counts arriving): the children are observed too, or the fade never comes.
-  for (const child of Array.from(track.children)) ro?.observe(child);
+  // counts arriving): the children are watched too, or the fade never comes.
+  const unwatch = watchChildren(track, check);
   track.addEventListener("scroll", check, { passive: true });
   check();
   return {
@@ -153,7 +206,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       check();
     },
     destroy() {
-      ro?.disconnect();
+      unwatch();
       track.removeEventListener("scroll", check);
     },
   };
