@@ -140,7 +140,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
-	import { useOverlayPortal } from "../overlay/portal.js";
+	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
@@ -150,7 +150,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
-	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "./context.js";
+	import { getDialogContext, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
 	// first, so a page that only imports the dialog entry gets it too.
 	import "../overlay/overlay.css";
@@ -193,9 +193,8 @@ through `onDismiss`), and returns focus to the trigger.
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
 	const policy = useOverlayPolicy();
-	const resolvePortal = useOverlayPortal();
-	/** A deprecated Dialog.Portal above with `disabled`. */
-	const portalInPlace = getDialogPortalInPlace();
+	/** The overlay portal in effect, or what a deprecated Dialog.Portal above asks for. */
+	const portalAbove = claimSurfacePortal();
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
@@ -252,12 +251,12 @@ through `onDismiss`), and returns focus to the trigger.
 	});
 
 	const portalDisabled = $derived(
-		portal === null || (portal === undefined && (portalProps?.disabled === true || portalInPlace())),
+		portal === null || (portal === undefined && (portalProps?.disabled === true || portalAbove.inPlace())),
 	);
 	const portalTo = $derived.by(() => {
 		if (portal) return portal;
 		if (portalProps?.to) return portalProps.to;
-		return resolvePortal() ?? undefined;
+		return portalAbove.target() ?? undefined;
 	});
 
 	const isOpen = $derived(ctx ? ctx.open : !!ref);
