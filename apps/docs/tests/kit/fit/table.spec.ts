@@ -186,42 +186,36 @@ test.describe("table linked rows", () => {
     const opened = context.waitForEvent("page");
     await cell.click({ button: "middle" });
     const tab = await opened;
-    expect(new URL(tab.url()).hash).toBe("#s2");
+    await tab.waitForURL(/#s2$/);
     await tab.close();
     expect(new URL(page.url()).hash).toBe("");
 
-    // The control of the row stands above the link.
+    // A control and a title in a linked cell, and a title in the name
+    // itself, stand above the link and keep the pointer.
     const edit = row.getByRole("button", { name: /^Edit/ });
-    const onTop = await edit.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const top = document.elementFromPoint(
-        r.left + r.width / 2,
-        r.top + r.height / 2,
-      );
-      return el.contains(top);
-    });
-    expect(onTop).toBe(true);
-    await edit.click();
-    // Nor does a near miss in the controls' cell open the record.
-    await row
-      .locator('[data-slot="table-cell"]')
-      .last()
-      .click({
-        position: { x: 2, y: 2 },
-      });
-    expect(new URL(page.url()).hash).toBe("");
-    // A title in a linked cell keeps the pointer.
-    const titled = row.locator("[title]").first();
-    expect(
-      await titled.evaluate((el) => {
+    for (const part of [
+      edit,
+      row.locator('[data-slot="table-cell"] [title]'),
+      row.locator('[data-slot="table-row-header"] [title]'),
+    ]) {
+      const onTop = await part.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const top = document.elementFromPoint(
           r.left + r.width / 2,
           r.top + r.height / 2,
         );
         return el.contains(top);
-      }),
-    ).toBe(true);
+      });
+      expect(onTop).toBe(true);
+    }
+    await edit.click();
+    // Nor does a near miss in a controls' cell with `opensRow={false}`.
+    const apart = page.locator("tbody tr").first();
+    await apart
+      .locator('[data-slot="table-cell"]')
+      .last()
+      .click({ position: { x: 2, y: 2 } });
+    expect(new URL(page.url()).hash).toBe("");
 
     await cell.click();
     expect(new URL(page.url()).hash).toBe("#s2");

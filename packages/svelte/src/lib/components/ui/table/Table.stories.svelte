@@ -387,7 +387,8 @@
 	{/snippet}
 </Story>
 
-<!-- Rows that open a record: every cell is the link but the one of the controls. -->
+<!-- Rows that open a record: every cell is the link but the one of the controls.
+     The second row leaves its controls' cell linked: the button stands above the link. -->
 <Story name="Linked rows" exportName="LinkedRows" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="max-w-xl">
@@ -403,10 +404,10 @@
 				<Table.Body>
 					{#each STAFF.slice(0, 4) as row (row.id)}
 						<Table.Row disabled={row.id === "s4"}>
-							<Table.RowHeader column="name" href="#{row.id}">{row.name}</Table.RowHeader>
+							<Table.RowHeader column="name" href="#{row.id}"><span title="{row.name}, {row.role}">{row.name}</span></Table.RowHeader>
 							<Table.Cell column="area"><span title="Works on {row.area}">{row.area}</span></Table.Cell>
 							<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
-							<Table.Cell opensRow={false} class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
+							<Table.Cell opensRow={row.id === "s2"} class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
 								<Button variant="secondary" aria-label="Edit {row.name}">Edit</Button>
 							</Table.Cell>
 						</Table.Row>
