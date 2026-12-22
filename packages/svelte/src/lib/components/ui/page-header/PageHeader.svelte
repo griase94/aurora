@@ -101,15 +101,17 @@
 	{/if}
 	{#if title !== undefined || leading || trailing || actions}
 		<div data-slot="page-header-title-row" class="title-row">
-			<div class="title-line">
-				{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
-				<div class="title-group">
-					{#if title !== undefined}
-						<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
-					{/if}
-					{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+			{#if title !== undefined || leading || trailing}
+				<div class="title-line">
+					{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
+					<div class="title-group">
+						{#if title !== undefined}
+							<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+						{/if}
+						{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+					</div>
 				</div>
-			</div>
+			{/if}
 			{#if actions}
 				<div data-slot="page-header-actions" class="actions">{@render actions()}</div>
 			{/if}
@@ -133,6 +135,8 @@
 		.page-header {
 			display: flex;
 			flex-direction: column;
+			/* A size container has no width of its own: in a flex row it would collapse. */
+			inline-size: 100%;
 			min-inline-size: 0;
 			margin-block-end: 1.5rem;
 			container: page-header / inline-size;
@@ -217,6 +221,12 @@
 			display: flex;
 			flex: none;
 			align-items: center;
+		}
+
+		/* Longer than its line, a pill gives way instead of running under the actions. */
+		.trailing {
+			flex: 0 1 auto;
+			min-inline-size: 0;
 		}
 
 		.title {

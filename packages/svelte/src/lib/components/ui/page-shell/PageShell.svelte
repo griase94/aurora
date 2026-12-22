@@ -66,6 +66,7 @@
 	const t = useMessages(pageShellMessages, () => messages);
 	const navId = `${uid}-nav`;
 	let toggleEl = $state<HTMLButtonElement | null>(null);
+	let navEl = $state<HTMLDivElement | null>(null);
 	const aurora = useAurora();
 
 	/** A width that is not one of the names is the cap itself. */
@@ -73,7 +74,10 @@
 	const claimWidth = pageColumn();
 	$effect(() => (customWidth ? claimWidth?.(customWidth) : undefined));
 	$effect(() => {
-		if (DEV && width === "") console.warn('PageShell: width="" is no width; the page keeps the list width.');
+		if (!DEV) return;
+		if (width === "") console.warn('PageShell: width="" is no width; the page keeps the list width.');
+		else if (customWidth && typeof CSS !== "undefined" && CSS.supports?.("width", "1px") && !CSS.supports("width", customWidth))
+			console.warn(`PageShell: width="${customWidth}" is neither a named width nor a CSS length, so the page has no cap.`);
 	});
 
 	function setNavOpen(next: boolean) {
@@ -82,21 +86,23 @@
 		if (navOpen !== prev) onNavOpenChange?.(navOpen);
 	}
 
-	function followed(e: MouseEvent) {
-		if (!navOpen || e.defaultPrevented) return;
-		const a = (e.target as Element | null)?.closest("a[href]");
-		if (!a) return;
-		// Hiding the disclosure would drop focus to the body: hand it to the toggle first.
-		const area = e.currentTarget as HTMLElement;
-		if (area.contains(document.activeElement)) toggleEl?.focus();
+	/** Hiding the disclosure would drop focus to the body: hand it to the toggle first. */
+	function closeNav() {
+		if (!navOpen) return;
+		if (navEl?.contains(document.activeElement)) toggleEl?.focus();
 		setNavOpen(false);
+	}
+
+	function followed(e: MouseEvent) {
+		if (e.defaultPrevented) return;
+		if ((e.target as Element | null)?.closest("a[href]")) closeNav();
 	}
 
 	// A page change closes the disclosure, also when no link in it was followed.
 	let lastHref: string | null = null;
 	$effect(() => {
 		const href = aurora.router.url.href;
-		if (lastHref !== null && lastHref !== href) untrack(() => setNavOpen(false));
+		if (lastHref !== null && lastHref !== href) untrack(closeNav);
 		lastHref = href;
 	});
 </script>
@@ -129,7 +135,7 @@
 					<ChevronDown aria-hidden="true" class="nav-toggle-chevron" />
 				</button>
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<div id={navId} data-slot="page-shell-nav" onclick={followed}>
+				<div bind:this={navEl} id={navId} data-slot="page-shell-nav" onclick={followed}>
 					{@render nav()}
 				</div>
 			</div>
@@ -152,6 +158,8 @@
 		/* The column, its widths and its thresholds: _shared/page-column.css. */
 		.page-shell {
 			display: block;
+			/* A size container has no width of its own: in a flex row it would collapse. */
+			inline-size: 100%;
 			min-inline-size: 0;
 			container: page-shell page-frame / inline-size;
 		}
@@ -164,7 +172,7 @@
 			inline-size: 100%;
 			min-block-size: var(--au-hit-min);
 			padding-inline: 0.75rem;
-			border: 1px solid var(--au-edge);
+			border: 1px solid var(--au-field-edge);
 			border-radius: var(--au-radius-control);
 			background: var(--au-surface-raised);
 			color: var(--au-ink-1);

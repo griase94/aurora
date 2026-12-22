@@ -87,7 +87,7 @@ cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
 The cap is the content's, gutter included. A local navigation or a side pane
 that stands as a column adds its own width to it, so a form is as wide beside a
 navigation as without one. A `list` page whose ListHead docks its rail takes
-the `wide` cap from a 140rem container.
+the `wide` cap from a 2240px window, where ListHead docks it.
 
 An app changes a width once, on `:root`, with `--au-page-width-form`,
 `--au-page-width-list`, `--au-page-width-wide` or `--au-page-width-full`.
@@ -96,7 +96,8 @@ An app changes a width once, on `:root`, with `--au-page-width-form`,
 
 ### A custom width
 
-`width` also takes any CSS length, such as `"60rem"`. The notice of an
+`width` also takes any CSS length, such as `"60rem"`; use `rem` or `px`, which
+mean the same for the page and for the shell's bars. The notice of an
 AppShell, and its top bar on a page wider than `list`, follow it once the page
 has hydrated; in the server's markup they still stand on the `list` cap, so prefer a named width, or a changed
 `--au-page-width-*`, for a page that many people open first.

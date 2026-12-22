@@ -47,7 +47,7 @@
 			"--au-page-nav-width",
 			"--au-page-aside-width",
 			"--au-page-gutter-max",
-			"--au-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
+			"--au-field-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
 		related: ["Components/Page frames/PageHeader", "Components/Page frames/AppShell", "Components/Page frames/SideNav"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/page-shell/page-shell.test.ts",

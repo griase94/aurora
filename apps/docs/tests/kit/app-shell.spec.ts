@@ -318,15 +318,41 @@ test("the bars and the docked navigation have the documented sizes", async ({
   expect((await size("app-shell-nav-panel")).width).toBeCloseTo(96, 0);
 });
 
+// The story's page is an app's own frame: it carries data-page-shell and reads
+// the names the root lifts for it, stepped by the window. The widths are where
+// the window and the main area beside a rail or a sidebar take different steps.
+for (const width of [390, 700, 1100, 1240, 1920]) {
+  test(`the top bar stands on the edges of an app's own page frame at ${width} px`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, width);
+    const off = () =>
+      page.evaluate(() => {
+        const content = (sel: string) => {
+          const el = document.querySelector(sel)!;
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return [
+            r.left + parseFloat(cs.paddingLeft),
+            r.right - parseFloat(cs.paddingRight),
+          ];
+        };
+        const [bar, frame] = [
+          content('[data-slot="app-shell-topbar-row"]'),
+          content("[data-stand-in]"),
+        ];
+        return Math.max(...bar.map((edge, i) => Math.abs(edge - frame[i]!)));
+      });
+    await expect.poll(off).toBeLessThanOrEqual(0.5);
+  });
+}
+
 test("the top bar follows an app's own page frame by --page-max and --page-pad", async ({
   page,
 }) => {
   await open(page, OVERVIEW, 1920);
   const row = page.locator('[data-slot="app-shell-topbar-row"]');
   const start = await row.evaluate((el) => {
-    document
-      .querySelector("[data-page-shell]")!
-      .removeAttribute("data-page-shell");
     const root = document.documentElement.style;
     root.setProperty("--page-max", "1300px");
     root.setProperty("--page-pad", "20px");
@@ -340,7 +366,7 @@ test("the top bar follows an app's own page frame by --page-max and --page-pad",
         ) - start,
       ),
     )
-    .toBeLessThanOrEqual(1);
+    .toBeLessThanOrEqual(0.5);
 });
 
 test("scroll=main: the top inset is 0 inside main and stays on html", async ({

@@ -100,11 +100,12 @@
 		return () => ro.disconnect();
 	});
 
-	/** Focus returns to the button; to the back link where that took its place. */
+	/** Focus returns to the button; without it to the back link that took its place, or to the last link of a trail that shows whole. */
 	function returnFocus(e: Event) {
 		if (triggerShown()) return;
 		e.preventDefault();
-		backEl?.focus();
+		const links = ref?.querySelectorAll<HTMLElement>('[data-slot="breadcrumbs-link"]') ?? [];
+		(backEl?.getClientRects().length ? backEl : links[links.length - 1])?.focus();
 	}
 </script>
 

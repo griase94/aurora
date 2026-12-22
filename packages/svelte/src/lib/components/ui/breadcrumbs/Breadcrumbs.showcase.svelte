@@ -50,7 +50,7 @@
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="w-80 {CARD_SURFACE} p-3"><Breadcrumbs items={TRAIL.slice(0, 3).concat({ label: "Sites" })} /></div>
+  <div class="w-72 {CARD_SURFACE} p-3"><Breadcrumbs items={TRAIL.slice(0, 3).concat({ label: "Sites" })} /></div>
 {/snippet}
 {#snippet ruleDo()}<div class="w-64"><Breadcrumbs aria-label="Good trail" items={[{ label: "Home", href: "/" }, { label: "Customers", href: "/customers" }, { label: "North depot" }]} /></div>{/snippet}
 {#snippet ruleDont()}<div class="w-64"><Breadcrumbs aria-label="Poor trail" items={[{ label: "North depot" }]} /></div>{/snippet}

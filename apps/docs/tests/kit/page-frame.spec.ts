@@ -21,6 +21,9 @@ const CRUMB_STATES = "components-page-frames-breadcrumbs--states";
 const CRUMB_LONG = "components-page-frames-breadcrumbs--long-content";
 const CRUMB_RTL = "components-page-frames-breadcrumbs--rtl";
 
+/** Both sides do the same arithmetic: only rounding may part them. */
+const TOLERANCE = 0.5;
+
 /** The gutter PageShell owes a container this wide. */
 const gutterFor = (width: number) =>
   width >= 1024 ? 32 : width >= 640 ? 24 : 16;
@@ -52,7 +55,7 @@ for (const width of [320, 390, 768, 1280, 1920]) {
     if (width === 1920) expect(m.start).toBe(32);
     // The list column: capped at 1200px, centred in its container.
     expect(m.width).toBeLessThanOrEqual(1200);
-    expect(Math.abs(m.before - m.after)).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.before - m.after)).toBeLessThanOrEqual(TOLERANCE);
     if (m.container > 1200) expect(m.width).toBe(1200);
     expect(
       await page.evaluate(
@@ -107,7 +110,7 @@ async function expectAligned(page: Page, { bar = true } = {}) {
         ]),
       );
     })
-    .toBeLessThanOrEqual(1);
+    .toBeLessThanOrEqual(TOLERANCE);
   return edges(page);
 }
 
@@ -158,6 +161,7 @@ const setPage = (page: Page, attributes: Record<string, string>) =>
 
 for (const [name, attributes, viewport] of [
   ["a workspace", { "data-width": "wide" }, 2560],
+  ["a dashboard", { "data-width": "full" }, 3000],
   ["a list with a local nav", { "data-width": "list", "data-nav": "" }, 1920],
   [
     "a form with both side columns",
@@ -171,6 +175,59 @@ for (const [name, attributes, viewport] of [
     await expectAligned(page);
   });
 }
+
+/** Turns the whole app right to left; AuroraRoot stamps the direction itself. */
+const rightToLeft = (page: Page) =>
+  page.evaluate(() => {
+    for (const el of [
+      document.documentElement,
+      ...document.querySelectorAll('[data-slot="aurora-root"]'),
+    ])
+      el.setAttribute("dir", "rtl");
+  });
+
+for (const [name, id, viewport, attributes] of [
+  ["a list", IN_SHELL, 1440, { "data-width": "list" }],
+  [
+    "a form with both side columns",
+    IN_SHELL,
+    1920,
+    { "data-width": "form", "data-nav": "", "data-aside": "" },
+  ],
+  ["an anchored list", IN_SHELL_ANCHORED, 2560, { "data-width": "list" }],
+  [
+    "a list in scroll=main",
+    IN_SHELL_SCROLL_MAIN,
+    1440,
+    { "data-width": "list" },
+  ],
+] as const) {
+  test(`right to left, the top bar and the notice follow ${name}`, async ({
+    page,
+  }) => {
+    await openInShell(page, id, viewport);
+    await rightToLeft(page);
+    await setPage(page, attributes);
+    await expectAligned(page);
+    const panel = (await page
+      .locator('[data-slot="app-shell-nav-panel"]')
+      .boundingBox())!;
+    expect(panel.x + panel.width).toBeCloseTo(viewport, 0);
+  });
+}
+
+test("in the notch of a phone the column and the bars step in together", async ({
+  page,
+}) => {
+  await openInShell(page, IN_SHELL, 390);
+  await page.addStyleTag({
+    content:
+      '[data-slot="app-shell"]{--au-app-shell-safe-start:44px !important;--au-app-shell-safe-end:30px !important}',
+  });
+  const { column } = await expectAligned(page);
+  expect(column.start).toBe(44);
+  expect(column.end).toBe(360);
+});
 
 for (const [viewport, id] of [
   [768, IN_SHELL],
@@ -189,21 +246,24 @@ for (const [viewport, id] of [
     ]) {
       await setPage(page, form as Record<string, string>);
       const { bar } = await expectAligned(page, { bar: false });
-      expect(Math.abs(bar.start - list.start)).toBeLessThanOrEqual(1);
-      expect(Math.abs(bar.end - list.end)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bar.start - list.start)).toBeLessThanOrEqual(TOLERANCE);
+      expect(Math.abs(bar.end - list.end)).toBeLessThanOrEqual(TOLERANCE);
     }
   });
 }
 
-test("a list that docks its rail takes the wide cap from a 140rem container, the bars with it", async ({
+test("a list that docks its rail takes the wide cap from a 2240px window, the bars with it", async ({
   page,
 }) => {
-  await openInShell(page, IN_SHELL, 2560);
+  // The sidebar leaves main narrower than the window; ListHead docks by the window.
+  await openInShell(page, IN_SHELL, 2240);
   expect((await expectAligned(page)).width).toBe(1200);
   await page
     .locator('[data-slot="page-shell-content"]')
     .evaluate((el) => el.firstElementChild!.setAttribute("data-list-rail", ""));
   expect((await expectAligned(page)).width).toBe(1680);
+  await page.setViewportSize({ width: 2239, height: 900 });
+  expect((await expectAligned(page)).width).toBe(1200);
 });
 
 test("pageAnchor=anchored stops the free room before the column at 8rem, for the page and the bars", async ({
@@ -228,8 +288,8 @@ test("the notice follows a custom width; the top bar keeps a list page's edges u
   await openInShell(page, IN_SHELL_CUSTOM, 1440);
   const e = await expectAligned(page, { bar: false });
   expect(e.width).toBe(800);
-  expect(Math.abs(e.bar.start - list.start)).toBeLessThanOrEqual(1);
-  expect(Math.abs(e.bar.end - list.end)).toBeLessThanOrEqual(1);
+  expect(Math.abs(e.bar.start - list.start)).toBeLessThanOrEqual(TOLERANCE);
+  expect(Math.abs(e.bar.end - list.end)).toBeLessThanOrEqual(TOLERANCE);
   // An app lowers the floor: the bar takes the custom column.
   await page.evaluate(() =>
     document.documentElement.style.setProperty(
@@ -393,6 +453,35 @@ test("a local nav taller than the window scrolls by itself", async ({
   });
   expect(m.box).toBeLessThanOrEqual(400 - 32);
   expect(m.content).toBeGreaterThan(2000);
+});
+
+test("the wheel over a short local nav scrolls the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 400 });
+  await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+  await page
+    .getByTestId("nav-columns")
+    .locator('[data-slot="page-shell-nav-area"]')
+    .hover();
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(before);
+});
+
+test("in a flex row the page and its header keep the row's width", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const width = await page.getByTestId("described").evaluate((el) => {
+    const header = el.querySelector('[data-slot="page-header"]') ?? el;
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;inline-size:600px";
+    header.replaceWith(row);
+    row.append(header);
+    return header.getBoundingClientRect().width;
+  });
+  expect(width).toBe(600);
 });
 
 test("below 56rem the local nav is a disclosure that opens in place", async ({
