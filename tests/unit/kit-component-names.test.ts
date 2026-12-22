@@ -40,6 +40,7 @@ const EXTERNAL = new Set([
   "ComponentProps", // svelte
   "Parameters", // TypeScript utility type
   "NaN", // ECMAScript
+  "Infinity", // ECMAScript
 ]);
 
 /**
