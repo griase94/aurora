@@ -276,6 +276,7 @@
     --spacing-row-pad: var(--au-row-pad-y);
     --spacing-card-pad: var(--au-card-pad);
     --spacing-section-gap: var(--au-section-gap);
+    --spacing-form-row: var(--au-form-row-gap);
     --spacing-hit: var(--au-hit-min);
     /* The product tier (deprecated with it). */
     --color-type-ausgabe: var(--money-expense);

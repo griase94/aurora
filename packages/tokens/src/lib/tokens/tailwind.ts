@@ -170,6 +170,7 @@ export const TAILWIND_SPACING: Readonly<Record<string, string>> = {
   "row-pad": "au-row-pad-y",
   "card-pad": "au-card-pad",
   "section-gap": "au-section-gap",
+  "form-row": "au-form-row-gap",
   hit: "au-hit-min",
 };
 

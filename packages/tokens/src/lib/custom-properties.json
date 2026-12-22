@@ -229,6 +229,9 @@
     "--au-font-sans": {
       "source": "brands/default.css"
     },
+    "--au-form-row-gap": {
+      "source": "core.css"
+    },
     "--au-glow-brand": {
       "source": "brands/default.css"
     },
@@ -1637,6 +1640,9 @@
       "source": "tailwind.css"
     },
     "--spacing-field": {
+      "source": "tailwind.css"
+    },
+    "--spacing-form-row": {
       "source": "tailwind.css"
     },
     "--spacing-gutter": {

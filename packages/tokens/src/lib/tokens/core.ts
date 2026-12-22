@@ -501,6 +501,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   size(
     "Density",
+    "au-form-row-gap",
+    "2rem",
+    "the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it",
+    { density: { compact: { value: "1rem" }, touch: { value: "2rem" } } },
+  ),
+  size(
+    "Density",
     "au-hit-min",
     "2.75rem",
     "the minimum hit target of anything pressable on a touch screen, in every density",

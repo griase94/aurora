@@ -170,7 +170,9 @@ Radius roles inner 6, control 10, surface 14, stage 24, plus full. Tailwind's
 names point at the roles (`rounded-sm` inner, `rounded-lg` control,
 `rounded-xl` and `rounded-2xl` surface, `rounded-3xl` stage), so retuning a
 role moves every old call site; the old 18 is gone at once. Spacing roles label 6 (a
-label to its own control), stack-tight 8, stack 16, stack-loose 24, section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. Icons
+label to its own control), stack-tight 8, stack 16, stack-loose 24, section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. Two fields of one
+form group stand `form-row` apart (`--au-form-row-gap`: 32, compact 16): a
+field's hint, status or error line lives inside that gap. Icons
 14 / 16 / 20 at Lucide stroke 1.75 with `absoluteStrokeWidth`.
 
 ## Motion

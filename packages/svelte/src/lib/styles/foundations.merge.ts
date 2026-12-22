@@ -71,6 +71,7 @@ export const SPACING_ROLES = [
   "row-pad",
   "card-pad",
   "section-gap",
+  "form-row",
   "hit",
   "icon-sm",
   "icon-md",
