@@ -56,7 +56,7 @@ import {
 } from "./tokens/tailwind.js";
 import { contrast, hex, parseColor } from "./brand/color.js";
 import { brandTokenMaps } from "./brand/contract.js";
-import { flatten, resolveColor, toHex } from "./brand/resolve.js";
+import { flatten, resolveColor, substitute, toHex } from "./brand/resolve.js";
 
 const LIB = dirname(fileURLToPath(import.meta.url));
 const read = (file: string) => readFileSync(resolve(LIB, file), "utf8");
@@ -408,6 +408,46 @@ describe("Tailwind mapping", () => {
       expect(line).toMatch(/: var\(--au-[\w-]+\);$/);
     for (const line of lines.slice(split).filter((l) => l.startsWith("--")))
       expect(line).not.toMatch(/var\(--au-/);
+  });
+});
+
+describe("rounded-nested", () => {
+  /** The declared formula in px for an outer radius, a padding and a brand. */
+  function nested(outer: number, pad: number, control = 10): number {
+    const css = read("tailwind.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const formula = /--radius-nested:\s*([^;]+);/.exec(css)![1]!;
+    const lengths = substitute(
+      formula,
+      {
+        "--nest-outer": `${outer}px`,
+        "--nest-pad": `${pad}px`,
+        "--au-radius-control": `${control}px`,
+      },
+      "light",
+    );
+    const clamp = (min: number, value: number, max: number) =>
+      Math.max(min, Math.min(value, max));
+    return new Function(
+      "max",
+      "clamp",
+      `return ${lengths.replace(/px\b/g, "")}`,
+    )(Math.max, clamp) as number;
+  }
+
+  it.each([
+    [4, 10],
+    [8, 6],
+    [12, 4],
+    [14, 4],
+    [16, 10],
+    [24, 10],
+  ])("in a 14px surface with a padding of %ipx is %ipx", (pad, want) => {
+    expect(nested(14, pad)).toBe(want);
+  });
+
+  it("follows a sharp brand's control radius", () => {
+    expect(nested(6, 24, 4)).toBe(4);
+    expect(nested(14, 24, 4)).toBe(4);
   });
 });
 

@@ -335,12 +335,23 @@
     --radius-2xl: var(--au-radius-surface);
     --radius-3xl: var(--au-radius-stage);
     --radius-4xl: 9999px;
-    /* rounded-nested: the inner corner of a padded surface, outer minus
-       padding, never below 4px. Set --nest-outer and --nest-pad on the parent. */
+    /* rounded-nested: the inner corner of a padded surface. Set --nest-outer
+       and --nest-pad on the parent. While the padding is smaller than the
+       outer radius the two corners are concentric: outer minus padding, never
+       below 4px. A shape further in than that is not in the corner any more
+       and takes the control radius. The clamp() is that switch in lengths
+       only: 0px up to there, --au-radius-control beyond. */
     --radius-nested: max(
       4px,
-      calc(
-        var(--nest-outer, var(--au-radius-surface)) - var(--nest-pad, 0.75rem)
+      var(--nest-outer, var(--au-radius-surface)) - var(--nest-pad, 0.75rem),
+      clamp(
+        0px,
+        (
+            var(--nest-pad, 0.75rem) -
+              var(--nest-outer, var(--au-radius-surface))
+          ) *
+          9999,
+        var(--au-radius-control)
       )
     );
 
