@@ -10,6 +10,8 @@
 	export type ToggletipSide = OverlaySide;
 	/** Where the bubble lines up along its side. */
 	export type ToggletipAlign = OverlayAlign;
+	/** How the button reaches the hit minimum (44px) under a coarse pointer. */
+	export type ToggletipTouchTarget = "overlay" | "box";
 
 	export type ToggletipProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLSpanElement>, "children" | "aria-label">
@@ -29,6 +31,14 @@
 		onOpenChange?: (open: boolean) => void;
 		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
 		size?: ControlSize;
+		/**
+		 * How the button reaches 44 px under a coarse pointer. `overlay`: the
+		 * circle and the row keep their size, and the target lies invisibly
+		 * around the circle. `box`: the button's own box grows to 44 px and the
+		 * row with it, for rows of controls that stand closer than that. Unset,
+		 * the app's `--au-toggletip-touch-box` decides, else `overlay`.
+		 */
+		touchTarget?: ToggletipTouchTarget;
 		/** A trigger of your own: spread `props` on one focusable element. */
 		child?: Snippet<[{ props: Record<string, unknown> }]>;
 		/** The trigger's name when "More information" is too general ("About the hourly rate"). */
@@ -68,6 +78,7 @@
 		open = $bindable(false),
 		onOpenChange,
 		size,
+		touchTarget,
 		child: renderTrigger,
 		"aria-label": ariaLabel,
 		contentProps,
@@ -189,6 +200,7 @@
 						type="button"
 						data-slot="toggletip-trigger"
 						data-size={scale}
+						data-touch-target={touchTarget}
 						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
 						<InfoMark size={GLYPH[scale]} />

@@ -80,12 +80,25 @@ The bubble opens below the button by default; `side` and `align` move it, and
 
 ## 06 Sizes & layout
 
-The button is 16, 20, 24 or 32 px, and grows to a 44 px tap target under a
-coarse pointer. The bubble is at most 20 rem wide and never wider than the
+The button is 16, 20, 24 or 32 px. The bubble is at most 20 rem wide and never wider than the
 screen minus 32 px. It stays anchored at every width: one sentence does not earn
 a sheet.
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+Under a coarse pointer the tap target is 44 px. `touchTarget` says how it gets there:
+
+| `touchTarget`       | The row            | For                                                      |
+| ------------------- | ------------------ | -------------------------------------------------------- |
+| `overlay` (default) | keeps its height   | beside a label, a heading or a figure                    |
+| `box`               | grows to 44 px     | a row where another control stands within 12 px of it    |
+
+The overlay reaches 12 px past a 20 px circle on every side, over whatever stands
+there. For the whole app, set the hook once: `:root { --au-toggletip-touch-box: 44px }`;
+any other length works too. Where the control itself has room, put the button in
+its `trailing` slot instead, as the third field shows.
+
+<Canvas of={Stories.TouchTarget} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
@@ -123,7 +136,7 @@ motion the bubble fades and does not scale.
 
 ## 10 API
 
-`Toggletip` takes its message as children, `size`, `side`, `align`, `open` and
+`Toggletip` takes its message as children, `size`, `touchTarget`, `side`, `align`, `open` and
 `onOpenChange`, an `aria-label` for the button, `messages` and a `child` snippet
 for a trigger of your own.
 

@@ -3,6 +3,7 @@
 	import { expect, waitFor } from "storybook/test";
 	import { Toggletip } from "@aurora/svelte/toggletip";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import { Input } from "@aurora/svelte/input";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -11,6 +12,7 @@
 	const SIZES = ["sm", "md", "lg", "xl"] as const;
 	const SIDES = ["top", "bottom", "start", "end"] as const;
 	const ALIGNS = ["start", "center", "end"] as const;
+	const TOUCH_TARGETS = ["overlay", "box"] as const;
 
 	const kit: KitParameters = {
 		importLine: 'import { Toggletip } from "@aurora/svelte/toggletip";',
@@ -35,7 +37,7 @@
 			{ size: "lg", classes: "24 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
 			{ size: "xl", classes: "32 px circle", guard: "Toggletip.test.ts" },
 		],
-		tokens: ["--au-toggletip-size", "--au-overlay-layer", "--au-elev-3"],
+		tokens: ["--au-toggletip-size", "--au-toggletip-touch-box", "--au-overlay-layer", "--au-elev-3"],
 		related: ["Components/Overlays/Tooltip", "Components/Overlays/Popover"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/toggletip/Toggletip.test.ts",
@@ -54,6 +56,7 @@
 			size: { control: "inline-radio", options: [...SIZES] },
 			side: { control: "inline-radio", options: [...SIDES] },
 			align: { control: "inline-radio", options: [...ALIGNS] },
+			touchTarget: { control: "inline-radio", options: [...TOUCH_TARGETS] },
 		},
 		args: { size: "md", side: "bottom", align: "start", "aria-label": "About the hourly rate" },
 	});
@@ -142,6 +145,56 @@
 		</div>
 	{/snippet}
 </Story>
+
+<!-- The three ways to a 44 px target, in the form they matter for. Their boxes
+     differ under a coarse pointer only; "Show the target" draws it at any. -->
+<Story
+	name="Touch target"
+	exportName="TouchTarget"
+	args={{ showTarget: true }}
+	argTypes={{ showTarget: { control: "boolean", name: "Show the target" } }}
+>
+	{#snippet template(args)}
+		<div class="grid max-w-[24rem] gap-8 text-body text-ink-900" class:hit-debug={args.showTarget}>
+			{#each TOUCH_TARGETS as touchTarget (touchTarget)}
+				<section class="grid gap-4">
+					<h3 class="m-0 text-meta font-medium text-ink-500"><code>touchTarget="{touchTarget}"</code></h3>
+					{@render rate(`rate-${touchTarget}`, touchTarget)}
+					{@render hours(`hours-${touchTarget}`)}
+				</section>
+			{/each}
+			<section class="grid gap-4">
+				<h3 class="m-0 text-meta font-medium text-ink-500">In the field's <code>trailing</code> slot</h3>
+				<div class="grid gap-1.5">
+					<label class="font-medium" for="rate-trailing">Hourly rate</label>
+					<Input id="rate-trailing" value="85.00">
+						{#snippet trailing()}{@render about()}{/snippet}
+					</Input>
+				</div>
+				{@render hours("hours-trailing")}
+			</section>
+		</div>
+	{/snippet}
+</Story>
+
+{#snippet about(touchTarget?: "overlay" | "box")}
+	<Toggletip {touchTarget} aria-label="About the hourly rate">The rate excludes tax and travel.</Toggletip>
+{/snippet}
+{#snippet rate(id: string, touchTarget: "overlay" | "box")}
+	<div class="grid gap-1.5">
+		<div class="flex items-center gap-1.5">
+			<label class="font-medium" for={id}>Hourly rate</label>
+			{@render about(touchTarget)}
+		</div>
+		<Input {id} value="85.00" />
+	</div>
+{/snippet}
+{#snippet hours(id: string)}
+	<div class="grid gap-1.5">
+		<label class="font-medium" for={id}>Hours</label>
+		<Input {id} value="12" />
+	</div>
+{/snippet}
 
 <Story name="With a link" exportName="WithLink" tags={["!dev"]}>
 	{#snippet template()}
