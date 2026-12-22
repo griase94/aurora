@@ -179,6 +179,38 @@ base chain fades `opacity` **outside** `motion-safe:`, and axe flagged the same
 disabled button at 2.94:1 in one run and not at all in the next. An in-between
 colour is not a state the component ever rests in.
 
+## Timing: WCAG 2.2.1 and 2.2.2
+
+A toast that closes itself is a time limit on reading it. **2.2.1 Timing
+Adjustable** (level A) asks that a reader can turn a time limit off, adjust it
+or extend it. Aurora covers it in layers:
+
+- **No timer where it matters.** A critical toast and a toast with an action
+  stay until closed.
+- **Time to read.** The named lifetimes are 8 and 12 seconds, and every timer
+  pauses while the pointer is over the stack, while keyboard focus is in it and
+  while the page is hidden. The pause alone does not meet 2.2.1: a reader has
+  to notice the toast first.
+- **The reader's own setting.** An app with a preference for more time passes
+  it to `update({ toastLifetimes })` on its context: longer values, or `off` for
+  a tone. It applies to the next toast, with no reload.
+- **Nothing lives only in a toast.** What a toast says also shows on the page
+  (the saved record, the status), and what it undoes has another way back. The
+  undo window is 8 seconds by default and does not follow the app's setting
+  unless the call names `short` or `long`.
+
+An app that shortens the lifetimes takes on the first question itself: whether
+its slowest reader still finishes the longest message.
+
+**2.2.2 Pause, Stop, Hide** (level A) is about content that moves or updates by
+itself for more than five seconds beside other content. A toast stands still
+once it has arrived. The undo meter moves for the length of the undo window; it
+is off by default, pauses with the timer and is hidden under reduced motion. A
+loading toast's spinner turns until its work settles, and stands still under
+reduced motion.
+
+Reduced motion never changes a lifetime, only how a toast arrives and leaves.
+
 ## One open deviation
 
 The original art direction says "Aurora is light-only by design
