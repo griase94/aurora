@@ -73,12 +73,6 @@ cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
 - A map or a board → render it straight into `ui/app-shell`.
 - Content in an overlay → `ui/dialog` or `ui/sheet`.
 
-**Ask first**
-
-- What does the page mostly hold? One column of fields: `width="form"`; a list or a table: `list`; two panes: `wide`; a dashboard with its own grid: `full`.
-- Do several pages belong to one section, such as settings? Then give it `nav`, not tabs.
-- Is the second pane needed to do the task? If not, leave it out: below 72rem it stands under the content.
-
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
