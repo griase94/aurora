@@ -52,6 +52,7 @@ export const SHADOW_ROLES = [
 
 /** `--spacing-<role>` in app.css @theme. */
 export const SPACING_ROLES = [
+  "label",
   "stack-tight",
   "stack",
   "stack-loose",

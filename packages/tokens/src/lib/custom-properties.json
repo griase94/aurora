@@ -1657,6 +1657,9 @@
     "--spacing-inset-card": {
       "source": "tailwind.css"
     },
+    "--spacing-label": {
+      "source": "tailwind.css"
+    },
     "--spacing-option": {
       "source": "tailwind.css"
     },

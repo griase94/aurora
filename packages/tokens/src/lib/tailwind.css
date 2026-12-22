@@ -125,6 +125,7 @@
 
     /* ── Spacing and icon roles (values in styles/foundations.css):
        `gap-stack`, `py-section`, `p-inset-card`, `size-icon-md` … */
+    --spacing-label: var(--space-label);
     --spacing-stack-tight: var(--space-stack-tight);
     --spacing-stack: var(--space-stack);
     --spacing-stack-loose: var(--space-stack-loose);
