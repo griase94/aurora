@@ -13,7 +13,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { cn } from "../../../utils.js";
-	import Toaster, { TOAST_FACE, TOAST_GAP, type ToasterPosition, type ToastFace } from "./Toaster.svelte";
+	import { TOAST_FACE, type ToastFace } from "./face.js";
+	import Toaster, { TOAST_GAP, type ToasterPosition } from "./Toaster.svelte";
 	import { toast, toastFacts } from "./toast.js";
 
 	let {
@@ -22,6 +23,7 @@
 		dir = "ltr",
 		iconSize,
 		iconAlign,
+		panelSize,
 		class: className,
 	}: {
 		face?: ToastFace;
@@ -33,6 +35,8 @@
 		iconSize?: string;
 		/** `--au-toast-icon-align`, to compare variants. */
 		iconAlign?: "center" | "start";
+		/** `--au-toast-panel-size`, to compare variants. */
+		panelSize?: string;
 		class?: string;
 	} = $props();
 
@@ -114,6 +118,7 @@
 	style:min-height={fit ? `${fit}px` : undefined}
 	style:--au-toast-icon-size={iconSize}
 	style:--au-toast-icon-align={iconAlign}
+	style:--au-toast-panel-size={panelSize}
 	class={cn(
 		"relative isolate h-[36rem] w-full overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]",
 		className,

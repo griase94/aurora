@@ -29,6 +29,7 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { ToastFace } from "../toast/face.js";
 import type { ToastLifetimes } from "../toast/lifetime.js";
 
 export type AuroraDir = "ltr" | "rtl";
@@ -113,6 +114,11 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * How the Toaster draws a toast when it names no `face`: `panel`, `tint` or
+   * `quiet`. Unset, it draws its default (`panel`).
+   */
+  readonly toastFace: ToastFace | undefined;
+  /**
    * How long toasts stay: what `short` and `long` mean and the lifetime of
    * each tone. The Toaster reads it where it stands, for every toast of the
    * page. Unset, the library's lifetimes hold.
@@ -184,6 +190,13 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * How toasts are drawn: `panel` (the raised surface with the tone in a
+   * panel at the start), `tint` (the whole toast on its tone's tint) or
+   * `quiet` (the tone only in the icon). Name it on the provider the Toaster
+   * stands in. Default: unset, so the Toaster draws `panel`.
+   */
+  toastFace?: ToastFace;
   /**
    * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
    * `short`, `long` or ms) per `tone`. Merged per key over the provider above
@@ -325,6 +338,7 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
     portal: input.portal ?? base?.portal,
@@ -403,6 +417,9 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get toastFace() {
+    return this.#r.toastFace;
   }
   get toastLifetimes() {
     return this.#r.toastLifetimes;

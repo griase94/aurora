@@ -1,2 +1,3 @@
 line 5: position="top-left" is physical and the Toaster has no start corner (it draws at top-end): set position="top-end" or "top-center" by hand
 line 6: position="bottom-right" is physical; the Toaster takes logical corners: set position="bottom-end" by hand
+line 8: face="loud" is gone: drop it for the default face (panel), or name "tint", the nearest look

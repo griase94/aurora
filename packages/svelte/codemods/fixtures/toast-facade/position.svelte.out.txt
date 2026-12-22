@@ -5,3 +5,5 @@
 <Toaster dir="rtl" position="top-left" />
 <Toaster position={'bottom-right'} />
 <Toaster position="top-center" />
+<Toaster face="loud" />
+<Toaster face="quiet" />
