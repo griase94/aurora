@@ -19,8 +19,9 @@ import * as Stories from "./PageHeader.stories.svelte";
 ## 01 Overview
 
 The top of a page: the way back or the trail, the title as the page's
-heading, the page's actions, a line of facts and local tabs. The title keeps
-a 14rem floor; the actions move below it rather than squeezing it.
+heading, the page's actions, a description, a line of facts and local tabs.
+The line with the title keeps 14rem; the actions move below it rather than
+squeezing it, and a status pill moves under a title too long to share its line.
 
 | You want to …                                   | Use                                           |
 | ----------------------------------------------- | --------------------------------------------- |
@@ -29,6 +30,8 @@ a 14rem floor; the actions move below it rather than squeezing it.
 | show where the page sits                        | `breadcrumbs`, a `BreadcrumbItem[]`           |
 | give the page its buttons                       | the `actions` snippet                         |
 | keep one icon button on the title line on phones| `actionsLayout="icon"`                        |
+| say what the page is for                        | `description`, under the title                |
+| add local tabs                                  | the `tabs` snippet with Tabs that have `href` |
 | add facts or a status                           | the `meta` and `trailing` snippets            |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
@@ -50,36 +53,35 @@ a 14rem floor; the actions move below it rather than squeezing it.
 
 **Yes**
 
-- The top of every page inside a PageShell.
-- The header of a pane in a split layout, with `headingLevel={2}`.
+- For the top of every page inside a PageShell: the title, the way back, the page's actions.
+- For the header of a pane in a split layout, with `headingLevel={2}`.
 
 **No**
 
-- The hero of a list page with its numbers: that is the list's own head.
-- A dialog's title.
+- For the head of a list with search and filters: that head also owns the query row.
+- For the title of a card, a dialog or a form section.
 
 **Instead**
 
-- A dialog's title → Dialog.
-- A record's identity with its facts → a record header.
+- A list with search, filters and sorting → `ui/list-toolbar` (ListHead).
+- The title of a dialog → `ui/dialog`.
+- A group of fields with a heading → `ui/fieldset`.
+
+**Ask first**
+
+- How deep is the page? One level below its parent: `back`; three levels or more: `breadcrumbs`.
+- Which action is the page's one primary? It stands first; the others are secondary or go into a menu.
+- Is the second line a sentence or facts? A sentence: `description`; date, status, owner: `meta`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
-### Title handoff
+### Actions on a phone
 
-With `titleHandoff` (on by default) the header hands its title to the shell
-around it while the heading is scrolled under the top bar, and takes it back
-when the heading returns. A shell takes it by providing a sink with
-`providePageTitle`; outside such a shell nothing happens. AppShell does not
-provide one yet: its half of the handoff comes in a later release, and until
-then the prop has no effect.
-The heading stays the accessible one: the bar shows the title `aria-hidden`.
-
-Set `titleHandoff={false}` on a header inside a pane or a split layout: there
-several PageHeaders share the one sink, and only the page's own header should
-write into it.
+Below a 40rem header `actionsLayout="row"` stacks the actions full width under
+the title; `"icon"` keeps one icon button on the title line. Both are shown
+under States.
 
 ## 05 States
 
@@ -89,8 +91,9 @@ write into it.
 
 Back line 13 px / 500 in `--au-ink-3`, 40 px tall (44 px under a coarse
 pointer), its chevron mirrored right to left. Title 24 px / 600, balanced,
-long compounds hyphenated. Meta 4 px under the title, tabs 16 px under it with
-a hairline, 24 px under the whole header.
+long compounds hyphenated. Description 15 px in `--au-ink-2`, at most 65
+characters wide, then the meta line, each 4 px under the line before. Tabs 16 px
+under them, 24 px under the whole header.
 
 <KitCanon />
 
@@ -104,7 +107,9 @@ a hairline, 24 px under the whole header.
 ## 07 Accessibility
 
 **Sets**: a `header` with the title as `h1` (or `h{headingLevel}`); the back
-link names the parent; a trail is a navigation landmark.
+link shows the parent's name and is announced as "Back to Jobs"; a back label
+that may be cut carries its full text as a `title`; a trail is a navigation
+landmark.
 
 **Expects**: one `h1` per page; `aria-label` on an icon-only action.
 
@@ -115,8 +120,10 @@ link names the parent; a trail is a navigation landmark.
 ## 08 Content & voice
 
 - The title is the page's name in sentence case: "Open jobs", "Job 1042".
-- The back link's fallback text comes from the message family `pageHeader`
-  (`pageHeader.back`, the common family's word).
+- The description is one or two sentences on what the page is for; facts such as
+  a due date belong in `meta`.
+- The back link's words come from the message family `pageHeader`
+  (`back` when the label is empty, `backTo` for its accessible name).
 
 ## 09 Playground
 

@@ -9,10 +9,13 @@ import { commonMessagesEn } from "../_shared/common-messages.js";
 export interface PageHeaderMessages {
   /** The back link's text when `back.label` is empty. The common family's `back`. */
   back: string;
+  /** The back link's accessible name; its visible text stays the label. */
+  backTo: (a: { label: string }) => string;
 }
 
 export const pageHeaderMessagesEn: PageHeaderMessages = {
   back: commonMessagesEn.back,
+  backTo: ({ label }) => `Back to ${label}`,
 };
 
 /** The pageHeader family: its name and English defaults. */

@@ -5,6 +5,7 @@
 
 <PageHeader
   title="Job 1042"
+  description="Annual inspection of the boiler, with the parts to bring."
   breadcrumbs={[
     { label: "Home", href: "/" },
     { label: "Jobs", href: "/jobs" },

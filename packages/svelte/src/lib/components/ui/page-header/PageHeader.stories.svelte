@@ -2,9 +2,11 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Download from "@lucide/svelte/icons/download";
+	import Flame from "@lucide/svelte/icons/flame";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { Button } from "@aurora/svelte/button";
 	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { Tabs } from "@aurora/svelte/tabs";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -14,7 +16,7 @@
 		importLine: 'import { PageHeader } from "@aurora/svelte/page-header";',
 		status: "unverified",
 		purpose:
-			"Open a page with the way back or its trail, the title as the page's heading, the page's actions, a line of facts and local tabs.",
+			"Open a page with the way back or its trail, the title as the page's heading, the page's actions, a description, a line of facts and local tabs.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/page-header/PageHeader.svelte",
 		anatomy: [
@@ -24,14 +26,16 @@
 			{ n: 4, label: "Title", selector: '[data-slot="page-header-title"]' },
 			{ n: 5, label: "Trailing", selector: '[data-slot="page-header-trailing"]' },
 			{ n: 6, label: "Actions", selector: '[data-slot="page-header-actions"]' },
-			{ n: 7, label: "Meta", selector: '[data-slot="page-header-meta"]' },
+			{ n: 7, label: "Description", selector: '[data-slot="page-header-description"]' },
+			{ n: 8, label: "Meta", selector: '[data-slot="page-header-meta"]' },
 		],
 		keymap: [],
 		canon: [
-			{ size: "title", classes: "24px / 600, -0.015em, balanced; a 14rem floor before the actions wrap", guard: "page-header.test.ts" },
-			{ size: "back", classes: "13px / 500 --au-ink-3, 40px tall (--au-hit-min under a coarse pointer)", guard: "page-frame.spec.ts" },
+			{ size: "title", classes: "24px / 600, -0.015em, balanced; the title line keeps 14rem before the actions wrap", guard: "page-frame.spec.ts" },
+			{ size: "back", classes: "13px / 500 --au-ink-3, 40px tall", guard: "page-frame.spec.ts" },
+			{ size: "description", classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
 		],
-		tokens: ["--au-ink-1", "--au-ink-3", "--au-edge-hairline", "--au-focus-ring", "--au-radius-inner", "--au-hit-min"],
+		tokens: ["--au-ink-1", "--au-ink-2", "--au-ink-3", "--au-focus-ring", "--au-radius-inner", "--au-hit-min"],
 		related: ["Components/Page frames/PageShell", "Components/Page frames/Breadcrumbs"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/page-header/page-header.test.ts",
@@ -50,7 +54,7 @@
 			actionsLayout: { control: "inline-radio", options: ["row", "icon"] },
 			headingLevel: { control: "inline-radio", options: [1, 2, 3] },
 		},
-		args: { title: "Job 1042", headingLevel: 2, actionsLayout: "row", titleHandoff: false, back: { href: "/jobs", label: "Jobs" } },
+		args: { title: "Job 1042", headingLevel: 2, actionsLayout: "row", back: { href: "/jobs", label: "Jobs" } },
 	});
 
 	const TRAIL = [
@@ -58,6 +62,12 @@
 		{ label: "Customers", href: "/customers" },
 		{ label: "North depot", href: "/customers/north" },
 		{ label: "Boiler room" },
+	];
+	const ABOUT = "Everything the technician needs on site: the unit, its last service and the parts to bring.";
+	const JOB_TABS = [
+		{ id: "job-details", label: "Details", href: "#details" },
+		{ id: "job-history", label: "History", href: "#history" },
+		{ id: "job-files", label: "Files", href: "#files" },
 	];
 </script>
 
@@ -94,7 +104,7 @@
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
 				<div class="w-full rounded-xl bg-(--au-surface) p-4">
-					<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} meta={facts} actions={rowActions} />
+					<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} meta={facts} actions={rowActions} />
 				</div>
 			{/snippet}
 		</Stage>
@@ -106,7 +116,7 @@
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<div class="w-[44rem] max-w-full rounded-xl bg-(--au-surface) p-4">
-					<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} meta={facts} actions={rowActions} />
+					<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} description={ABOUT} meta={facts} actions={rowActions} />
 				</div>
 			{/snippet}
 		</Anatomy>
@@ -120,10 +130,10 @@
 			badWhy="Four buttons squeeze the title on a narrow screen and none of them reads as the main one."
 		>
 			{#snippet good()}
-				<article><PageHeader title="Open jobs" headingLevel={2} titleHandoff={false} actions={goodActions} /></article>
+				<article><PageHeader title="Open jobs" headingLevel={2} actions={goodActions} /></article>
 			{/snippet}
 			{#snippet bad()}
-				<article><PageHeader title="Open jobs" headingLevel={2} titleHandoff={false} actions={badActions} /></article>
+				<article><PageHeader title="Open jobs" headingLevel={2} actions={badActions} /></article>
 			{/snippet}
 		</DoDont>
 	{/snippet}
@@ -135,12 +145,16 @@
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-col gap-6">
-			{#snippet plain()}<PageHeader title="Open jobs" headingLevel={2} titleHandoff={false} meta={facts} />{/snippet}
-			{#snippet crumbs()}<PageHeader title="Boiler room" headingLevel={2} titleHandoff={false} breadcrumbs={TRAIL} actions={rowActions} />{/snippet}
-			{#snippet narrowRow()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} actions={rowActions} />{/snippet}
-			{#snippet narrowIcon()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "" }} actionsLayout="icon" actions={iconAction} />{/snippet}
-			{#snippet withTabs()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} meta={facts} tabs={tabRow} />{/snippet}
+			{#snippet plain()}<PageHeader title="Open jobs" headingLevel={2} meta={facts} />{/snippet}
+			{#snippet crumbs()}<PageHeader title="Boiler room" headingLevel={2} breadcrumbs={TRAIL} actions={rowActions} />{/snippet}
+			{#snippet narrowRow()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} actions={rowActions} />{/snippet}
+			{#snippet narrowIcon()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "" }} actionsLayout="icon" actions={iconAction} />{/snippet}
+			{#snippet described()}<PageHeader title="Job 1042" headingLevel={2} description={ABOUT} meta={facts} />{/snippet}
+			{#snippet longTitle()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} leading={tile} trailing={pill} />{/snippet}
+			{#snippet withTabs()}<PageHeader title="Job 1042" headingLevel={2} meta={facts} tabs={tabRow} />{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, plain)}<figcaption class="text-xs text-(--au-ink-3)">Title and meta</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, described, "described")}<figcaption class="text-xs text-(--au-ink-3)">A description, then the meta line</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, longTitle, "long-title")}<figcaption class="text-xs text-(--au-ink-3)">A long title: the pill moves under it, the icon stays beside both</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, crumbs, "crumbs-wide")}<figcaption class="text-xs text-(--au-ink-3)">A trail from a 40rem header</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowRow, "actions-row")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="row": the actions under the title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowIcon, "actions-icon")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="icon": one icon button on the title line; an empty back label reads "Back"</figcaption></figure>
@@ -149,31 +163,29 @@
 	{/snippet}
 </Story>
 
+{#snippet tile()}<span class="grid size-10 place-items-center rounded-lg bg-(--au-primary-tint) text-(--au-primary-on-tint)"><Flame class="size-5" aria-hidden="true" /></span>{/snippet}
+
 {#snippet tabRow()}
-	<nav aria-label="Job sections" class="flex gap-4 text-sm">
-		<a href="#details" aria-current="page" class="border-b-2 border-(--au-primary-fill) py-2 font-medium text-(--au-ink-1) no-underline">Details</a>
-		<a href="#history" class="py-2 text-(--au-ink-3) no-underline">History</a>
-		<a href="#files" class="py-2 text-(--au-ink-3) no-underline">Files</a>
-	</nav>
+	<Tabs aria-label="Job sections" tabs={JOB_TABS} value="job-details" />
 {/snippet}
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
-		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} actions={rowActions} meta={facts} />{/snippet}
+		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} actions={rowActions} meta={facts} />{/snippet}
 		<div dir="rtl">{@render box(720, body)}</div>
 	{/snippet}
 </Story>
 
 <Story name="Narrow" exportName="Narrow" tags={["!dev"]}>
 	{#snippet template()}
-		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} breadcrumbs={TRAIL} trailing={pill} actions={rowActions} meta={facts} />{/snippet}
+		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} breadcrumbs={TRAIL} trailing={pill} actions={rowActions} meta={facts} />{/snippet}
 		{@render box(320, body)}
 	{/snippet}
 </Story>
 
 <Story name="Long content" exportName="LongContent" tags={["!dev"]}>
 	{#snippet template()}
-		{#snippet body()}<PageHeader title="Wartungsvertragsverlängerungsbestätigung für das Heizkraftwerk Nord" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Instandhaltungsaufträge mit sehr langem Namen" }} actions={rowActions} meta={facts} />{/snippet}
+		{#snippet body()}<PageHeader title="Wartungsvertragsverlängerungsbestätigung für das Heizkraftwerk Nord" headingLevel={2} back={{ href: "/jobs", label: "Instandhaltungsaufträge mit sehr langem Namen" }} actions={rowActions} meta={facts} />{/snippet}
 		<div class="flex flex-col gap-4" lang="de">
 			{@render box(360, body)}
 			{@render box(720, body)}
@@ -181,9 +193,10 @@
 	{/snippet}
 </Story>
 
+<!-- CSS zoom scales every rem the way page zoom does; a font size on the frame would not reach them. -->
 <Story name="Zoom" exportName="Zoom" tags={["!dev"]}>
 	{#snippet template()}
-		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} actions={rowActions} meta={facts} />{/snippet}
-		<div style="font-size: 200%">{@render box(640, body)}</div>
+		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} actions={rowActions} meta={facts} />{/snippet}
+		<div style="zoom: 2">{@render box(320, body)}</div>
 	{/snippet}
 </Story>

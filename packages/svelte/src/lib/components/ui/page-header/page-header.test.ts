@@ -30,6 +30,26 @@ describe("PageHeader on the server", () => {
     expect(out).toContain(">Return</span>");
   });
 
+  it("names the back link by where it leads, and keeps the label as its text", () => {
+    const out = html({ title: "Job 1042", back: { href: "/jobs", label: "Jobs" } });
+    expect(out).toMatch(/<a data-slot="page-header-back"[^>]*aria-label="Back to Jobs"/);
+    expect(out).not.toContain("title=");
+    expect(html({ title: "Job 1042", back: { href: "/jobs", label: "" } })).not.toContain("aria-label");
+    const label = "Quarterly maintenance agreements";
+    expect(html({ back: { href: "/a", label } })).toContain(`title="${label}"`);
+  });
+
+  it("stacks title, description and meta in this order", () => {
+    const out = html({ title: "Job 1042", description: "What to bring.", meta: snip("<span>Due Friday</span>") });
+    expect(out).toMatch(/page-header-title".*<p data-slot="page-header-description"[^>]*>What to bring\.<\/p>.*page-header-meta"/s);
+    expect(html({ title: "Job 1042" })).not.toContain("page-header-description");
+  });
+
+  it("keeps the leading part beside the group of title and trailing part", () => {
+    const out = html({ title: "Job 1042", leading: snip("<i>L</i>"), trailing: snip("<b>T</b>") });
+    expect(out).toMatch(/<i>L<\/i><\/div>\s*<div class="title-group[^"]*">\s*<h1[^>]*>Job 1042<\/h1>\s*<div data-slot="page-header-trailing"/);
+  });
+
   it("prefers a breadcrumb trail over the back link", () => {
     const out = html({
       title: "Job 1042",

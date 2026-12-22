@@ -44,7 +44,6 @@
     <PageHeader
       title="Job 1042"
       headingLevel={2}
-      titleHandoff={false}
       back={a.back === false ? undefined : { href: "/jobs", label: "Jobs" }}
       actionsLayout={a.actionsLayout as never}
       actions={primary}
@@ -55,8 +54,8 @@
 {/snippet}
 {#snippet tile()}
   <div class="w-72 {CARD_SURFACE} p-3">
-    <PageHeader title="Job 1042" headingLevel={3} titleHandoff={false} back={{ href: "/jobs", label: "Jobs" }} />
+    <PageHeader title="Job 1042" headingLevel={3} back={{ href: "/jobs", label: "Jobs" }} />
   </div>
 {/snippet}
-{#snippet ruleDo()}<article class="w-64"><PageHeader title="Open jobs" headingLevel={3} titleHandoff={false} actions={primary} /></article>{/snippet}
-{#snippet ruleDont()}<article class="w-64"><PageHeader title="Open jobs" headingLevel={3} titleHandoff={false} actions={crowd} /></article>{/snippet}
+{#snippet ruleDo()}<article class="w-64"><PageHeader title="Open jobs" headingLevel={3} actions={primary} /></article>{/snippet}
+{#snippet ruleDont()}<article class="w-64"><PageHeader title="Open jobs" headingLevel={3} actions={crowd} /></article>{/snippet}

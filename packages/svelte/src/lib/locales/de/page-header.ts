@@ -4,4 +4,5 @@ import { commonMessagesDe } from "./common.js";
 
 export const pageHeaderMessagesDe: PageHeaderMessages = {
   back: commonMessagesDe.back,
+  backTo: ({ label }) => `Zurück zu ${label}`,
 };

@@ -13,15 +13,17 @@
 		title?: string;
 		/** The level of the title's heading: 1 for a page, 2 for a pane's header inside a split layout. Default 1. */
 		headingLevel?: HeadingLevel;
-		/** The way back: `href` of the parent page and `label`, its name ("Jobs"). An empty label reads "Back". */
+		/** One or two sentences under the title: what the page is for. */
+		description?: string;
+		/** The way back: `href` of the parent page and `label`, its name ("Jobs"), spoken as "Back to Jobs". An empty label reads "Back". */
 		back?: { href: string; label: string };
 		/** The trail from the root to this page; shown from a 40rem header, below it as a back link to the parent. Wins over `back`. */
 		breadcrumbs?: BreadcrumbItem[];
 		/** Before the title: an avatar or an icon tile. */
 		leading?: Snippet;
-		/** After the title on its line: a status pill. */
+		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
-		/** One line of facts under the title; it wraps and is never cut. */
+		/** One line of facts under the title and its description; it wraps and is never cut. */
 		meta?: Snippet;
 		/** The page's buttons: one primary, then secondary. Moving extra ones into a menu is the caller's. */
 		actions?: Snippet;
@@ -29,11 +31,12 @@
 		actionsLayout?: PageHeaderActionsLayout;
 		/** Local tabs under the header, such as tabs made of links. */
 		tabs?: Snippet;
-		/** Hands the title to the shell's compact top bar while the heading is scrolled out of view. Default true; nothing happens outside a shell that takes it. */
-		titleHandoff?: boolean;
 		/** Overrides the header's own words. */
 		messages?: Partial<PageHeaderMessages>;
 	};
+
+	/** A back label this long (in characters) may be cut: it carries its full text as a title. */
+	const LONG_LABEL = 28;
 </script>
 
 <script lang="ts">
@@ -41,13 +44,13 @@
 	 * @component
 	 * PageHeader: the top of a page. A back link or a breadcrumb trail, the
 	 * title as the page's heading with optional leading and trailing content
-	 * and the page's actions, a line of facts and local tabs. The title keeps
-	 * a 14rem floor: the actions move below it rather than squeezing it.
+	 * and the page's actions, a description, a line of facts and local tabs.
+	 * The title line keeps a 14rem floor: the actions move below it rather
+	 * than squeezing it.
 	 */
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
-	import { pageTitleSink } from "../_shared/page-title.js";
 	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
@@ -56,6 +59,7 @@
 		class: className,
 		title,
 		headingLevel = 1,
+		description,
 		back,
 		breadcrumbs,
 		leading,
@@ -64,60 +68,11 @@
 		actions,
 		actionsLayout = "row",
 		tabs,
-		titleHandoff = true,
 		messages,
 		...rest
 	}: PageHeaderProps = $props();
 
 	const t = useMessages(pageHeaderMessages, () => messages);
-	const sink = pageTitleSink();
-
-	let heading = $state<HTMLElement | null>(null);
-
-	$effect(() => {
-		if (!sink || !titleHandoff || !heading || title === undefined) return;
-		const text = title;
-		const el = heading;
-		let io: IntersectionObserver | null = null;
-		let margin = Number.NaN;
-		// The shell writes its inset after this effect runs and again when it
-		// resizes: re-read it on every callback and resize, and watch anew
-		// when it changed. Returns whether it did.
-		const watch = (): boolean => {
-			const inset = topInset();
-			if (inset === margin) return false;
-			margin = inset;
-			io?.disconnect();
-			io = new IntersectionObserver(
-				([entry]) => {
-					if (!entry || watch()) return;
-					// Out of view above the viewport: scrolled under the top bar.
-					const gone = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
-					sink(gone ? text : null);
-				},
-				{ rootMargin: `${-inset}px 0px 0px 0px` },
-			);
-			io.observe(el);
-			return true;
-		};
-		const onResize = () => void watch();
-		watch();
-		window.addEventListener("resize", onResize);
-		return () => {
-			window.removeEventListener("resize", onResize);
-			io?.disconnect();
-			sink(null);
-		};
-	});
-
-	/** The shell's published top inset in px, so the heading counts as gone once it is under the bar. */
-	function topInset(): number {
-		const v = getComputedStyle(heading ?? document.documentElement).getPropertyValue("--au-app-shell-inset-top");
-		const n = parseFloat(v);
-		if (Number.isNaN(n)) return 0;
-		return v.trim().endsWith("rem") ? n * parseFloat(getComputedStyle(document.documentElement).fontSize) : n;
-	}
-
 	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
 </script>
 
@@ -131,25 +86,37 @@
 	{#if hasCrumbs}
 		<Breadcrumbs items={breadcrumbs!} class="page-header-trail" />
 	{:else if back}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller's href, base path included -->
-		<a data-slot="page-header-back" class="back" href={back.href}>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+		<a
+			data-slot="page-header-back"
+			class="back"
+			href={back.href}
+			aria-label={back.label ? t.backTo({ label: back.label }) : undefined}
+			title={back.label.length >= LONG_LABEL ? back.label : undefined}
+		>
 			<ChevronLeft aria-hidden="true" class="back-chevron" />
 			<span class="back-label">{back.label || t.back}</span>
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 	{#if title !== undefined || leading || trailing || actions}
 		<div data-slot="page-header-title-row" class="title-row">
 			<div class="title-line">
 				{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
-				{#if title !== undefined}
-					<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title">{title}</svelte:element>
-				{/if}
-				{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+				<div class="title-group">
+					{#if title !== undefined}
+						<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+					{/if}
+					{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+				</div>
 			</div>
 			{#if actions}
 				<div data-slot="page-header-actions" class="actions">{@render actions()}</div>
 			{/if}
 		</div>
+	{/if}
+	{#if description}
+		<p data-slot="page-header-description" class="description">{description}</p>
 	{/if}
 	{#if meta}
 		<div data-slot="page-header-meta" class="meta">{@render meta()}</div>
@@ -235,6 +202,16 @@
 			min-inline-size: min(14rem, 100%);
 		}
 
+		/* Wraps, so a pill moves under a long title instead of squeezing it. */
+		.title-group {
+			display: flex;
+			flex: 1 1 0;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem 0.75rem;
+			min-inline-size: 0;
+		}
+
 		.leading,
 		.trailing {
 			display: flex;
@@ -263,6 +240,16 @@
 			gap: 0.5rem;
 		}
 
+		.description {
+			max-inline-size: 65ch;
+			margin: 0.25rem 0 0;
+			font-size: 0.9375rem;
+			line-height: 1.5;
+			color: var(--au-ink-2);
+			text-wrap: pretty;
+			overflow-wrap: break-word;
+		}
+
 		.meta {
 			margin-block-start: 0.25rem;
 			font-size: 0.875rem;
@@ -272,7 +259,6 @@
 
 		.tabs {
 			margin-block-start: 1rem;
-			border-block-end: 1px solid var(--au-edge-hairline);
 		}
 
 		@media (pointer: coarse) {
