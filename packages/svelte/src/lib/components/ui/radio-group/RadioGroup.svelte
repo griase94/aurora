@@ -82,6 +82,7 @@
 	 * fills the column. Inside a Field (`labelable={false}`) the Field's label
 	 * names the group.
 	 */
+	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { resolveControlSize } from "../_shared/control-size.js";
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { useWords } from "../_shared/words.js";
@@ -203,6 +204,13 @@
 	});
 </script>
 
+<!-- No box of its own to carry the icon, so it stands before the sentence, as under a Checkbox. -->
+{#snippet sentence(message: string)}
+	<p id="{uid}-e" data-slot="radio-group-error">
+		<CircleAlertIcon class="mt-px size-3.5 flex-none" aria-hidden="true" /><span>{message}</span>
+	</p>
+{/snippet}
+
 <fieldset
 	bind:this={ref}
 	data-slot="radio-group"
@@ -279,8 +287,8 @@
 	</div>
 	<!-- Always mounted: an error that comes later is announced. -->
 	<div aria-live={summaryOwned ? "off" : "polite"} data-slot="radio-group-error-live">
-		{#if error}<p id="{uid}-e" data-slot="radio-group-error">{error}</p>{/if}
+		{#if error}{@render sentence(error)}{/if}
 	</div>
 	<!-- Outside the live region: the guard has already spoken this sentence. -->
-	{#if problem !== null}<p id="{uid}-e" data-slot="radio-group-error">{problem}</p>{/if}
+	{#if problem !== null}{@render sentence(problem)}{/if}
 </fieldset>

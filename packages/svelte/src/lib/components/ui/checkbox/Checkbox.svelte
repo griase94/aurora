@@ -1,40 +1,16 @@
-<script lang="ts">
-	/**
-	 * Checkbox — the Aurora selection checkbox. A transparent native <input>
-	 * carries the semantics/keyboard/focus + form participation; a styled surrogate
-	 * box renders the tick in the design tokens (the surrogate pattern the deleted
-	 * ConfirmCheck introduced, generalised for plain selection — primary tone,
-	 * optional label).
-	 *
-	 * Used for row/bulk selection (member list, matrix) where the raw <input>
-	 * rendered the UA checkbox and drifted from the Kit visual. `checked` is
-	 * bindable for uncontrolled use; controlled callers pass `checked` one-way +
-	 * `onchange` (forwarded to the input, together with `data-testid`).
-	 */
+<script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { HTMLInputAttributes } from 'svelte/elements';
-	import Check from '@lucide/svelte/icons/check';
-	import Minus from '@lucide/svelte/icons/minus';
-	import { cn } from '../../../utils.js';
-	import { joinField } from '../field/join.js';
+	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '../../../utils.js';
+	import type { ControlSize } from '../_shared/control-size.js';
 
-	let {
-		ref = $bindable(null),
-		checked = $bindable(false),
-		indeterminate = false,
-		onCheckedChange,
-		disabled: disabledProp,
-		readonly: readonlyProp,
-		size = 'md',
-		label,
-		labelClass = '',
-		contentClass = '',
-		class: className = '',
-		children,
-		...rest
-	}: {
-		/** The native `<input>`; bindable. */
-		ref?: HTMLInputElement | null;
+	/** Native input attributes reach the input (C-ROOT-4); `class` styles the whole control. */
+	type Native = Omit<
+		HTMLInputAttributes,
+		'children' | 'checked' | 'disabled' | 'readonly' | 'size' | 'type'
+	>;
+
+	export type CheckboxProps = WithElementRef<Native, HTMLInputElement> & {
 		/** Whether the box is checked; bindable. */
 		checked?: boolean;
 		/**
@@ -49,40 +25,133 @@
 		disabled?: boolean;
 		/** Shows the state, cannot be changed, stays focusable and is submitted (`aria-readonly`). */
 		readonly?: boolean;
-		/** `md` (default) is the regular box; `sm` is the smaller box for dense lists. */
-		size?: 'sm' | 'md';
+		/** Marks the unchecked box as failing its question; set, it wins over the Field's and over `aria-invalid`. */
+		invalid?: boolean;
+		/**
+		 * The control's scale; default `md`, and `sm` for dense lists. `sm` and `md` take the
+		 * type around them, `lg` and `xl` set their own.
+		 */
+		size?: ControlSize;
 		/** Accessible name applied to the wrapping label when there's no visible children label. */
 		label?: string;
-		/** Extra classes on the wrapping <label> (e.g. visible-label typography). */
+		/** The visible label. Without it, name the box with `label`. */
+		children?: Snippet;
+		/**
+		 * A second line under the label's words, linked as the description. In a Field
+		 * it is read before the Field's own description and error. A snippet holds
+		 * inline content only: it sits inside the label.
+		 */
+		description?: string | Snippet;
+		/** Attributes of the drawn box; its `class` is merged with the box's own. */
+		boxProps?: Omit<HTMLAttributes<HTMLSpanElement>, 'children'>;
+		/**
+		 * Attributes of the element that holds `children`, the label's body. A label
+		 * that is a row of its own (a name and an amount) gets its row classes here:
+		 * on `class` they would lay out the box and the body instead.
+		 */
+		labelProps?: Omit<HTMLAttributes<HTMLSpanElement>, 'children'>;
+		/**
+		 * The old name of `class`.
+		 * @deprecated Use `class`.
+		 */
 		labelClass?: string;
 		/**
-		 * Classes on the element that holds `children` : the label's body.
-		 *
-		 * It exists because the body is one level below the `<label>`, and that
-		 * level had no name. A caller whose children are a ROW rather
-		 * than a word put the row classes on `labelClass`, which is the wrapper
-		 * AROUND the box and the body, so the body never became a flex row: the
-		 * Mitglieder card broke into three bands on a phone, 154px instead of 98,
-		 * with the checkbox floating against the middle of a stack. The class
-		 * chain said it plainly — `items-center` and a `gap` appeared twice,
-		 * once from here and once from the caller, and neither reached the body.
-		 *
-		 * Naming the level is the fix rather than a flex wrapper at the callsite,
-		 * so the next consumer with a composite label does not inherit the same
-		 * afternoon.
+		 * The old name of the class on `labelProps`.
+		 * @deprecated Use `labelProps={{ class }}`.
 		 */
 		contentClass?: string;
-		/** Extra classes on the surrogate box. */
-		class?: string;
-		children?: Snippet;
-	} & Omit<HTMLInputAttributes, 'checked' | 'disabled' | 'readonly' | 'size' | 'class' | 'type'> = $props();
+	};
 
-	const boxSize = $derived(size === 'sm' ? 'size-4' : 'size-5');
-	const iconSize = $derived(size === 'sm' ? 'size-3' : 'size-3.5');
-	/** Centres the box on the label's first line, where the line is taller than the box. */
-	const firstLine = $derived(
-		size === 'sm' ? 'mt-[max(0px,calc((1lh-1rem)/2))]' : 'mt-[max(0px,calc((1lh-1.25rem)/2))]'
-	);
+	/**
+	 * What a size draws: the box, its glyph, the type (only where the size sets one),
+	 * the margin that centres the box on the label's first line, and the one that
+	 * centres a first line lower than its box (`lg` and `xl`).
+	 */
+	const SIZES: Record<
+		ControlSize,
+		{ box: string; icon: string; type?: string; firstLine: string; words?: string }
+	> = {
+		sm: { box: 'size-4', icon: 'size-3', firstLine: 'mt-[max(0px,calc((1lh-1rem)/2))]' },
+		md: { box: 'size-5', icon: 'size-3.5', firstLine: 'mt-[max(0px,calc((1lh-1.25rem)/2))]' },
+		lg: {
+			box: 'size-6',
+			icon: 'size-4',
+			type: 'text-lead',
+			firstLine: 'mt-[max(0px,calc((1lh-1.5rem)/2))]',
+			words: 'mt-[max(0px,calc((1.5rem-1lh)/2))]'
+		},
+		xl: {
+			box: 'size-8',
+			icon: 'size-5.5',
+			type: 'text-title-s',
+			firstLine: 'mt-[max(0px,calc((1lh-2rem)/2))]',
+			words: 'mt-[max(0px,calc((2rem-1lh)/2))]'
+		}
+	};
+
+	/** The messages already warned, per module: not state, nothing renders it. */
+	const warned: Record<string, true> = {};
+	/** Warn once per message (dev only; the caller checks `DEV`). */
+	function warnOnce(message: string): void {
+		if (warned[message]) return;
+		warned[message] = true;
+		console.warn(message);
+	}
+</script>
+
+<script lang="ts">
+	/**
+	 * Checkbox — the Aurora selection checkbox. A transparent native <input>
+	 * carries the semantics/keyboard/focus + form participation; a styled surrogate
+	 * box renders the tick in the design tokens (the surrogate pattern the deleted
+	 * ConfirmCheck introduced, generalised for plain selection — primary tone,
+	 * optional label).
+	 *
+	 * Used for row/bulk selection (member list, matrix) where the raw <input>
+	 * rendered the UA checkbox and drifted from the Kit visual. `checked` is
+	 * bindable for uncontrolled use; controlled callers pass `checked` one-way +
+	 * `onchange` (forwarded to the input, together with `data-testid`).
+	 */
+	import { DEV } from 'esm-env';
+	import Check from '@lucide/svelte/icons/check';
+	import Minus from '@lucide/svelte/icons/minus';
+	import { cn } from '../../../utils.js';
+	import { resolveControlSize } from '../_shared/control-size.js';
+	import { joinField } from '../field/join.js';
+
+	let {
+		ref = $bindable(null),
+		checked = $bindable(false),
+		indeterminate = false,
+		onCheckedChange,
+		disabled: disabledProp,
+		readonly: readonlyProp,
+		invalid,
+		size,
+		label,
+		description,
+		boxProps,
+		labelProps,
+		labelClass,
+		contentClass,
+		class: className,
+		children,
+		...rest
+	}: CheckboxProps = $props();
+
+	const uid = $props.id();
+	const drawn = $derived(SIZES[resolveControlSize(size)]);
+	/** Words stand beside the box. */
+	const worded = $derived(!!(children || description));
+
+	if (DEV) {
+		$effect(() => {
+			if (labelClass !== undefined)
+				warnOnce('Aurora: Checkbox `labelClass` is deprecated: use `class`.');
+			if (contentClass !== undefined)
+				warnOnce('Aurora: Checkbox `contentClass` is deprecated: use `labelProps={{ class }}`.');
+		});
+	}
 
 	/**
 	 * The UNCHECKED box is drawn with `--control-border`, not `--input`.
@@ -104,17 +173,60 @@
 	/** Checked and mixed share the filled box; only the glyph differs. */
 	const filled = $derived(checked || mixed);
 
+	const descriptionId = `${uid}-description`;
+	const describedBy = $derived(
+		[description && descriptionId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
+	);
+	// The description stands inside the label, so it would be part of the name too:
+	// the Field's label and the words name the box by their ids then, unless the
+	// caller names it (`label` names it on the element around everything).
+	const byIds = $derived(
+		!!description && (!!children || !label) && !rest['aria-label'] && !rest['aria-labelledby']
+	);
+	const labelId = $derived(labelProps?.id ?? (byIds ? `${uid}-label` : undefined));
+	const ariaInvalid = $derived(invalid == null ? rest['aria-invalid'] : invalid ? 'true' : 'false');
+
 	// Inside a Field: id, name, required, disabled, readonly and the describedby and
 	// invalid wiring come from the field; a prop set here wins, false too.
-	const field = joinField(() => ({ ...rest, disabled: disabledProp, readonly: readonlyProp }));
+	const field = joinField(() => ({
+		...rest,
+		disabled: disabledProp,
+		readonly: readonlyProp,
+		'aria-invalid': ariaInvalid,
+		'aria-describedby': describedBy
+	}));
+	const labelledBy = $derived(
+		byIds
+			? [field?.labelId, children && labelId].filter(Boolean).join(' ') || undefined
+			: (rest['aria-labelledby'] ?? field?.attrs?.['aria-labelledby'])
+	);
 	const disabled = $derived(field ? field.disabled : !!disabledProp);
 	const locked = $derived(field ? field.readonly : !!readonlyProp);
-	const invalid = $derived(field ? field.invalid : rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
+	const bad = $derived(field ? field.invalid : ariaInvalid === true || ariaInvalid === 'true');
+
+	if (DEV) {
+		$effect(() => {
+			// A `<label for>` elsewhere names it too: the wrapping label is the first.
+			if (byIds && !labelledBy && (ref?.labels?.length ?? 0) < 2)
+				warnOnce('Aurora: a Checkbox has a `description` and no name: pass `children`, or `label` for a box without words.');
+		});
+	}
 
 	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
 		onCheckedChange?.(e.currentTarget.checked);
 	}
 </script>
+
+{#snippet words(first?: string)}
+	{#if children}
+		<span
+			{...labelProps}
+			id={labelId}
+			class={cn(first, contentClass, labelProps?.class)}
+			data-slot="checkbox-label">{@render children()}</span
+		>
+	{/if}
+{/snippet}
 
 <!--
 	The box is 20px (md) on a 44px hit area under a coarse pointer
@@ -137,30 +249,38 @@
      the same for every state. -->
 <!-- The box stands on the label's FIRST line at any length: centred, it slid
      between the lines of a label that wraps. `1lh` is the label's own line, so
-     a caller that sets the type on `labelClass` moves the box with it. A grid,
+     a caller that sets the type on `class` moves the box with it. A grid,
      so a label given a height (a row's `min-h-11`) keeps both in its middle. -->
 <label
 	class={cn(
 		'group/checkbox inline-grid content-center items-start gap-2 align-middle',
-		children && 'grid-cols-[auto_minmax(0,1fr)]',
+		worded && 'grid-cols-[auto_minmax(0,1fr)]',
+		drawn.type,
 		disabled ? 'cursor-not-allowed text-ink-500' : locked ? 'cursor-default' : 'cursor-pointer',
-		labelClass
+		labelClass,
+		className
 	)}
 	aria-label={children ? undefined : label}
 	data-slot="checkbox"
+	data-size={resolveControlSize(size)}
 	data-disabled={disabled ? '' : undefined}
 	data-readonly={locked ? '' : undefined}
+	data-invalid={bad ? '' : undefined}
 >
-	<span class="relative grid {boxSize} {children ? firstLine : ''} shrink-0 place-items-center">
+	<span class="relative grid {drawn.box} {worded ? drawn.firstLine : ''} shrink-0 place-items-center">
 		<input
 			type="checkbox"
+			data-slot="checkbox-input"
 			bind:this={ref}
 			bind:checked
 			{disabled}
 			class="peer absolute inset-0 z-10 m-0 size-full cursor-[inherit] appearance-none opacity-0"
 			aria-readonly={locked ? 'true' : undefined}
 			{...rest}
+			aria-invalid={ariaInvalid}
+			aria-describedby={describedBy}
 			{...field?.attrs}
+			aria-labelledby={labelledBy}
 			readonly={undefined}
 			required={locked ? undefined : field ? field.required || undefined : rest.required}
 			onclickcapture={(e) => {
@@ -179,38 +299,41 @@
 		     of the forcing and paints the system pairs itself, Highlight with a
 		     HighlightText tick when checked, a CanvasText edge on Canvas when not,
 		     GrayText when disabled. Its focus outline is drawn while the input
-		     has focus, so it names a system colour too. Invalid (aria-invalid on
-		     the input): the field family's critical edge on the
+		     has focus, so it names a system colour too. Invalid: the field family's critical edge on the
 		     unchecked box; a checked box has answered the question. Forced
 		     colours take the red away, so invalid keeps a shape there: a double
 		     edge (dashed is read-only; an input keeps its in-field icon). -->
 		<span
-			class="hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
-				? filled
-					? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
-					: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
-				: filled
-					? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
-					: invalid
-						? 'border-severity-critical-accent bg-card forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
-						: locked
-							? 'border-dashed border-control-border bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
-							: 'border-control-border bg-card group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'} {className}"
+			{...boxProps}
+			class={cn(
+				`hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] ${disabled
+						? filled
+							? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
+							: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
+						: filled
+							? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
+							: bad
+								? 'border-severity-critical-accent bg-card forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+								: locked
+									? 'border-dashed border-control-border bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+									: 'border-control-border bg-card group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'}`,
+				boxProps?.class
+			)}
 			aria-hidden="true"
 			data-slot="checkbox-box"
 			data-state={checked ? 'checked' : mixed ? 'indeterminate' : 'unchecked'}
-			data-invalid={invalid && !filled ? 'true' : undefined}
+			data-invalid={bad && !filled ? 'true' : undefined}
 		>
 			{#if mixed}
 				<Minus
-					class="{iconSize} text-primary-foreground {disabled
+					class="{drawn.icon} text-primary-foreground {disabled
 						? 'forced-colors:text-[Canvas]'
 						: 'forced-colors:text-[HighlightText]'}"
 					strokeWidth={3}
 				/>
 			{:else if checked}
 				<Check
-					class="{iconSize} text-primary-foreground {disabled
+					class="{drawn.icon} text-primary-foreground {disabled
 						? 'forced-colors:text-[Canvas]'
 						: 'forced-colors:text-[HighlightText]'}"
 					strokeWidth={3}
@@ -218,7 +341,14 @@
 			{/if}
 		</span>
 	</span>
-	{#if children}
-		<span class={contentClass}>{@render children()}</span>
+	{#if description}
+		<span data-slot="checkbox-text" class={cn('flex min-w-0 flex-col gap-0.5', drawn.words)}>
+			{@render words()}
+			<span id={descriptionId} data-slot="checkbox-description" class="text-meta text-ink-500">
+				{#if typeof description === 'function'}{@render description()}{:else}{description}{/if}
+			</span>
+		</span>
+	{:else}
+		{@render words(drawn.words)}
 	{/if}
 </label>

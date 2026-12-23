@@ -152,11 +152,23 @@ the server HTML is already wired.
 		"aria-labelledby": named ? undefined : labelId,
 	});
 
+	// How many labels are rendered. Read through a function, not a derived: the
+	// server would keep a derived's first answer.
+	let labels = $state(0);
+	const renderedLabelId = () => (labels > 0 ? labelId : undefined);
+
 	setFieldContext({
 		get controlId() {
 			return controlId;
 		},
 		labelId,
+		get renderedLabelId() {
+			return renderedLabelId();
+		},
+		addLabel() {
+			untrack(() => (labels += 1));
+			return () => (labels -= 1);
+		},
 		get labelable() {
 			return named;
 		},
@@ -225,6 +237,9 @@ the server HTML is already wired.
 				},
 				get required() {
 					return flag("required", required);
+				},
+				get labelId() {
+					return active() ? renderedLabelId() : undefined;
 				},
 			};
 		},

@@ -1,0 +1,11 @@
+<script lang="ts">
+  import { cn } from "$lib/utils";
+  // aurora-codemods choice-controls/checkbox: class styles the whole control
+  import {
+    Checkbox, // the kit's own
+  } from "@acme/aurora-svelte/checkbox";
+</script>
+
+<Checkbox class="w-full">The whole control</Checkbox>
+<Checkbox boxProps={{ class: "size-6" }} label="The drawn box" />
+<Checkbox checked label="Neither" />

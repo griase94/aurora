@@ -30,7 +30,7 @@
  * --control-focus-ring = none and --control-focus-outline = none (its forced-
  * colors twin), so keyboard focus shows ONE ring (the row's), never the
  * box's as well. "The row's own control" is structural or declared:
- *   - the row IS the Checkbox label (labelClass="row-interactive …"), or
+ *   - the row IS the Checkbox label (class="row-interactive …"), or
  *   - the Checkbox is the row's DIRECT child, or
  *   - anywhere in the row with `rowControl` (data-row-control on the label).
  * A Checkbox deeper than a direct child without `rowControl` keeps its own
