@@ -26,6 +26,20 @@ test("an invalid Input in a Field shows one alert icon", async ({ page }) => {
   expect(new Set(counts)).toEqual(new Set(["none"]));
 });
 
+/* "0." is no number yet: the browser reports an empty or an unchanged value
+   for it, and writing that back would take the characters away. */
+for (const typed of ["0.05", "10.50"])
+  test(`a number field keeps ${typed} while it is typed`, async ({ page }) => {
+    await page.goto(
+      `${storyUrl("components-fields-input--playground")}&args=type:number`,
+      { waitUntil: "load" },
+    );
+    const input = page.locator('#storybook-root input[type="number"]');
+    await input.click();
+    await input.pressSequentially(typed, { delay: 20 });
+    await expect(input).toHaveValue(typed);
+  });
+
 for (const dir of ["ltr", "rtl"] as const) {
   test(`a narrowed Select keeps its chevron inside, ${dir}`, async ({
     page,
