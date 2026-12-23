@@ -878,6 +878,8 @@ function compare(values, setting) {
   const noisy = [];
   /** @type {string[]} */
   const notes = [];
+  /** @type {Set<string>} */
+  const unmeasured = new Set();
   /** @type {string | null} */
   let sameVersion = null;
   let compared = 0;
@@ -897,6 +899,8 @@ function compare(values, setting) {
     }
     compared++;
     const facts = { a: a.facts, b: b.facts };
+    for (const f of facts.a && facts.b ? [...facts.a, ...facts.b] : [])
+      if (!facts.a?.includes(f) || !facts.b?.includes(f)) unmeasured.add(f);
     a = { ...a, elements: onlyShared(a.elements, facts.a, facts.b) };
     b = { ...b, elements: onlyShared(b.elements, facts.b, facts.a) };
     const before = versioned(a.aurora, values.from, "--from");
@@ -986,6 +990,10 @@ function compare(values, setting) {
     for (const finding of classify(dropped, [])) noisy.push({ page, finding });
   }
 
+  if (unmeasured.size)
+    notes.push(
+      `every page: only one of the two scans measured ${[...unmeasured].join(", ").replace(/:: /g, "::before/::after ")}; there only the pictures were compared`,
+    );
   const groups = grouped(all);
   writeFileSync(
     join(out, "report.json"),

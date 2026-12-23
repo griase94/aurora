@@ -813,7 +813,9 @@ describe("the pictures", () => {
     const before = { elements: one({ "::after content": '""' }) };
     const facts = KNOWN.filter((f) => !f.startsWith("::"));
     const after = { elements: one(mark), facts: KNOWN };
-    expect((await run(both({ ...before, facts }, after))).code).toBe(0);
+    const other = await run(both({ ...before, facts }, after));
+    expect(other.code).toBe(0);
+    expect(other.text).toContain("only one of the two scans measured");
     expect((await run(both({ ...before, facts: KNOWN }, after))).code).toBe(1);
   });
 
