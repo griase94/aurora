@@ -119,7 +119,10 @@ minifier (Lightning CSS in Vite) adds a `lab()` fallback copy of such a
 declaration and converts every colour in it, white included.
 
 `light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5; a consumer's
-build lowers it for the browsers it targets. A stylesheet from
+build lowers it for the browsers it targets. The app frame sets Aurora's floor
+higher, at Chrome 129, Firefox 133 and Safari 18.4: in older versions a size
+container holds `position: fixed` content, so the bottom bar and the drawer
+would stand at the end of the page instead of the screen. A stylesheet from
 `createBrand` is served without a build, so it writes plain values and a
 Dark block instead.
 
@@ -306,10 +309,17 @@ stylesheet it stays the default brand's.
 The old names are deprecated. A hand-written brand that sets one of them runs
 `pnpm exec aurora-codemods --rule field-edge-slots --write src`. Pinning is no
 way to keep a look: with the rest edge alone pinned, the hover edge is still a
-share of the default brand's and can come out lighter than the pinned one, and
-a pinned field edge never reaches the secondary Button, the toolbar buttons or
-the pills, which read `--au-button-edge`, a share of `--au-field-edge-strong`.
-A brand's own edge reaches all of them only through the `-strong` slots.
+share of the default brand's and can come out lighter than the pinned one. The
+secondary Button, the toolbar buttons and the pills read `--au-button-edge`, a
+share of `--au-field-edge-strong`, so a pinned field edge reaches them only
+where that slot holds the brand's value: in a brand from `renderBrandCss` or
+`applyBrand`, which fill it from the old name. It does not in a hand-written
+stylesheet that sets only the old name, or in one generated before the slots
+were renamed (generate that one again): there the buttons keep the default
+brand's edge beside the pinned fields. And where it reaches them they take the
+preset's share of it (44 % at `regular`), so beside a pinned field they match
+only at `strong`. A brand's own edge reaches fields, buttons and pills alike,
+in every preset, only through the `-strong` slots.
 
 **What `strong` is.** Fields and the secondary Button drew the brand's full
 edge before the axis existed, so under `strong` they look as they did. Toolbar
@@ -317,9 +327,14 @@ buttons and pills had a lighter edge of their own; under `strong` they take the
 full edge too, because the preset means 3:1 on every outline of a row.
 
 **The older field presets.** `data-field-style="crisp"` and `"flat"` set the
-field roles on a subtree and still work; they do not reach buttons or pills.
+field roles on a subtree and still work for whatever reads the field edge
+(fields, radio cards). They do not move buttons: the secondary Button and the
+toolbar buttons followed them while they read the field edge, and read
+`--au-button-edge` now, so a button inside such a subtree keeps the edge that
+`data-aurora-edges` gives it. Pills never followed them.
 They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
-to `quiet`.
+to `quiet`. Replace the attribute, do not add the axis beside it: left on the
+element, the preset still sets the fields.
 
 ## 5 · The rule
 
