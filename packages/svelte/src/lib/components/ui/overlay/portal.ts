@@ -48,6 +48,53 @@ export function useOverlayPortal(): () => HTMLElement | null {
   };
 }
 
+/** What a deprecated Dialog.Portal or Sheet.Portal hands to the Content below. */
+interface SurfacePortal {
+  near: () => HTMLElement | null;
+  outer: () => HTMLElement | null;
+  inPlace: () => boolean;
+}
+const SURFACE = Symbol.for("aurora.surface-portal");
+
+/**
+ * Mount the next Content below into `to` (an element or a selector; without
+ * one the target above holds), or in place while `inPlace` is true. The
+ * Content claims it, so what opens inside that Content is not affected.
+ * Internal: the deprecated Dialog.Portal and Sheet.Portal. Call during
+ * component initialisation.
+ */
+export function offerSurfacePortal(
+  to: () => string | HTMLElement | null | undefined,
+  inPlace: () => boolean,
+): void {
+  const outer = useOverlayPortal();
+  const near = () => {
+    if (typeof document === "undefined") return null;
+    const target = to();
+    return (typeof target === "string" ? document.querySelector<HTMLElement>(target) : target) ?? outer();
+  };
+  setOverlayPortal(near);
+  setContext(SURFACE, { near, outer, inPlace } satisfies SurfacePortal);
+}
+
+/**
+ * Where a Dialog or Sheet Content mounts, and whether in place; its own
+ * subtree gets the target from before the portal it claimed. Internal. Call
+ * during component initialisation, before the Content sets a target itself.
+ */
+export function claimSurfacePortal(): {
+  target: () => HTMLElement | null;
+  inPlace: () => boolean;
+} {
+  const target = useOverlayPortal();
+  const offer = getContext<SurfacePortal | undefined>(SURFACE);
+  if (!offer) return { target, inPlace: () => false };
+  // An OverlayScope in between set its own target: that one stays.
+  if (getContext(KEY) === offer.near) setOverlayPortal(offer.outer);
+  setContext(SURFACE, undefined);
+  return { target, inPlace: offer.inPlace };
+}
+
 /**
  * The portal target in effect here, resolved now: the nearest
  * `setOverlayPortal` target, the context's portal slot, else

@@ -31,7 +31,7 @@
 			{ keys: "Tab", effect: "Reaches the gated act too, which then names what unlocks it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "Buttons", classes: 'size="cta": Abbrechen ghost, the act critical or success', guard: "guardrails.test.ts" },
+			{ size: "Buttons", classes: "md with 20px sides: Abbrechen ghost, the act critical or success", guard: "guardrails.test.ts" },
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
 		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],

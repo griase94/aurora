@@ -122,6 +122,52 @@ describe("overlayPresentation in an OverlayScope", () => {
     }
   });
 
+  it("counts rem like the media queries do, whatever the page's root font size", () => {
+    const scope = document.createElement("div");
+    document.body.append(scope);
+    document.documentElement.style.fontSize = "18px";
+    // The browser's own text size: what the hidden probe on the root computes.
+    let textSize = 20;
+    const computed = window.getComputedStyle.bind(window);
+    vi.stubGlobal("getComputedStyle", (el: Element, pseudo?: string | null) =>
+      el instanceof HTMLSpanElement && el.parentElement === document.documentElement
+        ? ({ fontSize: `${textSize}px` } as CSSStyleDeclaration)
+        : computed(el, pseudo),
+    );
+    let resized!: (inline: number, block: number) => void;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resized = (inlineSize, blockSize) =>
+            callback(
+              [{ borderBoxSize: [{ inlineSize, blockSize }] } as unknown as ResizeObserverEntry],
+              this as unknown as ResizeObserver,
+            );
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const box = new ScopeBox();
+    const stop = box.observe(scope);
+    try {
+      // 40 and 30 rem are 800 and 600px here, 720 and 540 by the root.
+      box.measure(790, 590);
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: true, short: true });
+      box.measure(810, 610);
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: false, short: false });
+      // The person raised the text size: the next resize counts in it.
+      textSize = 24;
+      resized(810, 610);
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: true, short: true });
+    } finally {
+      stop();
+      scope.remove();
+      document.documentElement.removeAttribute("style");
+    }
+  });
+
   it("reads the scope and the policy from context during component initialisation", () => {
     stubMedia({ "(pointer: coarse)": true });
     const { getByTestId } = render(Harness, { width: 320 });
