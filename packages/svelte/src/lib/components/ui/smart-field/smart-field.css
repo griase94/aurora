@@ -77,7 +77,7 @@
   .smart-shell[data-size="hero"] {
     height: 3.5rem;
     /* None for a read-only field without its box (FIELD_SHELL_CLASS). */
-    min-height: calc(3.5rem * var(--_ro-box, 1));
+    min-height: calc(3.5rem * var(--field-box, 1));
   }
   .smart-shell[data-size="hero"] {
     font-size: var(--text-title);

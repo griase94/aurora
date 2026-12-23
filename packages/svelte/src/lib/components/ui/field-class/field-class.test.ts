@@ -18,7 +18,7 @@ describe("FIELD_CLASS", () => {
   it("reads the md control token for its height", () => {
     expect(FIELD_CLASS).toContain("h-control-md");
     expect(FIELD_CLASS).toContain(
-      "min-h-[calc(var(--au-control-h-md)*var(--_ro-box,1))]",
+      "min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]",
     );
     expect(FIELD_HEIGHT).toBe("h-control-md min-h-control-md");
   });
@@ -35,7 +35,7 @@ describe("FIELD_CLASS", () => {
 
   it("wears the field edge, never the card's hairline", () => {
     expect(FIELD_CLASS).toContain(
-      "border-[length:calc(1px*var(--_ro-box,1))]",
+      "border-[length:calc(1px*var(--field-box,1))]",
     );
     expect(FIELD_CLASS).toContain("border-field-edge");
     expect(FIELD_CLASS).toContain("border-field-edge-hover");
@@ -65,7 +65,7 @@ describe("FIELD_CLASS", () => {
   });
 
   it("sets the value at 16px (no iOS focus zoom) and text-lead with a fine pointer, keyed on the pointer only", () => {
-    expect(FIELD_CLASS).toContain("px-[calc(0.75rem*var(--_ro-box,1))]");
+    expect(FIELD_CLASS).toContain("px-[calc(0.75rem*var(--field-box,1))]");
     expect(FIELD_CLASS).toMatch(/(^| )text-base( |$)/);
     // iPadOS zooms into any focused input under 16px, so the 15px step
     // waits for a mouse or trackpad; a touch screen keeps 16px at every width.
@@ -102,12 +102,12 @@ describe("FIELD_CLASS", () => {
     for (const c of ["border-field-edge-readonly", "bg-(--au-field-readonly-ground)", "bg-(image:--field-readonly-icon)"])
       expect(own).toContain(RO + c);
     // The knobs are 1 on a page without the token stylesheet.
-    expect(own).toContain(`${RO}[--_ro-box:var(--au-readonly-box,1)]`);
+    expect(own).toContain(`${RO}[--field-box:var(--au-readonly-box,1)]`);
     expect(own.filter((c) => c.includes("--au-readonly-lock")).join(" ")).not.toContain("--au-readonly-lock)");
   });
 
   it("a caller's height, inset or border replaces the field's own, read-only too", () => {
-    // Edge, inset and least height are plain classes times `--_ro-box`; a rule of
+    // Edge, inset and least height are plain classes times `--field-box`; a rule of
     // the read-only state would outrank the caller's class.
     const state = FIELD_CLASS.split(" ").filter((c) => c.includes("[readonly]"));
     for (const c of state)
@@ -170,7 +170,7 @@ describe("FIELD_SHELL_CLASS", () => {
     for (const c of ["border-field-edge-readonly", "bg-(--au-field-readonly-ground)"])
       expect(FIELD_SHELL_CLASS.split(" ")).toContain(RO + c);
     // One geometry: the shell's share of the box and its cap are the field's own.
-    for (const c of FIELD_CLASS.split(" ").filter((c) => /not-aria-invalid:(max-h-|\[--_ro-box)/.test(c)))
+    for (const c of FIELD_CLASS.split(" ").filter((c) => /not-aria-invalid:(max-h-|\[--field-box)/.test(c)))
       expect(FIELD_SHELL_CLASS).toContain(RO + c.replace(/^.*not-aria-invalid:/, ""));
     expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:bg-(--au-field-disabled-ground)");
     expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:text-ink-500");

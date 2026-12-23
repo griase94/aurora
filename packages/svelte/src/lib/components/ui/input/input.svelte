@@ -76,24 +76,24 @@
 	/** The frame: the field's edge, ground and states. The native input inside is bare. */
 	const FRAME = [
 		"group/input relative flex items-center gap-2 w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border-[length:calc(1px*var(--_ro-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		// State order: invalid beats hover; read-only and disabled promise no hover; never on touch.
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[input:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[input:user-invalid]:border-severity-critical-accent",
 		// Read-only: one look for every field, picked by data-aurora-readonly (field-class/index.ts).
-		"data-readonly:not-data-invalid:not-data-disabled:[--_ro-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
+		"data-readonly:not-data-invalid:not-data-disabled:[--field-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
 		"data-disabled:cursor-not-allowed data-disabled:border-hairline data-disabled:bg-(--au-field-disabled-ground) data-disabled:text-ink-500",
 		"forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]",
 		"has-[input:focus-visible]:focus-ring",
 	].join(" ");
 
-	/** Height, type, padding and radius per size (the shared size table); `--_ro-box` is 1 except in a read-only field without its box. */
+	/** Height, type, padding and radius per size (the shared size table); `--field-box` is 1 except in a read-only field without its box. */
 	const SIZE: Record<ControlSize, string> = {
-		sm: "min-h-[calc(var(--au-control-h-sm)*var(--_ro-box,1))] px-[calc(0.625rem*var(--_ro-box,1))] rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
-		md: "min-h-[calc(var(--au-control-h-md)*var(--_ro-box,1))] px-[calc(0.75rem*var(--_ro-box,1))] text-base pointer-fine:text-lead [&_svg]:size-4",
-		lg: "min-h-[calc(var(--au-control-h-lg)*var(--_ro-box,1))] px-[calc(1rem*var(--_ro-box,1))] rounded-surface text-[1.0625rem] [&_svg]:size-5",
-		xl: "min-h-[calc(var(--au-control-h-xl)*var(--_ro-box,1))] px-[calc(1.25rem*var(--_ro-box,1))] rounded-surface text-xl [&_svg]:size-6",
+		sm: "min-h-[calc(var(--au-control-h-sm)*var(--field-box,1))] px-[calc(0.625rem*var(--field-box,1))] rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
+		md: "min-h-[calc(var(--au-control-h-md)*var(--field-box,1))] px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead [&_svg]:size-4",
+		lg: "min-h-[calc(var(--au-control-h-lg)*var(--field-box,1))] px-[calc(1rem*var(--field-box,1))] rounded-surface text-[1.0625rem] [&_svg]:size-5",
+		xl: "min-h-[calc(var(--au-control-h-xl)*var(--field-box,1))] px-[calc(1.25rem*var(--field-box,1))] rounded-surface text-xl [&_svg]:size-6",
 	};
 
 	/** The native input: transparent, inheriting the frame's type; `w-full` keeps it compressible (no 20ch floor in a grid track). */

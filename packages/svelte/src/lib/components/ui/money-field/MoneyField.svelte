@@ -1580,7 +1580,7 @@
 		}
 		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
 		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: calc(1rem * var(--_ro-box, 1));
+			padding-left: calc(1rem * var(--field-box, 1));
 		}
 		/* The € and the alert after it, at HERO_SUFFIX's insets. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
@@ -1684,14 +1684,14 @@
 		.money-field[data-size='hero'] .money-sign {
 			display: grid;
 			place-items: center;
-			min-width: calc(1.5rem * var(--_ro-box, 1));
+			min-width: calc(1.5rem * var(--field-box, 1));
 			height: 1.5rem;
-			margin-left: calc(0.375rem * var(--_ro-box, 1));
+			margin-left: calc(0.375rem * var(--field-box, 1));
 			margin-right: 0.125rem;
 		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] .money-sign {
-				margin-left: calc(0.875rem * var(--_ro-box, 1));
+				margin-left: calc(0.875rem * var(--field-box, 1));
 				margin-right: 0.5rem;
 			}
 		}

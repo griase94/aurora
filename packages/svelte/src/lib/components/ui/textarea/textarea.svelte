@@ -31,12 +31,12 @@
 
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border-[length:calc(1px*var(--_ro-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
 		// Read-only: one look for every field, picked by data-aurora-readonly (field-class/index.ts).
-		"data-readonly:not-data-invalid:not-data-disabled:[--_ro-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
+		"data-readonly:not-data-invalid:not-data-disabled:[--field-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
 		"data-disabled:cursor-not-allowed data-disabled:border-hairline data-disabled:bg-(--au-field-disabled-ground) data-disabled:text-ink-500",
 		"forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]",
 		"has-[textarea:focus-visible]:focus-ring",

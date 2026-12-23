@@ -334,7 +334,7 @@ describe("on the tokens: Input and Textarea", () => {
     (size) => {
       const cls = INPUT[size]!;
       expect(cls.split(/\s+/)).toContain(
-        `min-h-[calc(var(--au-control-h-${size})*var(--_ro-box,1))]`,
+        `min-h-[calc(var(--au-control-h-${size})*var(--field-box,1))]`,
       );
       expect(cls).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
       expect(cls).not.toMatch(/\b(md|lg):(min-)?h-/);
