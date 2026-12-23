@@ -91,10 +91,19 @@ that matches your task before you start:
 - adding or changing a rule or convention (charter, guard, codemod, migration note):
   `changing-a-rule`
 - reviewing an Aurora pull request before merge: `reviewing-library-prs`
+- sorting the open issues, building the maintainer's queue, starting an issue from it:
+  `triaging-issues`
+- building an issue (request, change, defect, refinement) through to its release:
+  `taking-an-issue-to-release`
+- a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
+  `maintaining-skills`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
-changes a convention updates its skill in the same pull request.
+changes a convention updates its skill in the same pull request. When any skill here sent you
+wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
+`Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an
+issue; without the line the next agent is misled the same way.
 
 ## What belongs here
 
@@ -134,7 +143,7 @@ checked against: change them in a pull request of their own, not beside a compon
 
 ## Codemods, fit specs and size budgets
 
-Three pieces of shared tooling; a change adds a file to each, never a framework.
+Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 - **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
@@ -152,7 +161,15 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
 - **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
   entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
   today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
-  without a file. Raising a number needs a reason in the pull request.
+  without a file. A pull request that grows past a budget never edits the base file: it adds
+  `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
+  folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
+  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
+  `atlas` part. The reason also goes in the pull request.
+- **Upgrade note** (a change an app must act on that no type check catches): add
+  `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
+  heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
+  release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 
 ## Rules
 

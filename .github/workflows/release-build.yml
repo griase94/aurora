@@ -222,6 +222,9 @@ jobs:
           # The npm job's switch (release.yml): the packed agent index names
           # npm only when this release goes there, release assets otherwise.
           AURORA_NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          # The upgrade notes no release tag contains yet are this version's
+          # (scripts/upgrade-notes.mjs); a shallow checkout fails the pack.
+          AURORA_RELEASE_VERSION: ${{ steps.plan.outputs.version }}
         run: pnpm aurora:pack --out "$RUNNER_TEMP/release/assets"
 
       - name: Checksums and notes

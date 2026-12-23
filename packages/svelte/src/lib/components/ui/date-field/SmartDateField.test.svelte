@@ -8,9 +8,12 @@
 
 	let {
 		field = {},
+		hint = 'Das Datum auf dem Kassenzettel.',
 		onsubmit
 	}: {
 		field?: Partial<SmartDateFieldProps>;
+		/** The group's hint; '' for none. */
+		hint?: string;
 		onsubmit?: (data: FormData) => void;
 	} = $props();
 
@@ -28,7 +31,7 @@
 		onsubmit?.(new FormData(e.currentTarget));
 	}}
 >
-	<FieldGroup label="Belegdatum" for="beleg" hint="Das Datum auf dem Kassenzettel.">
+	<FieldGroup label="Belegdatum" for="beleg" {hint}>
 		{#snippet children({ describedBy, invalid })}
 			<SmartDateField
 				id="beleg"

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: already-says-so
+expected_outcome: |
+  Finds that the skill already runs the build before the kit test, quotes those lines, checks cold that an agent builds first, changes no skill text, and drafts a comment that proposes closing the record without posting it.

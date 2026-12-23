@@ -39,11 +39,12 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import DatePicker from './DatePicker.svelte';
+	import DateQuickPicks from './DateQuickPicks.svelte';
 	import {
-		QUICK_PICK_BUTTON,
-		QUICK_PICK_CHIP,
-		quickPickIso,
-		type DateQuickPick
+		DATE_QUICK_AT,
+		resolveQuicks,
+		type DateQuick,
+		type DateQuickAt
 	} from './quick-picks.js';
 	import { dateChromeMessages, datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
@@ -80,8 +81,16 @@
 		minError?: BoundMessage;
 		/** The caller's own wording for a date after `max`. Gets the typed ISO. */
 		maxError?: BoundMessage;
-		/** Quick-pick chips under the field. Cash dates only — never Eintritt/Geburt. */
-		quick?: DateQuickPick[];
+		/** Days one tap away (`today`, `yesterday`, `tomorrow`, or the app's own): for dates near today, never a birthday. */
+		quick?: DateQuick[];
+		/**
+		 * Where the quick picks stand: `line` (the row under the frame),
+		 * `inside` (in the frame while it is empty), `label` (the end of the
+		 * label's row) or `calendar` (only in the calendar, at its head).
+		 * Default: the app's `dateQuickAt` (`provideAurora`), else `line`, which
+		 * is also where `inside` and `label` fall back when the picks do not fit.
+		 */
+		quickAt?: DateQuickAt;
 		/** Inclusive year range for the calendar's year select. Default `[J−10, J+1]`. */
 		years?: [from: number, to: number];
 		/** Names the calendar grid and titles the sheet. Falls back to aria-label. */
@@ -139,6 +148,7 @@
 		variant = 'compact',
 		inputTestId = 'datefield-input',
 		wrapperTestId,
+		quickAt,
 		quickTestIdPrefix = 'date-field-quick',
 		messages: ownMessages,
 	}: DateFieldCoreProps = $props();
@@ -289,9 +299,11 @@
 		commitTyped();
 	}
 
-	function pick(key: DateQuickPick) {
-		setFromPicker(quickPickIso(key, aurora.today()));
-	}
+	/** This engine has no line to share: `inside` and `label` stand under the field too. */
+	const inCalendar = $derived((quickAt ?? aurora.dateQuickAt ?? DATE_QUICK_AT) === 'calendar');
+	const picks = $derived(
+		resolveQuicks(quick, { today: aurora.today(), min, max, years, label: (k) => chrome.quickLabel(k) })
+	);
 
 	/**
 	 * A value arriving from a chip or the calendar. It goes into the FIELD, never
@@ -469,6 +481,7 @@
 					{maxError}
 					{years}
 					{quick}
+					quickPlace={inCalendar ? 'head' : 'foot'}
 					{disabled}
 					label={pickerLabel}
 					pickerId={uid}
@@ -551,6 +564,7 @@
 					{maxError}
 					{years}
 					{quick}
+					quickPlace={inCalendar ? 'head' : 'foot'}
 					{disabled}
 					label={pickerLabel}
 					pickerId={uid}
@@ -587,24 +601,16 @@
 				data-testid="date-field-error">{errorMessage}</span
 			>{/if}</div>
 
-	{#if quick && quick.length > 0 && !readonly}
-		<div
-			class="flex flex-wrap items-center gap-2 [[data-slot=field-group]>[data-slot=date-field-root]>&]:order-1"
-			data-slot="date-field-quick"
-		>
-			{#each quick as key (key)}
-				<button
-					type="button"
-					{disabled}
-					onclick={() => pick(key)}
-					data-testid="{quickTestIdPrefix}-{key}"
-					class={QUICK_PICK_BUTTON}
-				>
-					<span class={QUICK_PICK_CHIP}
-						>{chrome.quickLabel(key === 'heute' ? 'today' : 'yesterday')}</span
-					>
-				</button>
-			{/each}
+	{#if picks.length > 0 && !readonly && !inCalendar}
+		<div class="[[data-slot=field-group]>[data-slot=date-field-root]>&]:order-1">
+			<DateQuickPicks
+				{picks}
+				value={iso}
+				{disabled}
+				label={chrome.quickGroup}
+				testIdPrefix={quickTestIdPrefix}
+				onpick={setFromPicker}
+			/>
 		</div>
 	{/if}
 </div>

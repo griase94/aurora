@@ -389,6 +389,26 @@ describe("releaseNotes", () => {
     expect(bare).toContain("Visible in apps: not stated");
     expect(bare).toContain("Codemods: not stated");
     expect(bare).not.toContain("Pipeline proof");
+    expect(bare).not.toContain("## Upgrade notes");
+  });
+
+  it("lists the upgrade notes between the changes and the install section", () => {
+    const n = releaseNotes({
+      version: "0.1.0",
+      repository: "a/b",
+      packages: [],
+      prs: [pr(1, ["aurora:minor"])],
+      upgradeNotes: [
+        { title: "Toasts close sooner", body: "- Find: `grep`.\n" },
+        { title: "Dialogs drag", body: "- Decide per site." },
+      ],
+    });
+    const at = (s: string) => n.indexOf(s);
+    expect(at("## Changes")).toBeLessThan(at("## Upgrade notes"));
+    expect(at("## Upgrade notes")).toBeLessThan(at("## Install"));
+    expect(n).toContain(
+      "## Upgrade notes\n\n### Toasts close sooner\n\n- Find: `grep`.\n\n### Dialogs drag\n\n- Decide per site.\n\n## Install",
+    );
   });
 });
 

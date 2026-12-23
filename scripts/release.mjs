@@ -18,7 +18,9 @@
  *       release: that change would otherwise sit unreleased without a sign.
  *   release.mjs apply --version <x.y.z> --repository <owner/repo>
  *       sets version, private:false and repository in every package (runner only)
- *   release.mjs notes --version <x.y.z> --prs prs.json --repository <owner/repo> --out notes.md
+ *   release.mjs notes --version <x.y.z> --prs prs.json --repository <owner/repo> --out notes.md [--head <sha>]
+ *       the upgrade notes (packages/svelte/upgrade-notes/) added since the
+ *       latest tag go under `## Upgrade notes`
  *   release.mjs sums  --dir <dir>
  *       writes <dir>/SHA256SUMS for the tarballs in <dir>
  *
@@ -40,6 +42,7 @@ import {
   tarballName,
   topLevel,
 } from "./lib/packages.mjs";
+import { NOTES_DIR, parseFragment } from "./upgrade-notes.mjs";
 
 /** @typedef {"major" | "minor" | "patch"} Level */
 /** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string }} PullRequest */
@@ -62,7 +65,7 @@ export function latestTag(/** @type {string[]} */ names) {
     if (!name.startsWith("v")) continue;
     const v = parseVersion(name);
     if (!v) continue;
-    if (!bestV || compare(v, bestV) > 0) {
+    if (!bestV || compareVersions(v, bestV) > 0) {
       best = name;
       bestV = v;
     }
@@ -70,8 +73,11 @@ export function latestTag(/** @type {string[]} */ names) {
   return best;
 }
 
-/** @param {[number, number, number]} a @param {[number, number, number]} b */
-function compare(a, b) {
+/**
+ * Orders two parsed versions: negative, zero or positive.
+ * @param {[number, number, number]} a @param {[number, number, number]} b
+ */
+export function compareVersions(a, b) {
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
@@ -241,12 +247,20 @@ export function codemodsLine(/** @type {string} */ body) {
 
 /**
  * The GitHub release notes.
- * @param {{ version: string, prs: PullRequest[], repository: string, packages: string[], top?: string[] }} input
+ * @param {{ version: string, prs: PullRequest[], repository: string, packages: string[], top?: string[], upgradeNotes?: { title: string, body: string }[] }} input
  *   packages: the package names (`@<scope>/aurora-<name>`);
  *   top: the ones no other package depends on, what a first pin adds
- *   (default: all of them)
+ *   (default: all of them);
+ *   upgradeNotes: the upgrade-note fragments added in this release
  */
-export function releaseNotes({ version, prs, repository, packages, top }) {
+export function releaseNotes({
+  version,
+  prs,
+  repository,
+  packages,
+  top,
+  upgradeNotes = [],
+}) {
   const out = [];
   if (version.startsWith("0.0."))
     out.push(
@@ -268,6 +282,11 @@ export function releaseNotes({ version, prs, repository, packages, top }) {
     out.push(changelog || "No changelog entry.", "");
     out.push(`Visible in apps: ${visibleInApps(pr.body) ?? "not stated"}`, "");
     out.push(`Codemods: ${codemodsLine(pr.body) ?? "not stated"}`, "");
+  }
+  if (upgradeNotes.length) {
+    out.push("## Upgrade notes", "");
+    for (const n of upgradeNotes)
+      out.push(`### ${n.title}`, "", n.body.trim(), "");
   }
   const base = `https://github.com/${repository}/releases/download/v${version}`;
   const deps = /** @type {Record<string, string>} */ ({});
@@ -506,7 +525,9 @@ function cmdPlan(args) {
     packagesChanged: args.includes("--assume-packages-unchanged")
       ? false
       : args.includes("--dry-run") || packagesChangedSince(last, head),
-    headAfterLast: isAfter(last, head),
+    // A dry run plans as if head were after the latest release: one published
+    // while a pull request's run waited must not fail that run.
+    headAfterLast: args.includes("--dry-run") || isAfter(last, head),
     allow1: args.includes("--allow-1.0"),
     level: flag(args, "--level") || undefined,
   });
@@ -537,6 +558,39 @@ function cmdApply(args) {
   }
 }
 
+/**
+ * The upgrade-note fragments added between the latest tag and head, read at
+ * head (every fragment at head before the first release).
+ * @param {string} head
+ */
+function addedUpgradeNotes(head) {
+  const last = latestTag(readTags().map((t) => t.name));
+  const files = last
+    ? git(
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "--diff-filter=A",
+        last,
+        head,
+        "--",
+        `${NOTES_DIR}/`,
+      )
+    : git("ls-tree", "--name-only", `${head}:${NOTES_DIR}`)
+        .split("\n")
+        .map((f) => `${NOTES_DIR}/${f}`)
+        .join("\n");
+  /** @type {{ title: string, body: string }[]} */
+  const notes = [];
+  for (const file of files.split("\n").filter(Boolean).sort()) {
+    if (file.endsWith("/README.md") || !file.endsWith(".md")) continue;
+    const r = parseFragment(git("show", `${head}:${file}`) + "\n", file);
+    if (!r.fragment) throw new Error(r.problems.join("\n"));
+    notes.push(r.fragment);
+  }
+  return notes;
+}
+
 /** @param {string[]} args */
 function cmdNotes(args) {
   const notes = releaseNotes({
@@ -547,6 +601,7 @@ function cmdNotes(args) {
     top: topLevel(
       listPackages().map((p) => /** @type {{ name: string }} */ (p.manifest)),
     ).map((m) => m.name),
+    upgradeNotes: addedUpgradeNotes(flag(args, "--head") ?? "HEAD"),
   });
   writeFileSync(required(args, "--out"), notes);
 }
