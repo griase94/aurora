@@ -4,6 +4,7 @@
 	import type { NumberFormat } from "../../../engines/number/index.js";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+	import type { Verdict } from "../smart-field/timing.js";
 	import type { NumberMessages } from "./messages.js";
 
 	/**
@@ -12,6 +13,27 @@
 	 * arrows for a mouse, one on each side for a finger. `none`: the keys alone.
 	 */
 	export type NumberFieldSteppers = "auto" | "trailing" | "split" | "stacked" | "none";
+
+	/** What `onStateChange` tells, in the words of the smart fields' `SmartFieldState`. */
+	export interface NumberFieldState {
+		/**
+		 * What stands in the field: `valid` is a number, `partial` a lone sign or mark, `malformed` a
+		 * text that is no number, `invalid` a number the field does not take (`commitBehavior="validate"`).
+		 */
+		verdict: Exclude<Verdict, "unusual">;
+		/** The number a finished entry would become; `null` while the text is none. Runs ahead of `value`. */
+		parsed: number | null;
+		/** What a form would post: the plain number (`1234.5`), or the text as typed while it is no number. */
+		canonical: string;
+		/** The field marks itself invalid. */
+		invalid: boolean;
+		/** The person changed something, half-typed too. A form reset clears it. */
+		dirty: boolean;
+		/** The person is in the field. */
+		focused: boolean;
+		/** An entry was no number, the last number is back, and nobody has returned to the field since. */
+		refusing: boolean;
+	}
 
 	type Native = Omit<
 		HTMLInputAttributes,
@@ -28,6 +50,8 @@
 		onValueChange?: (value: number | null) => void;
 		/** Fires once when a change is finished: leaving the field, Enter, releasing a button or an arrow key. Save here. */
 		onCommit?: (value: number | null) => void;
+		/** Tells the field's state at the start and on every change of it, while typing too: for a form's own check or its unsaved changes. */
+		onStateChange?: (state: NumberFieldState) => void;
 		/** The smallest value; 0 also takes the sign away. Steps count from here. */
 		min?: number;
 		/** The largest value. */
@@ -145,6 +169,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	import type { FieldContext } from "../field/context.svelte.js";
 	import { Input } from "../input/index.js";
 	import { attachFormData } from "../smart-field/form-data.js";
+	import { guardedForms } from "../smart-field/guarded-forms.js";
 	import { refusable } from "../smart-field/refusable.js";
 	import { refusedMoreEn } from "../smart-field/refused-more.js";
 	import { numberMessages } from "./messages.js";
@@ -155,6 +180,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		value = $bindable(null),
 		onValueChange,
 		onCommit,
+		onStateChange,
 		min,
 		max,
 		step,
@@ -254,7 +280,30 @@ plain number (`1234.5`). Joins the nearest Field.
 	);
 	/** An unreadable text was dropped: a form does not go off with the last number before somebody looked. */
 	let dropped = $state(false);
+	/** One submit was held for that text: the next one goes through. */
+	let held = false;
 	$effect(() => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : "")));
+
+	/** The person changed something. */
+	let dirty = $state(false);
+	const report = $derived.by<NumberFieldState>(() => {
+		const parsed = draft === null ? (value ?? null) : read(draft).taken;
+		const wrong = commitBehavior === "validate" && parsed !== null && numberProblem(parsed, range) !== null;
+		return {
+			verdict:
+				parsed !== null ? (wrong ? "invalid" : "valid") : !draft?.trim() ? "empty" : unreadable(draft) ? "malformed" : "partial",
+			parsed,
+			canonical: parsed === null ? (draft ?? "") : String(parsed),
+			invalid: !!(problem ?? invalid),
+			dirty,
+			focused: editing,
+			refusing: dropped,
+		};
+	});
+	$effect(() => {
+		const now = report;
+		untrack(() => onStateChange?.(now));
+	});
 
 	// ── Changing it ─────────────────────────────────────────────────────────
 	/** An event of our own, for the form's listeners: nothing to read from it. */
@@ -299,6 +348,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (lost) {
 			draft = null;
 			dropped = true;
+			held = false;
 		} else write(taken);
 		const tellWhy = () => {
 			if (lost) explain("fieldrefuse", t.numbersOnly);
@@ -335,6 +385,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	}
 
 	function put(next: number) {
+		dirty = true;
 		write(next);
 		if (!ref) return;
 		ref.value = shown;
@@ -348,8 +399,10 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (e.defaultPrevented || closed() || e.isComposing) return;
 		if (e.key === "Enter") {
 			// The form would post the last number in place of what stands there: the next Enter sends it.
-			if (!settle(true)) e.preventDefault();
-			else dropped = false;
+			if (!settle(true)) {
+				e.preventDefault();
+				held = true;
+			} else dropped = false;
 			finish();
 			return;
 		}
@@ -526,8 +579,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (!el || !form) return;
 		const detach = attachFormData(el, () => {
 			// What a commit would make of the text, for a submit that leaves no field.
-			const n = draft === null ? (value ?? null) : read(draft).taken;
-			return { name: el.name, payload: n === null ? (draft ?? "") : String(n) };
+			return { name: el.name, payload: report.canonical };
 		});
 		// After the browser and Svelte's own binding have put the first text back.
 		const onReset = (e: Event) =>
@@ -535,13 +587,52 @@ plain number (`1234.5`). Joins the nearest Field.
 				if (e.defaultPrevented) return;
 				value = initial;
 				draft = null;
-				changed = stepped = false;
+				changed = stepped = dropped = dirty = false;
 			});
 		form.addEventListener("reset", onReset);
 		return () => {
 			detach();
 			form.removeEventListener("reset", onReset);
 		};
+	});
+
+	/**
+	 * A form that checks itself reads `value`, not the browser's validity: a click on its button left
+	 * the field, the last number came back, and the same click would save it unseen. So the first
+	 * submit after that is held, as the first Enter is, whatever `novalidate` or `data-guard="off"`
+	 * say; `formnovalidate` lets it through.
+	 */
+	function beforeSubmit(e: Event) {
+		const form = ref?.form;
+		const by = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
+		if (!ref || !form || e.target !== form || e.defaultPrevented || by?.formNoValidate || closed()) return;
+		// `requestSubmit()` leaves no field: the form's check reads what stands there.
+		const told = !settle();
+		finish();
+		if (!dropped) return;
+		const seen = () => {
+			dropped = false;
+			ref?.setCustomValidity(problemText);
+		};
+		if (held) return seen();
+		held = true;
+		// The library's guard holds it and speaks for every field: it reads the mark, which goes after this press.
+		if (guardedForms.has(form) && by?.dataset?.["guard"] !== "off") {
+			ref.setCustomValidity(t.numbersOnly);
+			setTimeout(seen);
+			return;
+		}
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		seen();
+		ref.focus();
+		if (!told) explain("fieldrefuse", t.numbersOnly);
+	}
+	$effect(() => {
+		// Above the form, so it runs before every listener on it, whoever came first.
+		const root = ref?.getRootNode();
+		root?.addEventListener("submit", beforeSubmit, { capture: true });
+		return () => root?.removeEventListener("submit", beforeSubmit, { capture: true });
 	});
 
 	// ── Look ────────────────────────────────────────────────────────────────
@@ -656,7 +747,9 @@ plain number (`1234.5`). Joins the nearest Field.
 	bind:value={
 		() => shown,
 		(next) => {
-			if (!own) draft = String(next ?? "");
+			if (own) return;
+			draft = String(next ?? "");
+			dirty = true;
 		}
 	}
 	role="spinbutton"

@@ -6,7 +6,9 @@
  * sees the event:
  *  1. SKIP entirely when the submitter has `formnovalidate` or
  *     `data-guard="off"` (Entwurf speichern, Zurück, Löschen): a half-typed
- *     optional IBAN must never stop a draft.
+ *     optional IBAN must never stop a draft. (A NumberField that dropped an
+ *     entry still holds one press with `data-guard="off"`: `value` is the old
+ *     number then, and the form's own check cannot see it.)
  *  2. SETTLE every registered field (Enter in a field is not a leave;
  *     `12,50 +` must become `12,50` before judging).
  *  3. BLOCK when any field's verdict blocks (invalid, malformed, partial
@@ -25,6 +27,7 @@
  * all valid or unusual.
  */
 import { announce } from "../../../a11y/announce.js";
+import { guardedForms } from "./guarded-forms.js";
 import { smartFieldMessagesEn, type SmartFieldMessages } from "./messages.js";
 
 /** The sentences a guard says for a native control that blocks. */
@@ -216,6 +219,7 @@ export function smartSubmitGuard(
           // Gone with the last smart field: the form validates natively again.
           form.noValidate = hadNoValidate;
           guards.delete(form);
+          guardedForms.delete(form);
         }
       };
     },
@@ -250,5 +254,6 @@ export function smartSubmitGuard(
     },
   };
   guards.set(form, guard);
+  guardedForms.add(form);
   return guard;
 }

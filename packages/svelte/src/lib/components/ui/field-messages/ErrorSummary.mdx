@@ -120,7 +120,9 @@ and on a soft stop (a suggestion nobody answered yet). In each case it calls
 or validator that feeds ErrorSummary never runs. Two ways out:
 
 - `data-guard="off"` (or `formnovalidate`) on the submit button skips the guard
-  for that press; your handler then runs and judges the form itself.
+  for that press; your handler then runs and judges the form itself. With
+  `data-guard="off"` a NumberField still holds one press after it dropped an
+  entry that was no number.
 - `smartSubmitGuard(form).gaps()` lists the smart fields still open (`label` and
   `jump`; a native control that is missing is not in it) and `subscribe(cb)`
   fires after every guarded submit attempt and when a held suggestion lapses,
