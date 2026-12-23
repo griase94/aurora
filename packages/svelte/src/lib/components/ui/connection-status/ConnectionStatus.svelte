@@ -6,8 +6,8 @@
 	 * tone's parts (mark, tint, edge, on-tint), `--conn-online-*` to success.
 	 * A brand theme can retune the hooks; nothing here names a colour. It
 	 * arrives like every small floating thing (fade and .96, --dur-base), turns
-	 * from offline to back in place (the pill cross-fades, the new glyph grows
-	 * in) and leaves with a fade; under reduced motion it only fades.
+	 * between offline and back in place (only the new glyph grows in) and leaves
+	 * with a fade; under reduced motion it only fades.
 	 */
 	export const connectionPill = tv({
 		base:
@@ -20,22 +20,38 @@
 				// The warn mark for the glyph, the warn tint and edge for the pill:
 				// offline is a warning, never the brand hue.
 				offline:
-					"motion-safe:animate-[conn-pill-in_var(--dur-base)_var(--ease-out-expo)_both] motion-reduce:animate-[conn-pill-fade_var(--dur-fast)_linear_both] " +
 					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color] duration-(--dur-fast) hover:bg-(--conn-offline-hover,color-mix(in_oklab,var(--sev-warn)_20%,var(--card))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
+				// No animation on the pill itself: a finished one keeps its hold on
+				// `opacity`, and the fade away would never show.
 				back:
-					"animate-[conn-pill-fade_var(--dur-fast)_linear_both] motion-safe:[&_svg]:animate-[conn-glyph-in_var(--dur-base)_var(--ease-out-expo)_both] " +
+					"motion-safe:[&_svg]:animate-[conn-glyph-in_var(--dur-base)_var(--ease-out-expo)_both] " +
 					"transition-opacity duration-(--dur-fast) ease-(--ease-exit) data-leaving:opacity-0 " +
 					"border-(--conn-online-edge,var(--sev-success-edge)) bg-(--conn-online-bg,var(--positive-tint)) text-(--conn-online-fg,var(--sev-success-on-tint))",
 			},
+			/** Whether the offline pill arrives, or turns in place on a pill already there. */
+			turned: { true: "", false: "" },
 		},
-		defaultVariants: { state: "offline" },
+		compoundVariants: [
+			{
+				state: "offline",
+				turned: false,
+				class:
+					"motion-safe:animate-[conn-pill-in_var(--dur-base)_var(--ease-out-expo)_both] motion-reduce:animate-[conn-pill-fade_var(--dur-fast)_linear_both]",
+			},
+			{
+				state: "offline",
+				turned: true,
+				class: "motion-safe:[&_svg]:animate-[conn-glyph-in_var(--dur-base)_var(--ease-out-expo)_both]",
+			},
+		],
+		defaultVariants: { state: "offline", turned: false },
 	});
 
 	export type ConnectionPillState = NonNullable<VariantProps<typeof connectionPill>["state"]>;
 
 	/** How long „Wieder online" stays before the pill leaves (ms). */
 	export const RECONNECT_MS = 2000;
-	/** How long the pill takes to fade away: --dur-fast (ms). */
+	/** How long the pill takes to fade away (ms). The CSS side is --dur-fast; keep the two equal. */
 	export const LEAVE_MS = 150;
 	/** How long the browser must stay offline before the pill shows (ms). */
 	export const OFFLINE_SETTLE_MS = 1000;
@@ -64,9 +80,6 @@
 	 * state; the first client effect reads the real flag, so a page that loads
 	 * offline shows the pill at once (no settle delay) without a hydration
 	 * mismatch.
-	 *
-	 * Mounting it in the Topbar is product adoption (offline-navigation-
-	 * fallback.md), not part of this component.
 	 */
 	import * as Popover from "../popover/index.js";
 	import { loadPopoverSheet } from "../popover/sheet-surface.svelte.js";
@@ -107,6 +120,8 @@
 
 	// Server and hydration render "none"; the client decides in its first effect.
 	let shown = $state<"none" | ConnectionPillState>("none");
+	/** Offline again while the all-clear was up: the pill turns, it does not arrive. */
+	let turned = $state(false);
 	let firstRun = true;
 
 	$effect(() => {
@@ -124,10 +139,14 @@
 			// screen already, so it turns straight back instead of leaving for
 			// a moment and returning a settle time later.
 			if (current === "back") {
+				turned = true;
 				shown = "offline";
 				return;
 			}
-			const t = setTimeout(() => (shown = "offline"), OFFLINE_SETTLE_MS);
+			const t = setTimeout(() => {
+				turned = false;
+				shown = "offline";
+			}, OFFLINE_SETTLE_MS);
 			return () => clearTimeout(t);
 		}
 		if (current === "offline") shown = "back";
@@ -137,12 +156,12 @@
 	let leaving = $state(false);
 	$effect(() => {
 		if (shown !== "back") return;
-		leaving = false;
 		const leave = setTimeout(() => (leaving = true), RECONNECT_MS);
 		const gone = setTimeout(() => (shown = "none"), RECONNECT_MS + LEAVE_MS);
 		return () => {
 			clearTimeout(leave);
 			clearTimeout(gone);
+			leaving = false;
 		};
 	});
 
@@ -168,7 +187,7 @@
 <span class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
 	{#if shown === "offline"}
 		<Popover.Root bind:open>
-			<Popover.Trigger class={connectionPill({ state: "offline" })} aria-label="{label}, Details">
+			<Popover.Trigger class={connectionPill({ state: "offline", turned })} aria-label="{label}, Details">
 				<WifiOff aria-hidden="true" />
 				{label}
 			</Popover.Trigger>

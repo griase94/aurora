@@ -108,6 +108,33 @@ describe("ConnectionStatus", () => {
     expect(spoken).toHaveLength(2);
   });
 
+  it("nothing but the exit's transition holds the opacity of the all-clear", async () => {
+    const { rerender } = render(ConnectionStatus, { props: { online: false } });
+    await rerender({ online: true });
+    flushSync();
+    const classes = root().firstElementChild!.className.split(/\s+/);
+    // A finished `both` animation on the pill would pin opacity at 1.
+    expect(classes.filter((c) => c.includes("animate-[") && !c.includes("[&_svg]"))).toEqual([]);
+    expect(classes).toContain("transition-opacity");
+    expect(classes).toContain("data-leaving:opacity-0");
+  });
+
+  it("a second all-clear starts unfaded", async () => {
+    vi.useFakeTimers();
+    const { rerender } = render(ConnectionStatus, { props: { online: false } });
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await rerender({ online: true });
+      flushSync();
+      expect(root().getAttribute("data-state")).toBe("back");
+      expect(root().querySelector("[data-leaving]")).toBeNull();
+      vi.advanceTimersByTime(RECONNECT_MS + LEAVE_MS);
+      flushSync();
+      await rerender({ online: false });
+      vi.advanceTimersByTime(OFFLINE_SETTLE_MS);
+      flushSync();
+    }
+  });
+
   it("the fade away lasts as long as --dur-fast", () => {
     const motion = readFileSync(resolve(__dirname, "../../../styles/motion.css"), "utf8");
     expect(motion).toContain(`--dur-fast: ${LEAVE_MS}ms;`);
@@ -125,6 +152,8 @@ describe("ConnectionStatus", () => {
     await rerender({ online: false });
     flushSync();
     expect(root().getAttribute("data-state")).toBe("offline");
+    // It turns in place: the pill was there, so it does not arrive again.
+    expect(pill()!.className).not.toContain("conn-pill-in");
     // The old reconnect timer must not hide the pill afterwards.
     vi.advanceTimersByTime(RECONNECT_MS * 2);
     flushSync();

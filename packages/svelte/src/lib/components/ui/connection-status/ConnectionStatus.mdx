@@ -59,9 +59,10 @@ One. The pill has two faces over time, offline and the brief „Wieder online“
 - **Announcements:** each change is spoken once through the shared polite
   region `$lib/a11y/announce` (one region for the whole document). The pill's
   accessible name is „Offline, Details“.
-- **Motion:** the pill fades in from .96 over `--dur-base`. Back online it turns
-  in place: the pill cross-fades and the new glyph grows in. Under reduced motion
-  it only fades.
+- **Motion:** the pill fades in from .96 over `--dur-base`. Back online, and
+  offline again while „Wieder online“ is up, it turns in place: the colour and the
+  words change at once and the new glyph grows in. Under reduced motion it only
+  fades.
 - **Touch:** the drawn pill is 28px tall; the `hit-area` utility grows the
   tap target to 44px on a coarse pointer.
 
