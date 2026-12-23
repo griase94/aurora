@@ -382,16 +382,25 @@ function axisLines(tokens: readonly TokenDef[]): AxisLine[] {
   });
 }
 
-/** One rule per axis for the declarations its scopes restate. */
+/**
+ * The rules that restate these declarations, one per set of axes that reach
+ * them: a line two axes reach stands once, under the scopes of both.
+ */
 function axisRules(lines: readonly AxisLine[], note: string): string[] {
-  return [...new Set(lines.map((l) => l.attribute))].flatMap((attribute) => [
+  const reached = new Map<string, Set<string>>();
+  for (const { line, attribute } of lines)
+    reached.set(line, (reached.get(line) ?? new Set()).add(attribute));
+  const rules = new Map<string, string[]>();
+  for (const [line, attributes] of reached) {
+    const scopes = [...attributes].sort().map((a) => `[${a}]`);
+    const selector = `:where(${scopes.join(", ")})`;
+    rules.set(selector, [...(rules.get(selector) ?? []), line]);
+  }
+  return [...rules].flatMap(([selector, own]) => [
     "",
     note,
-    `${attributeScope(attribute)} {`,
-    indent(
-      lines.filter((l) => l.attribute === attribute).map((l) => l.line),
-      "  ",
-    ),
+    `${selector} {`,
+    indent(own, "  "),
     "}",
   ]);
 }

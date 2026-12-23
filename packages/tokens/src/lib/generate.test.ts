@@ -809,6 +809,18 @@ describe("look axes", () => {
   }
   const SHEETS = ["core.css", "aurora.css"] as const;
 
+  /** The one selector under which the scopes of these axes restate a line. */
+  const restating = (attributes: readonly string[]) =>
+    `:where(${[...attributes]
+      .sort()
+      .map((a) => `[${a}]`)
+      .join(", ")})`;
+  /** Whether a rule restates lines on the scopes of this axis. */
+  const restatesFor = (rule: Rule, attribute: string) =>
+    !rule.media &&
+    /^:where\(\[[\w-]+\](?:, \[[\w-]+\])*\)$/.test(rule.selector) &&
+    rule.selector.includes(`[${attribute}]`);
+
   it.each(AXES)(
     "%s: the default names a preset, and so does the high-contrast one",
     (_, axis) => {
@@ -952,11 +964,15 @@ describe("look axes", () => {
         expect(new Set(declaring.map((r) => r.selector)), name).toEqual(
           new Set([
             BRAND_SCOPE,
-            ...roles
-              .filter((r) => r.token.name === name)
-              .map((r) => attributeScope(r.attribute)),
+            restating(
+              roles
+                .filter((r) => r.token.name === name)
+                .map((r) => r.attribute),
+            ),
           ]),
         );
+        // Once per set of axes, not once per axis.
+        expect(declaring, name).toHaveLength(2);
         expect(declaring[0]!.selector, name).toBe(BRAND_SCOPE);
         expect(new Set(declaring.map((r) => r.decls[`--${name}`])).size).toBe(
           1,
@@ -1145,9 +1161,8 @@ describe("look axes", () => {
     it.each(SHEETS)(
       "%s restates the button roles on a depth scope, and none of the primary's",
       (file) => {
-        const scope = attributeScope(LOOK_AXES.depth.attribute);
         const restated = rulesOf(read(file))
-          .filter((r) => r.selector === scope)
+          .filter((r) => restatesFor(r, LOOK_AXES.depth.attribute))
           .flatMap((r) => Object.keys(r.decls));
         expect(restated.sort()).toEqual(ROLES.map((r) => `--${r}`).sort());
       },
