@@ -68,7 +68,16 @@ Roles, by family:
   `0.625rem`), `--au-radius-{inner|control|surface|stage}`, `--au-font-sans`.
 
 **Tints** are one formula: `color-mix(in oklab, X var(--au-tint-mix),
-var(--au-tint-ground))`. Retune the mix or the ground, never a tint.
+var(--au-tint-ground))`. Retune the mix or the ground, never a tint. The tints
+of critical, warn and success take their space and their Light share from the
+`tones` axis (section 4).
+
+- **Data**, the same in every set of status tones: `--au-chart-{negative|positive}`
+  with `-tint`, and `--au-chart-negative-strong`. A balance that stands as a
+  figure reads `--au-figure-{negative|positive}` (its text), `-mark` (its curve,
+  dot or bar) and `-tint` (a chip or an area). A figure below zero is no error,
+  so it wears no status tone. One above zero keeps the strong ink. A brand's
+  stylesheet may set them.
 
 ### Tailwind
 
@@ -223,8 +232,8 @@ experimental. Status tones are not brandable.
 A look axis is a choice about how the interface looks that an app makes for
 all of it and may make again for a part of it. It is an attribute on any
 element, `data-aurora-<axis>`, with named presets and `custom`; the nearest
-one wins, like `data-aurora-density`. A preset is a set of knobs, plain
-numbers. A role is a formula, the same in every brand, that reads the knobs
+one wins, like `data-aurora-density`. A preset is a set of knobs: plain
+numbers, and in `tones` literal colours and a keyword. A role is a formula, the same in every brand, that reads the knobs
 and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
@@ -427,6 +436,94 @@ before the axis.
 **In a role.** A role that reads a knob has one value for both modes, because an
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
+
+### `tones`: how lively the status tones are
+
+| `data-aurora-tones` | What it is for |
+| --- | --- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand |
+| `pop` | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green, and grounds that carry the colour |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+The axis moves critical, warn and success in every role they have: fill, text,
+mark, tint, edge and tile, and what reads one of them, such as the lift of a
+raised critical button. Both sets hold the contrast contract in Light and Dark
+on the default brand; the one known gap is `classic`'s: its warn text measures
+4.42:1 on the Light page ground of that brand. `checkContrast` walks the status
+pairs under every set, and `createBrand` warns per set when a primary sits too
+close to a status fill.
+
+| Knob | classic, Light / Dark | pop, Light / Dark | What it is |
+| --- | --- | --- | --- |
+| `--au-tones-critical-8` | `#dc2626` / `#d32f2f` | `#e11d48` / `#f43f5e` | the tone the critical tint, edge and tile are drawn from |
+| `--au-tones-critical-9` | `#dc2626` / `#d32f2f` | `#d90d14` | the fill behind white |
+| `--au-tones-critical-10` | `#b91c1c` / `#be2a2a` | `#b90a10` / `#c20b11` | the fill under a pointer |
+| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#be123c` / `#ff7682` | text |
+| `--au-tones-critical-mark` | `#dc2626` / `#ff7777` | `#e11d48` / `#f43f5e` | the mark: a dot, an icon |
+| `--au-tones-warn-9` | `#f59e0b` | `#fdb913` | the fill, and the tone the tint, edge and tile are drawn from |
+| `--au-tones-warn-10` | `#ba7c16` | `#b57209` | the mark in Light; Dark takes the fill |
+| `--au-tones-warn-11` | `#b45309` / `#fbbf24` | `#a85207` / `#ffc933` | text |
+| `--au-tones-warn-12` | `#451a03` | `#3d2200` | the dark ink on the fill |
+| `--au-tones-success-8` | `#0d7654` / `#4dd3a5` | `#1acb26` / `#3ed97b` | the tone the tint, edge and tile are drawn from |
+| `--au-tones-success-9` | `#0d7654` | `#007608` / `#007e47` | the fill behind white, and the mark in Light |
+| `--au-tones-success-11` | `#0d7654` / `#4dd3a5` | `#007608` / `#3ed97b` | text, and the mark in Dark |
+
+| Share of the tone, in Light | classic | pop |
+| --- | --- | --- |
+| `--au-tones-critical-tint` | 13% | 15% |
+| `--au-tones-critical-tint-hover` | 20% | 19% |
+| `--au-tones-critical-edge` | 40% | 42% |
+| `--au-tones-critical-tile` | 15% | 12% |
+| `--au-tones-warn-tint` | 13% | 22% |
+| `--au-tones-warn-edge` | 45% | 60% |
+| `--au-tones-warn-tile` | 20% | 20% |
+| `--au-tones-success-tint` | 13% | 20% |
+| `--au-tones-success-edge` | 40% | 45% |
+| `--au-tones-success-tile` | 15% | 16% |
+
+Dark keeps one share per role in every set. `--au-tones-mix` is the colour
+space of these mixes: `oklab` in `classic`, `srgb` in `pop`, where a rose stays
+a rose in its tint.
+
+The primitives `--au-ref-critical-*`, `--au-ref-warn-*` and
+`--au-ref-success-*` read the knobs, and the roles read the primitives.
+
+**Per app**, on the root; **per use**, on any part of it:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-tones="pop">
+  …
+  <section data-aurora-tones="classic">…</section>
+</html>
+```
+
+**Custom.** The element sets the knobs: a literal colour, `light-dark(a, b)`
+where the modes differ, a share, never a `var()`. One it leaves out keeps the
+value of the scope around it. Check what you set: no preset promises anything
+for it.
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
+}
+```
+
+A build that lowers `light-dark()` decides the half on the element that
+declares it. A preset restates its colours on a brand scope inside it, so a
+Dark island in a Light page is right; a custom scope with such an island sets
+its pairs on the island too.
+
+**What is not on the axis.** Info, the neutrals and the brand's colours; and
+data: the chart roles and the figure roles have one value in every set. So
+under `pop` a status green and a data green differ in hue: one is a judgement,
+the other a quantity.
+
+**When not to take `pop`.** Where a sober register asks for restraint, or under
+a brand whose primary is itself a rose, a crimson or a leaf green. Colour is
+never the only sign: a status keeps its icon, its word or its sign.
 
 ## 5 · The rule
 

@@ -269,6 +269,70 @@ A brand written by hand sets the four properties:
 }
 ```
 
+### Tones
+
+`data-aurora-tones` sets how lively the status tones critical, warn and success
+are.
+
+| Value     | What it is for                                                                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand                                                    |
+| `pop`     | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green, and grounds that carry the colour |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                           |
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Tones} />
+
+<Canvas of={Stories.TonesSideBySide} sourceState="none" withToolbar={false} />
+
+The axis moves the three tones in every role they have: fill, text, mark, tint,
+edge and tile. Both sets hold the contrast contract in Light and Dark on the
+default brand; the one known gap is `classic`'s, whose warn text measures 4.42:1
+on that brand's Light page ground.
+
+For the whole app, put it on the root beside the brand; for one part, on that
+part:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-tones="pop">
+  …
+  <section data-aurora-tones="classic">…</section>
+</html>
+```
+
+A custom scope sets the knobs it wants to move: a literal colour,
+`light-dark(a, b)` where the modes differ, or a share, never a `var()`. One it
+leaves out keeps the value of the scope around it, or the default's:
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
+}
+```
+
+- **The knobs.** `--au-tones-<tone>-<step>` is a colour: `9` is the fill, `10`
+  the fill under a pointer (for warn, the Light mark), `11` the text, `12` the ink on the warn
+  fill, `8` the tone the tint, edge and tile are drawn from, `critical-mark` the
+  critical mark. `--au-tones-<tone>-tint`, `-edge` and `-tile` are the shares of
+  that tone in Light, and `--au-tones-mix` is the colour space they mix in.
+- **Not on the axis.** Info, the neutrals, the brand's colours, and data. The
+  chart roles and the figure roles have one value in every set.
+- **When not to take `pop`.** Where a sober register asks for restraint, or
+  under a brand whose primary is itself a rose, a crimson or a leaf green.
+- **Colour is never the only sign.** A status keeps its icon, its word or its
+  sign in every set.
+
+#### Balances
+
+A balance that stands as a figure is data, not a status: below zero is no
+error. Its text reads `--au-figure-negative` or `--au-figure-positive`
+(`text-figure-negative`), its curve, dot or bar the `-mark` role, and the ground
+of a chip or an area the `-tint` role. Above zero the text is the strong ink.
+A brand's stylesheet may set the six roles.
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

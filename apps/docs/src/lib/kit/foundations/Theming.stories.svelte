@@ -1,18 +1,39 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { Button } from "@aurora/svelte/button";
+	import { Callout } from "@aurora/svelte/callout";
 	import { Checkbox } from "@aurora/svelte/checkbox";
 	import { DateField } from "@aurora/svelte/date-field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { Input } from "@aurora/svelte/input";
 	import { RadioGroup } from "@aurora/svelte/radio-group";
 	import { Select } from "@aurora/svelte/select";
+	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { FLAT_PRIMARY, LOOK_AXES } from "@aurora/tokens/tokens";
 	import BrandPreview from "../handbuch/BrandPreview.svelte";
 	import TokenRoleTable from "../handbuch/TokenRoleTable.svelte";
 
 	const EDGES = LOOK_AXES.edges;
 	const DEPTH = LOOK_AXES.depth;
+	const TONES = LOOK_AXES.tones;
+
+	/** Two balances over eight months, as the points of a curve in a 160 by 40 box. */
+	const BALANCES = [
+		{
+			sign: "negative",
+			label: "Harbour festival",
+			amount: "−1,240.50 €",
+			note: "Below zero since May",
+			curve: "0,8 23,10 46,9 69,16 91,20 114,27 137,30 160,35",
+		},
+		{
+			sign: "positive",
+			label: "Reading club",
+			amount: "3,815.00 €",
+			note: "Up since March",
+			curve: "0,34 23,33 46,28 69,29 91,21 114,17 137,12 160,6",
+		},
+	] as const;
 
 	const SEATING = [
 		{ value: "hall", label: "In the hall" },
@@ -80,6 +101,18 @@
 		},
 	};
 
+	/** The control of the Tones story, in place of the edges ones. */
+	const TONES_ARG_TYPES = {
+		edges: HIDDEN,
+		rest: HIDDEN,
+		tones: {
+			control: "inline-radio" as const,
+			options: [...TONES.presets],
+			description: "The value of data-aurora-tones on the board.",
+			table: { disable: false },
+		},
+	};
+
 	const { Story } = defineMeta({
 		title: "Foundations/Theming and brands",
 		argTypes: {
@@ -94,6 +127,7 @@
 				description: "Custom only: the share of the brand's strong field edge a field rests on, in percent.",
 			},
 			depth: HIDDEN,
+			tones: HIDDEN,
 			commit: HIDDEN,
 			contact: HIDDEN,
 			key: HIDDEN,
@@ -103,6 +137,7 @@
 			edges: EDGES.default as string,
 			rest: 35,
 			depth: DEPTH.default as string,
+			tones: TONES.default as string,
 			commit: 60,
 			contact: 100,
 			key: 40,
@@ -246,6 +281,107 @@
 									<code>{preset}</code>{preset === (DEPTH.default as string) ? " (default)" : ""}
 								</figcaption>
 								{@render buttonRows()}
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- What the axis moves, then two balances, which it leaves alone. The toast is a
+     still copy: the page has one list of toasts, so a real one cannot stand in
+     several scopes at once. -->
+{#snippet toneBoard(id: string)}
+	<div class="rounded-surface bg-card shadow-elev-1 text-ink-900 @container grid content-start gap-4 p-4">
+		<div class="flex flex-wrap gap-2">
+			<StatusPill tone="critical">Overdue</StatusPill>
+			<StatusPill tone="warn">Due soon</StatusPill>
+			<StatusPill tone="success">Paid</StatusPill>
+		</div>
+		<div class="grid gap-2">
+			<Callout role="note" tone="critical" title="The booking was refused" subtitle="The hall is taken on that day." />
+			<Callout role="note" tone="warn" title="Two answers are missing" subtitle="The list closes on Friday." />
+			<Callout role="note" tone="success" title="The picnic is planned" subtitle="Everyone has been invited." />
+		</div>
+		<div
+			class="rounded-surface border-severity-success-edge bg-severity-success-tint text-severity-success-on-tint flex items-center gap-3 border p-4"
+			style="box-shadow: var(--elev-3-drop)"
+		>
+			<span
+				class="bg-severity-success-tile rounded-control inline-flex size-7 shrink-0 items-center justify-center"
+				aria-hidden="true">✓</span
+			>
+			<span class="text-body grid gap-0.5">
+				<span class="font-semibold">Payment booked</span>
+				<span>Invoice 1042, 69.00 €</span>
+			</span>
+		</div>
+		<FieldGroup label="Guests" for="{id}-tone-guests" error="Enter how many guests you expect.">
+			{#snippet children({ describedBy, invalid })}
+				<Input id="{id}-tone-guests" inputmode="numeric" aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<div class="flex flex-wrap gap-2">
+			<Button>Save</Button>
+			<Button tone="critical">Delete</Button>
+			<Button tone="success">Approve</Button>
+		</div>
+		<div class="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+			{#each BALANCES as balance (balance.sign)}
+				{@const role = `--au-figure-${balance.sign}`}
+				<div class="rounded-control border-hairline grid content-start gap-1 border p-3">
+					<span class="text-meta text-ink-700">{balance.label}</span>
+					<span
+						class="text-title font-semibold whitespace-nowrap tabular-nums {balance.sign === 'negative'
+							? 'text-figure-negative'
+							: 'text-figure-positive'}">{balance.amount}</span
+					>
+					<svg viewBox="0 0 160 40" class="h-10 w-full" preserveAspectRatio="none" aria-hidden="true">
+						<polygon points="0,40 {balance.curve} 160,40" style="fill: var({role}-tint)" />
+						<polyline
+							points={balance.curve}
+							fill="none"
+							stroke-width="2"
+							vector-effect="non-scaling-stroke"
+							style="stroke: var({role}-mark)"
+						/>
+					</svg>
+					<span class="text-meta text-ink-700">{balance.note}</span>
+				</div>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+<Story name="Tones" exportName="Tones" argTypes={TONES_ARG_TYPES}>
+	{#snippet template(args, context)}
+		<div class="max-w-xl" data-aurora-tones={args.tones}>
+			{@render toneBoard(context.id)}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Tones side by side" exportName="TonesSideBySide" tags={["!dev"]}>
+	{#snippet template(_args, context)}
+		<!-- The page column of a list, so the boards keep their size on a very wide screen. -->
+		<div class="mx-auto grid w-full gap-4" style="max-width: var(--au-page-width-list, 75rem)">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<!-- A brand scope per mode; the presets inside it are plain elements. -->
+				<div
+					data-theme="aurora"
+					data-aurora-mode={mode}
+					class="rounded-surface bg-wash text-ink-900 @container grid gap-3 p-4"
+				>
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+						{#each TONES.presets as preset (preset)}
+							<figure class="m-0 grid content-start gap-2" data-aurora-tones={preset}>
+								<figcaption class="text-meta text-ink-700">
+									<code>{preset}</code>{preset === (TONES.default as string) ? " (default)" : ""}
+								</figcaption>
+								{@render toneBoard(`${context.id}-${mode}-${preset}`)}
 							</figure>
 						{/each}
 					</div>
