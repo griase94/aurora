@@ -148,6 +148,13 @@ page does not come back; `plan` lists those first.
 and after, and lists every difference with the note that announces it, or without one. It needs
 Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` explains both.
 
+An app that keeps a design document (`DESIGN.md`) with values from the library lets
+`aurora-context` hold it true: `write` fills the blocks between `generated:start` and
+`generated:end` from the installed version, `check` is for CI and also names the sections whose
+sources changed since somebody read them (`read <heading>` says they still hold). What comes from
+where stands in `design/design-context.json`; the comment at the head of
+`node_modules/@aurora/svelte/upgrade/context.mjs` explains that file.
+
 ## Agent skills
 
 Each version ships agent skills for the app's coding agents: how to build screens the
