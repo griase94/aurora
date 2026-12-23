@@ -342,7 +342,15 @@ jobs:
               exit 1
             fi
             printf 'Spec files: %s\n' "${specs[*]}"
-            bash apps/docs/tests/kit/run-kit-tests.sh "${specs[@]}"
+            # A spec the default mechanics replace (docs-pages.spec.ts runs
+            # its checks) makes no test there: it runs the older way.
+            older=()
+            current=()
+            for spec in "${specs[@]}"; do
+              if grep -qF 'if (KIT_MECHANICS) return;' "$spec"; then older+=("$spec"); else current+=("$spec"); fi
+            done
+            [ "${#current[@]}" -eq 0 ] || bash apps/docs/tests/kit/run-kit-tests.sh "${current[@]}"
+            [ "${#older[@]}" -eq 0 ] || KIT_MECHANICS=0 bash apps/docs/tests/kit/run-kit-tests.sh "${older[@]}"
           else
             bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
           fi

@@ -1,15 +1,16 @@
 /**
  * The G3 ledger: every finding a kit run made, so two runs can be compared.
  *
- * The A/B gate lets the kit mechanics
- * (`KIT_MECHANICS=1`) on only if both arms, flag off and flag on, reach the
- * same verdicts on the same build: the same `(story, theme, project, rule)`
+ * The kit mechanics (`mechanics.ts`, on by default) may stay on only while both
+ * arms, `KIT_MECHANICS=0` and the default, reach the same verdicts on the same
+ * build: the same `(story, theme, project, rule)`
  * axe violations with the same node counts, the same stale exemptions, the
  * same docs-page findings. The specs append a row here for each of those when
  * `KIT_AB_LEDGER` names a directory (one file per worker, so parallel workers
  * never interleave a line); without it `record()` does nothing.
  *
- * Compare two runs:
+ * Compare two runs over the same stories (`--select`; a numbered shard holds
+ * other stories in each arm, because the arms make different tests):
  *
  *   pnpm exec tsx apps/docs/tests/kit/_helpers/ab-ledger.ts <off-dir> <on-dir>
  *
