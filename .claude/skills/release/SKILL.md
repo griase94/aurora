@@ -1,7 +1,7 @@
 ---
 name: release
 description: >-
-  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request at a time, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, deprecations and cleanup releases. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
+  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request or a tested batch, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, deprecations and cleanup releases. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
 ---
 
 # Releasing Aurora
@@ -29,21 +29,28 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   run it by hand from `main` with a `level`.
 - **Never tag, bump `package.json` versions or create a release by hand.** The release job
   creates the tag with the release.
-- **Merge one pull request at a time and wait for its release run before the next merge.**
-  The workflow has one concurrency group without cancelling, so a pending run is replaced by a
-  newer one (#115). The replaced run's changes are not lost: the next run gathers every pull
-  request merged since the latest tag and releases at the highest label among them, with every
-  Changelog in its notes. What is lost is the replaced pull request's own version: two or three
-  merges share one release at the highest level. One merge, one version needs one merge at a
-  time. Check with `gh run list --workflow release.yml --limit 3`: the run for your merge is
-  green (and, when the merge changed `packages/`, `gh release view` shows the new tag) before
-  you merge again.
+- **Merges close together share one release.** A push's release run waits two minutes and then
+  releases `main`'s tip as it is by then: every pull request merged since the latest tag, at the
+  highest label among them, with every Changelog in the notes. The runs of the other merges find
+  that commit tagged, release nothing and end green, or end cancelled when a newer run replaced
+  them while they waited: neither says that a release was lost, or that one was made. Check the
+  release instead: `gh release view` shows a new tag whose notes list your pull request. The
+  run's notice says when it released a later commit than its own. Attestations name the run's own commit, which is then an ancestor of the
+  tag; the documented `gh attestation verify` command checks the workflow and the branch and
+  passes.
+- **Merge a batch only when the whole batch was tested as one tree:** the pull requests merged
+  together on a branch from `main`, in a pull request that is not a draft, with a green `ci-ok`
+  on that head, then squash-merged in the same order while `main` stands still. Each of them also
+  passed the merge gate on its own head. Otherwise merge one pull request, wait for its release,
+  then merge the next: that is also the way to give a pull request a version of its own.
 - **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
 none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
   and what to do when it breaks them. A breaking change carries its migration note there.
   Each note states whether an app must run a codemod: `Codemods: none`, or `Codemods: <rule ids>`
-  with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`).
+  with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`). The upgrade notes
+  added since the last tag (`packages/svelte/upgrade-notes/<slug>.md`) follow under
+  `## Upgrade notes`.
 
 ## Assets and npm
 
@@ -101,12 +108,13 @@ deprecated names.
 ```sh
 pnpm test:fast scripts/release.test.ts          # the release logic: labels, versions, notes
 node scripts/release.mjs plan --head <sha> --prs prs.json --dry-run   # what a merge would release
-gh run list --workflow release.yml --limit 3    # the run for your merge, before the next merge
-gh release view <tag>                           # the tarballs and SHA256SUMS are attached
+gh run list --workflow release.yml --limit 3    # the runs of the latest merges
+gh release view <tag>                           # the notes list your pull request, the assets are attached
 ```
 
-Green is the test passing, the release run succeeding for your merge and `gh release view`
-listing both tarballs and `SHA256SUMS`.
+Green is the test passing, no failed release run, and, when the merge changed `packages/`,
+`gh release view` listing your pull request in the notes and every tarball and `SHA256SUMS` in the
+assets.
 
 ## Sources
 

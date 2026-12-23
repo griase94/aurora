@@ -55,9 +55,10 @@ beforeAll(() => {
   repo = mkdtempSync(join(tmpdir(), "aurora-release-cli-"));
   mkdirSync(join(repo, "scripts/lib"), { recursive: true });
   mkdirSync(join(repo, "packages/a"), { recursive: true });
-  copyFileSync(join(here, "release.mjs"), join(repo, "scripts/release.mjs"));
-  // Every module release.mjs loads from scripts/lib: packages.mjs and what
-  // it re-exports.
+  // Every module release.mjs loads: the upgrade notes beside it, and from
+  // scripts/lib packages.mjs and what it re-exports.
+  for (const file of ["release.mjs", "upgrade-notes.mjs"])
+    copyFileSync(join(here, file), join(repo, "scripts", file));
   for (const file of ["packages.mjs", "tarball-name.mjs"])
     copyFileSync(join(here, "lib", file), join(repo, "scripts/lib", file));
   writeFileSync(join(repo, "prs.json"), "[]\n");
@@ -97,6 +98,10 @@ describe("release.mjs plan on a real history", () => {
     const level = ["--level", "patch"];
     expect(planAt(sha["C"] ?? "", "--dry-run", ...level)).toContain(
       "release=true",
+    );
+    // Also from a head that a release published meanwhile left behind.
+    expect(planAt(sha["A"] ?? "", "--dry-run", ...level)).toContain(
+      "version=0.0.3",
     );
     const out = planAt(sha["C"] ?? "", "--assume-packages-unchanged", ...level);
     expect(out).toContain("release=false");
