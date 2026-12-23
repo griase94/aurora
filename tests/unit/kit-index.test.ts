@@ -204,15 +204,16 @@ describe("kit index", () => {
     expect(text).not.toMatch(/\]\(\/|\bc\/<name>|llms-full/);
     expect(text).toContain("aurora-skills component <Name>");
     expect(text).not.toMatch(/^## .+\n+## /m);
-    // One line per component, with the import it had.
+    // One line per component that can be imported; a pattern is a page.
     const lines = text.split("\n");
-    for (const c of components.filter((x) =>
-      site.includes(`- [${x.name}](/c/`),
-    )) {
+    const listed = components.filter((x) => site.includes(`- [${x.name}](/c/`));
+    expect(listed.some((c) => !c.importLine)).toBe(true);
+    for (const c of listed) {
       const line = lines.find((l) => l.startsWith(`- ${c.name} (`));
-      expect(line, c.name).toBeDefined();
-      if (c.importLine) expect(line).toContain(c.importLine);
+      if (c.importLine) expect(line, c.name).toContain(c.importLine);
+      else expect(line, c.name).toBeUndefined();
     }
+    expect(text).not.toMatch(/^## .+\s*$(?![\s\S])/m);
     // Links that leave the site stay.
     expect(text).toContain("](https://");
   });

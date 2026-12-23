@@ -369,8 +369,10 @@ describe("component", () => {
               type: "CrateSize",
               values: ["sm", "md"],
               default: '"md"',
-              description: "How much it holds. `sm` is a punnet.",
+              description: `How much it ${"really ".repeat(30)}holds. \`sm\` is an old name of \`md\`.`,
             }),
+            prop("ripe", { type: "Ripeness" }),
+            prop("leaf", { type: "Snippet" }),
             prop("open", { type: "boolean", bindable: true }),
             prop("fruit", { required: true, description: "What is in it." }),
             prop("filled", { description: "Deprecated: use `fruit`." }),
@@ -390,7 +392,23 @@ describe("component", () => {
               source: "src/pear-bowl.svelte",
               props: [prop("rim", { type: "number", default: "2" })],
             },
-            { name: "PearBowl.Foot", props: [], inherits: ["div"] },
+            {
+              name: "PearBowl.Foot",
+              props: [],
+              inherits: ["div"],
+              propsType: "PearBowlFootProps",
+            },
+            {
+              name: "PearBowl.Lid",
+              props: [prop("shut", { type: "boolean" })],
+              propsType: "Bowl.LidProps",
+              primitive: { name: "bits-ui Bowl.Lid", docs: "https://b.test" },
+            },
+            {
+              name: "PearBowl.Rim",
+              props: [],
+              propsType: "WithoutChild<Bowl.RimProps>",
+            },
             { name: "PearBowl.Gap", props: [] },
           ],
         },
@@ -409,12 +427,16 @@ describe("component", () => {
       );
       expect(lines().slice(from)).toEqual([
         "Props, besides the attributes of a native <button> or <a>:",
-        // Required first; a long text ends after a whole sentence.
+        // Required first. A long text ends after a whole sentence, but not
+        // where values are named: one of them may be an old name.
         "  - fruit (required): string. What is in it.",
-        '  - size: "sm" | "md" = "md". How much it holds. `sm` is a punnet.',
+        `  - size: "sm" | "md" = "md". How much it ${"really ".repeat(30)}holds. \`sm\` is an old name of \`md\`.`,
+        "  - ripe: Ripeness",
+        "  - leaf: Snippet",
         "  - open (bindable): boolean",
         "  - lid: string. First.",
         "  Deprecated, not for new code: filled (use `fruit`)",
+        "Types given by name alone: Ripeness. They are declared in node_modules/@aurora/svelte/dist/**/*.d.ts; look a value up there, do not guess it.",
         "",
         "Example:",
         "  <AppleCrate",
@@ -431,6 +453,9 @@ describe("component", () => {
         "PearBowl.Root:",
         "  - rim: number = 2",
         "PearBowl.Foot: the attributes of a native <div>",
+        "PearBowl.Lid, besides the props of bits-ui Bowl.Lid (https://b.test):",
+        "  - shut: boolean",
+        "PearBowl.Rim: the props of the type WithoutChild<Bowl.RimProps>",
         "PearBowl.Gap: no props of its own",
       ]);
       expect(printed()).not.toContain("merged");

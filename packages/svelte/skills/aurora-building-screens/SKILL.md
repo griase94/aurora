@@ -133,8 +133,10 @@ done: hand back the list below as "not verified", never as passed.
 
 Before the screen goes to the person who decides on it, or the change is handed over, someone who
 did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
-`aurora-reviewing-screens`: a fresh agent that gets them and one sentence on what a person does
-here, not your reasons. Once per change, not after every edit, and not when no picture changed.
+`aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
+sentence on what a person does here, not your reasons. Once per change, not after every edit, and
+not when no picture changed. When you can start no agent and nobody else is there, say in the
+hand-back that nobody else looked.
 
 ## Sources
 

@@ -22,8 +22,9 @@ screen of its own unless the task names it; say in the report what you left out.
 task or the pull request what a person does on this screen; every later judgement ("is this
 the main action?") depends on it. With pictures or a browser at hand, look before you read any
 code, the phone first, and write down the three things that catch the eye: once you know the
-code you no longer see the screen as a stranger does. A screen you built yourself is
-reviewed by a fresh agent. A file of the change that is no screen (a test, the root
+code you no longer see the screen as a stranger does. For a screen you built yourself start a
+fresh agent with this skill; when you cannot, review it and say in the report that nobody else
+looked. A file of the change that is no screen (a test, the root
 layout, the HTML template, a record) is read for what it does to screens, such as a setting
 at the root or a global style, and not reviewed as one.
 

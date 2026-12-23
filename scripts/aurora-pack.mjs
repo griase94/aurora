@@ -336,20 +336,22 @@ function attw(tgz, stylesheets) {
 }
 
 const PACKAGE_INTRO =
-  '> Aurora is a design system for Svelte 5 (Tailwind CSS 4, bits-ui, Lucide). This is the index of the version installed here: every component with its status, its purpose and its import line. `pnpm exec aurora-skills choose "<what the person does>"` finds the right one, `pnpm exec aurora-skills component <Name>` prints its props, the values they take and an example. `CHARTER.md` beside this file holds the rules every component\'s API follows.';
+  '> Aurora is a design system for Svelte 5 (Tailwind CSS 4, bits-ui, Lucide). This is the index of the version installed here: every component with its status, its purpose and its import line. `pnpm exec aurora-skills choose "<what the person does>"` finds the right one, `pnpm exec aurora-skills component <Name>` prints its props, the values they take and an example, `pnpm exec aurora-templates list` the whole screens to start from. `CHARTER.md` beside this file holds the rules every component\'s API follows.';
 
 /**
  * `llms.txt` as the package carries it. kit:gen writes the file for the docs
  * site, where every line links to a page beside it; in `node_modules` those
- * links lead nowhere. So the lines that are only a link to a page go, a
- * component keeps its name without the link, and the first paragraph names
- * the commands that print what the pages would.
+ * links lead nowhere. So the lines that are only a link to a page go (the
+ * patterns too: they are pages, with nothing to import), a component keeps its
+ * name without the link, and the first paragraph names the commands that print
+ * what the pages would.
  * @param {string} text
  */
 export const packagedIndex = (text) =>
   text
     .split("\n")
     .filter((l) => !/^- \[[^\]]+\]\(\/(?:p\/|llms-full\.txt)/.test(l))
+    .filter((l) => !/^- \[[^\]]+\]\(\/c\//.test(l) || l.includes("`import "))
     .map((l) =>
       l.startsWith("> Aurora ")
         ? PACKAGE_INTRO
@@ -359,7 +361,7 @@ export const packagedIndex = (text) =>
     )
     .join("\n")
     // A group whose lines are all gone keeps no heading.
-    .replace(/^## .+\n+(?=## )/gm, "");
+    .replace(/^## .+\n+(?=## |(?![\s\S]))/gm, "");
 
 /**
  * The agent index a tarball carries (kit.json, llms.txt, catalog.json). Always

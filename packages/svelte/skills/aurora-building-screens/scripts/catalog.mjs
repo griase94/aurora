@@ -34,8 +34,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** @typedef {{ name: string, entry: string, group: string, status: string, purpose: string, useWhen: string[], notFor: string[], instead: { when: string, use: string, targets: string[] }[], ask: { question: string, decides: string }[], alsoCalled: string[], clusters: string[], deprecated?: string, page?: string }} Component */
 /** @typedef {{ schemaVersion: number, package: { name: string, version: string }, components: Component[], clusters: Cluster[] }} Catalog */
 /** @typedef {{ name: string, type?: string, required?: boolean, bindable?: boolean, default?: string, values?: string[], description?: string }} Prop */
-/** @typedef {{ name: string, props?: Prop[], inherits?: string[] }} Part */
-/** @typedef {{ importLine?: string, props: Prop[], inherits?: string[], parts: Part[], example?: string }} Api */
+/** @typedef {{ name: string, props?: Prop[], inherits?: string[], propsType?: string, primitive?: { name: string, docs: string } }} Part */
+/** @typedef {Omit<Part, "name"> & { importLine?: string, parts: Part[], example?: string }} Api */
 
 const USAGE = `Usage: aurora-skills choose <words…> [--json]
        aurora-skills component <Name> [--json]
@@ -416,37 +416,63 @@ function oldProp(/** @type {Prop} */ p) {
   return instead ? `${p.name} (${instead.replace(/\.$/, "")})` : p.name;
 }
 
-/** `size: "sm" | "md" = "md". What it does.` */
+/**
+ * `size: "sm" | "md" = "md". What it does.` A prop with named values keeps
+ * its whole description: that is where one of them is called an old name.
+ */
 function propLine(/** @type {Prop} */ p) {
   const marks = [p.required && "required", p.bindable && "bindable"].filter(
     Boolean,
   );
-  const takes = p.values?.length
-    ? p.values.map((v) => `"${v}"`).join(" | ")
+  const named = p.values?.length ? p.values : null;
+  const takes = named
+    ? named.map((v) => `"${v}"`).join(" | ")
     : (p.type ?? "unknown");
+  const said = (p.description ?? "").replace(/\s+/g, " ").trim();
   return [
     `  - ${p.name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${takes}`,
     p.default === undefined ? "" : ` = ${p.default}`,
-    p.description ? `. ${brief(p.description)}` : "",
+    said ? `. ${named ? said : brief(said)}` : "",
   ].join("");
+}
+
+/**
+ * What a component or a part takes besides the props listed: the attributes
+ * of its element, the props of the bits-ui part it wraps, or a type declared
+ * elsewhere.
+ * @param {Omit<Part, "name">} of
+ */
+function passesOn({ inherits = [], primitive, propsType, props = [] }) {
+  const takes = [
+    ...(primitive
+      ? [`the props of ${primitive.name} (${primitive.docs})`]
+      : []),
+    ...(inherits.length
+      ? [
+          `the attributes of a native ${inherits.map((tag) => `<${tag}>`).join(" or ")}`,
+        ]
+      : []),
+  ];
+  if (!takes.length && !props.length && propsType)
+    takes.push(`the props of the type ${propsType}`);
+  return takes.join(" and ");
 }
 
 /**
  * The props of a component or of one of its parts, the required ones first,
  * the deprecated ones in one line with what replaces them.
  * @param {string} title
- * @param {{ props?: Prop[], inherits?: string[] }} of
+ * @param {Omit<Part, "name">} of
  */
-function propLines(title, { props = [], inherits = [] }) {
+function propLines(title, of) {
+  const props = of.props ?? [];
   const old = props.filter(isOld);
   const now = props.filter((p) => !isOld(p));
-  const native = inherits.length
-    ? `the attributes of a native ${inherits.map((tag) => `<${tag}>`).join(" or ")}`
-    : "";
+  const more = passesOn(of);
   return [
     now.length
-      ? `${title}${native ? `, besides ${native}` : ""}:`
-      : `${title}: ${native || "no props of its own"}`,
+      ? `${title}${more ? `, besides ${more}` : ""}:`
+      : `${title}: ${more || "no props of its own"}`,
     ...[...now]
       .sort((a, b) => Number(!!b.required) - Number(!!a.required))
       .map(propLine),
@@ -454,6 +480,34 @@ function propLines(title, { props = [], inherits = [] }) {
       ? [`  Deprecated, not for new code: ${old.map(oldProp).join("; ")}`]
       : []),
   ];
+}
+
+/** A type given by its name alone, its values not listed: `HeadingLevel`. */
+const TYPE_NAME = /^[A-Z][A-Za-z]+$/;
+/** Types of Svelte and the platform: nothing of Aurora's to look up. */
+const KNOWN_TYPES = new Set([
+  "Snippet",
+  "Component",
+  "Date",
+  "File",
+  "Element",
+]);
+
+/**
+ * Where to look the named types up, once per card that has some.
+ * @param {{ props?: Prop[] }[]} of
+ */
+function typeLines(of) {
+  const types = of
+    .flatMap((part) => part.props ?? [])
+    .filter((p) => !p.values?.length && !isOld(p))
+    .map((p) => p.type ?? "")
+    .filter((t) => TYPE_NAME.test(t) && !KNOWN_TYPES.has(t));
+  return types.length
+    ? [
+        `Types given by name alone: ${[...new Set(types)].join(", ")}. They are declared in ${TYPES}; look a value up there, do not guess it.`,
+      ]
+    : [];
 }
 
 /** @param {Api} api */
@@ -465,6 +519,7 @@ const apiLines = (api) => [
         ...api.parts.flatMap((part) => propLines(part.name, part)),
       ]
     : propLines("Props", api)),
+  ...typeLines(api.parts.length ? api.parts : [api]),
   ...(api.example
     ? [
         "",
@@ -502,9 +557,10 @@ const cardLines = (c, clusters, api) => [
   ...(api ? apiLines(api) : ["", NO_API]),
 ];
 
+const TYPES = "node_modules/@aurora/svelte/dist/**/*.d.ts";
+
 /** What the card says instead of the props when `kit.json` has none of them. */
-const NO_API =
-  "Props: not in the kit.json beside the catalogue; read the types in node_modules/@aurora/svelte/dist/**/*.d.ts.";
+const NO_API = `Props: not in the kit.json beside the catalogue; read the types in ${TYPES}.`;
 
 // ── the commands ────────────────────────────────────────────────────────────
 
@@ -575,16 +631,17 @@ function readApi(dir, name) {
     ? kit.components.find((/** @type {any} */ k) => k?.name === name)
     : undefined;
   if (!Array.isArray(c?.props)) return null;
+  const takes = (/** @type {Omit<Part, "name">} */ p) => ({
+    props: p.props,
+    inherits: p.inherits,
+    propsType: p.propsType,
+    primitive: p.primitive,
+  });
   return {
     importLine: c.importLine,
-    props: c.props,
-    inherits: c.inherits,
+    ...takes(c),
     parts: (Array.isArray(c.parts) ? c.parts : []).map(
-      (/** @type {Part} */ p) => ({
-        name: p.name,
-        props: p.props,
-        inherits: p.inherits,
-      }),
+      (/** @type {Part} */ p) => ({ name: p.name, ...takes(p) }),
     ),
     example: c.examples?.[0]?.code,
   };

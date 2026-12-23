@@ -57,4 +57,6 @@ Taste that costs nobody anything is no finding. It is a question, with the optio
 When no blocker and no major is open. The judge who found something looks at the new picture of
 exactly that and hunts for nothing new. Three rounds at most; what is still open then is a question
 for the maintainer, shown as live options with the recommended one named, or an issue. The pull
-request says what was found, what changed and what nobody looked at.
+request says that a fresh agent or a person who did not build it looked (the role, never a name),
+what was found, what changed and what nobody looked at. When you can start no fresh agent and ask
+nobody, it says that instead: your own look at your own work is not the critique.

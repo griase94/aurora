@@ -30,9 +30,9 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    and an `$effect` that calls `query.update(page.url, data.result)` after each navigation.
 4. **The head comes from the library.** `QueryRow` (inside `ListHead`'s `query` prop, or
    alone) holds the search, the facets, the sort and the result line. It shows only as much
-   as the list needs: a short list gets search only. Read `QueryRow`'s "use / instead" in
-   `kit.json`, and set the definition's `tier` only when the list needs more than its size
-   suggests.
+   as the list needs: a short list gets search only. Read its card
+   (`pnpm exec aurora-skills component QueryRow`), and set the definition's `tier` only when
+   the list needs more than its size suggests.
 5. **Selection and bulk actions.** Selection is page state, not URL state, and covers only
    rows that are shown: a filter that hides a selected row drops it from the selection. A
    `Checkbox` in each row's `leading` (with the row's name as its label), `SelectionBar`
@@ -46,7 +46,7 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Search, facets, active filters, views, result line              | `@aurora/svelte/list-query`: `SearchField`, `QueryRow`, `FacetTrigger`, `FilterSheet`, `FacetRail`, `ActiveFilters`, `ViewTabs`, `ResultLine` |
 | The list's head with sort, actions and the docked selection bar | `ListHead` (`@aurora/svelte/list-toolbar`)                                                                                                    |
-| Rows of entities                                                | `EntityRow` and friends; check `kit.json` for the list family                                                                                 |
+| Rows of entities                                                | `EntityRow`, `EntityList`: `aurora-skills component <Name>`                                                                                   |
 | Tabular data                                                    | `@aurora/svelte/table` (`import * as Table`): presentational parts; the app renders rows                                                      |
 | Paging                                                          | `Pagination`, or `ListContinuation` for "show more"                                                                                           |
 | Selected rows and bulk actions                                  | `SelectionBar`; flush on phones, a wide floating card from medium widths                                                                      |
