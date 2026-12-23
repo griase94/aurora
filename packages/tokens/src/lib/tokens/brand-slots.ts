@@ -544,6 +544,22 @@ export const RENAMED_SLOTS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A primary button without lift: spread these over a brand's values for a
+ * look with no depth at all (`{ ...brand.values, ...FLAT_PRIMARY }`). The
+ * fill keeps its two colours; a brand that wants one sets its partner to its
+ * fill. An empty shadow, not `none`, so a ring on the button still composes.
+ */
+export const FLAT_PRIMARY: BrandValues = {
+  "au-button-primary-lip": {
+    light: "inset 0 0 0 0 transparent",
+    dark: "inset 0 0 0 0 transparent",
+  },
+  "au-button-primary-elev": { light: "0 0 #0000", dark: "0 0 #0000" },
+  "au-button-primary-elev-hover": { light: "0 0 #0000", dark: "0 0 #0000" },
+  "au-button-primary-press": { light: "0 0 #0000", dark: "0 0 #0000" },
+};
+
+/**
  * A brand's values, with the new slot filled from an earlier name where the
  * brand gives only that one. The stylesheet, the preview and the contrast
  * contract read a brand through this, so all three agree on its edge.

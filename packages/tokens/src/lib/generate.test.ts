@@ -42,6 +42,7 @@ import {
   BRAND_SLOTS,
   CORE_TOKENS,
   DEPRECATED_ALIASES,
+  FLAT_PRIMARY,
   LOOK_AXES,
   PRODUCT_TOKENS,
   RENAMED_SLOTS,
@@ -809,6 +810,18 @@ describe("look axes", () => {
   );
 
   it.each(AXES)(
+    "%s: says what it does, and of every preset what it is for and promises",
+    (_, axis) => {
+      expect(axis.does).toMatch(/\.$/);
+      expect(Object.keys(axis.about)).toEqual([...axis.presets]);
+      for (const [preset, about] of Object.entries(axis.about)) {
+        expect(about.for, preset).toMatch(/\.$/);
+        expect(about.promises, preset).toMatch(/\.$/);
+      }
+    },
+  );
+
+  it.each(AXES)(
     "%s: a knob is a plain number in every preset, the default's as its own value",
     (name, axis) => {
       const knobs = knobsOf(name);
@@ -1153,6 +1166,35 @@ describe("the rule above a total", () => {
       expect(on("au-edge-rule")).toBeGreaterThan(on("au-edge-hairline") + 0.25);
     },
   );
+});
+
+describe("a flat primary button (FLAT_PRIMARY)", () => {
+  it("fills slots of the brand contract: every shadow of the primary, and no other", () => {
+    expect(Object.keys(FLAT_PRIMARY).sort()).toEqual(
+      BRAND_SLOTS.filter(
+        (t) => t.type === "shadow" && t.name.startsWith("au-button-primary-"),
+      )
+        .map((t) => t.name)
+        .sort(),
+    );
+  });
+
+  it("is written once per slot, at a specificity the default brand's Dark block does not reach", () => {
+    const css = renderBrandCss({ id: "x", values: FLAT_PRIMARY });
+    expect(css.match(/--[\w-]+: [^;]+;/g)).toEqual(
+      Object.entries(FLAT_PRIMARY).map(([n, v]) => `--${n}: ${v.light};`),
+    );
+    expect(css).toContain('[data-aurora-brand="x"] {');
+    expect(css).not.toContain(":where(");
+  });
+
+  it("holds in both modes", () => {
+    const maps = brandTokenMaps(FLAT_PRIMARY);
+    for (const [name, value] of Object.entries(FLAT_PRIMARY)) {
+      expect(maps.light[`--${name}`], name).toBe(value.light);
+      expect(maps.dark[`--${name}`], name).toBe(value.light);
+    }
+  });
 });
 
 describe("slots with an earlier name", () => {

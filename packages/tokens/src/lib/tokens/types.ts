@@ -116,12 +116,16 @@ export interface DensityValue {
  */
 export interface LookAxis {
   attribute: `data-aurora-${string}`;
+  /** What the axis decides, in one sentence. */
+  does: string;
   /**
    * The named presets, from the quietest to the strongest. Every axis also
    * takes `custom`: a scope that restates nothing, where the element sets the
    * knobs itself.
    */
   presets: readonly string[];
+  /** Per preset: what it is for, and what it still guarantees. */
+  about: Readonly<Record<string, { for: string; promises: string }>>;
   /** The preset that applies outside every scope of the axis. */
   default: string;
   /** The preset every scope takes under `prefers-contrast: more`, if any. */
@@ -138,13 +142,48 @@ export interface LookAxis {
 export const LOOK_AXES = {
   edges: {
     attribute: "data-aurora-edges",
+    does: "How firmly a field and the neutral button beside it draw their outline.",
     presets: ["quiet", "regular", "strong"],
+    about: {
+      quiet: {
+        for: "Calm screens, where a field is found by its fill, its label, hover and focus.",
+        promises:
+          "A hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged.",
+      },
+      regular: {
+        for: "The default: an outline found at a glance that does not outshout the content.",
+        promises:
+          "Below 3:1 at rest; a field and a button in one row wear one edge strength.",
+      },
+      strong: {
+        for: "Public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone.",
+        promises:
+          "3:1 against the card and the page grounds on every outline of a row, except on the default brand's Dark page ground (2.98:1); what `prefers-contrast: more` takes.",
+      },
+    },
     default: "regular",
     moreContrast: "strong",
   },
   depth: {
     attribute: "data-aurora-depth",
+    does: "How much of the primary button's depth the other actions share.",
     presets: ["flat", "soft", "plastic"],
+    about: {
+      flat: {
+        for: "A look of tone and line: nothing is raised but the primary button and what floats.",
+        promises:
+          "Secondary, critical and success buttons paint no shadow; the primary keeps its depth unless the brand spreads `FLAT_PRIMARY`.",
+      },
+      soft: {
+        for: "The default: every filled commit is raised the way the primary is, in its own colour, and a neutral button rests on a contact shadow.",
+        promises:
+          "Depth only on what can be pressed; one grammar for every filled commit.",
+      },
+      plastic: {
+        for: "A tactile look: neutral buttons are keys with a top light, a face and an underside.",
+        promises: "Everything `soft` does; fields and surfaces are unchanged.",
+      },
+    },
     default: "soft",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
