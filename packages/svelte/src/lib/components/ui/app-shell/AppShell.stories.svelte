@@ -151,7 +151,8 @@
 		argTypes: {
 			navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
 			scroll: { control: "inline-radio", options: ["document", "main"] },
-			sidebarFrom: { control: "text" },
+			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
+			sidebarFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
