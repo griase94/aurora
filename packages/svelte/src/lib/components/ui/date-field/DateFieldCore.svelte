@@ -387,9 +387,9 @@
 		// insets and the trigger's room: 12/44 → 10/36 below 11rem → 8/32 below 9rem
 		// (`--field-px` hands the inset to FIELD_CLASS's read-only rules)
 		'@min-[9rem]:@max-[11rem]:[--field-px:0.625rem] @max-[9rem]:[--field-px:0.5rem]',
-		'@min-[9rem]:@max-[11rem]:pl-2.5 @min-[9rem]:@max-[11rem]:pr-9 @max-[9rem]:pl-2 @max-[9rem]:pr-8',
-		'@min-[9rem]:@max-[11rem]:aria-invalid:pr-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center]',
-		'@max-[9rem]:aria-invalid:pr-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center]',
+		'@min-[9rem]:@max-[11rem]:ps-2.5 @min-[9rem]:@max-[11rem]:pe-9 @max-[9rem]:ps-2 @max-[9rem]:pe-8',
+		'@min-[9rem]:@max-[11rem]:aria-invalid:pe-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center] rtl:@min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[left_2.375rem_center]',
+		'@max-[9rem]:aria-invalid:pe-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center] rtl:@max-[9rem]:aria-invalid:bg-position-[left_2.125rem_center]',
 		// the value: 16 → 15 below 8.75rem → 13 below 8.25rem; refused one step earlier
 		'@min-[8.25rem]:@max-[8.75rem]:text-lead @max-[8.25rem]:text-body',
 		'@min-[9.75rem]:@max-[10rem]:aria-invalid:text-lead @max-[9.75rem]:aria-invalid:text-body',
@@ -412,16 +412,16 @@
 	const compactInput = $derived(
 		cn(
 			FIELD_CLASS,
-			// pr-11 keeps the digits clear of the trailing calendar trigger; an
+			// pe-11 keeps the digits clear of the trailing calendar trigger; an
 			// invalid field moves FIELD_CLASS's alert icon just inside it. A
 			// read-only field has no trigger: FIELD_CLASS paints its lock there.
 			'tabular-nums',
-			!readonly && 'pr-11 aria-invalid:pr-17 aria-invalid:bg-position-[right_2.875rem_center]',
-			// The toolbar canon: a row control may step down to 40px from md,
-			// a form field never does. This replaces the `class="h-9 …"` hacks that
-			// two callsites had grown.
-			size === 'row' &&
-				'md:h-10 md:min-h-10 md:[--field-h:2.5rem] pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:[--field-h:2.75rem]',
+			!readonly && 'pe-11 aria-invalid:pe-17 aria-invalid:bg-position-[right_2.875rem_center] rtl:aria-invalid:bg-position-[left_2.875rem_center]',
+			// The wrapper takes the width a scope names, so the button stays inside.
+			'w-full',
+			// A row control takes the row height of its scope (40px, 44px under a
+			// finger, 32px in a compact scope), as every control in a row does.
+			size === 'row' && '[--au-control-h-md:var(--au-control-h-row)]',
 			// No line box around it: without its height a read-only field would
 			// stand lower than its neighbours.
 			'block',
@@ -540,7 +540,10 @@
 		     it is declared (the 138px a full date needs at 16px), as HERO_WRAP
 		     does: in a shrink-to-fit parent the field must not collapse. -->
 		<div
-			class={['relative', size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]']}
+			class={[
+				'relative max-w-[var(--au-field-width,none)]',
+				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
+			]}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
 		>

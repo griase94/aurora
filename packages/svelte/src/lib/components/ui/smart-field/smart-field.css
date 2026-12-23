@@ -639,16 +639,20 @@
     overflow: hidden;
   }
   /* A right-aligned figure (a hero amount or date) keeps its ruler: the lock
-     stands at the other end. A date draws it in its glyph's place (its lead),
-     so its status slot goes. */
-  .smart-shell.money-shell[data-size="hero"] .smart-status[data-s="lock"] {
+     stands at the other end, where the date has its calendar glyph. */
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+    .smart-status[data-s="lock"] {
     --field-lock: 1.125rem;
+    --_lock-in: 0.5625rem;
     order: -1;
-    margin-inline: calc(0.875rem * var(--au-readonly-lock, 1))
+    margin-inline: calc(var(--_lock-in) * var(--au-readonly-lock, 1))
       calc(var(--smart-gap, 0.5rem) * (var(--au-readonly-lock, 1) - 1));
   }
-  .smart-shell.date-shell[data-size="hero"] .smart-status[data-s="lock"] {
-    display: none;
+  @media (min-width: 40rem) {
+    .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+      .smart-status[data-s="lock"] {
+      --_lock-in: 1.0625rem;
+    }
   }
   /* Without the box the figure is a line of text: it starts where the label
      does. The slot then takes its text's width instead of the row's. */

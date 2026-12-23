@@ -199,8 +199,6 @@
 	import { capitalizeMonths } from '../../../engines/date/phrases.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import DatePicker from './DatePicker.svelte';
-	import { READONLY_GLYPH } from '../hero-field/hero-field-class.js';
-	import FieldLock from '../_shared/FieldLock.svelte';
 	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
 	import { datePlaceholder } from './date-chrome.js';
@@ -1153,12 +1151,12 @@
 {/snippet}
 
 {#snippet staticGlyph()}
-	<!-- Read-only has no calendar to open: the lock takes the glyph's place, as
-	     in DateFieldCore's hero. Invalid or disabled, the glyph stays. -->
+	<!-- Refused or disabled, a read-only figure keeps the calendar glyph as a
+	     static mark; otherwise the lock stands in its place (the status slot). -->
 	<span
-		class={cn('ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2', locked && READONLY_GLYPH)}
+		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
 		aria-hidden="true"
-		data-slot="date-field-glyph">{#if locked}<FieldLock />{:else}<CalendarIcon class="size-5" />{/if}</span
+		data-slot="date-field-glyph"><CalendarIcon class="size-5" /></span
 	>
 {/snippet}
 
@@ -1259,7 +1257,7 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant === 'hero' ? (readonly ? staticGlyph : frameLead) : undefined}
+		lead={variant !== 'hero' || locked ? undefined : readonly ? staticGlyph : frameLead}
 		leadInteractive={variant === 'hero' && !readonly}
 		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
 		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
@@ -1276,13 +1274,7 @@
 		{seededCheck}
 		{timing}
 		data-testid={inputTestId}
-		class={cn(
-			size === 'row' &&
-				variant === 'compact' &&
-				'md:h-10 md:min-h-10 md:[--field-h:2.5rem] pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:[--field-h:2.75rem]',
-			'date-shell',
-			className
-		)}
+		class={cn(size === 'row' && variant === 'compact' && '[--au-control-h-md:var(--au-control-h-row)]', 'date-shell', className)}
 	/>
 
 	{#if wordsHint}<span id={formatHintId} class="sr-only">{m.formatHint}</span>{/if}
