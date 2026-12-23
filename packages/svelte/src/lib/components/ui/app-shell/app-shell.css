@@ -122,6 +122,16 @@
     --_edge: var(--au-app-shell-nav-edge, transparent);
   }
 
+  /* What the page pins carries the page's ink, so in main the bars' fill leaves out
+     a colour an app names for its navigation, which comes with an ink of its own. */
+  [data-slot="app-shell-main"] {
+    --_bar: var(--au-app-shell-bar-surface, var(--_ground));
+  }
+
+  [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-main"] {
+    --_bar: var(--au-app-shell-bar-surface, var(--au-surface-raised));
+  }
+
   /* The bars share the page's ground (`blend`), so the empty top bar already is room above the page. */
   [data-slot="app-shell"]:not([data-frame="tone"], [data-frame="sheet"][data-scroll="main"]) [data-slot="app-shell-main"] {
     --_page-top: 0.75rem;

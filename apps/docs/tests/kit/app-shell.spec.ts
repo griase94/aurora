@@ -1288,6 +1288,61 @@ test("frame=blend in Dark: a stuck list head and the phone's dock continue the b
   );
 });
 
+test("a colour named for the navigation stays out of what the page pins", async ({
+  page,
+}) => {
+  const name = (hook: string, value: string) =>
+    slot(page, "app-shell").evaluate(
+      (el, [k, v]) => el.style.setProperty(k!, v!),
+      [hook, value],
+    );
+  const fills = () =>
+    page
+      .locator("[data-probe]")
+      .evaluateAll((els) =>
+        els.map(
+          (el) =>
+            `${el.getAttribute("data-probe")} ${getComputedStyle(el).backgroundColor}`,
+        ),
+      );
+  for (const frame of ["blend", "tone", "sheet"])
+    for (const width of [390, 1440]) {
+      const at = `${frame} at ${width}`;
+      await openLook(page, FRAME, `frame:${frame}`);
+      await page.setViewportSize({ width, height: 800 });
+      // The bars a page can pin, by the names the shell knows them by.
+      await slot(page, "app-shell-main").evaluate((main) => {
+        for (const bar of [
+          "list-head-bar",
+          "sticky-action-bar",
+          "selection-dock",
+          "form-footer",
+        ]) {
+          const el = document.createElement("div");
+          el.className = "chrome-pinned";
+          if (bar === "form-footer") el.setAttribute("data-sticky-footer", "");
+          else el.setAttribute("data-slot", bar);
+          el.setAttribute("data-probe", bar);
+          main.append(el);
+        }
+      });
+      const before = await fills();
+      expect(before, at).toHaveLength(4);
+      await name("--au-app-shell-nav-surface", "rgb(0 0 90)");
+      // The shell's own bar takes it, and has the navigation's ink to go with it.
+      await expect(slot(page, "app-shell-topbar"), at).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 90)",
+      );
+      expect(await fills(), at).toEqual(before);
+      if (width > 390) continue;
+      // A fill named for the bars reaches what rests on them.
+      await name("--au-app-shell-bar-surface", "rgb(250 240 230)");
+      for (const fill of await fills())
+        expect(fill, at).toContain("rgb(250, 240, 230)");
+    }
+});
+
 test("frame=tone sets the bars off from the page in Light and in Dark", async ({
   page,
 }) => {
