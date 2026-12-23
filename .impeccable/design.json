@@ -474,9 +474,9 @@
     {
       "name": "Warn Callout",
       "kind": "custom",
-      "description": "A tone in the page: flat, one full edge, a glyph and words.",
-      "html": "<div class=\"ds-callout\" role=\"note\"><svg class=\"ds-callout-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.625\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg><span>One document is still missing.</span></div>",
-      "css": ".ds-callout { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 14px 10px 12px; border: 1px solid var(--au-warn-edge, #fad58f); border-radius: var(--au-radius-surface, 14px); background: var(--au-warn-tint, #fef3e2); color: var(--au-ink-2, #383442); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; line-height: 1.45; } .ds-callout-icon { margin-top: 1px; color: var(--au-warn-text, #b45309); }"
+      "description": "A tone in the page: a flat tint without an edge, an icon on a deeper tile, and words.",
+      "html": "<div class=\"ds-callout\" role=\"note\"><span class=\"ds-callout-tile\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.625\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg></span><span>One document is still missing.</span></div>",
+      "css": ".ds-callout { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--au-radius-surface, 14px); background: var(--au-warn-tint, #fef3e2); color: var(--au-ink-2, #383442); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; line-height: 1.45; } .ds-callout-tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--au-radius-control, 10px); background: var(--au-warn-tile, rgb(245 158 11 / 0.2)); color: var(--au-warn-on-tint, #b45309); }"
     }
   ],
   "narrative": {
@@ -517,7 +517,7 @@
       },
       {
         "name": "The No Kicker Rule",
-        "body": "The small label style is for a label above a figure and for column heads, never for a line above a heading.",
+        "body": "The small label style names something: a figure, a column, a group of fields. It is never a decorative line above a heading.",
         "section": "typography"
       },
       {
@@ -527,7 +527,7 @@
       },
       {
         "name": "The Full Row Rule",
-        "body": "A field fills its column by default. A narrower one is a choice made with its width, never an accident of its content.",
+        "body": "In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early.",
         "section": "layout"
       },
       {
@@ -601,6 +601,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "5dac2e4b33d0efa97fc40af93e3b59296b258d224b7e202d60980f0fa273dc92"
+    "digest": "36018a9df6c0fc0593bb4099e37cac214cbda53ac588d668580e79c6915d01b7"
   }
 }

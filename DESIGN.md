@@ -189,7 +189,7 @@ Four weights only: 400, 500, 600 and 700.
 
 **The Sixteen Pixel Field Rule.** Field text is 16px under a coarse pointer, so a phone does not zoom on focus.
 
-**The No Kicker Rule.** The small label style is for a label above a figure and for column heads, never for a line above a heading.
+**The No Kicker Rule.** The small label style names something: a figure, a column, a group of fields. It is never a decorative line above a heading.
 
 Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.mdx).
 
@@ -207,7 +207,7 @@ A control is 44px high. In a toolbar, a filter bar, a pager or a list head every
 
 **The Inner Is Smaller Rule.** The gap inside a group is smaller than the gap between groups, which is smaller than the inset of the surface around them. A label sits closer to its own control than to the control above.
 
-**The Full Row Rule.** A field fills its column by default. A narrower one is a choice made with its width, never an accident of its content.
+**The Full Row Rule.** In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early.
 
 **The One Row Height Rule.** Controls that stand in one row share one height.
 
@@ -289,7 +289,7 @@ Where the user is wears `--au-current-*`: a tinted ground, its ink and an indica
 
 ### Status
 
-A pill, a callout or a toast reads one tone and ships an icon with it. A callout is flat, a tint inside one full edge, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
+A pill, a callout or a toast reads one tone and ships an icon with it. A callout is flat: a tint without an edge, its icon on a 32px tile one step deeper in the same tone, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
 
 ### Focus, press and motion
 
