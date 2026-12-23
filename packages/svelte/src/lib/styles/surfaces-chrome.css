@@ -30,6 +30,15 @@
  *   --row-hover         the hairline strip's linked-figure tint (shared
  *                       with rows-selection; fallback --muted)
  *
+ *   --au-field-hero-surface
+ *                       an app's own colour for the hero-size fields, on a
+ *                       card or not (no value until an app sets one)
+ *   --au-field-hero-ground
+ *                       the ground of the hero-size fields (AmountField, the
+ *                       hero MoneyField and DateField; fallback
+ *                       --au-surface-raised, every field's ground). Set below
+ *                       by the surfaces that are a card.
+ *
  * Nothing here names a product concept.
  */
 
@@ -54,6 +63,41 @@
   }
 }
 
+/* ── Who stands on a card ────────────────────────────────────────────────
+ * A hero-size field wears the ground of every other field, except on a card,
+ * where it is the brand's shallow well (--au-surface-hero, made for a white
+ * card; on a tinted page it sits a hair from the wash and reads as disabled).
+ * The one list of surfaces that are a card: everything on the elevation ladder
+ * by class, and the overlays, whose stylesheets draw their elevation
+ * themselves. The value inherits, so the nearest surface decides. Another box
+ * says it is a card with
+ *   --au-field-hero-ground: var(--au-surface-hero);
+ * and a tinted part of a card gives it back with `initial`, as the quiet fills
+ * do here: the well on a well would vanish. A brand scope starts over too, or
+ * a Light card would hand its Light well to a Dark island inside it. Order
+ * decides on one element: a scope that is itself a card is a card.
+ * --au-field-hero-surface, the app's own colour, beats all of it and is
+ * declared nowhere, so a field can tell that an app set it. */
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    --au-field-hero-ground: initial;
+  }
+  :where(
+    .shadow-elev-1,
+    .shadow-elev-2,
+    .shadow-elev-3,
+    .shadow-elev-4,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"]
+  ) {
+    --au-field-hero-ground: var(--au-surface-hero);
+  }
+  :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
+    --au-field-hero-ground: initial;
+  }
+}
+
 /* ── touch: the shell's coarse-pointer variant ───────────────────────────
  * `pointer-coarse:` plus a forcing hook: an ancestor with
  * data-pointer="coarse" (a specimen page's rail-touch frames, which run on
@@ -70,14 +114,11 @@
 }
 
 /* ── The page column, lifted to the root ─────────────────────────────────
- * Topbar align="column" reads --page-max and --page-pad. Both belong to
- * whichever PageShell the route renders, and the topbar is not its
- * descendant (custom properties only inherit downwards), so the root takes
- * them from the shell with :has(). BOTH are scoped to :has(): on a route
- * without a PageShell neither is set, and the topbar's own fallbacks
- * (100% and its 16 / 24px window scale) reproduce align="window" exactly.
- * The widths, the pad scale and the rail rule mirror PageShell; the
- * PageShell.vars test pins both copies. */
+ * Deprecated: --page-max and --page-pad on the root, read by an app's own
+ * page frame that marks itself with data-page-shell. Inside a PageShell,
+ * and in the AppShell bars around it, --au-page-max and --au-page-pad
+ * replace them (ui/_shared/page-column.css). These rules leave in a cleanup
+ * release. */
 @layer aurora.tokens {
   :root:has([data-page-shell]) {
     --page-pad: 1rem;
@@ -156,47 +197,59 @@
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
- * `data-stuck` (the stuck action, ListHead). The colour is the host's
- * `--au-pinned-fill` (default `--au-surface-raised`), read at the host, so
- * a theme island gets its own. The host must be positioned (fixed or sticky
- * is). `--au-pinned-fade-shown` (default 1) lets stacked chrome stand its
- * fade down. */
+ * `data-stuck` (the stuck action, ListHead). The host must be positioned
+ * (fixed or sticky is). `--au-pinned-fade-shown` (default 1) lets stacked
+ * chrome stand its fade down.
+ *
+ * The colour is read at the host, so a theme island gets its own:
+ * `--au-pinned-fill`, a colour the bar names for itself; without one,
+ * `--au-pinned-ground`, what the surface it stands on says it paints; on a
+ * page that says nothing, `--au-surface-raised`, or the page's own colour for
+ * a form's footer (`--_pinned-page`, set by STICKY_FOOTER alone).
+ * `--au-pinned-lift` is the step a raised surface lays over its ground in
+ * Dark. It is a finished shadow, no colour, so the bar and its fade paint it
+ * the same way, and an opaque fill the bar names covers it. The fade is a mask:
+ * ground and step thin out together. It starts 1px inside the bar, over its
+ * ground and under its content (z-index -1; a host whose fade shows is isolated),
+ * so a bar that ends on part of a pixel shows no gap; the ramp's stops count
+ * from the bar's edge. */
 @utility chrome-pinned {
-  background-color: var(--au-pinned-fill, var(--au-surface-raised));
+  background-color: var(
+    --au-pinned-fill,
+    var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
+  );
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: none;
+  box-shadow:
+    inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+    var(--au-pinned-lift, 0 0 transparent);
 }
 @utility pinned-fade-above {
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   &::before {
     content: "";
     position: absolute;
     inset-inline: 0;
-    bottom: 100%;
-    height: var(--au-pinned-fade, 24px);
+    bottom: calc(100% - 1px);
+    z-index: -1;
+    height: calc(var(--au-pinned-fade, 24px) + 1px);
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(
+    background-color: var(
+      --au-pinned-fill,
+      var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
+    );
+    box-shadow:
+      inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+      var(--au-pinned-lift, 0 0 transparent);
+    mask-image: linear-gradient(
       to top,
-      var(--au-pinned-fill, var(--au-surface-raised)) 0%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 82%,
-          transparent
-        )
-        22%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 55%,
-          transparent
-        )
-        46%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 24%,
-          transparent
-        )
-        72%,
+      #000 1px,
+      rgb(0 0 0 / 0.82) calc(22% + 0.78px),
+      rgb(0 0 0 / 0.55) calc(46% + 0.54px),
+      rgb(0 0 0 / 0.24) calc(72% + 0.28px),
       transparent 100%
     );
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
@@ -206,41 +259,68 @@
   }
 }
 @utility pinned-fade-below {
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   &::after {
     content: "";
     position: absolute;
     inset-inline: 0;
-    top: 100%;
-    height: var(--au-pinned-fade, 24px);
+    top: calc(100% - 1px);
+    z-index: -1;
+    height: calc(var(--au-pinned-fade, 24px) + 1px);
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(
+    background-color: var(
+      --au-pinned-fill,
+      var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
+    );
+    box-shadow:
+      inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+      var(--au-pinned-lift, 0 0 transparent);
+    mask-image: linear-gradient(
       to bottom,
-      var(--au-pinned-fill, var(--au-surface-raised)) 0%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 82%,
-          transparent
-        )
-        22%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 55%,
-          transparent
-        )
-        46%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 24%,
-          transparent
-        )
-        72%,
+      #000 1px,
+      rgb(0 0 0 / 0.82) calc(22% + 0.78px),
+      rgb(0 0 0 / 0.55) calc(46% + 0.54px),
+      rgb(0 0 0 / 0.24) calc(72% + 0.28px),
       transparent 100%
     );
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
   }
   &:is([data-scrolled], [data-stuck])::after {
     opacity: var(--au-pinned-fade-shown, 1);
+  }
+}
+
+/* What the kit's overlays say they paint: their ground, and in Dark the step
+ * of their level. Each starts afresh, so a fill named around it (an overlay
+ * rendered in place inside a bar) stays outside. A surface of your own with
+ * pinned chrome in it says it the same way. The column head lies on its list's
+ * card and the action bar on the window, wherever they are: both keep the
+ * raised surface. */
+@layer aurora.components {
+  :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    --au-pinned-fill: initial;
+    --au-pinned-ground: var(--popover);
+    --au-pinned-lift: var(--elev-4-surface);
+  }
+  /* Fullscreen, the dialog is the page: it drops its step. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"] {
+    --au-pinned-lift: 0 0 transparent;
+  }
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-menu-content"]
+  ) {
+    --au-pinned-fill: initial;
+    --au-pinned-ground: var(--popover);
+    --au-pinned-lift: var(--elev-3-surface);
+  }
+  :is([data-slot="entity-list-header"], [data-slot="sticky-action-bar"]) {
+    --au-pinned-ground: var(--au-surface-raised);
+    --au-pinned-lift: 0 0 transparent;
   }
 }
 

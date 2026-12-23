@@ -17,6 +17,7 @@ const LOCAL_NAV = "components-page-frames-sidenav--local-nav";
 const EXPANDED = '[data-slot="side-nav"][data-layout="expanded"]';
 const RAIL = '[data-slot="side-nav"][data-layout="rail"]';
 const TOGGLE = '[data-slot="side-nav-toggle"]';
+const CHILD = '[data-slot="side-nav-children"] [data-slot="side-nav-link"]';
 
 /** The first rail trigger and the flyout it controls. */
 async function railTrigger(page: Page, scope = RAIL) {
@@ -244,3 +245,123 @@ test("opening a second flyout closes the first", async ({ page }) => {
   await expect(first).toBeHidden();
   await expect(triggers.nth(0)).toHaveAttribute("aria-expanded", "false");
 });
+
+test("a rail without labels names a link in a tooltip on hover, an item with a flyout does not", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const rail = page.locator(`${RAIL}[data-rail-labels="never"]`);
+  const link = rail.locator('a[href="/invoices"]');
+  await link.hover();
+  const bubble = page.locator('[data-slot="tooltip-content"]');
+  await expect(bubble).toHaveText("Invoices");
+  // The link keeps its own name: label, badge and all.
+  await expect(link).not.toHaveAttribute("aria-labelledby");
+  await rail.locator(TOGGLE).first().hover();
+  await expect(
+    rail.locator('[data-slot="side-nav-flyout"]').first(),
+  ).toBeVisible();
+  await expect(bubble).toHaveCount(0);
+});
+
+test("pressing the current row draws the press over its fill", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
+  const current = page.locator(`${EXPANDED} [data-current]`).first();
+  await expect(current).toHaveCSS("background-image", "none");
+  await current.hover();
+  await page.mouse.down();
+  await expect(current).toHaveCSS("background-image", /linear-gradient/);
+  await page.mouse.up();
+});
+
+for (const [value, px] of [
+  ["compact", 32],
+  ["regular", 36],
+  ["row", 40],
+  ["28px", 28],
+] as const)
+  test(`subitemHeight=${value}: ${px} px with a mouse, 44 under a finger`, async ({
+    page,
+    browser,
+  }) => {
+    const url = `${storyUrl(PLAYGROUND)}&args=subitemHeight:${value}`;
+    const child = `${EXPANDED} ${CHILD}`;
+    await page.goto(url, { waitUntil: "load" });
+    await expect
+      .poll(
+        async () => (await page.locator(child).first().boundingBox())?.height,
+      )
+      .toBe(px);
+    const phone = await browser.newContext({ hasTouch: true, isMobile: true });
+    const touch = await phone.newPage();
+    await touch.goto(url, { waitUntil: "load" });
+    await expect
+      .poll(
+        async () => (await touch.locator(child).first().boundingBox())?.height,
+      )
+      .toBe(44);
+    await phone.close();
+  });
+
+test("the stylesheet's height of a sub-item wins over the prop", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
+  const nav = page.locator(EXPANDED).first();
+  const child = nav.locator(CHILD).first();
+  await expect(child).toHaveCSS("min-height", "32px");
+  await expect(child).toHaveCSS("padding-top", "6px");
+  await nav.evaluate((el) =>
+    el.style.setProperty("--au-app-shell-nav-subitem-height", "1.75rem"),
+  );
+  await expect.poll(async () => (await child.boundingBox())!.height).toBe(28);
+});
+
+test("a rail's flyout draws its rows as the full list does", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.click();
+  const row = flyout
+    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
+    .first();
+  const label = row.locator('[data-slot="side-nav-label"]');
+  await expect(label).toHaveCSS("font-size", "14px");
+  await expect(label).toHaveCSS("text-align", "start");
+  await row.evaluate((el) => el.setAttribute("data-current", ""));
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+// The app frame's story keeps its own page: a link moves the current item in place.
+for (const mark of ["tint", "ink", "bar"]) {
+  test(`navMark=${mark}: a new current item moves no row`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(
+      `${storyUrl("components-page-frames-appshell--nav-mark")}&args=navMark:${mark}`,
+      { waitUntil: "load" },
+    );
+    const nav = page.locator(EXPANDED);
+    const link = (href: string) => nav.locator(`a[href="${href}"]`);
+    await expect(link("/jobs/open")).toHaveAttribute("aria-current", "page");
+    const boxes = () =>
+      nav
+        .locator('[data-slot="side-nav-link"], [data-slot="side-nav-toggle"]')
+        .evaluateAll((rows) =>
+          rows.map((row) => {
+            const r = row.getBoundingClientRect();
+            return [r.x, r.y, r.width, r.height];
+          }),
+        );
+    const before = await boxes();
+    await link("/jobs/scheduled").click();
+    await expect(link("/jobs/scheduled")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // A pressed row sinks by a pixel and comes back.
+    await expect.poll(boxes).toEqual(before);
+  });
+}

@@ -70,7 +70,7 @@ the screens it touches, and the pull request says all of it.
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
    its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
-   person, who files it. You never post it.
+   person. It is filed on their yes for that text, never without it.
 9. **Close what the range closed.** List the open ends:
    `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
    for each filed gap what its issue asks of the app:
@@ -82,7 +82,8 @@ the screens it touches, and the pull request says all of it.
    - _declined_: the workaround is the app's own code now. Replace the `aurora-workaround`
      comment with a plain one that says why the code exists, and delete the gap's folder;
      the issue keeps the history.
-   - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the person sends it.
+   - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the answer is
+     posted on the person's yes for that text.
 
    Then show the person the lines in `.aurora/skill-notes.md` (skills that misled since
    the last bump): each one becomes a gap of kind `skill` or is deleted.

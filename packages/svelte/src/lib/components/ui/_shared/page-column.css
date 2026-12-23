@@ -12,6 +12,7 @@
      --au-page-width-wide (105rem)  --au-page-width-full (150rem)
      --au-page-nav-width (14rem)    --au-page-aside-width (20rem)
      --au-page-gutter-max (8rem): the most free room before an anchored column
+     --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
@@ -95,7 +96,8 @@
     max-inline-size: var(--au-page-max);
     margin-inline: min(var(--_page-start-max, 100%), max(0px, (100% - var(--au-page-max)) / 2)) auto;
     padding-inline: max(var(--au-page-pad), var(--au-app-shell-safe-start, 0px)) max(var(--au-page-pad), var(--au-app-shell-safe-end, 0px));
-    padding-block: 1.5rem;
+    /* A shell whose bar shares the page's ground hands in less room (--_page-top): the bar is part of it. */
+    padding-block: var(--au-page-top, var(--_page-top, 1.5rem)) 1.5rem;
   }
 
   [data-slot="page-shell-column"] > * {
@@ -116,7 +118,7 @@
 
   @container page-frame (min-width: 48rem) {
     [data-page-shell] > [data-slot="page-shell-column"] {
-      padding-block: 2rem 3rem;
+      padding-block: var(--au-page-top, var(--_page-top-wide, 2rem)) 3rem;
     }
   }
 
@@ -151,7 +153,7 @@
     /* A navigation taller than the space under the top bar scrolls by itself. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
       position: sticky;
-      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem);
+      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px)));
       max-block-size: calc(
         var(--_page-view, 100dvh - var(--au-app-shell-inset-top, 0px) - var(--au-app-shell-inset-bottom, 0px)) - 2rem
       );

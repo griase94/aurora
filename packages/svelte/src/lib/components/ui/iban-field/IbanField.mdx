@@ -20,7 +20,7 @@ never guesses a different account. Built on SmartField.
   dots one digit wide (`DE·· ···· …`). The first digit adopts `DE` („DE ergänzt – IBAN mit 22
   Stellen.“), a first letter starts another country, and deleting the only digit goes back to
   the ghost. Nothing bogus is ever posted.
-- **The structure forms itself.** Groups of four, a regular space drawn a little tighter,
+- **The structure forms itself.** Groups of four, a word space between them,
   the caret never jumps, and copy gives the paper format.
 - **Refusal knows the position.** The ISO 13616 registry (SWIFT release 103) says what may stand
   where. A letter in a German account part pops away with „Bei DE-IBANs kommen hier nur Ziffern.“
@@ -166,7 +166,9 @@ doppelt.“
 
 The SWIFT registry is a lazy chunk (`loadIbanRegistry()`, started on mount). Until it arrives
 the field groups and counts with a stand-in that refuses nothing the registry could allow, then
-re-reads the value.
+re-reads the value. Until then, and where it never arrives (offline, a page older than the last
+deploy), it says nothing about the value and only its checksum decides whether a form can be
+sent: a stored IBAN holds nobody up.
 
 Outside the field (a server, your own validator) `validateIban` returns `false` until the
 registry is loaded: `await loadIbanRegistry()` first (idempotent), and `ibanRegistryReady()`

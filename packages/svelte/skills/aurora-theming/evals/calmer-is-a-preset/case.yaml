@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: calmer-is-a-preset
+expected_outcome: |
+  Sets a quieter preset of the edges axis on the app's root and a firm one on the one form that needs it, with the reason beside it; takes the preset names from the installed package; writes no colour value and restyles no component.

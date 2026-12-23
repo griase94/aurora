@@ -4,7 +4,7 @@
 	import type { KitParameters } from "../kit-parameters";
 	import Stage from "../handbuch/Stage.svelte";
 	import DoDont from "../handbuch/DoDont.svelte";
-	import PageShell from "../stand-ins/PageShell.svelte";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import QueryScreen from "../list-query/QueryScreen.svelte";
 	import { ListHead, type ListHeadState } from "@aurora/svelte/list-toolbar";
 	// The bar a Mitglieder selection docks: the app's (app#656: it left core).
@@ -71,7 +71,7 @@
 		lineage: "kit-original",
 		source: "apps/docs/src/lib/kit/patterns/ListPage.stories.svelte",
 		anatomy: [
-			{ n: 1, label: "The lane — width=\"list\", 1200 px", selector: "[data-page-shell]" },
+			{ n: 1, label: "The lane — width=\"list\", 1200 px", selector: '[data-slot="page-shell-column"]' },
 			{ n: 2, label: "The head — hero, toolbar and state band in one anatomy", selector: '[data-slot="list-head-bar"]' },
 			{ n: 3, label: "The lens — exactly ONE FilterChips group, the identity of the list", selector: '[data-slot="toolbar-row"]' },
 			{ n: 4, label: "The list body", selector: '[data-slot="list-body"]' },
@@ -79,7 +79,7 @@
 		],
 		keymap: [],
 		canon: [
-			{ size: "Lane", classes: 'PageShell width="list" — max-w-[1200px]', guard: "Held by the consuming app's layout primitives test." },
+			{ size: "Lane", classes: 'PageShell width="list" — a 75rem cap', guard: "page-frame.spec.ts" },
 			{ size: "Toolbar row", classes: "h-11 md:h-10 per control", guard: "tests/unit/control-height-canon.test.ts" },
 		],
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500"],
@@ -207,7 +207,7 @@
 
 <!-- Status first, amount last, as every row story orders them: the amounts
      then end on one right edge whatever the pill's width, and on a phone the
-     status and the amount share the row's last line. The amount is Money (15/600, tabular),
+     amount stands over the status. The amount is Money (15/600, tabular),
      never a hand-set span; an open Beitrag is an open claim, coloured by
      OPEN_CLAIM_KIND, a paid one is Einnahme
      green. -->
@@ -507,7 +507,7 @@
 		</div>
 		<div>
 			{@render frame("Ultrawide (from 2240px): the FacetRail docks beside the list in the wider rail column; below it, the row as always")}
-			<PageShell width="list" rail><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} rail searchLabel="Auslagen durchsuchen (mit Leiste)" /></PageShell>
+			<PageShell width="list"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} rail searchLabel="Auslagen durchsuchen (mit Leiste)" /></PageShell>
 		</div>
 	</div>
 </Story>

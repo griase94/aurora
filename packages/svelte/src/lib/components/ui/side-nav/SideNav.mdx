@@ -67,35 +67,79 @@ under a coarse pointer.
 
 **Yes**
 
-- An app's main navigation, in a sidebar, a rail or a drawer.
-- A page's own sub-navigation beside its content.
+- For an app's main navigation in a sidebar, a rail or a drawer (AppShell renders it for you).
+- For a page's own navigation between sibling pages, such as the sections of settings.
 
 **No**
 
-- Switching views of one page's content: tabs do that.
-- A list of records to pick from.
+- For switching between views of one page: nothing navigates.
+- For a list of records to pick from.
 
 **Instead**
 
-- Views of one page → Tabs.
-- Records to open → EntityList.
+- Views of one page → `ui/tabs`.
+- Records to open → `ui/entity-row` (EntityList).
+- The phone's main places → `ui/bottom-nav`.
+
+**Ask first**
+
+- Does each entry have its own address? If not, it is not navigation.
+- Are there more than about seven entries at one level? Then group them in sections.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
+### The mark of the current item
+
+`navMark` is one choice for every layout; BottomNav and AppShell take the same
+prop. Inside a PageShell the default is `ink`: the page's own navigation stays
+quieter than the app's, so two current places never wear the same mark.
+
+| `navMark`          | Surface                 | Label              | Icon                | Line                              |
+| ------------------ | ----------------------- | ------------------ | ------------------- | --------------------------------- |
+| `tint` (default)   | `--au-selected-tint`    | `--au-selected-text` | as the label        | none                              |
+| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-current-indicator` | none                         |
+| `bar`              | none                    | `--au-ink-1`       | as the label        | 3 by 20 px at the start edge, `--au-current-indicator` |
+
+For a mark of your own set the hooks over any of the three:
+`--au-app-shell-nav-active-fill` (a colour or a gradient),
+`--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator` (the line, and
+the icon of `ink`) and `--au-app-shell-nav-radius` (9999px). A brand with sharp
+corners sets the last to `var(--au-radius-control)`.
+
+<Canvas of={Stories.NavMarks} sourceState="none" withToolbar={false} />
+
+### The height of sub-items
+
+With a mouse the items under a parent are lower than the parent, so a group
+reads as one block. `subitemHeight` says how much. Under a finger every value
+is at least 44 px tall.
+
+| `subitemHeight`     | Height with a mouse                    | When                                        |
+| ------------------- | -------------------------------------- | ------------------------------------------- |
+| `compact` (default) | 4 px under `regular`, 32 px            | groups with several pages, most apps        |
+| `regular`           | `--au-option-h`, 36 px                 | short groups, a calmer list                 |
+| `row`               | `--au-row-h`, as tall as the parent    | sub-items that weigh as much as the parents |
+| any CSS length      | that length, such as `1.75rem`         | a step of your own                          |
+
+`--au-app-shell-nav-subitem-height` sets the same from a stylesheet, for every
+navigation below it, and wins over the prop.
+
+<Canvas of={Stories.SubitemHeight} sourceState="none" withToolbar={false} />
+
 ### Rail
 
 The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
-`always` by default; `never` keeps the label as the accessible name only. It
-becomes `touch` (labels under a coarse pointer only) once the kit has a
-Tooltip to name an icon on hover. A badge is a dot on the icon; its count is
-in the link's name.
+`always` by default; `touch` shows them under a coarse pointer only, `never` not
+at all. Without labels a tooltip names an icon on hover and keyboard focus, the
+first after 150 ms and the next at once; an item with a flyout needs none. A
+badge is a dot on the icon; its count is in the link's name.
 
 <Canvas of={Stories.Rail} sourceState="none" withToolbar={false} />
 
 A rail item with children opens a flyout beside the rail, level with the item
-and kept inside the window. Its title is the parent's label, a link when the
+and kept inside the window; a long one scrolls by itself. Its title is the parent's label, a link when the
 parent has one. It opens on click, on the keyboard, or after the pointer
 rests on the item for 150 ms, and closes 300 ms after the pointer leaves, on
 Escape, on navigation or when the rail scrolls. One flyout is open at a time.
@@ -117,16 +161,21 @@ inert; they take focus once it opens.
 
 ## 05 States
 
-The current link wears the current fill, a heavier icon stroke and
-`aria-current`. Its group opens with the page; the reader may still close
+The current link wears the mark of `navMark`, a semibold label, a heavier icon
+stroke and `aria-current`. The label keeps the room of its semibold form at all
+times, so nothing moves when the page changes. In the rail the label keeps its
+weight and the mark stands on the icon. The parent of the current item shows
+strong ink and the heavier stroke, no mark. Its group opens with the page; the reader may still close
 it. A closed group shows its children's badges added up, in the most severe
-of their tones.
+of their tones. The list scrolls the current item into view on mount and when the
+page changes, in its own scroller only.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-Rows are 40 px tall (44 px under a coarse pointer), children 36 px (44 px).
+Rows are 40 px tall (44 px under a coarse pointer), children 32 px (44 px),
+or what `subitemHeight` says.
 Labels wrap and are never cut. Minimum width: 12rem expanded, 4rem as a rail.
 
 <KitCanon />
@@ -141,10 +190,13 @@ Labels wrap and are never cut. Minimum width: 12rem expanded, 4rem as a rail.
 
 **Sets**: a `nav` named "Main" unless you pass `aria-label`; lists and list
 items; `aria-current="page"` on the link of the page and `aria-current="true"`
-on the item a deeper page belongs to, on exactly one link; `aria-expanded` and
+on the item a deeper page belongs to. While the current link is out of reach, in a
+closed group or a closed flyout, its parent carries `aria-current="true"`, so
+exactly one reachable item does; `aria-expanded` and
 `aria-controls` on every group toggle and rail item with children. A linked
 parent's toggle is named "Show Jobs pages". A badge is hidden and its meaning
-is read after the label; a link that leaves the app says it opens a new tab.
+is read after the label; a link that leaves the app shows an arrow and says that
+it opens a new tab.
 
 **Expects**: a distinct `aria-label` when a page has a second SideNav.
 

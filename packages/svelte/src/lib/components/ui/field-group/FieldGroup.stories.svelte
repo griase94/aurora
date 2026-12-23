@@ -62,7 +62,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:406." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:407." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},
@@ -215,9 +215,9 @@
 <Story
 	name="Form rhythm"
 	exportName="FormRhythm"
-	args={{ formRhythm: "regular", says: "hints" }}
+	args={{ formRhythm: "auto", says: "hints" }}
 	argTypes={{
-		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
+		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
 		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. From `regular` on the form stays where it is." },
 	}}
 >
@@ -233,9 +233,12 @@
 </Story>
 
 <!-- Every kind of field that keeps its place in its own way, in one Fieldset. -->
-<Story name="Form rhythm kinds" exportName="FormRhythmKinds" args={{ disabled: false } as never} argTypes={{ disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
+<Story name="Form rhythm kinds" exportName="FormRhythmKinds" args={{ disabled: false, formRhythm: "auto" } as never} argTypes={{ formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS] }, disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
 	{#snippet template(args)}
-		<FormRhythmKindsDemo disabled={Boolean((args as { disabled?: boolean }).disabled)} />
+		<FormRhythmKindsDemo
+			disabled={Boolean((args as { disabled?: boolean }).disabled)}
+			rhythm={(args as { formRhythm?: FormRhythm }).formRhythm}
+		/>
 	{/snippet}
 </Story>
 

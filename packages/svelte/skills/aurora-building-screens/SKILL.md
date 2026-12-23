@@ -1,7 +1,7 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -14,7 +14,16 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
-2. **Choose parts from the catalogue, not from memory.**
+2. **A whole new screen starts from a template when one fits.**
+   `pnpm exec aurora-templates list <key words>` prints the shipped screens that match, best
+   first, each with its "use when". Give two or three key words as separate arguments
+   (`list expense claim`): each is matched on its own, so a quoted sentence finds nothing
+   and a filler word finds everything. Exit 1 means none matched: go on with step 3. A hit
+   is a candidate, no more: a template fits when its "Use when" describes this screen and
+   no line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One
+   that fits is taken step by step as [templates.md](references/templates.md) says; one
+   that nearly fits is not bent into shape: build from parts.
+3. **Choose parts from the catalogue, not from memory.**
    `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
    decision table of the matching family and the nearest components with when to use them.
    Answer the table's questions and take the first row that fits; a question the task does
@@ -24,36 +33,41 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    `node_modules/@aurora/svelte/kit.json`, the exact types in
    `node_modules/@aurora/svelte/dist/**/*.d.ts`; the pages `kit.json` links to are on
    Aurora's docs site, not in the package.
-3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
+4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
    utilities in the app; whether the library should have it is decided under "When the
    library falls short".
-4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
+5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
-   locale or currency inside a screen is a bug.
+   locale or currency inside a screen is a bug. Density, mode and form rhythm are set
+   there too; a look axis (`data-aurora-edges`) is an attribute on `<html>` instead. A
+   screen sets none of them for the whole app; when one part of it may differ is in the
+   skill `aurora-theming`.
 
 ## The screen rules
 
 Each rule has a reference with the why, the parts and a worked example. Read the reference
 for every rule your screen touches.
 
-| Rule                   | In short                                                                                                                                                                              | Reference                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                   | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                               | [pinned-regions.md](references/pinned-regions.md) |
-| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
-| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
-| Dialogs                | a dialog that holds typed input or asks for confirmation is not closed by a drag; `pending` while a request runs; `alert` for destructive confirms                                    | [dialogs.md](references/dialogs.md)               |
-| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
-| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                          | [lists.md](references/lists.md)                   |
-| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                  | [toasts.md](references/toasts.md)                 |
+| Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                                                               | [layout.md](references/layout.md)                 |
+| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                                                                           | [pinned-regions.md](references/pinned-regions.md) |
+| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; the room between fields is the form rhythm; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
+| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                                                                    | [toasts.md](references/toasts.md)                 |
+| Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |
+| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                                                                 | [lists.md](references/lists.md)                   |
+| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
+| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
 Three rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
+  A screen that should look different (calmer, denser, another colour) changes a setting,
+  not a value: the skill `aurora-theming`.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
@@ -70,11 +84,11 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 1. It decides first whether this is a gap at all. Most are a component used against its
    card, and a composition only this app needs is the app's own component.
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site, under the one
+   (`NO_DRAG_DISMISS`), never copies at every call site, under the one
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
 3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person, who files it. Nothing about the app is ever posted by you.
+   to the person; it is filed on their yes. Nothing about the app is ever posted.
 
 ## If this skill misled you
 
@@ -102,11 +116,14 @@ the app has no type check, say so in your hand-back: the screen's types are then
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). Read [checks.md](references/checks.md) for what each finding means.
 
-Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px**, Light and
-Dark. Without a browser in reach, the screen is not done: hand back the list below as "not
-verified", never as passed.
+Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
+very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
+done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- in the very wide window the extra room does what the screen decided (a content width,
+  columns, a pane beside the content): no line of text across the window, nothing stranded
+  in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
