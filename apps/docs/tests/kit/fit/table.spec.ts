@@ -190,7 +190,26 @@ test.describe("table linked rows", () => {
     const tab = await opened;
     await tab.waitForURL(/#s2$/);
     await tab.close();
-    expect(new URL(page.url()).hash).toBe("");
+
+    // The Handbook's frame cancels link navigation, so the links that clicks
+    // reach are recorded: a click passed on by the row counts as well.
+    const followed = () =>
+      page.evaluate(() => {
+        const w = window as typeof window & { followed?: string[] };
+        if (!w.followed) {
+          const seen: string[] = (w.followed = []);
+          window.addEventListener(
+            "click",
+            (e) => {
+              const a = (e.target as Element).closest("a[href]");
+              if (a) seen.push(a.getAttribute("href")!);
+            },
+            { capture: true },
+          );
+        }
+        return w.followed;
+      });
+    expect(await followed()).toEqual([]);
 
     // A control and a title in a linked cell, and a title in the name
     // itself, stand above the link and keep the pointer.
@@ -217,10 +236,10 @@ test.describe("table linked rows", () => {
       .locator('[data-slot="table-cell"]')
       .last()
       .click({ position: { x: 2, y: 2 } });
-    expect(new URL(page.url()).hash).toBe("");
+    expect(await followed()).toEqual([]);
 
     await cell.click();
-    expect(new URL(page.url()).hash).toBe("#s2");
+    expect(await followed()).toEqual(["#s2"]);
     // The press leaves focus on the row's one link, its name.
     await expect(row.getByRole("link")).toBeFocused();
   });

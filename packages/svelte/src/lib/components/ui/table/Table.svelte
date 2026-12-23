@@ -558,6 +558,11 @@
 			line-height: 1rem;
 			white-space: nowrap;
 		}
+		/* On a card's own surface a head that never sticks hides nothing, and an
+		   opaque one would cover the ring at the card's edge. */
+		.au-table[data-variant="plain"]:not([data-sticky-head], [data-scroll="own"]) :global(thead th:not([data-pin])) {
+			background: transparent;
+		}
 		.au-table[data-variant="surface"] :global(thead tr:first-child > th:first-child) {
 			border-start-start-radius: var(--radius-surface);
 		}
