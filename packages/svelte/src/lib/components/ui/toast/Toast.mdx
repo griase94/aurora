@@ -138,11 +138,18 @@ overlay family's `overlayPresentation().compact`), bottom end otherwise
 mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
 list otherwise; `limit` (default 3) caps the toasts shown at once.
 
+**On a very wide window** the corner is far from the work. An end corner
+therefore hangs on the page: where the room beside the PageShell column holds a
+toast, the stack stands right beside that column. `anchor="window"` keeps the
+window's corner at every width.
+
+<Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />
+
 **Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
-`--au-toast-inset`, which defaults to `--au-app-shell-inset-bottom`, the
-bottom inset AppShell publishes. An app inside AppShell sets nothing; an app
-without it, or with a sticky action bar the toasts must clear, sets
-`--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
+`--au-toast-inset`. It defaults to `--au-app-shell-inset-bottom`, the bottom
+inset AppShell publishes, or to the height of a docked SelectionBar while one
+is taller. An app inside AppShell sets nothing; an app without it, or with a
+bar of its own the toasts must clear, sets `--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
 height is added, so a toast sits above the keyboard, not under it. The Inset
 story shows a stand-in shell bar and sticky bar.
 

@@ -5,6 +5,7 @@
 	import { toneVar } from "../_shared/tone.js";
 	import { TOAST_SHORT_MS } from "./timing.js";
 	import type { ToastFace } from "./face.js";
+	import type { ToasterAnchor } from "./place.js";
 	import type { ToastTone } from "./toast.js";
 
 	/** Where the stack sits: a logical corner, mapped by the writing direction. */
@@ -20,6 +21,12 @@
 	export type ToasterProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
 		/** Logical corner; default `bottom-end`. A compact box always uses the bottom centre, full width. */
 		position?: ToasterPosition;
+		/**
+		 * What an end corner hangs on: `page` (default) stands the stack right
+		 * beside the page column where the window is much wider than the page,
+		 * `window` keeps the window's corner at every width.
+		 */
+		anchor?: ToasterAnchor;
 		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
 		stacking?: ToasterStacking;
 		/** Toasts visible at once; extras wait behind them. Default 3. */
@@ -85,12 +92,13 @@
 	/**
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
-	 * AppShell publishes), and the on-screen keyboard on a coarse pointer.
+	 * AppShell publishes, or the height of a docked SelectionBar, whichever
+	 * is taller; that bar holds the safe area already), and the on-screen keyboard on a coarse pointer.
 	 * The old `--toaster-inset` is still read between the two, deprecated
 	 * until a cleanup release.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px))) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) - env(safe-area-inset-bottom, 0px)))) + var(--_au-toast-kb, 0px))";
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;
@@ -135,12 +143,13 @@
 The stack that draws every toast of the document. Mount it once, in the root
 layout; raise toasts with `toast()` and `undoToast()` from
 `@aurora/svelte/toast`. Bottom centre and full width in a compact box,
-`position` (default bottom end) otherwise; the bottom offset reads
+`position` (default bottom end) otherwise, beside the page column where the
+window is much wider than the page (`anchor`); the bottom offset reads
 `--au-toast-inset`, which defaults to the shell's bottom inset, plus the
 on-screen keyboard on a coarse pointer.
 -->
 <script lang="ts">
-	import { Toaster as Sonner } from "svelte-sonner";
+	import { Toaster as Sonner, toast as sonner } from "svelte-sonner";
 	import { onMount, untrack } from "svelte";
 	import { DEV } from "esm-env";
 	import { ensureAnnouncer } from "../../../a11y/announce.js";
@@ -152,6 +161,7 @@ on-screen keyboard on a coarse pointer.
 	import { lendToastMessages } from "./words.svelte.js";
 	import { lendToastLifetimes } from "./lifetime.js";
 	import { TOAST_FACE } from "./face.js";
+	import { followColumn } from "./place.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -163,6 +173,7 @@ on-screen keyboard on a coarse pointer.
 		ref = $bindable(null),
 		class: className,
 		position = "bottom-end",
+		anchor = "page",
 		stacking = "deck",
 		limit = 3,
 		messages: ownMessages,
@@ -221,7 +232,23 @@ on-screen keyboard on a coarse pointer.
 
 	const corner = $derived(physicalPosition(compact && !specimen ? "bottom-center" : position, dir));
 	const expand = $derived(specimen || (stacking === "responsive" && !compact));
-	const offset = { bottom: TOAST_BOTTOM_OFFSET };
+
+	// Beside the page column: measured while toasts show, never before. The last
+	// inset stays, so a toast leaves from where it stood.
+	const showing = $derived(sonner.getActiveToasts().length > 0);
+	const besideThePage = $derived(
+		active && !specimen && !compact && anchor === "page" && position.endsWith("-end"),
+	);
+	let endInset = $state<number | null>(null);
+	$effect(() => {
+		if (besideThePage && showing) return followColumn(dir, (inset) => (endInset = inset));
+	});
+	const offset = $derived({
+		bottom: TOAST_BOTTOM_OFFSET,
+		...(besideThePage && endInset !== null
+			? { [dir === "rtl" ? "left" : "right"]: `${endInset}px` }
+			: {}),
+	});
 	// The old tab bar showed in a compact box only.
 	const style = $derived(
 		clearTabBar && compact ? [CLEAR_TAB_BAR_INSET, restProps.style].filter(Boolean).join("; ") : restProps.style,

@@ -2,11 +2,12 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect } from "storybook/test";
 	import { Toaster, toast, toastFacts, undoToast } from "./index.js";
-	import type { ToastFace, ToastOptions, ToastTone } from "./index.js";
+	import type { ToastFace, ToastOptions, ToasterAnchor, ToastTone } from "./index.js";
 	import ToastLifetimesDemo, { LIFETIME_CHOICES, type LifetimesDemoProps } from "./ToastLifetimes.demo.svelte";
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
 	import * as Dialog from "../dialog/index.js";
+	import { PageShell } from "../page-shell/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -295,6 +296,37 @@
 				<span>Home</span><span>Members</span><span>Settings</span>
 			</div>
 		</div>
+	{/snippet}
+</Story>
+
+<!-- Where the stack stands on a window much wider than the page: right beside
+     the page column, or in the window's corner. The two are the same as soon as
+     the page comes near the corner. -->
+<Story
+	name="Beside the page"
+	exportName="BesideThePage"
+	args={{ anchor: "page" }}
+	argTypes={{ anchor: { control: "inline-radio", options: ["page", "window"] } }}
+	parameters={{ layout: "fullscreen" }}
+>
+	{#snippet template(args)}
+		<Toaster anchor={args.anchor as ToasterAnchor} />
+		<PageShell>
+			<h2 class="mb-4 text-xl font-semibold text-ink-900">Members</h2>
+			<ul class="m-0 list-none divide-y divide-hairline rounded-surface bg-card p-0 shadow-elev-1">
+				{#each ["Ada Jensen", "Marek Holt", "Lia Bruun", "Tom Vidal", "Ines Calder"] as name (name)}
+					<li class="flex items-center justify-between gap-4 px-4 py-3 text-body text-ink-900">
+						{name}
+						<Button
+							size="sm"
+							variant="secondary"
+							aria-label="Remove {name}"
+							onclick={() => toast(`${name} removed`, { action: { label: "Undo", onAction: () => {} } })}>Remove</Button
+						>
+					</li>
+				{/each}
+			</ul>
+		</PageShell>
 	{/snippet}
 </Story>
 

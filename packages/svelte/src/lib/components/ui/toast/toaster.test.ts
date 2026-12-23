@@ -17,6 +17,7 @@ import Toaster, {
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
+import { besideColumn } from "./place.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
@@ -131,7 +132,11 @@ describe("<Toaster>", () => {
 
   it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
     expect(TOAST_BOTTOM_OFFSET).toContain(
-      "var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px)))",
+      "var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), ",
+    );
+    // A docked SelectionBar holds the safe area in its own height.
+    expect(TOAST_BOTTOM_OFFSET).toContain(
+      "var(--au-selection-bar-dock-h, 0px) - env(safe-area-inset-bottom, 0px)",
     );
     expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
     stubMatchMedia();
@@ -139,6 +144,53 @@ describe("<Toaster>", () => {
     toast("Inset");
     await settle();
     expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
+  });
+
+  describe("beside the page column", () => {
+    /** happy-dom lays nothing out: a column that ends at `right` in a window `width` wide. */
+    function page(right: number, width: number) {
+      const column = document.createElement("div");
+      column.setAttribute("data-slot", "page-shell-column");
+      column.getBoundingClientRect = () => ({ left: 240, right }) as DOMRect;
+      document.body.append(column);
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+      return column;
+    }
+    const inset = () => list()?.style.getPropertyValue("--offset-right");
+
+    it.each([
+      ["a very wide window", 1568, 3440, "1516px"],
+      ["a page that reaches the corner", 1440, 1440, "24px"],
+      ["too little room beside the page", 1568, 1940, "24px"],
+    ])("%s", async (_name, right, width, expected) => {
+      stubMatchMedia();
+      const column = page(right, width);
+      render(Toaster);
+      toast("Placed");
+      await settle();
+      expect(inset()).toBe(expected);
+      column.remove();
+    });
+
+    it("keeps the corner for anchor=window, a centred stack and a page without PageShell", async () => {
+      stubMatchMedia();
+      const column = page(1568, 3440);
+      const first = render(Toaster, { props: { anchor: "window" } });
+      toast("Corner");
+      await settle();
+      expect(inset()).toBe("24px");
+      first.unmount();
+      column.remove();
+      render(Toaster);
+      toast("No page");
+      await settle();
+      expect(inset()).toBe("24px");
+    });
+
+    it("mirrors in a right-to-left page", () => {
+      expect(besideColumn({ left: 1900, right: 3200 }, 3440, "rtl")).toBe(1544);
+      expect(besideColumn({ left: 0, right: 1200 }, 1440, "rtl")).toBeNull();
+    });
   });
 
   it("maps the deprecated clearTabBar to the inset in a compact box, and warns", async () => {
