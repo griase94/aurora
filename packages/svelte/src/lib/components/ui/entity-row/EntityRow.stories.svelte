@@ -405,7 +405,7 @@
 			<EntityList label="Expenses under a column head" header={otherHead} data-testid="trails-headed">
 				<EntityRow role="listitem" title="Garden tools" href="/app/a" meta={otherFacts} trailing={twoPills} />
 				<EntityRow role="listitem" title="Postage" href="/app/b" meta={otherFacts} trailing={pillOnly} />
-				<EntityRow role="listitem" title="Printing" href="/app/c" meta={otherFacts} trailing={twoPills} trailingClass="flex items-center gap-3" />
+				<EntityRow role="listitem" title="Printing" href="/app/c" meta={otherFacts} trailing={twoPills} trailingClass="flex items-center gap-3 overflow-hidden" />
 				<EntityRow role="listitem" title="Paint" href="/app/f" meta={otherFacts} trailing={pillOnly} trailingClass="max-md:hidden" />
 			</EntityList>
 		</div>

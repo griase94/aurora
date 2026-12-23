@@ -25,11 +25,28 @@
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
+  /* The action's column, free in a row without one: its 2.75rem less the
+   * margins it stands with (rows-selection.css). A column head's own cell is
+   * no action. Lists that stand as one (a list per month) share the edge
+   * inside a `data-row-fit-host`, as they share their columns.
+   * The LIST is the subject and the rows inherit: with the rows as subject of
+   * this `:has()`, every changed text would restyle all rows of the list, at
+   * every width. Outside the container query, which would ask the list's own
+   * container here. */
+  :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-act"]:not([data-chevron-only])
+  ) {
+    --_row-act: 2.5rem;
+  }
+
   @container (20rem <= width < 30rem) {
     [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
         [data-row-head]
       ):has(> [data-slot="entity-row-body"]) {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns:
+        auto minmax(0, 1fr)
+        minmax(var(--_row-act, auto), auto);
       grid-template-areas: "lead body act";
 
       > [data-slot="entity-row-body"] {
@@ -60,10 +77,13 @@
       /* A word that fits the row is not hyphenated: it would pass for narrow
        * and keep the amount beside its half. EntityRow marks a name with a
        * word that may be longer than the row (22 letters), which would break
-       * bare otherwise. Safari knows no limit by length, so the mark decides
-       * and the limit only refines it. `!important`: these are utilities. */
+       * bare otherwise. Safari knows no limit for the whole word, only the
+       * two for its parts, so the mark decides and the limits refine it.
+       * `!important`: these are utilities. */
       [data-slot="entity-row-title"] > :first-child {
         hyphenate-limit-chars: 22 8 6 !important;
+        -webkit-hyphenate-limit-before: 8 !important;
+        -webkit-hyphenate-limit-after: 6 !important;
       }
       &:not([data-long-word]) [data-slot="entity-row-title"] > :first-child {
         hyphens: manual !important;
@@ -98,12 +118,17 @@
       /* `!important`: `trailingClass="flex …"` is a utility and would keep a
        * box. Not where the app hides the trail (`hidden`, `max-md:hidden`):
        * its utilities decide there, and a box they show stands beside the
-       * name as one part. */
+       * name as one part. `overflow-hidden` hides nothing. */
       [data-slot="entity-row-trail"] {
         display: contents;
         order: 2;
       }
-      [data-slot="entity-row-trail"]:not([class*="hidden"]) {
+      [data-slot="entity-row-trail"]:not(
+        [class~="hidden"],
+        [class~="hidden!"],
+        [class*=":hidden"],
+        [class*="!hidden"]
+      ) {
         display: contents !important;
       }
       /* A list gives status and amount a minimum width so that they line up
@@ -131,20 +156,6 @@
         order: 2;
         margin-block-start: 0;
       }
-    }
-
-    /* The action's column, free in a row without one: its 2.75rem less the
-     * margins it stands with (rows-selection.css). A column head's own cell
-     * is no action. Lists that stand as one (a list per month) share the edge
-     * inside a `data-row-fit-host`, as they share their columns. */
-    :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
-        [data-slot="entity-row-grid"]:not([data-row-head])
-          > [data-slot="entity-row-act"]:not([data-chevron-only])
-      )
-      [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
-        [data-row-head]
-      ):has(> [data-slot="entity-row-body"]) {
-      grid-template-columns: auto minmax(0, 1fr) minmax(2.5rem, auto);
     }
 
     /* One line of text (no meta, one part at most): everything centred on it. */
