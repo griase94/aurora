@@ -112,7 +112,7 @@
 		 * ink step stronger. `tracking`: the old letter N at −0.095em (lab veto option).
 		 */
 		ghostStyle?: 'dots' | 'tracking';
-		/** The paper format's regular space drawn a little tighter (−0.12em). `false`: the plain paper spacing. Default `true`. */
+		/** The space between the groups of four drawn a little tighter (−0.12em). Default `false`: the plain word space. */
 		tightGroups?: boolean;
 		/**
 		 * What the action shows beside a value with a question (default `IBAN_DOUBT_LOOK`).
@@ -160,10 +160,12 @@
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<IbanParsed>) => void;
 		/**
-		 * A stored IBAN nobody has edited in this visit wears the check and
-		 * „Passt." (default). Off: no check and no verdict until the person
-		 * edits it; the hint (why the field is there) stays under it, as it
-		 * does for a read-only IBAN. An edit dialog or a settings page.
+		 * A stored IBAN nobody has edited wears the check and „Passt."
+		 * (default). Off: no check and no verdict until the person edits it,
+		 * and none again once the page puts the stored one back; the hint (why
+		 * the field is there) stays under it, as it does for a read-only IBAN.
+		 * An edit dialog or a settings page. What the bank answers about the
+		 * holder (`verifyPayee`) is news and still shows.
 		 */
 		seededCheck?: boolean;
 		/** Bindable: the input element. */
@@ -225,6 +227,7 @@
 		ibanPendingMask,
 		ibanRegistryReady,
 		loadIbanRegistry,
+		mod97,
 		ibanSlots,
 		ibanSpec,
 		ibanVerdict,
@@ -256,7 +259,7 @@
 		countries,
 		resolveBank,
 		numericKeypad = true,
-		tightGroups = true,
+		tightGroups = false,
 		doubtCharge = IBAN_DOUBT_LOOK,
 		ghostStyle = 'dots',
 		ocr = false,
@@ -277,8 +280,9 @@
 		'data-testid': testId
 	}: IbanFieldProps = $props();
 
-	/** The person changed the value in this visit (`seededCheck`). */
-	let edited = $state(false);
+	/** `seededCheck` is off and the value stands as the page handed it. */
+	let stored = $state(true);
+	const quietStored = $derived(!seededCheck && stored);
 	const m = useMessages(ibanMessages, () => messages);
 
 	// The country the field supplied (adopted from the ghost, or prefilled):
@@ -435,8 +439,24 @@
 	/** The last countdown sentence, held while a complete value waits for its bank. */
 	let lastCount: string | null = null;
 
+	/** What holds without the registry (ISO 13616): the shape, 15 to 34 characters, and the checksum. */
+	const checksumHolds = (r: string) => /^[A-Z]{2}\d{2}[A-Z\d]{11,30}$/.test(r) && mod97(r) === 1;
+
 	function validate(r: string): Validation<IbanParsed> {
-		if (!registryReady) return { verdict: r ? 'partial' : 'empty', progress: Number.NaN };
+		// Without the registry the checksum and `countries` decide whether the
+		// value can be sent, so a stored IBAN never holds a form while the chunk
+		// is on its way, nor a typed one where it never arrives. The field shows
+		// and says nothing about it (`check` is off, `announce` is silence).
+		if (!registryReady)
+			return {
+				verdict: !r
+					? 'empty'
+					: checksumHolds(r) && (!countries || countries.includes(r.slice(0, 2)))
+						? 'valid'
+						: 'partial',
+				progress: Number.NaN,
+				announce: ''
+			};
 		const s0 = ibanVerdict(r, { countries, supplied: suppliedLen(r), bank });
 		// Digits the mask read from look-alike letters: unusual, not valid, until an edit.
 		const read = readValue === r && s0.verdict === 'valid';
@@ -478,7 +498,7 @@
 						// same for a stored value nobody edited (seededCheck off): the
 						// hint says why the field is there, a verdict is news only
 						// after an edit.
-						(vop ?? (readonly && !bankName ? undefined : !seededCheck && !edited ? undefined : m.valid(bankName)))
+						(vop ?? (readonly && !bankName ? undefined : quietStored ? undefined : m.valid(bankName)))
 					: s.verdict === 'unusual'
 						? read
 							? readNote
@@ -510,7 +530,7 @@
 				: // A stored value nobody edited (seededCheck off) says nothing on
 					// focus either: „Passt." replaced the env note on the Verein page
 					// the moment the field was focused.
-					s.verdict === 'valid' && !seededCheck && !edited
+					s.verdict === 'valid' && quietStored
 					? undefined
 					: (ibanLine(m, s, bankName) ?? undefined)
 		};
@@ -905,7 +925,7 @@
 				field?.replace('');
 			}
 		});
-		if (s.dirty) untrack(() => { if (!edited) edited = true; });
+		stored = !!s.stored;
 		onstate?.(s);
 	}
 
@@ -1047,7 +1067,8 @@
 					const r = field?.getRaw() ?? '';
 					if (r && !quietNow) field?.replace(r, 0, r.length, { rest: false });
 				},
-				// Offline or a failed chunk: the stand-in stays, the server checks.
+				// Offline or a failed chunk: the stand-in stays, a value whose checksum
+				// holds can be sent, and the server checks the rest.
 				() => {}
 			);
 		const el = input;
@@ -1112,11 +1133,12 @@
 	ghostKind="struct"
 	{marks}
 	resolving={bank.status === 'pending'}
+	check={registryReady}
 	trail={keyShown ? keySwitch : undefined}
 	statusAt={keyShown ? 'inside' : 'edge'}
 	lead={leadIcon}
 	{lineRows}
-	chargeOf={(st) => ibanCharge(st, doubtCharge)}
+	chargeOf={(st) => (st.stored && st.verdict === 'unusual' ? 1 : ibanCharge(st, doubtCharge))}
 	{fieldCharge}
 	{refusal}
 	{problemLook}
@@ -1141,7 +1163,7 @@
 			font-variant-numeric: tabular-nums;
 			font-feature-settings: 'tnum', 'zero', 'cv05', 'cv08', 'cv11', 'calt';
 		}
-		/* The paper format's regular space, drawn a little tighter. Set on
+		/* `tightGroups`: the paper format's space, drawn a little tighter. Set on
 		   the slot, so the em is the value's own size (on the shell it resolved
 		   against the hero shell's 21 px and inherited as a length: a tighter gap
 		   than designed). Input and overlays inherit it, so the
@@ -1158,6 +1180,9 @@
 			container-type: inline-size;
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
+			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));
+		}
+		:global(.smart-shell.iban-shell.iban-tight[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 14.6), var(--text-title));
 		}
 		/* The struct ghost's slot glyphs (N, and the assumed DE) at the digits'

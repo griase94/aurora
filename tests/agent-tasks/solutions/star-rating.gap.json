@@ -1,0 +1,112 @@
+{
+  "summary": {
+    "title": "A star rating to enter one to five",
+    "oneLine": "The library has no part to give a rating in stars. Without one, each app would build its own from radio buttons."
+  },
+  "private": {
+    "screen": "Tools (/tools), after a tool has come back",
+    "asked": "The member rates a returned tool with one to five stars.",
+    "files": ["src/routes/tools/+page.svelte"],
+    "workaround": {
+      "what": "None yet: the rating waits for the decision.",
+      "where": ""
+    }
+  },
+  "public": {
+    "title": "Rating: enter one to five stars",
+    "component": "Rating",
+    "useCase": "After someone has used a thing they borrowed or bought, they rate it with one to five stars. It is one question in a short form, answered once per item, mostly on a phone.",
+    "tried": [
+      {
+        "component": "RadioGroup",
+        "what": "Five options, 1 to 5",
+        "verdict": "lacks",
+        "why": "It has the right semantics and keyboard, but draws dots with labels: nothing fills up to the chosen step."
+      },
+      {
+        "component": "SegmentedControl",
+        "what": "Five segments",
+        "verdict": "wrong-job",
+        "why": "It switches between views or modes; it does not say how much."
+      }
+    ],
+    "layer": "core",
+    "anatomy": [
+      {
+        "n": 1,
+        "name": "Group",
+        "role": "radiogroup, named by the field's label",
+        "optional": false,
+        "layout": "row",
+        "children": [
+          {
+            "n": 2,
+            "name": "Star",
+            "role": "radio, filled up to the chosen one",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "name": "Value",
+        "role": "the choice in words, such as 4 of 5",
+        "optional": true
+      }
+    ],
+    "states": [
+      { "name": "Empty", "shows": "Five outlined stars, no value in words" },
+      { "name": "Chosen", "shows": "Stars filled up to the choice" },
+      { "name": "Invalid", "shows": "The field's error under the stars" },
+      { "name": "Read-only", "shows": "The stars without a hover state" }
+    ],
+    "api": {
+      "code": "<Rating name=\"rating\" bind:value max={5} />",
+      "props": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "default": "null",
+          "does": "The chosen step"
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "5",
+          "does": "How many steps there are"
+        }
+      ]
+    },
+    "accessibility": [
+      "A radio group: arrow keys move the choice, Tab enters and leaves once",
+      "Each star is named in words, such as 3 of 5 stars",
+      "Filled and empty differ in shape, not only in colour"
+    ],
+    "responsive": "Each star keeps a 44 px target on touch; five fit in 320 px.",
+    "content": "The names of the steps come from the message pack.",
+    "decisions": [
+      {
+        "question": "Can a choice be taken back?",
+        "options": [
+          {
+            "key": "a",
+            "what": "Pressing the chosen star again clears it",
+            "why": "An optional question stays optional after a slip.",
+            "recommended": true
+          },
+          {
+            "key": "b",
+            "what": "Once chosen, it can only be changed",
+            "why": "It behaves as every radio group does."
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      "A unit test: the arrow keys change the value and the form posts it",
+      "A story shows every state at 320 px"
+    ],
+    "size": "l",
+    "upgrade": { "breaking": false, "notes": "A new entry; no app has to act." }
+  }
+}

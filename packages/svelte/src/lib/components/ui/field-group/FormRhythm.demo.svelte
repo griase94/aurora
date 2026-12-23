@@ -21,7 +21,7 @@
 		rhythm?: FormRhythm;
 		/** What the fields say: nothing, their hints, or an error each. */
 		says?: 'nothing' | 'hints' | 'errors';
-		/** All three rhythms side by side. */
+		/** Every rhythm side by side. */
 		compare?: boolean;
 	} = $props();
 

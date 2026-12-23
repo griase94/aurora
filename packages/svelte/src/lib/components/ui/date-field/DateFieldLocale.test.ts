@@ -71,6 +71,48 @@ for (const engine of ["smart", "mask"] as const) {
   });
 }
 
+describe("DateField (smart): whose the date is when the locale switches", () => {
+  const status = (c: HTMLElement) =>
+    c.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
+
+  it("a typed date keeps its check, a stored one still has none", async () => {
+    const { container, rerender } = render(Harness, {
+      props: { locale: "de-DE", engine: "smart", value: "2026-04-03" },
+    });
+    await settle();
+    flushSync();
+    expect(status(container)).toBe("none");
+    await rerender({ locale: "en-US", engine: "smart", value: "2026-04-03" });
+    await settle();
+    flushSync();
+    expect(status(container)).toBe("none");
+    input().focus();
+    input().select();
+    await typeIn("smart", "05/06/2026");
+    await leave();
+    expect(status(container)).toBe("check");
+    await rerender({ locale: "de-DE", engine: "smart", value: "2026-04-03" });
+    await settle();
+    flushSync();
+    expect(input().value).toBe("06.05.2026");
+    expect(status(container)).toBe("check");
+  });
+
+  it("a typed date the field asks about is still asked about", async () => {
+    const { container, rerender } = render(Harness, {
+      props: { locale: "de-DE", engine: "smart", value: "" },
+    });
+    await typeIn("smart", "01.05.2023");
+    await leave();
+    expect(status(container)).toBe("q");
+    await rerender({ locale: "en-US", engine: "smart", value: "" });
+    await settle();
+    flushSync();
+    expect(input().value).toBe("05/01/2023");
+    expect(status(container)).toBe("q");
+  });
+});
+
 describe("DateField (mask): en-US", () => {
   it("types month first and commits the day", async () => {
     render(Harness, { props: { locale: "en-US", engine: "mask" } });

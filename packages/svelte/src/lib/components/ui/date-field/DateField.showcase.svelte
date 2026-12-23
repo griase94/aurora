@@ -37,7 +37,7 @@
       engine: { type: "select", options: ["mask", "smart"], default: "mask" },
       value: { type: "text", default: "2026-09-14" },
       quick: { type: "boolean", default: false, label: { en: "Heute / Gestern picks", de: "Schnellauswahl Heute / Gestern" } },
-      quickAt: { type: "select", options: ["line", "inside", "label", "calendar"], default: "line", label: { en: "Where the picks stand", de: "Platz der Schnellauswahl" } },
+      quickAt: { type: "select", options: ["auto", "line", "inside", "label", "calendar"], default: "auto", label: { en: "Where the picks stand", de: "Platz der Schnellauswahl" } },
       readonly: { type: "boolean", default: false },
       disabled: { type: "boolean", default: false },
     },

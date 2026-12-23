@@ -4,6 +4,7 @@
 	import { cn } from '../../../utils.js';
 	import { CARD_SURFACE } from '../card-class.js';
 	import type { Snippet } from 'svelte';
+	import type { EntityRowPhoneLayout } from './phone-layout.js';
 
 	/**
 	 * `flush` — a row inside ONE ledger card, separated from its neighbours by
@@ -59,9 +60,8 @@
 		/**
 		 * Right-hand facts, in this order: status, then amount (the amount
 		 * comes from `Money`, 15/600 tabular). On a narrow row (< 30rem) they
-		 * share the row's last line under the meta, right-aligned: the status,
-		 * then the amount on the right edge; from 30rem
-		 * they stand side by side in the right column.
+		 * are placed by `phoneLayout`; from 30rem they stand side by side in the
+		 * right column. Pass the two as separate elements.
 		 * Presentational by default: the wrapper is `pointer-events-none` so a
 		 * click on the amount still opens the row. A control that lives here
 		 * (the one-tap pay button) carries `pointer-events-auto relative z-20`.
@@ -69,6 +69,25 @@
 		trailing?: Snippet;
 		/** Extra classes on the trailing wrapper, merged with `cn`. */
 		trailingClass?: string;
+		/**
+		 * What the last trailing part is. `amount`: the row's own sum (an
+		 * invoice, an expense), beside the name on a compact phone row.
+		 * `standing`: how the record stands (`€120.00 open`, `all paid`), which is
+		 * no sum of the row: it takes the status's place on the meta's line, and
+		 * the name has its line alone. A `StatusPill` or `Badge` as the last part
+		 * is never taken for a sum. From 30rem both look the same.
+		 * @default "amount"
+		 */
+		trailingKind?: 'amount' | 'standing';
+		/**
+		 * Where status and amount stand on a phone row (below 30rem). `compact`:
+		 * the amount beside the name, the status on the meta's line or under it
+		 * (as `regular` in a row under 20rem).
+		 * `regular`: on a line of their own under the meta. Unset, the list's
+		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,
+		 * else `compact`.
+		 */
+		phoneLayout?: EntityRowPhoneLayout;
 		/**
 		 * The kebab. Sits above the stretched link and keeps its own clicks. A
 		 * row with actions shows no chevron: one trailing control per row.
@@ -105,6 +124,7 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { ChevronSlide } from '../chevron-slide/index.js';
 	import { entityListVariant } from './EntityList.svelte';
+	import { useEntityRowPhoneLayout } from './phone-layout.js';
 	import { registerRowFit } from './row-fit.js';
 
 	/**
@@ -113,7 +133,7 @@
 	 * The whole row is the link, the kebab is the single control that
 	 * overrides it, and the chevron says so before the pointer arrives. The
 	 * anatomy is a container query (rows-selection.css): below 30rem the name
-	 * gets its own line and wraps, and meta + money share the second line;
+	 * wraps, and `phoneLayout` places status and money (row-phone.css);
 	 * from 30rem the money column stands on the right edge, and from 48rem
 	 * the row is one 52px band with the meta as its own column. Hover has
 	 * one cue: the name takes the link colour and the chevron nudges 2px; a
@@ -129,6 +149,8 @@
 		leading,
 		trailing,
 		trailingClass,
+		trailingKind = 'amount',
+		phoneLayout,
 		actions,
 		href,
 		ariaLabel,
@@ -152,6 +174,10 @@
 	// The list sizes the band's columns from what its rows hold (row-fit.ts).
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
+	const phone = useEntityRowPhoneLayout(() => phoneLayout);
+	// A word this long may not fit a phone row at all: only then may it be
+	// hyphenated there (row-phone.css).
+	const longWord = $derived(/\S{22,}/.test(title));
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(
@@ -195,43 +221,52 @@
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 
-	<div data-slot="entity-row-grid" bind:this={grid} class="pointer-events-none relative z-[1]">
+	<div
+		data-slot="entity-row-grid"
+		data-phone-layout={phone()}
+		data-long-word={longWord ? '' : undefined}
+		data-trailing-kind={trailingKind === 'standing' ? 'standing' : undefined}
+		bind:this={grid}
+		class="pointer-events-none relative z-[1]"
+	>
 		{#if leading}
 			<div data-slot="entity-row-lead" class={cn('shrink-0', muted && 'grayscale')}>
 				{@render leading()}
 			</div>
 		{/if}
 
-		<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-			<span
-				title={truncate ? title : undefined}
-				class={cn(
-					'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
-					muted ? 'text-ink-500' : 'text-ink-900',
-					href && 'group-hover:text-primary-text',
-					truncate
-						? 'truncate'
-						: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
-				)}
-			>
-				{#if titleContent}{@render titleContent()}{:else}{title}{/if}
-			</span>
-			{#if titleExtra}
-				{@render titleExtra()}
+		<div data-slot="entity-row-body">
+			<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+				<span
+					title={truncate ? title : undefined}
+					class={cn(
+						'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
+						muted ? 'text-ink-500' : 'text-ink-900',
+						href && 'group-hover:text-primary-text',
+						truncate
+							? 'truncate'
+							: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
+					)}
+				>
+					{#if titleContent}{@render titleContent()}{:else}{title}{/if}
+				</span>
+				{#if titleExtra}
+					{@render titleExtra()}
+				{/if}
+			</div>
+
+			{#if meta}
+				<div data-slot="entity-row-meta" class="text-meta text-ink-500">
+					{@render meta()}
+				</div>
+			{/if}
+
+			{#if trailing}
+				<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
+					{@render trailing()}
+				</div>
 			{/if}
 		</div>
-
-		{#if meta}
-			<div data-slot="entity-row-meta" class="text-meta text-ink-500">
-				{@render meta()}
-			</div>
-		{/if}
-
-		{#if trailing}
-			<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
-				{@render trailing()}
-			</div>
-		{/if}
 
 		{#if actions || showChevron}
 			<div data-slot="entity-row-act" data-chevron-only={!actions ? '' : undefined}>

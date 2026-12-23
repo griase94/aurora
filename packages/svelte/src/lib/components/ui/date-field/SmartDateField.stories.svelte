@@ -43,7 +43,7 @@
 			{ size: "pair", classes: "smart-field.css [data-size=pair]: 56px, the field anatomy beside a Betrag", guard: "packages/svelte/src/lib/components/ui/smart-field/smart-field-tokens.test.ts" },
 			{ size: "hero (figure)", classes: "the Betrag's twin: calendar glyph leading in its 24px box, the date as a figure", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 		],
-		tokens: ["--field-edge", "--ink-500", "--secondary", "--sev-critical-accent", "--amount-surface"],
+		tokens: ["--field-edge", "--ink-500", "--secondary", "--sev-critical-accent", "--au-surface-raised", "--au-surface-hero"],
 		related: ["Components/Fields/SmartField", "Components/Fields/DateField", "Components/Fields/FieldGroup"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts",
@@ -240,10 +240,11 @@
 	exportName="English"
 	play={async ({ canvas, canvasElement }) => {
 		const input = canvas.getByLabelText(/Receipt date/) as HTMLInputElement;
+		// An offer to an empty field: on a wide screen the picks go with the first key.
+		await canvas.findByRole("button", { name: "Yesterday" });
 		await userEvent.click(input);
 		await userEvent.keyboard("yesterday");
 		await waitFor(() => expect(lineOf(canvasElement, "sd-beleg").textContent).toContain("yesterday ·"));
-		await expect(canvas.getByRole("button", { name: "Yesterday" })).toBeTruthy();
 	}}
 >
 	{#snippet template()}<Demo show="english" />{/snippet}

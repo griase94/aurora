@@ -12,11 +12,12 @@
 # `env:`, never spliced into a shell line.
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
-# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
-# adding it re-runs this workflow. A draft runs none of the three unless it
-# carries `ci:full`; marking it ready re-runs this workflow with those the
-# diff reaches. They are most of the shared runner pool's time, and a draft is
-# still being pushed to.
+# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full
+# on a pull request that is ready; adding it re-runs this workflow. A draft
+# runs none of the three, with or without `ci:full`; marking it ready re-runs
+# this workflow with those the diff reaches (all of them with `ci:full`).
+# They are most of the shared runner pool's time, and a draft is still being
+# pushed to.
 name: CI
 
 on:
@@ -86,7 +87,7 @@ jobs:
             echo "foundations=$(touches '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$')"
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
-            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
           } | tee -a "$GITHUB_OUTPUT"
       - name: What the kit, Atlas and site jobs run
@@ -342,7 +343,22 @@ jobs:
               exit 1
             fi
             printf 'Spec files: %s\n' "${specs[*]}"
-            bash apps/docs/tests/kit/run-kit-tests.sh "${specs[@]}"
+            # docs-pages.spec.ts runs these three specs' page checks by
+            # default; an edited one is measured the older way, where it runs
+            # them itself (tests/unit/kit-mechanics-default.test.ts).
+            older=()
+            current=()
+            for spec in "${specs[@]}"; do
+              case "${spec##*/}" in
+                docs-axe.spec.ts | docs-390.spec.ts | links.spec.ts) older+=("$spec") ;;
+                *) current+=("$spec") ;;
+              esac
+            done
+            [ "${#current[@]}" -eq 0 ] || bash apps/docs/tests/kit/run-kit-tests.sh "${current[@]}"
+            if [ "${#older[@]}" -gt 0 ]; then
+              printf 'Run these locally with: KIT_MECHANICS=0 bash apps/docs/tests/kit/run-kit-tests.sh %s\n' "${older[*]}"
+              KIT_MECHANICS=0 bash apps/docs/tests/kit/run-kit-tests.sh "${older[@]}"
+            fi
           else
             bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
           fi
@@ -522,7 +538,7 @@ jobs:
           esac
           case "$LANE" in
             full) ;;
-            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: mark the pull request ready, or add the label ci:full" ;;
+            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: a draft runs none of them, with or without ci:full; mark the pull request ready" ;;
             *) err "the changes output lane is '$LANE', not draft or full" ;;
           esac
           # expect <job> <selected: true|false>

@@ -2,8 +2,11 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem } from "../../../nav/index.js";
+	import type { NavItem, NavMark } from "../../../nav/index.js";
 	import type { BottomNavMessages } from "./messages.js";
+
+	/** How the centre action sits in the bar (`data-action-look`). */
+	export type BottomNavActionVariant = "raised" | "seated" | "tint";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
@@ -12,6 +15,10 @@
 		bottomItems: string[];
 		/** The page the bar marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
+		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
+		navMark?: NavMark;
+		/** How the centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. Beside a bar the page pins for its own action, every look wears the tint. */
+		actionLook?: BottomNavActionVariant;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -69,6 +76,8 @@
 		items,
 		bottomItems,
 		url,
+		navMark = "tint",
+		actionLook = "raised",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -134,9 +143,9 @@
 		scrollTarget(ref)?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
-	// ── The sliding indicator ─────────────────────────────────────────────
+	// ── The sliding line of navMark="bar" ─────────────────────────────────
 
-	/** Where the indicator's centre sits, in px from the bar's inline start; null before it is measured. */
+	/** Where the line's centre sits, in px from the bar's inline start; null before it is measured, and for the marks without a line. */
 	let indicatorAt = $state<number | null>(null);
 	let barWidth = $state(0);
 
@@ -145,7 +154,7 @@
 		const key = currentKey;
 		void barWidth;
 		void columns;
-		if (!nav || key === null) {
+		if (!nav || key === null || navMark !== "bar") {
 			indicatorAt = null;
 			return;
 		}
@@ -195,7 +204,9 @@
 			onclick={(e) => onCellClick(it, e)}
 		>
 			{@render icon(it.icon, badge, false)}
-			<span data-slot="bottom-nav-label">{it.label}</span>
+			<!-- The full label is the cell's name; the short one is for the eye alone. -->
+			<span data-slot="bottom-nav-label" aria-hidden={it.shortLabel ? "true" : undefined}>{it.shortLabel || it.label}</span>
+			{#if it.shortLabel}<span class="sr-only">{it.label}</span>{/if}
 			{#if badge}<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>{/if}
 		</a>
 	{:else}
@@ -221,7 +232,9 @@
 <nav
 	bind:this={ref}
 	data-slot="bottom-nav"
+	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
+	data-action-look={action ? actionLook : undefined}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
 	class={cn("bottom-nav", className)}
@@ -248,11 +261,19 @@
 
 	@layer aurora.components {
 		.bottom-nav {
-			--_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
-			--_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
+			/* A shell hands in the fill of its bars (--_shell-bar). */
+			--_surface: var(--_shell-bar, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
+			/* At rest a cell is quieter than a row of the sidebar: every one of them stands beside the current one. */
+			--_ink: var(--au-app-shell-nav-ink-muted, var(--au-app-shell-nav-ink, var(--au-ink-3)));
+			--_ink-strong: var(--au-app-shell-nav-ink, var(--au-ink-1));
+			--_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
 			--_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
 			--_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
-			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+			--_radius: var(--au-app-shell-nav-radius, 9999px);
+			--_mark: var(--au-app-shell-nav-indicator, var(--au-current-indicator));
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-selected-text));
+			--_active-icon: var(--_active-ink);
 			--_height: var(--au-bottom-nav-height, 3.5rem);
 			position: relative;
 			display: block;
@@ -264,6 +285,18 @@
 			background: var(--_surface);
 			color: var(--_ink);
 			container: bottom-nav / inline-size;
+		}
+		.bottom-nav[data-nav-mark="ink"] {
+			--_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
+			--_active-icon: var(--_mark);
+		}
+		.bottom-nav[data-nav-mark="bar"] {
+			--_active: var(--au-app-shell-nav-active-fill, transparent);
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
+		}
+		.bottom-nav[data-nav-mark="bar"] [data-slot="bottom-nav-badge"] {
+			--_badge-ground: var(--_surface);
 		}
 
 		[data-slot="bottom-nav-row"] {
@@ -281,7 +314,6 @@
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
-			gap: 0.125rem;
 			box-sizing: border-box;
 			min-inline-size: 0;
 			min-block-size: 56px;
@@ -301,25 +333,37 @@
 			outline: 2px solid var(--_ring);
 			outline-offset: -2px;
 		}
-		[data-slot="bottom-nav-cell"]:active {
-			background: var(--_press);
-		}
-		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
-			scale: 0.96;
-		}
 
+		/* The icon stands in a 48 by 32 px pill that wears the hover, the press and the current fill: narrower
+		   than the round action beside it, so the two do not read as a pair. */
 		[data-slot="bottom-nav-icon"] {
 			position: relative;
 			display: inline-grid;
 			flex: none;
 			place-items: center;
-			inline-size: 1.375rem;
-			block-size: 1.375rem;
+			inline-size: min(3rem, 100%);
+			block-size: 2rem;
+			border-radius: var(--_radius);
+			transition: background-color var(--dur-fast) var(--ease-out);
 		}
 		[data-slot="bottom-nav-icon"] > :global(svg) {
-			inline-size: 100%;
-			block-size: 100%;
+			inline-size: 1.375rem;
+			block-size: 1.375rem;
 			stroke-width: 1.75;
+			transition: scale var(--dur-fast) var(--ease-out);
+		}
+		@media (hover: hover) {
+			[data-slot="bottom-nav-cell"]:hover > [data-slot="bottom-nav-icon"] {
+				background: var(--_hover);
+			}
+		}
+		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+			background: var(--_press);
+			transition-duration: var(--dur-instant);
+		}
+		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] > :global(svg) {
+			scale: 0.96;
+			transition-duration: var(--dur-instant);
 		}
 
 		[data-slot="bottom-nav-label"] {
@@ -333,15 +377,29 @@
 			white-space: nowrap;
 		}
 
-		/* ── Current: heavier icon, active ink, the indicator on the top edge ── */
+		/* ── Current: the pill, a heavier icon and word. The cell's width is the
+		   grid's, so the heavier word moves nothing ── */
 		[data-slot="bottom-nav-cell"][data-current] {
 			color: var(--_active-ink);
 		}
-		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
-			stroke-width: 2;
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-label"] {
+			font-weight: 600;
 		}
-		/* Before the bar is measured (server render, no script) the current cell draws its own indicator. */
-		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+			background: var(--_active);
+			color: var(--_active-icon);
+			/* The badge is cut out of the pill, not out of the bar. */
+			--_badge-ground: var(--_active);
+		}
+		[data-slot="bottom-nav-cell"][data-current]:active > [data-slot="bottom-nav-icon"] {
+			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
+		}
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
+			stroke-width: 2.25;
+		}
+		/* navMark="bar": a line on the bar's top edge that slides between the cells.
+		   Before the bar is measured (server render, no script) the current cell draws its own. */
+		.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
 		[data-slot="bottom-nav-indicator"] {
 			content: "";
 			position: absolute;
@@ -350,9 +408,9 @@
 			block-size: 3px;
 			border-end-start-radius: 3px;
 			border-end-end-radius: 3px;
-			background: var(--_active-ink);
+			background: var(--_mark);
 		}
-		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
+		.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
 			inset-inline-start: calc(50% - 0.75rem);
 		}
 		[data-slot="bottom-nav-indicator"] {
@@ -370,8 +428,9 @@
 		/* ── Badges: a count pill on the icon's top end corner, a dot on More ── */
 		[data-slot="bottom-nav-badge"] {
 			position: absolute;
-			inset-block-start: -0.3125rem;
-			inset-inline-start: calc(100% - 0.375rem);
+			/* Over the icon's corner (22 px wide, centred) by 3 px, so the icon can still be read. */
+			inset-block-start: -0.125rem;
+			inset-inline-start: calc(50% + 0.5rem);
 			display: inline-grid;
 			place-items: center;
 			box-sizing: border-box;
@@ -381,15 +440,14 @@
 			border-radius: 9999px;
 			background: var(--_badge-tint);
 			color: var(--_badge-ink);
-			box-shadow: 0 0 0 2px var(--_surface);
+			box-shadow: 0 0 0 2px var(--_badge-ground, var(--_surface));
 			font-size: 0.6875rem;
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
 			line-height: 1;
 		}
 		[data-slot="bottom-nav-badge"][data-variant="dot"] {
-			inset-block-start: -0.125rem;
-			inset-inline-start: calc(100% - 0.375rem);
+			inset-block-start: 0.1875rem;
 			min-inline-size: 0;
 			inline-size: 0.5rem;
 			block-size: 0.5rem;
@@ -397,50 +455,62 @@
 			background: var(--_badge-mark);
 		}
 
-		/* ── The centre action: the caller's button, sized and coloured through the hooks ──
-		   Raised by default: the button's top edge rises a third of its size above
-		   the bar's top edge, ringed in the bar's surface so it reads as cut out of
-		   the bar. The lift is measured from the centred position, so a lift of 0
-		   puts the button back in the middle of the bar. */
+		/* ── The centre action: its place and its light (actionLook); each hook wins over the look ──
+		   The primary button's own tokens, so the action follows the brand and the
+		   depth preset. The lift is measured from the centred position, so a lift
+		   of 0 puts the button back in the middle of the bar. */
 		[data-slot="bottom-nav-action"] {
-			--_action-size: var(--au-bottom-nav-action-size, 3.625rem);
+			--_action-size: var(--au-bottom-nav-action-size, 3.5rem);
+			--_action-block: var(--_action-size);
+			--_action-above: 1.25rem;
 			--_action-lift: var(
 				--au-bottom-nav-action-lift,
-				calc((max(var(--_height), 56px) - var(--_action-size)) / 2 + var(--_action-size) / 3)
+				calc((max(var(--_height), 56px) - var(--_action-block)) / 2 + var(--_action-above))
 			);
+			--_action-icon: 1.5rem;
+			--_action-stroke: 2.25;
+			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-button-primary-fill));
+			--_action-fill-hover: var(--_action-fill);
+			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on));
+			--_action-light: var(--au-button-primary-elev);
+			--_action-light-hover: var(--au-button-primary-elev-hover);
+			--_action-light-press: var(--au-button-primary-press);
+			/* Cut out of the bar: a ring in the bar's own fill, last in the list so the drop falls on it. */
+			--_action-cut: 0 0 0 4px var(--_surface);
 			display: grid;
 			/* One track the row's height, not the button's: a button taller than the
 			   row stays centred on it instead of growing the track from its top. */
 			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			inline-size: max(4rem, calc(var(--_action-size) + 0.75rem));
+			inline-size: max(4rem, calc(var(--_action-size) + 0.5rem));
 			block-size: max(var(--_height), 56px);
 			translate: 0 calc(-1 * var(--_action-lift));
 		}
-		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
-			display: inline-grid;
-			place-items: center;
-			box-sizing: border-box;
-			inline-size: var(--_action-size);
-			min-inline-size: var(--_action-size);
-			block-size: var(--_action-size);
-			min-block-size: var(--_action-size);
-			padding: 0;
-			border: 0;
-			border-radius: var(--au-bottom-nav-action-radius, 9999px);
-			background: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
-			color: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
-			box-shadow: var(
-				--au-bottom-nav-action-elevation,
-				inset 0 0 0 1px var(--au-primary-edge, transparent),
-				0 0 0 4px var(--_surface),
-				0 2px 6px -1px color-mix(in oklab, var(--au-ink-1) 22%, transparent),
-				0 6px 16px -6px color-mix(in oklab, var(--au-ink-1) 18%, transparent)
-			);
+		[data-action-look="seated"] [data-slot="bottom-nav-action"] {
+			/* A size of your own makes it as tall as it is wide. */
+			--_action-block: var(--au-bottom-nav-action-size, 2.5rem);
+			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2);
+			--_action-icon: 1.375rem;
+			--_action-light: var(--au-button-primary-lip), var(--au-elev-1-drop);
+			--_action-light-hover: var(--_action-light);
+			--_action-cut: 0 0 #0000;
 		}
-		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
-			inline-size: 1.25rem;
-			block-size: 1.25rem;
+		[data-action-look="tint"] [data-slot="bottom-nav-action"] {
+			--_action-size: var(--au-bottom-nav-action-size, 3.25rem);
+			--_action-above: 1rem;
+			--_action-stroke: 2;
+		}
+		/* One lit thing per view: while the page in main has a primary button or pins an action of its own,
+		   every look wears the tint. Only the colours change, so nothing moves. A closed dock stays in the
+		   page, without data-open: neither it nor the button in it counts. */
+		[data-action-look="tint"] [data-slot="bottom-nav-action"],
+		:global([data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="button"][data-variant="primary"]:not([data-slot="selection-dock"] *), [data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open]))) [data-slot="bottom-nav-action"] {
+			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
+			--_action-fill-hover: var(--au-bottom-nav-action-fill, var(--au-primary-tint-hover));
+			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
+			--_action-light: inset 0 0 0 1px var(--au-primary-edge);
+			--_action-light-hover: var(--_action-light);
+			--_action-light-press: var(--_action-light);
 		}
 
 		/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
@@ -462,7 +532,10 @@
 			[data-slot="bottom-nav-indicator"] {
 				transition: none;
 			}
-			[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+			[data-slot="bottom-nav-icon"] > :global(svg) {
+				transition: none;
+			}
+			[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] > :global(svg) {
 				scale: none;
 			}
 		}
@@ -472,21 +545,26 @@
 			.bottom-nav {
 				border-block-start: 1px solid CanvasText;
 			}
-			[data-slot="bottom-nav-cell"][data-current] {
+			/* The rail's own marks: the pill in Highlight, or the line with an underlined word. */
+			[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
 				forced-color-adjust: none;
 				background: Highlight;
 				color: HighlightText;
 			}
+			[data-nav-mark="bar"] [data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+				background: Canvas;
+				color: CanvasText;
+			}
+			[data-nav-mark="bar"] [data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-label"] {
+				text-decoration: underline;
+			}
 			[data-slot="bottom-nav-cell"]:focus-visible {
 				outline-color: CanvasText;
 			}
-			[data-slot="bottom-nav-cell"][data-current]:focus-visible {
-				outline-color: HighlightText;
-			}
 			[data-slot="bottom-nav-indicator"],
-			.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
+			.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
 				forced-color-adjust: none;
-				background: CanvasText;
+				background: Highlight;
 			}
 			[data-slot="bottom-nav-badge"] {
 				border: 1px solid CanvasText;
@@ -495,6 +573,81 @@
 				forced-color-adjust: none;
 				border: 0;
 				background: CanvasText;
+			}
+		}
+
+		/* ── The caller's button in the action cell ──
+		   `!important` where a kit Button dresses itself in utilities: its own size, corners, fill and shadow
+		   would win otherwise. Never on motion or the focus ring, so reduced motion and the kit's ring hold. */
+		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			position: relative;
+			display: inline-grid;
+			place-items: center;
+			box-sizing: border-box;
+			inline-size: var(--_action-size) !important;
+			min-inline-size: var(--_action-size) !important;
+			block-size: var(--_action-block) !important;
+			min-block-size: var(--_action-block) !important;
+			padding: 0 !important;
+			border: 0 !important;
+			border-radius: var(--au-bottom-nav-action-radius, 9999px) !important;
+			-webkit-tap-highlight-color: transparent;
+			transition:
+				background-color var(--dur-fast) var(--ease-out),
+				background-position var(--dur-fast) var(--ease-out),
+				box-shadow var(--dur-fast) var(--ease-out),
+				scale var(--dur-fast) var(--ease-out);
+		}
+		/* A button that waits or is off keeps the look it has for that. */
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])) {
+			background: var(--_action-fill) 0 0 / 200% 100% !important;
+			color: var(--_action-ink) !important;
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light), var(--_action-cut)) !important;
+		}
+		@media (hover: hover) {
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):hover) {
+				background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100% !important;
+				box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-hover), var(--_action-cut)) !important;
+			}
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):active) {
+			background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100% !important;
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-press), var(--_action-cut)) !important;
+			transition-duration: var(--dur-instant);
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
+			outline: 2px solid var(--_ring);
+			outline-offset: 2px;
+		}
+		/* The seated pill is 40 px tall: a press just above or below it counts too. */
+		[data-action-look="seated"] [data-slot="bottom-nav-action"] > :global(:is(button, a)::after) {
+			content: "";
+			position: absolute;
+			inset-inline: 0 !important;
+			inset-block: calc((100% - max(100%, var(--au-hit-min))) / 2) !important;
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
+			inline-size: var(--_action-icon) !important;
+			block-size: var(--_action-icon) !important;
+			stroke-width: var(--_action-stroke) !important;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			/* What opens from the button is placed against it, so a popup's trigger holds still. */
+			[data-slot="bottom-nav-action"]
+				> :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate], [aria-haspopup]:not([aria-haspopup="false"])):active) {
+				scale: 0.96;
+			}
+		}
+		@media (forced-colors: active) {
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])),
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):is(:hover, :active)) {
+				border: 2px solid ButtonText !important;
+				background: ButtonFace !important;
+				color: ButtonText !important;
+				box-shadow: none !important;
+			}
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
+				outline-color: CanvasText;
 			}
 		}
 	}

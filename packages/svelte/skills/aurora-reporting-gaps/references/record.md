@@ -71,6 +71,9 @@ section).
 The commands add fields of their own beside `status`: `gap check` writes `scrub` (what it
 looked for and found), `missing` (what triage will ask for) and `hash` (of `issue.md`);
 `gap present` writes `presented`. They are results, read by the page; never fill them by hand.
+A second `gap check` of an unchanged draft changes no file. `aurora.version` is the version the
+gap was found on: `gap status` says when the app has moved on since, and the gap wants one more
+look there before it is filed.
 
 ## The draft, by kind
 
@@ -104,7 +107,8 @@ A demo loads nothing: no `<meta>`, `<link>` or script, no address, no `url(` and
 `verdict` is one of `lacks` (the right component, missing a part or prop), `bends` (it could be
 forced, by overriding classes, copying markup or wrapping behaviour), `wrong-job` (its page says
 it is for something else). A component that covers the case has no entry here: then there is no
-gap. For `defect` and `skill` an entry needs only `what`.
+gap. For `defect` and `skill` an entry needs only `what`; `gap check` writes the other fields of
+an entry in, empty, and they stay so.
 
 ### request (a component, part or capability that does not exist)
 
@@ -152,8 +156,16 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 | -------------- | ----------------------- | ------------------------------------------------------------- |
 | `draft`        | `gap new`               | being written                                                 |
 | `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
-| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL             |
+| `filed`        | `gap file`, `gap filed` | filed on the person's yes or by them; `issue` holds the URL   |
 | `kept-private` | `gap keep`              | the person decided it stays in the app                        |
+
+`gap present` writes `presented`: the hash of the text the page shows, the time, and where
+the page was built. `gap file --approved '<words>' --shown <hash>` files only while that hash
+is the draft's, and writes `approval` before it posts: the person's words as quoted, the
+time, and the hash of the text they covered. An answer goes the same way, tied to the hash
+of the answer's own text, and adds an entry to `replies` (`posted` says whether GitHub took
+it). `gap keep` removes an `approval`. All of this stays in the app: no page and no issue
+carries it.
 
 `gap status` shows each filed record with its issue's state and what that asks of the app: a
 question that waits for an answer, closed as done, or closed without a change (declined, or a

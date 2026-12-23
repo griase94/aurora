@@ -26,7 +26,7 @@
 		size = 'default',
 		narrow = false,
 		problemAtRest = true,
-		tightGroups = true,
+		tightGroups = false,
 		bankDelay = 240,
 		payee
 	}: {

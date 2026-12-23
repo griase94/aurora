@@ -139,7 +139,7 @@ Three sizes of one shell: `default` (44px, the form canon), `pair` (56px, each h
 the two-field row of a range) and `hero` (56px, one value, the value at `text-title`).
 A hero shows its value whole: on a narrow field or under 200 % text its type steps down with
 its lead, never under 1rem. Two heroes, on purpose: a figure (a Betrag in MoneyField, a
-date beside it) is AmountField's, bold and right-aligned on the amount surface, because it
+date beside it) is AmountField's, bold and right-aligned on the hero ground, because it
 is read as a number in a row of numbers; every other hero (a member number, an IBAN, an
 address) keeps the field's own regular type and only grows, because it is read as text.
 
@@ -195,6 +195,7 @@ undo line. A problem the field found is red, the look of every other field.
 | A problem the field found, shown (leave, submit, a final verdict at rest) | Red, the same look as the server's word; amber with the icon in the line under A |
 | A question (a chip, an unusual value) | The quiet „?“ in the status slot, no edge colour, not `aria-invalid` |
 | A prefilled value that is incomplete | Nothing until the person leaves the field or submits; a final verdict (a failed checksum) shows at once |
+| A stored value that is only unusual, with `seededCheck` off | Nothing until the person edits it; it can be sent as it is |
 
 <Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
 
