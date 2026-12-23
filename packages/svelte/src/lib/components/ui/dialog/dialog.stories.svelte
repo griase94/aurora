@@ -803,9 +803,10 @@
 					</OverlayFrame>
 				</div>
 			{/each}
-			<!-- fullscreen fills the box, so it cannot size the frame (fit): fixed height. -->
+			<!-- fullscreen fills the box, so it cannot size the frame (fit): fixed
+			     height, tall enough that the header does not compact. -->
 			<div style:width="min(100%, 22rem)">
-				<OverlayFrame height="24rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
+				<OverlayFrame height="36rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={presentationsOpen}>
 							<Dialog.Content portal={to} presentation="fullscreen">
@@ -813,6 +814,15 @@
 									<Dialog.Title>Customer details</Dialog.Title>
 									<Dialog.Description>A long form that deserves the whole screen.</Dialog.Description>
 								</Dialog.Header>
+								<Dialog.Body>
+									{#each FIELDS as label, i (label)}
+										<FieldGroup {label} for="dialog-fullscreen-{i}">
+											{#snippet children({ describedBy })}
+												<Input id="dialog-fullscreen-{i}" class="w-full" aria-describedby={describedBy} />
+											{/snippet}
+										</FieldGroup>
+									{/each}
+								</Dialog.Body>
 								<Dialog.Footer>
 									<Button variant="ghost" size="cta">Cancel</Button>
 									<Button size="cta">Save customer</Button>

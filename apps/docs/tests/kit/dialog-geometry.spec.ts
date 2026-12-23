@@ -25,6 +25,8 @@ import { storyUrl } from "./_helpers/story-url";
 const LONG_FORM = "components-overlays-dialog--long-form";
 const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
+const PRESENTATIONS = "components-overlays-dialog--presentations";
+const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
 const SHEET_LONG_FORM = "components-overlays-sheet--long-form";
 const SHEET_SIDES = "components-overlays-sheet--states";
 const SURFACE = '[data-slot="dialog-content"]';
@@ -158,6 +160,8 @@ test.describe("Overlay edges", () => {
         expect(Math.abs(body.y + body.height - footer.y)).toBeLessThanOrEqual(
           0.5,
         );
+        // Both lines span the surface.
+        expect(Math.abs(header.width - footer.width)).toBeLessThanOrEqual(0.5);
       });
     }
   }
@@ -176,20 +180,44 @@ test.describe("Overlay edges", () => {
           .getBoundingClientRect();
         return {
           side: surface.getAttribute("data-side"),
+          look: [
+            surface.getAttribute("data-presentation"),
+            surface.hasAttribute("data-short") ? "short" : "tall",
+          ].join(" "),
           off: Math.abs(x.y + x.height / 2 - (line.y + line.height / 2)),
         };
       });
     }, part);
 
   for (const width of [390, 1440]) {
+    test(`the X sits on the title's line at ${width}, in every presentation of a dialog`, async ({
+      page,
+    }) => {
+      const looks = new Set<string>();
+      for (const [story, count] of [
+        [LONG_FORM, 1],
+        [PRESENTATIONS, 5],
+        [SHORT_VIEWPORT, 2],
+      ] as const) {
+        await open(page, storyUrl(story), width, 900);
+        await expect(page.locator(SURFACE)).toHaveCount(count);
+        for (const { look, off } of await offLine(page, "dialog")) {
+          looks.add(look);
+          expect(off, `${story}: ${look}`).toBeLessThanOrEqual(1);
+        }
+      }
+      expect([...looks]).toEqual(
+        expect.arrayContaining([
+          "centered short",
+          "docked short",
+          "fullscreen tall",
+        ]),
+      );
+    });
+
     test(`the X sits on the title's line at ${width}, on every side of a sheet`, async ({
       page,
     }) => {
-      await open(page, storyUrl(LONG_FORM), width, 900);
-      await expect(page.locator(SURFACE)).toBeVisible();
-      for (const { off } of await offLine(page, "dialog"))
-        expect(off, "dialog").toBeLessThanOrEqual(1);
-
       await open(page, storyUrl(SHEET_SIDES), width, 900);
       await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(4);
       const sheets = await offLine(page, "sheet");
@@ -203,6 +231,53 @@ test.describe("Overlay edges", () => {
         expect(off, `sheet ${side}`).toBeLessThanOrEqual(1);
     });
   }
+
+  test("a surface as tall as the screen keeps its title and its X clear of the status bar", async ({
+    page,
+  }) => {
+    const STATUS_BAR = 59;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { top: STATUS_BAR, topMax: STATUS_BAR },
+    });
+    for (const [part, story, pick] of [
+      ["dialog", PRESENTATIONS, '[data-presentation="fullscreen"]'],
+      ["sheet", SHEET_SIDES, '[data-side="start"]'],
+      ["sheet", SHEET_SIDES, '[data-side="end"]'],
+      ["sheet", SHEET_SIDES, '[data-side="top"]'],
+    ] as const) {
+      await open(page, storyUrl(story), 390, 900);
+      const surface = page.locator(`[data-slot="${part}-content"]${pick}`);
+      await expect(surface).toHaveCount(1);
+      // The frame stands somewhere on the page: measure from its own top.
+      const top = (await surface.boundingBox())!.y;
+      const title = (await surface
+        .locator(`[data-slot="${part}-title"]`)
+        .boundingBox())!;
+      const x = (await surface
+        .locator(`[data-slot="${part}-close-anchor"] button`)
+        .boundingBox())!;
+      expect(title.y - top, `${part} ${pick}: title`).toBeGreaterThanOrEqual(
+        STATUS_BAR,
+      );
+      expect(x.y - top, `${part} ${pick}: X`).toBeGreaterThanOrEqual(
+        STATUS_BAR - 0.5,
+      );
+    }
+    for (const part of ["dialog", "sheet"] as const) {
+      await open(
+        page,
+        storyUrl(part === "dialog" ? PRESENTATIONS : SHEET_SIDES),
+        390,
+        900,
+      );
+      await expect(
+        page.locator(`[data-slot="${part}-content"]`).first(),
+      ).toBeVisible();
+      for (const { side, look, off } of await offLine(page, part))
+        expect(off, `${part} ${side ?? look}`).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 test.describe("Dialog with the software keyboard up", () => {
