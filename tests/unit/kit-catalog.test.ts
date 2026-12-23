@@ -21,6 +21,7 @@ import {
   componentFacts,
   componentMd,
   componentRows,
+  insteadWith,
   publicFacts,
   unresolvedTargets,
   whenToUse,
@@ -28,10 +29,66 @@ import {
 
 const REPO = resolve(__dirname, "..", "..");
 
-/** Findings that stay until someone decides them: "<component>: <finding>" → why. */
+const UI = "packages/svelte/src/lib/components/ui";
+const OLD_PROSE =
+  "prose in the chapter from before the format; move it under a heading";
+const outside = (start: string) =>
+  `text outside a block (it is not read): "${start}"`;
+const paragraph = (block: string, start: string) =>
+  `paragraph inside "**${block}**" (bullets only; prose goes under a "### " heading): "${start}"`;
+
+/**
+ * Findings that stay until someone decides them, → why: "<page>: <problem>" for
+ * a chapter, "<component>: <target>" for an Instead row.
+ */
 const KNOWN: Record<string, string> = {
   "Checkbox: CheckboxRow":
     "ships from the checkbox entry, but has no index entry of its own",
+  [`${UI}/app-shell/AppShell.mdx: ${outside("Use one AppShell around every signed-in screen of an app. A page inside it owns ")}`]:
+    OLD_PROSE,
+  [`${UI}/bottom-nav/BottomNav.mdx: ${outside("Use the bar on a phone for three to five destinations people switch between all ")}`]:
+    OLD_PROSE,
+  [`${UI}/entity-row/EntityList.mdx: ${paragraph("Yes", "**Ledger first.** A list of things of one kind (members, invoices, projects, boo")}`]:
+    OLD_PROSE,
+  [`${UI}/entity-row/EntityList.mdx: ${paragraph("Yes", "**Cards are the exception**, for fewer than five heterogeneous items: a dashboar")}`]:
+    OLD_PROSE,
+  [`${UI}/label/label.mdx: ${paragraph("Instead", "Inside a `Field.Root` (`@aurora/svelte/field`), use `Field.Label` instead of thi")}`]:
+    OLD_PROSE,
+  [`${UI}/label/label.mdx: ${paragraph("Instead", "The FieldGroup grammar holds for a hand-built label too: no asterisk on a requir")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/FacetBodies.mdx: ${paragraph("Yes", "**Kinds** — `enum` (≤ 7 options as chips; more as a searchable checkbox list wit")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/FilterSheet.mdx: ${paragraph("Yes", "**Why it batches** — on a phone each tap would reshuffle the list under the thum")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/ListContinuation.mdx: ${paragraph("Yes", "**Mehr anzeigen** — opt in with `appendMore` where people scan rather than work ")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/ListContinuation.mdx: ${paragraph("Yes", "**Hide the size** with `sizeSetter={false}` on a list whose page size is part of")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/QueryRow.mdx: ${paragraph("Yes", "**One rule for every list**: OR within a facet, AND between facets; the URL is t")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/SearchField.mdx: ${paragraph("Yes", "**The scope hint is the contract.** The placeholder names exactly the fields the")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/SearchField.mdx: ${paragraph("Yes", "**Plain text only filters.** Suggestions appear only for something the field rec")}`]:
+    OLD_PROSE,
+  [`${UI}/list-query/ViewTabs.mdx: ${paragraph("Yes", "**Who sees a view** is saved-view-scope: shipped „b“ (everyone with admin access")}`]:
+    OLD_PROSE,
+  [`${UI}/list-toolbar/ListHead.mdx: ${paragraph("Instead", "**A page with its own header** — leave `title` out. The head then renders no `<h")}`]:
+    OLD_PROSE,
+};
+/** The KNOWN lines of the chapters, or those of the Instead rows. */
+const known = (kind: "chapter" | "instead") =>
+  Object.keys(KNOWN)
+    .filter((k) => k.includes(".mdx: ") === (kind === "chapter"))
+    .sort();
+
+/** Component pages without a single block to choose the component by, → why. */
+const NO_BLOCKS: Record<string, string> = {
+  [`${UI}/app-shell/AppShell.mdx`]: "its chapter is prose without a lead",
+  [`${UI}/bottom-nav/BottomNav.mdx`]: "its chapter is prose without a lead",
+  [`${UI}/list-query/ListQuery.mdx`]: "describes a layer, has no such chapter",
+  [`${UI}/overlay-motion/OverlayMotion.mdx`]:
+    "describes shared motion, has no such chapter",
+  [`${UI}/overlay/Overlay.mdx`]: "describes an engine, has no such chapter",
 };
 
 const components = componentFacts(kitTargets(), []);
@@ -121,10 +178,75 @@ describe("the When to use parser", () => {
     ["**Ask first**\n\n- Is it long?", /does not say what/],
     ["**Yes**\n\n- One.\n\n**Yes**\n\n- Two.", /"\*\*Yes\*\*" appears twice/],
     ["**No**\n\n- One.\n\n| a | b |", /table row inside "\*\*No\*\*"/],
+    [
+      "Pick by the job.\n\n**Yes**\n\n- One.",
+      /outside .*: "Pick by the job\."$/,
+    ],
+    ["- Stray.\n\n**Yes**\n\n- One.", /outside a block .*: "Stray\."$/],
+    [
+      "**Yes**\n\n- One.\n\n**Why.** Because.",
+      /paragraph inside "\*\*Yes\*\*" .*: "\*\*Why\.\*\* Because\."$/,
+    ],
+    [
+      "**Instead**\n\n- A list → Table.\n\nThat is all.",
+      /paragraph inside "\*\*Instead\*\*"/,
+    ],
+    [
+      "**Ask first**\n\n- Is it [long](?path=/docs/x)",
+      /without a question mark/,
+    ],
   ])("reports a problem: %j", (body, message) => {
     const problems = chapterProblems(chapter(body));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(message);
+  });
+
+  it("reports each dropped piece once, cut to 80 characters", () => {
+    const long = "word ".repeat(30).trim();
+    expect(
+      chapterProblems(
+        chapter(`${long}\n\n- Two\n  lines.\n\n**No**\n\n- One.`),
+      ),
+    ).toEqual([outside(long.slice(0, 80)), outside("Two lines.")]);
+  });
+
+  it("text on the lead's own line and its continuation are no paragraph", () => {
+    const mdx = chapter(
+      "**Yes** — as the wrapper,\nalways.\n\n**No**: around\nanything else.\n\n**Also called**\n\nmodal, pop-up",
+    );
+    expect(whenToUse(mdx)).toMatchObject({
+      yes: ["as the wrapper, always."],
+      no: ["around anything else."],
+      alsoCalled: ["modal", "pop-up"],
+    });
+    expect(chapterProblems(mdx)).toEqual([]);
+  });
+
+  it("a paragraph inside a block stays a row", () => {
+    const mdx = chapter("**Yes**\n\n- One.\n\nA closing\nline.");
+    expect(whenToUse(mdx).yes).toEqual(["One.", "A closing line."]);
+  });
+
+  it("reads no mark inside a code span or a link target", () => {
+    const mdx = chapter(
+      [
+        "**Ask first**",
+        "- Does [the list](?path=/docs/x) keep `?status=` in the URL? Then `a → b`.",
+        "**Instead**",
+        "- A step `a → b; c → d` → Table.",
+      ].join("\n\n"),
+    );
+    expect(whenToUse(mdx)).toMatchObject({
+      ask: [
+        {
+          question:
+            "Does [the list](?path=/docs/x) keep `?status=` in the URL?",
+          decides: "Then `a → b`.",
+        },
+      ],
+      instead: [{ when: "A step `a → b; c → d`", use: "Table." }],
+    });
+    expect(chapterProblems(mdx)).toEqual([]);
   });
 
   it("a table row never lands in its block", () => {
@@ -213,7 +335,21 @@ describe("the real pages", () => {
         (p) => `${page.slice(REPO.length + 1)}: ${p}`,
       ),
     );
-    expect(found).toEqual([]);
+    // A KNOWN line that no longer occurs has to go, too.
+    expect(found.sort()).toEqual(known("chapter"));
+  });
+
+  it("every component page has the chapter, with at least one block", () => {
+    const none = pages
+      .map((page) => page.slice(REPO.length + 1))
+      .filter((page) => page.startsWith("packages/svelte/"))
+      .filter((page) =>
+        Object.values(whenToUse(readFileSync(join(REPO, page), "utf8"))).every(
+          (rows) => rows.length === 0,
+        ),
+      );
+    // A misspelled heading and leads written as headings land here.
+    expect(none.sort()).toEqual(Object.keys(NO_BLOCKS).sort());
   });
 
   it("every Instead row names components the library ships", () => {
@@ -223,6 +359,27 @@ describe("the real pages", () => {
       ),
     );
     // A KNOWN line that no longer occurs has to go, too.
-    expect([...new Set(found)].sort()).toEqual(Object.keys(KNOWN).sort());
+    expect([...new Set(found)].sort()).toEqual(known("instead"));
+  });
+
+  it("no Instead row sends a reader to something deprecated", () => {
+    const byName = new Map(components.map((c) => [c.name, c]));
+    const found = components.flatMap((c) =>
+      c.instead.flatMap((i) => {
+        const [first] = i.targets;
+        const old = i.targets.filter((t) => byName.get(t)?.deprecated);
+        // The props a row names belong to its first target (`insteadWith`).
+        const props = insteadWith(i.use).filter((p) => {
+          const m = /^([\w-]+)="([^"]+)"$/.exec(p);
+          return byName
+            .get(first ?? "")
+            ?.props.some(
+              (x) => x.name === m?.[1] && x.deprecatedValues?.[m[2] ?? ""],
+            );
+        });
+        return [...old, ...props].map((x) => `${c.name}: ${i.when} → ${x}`);
+      }),
+    );
+    expect(found).toEqual([]);
   });
 });

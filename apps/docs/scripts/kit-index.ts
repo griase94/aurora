@@ -566,6 +566,18 @@ function whenChapter(mdx: string): string | null {
   return body.split(/^#{3,6} /m)[0]!;
 }
 
+/**
+ * The text with its code spans and Markdown link targets overwritten at their
+ * length: a mark found in the result is punctuation of the sentence, and its
+ * position is the text's own.
+ */
+function proseOnly(text: string): string {
+  const cover = (s: string) => "x".repeat(s.length);
+  return text
+    .replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, cover)
+    .replace(/\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, cover);
+}
+
 /** The chapter's blocks and what is wrong with them, read in one pass. */
 function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
   const when: WhenToUse = {
@@ -578,22 +590,45 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
   const problems: string[] = [];
   const seen = new Set<BlockName>();
   let block = null as BlockName | null;
+  // After an unknown lead, which is reported once, its content stays silent.
+  let unknownLead = false;
   let current = "";
+  // What `current` began with; a line that follows directly continues it.
+  let from = null as "lead" | "bullet" | "paragraph" | null;
   const flush = () => {
     const text = flat(mdxToMarkdown(current));
+    const paragraph = from === "paragraph";
     current = "";
-    if (!text || !block) return;
+    from = null;
+    if (!text) return;
+    const start = stripRefs(text).slice(0, 80);
+    if (!block) {
+      if (!unknownLead)
+        problems.push(`text outside a block (it is not read): "${start}"`);
+      return;
+    }
     const key = BLOCKS[block];
+    // "Also called" is a comma list, which may be written as a paragraph.
+    if (paragraph && key !== "alsoCalled")
+      problems.push(
+        `paragraph inside "**${block}**" (bullets only; prose goes under a "### " heading): "${start}"`,
+      );
     if (key === "instead") {
-      for (const part of text.split(/;\s+(?=[^;]*→)/)) {
-        const arrow = part.split("→");
-        if (arrow.length >= 2) {
+      const parts: string[] = [];
+      let at = 0;
+      for (const m of proseOnly(text).matchAll(/;\s+(?=[^;]*→)/g)) {
+        parts.push(text.slice(at, m.index));
+        at = m.index + m[0].length;
+      }
+      parts.push(text.slice(at));
+      for (const part of parts) {
+        const arrow = proseOnly(part).indexOf("→");
+        if (arrow >= 0) {
           when.instead.push({
-            when: stripRefs(arrow[0]!.replace(/^[-–—:]\s*/, "")).replace(
-              /[.;,]$/,
-              "",
-            ),
-            use: stripRefs(arrow.slice(1).join("→")),
+            when: stripRefs(
+              part.slice(0, arrow).replace(/^[-–—:]\s*/, ""),
+            ).replace(/[.;,]$/, ""),
+            use: stripRefs(part.slice(arrow + 1)),
           });
         } else {
           when.instead.push({ when: "", use: stripRefs(part) });
@@ -601,11 +636,12 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
       }
     } else if (key === "ask") {
       const row = stripRefs(text);
-      if (row.includes("→"))
+      const prose = proseOnly(row);
+      if (prose.includes("→"))
         problems.push(
           `"Ask first" asks, it does not send anywhere ("→" belongs in "Instead"): "${row}"`,
         );
-      const mark = row.indexOf("?");
+      const mark = prose.indexOf("?");
       if (mark < 0) {
         problems.push(`"Ask first" bullet without a question mark: "${row}"`);
         return;
@@ -635,6 +671,8 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
       block = head[1] as BlockName;
       if (seen.has(block)) problems.push(`block "**${block}**" appears twice`);
       seen.add(block);
+      unknownLead = false;
+      from = "lead";
       current = head[2] ?? "";
       continue;
     }
@@ -643,6 +681,7 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
       // Its bullets belong to no block: they never join the one before.
       flush();
       block = null;
+      unknownLead = true;
       problems.push(`unknown block "${unknown[1]}"`);
       continue;
     }
@@ -655,6 +694,7 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
     }
     if (/^- /.test(line)) {
       flush();
+      from = "bullet";
       current = line.slice(2);
       continue;
     }
@@ -662,6 +702,7 @@ function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
       flush();
       continue;
     }
+    from ??= "paragraph";
     current += ` ${line}`;
   }
   flush();
@@ -676,7 +717,8 @@ export function whenToUse(mdx: string): WhenToUse {
 /**
  * What the chapter holds that `whenToUse` cannot read as meant, one line per
  * problem; empty when it is clean (or the page has no such chapter).
- * tests/unit/kit-catalog.test.ts holds every page to an empty list.
+ * tests/unit/kit-catalog.test.ts holds every page to an empty list, but for the
+ * older prose its `KNOWN` map names.
  */
 export function chapterProblems(mdx: string): string[] {
   return parseWhen(mdx).problems;
