@@ -65,7 +65,7 @@ export const HERO_WRAP_ERROR =
  *  The red edge alone once stood here. Same red as the edge (the critical
  *  mark role, ≥ 3:1 in both modes). */
 export const HERO_INVALID_ICON =
-  "flex-none size-3.5 text-severity-critical-accent forced-colors:text-[CanvasText]";
+  "flex-none size-4 text-severity-critical-accent forced-colors:text-[CanvasText]";
 
 /** The accent prefix zone: a 24px box around the 20px glyph, so the Datum
  *  field's calendar trigger (which wears this class) meets the 24px minimum
