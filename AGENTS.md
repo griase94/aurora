@@ -186,7 +186,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
-  `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
+  `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked
+  ready. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
   starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
   run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
@@ -205,9 +206,11 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
   (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
   shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
-  `atlas` and `site` on a pull request; adding it re-runs CI. A draft without that label runs none of
-  the three; marking it ready starts them. The first kit shard keeps the built Handbook as the
-  artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  `atlas` and `site` on a pull request that is ready; adding it re-runs CI. A draft runs none of the
+  three, with or without that label; marking it ready starts them. Every label change re-runs CI and
+  cancels the run in progress, so give a pull request its labels when you open it
+  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the
+  built Handbook as the artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
