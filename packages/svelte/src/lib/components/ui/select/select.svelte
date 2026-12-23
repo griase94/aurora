@@ -100,10 +100,12 @@
 		class={cn(
 			"peer",
 			FIELD_CLASS,
-			"w-full appearance-none pe-9",
+			// The chevron and its room keep their size when someone enlarges the
+			// text, so the choice gets the space; one that is still too long ends in "…".
+			"w-full appearance-none text-ellipsis pe-[min(2.25rem,36px)]",
 			// Invalid: the alert icon sits just inside the chevron, never on it.
 			chevron &&
-				"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-15",
+				"aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]",
 			// A required select still on its empty prompt („Kategorie wählen")
 			// has no answer yet, so the prompt reads in the placeholder ink, as
 			// an Input's or the Combobox's does (it rendered in full ink and looked answered). The open list keeps its ink. An optional
@@ -136,7 +138,7 @@
 		<FieldLock class="pointer-events-none absolute end-[calc(0.75rem+1px)] top-1/2 -translate-y-1/2" />
 	{:else if chevron}
 		<ChevronDown
-			class="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
+			class="pointer-events-none absolute end-[min(0.75rem,12px)] top-1/2 size-[min(1rem,16px)] -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
 			aria-hidden="true"
 			strokeWidth={1.75}
 		/>

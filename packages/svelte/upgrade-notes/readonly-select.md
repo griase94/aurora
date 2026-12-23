@@ -14,4 +14,7 @@
 - While it is locked, an empty `required` Select no longer stops the submit, a form reset leaves
   its value alone, and `oninput` and `onchange` do not fire. A test that picks an option in a
   locked Select fails now: it proved the defect.
+- On every Select: the chevron and its room no longer grow when someone enlarges the text, and a
+  choice that is still too long ends in "…" instead of a cut letter. At the usual text size only a
+  choice that did not fit looks different.
 - Check: a form with a locked Select: tab to it, press the down arrow, submit.
