@@ -12,4 +12,6 @@
   `headingLevel={2}`.
 - A section with an `error` text shows one icon, at the sentence; the one before its heading stays
   for a section that is only marked `invalid`.
+- The error mark in a smart field is as large as the one in a plain field and stands on the same
+  line (16 px, 12 px from the edge); it was 14 and 2 px further in.
 - Check: a dialog with two headed groups, on a phone.

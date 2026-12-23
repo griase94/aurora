@@ -592,16 +592,17 @@
    it. The line under the field then carries no icon of its own. */
   .smart-alert {
     display: inline-grid;
-    place-items: center;
+    place-items: center end;
     width: 100%;
     height: 100%;
     color: var(--sev-critical-accent);
     opacity: 0;
     transition: opacity var(--dur-fast) var(--smart-ease);
   }
+  /* As large as the one FIELD_CLASS paints; a badge on the trail is smaller. */
   .smart-alert svg {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: min(1rem, 100%);
+    height: auto;
   }
 }
 @layer aurora-states {
@@ -615,8 +616,8 @@
   .smart-status[data-s="alert"] .smart-alert {
     opacity: 1;
   }
-  /* The 14 px alert sits at the slot's trailing edge, so its centre lands where
-   FIELD_CLASS paints its own (0.75rem + 7px in): two fields stacked in one
+  /* The 16 px alert sits at the slot's trailing edge, so its centre lands where
+   FIELD_CLASS paints its own (0.75rem + 8px in): two fields stacked in one
    form keep their alerts on one vertical. */
   .smart-status[data-s="alert"] {
     justify-items: end;
