@@ -151,7 +151,6 @@ button and a trailing unit or action. Joins the nearest Field.
 		"data-slot": dataSlot = "input",
 		oninput,
 		onkeydown,
-		defaultValue,
 		...restProps
 	}: InputProps = $props();
 
@@ -171,12 +170,12 @@ button and a trailing unit or action. Joins the nearest Field.
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
 	// While hydrating, Svelte clears the server's text for a later form reset only where no
-	// `defaultValue` is named at all, so the key stays out until there is a default. Once there was
-	// one, a missing default is "": Svelte would write a key that disappears as the word "null".
+	// `defaultValue` is named at all, so the key stays out while the caller names none. A default
+	// that is empty or went away is "": Svelte would write it as the word "null".
 	let hadDefault = false;
 	const nativeDefault = $derived.by(() => {
-		if (defaultValue != null) hadDefault = true;
-		return hadDefault ? { defaultValue: defaultValue ?? "" } : {};
+		if (restProps.defaultValue != null) hadDefault = true;
+		return hadDefault || "defaultValue" in restProps ? { defaultValue: restProps.defaultValue ?? "" } : {};
 	});
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
@@ -184,7 +183,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	// For a number it hands over a number, or null for an empty field, and never rewrites a
 	// half-typed "0.0".
 	// The text the field starts with; anything else in it on mount was put there by a person.
-	const started = untrack(() => String(value ?? defaultValue ?? ""));
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
 	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {

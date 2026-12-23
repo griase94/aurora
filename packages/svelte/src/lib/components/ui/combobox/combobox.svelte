@@ -27,10 +27,12 @@
 	 * line, „Kategorie Pacht Gartengrundstück".
 	 *
 	 * In a form the chosen values are hidden inputs, which the browser never
-	 * validates. `required` adds a visually hidden native input without a name:
+	 * validates. With `required` the first one is a visually hidden text input:
 	 * it blocks the submit while nothing is chosen and hands focus to the
-	 * trigger. A commit dispatches a bubbling `input` and `change` from inside
-	 * the Field, and a form reset brings the initial value back.
+	 * trigger. It has the name only while it holds a choice, so an empty
+	 * Combobox submits nothing. A commit dispatches a bubbling `input` and
+	 * `change` from inside the Field, and a form reset brings the initial
+	 * value back.
 	 */
 	import * as Popover from "../popover/index.js";
 	import { cn } from "../../../utils.js";
@@ -367,10 +369,13 @@
 		{/if}
 	</Popover.Trigger>
 	{#if needed}
-		<!-- Always empty and without a name: `required` alone says whether a choice is missing. -->
+		<!-- `defaultValue`, so a form reset leaves the value alone: the Combobox restores it itself. -->
 		<input
 			bind:this={standIn}
 			data-slot="combobox-stand-in"
+			type="text"
+			name={value.length ? name : undefined}
+			defaultValue={value[0] ?? ""}
 			class="sr-only"
 			aria-hidden="true"
 			tabindex="-1"
@@ -382,7 +387,7 @@
 		/>
 	{/if}
 	{#if name}
-		{#each value as v, i (i)}<input type="hidden" {name} value={v} {disabled} />{/each}
+		{#each needed ? value.slice(1) : value as v, i (i)}<input type="hidden" {name} value={v} {disabled} />{/each}
 	{/if}
 	<Popover.Content
 		data-slot="combobox-content"

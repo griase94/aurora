@@ -94,7 +94,6 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		hidden,
 		"data-slot": dataSlot = "textarea",
 		oninput,
-		defaultValue,
 		...restProps
 	}: TextareaProps = $props();
 
@@ -146,18 +145,18 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	});
 
 	// While hydrating, Svelte clears the server's text for a later form reset only where no
-	// `defaultValue` is named at all, so the key stays out until there is a default. Once there was
-	// one, a missing default is "": Svelte would write a key that disappears as the word "null".
+	// `defaultValue` is named at all, so the key stays out while the caller names none. A default
+	// that is empty or went away is "": Svelte would write it as the word "null".
 	let hadDefault = false;
 	const nativeDefault = $derived.by(() => {
-		if (defaultValue != null) hadDefault = true;
-		return hadDefault ? { defaultValue: defaultValue ?? "" } : {};
+		if (restProps.defaultValue != null) hadDefault = true;
+		return hadDefault || "defaultValue" in restProps ? { defaultValue: restProps.defaultValue ?? "" } : {};
 	});
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// The text the field starts with; anything else in it on mount was put there by a person.
-	const started = untrack(() => String(value ?? defaultValue ?? ""));
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
 	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {

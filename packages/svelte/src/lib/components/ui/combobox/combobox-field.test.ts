@@ -118,8 +118,27 @@ describe("Combobox: required", () => {
     expect(standIn(container).validity.valueMissing).toBe(true);
     await pick(container, "Beta");
     expect(form.checkValidity()).toBe(true);
-    // The stand-in has no name, so only the choice is submitted.
+    // The stand-in carries the choice itself, once.
     expect([...new FormData(form).entries()]).toEqual([["kind", "b"]]);
+  });
+
+  it("submits every choice in order, nothing while empty, and the initial one after a reset", async () => {
+    const { container } = render(Harness, {
+      props: { root: { name: "kind", required: true }, initial: ["a", "c"], own: { multiple: true } },
+    });
+    const form = container.querySelector("form")!;
+    const sentAll = () => new FormData(form).getAll("kind");
+    expect(sentAll()).toEqual(["a", "c"]);
+    await pick(container, "Alpha");
+    expect(sentAll()).toEqual(["c"]);
+    form.reset();
+    await tick();
+    await tick();
+    expect(sentAll()).toEqual(["a", "c"]);
+    const empty = render(Harness, {
+      props: { root: { name: "kind", required: true }, initial: [] },
+    });
+    expect([...new FormData(empty.container.querySelector("form")!).keys()]).toEqual([]);
   });
 
   it("the stand-in is out of the tab order and hands focus to the trigger", () => {
