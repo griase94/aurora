@@ -1,0 +1,5 @@
+{
+  "why": "NumberField holds the first submit after it dropped an entry, for all fields of a form at once, and tells a form its state while typing. The Atlas inlines the page's text.",
+  "entries": { "number-field": 900 },
+  "atlas": { "singleShare": 3000 }
+}
