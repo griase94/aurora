@@ -76,8 +76,9 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   is `<Canvas of={Stories.X} sourceState="none" withToolbar={false} />`; the Playground keeps
   its source. The page's copyable example is `apps/docs/examples/<slug>.svelte`, printed by
   `<KitExample />`.
-- Chapter `03 When to use` keeps its shape (`**Yes**`, `**No**`, `**Instead**` with
-  `situation → Component` bullets): `kit:gen` reads it for "Choose a component".
+- "When to use" holds up to five leads with bullets ([examples.md](references/examples.md)), prose
+  under a `###`. `tests/unit/kit-catalog.test.ts` reports an unknown lead, a table, text outside a
+  block, a paragraph inside one, a missing chapter; pages in its `KNOWN` map still carry older prose.
 - Build a block on documented APIs (`useOf`, `Canvas`, `ArgTypes`, `Controls`), never on
   Storybook's internal class names or undocumented exports. Blocks are type-checked through
   `apps/docs/.storybook/tsconfig.json` (`jsx: react-jsx`).
