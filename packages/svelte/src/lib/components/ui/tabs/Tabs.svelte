@@ -11,43 +11,59 @@
 		SEGMENT_TRACK_GROUP,
 		SEGMENT_TRACK_SURFACE
 	} from '../segmented-control/segment-class.js';
-	import { overflowFade, slidingIndicator } from '../segmented-control/sliding-indicator.js';
+	import {
+		isRtl,
+		overflowFade,
+		OVERFLOW_FADE_RTL,
+		scrollFromStart,
+		slidingIndicator
+	} from '../segmented-control/sliding-indicator.js';
 	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
+	import { useAurora } from '../_shared/aurora-context.js';
 	import { untrack } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	/**
-	 * `underline` is the workspace anatomy: a strip under a page title, one
-	 * pink rule under the active label. `segmented` is the recessed track for
-	 * a few views inside a card, the same track SegmentedControl wears (the old `lens` of SegmentedControl and Tabs `pill` both became this).
-	 * `pill` is a deprecated alias of `segmented`, removed in the next major version.
+	 * `underline`: a strip under a page title, one brand rule under the active
+	 * label. `segmented`: the recessed track for a few views inside a card, the
+	 * same track SegmentedControl wears. `pill`: deprecated, the same as
+	 * `segmented`.
 	 *
-	 * Tabs are NAVIGATION — they switch which content you look at.
-	 * `ui/segmented-control` is a VALUE CHOICE — it sets a property of the
-	 * content you are already looking at (a lens, a mode, a theme). They look
-	 * similar on purpose and must not be swapped: a segmented control belongs
-	 * in a form, a tab never does.
+	 * Tabs switch which content you look at. `ui/segmented-control` sets a
+	 * property of the content you are already looking at. They look similar on
+	 * purpose and must not be swapped: a segmented control belongs in a form, a
+	 * tab never does.
 	 */
 	export type TabsVariant = 'underline' | 'segmented' | 'pill';
 
 	export interface TabItem {
+		/** Names the tab: the strip's `value`, and the base of the tab's and the panel's element ids. */
 		id: string;
+		/** The visible text and accessible name. */
 		label: string;
 		/** Present ⇒ the tab is a real link (own URL, middle-click, back button). */
 		href?: string;
-		/** Optional trailing count. Announced as part of the tab, so no CountBadge. */
+		/** A number after the label, in the app's number format. Read as part of the tab's name. */
 		count?: number;
 		'data-testid'?: string;
 	}
 
 	/**
-	 * A tablist needs a name, and the type says so (main required `ariaLabel`, and making both spellings optional let an unnamed tablist
-	 * compile). Either the native `aria-label` or, until the next major version, the alias.
+	 * A tablist needs a name, and the type says so: the native `aria-label`, or
+	 * the deprecated alias.
 	 */
 	export type TabsName =
-		| { 'aria-label': string; ariaLabel?: string }
-		| { 'aria-label'?: undefined; ariaLabel: string };
+		| {
+				'aria-label': string;
+				/** @deprecated Use `aria-label`. */
+				ariaLabel?: string;
+		  }
+		| {
+				'aria-label'?: undefined;
+				/** @deprecated Use `aria-label`. */
+				ariaLabel: string;
+		  };
 
 	export type TabsProps = TabsBaseProps & TabsName;
 
@@ -61,16 +77,15 @@
 		value?: string;
 		/** @deprecated Use `value`. */
 		active?: string;
-		/** How the tabs look: `underline` (default) for page sections, `segmented` for a short switch of views in one control, `pill` for a row of filter-like choices. */
+		/** How the tabs look: `underline` (default) for page sections, `segmented` for a few views inside a card. `pill` is a deprecated spelling of `segmented`. */
 		variant?: TabsVariant;
 		/**
-		 * `underline` only: the active rule's colour. `brand` (default) is the
-		 * workspace strip under a page title; `selection` draws it in Control
-		 * Indigo, for a strip that selects data rather than a place (the list
-		 * query's saved views, where pink is spent on the filters).
+		 * `underline` only: the active rule's colour. `brand` (default) for a
+		 * strip that switches places; `selection` for one that selects data,
+		 * such as saved views of a list.
 		 */
 		indicator?: 'brand' | 'selection';
-		/** Button tabs only — link tabs navigate instead. */
+		/** Called with the new tab's id when a person changes it. Button tabs only: link tabs navigate. */
 		onValueChange?: (id: string) => void;
 		/** @deprecated Use `onValueChange`. */
 		onSelect?: (id: string) => void;
@@ -85,19 +100,14 @@
 
 <script lang="ts">
 	/**
-	 * Tabs — the ONE tab strip.
-	 *
-	 * Six anatomies drew tabs before this: three indicator techniques (absolute
-	 * pink rule / gradient rule / border-b-2), three activation models (route
-	 * link / local state / `?tab=` replaceState), and three levels of
-	 * correctness — one had full roving-tabindex keyboard support, four had
-	 * `role="tab"` with no keyboard at all, and the Projekte strip used
-	 * `aria-pressed`, which announces six toggle buttons instead of a tablist.
+	 * @component
+	 * A strip of tabs that switches between contents of one subject. The caller
+	 * renders the panel, with `tabPanelId` and `tabId`.
 	 *
 	 * Keyboard follows WAI-ARIA, with one deliberate split: button tabs
 	 * activate on arrow (automatic activation, the pattern's default), link
-	 * tabs only MOVE focus — arrowing through a link strip must not navigate
-	 * away five times on the way to the tab you wanted.
+	 * tabs only move focus, because arrowing through a link strip must not
+	 * navigate on every step.
 	 */
 	let {
 		tabs,
@@ -113,6 +123,8 @@
 		'data-testid': testId
 	}: TabsProps = $props();
 
+	const aurora = useAurora();
+
 	const active = $derived(value ?? activeAlias ?? tabs[0]?.id ?? '');
 	/**
 	 * A strip whose value names no tab (a list whose question is no view)
@@ -121,52 +133,46 @@
 	const entryId = $derived(tabs.some((t) => t.id === active) ? active : tabs[0]?.id);
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
 	const variant = $derived(variantProp === 'pill' ? 'segmented' : variantProp);
+	/** Changes when a tab is added, removed or moved, not when the caller passes an equal list. */
+	const order = $derived(tabs.map((t) => t.id).join('\0'));
 
 	let listEl = $state<HTMLElement | null>(null);
 
 	function select(id: string) {
-		// A caller on the deprecated `active` owns the selection: it changes
-		// `active` from onSelect, and may also change it from elsewhere (the
-		// Projekte „alle Buchungen" link). Writing the local `value` here would
-		// shadow `active` for good after the first click, so the strip would
-		// stop following its caller. Only an uncontrolled or
-		// `bind:value` strip keeps the pick itself.
-		if (activeAlias === undefined) value = id;
+		if (activeAlias === undefined) {
+			const before = active;
+			value = id;
+			// Read back: a controlled caller may have refused or changed the pick.
+			if (active === before) return;
+			onValueChange?.(active);
+			onSelect?.(active);
+			return;
+		}
+		// A caller on the deprecated `active` owns the selection. Writing the
+		// local `value` here would shadow `active` for good, and the strip would
+		// stop following its caller.
 		onValueChange?.(id);
 		onSelect?.(id);
 	}
 
 	/**
 	 * Bring the active tab into the strip's view by scrolling the STRIP, and
-	 * only sideways. `scrollIntoView` scrolls every scrolling
-	 * ancestor too, so a strip below the fold pulled the page down on mount
-	 * and on every tab change. Setting the strip's own scrollLeft cannot move
-	 * the page. The first placement is instant; a change glides unless the
-	 * person asked for reduced motion.
+	 * only sideways. `scrollIntoView` scrolls every scrolling ancestor too, so a
+	 * strip below the fold would pull the page down. The first placement is
+	 * instant; a change glides unless the person asked for reduced motion.
 	 *
 	 * WHERE it rests is restingScroll's (tab-scroll.ts): it scores what a
 	 * person sees at each candidate position, by the label text inside each
-	 * tab's padding, against the edge fade (OVERFLOW_FADE). Rounds 1 to 3 each
-	 * patched one edge case with a pixel rule and opened another („dge 4",
-	 * „daten", an empty well).
+	 * tab's padding, against the edge fade (OVERFLOW_FADE). It counts from the
+	 * inline start; `measure`, `scrollFromStart` and `place` convert from and to
+	 * the physical scrollLeft, so RTL needs no second set of rules.
 	 *
-	 * SCROLL CHEVRONS (at 1440 the Overflow strip hid a whole tab with nothing at the edge, and a mouse could reach it only by
-	 * shift-wheel). Every edge that content hides past gets a chevron, on any
-	 * pointer: one measured rule, so two strips never disagree about the same
-	 * state (on touch the „bare“-only rule left „Meine P…“ cut with no chevron beside a strip that had one). The chevron scrolls by one
-	 * tab, is aria-hidden and takes no tab stop, since the arrow keys already
-	 * reach every tab. Under a chevron the fade's transparent part widens to
-	 * 1.75rem, so the chevron sits on nothing. `edgeState` still tells a
-	 * legible cue from a bare edge (its tests pin both); this strip reads
-	 * only whether content hides past the edge.
-	 *
-	 * The chevron's 44px touch hull (`hit-area`) is wider than the gap
-	 * between the glyph and the strip's edge, so both wrappers clip on x
-	 * (`overflow-x-clip`; y stays visible). Without it a strip that bleeds
-	 * to the screen edge on a phone (`-mx-4`, the Jahresabschluss workspace
-	 * tabs) pushed the page 8px wider than 390, and the phone zoomed the
-	 * whole page out. The clipped part lies past the strip, so no finger
-	 * loses anything it could reach.
+	 * SCROLL CHEVRONS: every edge that content hides past gets one, on any
+	 * pointer, because a mouse has no swipe and no visible scrollbar. It
+	 * scrolls by one tab, is aria-hidden and takes no tab stop, since the arrow
+	 * keys already reach every tab. It is exactly as wide as the fade's
+	 * transparent run (HIDE_CHEVRON) and as tall as the strip, and has no touch
+	 * hull: a hull would lie over the tab beside it, and a finger swipes.
 	 */
 	let edges = $state<{ start: EdgeState; end: EdgeState }>({ start: 'none', end: 'none' });
 	const chevronStart = $derived(edges.start !== 'none');
@@ -195,16 +201,19 @@
 		// A strip with no selected tab still measures: its edges still fade
 		// and the arrow keys still bring a focused tab into view.
 		if (max <= 1) return null;
+		const width = strip.clientWidth;
+		const rtl = isRtl(strip);
 		return {
-			width: strip.clientWidth,
+			width,
 			max,
 			activeIndex,
 			rem: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
 			labels: items.map((t) => {
 				const cs = getComputedStyle(t);
+				const start = rtl ? width - t.offsetLeft - t.offsetWidth : t.offsetLeft;
 				return {
-					start: t.offsetLeft + (parseFloat(cs.paddingInlineStart) || 0),
-					end: t.offsetLeft + t.offsetWidth - (parseFloat(cs.paddingInlineEnd) || 0)
+					start: start + (parseFloat(cs.paddingInlineStart) || 0),
+					end: start + t.offsetWidth - (parseFloat(cs.paddingInlineEnd) || 0)
 				};
 			})
 		};
@@ -226,8 +235,8 @@
 				strip.style.removeProperty(p);
 			return;
 		}
-		// Only „does content hide past this edge“ decides (a chevron);
-		// whether a cut label is still legible there no longer does.
+		// Any hidden content past an edge shows a chevron, whether or not a cut
+		// label is still legible there.
 		edges = edgeState({ width: g.width, max: g.max, left, labels: g.labels, hidden: HIDE * g.rem });
 		const chev = { start: chevronStart, end: chevronEnd };
 		for (const side of ['start', 'end'] as const) {
@@ -240,10 +249,22 @@
 	}
 
 	/**
+	 * Tell the labels how wide the strip is, while it overflows (LABEL_CAP).
+	 * Measured without the cap: in a strip that hugs its content, a cap taken
+	 * from the capped width would shrink on every pass.
+	 */
+	function capLabels(strip: HTMLElement) {
+		strip.style.removeProperty('--tabs-w');
+		if (strip.scrollWidth - strip.clientWidth > 1)
+			strip.style.setProperty('--tabs-w', `${strip.clientWidth}px`);
+	}
+
+	/**
 	 * Rest the strip. `show` is the tab to bring into full view (a chevron's
 	 * next tab); by default the active one.
 	 */
 	function place(strip: HTMLElement, glide: boolean, show?: number) {
+		capLabels(strip);
 		const g = measure(strip);
 		if (!g) {
 			restLeft = Number.NaN;
@@ -251,19 +272,20 @@
 			settleEdges(strip, null, 0);
 			return;
 		}
+		const current = scrollFromStart(strip);
 		const target = show ?? g.activeIndex;
 		if (target < 0) {
 			// Nothing to bring into view: judge the edges where the strip is.
 			restLeft = Number.NaN;
 			clearStart = 0;
-			settleEdges(strip, g, strip.scrollLeft);
+			settleEdges(strip, g, current);
 			return;
 		}
 		const fullFade = FADE_LEN * g.rem;
 		const rest = restingScroll({
 			width: g.width,
 			max: g.max,
-			current: strip.scrollLeft,
+			current,
 			labels: g.labels,
 			active: target,
 			hidden: HIDE_CHEVRON * g.rem,
@@ -277,10 +299,10 @@
 		// Judge the edges where the strip will be, so a chevron does not
 		// flicker on the way there.
 		settleEdges(strip, g, rest.left);
-		if (Math.abs(rest.left - strip.scrollLeft) > 1) {
+		if (Math.abs(rest.left - current) > 1) {
 			const still = !glide || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			gliding = !still;
-			strip.scrollTo({ left: rest.left, behavior: still ? 'instant' : 'smooth' });
+			strip.scrollTo({ left: isRtl(strip) ? -rest.left : rest.left, behavior: still ? 'instant' : 'smooth' });
 		} else {
 			gliding = false;
 		}
@@ -292,7 +314,7 @@
 		if (!strip) return;
 		const g = measure(strip);
 		if (!g) return;
-		const left = strip.scrollLeft;
+		const left = scrollFromStart(strip);
 		const index =
 			dir > 0
 				? g.labels.findIndex((l) => l.end > left + g.width - fadeEnd)
@@ -308,13 +330,13 @@
 	 * to full length (a shortened one only protected the active label at
 	 * rest) and the edges are judged where it stopped.
 	 *
-	 * None of this may re-run on a tab change: r3 hooked `fonts.ready` into
-	 * the active effect, and the already resolved promise placed the strip
-	 * instantly a microtask after the glide began, cancelling it.
+	 * None of this may re-run when only the active tab changes: an already
+	 * resolved `fonts.ready` would place the strip instantly right after the
+	 * glide began, and cancel it.
 	 */
 	$effect(() => {
 		const strip = listEl;
-		void tabs.length;
+		void order;
 		if (!strip) return;
 		let alive = true;
 		const replace = () => alive && place(strip, gliding);
@@ -331,17 +353,18 @@
 			frame = requestAnimationFrame(() => {
 				frame = 0;
 				if (!alive) return;
-				if (gliding && Math.abs(strip.scrollLeft - restLeft) <= 1) gliding = false;
+				const left = scrollFromStart(strip);
+				if (gliding && Math.abs(left - restLeft) <= 1) gliding = false;
 				if (gliding) return;
 				const g = measure(strip);
-				if (g && !(Math.abs(strip.scrollLeft - restLeft) <= 1)) {
+				if (g && !(Math.abs(left - restLeft) <= 1)) {
 					const full = FADE_LEN * g.rem;
 					fadeStart = full;
 					fadeEnd = full;
 					clearStart = 0;
 					restLeft = Number.NaN;
 				}
-				settleEdges(strip, g, strip.scrollLeft);
+				settleEdges(strip, g, left);
 			});
 		};
 		// A person taking hold of the strip ends a glide.
@@ -387,14 +410,18 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent, index: number) {
+		// With a modifier the key is the browser's (Alt+Left is Back).
+		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		// The arrow that points the way the tabs run goes to the next one.
+		const step = listEl && isRtl(listEl) ? -1 : 1;
 		switch (e.key) {
 			case 'ArrowRight':
 				e.preventDefault();
-				focusTab(index + 1);
+				focusTab(index + step);
 				break;
 			case 'ArrowLeft':
 				e.preventDefault();
-				focusTab(index - 1);
+				focusTab(index - step);
 				break;
 			case 'Home':
 				e.preventDefault();
@@ -413,21 +440,33 @@
 		'relative inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap text-body ' +
 		'font-medium transition-colors duration-(--dur-fast) focus-visible:focus-ring-inset md:min-h-10 pointer-coarse:min-h-11';
 
-	/** A scrolling strip fades the edge content hides behind (overflowFade). */
-	const FADE = OVERFLOW_FADE;
+	/**
+	 * A scrolling strip fades the edge content hides behind (overflowFade).
+	 * Forced colours drop the fade: text stays full strength, and the chevron
+	 * says that there is more.
+	 */
+	const FADE = `${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL} forced-colors:[mask-image:none]!`;
 
 	/**
-	 * The scroll chevron: a 24px glyph button over the fade's transparent
-	 * part, ink-500 stepping to ink-900 under the pointer, with the 44px
-	 * hit-area wherever a finger may press it. `pointerdown` is prevented so a
-	 * click does not move focus onto an aria-hidden control.
+	 * A label longer than the strip can show between its two chevron runs ends
+	 * in an ellipsis instead of under a fade: the strip's width (the nearest
+	 * container's until it is measured) less both runs and their shortest
+	 * gradients (1.75rem + 0.5rem a side), so the active label always finds a
+	 * resting place clear of both.
+	 */
+	const LABEL_CAP = 'max-w-[calc(var(--tabs-w,100cqw)-4.5rem)]';
+
+	/**
+	 * The scroll chevron: a button over the fade's transparent run, and on it a
+	 * 24px round that lights up under the pointer. `pointerdown` is prevented
+	 * so a click does not move focus onto an aria-hidden control.
 	 */
 	const CHEVRON =
-		'hit-area absolute top-1/2 z-10 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-500 ' +
+		'group/chevron absolute inset-y-0 z-10 grid w-7 place-items-center text-ink-500 ' +
 		'transition-colors duration-(--dur-fast) hover:text-ink-900 forced-colors:text-[ButtonText]';
 </script>
 
-{#snippet chevron(side: 'start' | 'end', show: boolean, at: string)}
+{#snippet chevron(side: 'start' | 'end', show: boolean, at: string, hover: string)}
 	<button
 		type="button"
 		tabindex="-1"
@@ -439,11 +478,13 @@
 		onclick={() => scrollByTab(side === 'end' ? 1 : -1)}
 		class={cn(CHEVRON, at)}
 	>
-		{#if side === 'end'}
-			<ChevronRight class="size-4 rtl:-scale-x-100" />
-		{:else}
-			<ChevronLeft class="size-4 rtl:-scale-x-100" />
-		{/if}
+		<span class={cn('grid size-6 place-items-center rounded-full transition-colors duration-(--dur-fast)', hover)}>
+			{#if side === 'end'}
+				<ChevronRight class="size-4 rtl:-scale-x-100" />
+			{:else}
+				<ChevronLeft class="size-4 rtl:-scale-x-100" />
+			{/if}
+		</span>
 	</button>
 {/snippet}
 
@@ -457,10 +498,10 @@
 	     vertically under touch. -->
 	<div
 		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 overflow-x-clip px-1 pointer-fine:min-h-10', className)}
+		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 px-1 pointer-fine:min-h-10', className)}
 	>
-		{@render chevron('start', chevronStart, 'start-1.5 hover:bg-card')}
-		{@render chevron('end', chevronEnd, 'end-1.5 hover:bg-card')}
+		{@render chevron('start', chevronStart, 'start-1', 'group-hover/chevron:bg-card')}
+		{@render chevron('end', chevronEnd, 'end-1', 'group-hover/chevron:bg-card')}
 		<div
 			bind:this={listEl}
 			use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
@@ -492,7 +533,7 @@
 					href={tab.href}
 					type={tab.href ? undefined : 'button'}
 					aria-selected={isActive}
-					aria-controls={tab.href ? undefined : tabPanelId(tab.id)}
+					aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
 					aria-current={tab.href && isActive ? 'page' : undefined}
 					tabindex={tab.id === entryId ? 0 : -1}
 					data-testid={tab['data-testid']}
@@ -514,18 +555,20 @@
 					<!-- The label box reserves the selected 600 width (SEGMENT_LABEL's
 					     hidden twin), so a tab that scrolls in a strip keeps its
 					     width as the selection moves. -->
-					<span data-slot="segment-label" data-label={tab.label} class={SEGMENT_LABEL}>{tab.label}</span>
+					<span data-slot="segment-label" data-label={tab.label} class={cn(SEGMENT_LABEL, LABEL_CAP, 'after:max-w-full')}
+						><span class="max-w-full truncate">{tab.label}</span></span
+					>
 					{#if tab.count !== undefined}
-						<span class="text-micro font-semibold tabular-nums">{tab.count}</span>
+						<span class="text-micro font-semibold tabular-nums">{tab.count.toLocaleString(aurora.locale)}</span>
 					{/if}
 				</svelte:element>
 			{/each}
 		</div>
 	</div>
 {:else}
-	<div class={cn('relative flex overflow-x-clip border-b border-border/60', className)} data-slot="tabs-underline">
-		{@render chevron('start', chevronStart, 'start-0.5 hover:bg-secondary')}
-		{@render chevron('end', chevronEnd, 'end-0.5 hover:bg-secondary')}
+	<div class={cn('relative flex min-w-0 border-b border-border/60', className)} data-slot="tabs-underline">
+		{@render chevron('start', chevronStart, 'start-0', 'group-hover/chevron:bg-secondary')}
+		{@render chevron('end', chevronEnd, 'end-0', 'group-hover/chevron:bg-secondary')}
 		<div
 			bind:this={listEl}
 			use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
@@ -538,12 +581,12 @@
 			class={cn('group/track scroll-x-quiet relative flex min-w-0 gap-1 sm:gap-2', FADE)}
 		>
 			<!-- The sliding rule: the active tab's rule hands over to this one
-			     once the strip is measured, and it moves on `translate`. `left-0` stays
-			     physical: `--ind-x` is an offsetLeft, from the left edge. -->
+			     once the strip is measured, and it moves on `translate`, by its
+			     distance from the inline start. -->
 			<span
 				data-slot="tab-indicator"
 				aria-hidden="true"
-				class="pointer-events-none absolute bottom-0 left-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-x)+0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
+				class="pointer-events-none absolute start-0 bottom-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-start)+0.5rem)] rtl:translate-x-[calc(var(--ind-start)-0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
 			></span>
 			{#each tabs as tab, i (tab.id)}
 				{@const isActive = tab.id === active}
@@ -555,7 +598,7 @@
 					href={tab.href}
 					type={tab.href ? undefined : 'button'}
 					aria-selected={isActive}
-					aria-controls={tab.href ? undefined : tabPanelId(tab.id)}
+					aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
 					aria-current={tab.href && isActive ? 'page' : undefined}
 					tabindex={tab.id === entryId ? 0 : -1}
 					data-testid={tab['data-testid']}
@@ -569,17 +612,9 @@
 						isActive ? 'text-foreground' : 'text-ink-500 hover:text-foreground'
 					)}
 				>
-					<!-- A label longer than the strip can show between its two
-					     chevron runs (a saved view's own name, up to 60 letters,
-					     on a phone) ends in an ellipsis instead of under a fade:
-					     the cap is the nearest container's width less both
-					     chevron runs and their shortest gradients, so the active
-					     label always finds a resting place clear of both
-					     (restingScroll's floor: 1.75rem run + 0.5rem gradient a
-					     side). -->
-					<span class="min-w-0 max-w-[calc(100cqw-4.5rem)] truncate">{tab.label}</span>
+					<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
 					{#if tab.count !== undefined}
-						<span class="text-micro font-semibold tabular-nums text-ink-500">{tab.count}</span>
+						<span class="text-micro font-semibold tabular-nums text-ink-500">{tab.count.toLocaleString(aurora.locale)}</span>
 					{/if}
 					{#if isActive}
 						<!-- The tab's own rule until the sliding one has measured

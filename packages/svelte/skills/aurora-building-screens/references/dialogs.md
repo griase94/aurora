@@ -19,8 +19,9 @@
    on those dialogs) so a later library default removes it in one place.
 2. **`pending` while a request runs.** `Dialog.Content`'s `pending` refuses Esc, the scrim,
    drag, Back and the close button and shows why; it is not `dismissible={false}`.
-   `dismissible={false}` is for a dialog that must be answered. `ConfirmDialog` takes
-   `loading` for the same.
+   `dismissible={false}` is for a dialog that must be answered. `ConfirmDialog` does
+   it by itself when `onConfirm` returns a promise, and shows the reason when that resolves to
+   `{ error }`; `pending` and `error` set the same from outside, for a form post.
 3. **Destructive confirms are alert dialogs** (`Dialog.Root alert`): no outside press, no drag,
    initial focus on cancel.
 4. **Unsaved input asks before it is thrown away.** `onOpenChange(false)` on a dialog with

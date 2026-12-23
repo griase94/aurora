@@ -71,6 +71,18 @@ the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
   `mode="multiple"`.
 - A list of conditions you read rather than click → `ui/checklist`.
 
+**Ask first**
+
+- Is there no visible label, as in a table cell? Then `label` names the box for a screen
+  reader.
+- Does it stand for several others, of which only some are ticked? Then `indeterminate` until
+  all agree.
+- Is the label a row of its own, such as a name and a detail? Then `contentClass` lays it out.
+
+**Also called**
+
+- tick box, check mark, consent box, opt-in, select all
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

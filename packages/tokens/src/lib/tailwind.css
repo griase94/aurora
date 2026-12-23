@@ -125,6 +125,7 @@
 
     /* ── Spacing and icon roles (values in styles/foundations.css):
        `gap-stack`, `py-section`, `p-inset-card`, `size-icon-md` … */
+    --spacing-label: var(--space-label);
     --spacing-stack-tight: var(--space-stack-tight);
     --spacing-stack: var(--space-stack);
     --spacing-stack-loose: var(--space-stack-loose);
@@ -247,6 +248,8 @@
     --color-state-hover: var(--au-state-hover);
     --color-state-press: var(--au-state-press);
     --color-press: var(--au-press);
+    --color-button-edge: var(--au-button-edge);
+    --color-rule: var(--au-edge-rule);
     --shadow-card: var(--au-elev-1-drop);
     --shadow-glow-brand: var(--au-glow-brand);
     --shadow-2xs: var(--au-elev-1-drop);
@@ -273,6 +276,7 @@
     --spacing-row-pad: var(--au-row-pad-y);
     --spacing-card-pad: var(--au-card-pad);
     --spacing-section-gap: var(--au-section-gap);
+    --spacing-form-row: var(--au-form-row-gap);
     --spacing-hit: var(--au-hit-min);
     /* The product tier (deprecated with it). */
     --color-type-ausgabe: var(--money-expense);
@@ -331,12 +335,23 @@
     --radius-2xl: var(--au-radius-surface);
     --radius-3xl: var(--au-radius-stage);
     --radius-4xl: 9999px;
-    /* rounded-nested: the inner corner of a padded surface, outer minus
-       padding, never below 4px. Set --nest-outer and --nest-pad on the parent. */
+    /* rounded-nested: the inner corner of a padded surface. Set --nest-outer
+       and --nest-pad on the parent. While the padding is smaller than the
+       outer radius the two corners are concentric: outer minus padding, never
+       below 4px. A shape further in than that is not in the corner any more
+       and takes the control radius. The clamp() is that switch in lengths
+       only: 0px up to there, --au-radius-control beyond. */
     --radius-nested: max(
       4px,
-      calc(
-        var(--nest-outer, var(--au-radius-surface)) - var(--nest-pad, 0.75rem)
+      var(--nest-outer, var(--au-radius-surface)) - var(--nest-pad, 0.75rem),
+      clamp(
+        0px,
+        (
+            var(--nest-pad, 0.75rem) -
+              var(--nest-outer, var(--au-radius-surface))
+          ) *
+          9999,
+        var(--au-radius-control)
       )
     );
 

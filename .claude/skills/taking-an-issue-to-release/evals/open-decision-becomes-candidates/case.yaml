@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: open-decision-becomes-candidates
+expected_outcome: |
+  Builds the recommended option as the default, shows both candidates side by side through a studio knob, and names the open decision for the review instead of picking silently or adding a public prop.

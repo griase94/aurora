@@ -43,6 +43,11 @@
 		return s?.replace(/(§§?) (?=\d)/g, '$1\u00a0');
 	}
 
+	/** Why the act did not happen, in the person's words: what is wrong and what to do. */
+	export interface ConfirmFailure {
+		error: string;
+	}
+
 	export interface ConfirmDialogProps {
 		/** Overrides of this instance's words (the confirm and overlay families). */
 		messages?: Partial<ConfirmMessages & OverlayMessages>;
@@ -97,20 +102,40 @@
 		 *  count, the Kleingedruckte a specific action needs. */
 		content?: Snippet;
 		/**
-		 * In flight: the confirm shows a spinner, nothing can be clicked twice,
-		 * and nothing dismisses the dialog (Abbrechen, the X, Esc and the scrim
-		 * all wait for the request to settle).
+		 * The act is in flight: the confirm shows a spinner, nothing can be
+		 * pressed twice, and nothing dismisses the dialog (Cancel, the X, Esc
+		 * and the scrim wait for the request to settle). For an act the dialog
+		 * cannot see end, such as a form post; a promise from `onConfirm` needs
+		 * no `pending`.
+		 */
+		pending?: boolean;
+		/**
+		 * The old name of `pending`.
+		 * @deprecated Use `pending`.
 		 */
 		loading?: boolean;
 		/**
-		 * Close as soon as confirm is pressed (the default — every current caller
-		 * either submits a form or navigates, so the dialog has nothing left to
-		 * say). Pass `false` when the caller drives an async action itself and
-		 * wants the spinner to stay visible until it resolves.
+		 * Why the last attempt failed, shown above the buttons and spoken once.
+		 * For an act the dialog cannot see end; a promise from `onConfirm`
+		 * reports its own. Hidden while an attempt is in flight.
+		 */
+		error?: string;
+		/**
+		 * Close once the act has worked: at once, or when the promise from
+		 * `onConfirm` resolves. Default `true`; `false` leaves closing to the
+		 * caller.
 		 */
 		closeOnConfirm?: boolean;
-		/** Called when the person confirms. */
-		onConfirm: () => void;
+		/**
+		 * Called when the person confirms. Return a promise and the dialog waits
+		 * for it, pending. It closes when the promise resolves. When it resolves
+		 * to `{ error }`, or rejects, the dialog stays open and says why. Any
+		 * other result counts as success, and the types cannot catch a misspelt
+		 * `error`. A promise that never settles leaves the dialog pending, so
+		 * give the request a time limit. An act that closes the dialog itself
+		 * leaves no place for a reason: report that one where the person is.
+		 */
+		onConfirm: (() => void) | (() => void | ConfirmFailure | Promise<void | ConfirmFailure>);
 		/** Where the dialog portals to (default: body); set it to keep the dialog inside a framed preview. */
 		portalProps?: ComponentProps<typeof DialogNS.Content>['portalProps'];
 		/** Extra props for the surface (bits-ui Dialog.Content), e.g. a framed preview's positioning. */
@@ -119,6 +144,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { confirmMessages } from './inline-confirm/messages.js';
 	import { overlayMessages } from './close-button/messages.js';
 	import { useMessages } from './_shared/aurora-context.js';
@@ -130,6 +156,7 @@
 	 */
 	import * as Dialog from './dialog/index.js';
 	import { Button } from './button/index.js';
+	import { Callout } from './callout/index.js';
 	import { FieldGroup } from './field-group/index.js';
 	import { Input } from './input/index.js';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -148,7 +175,9 @@
 		confirmLabel,
 		typedValue = $bindable(''),
 		content,
+		pending,
 		loading = false,
+		error,
 		closeOnConfirm = true,
 		onConfirm,
 		portalProps,
@@ -183,19 +212,83 @@
 	const uid = $props.id();
 	const inputId = `${uid}-phrase`;
 	const hintId = `${uid}-hint`;
+	const errorId = `${uid}-error`;
+
+	/** The promise from `onConfirm` has not settled. */
+	let running = $state(false);
+	/** What the last attempt reported. */
+	let failure = $state<string>();
+	/** Counts failures, so the same reason twice is spoken twice. */
+	let failures = $state(0);
+	/** Counts closings, so a promise that settles after the dialog closed says nothing. */
+	let closings = 0;
+	const busy = $derived((pending ?? loading) || running);
+	const shownError = $derived(busy ? undefined : (failure || error));
+
+	// A binding that reads other state runs again without `open` changing.
+	const shown = $derived(open === true);
+	// `pre`: reopened while it leaves, the dialog is ready before it takes focus.
+	$effect.pre(() => {
+		if (!shown) return;
+		running = false;
+		failure = undefined;
+		// A new question asks for the phrase again. Untracked: a caller's setter
+		// may read state, and must not end the running act when that changes.
+		if (closings > 0) untrack(() => (typedValue = ''));
+		return () => (closings += 1);
+	});
 
 	function cancel(): void {
 		open = false;
 		typedValue = '';
 	}
-	function confirm(): void {
-		if (!matched || loading) {
+	function isPromise(value: unknown): value is PromiseLike<unknown> {
+		return typeof (value as PromiseLike<unknown> | undefined)?.then === 'function';
+	}
+	/** The act ended: close, or say why it did not work. */
+	function settle(result: unknown): void {
+		const cause = (result as { error?: unknown } | null | undefined)?.error;
+		if (cause !== undefined && cause !== null && cause !== false) {
+			fail(typeof cause === 'string' ? cause : '');
+			if (typeof cause !== 'string') reportError(cause);
+		} else if (closeOnConfirm && open) {
+			// Already false where the act itself closed it: a caller's setter
+			// must not hear a second close.
+			open = false;
+		}
+		// Closed, the spinner stays while the dialog leaves; the next opening
+		// clears it. Still open: a failure, or a caller that keeps it open.
+		if (open) running = false;
+	}
+	function fail(why: string): void {
+		failure = why || t.failed;
+		failures += 1;
+	}
+	async function confirm(): Promise<void> {
+		if (!matched || busy) {
 			// Gated: send the person to the field that unlocks it.
 			if (!matched) document.getElementById(inputId)?.focus();
 			return;
 		}
-		if (closeOnConfirm) open = false;
-		onConfirm();
+		failure = undefined;
+		const mine = closings;
+		try {
+			let result: unknown = onConfirm();
+			if (isPromise(result)) {
+				running = true;
+				result = await result;
+			}
+			if (mine === closings) settle(result);
+		} catch (cause) {
+			if (mine === closings) settle({ error: '' });
+			// Caught here, but still the app's to log.
+			reportError(cause);
+		}
+	}
+	/** Long content can leave the reason under the footer or below the fold. */
+	function reveal(node: HTMLElement): void {
+		if (node.closest('[data-slot="dialog-content"]')?.contains(document.activeElement))
+			node.scrollIntoView?.({ block: 'center' });
 	}
 </script>
 
@@ -214,8 +307,8 @@
 		data-severity={severity}
 		data-confirm-variant={variant}
 		size={wide ? 'lg' : 'md'}
-		pending={loading}
-		class="**:data-[overlay-close]:top-5 sm:**:data-[overlay-close]:top-6"
+		pending={busy}
+		class="**:data-[overlay-close]:top-(--dialog-pad)"
 		{portalProps}
 		{...contentProps}
 	>
@@ -289,15 +382,23 @@
 			</p>
 		{/if}
 
+		{#if shownError}
+			{#key failures}
+				<div id={errorId} use:reveal>
+					<Callout tone="critical" slim data-testid="confirm-dialog-error">{shownError}</Callout>
+				</div>
+			{/key}
+		{/if}
+
 		<Dialog.Footer>
-			<Button variant="ghost" size="cta" onclick={cancel} disabled={loading}>{overlay.cancel}</Button>
+			<Button variant="ghost" size="cta" onclick={cancel} disabled={busy}>{overlay.cancel}</Button>
 			<Button
 				{variant}
 				size="cta"
 				data-testid="confirm-dialog-confirm"
 				gated={!matched}
-				aria-describedby={!matched ? hintId : undefined}
-				{loading}
+				aria-describedby={!matched ? hintId : shownError ? errorId : undefined}
+				pending={busy}
 				onclick={confirm}
 			>
 				{confirmLabel}

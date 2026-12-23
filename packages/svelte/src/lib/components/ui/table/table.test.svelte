@@ -5,6 +5,7 @@
 	 */
 	import * as Table from "./index.js";
 	import type { Density } from "../density/index.js";
+	import type { TableRowHeaderProps } from "./index.js";
 	import type { TableBodyState, TableFooterScope, TableSort } from "./types.js";
 
 	type Key = "name" | "hours";
@@ -23,10 +24,12 @@
 			{ id: "b", name: "Ben Ito", hours: "7:15" },
 		],
 		href,
+		linkProps,
 		onAction,
 		disabled = false,
 		scope,
 		cellAlign,
+		opensRow,
 		customHead = false,
 	}: {
 		sort?: TableSort<Key>;
@@ -39,10 +42,12 @@
 		state?: TableBodyState;
 		rows?: { id: string; name: string; hours: string | null }[];
 		href?: string;
+		linkProps?: TableRowHeaderProps["linkProps"];
 		onAction?: () => void;
 		disabled?: boolean;
 		scope?: TableFooterScope;
 		cellAlign?: "start" | "center" | "end";
+		opensRow?: boolean;
 		customHead?: boolean;
 	} = $props();
 </script>
@@ -65,7 +70,7 @@
 	<Table.Body {state}>
 		{#each rows as row (row.id)}
 			<Table.Row {disabled} data-testid="row-{row.id}">
-				<Table.RowHeader column="name" {href} {onAction}>{row.name}</Table.RowHeader>
+				<Table.RowHeader column="name" {href} {linkProps} {onAction}>{row.name}</Table.RowHeader>
 				{#if row.hours !== null}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}"
 						>{row.hours}</Table.Cell
@@ -73,7 +78,7 @@
 				{:else}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}" />
 				{/if}
-				<Table.Cell>
+				<Table.Cell {opensRow} data-testid="actions-{row.id}">
 					<button type="button" data-testid="inner-{row.id}">Edit</button>
 				</Table.Cell>
 			</Table.Row>

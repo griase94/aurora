@@ -1,0 +1,65 @@
+{
+  "id": "marks",
+  "title": "Marking a thing",
+  "job": "A small mark beside a thing says how it stands, what it is, how many, or which one.",
+  "words": [
+    "badge",
+    "chip",
+    "tag",
+    "pill",
+    "label",
+    "status",
+    "counter",
+    "id",
+    "shortcut"
+  ],
+  "questions": [
+    {
+      "id": "says",
+      "ask": "What does the mark say?",
+      "answers": {
+        "status": "how one thing stands: paid, open, overdue",
+        "kind": "what a thing is: a category, a type",
+        "count": "a number that belongs to the word beside it",
+        "id": "an assigned identifier people read out",
+        "key": "a key to press",
+        "problem": "something is missing and blocks the person"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "when": { "says": "status" },
+      "use": "StatusPill",
+      "why": "The tone carries the state; one chip primitive for the whole library."
+    },
+    {
+      "when": { "says": "kind" },
+      "use": "StatusPill",
+      "props": { "intent": "classification" },
+      "why": "A neutral chip with a small colour mark sits beside a status without competing with it."
+    },
+    {
+      "when": { "says": "count" },
+      "use": "CountBadge",
+      "note": "`solid` for the count that must be found, `tint` inside a control that already has the eye; one flavour per kind of count on a surface.",
+      "why": "A count needs its word beside it; money is never a count."
+    },
+    {
+      "when": { "says": "id" },
+      "use": "IdChip",
+      "note": "`pending` while no identifier is assigned.",
+      "why": "An identifier is a fact, never a state: plain text, tabular figures, no status colour."
+    },
+    {
+      "when": { "says": "key" },
+      "use": "Kbd",
+      "why": "A picture of a key beside the action it triggers; not something to press."
+    },
+    {
+      "when": { "says": "problem" },
+      "use": "ProblemFlag",
+      "why": "A gap is not a state: it blocks, and it links to where it is closed."
+    }
+  ]
+}

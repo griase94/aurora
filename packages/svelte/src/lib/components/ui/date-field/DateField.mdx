@@ -70,8 +70,9 @@ The three smart parts, on a field caught mid-date:
 
 - For every visible date: Belegdatum, Abfluss-Datum, Eintritt, Geburtsdatum.
 - `size="hero"` only in the entry modal's hero row, beside an AmountField.
-- `quick={["heute", "gestern"]}` for cash dates, where most entries are today
-  or yesterday. Never for Eintritt or Geburtsdatum.
+- `quick={["today", "yesterday"]}` for cash dates, where most entries are today
+  or yesterday; `["today", "tomorrow"]` or picks of your own for a due date.
+  Never for Eintritt or Geburtsdatum.
 - `plausible="past"` for a date that is ordinarily in the past (a birth date,
   a start date: 120 years back to today), `plausible="future"` for one ahead
   (a due date: today to 10 years ahead). The default, `"recent"`, is one year
@@ -89,6 +90,19 @@ The three smart parts, on a field caught mid-date:
 - `ui/hero-field`'s DateField in new code. It is a deprecated shim that renders
   this component with `size="hero"`, removed in the next major version.
 
+**Ask first**
+
+- Is the day nearly always today or yesterday? Then `quick` offers them.
+- Are there days nobody may choose? Then `min` and `max`, with `minError` and `maxError` in
+  the words of the rule.
+- Is it a birthday or a due date? Then `plausible="past"` or `"future"`, so a day far off is
+  not called unusual.
+- Does it stand beside a hero amount? Then `size="hero"`; in a toolbar `size="row"`.
+
+**Also called**
+
+- date picker, calendar, date input, day picker, due date, birthday
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -99,6 +113,38 @@ way it ships (the figure in a HeroPair), and next to it the field grammar at
 56px, the other `heroAnatomy`.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Quick picks
+
+`quick` lists the days one tap can fill in: `today`, `yesterday`, `tomorrow`,
+and picks of the app's own, `{ label: "In 14 days", date: (today) => … }`. A
+pick that `min`, `max` or `years` would refuse is left out. The pick that names
+the field's day is marked, so the other one stays a tap away.
+
+`quickAt` says where they stand; set it app-wide with the context's
+`dateQuickAt` (`provideAurora`, `AuroraRoot`), and a field's own prop wins:
+
+- `line` (the default): in the row the field keeps under its frame for its
+  messages. They cost the form no height, they sit right under the field they
+  fill, and the field's own sentence takes the row while it speaks. Beside a
+  hint, and after a problem, they stand in a row of their own right below it.
+  A long list wraps under a mouse and scrolls sideways under a finger.
+- `inside`: in the frame while the field is empty; the first character clears
+  them. For a wide field in a form whose rows must all look alike.
+- `label`: words at the end of the label's row. For a dense dialog in which
+  nothing may stand under a field. The one placement that comes before the
+  field, in reading order and for a keyboard.
+- `calendar`: the form shows none, the open calendar starts with them. For a
+  date that is rarely today.
+
+`inside` and `label` need room. Where the picks do not fit beside the format or
+the label (measured, so a longer language or larger text counts), they stand in
+the line. With `engine="mask"` they stand under the field for every value but
+`calendar`.
+
+<Canvas of={Stories.QuickPickPlacements} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.QuickPickStates} sourceState="none" withToolbar={false} />
 
 ### Two engines
 

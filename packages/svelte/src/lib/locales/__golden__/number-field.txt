@@ -1,0 +1,33 @@
+Hours h Guests Discount % Power used kWh Temperature °C Hours h
+--
+aria-label=Verringern
+aria-valuetext=1,5 h
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen
+aria-label=Verringern
+aria-valuetext=12
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen
+aria-label=Verringern
+aria-valuetext=15 %
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen
+aria-label=Verringern
+aria-valuetext=1.234,5 kWh
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen
+aria-label=Verringern
+aria-label=Vorzeichen wechseln
+aria-valuetext=-4 °C
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen
+aria-label=Verringern
+aria-valuetext=1,5 h
+aria-label=Verringern
+aria-label=Erhöhen
+aria-label=Erhöhen

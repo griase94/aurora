@@ -81,18 +81,18 @@ describe("toolbar-class — one control scale", () => {
     }
   });
 
-  it("the typed control wears the field edge; the button keeps the hairline", () => {
+  it("the typed control wears the field edge, the button the button edge", () => {
     // TOOLBAR_CONTROL is the Topbar search, the list search and the FilterBar
-    // fields: a field whose boundary must reach 3:1 (WCAG 1.4.11). It kept the
-    // 1.13:1 hairline after FIELD_CLASS moved.
+    // fields. They wear the field's own edge, whose strength data-aurora-edges
+    // sets, never the card's hairline.
     expect(TOOLBAR_CONTROL).toContain("border-field-edge");
     expect(TOOLBAR_CONTROL).toContain(
       "enabled:hover:not-aria-invalid:border-field-edge-hover",
     );
     expect(TOOLBAR_CONTROL).not.toContain("border-hairline");
-    // The button's edge is the field edge at half strength: visible on
-    // the card, a step quieter than a field.
-    expect(TOOLBAR_BUTTON).toContain("border-[color-mix(in_oklab,var(--field-edge)_50%,transparent)]");
+    // The button's edge is a role of its own, at full strength: a share of it
+    // here would fall under the hairline at the quiet preset.
+    expect(TOOLBAR_BUTTON).toContain("border-button-edge ");
     expect(TOOLBAR_BUTTON).not.toContain("border-hairline");
     expect(TOOLBAR_BUTTON).not.toContain("border-field-edge ");
   });
