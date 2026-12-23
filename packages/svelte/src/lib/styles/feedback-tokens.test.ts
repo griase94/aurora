@@ -177,7 +177,11 @@ describe("on-critical role adoption", () => {
  *    ring of its own, not as a stain (the tint measured 1.14:1).
  */
 import { MODES, px } from "../test-support/aurora-tokens.test.helpers";
-import { mixOklab, wcag } from "../test-support/color.test.helpers";
+import {
+  mixOklab,
+  overSurface,
+  wcag,
+} from "../test-support/color.test.helpers";
 import { toneVar } from "./tone";
 
 /** The hex a toneVar() value resolves to: a token, or the open mark's mix. */

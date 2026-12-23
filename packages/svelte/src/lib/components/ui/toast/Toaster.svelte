@@ -570,9 +570,10 @@ on-screen keyboard on a coarse pointer.
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
 		border-end-start-radius: calc(var(--radius-surface) - 1px);
 		background: var(--neutral-tint);
-		/* 400ms is svelte-sonner's own fade of a toast's content as the deck opens. */
+		/* The panel fades with the toast's text as the deck opens: the overlay
+		   duration, next to svelte-sonner's own 400ms. */
 		transition:
-			opacity 400ms,
+			opacity var(--dur-overlay),
 			background-color var(--dur-fast) var(--ease-out),
 			color var(--dur-fast) var(--ease-out);
 	}

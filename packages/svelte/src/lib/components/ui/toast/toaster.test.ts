@@ -20,6 +20,7 @@ import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
 import type { AuroraContext } from "../_shared/aurora-context.js";
+import { createAuroraContext } from "../_shared/aurora-context.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
@@ -467,7 +468,7 @@ describe("stylesheet", () => {
     expect(box.body).toMatch(/align-items: var\(--au-toast-icon-align, center\)/);
     // The panel spans the toast's height, and fades with the text as the deck opens.
     expect(box.body).toMatch(/align-self: stretch/);
-    expect(box.body).toMatch(/opacity 400ms/);
+    expect(box.body).toMatch(/opacity var\(--dur-overlay\)/);
   });
 
   it("keeps an edge on every face in forced colours, after the panel dropped its border", () => {
