@@ -1,5 +1,3 @@
-import "./overlay.css";
-
 /**
  * The overlay foundation: what every overlay (Dialog, Sheet, Popover, menus)
  * shares, so the family places, dismisses, layers and returns focus one way.
