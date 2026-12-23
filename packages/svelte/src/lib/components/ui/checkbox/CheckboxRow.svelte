@@ -58,7 +58,9 @@
 	 * lists, where `Checkbox` alone leaves rows as tall as their text.
 	 */
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { getContext } from 'svelte';
 	import { cn } from '../../../utils.js';
+	import type { FieldContext } from '../field/context.svelte.js';
 	import { guardProblem } from '../_shared/guard-problem.svelte.js';
 	import Checkbox from './Checkbox.svelte';
 
@@ -91,9 +93,12 @@
 	/** A row that no Field stands around says itself why the form did not go. */
 	const guard = guardProblem(() => ref, { alone: true });
 
-	// The row's own ids first, then whatever the consumer points at.
+	// The Field's label names the row too; the Checkbox inside joins the Field.
+	const field = getContext<FieldContext | undefined>(Symbol.for('aurora.field'));
+
+	// The row's own ids first (after the Field's label), then whatever the consumer points at.
 	const join = (...ids: (string | undefined | null | false)[]) => ids.filter(Boolean).join(' ') || undefined;
-	const labelledby = $derived(join(labelId, ariaLabelledby));
+	const labelledby = $derived(join(field?.renderedLabelId, labelId, ariaLabelledby));
 	const describedby = $derived(join(description && descriptionId, guard.message !== null && errorId, ariaDescribedby));
 </script>
 

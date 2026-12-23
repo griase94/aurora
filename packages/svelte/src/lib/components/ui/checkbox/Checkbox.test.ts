@@ -190,7 +190,23 @@ describe("Checkbox: the parts", () => {
   });
 
   it("the input is the part ref, id and test ids reach", () => {
-    render(Checkbox, { props: { label: "x", id: "all", "data-testid": "all" } });
+    let ref: HTMLInputElement | null = null;
+    render(Checkbox, {
+      props: {
+        label: "x",
+        id: "all",
+        "data-testid": "all",
+        get ref() {
+          return ref;
+        },
+        set ref(v: HTMLInputElement | null) {
+          ref = v;
+        },
+      },
+    });
+    flushSync();
+    expect(ref).toBe(slot("checkbox-input"));
+    expect(screen.getByTestId("all")).toBe(ref);
     expect(slot("checkbox-input")).toBe(screen.getByRole("checkbox"));
     expect(slot("checkbox-input").id).toBe("all");
   });
@@ -296,6 +312,41 @@ describe("Checkbox: description", () => {
     expect(described()).toEqual(["One email."]);
   });
 
+  it("under a Field's label the label, then the words name it", () => {
+    for (const control of ["checkbox", "checkbox-row"] as const) {
+      const { unmount } = render(FieldHarness, {
+        props: { control, label: "Newsletter", own: { description: "One a month." } },
+      });
+      expect(screen.getByRole("checkbox", { name: "Newsletter Send a receipt" })).toBeTruthy();
+      expect(described()).toEqual(["One a month."]);
+      unmount();
+    }
+    // No label rendered: no id that points at nothing.
+    render(FieldHarness, { props: { control: "checkbox", own: { description: "One a month." } } });
+    expect(screen.getByRole("checkbox").getAttribute("aria-labelledby")).toBe(slot("checkbox-label").id);
+  });
+
+  it("without words the Field's label alone names it; without any name it warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { unmount } = render(FieldHarness, {
+      props: {
+        control: "checkbox-bare",
+        label: "Newsletter",
+        own: { description: "One a month." },
+      },
+    });
+    flushSync();
+    expect(screen.getByRole("checkbox", { name: "Newsletter" })).toBeTruthy();
+    unmount();
+    expect(warn).not.toHaveBeenCalled();
+    render(Checkbox, { props: { description: "One a month." } });
+    flushSync();
+    expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      expect.stringContaining("a Checkbox has a `description` and no name"),
+    ]);
+    warn.mockRestore();
+  });
+
   it("in a Field it joins the Field's description and error, each once", () => {
     const { unmount } = render(FieldHarness, {
       props: {
@@ -340,6 +391,23 @@ describe("Checkbox: sizes", () => {
     expect(frame).toContain(`mt-[max(0px,calc((1lh-${side})/2))]`);
     expect(slot("checkbox-box").querySelector("svg")!.classList.contains(tick)).toBe(true);
     expect(classes("checkbox-box")).toContain("hit-area");
+  });
+
+  it("lg and xl centre a first line lower than the box, with a description too", () => {
+    const margins = (size: "sm" | "md" | "lg" | "xl", part: string, description?: string) => {
+      const { unmount } = render(Checkbox, { props: { size, description, children: text("All") } });
+      const found = classes(part).filter((c) => c.startsWith("mt-"));
+      unmount();
+      return found;
+    };
+    expect(margins("sm", "checkbox-label")).toEqual([]);
+    expect(margins("md", "checkbox-label")).toEqual([]);
+    for (const [size, side] of [["lg", "1.5rem"], ["xl", "2rem"]] as const) {
+      const first = [`mt-[max(0px,calc((${side}-1lh)/2))]`];
+      expect(margins(size, "checkbox-label")).toEqual(first);
+      expect(margins(size, "checkbox-text", "More.")).toEqual(first);
+      expect(margins(size, "checkbox-label", "More.")).toEqual([]);
+    }
   });
 
   it("sm and md take the type around them, lg and xl set their own", () => {

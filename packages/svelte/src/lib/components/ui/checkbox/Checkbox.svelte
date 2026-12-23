@@ -172,10 +172,12 @@
 		[description && descriptionId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined
 	);
 	// The description stands inside the label, so it would be part of the name too:
-	// the label's words alone name the box then, unless the caller names it.
-	const ownName = $derived(!!(children && description) && !rest['aria-label'] && !rest['aria-labelledby']);
-	const labelId = $derived(labelProps?.id ?? (ownName ? `${uid}-label` : undefined));
-	const labelledBy = $derived(ownName ? labelId : rest['aria-labelledby']);
+	// the Field's label and the words name the box by their ids then, unless the
+	// caller names it (`label` names it on the element around everything).
+	const byIds = $derived(
+		!!description && (!!children || !label) && !rest['aria-label'] && !rest['aria-labelledby']
+	);
+	const labelId = $derived(labelProps?.id ?? (byIds ? `${uid}-label` : undefined));
 	const ariaInvalid = $derived(invalid == null ? rest['aria-invalid'] : invalid ? 'true' : 'false');
 
 	// Inside a Field: id, name, required, disabled, readonly and the describedby and
@@ -185,12 +187,24 @@
 		disabled: disabledProp,
 		readonly: readonlyProp,
 		'aria-invalid': ariaInvalid,
-		'aria-labelledby': labelledBy,
 		'aria-describedby': describedBy
 	}));
+	const labelledBy = $derived(
+		byIds
+			? [field?.labelId, children && labelId].filter(Boolean).join(' ') || undefined
+			: (rest['aria-labelledby'] ?? field?.attrs?.['aria-labelledby'])
+	);
 	const disabled = $derived(field ? field.disabled : !!disabledProp);
 	const locked = $derived(field ? field.readonly : !!readonlyProp);
 	const bad = $derived(field ? field.invalid : ariaInvalid === true || ariaInvalid === 'true');
+
+	if (DEV) {
+		$effect(() => {
+			// A `<label for>` elsewhere names it too: the wrapping label is the first.
+			if (byIds && !labelledBy && (ref?.labels?.length ?? 0) < 2)
+				warnOnce('Aurora: a Checkbox has a `description` and no name: pass `children`, or `label` for a box without words.');
+		});
+	}
 
 	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
 		onCheckedChange?.(e.currentTarget.checked);
@@ -258,9 +272,9 @@
 			aria-readonly={locked ? 'true' : undefined}
 			{...rest}
 			aria-invalid={ariaInvalid}
-			aria-labelledby={labelledBy}
 			aria-describedby={describedBy}
 			{...field?.attrs}
+			aria-labelledby={labelledBy}
 			readonly={undefined}
 			required={locked ? undefined : field ? field.required || undefined : rest.required}
 			onclickcapture={(e) => {
