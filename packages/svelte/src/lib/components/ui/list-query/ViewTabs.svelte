@@ -308,7 +308,7 @@
 					</button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content role="dialog" aria-labelledby="{uid}-save-title" class="w-[min(22rem,calc(100vw-2rem))] max-w-none">
+			<Popover.Content presentation="anchored" role="dialog" aria-labelledby="{uid}-save-title" class="w-[min(22rem,calc(100vw-2rem))] max-w-none">
 				{@render saveForm()}
 			</Popover.Content>
 		</Popover.Root>
@@ -380,6 +380,7 @@
 					{/snippet}
 				</Popover.Trigger>
 				<Popover.Content
+					presentation="anchored"
 					role="dialog"
 					aria-label={t.viewChangedDialog(activeLabel)}
 					align="end"
@@ -465,7 +466,7 @@
 					</button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content class="w-64 p-1" aria-label={t.viewsLabel}>
+			<Popover.Content presentation="anchored" class="w-64 p-1" aria-label={t.viewsLabel}>
 				<ul class="flex flex-col">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- a view's href is the page's own query URL (hrefFor) -->
 					{#each all as v (v.id)}
