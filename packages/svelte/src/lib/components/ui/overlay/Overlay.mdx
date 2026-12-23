@@ -168,6 +168,9 @@ trigger is framed.
 - **The scrim is blurred** for every modal: 6px in Light, 8px in Dark
   (`--au-overlay-scrim-blur`), switched off under reduced transparency and in
   forced colours, where the scrim is a plain system colour.
+- **The scrim's colour is the brand's**: a little over half of `--au-scrim`, so
+  the page behind a modal is darker than at rest in both themes, never lighter.
+  `--au-overlay-scrim` names another colour for overlays alone.
 - **A nested modal steps its parent back**: scale to `--au-overlay-behind-scale`
   (0.98) and dim to `--au-overlay-behind-brightness` (0.92 Light, 0.85 Dark)
   over `--dur-base`, while the child lands.

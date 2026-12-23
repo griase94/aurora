@@ -994,15 +994,15 @@ export function createBrand(input: BrandInput): Brand {
       "au-edge": ld(withAlpha(edgeL, 0.08), withAlpha(white, 0.1)),
       "au-edge-input": ld(withAlpha(edgeL, 0.1), withAlpha(white, 0.14)),
       "au-edge-hairline": ld(withAlpha(edgeL, 0.06), withAlpha(white, 0.07)),
-      "au-field-edge": ld(
+      "au-field-edge-strong": ld(
         withAlpha(edgeL, L.fieldEdge),
         withAlpha(white, D.fieldEdge),
       ),
-      "au-field-edge-hover": ld(
+      "au-field-edge-hover-strong": ld(
         withAlpha(edgeL, L.fieldEdgeHover),
         withAlpha(white, D.fieldEdgeHover),
       ),
-      "au-field-edge-readonly": ld(
+      "au-field-edge-readonly-strong": ld(
         withAlpha(edgeL, 0.2),
         withAlpha(white, 0.17),
       ),
@@ -1131,7 +1131,7 @@ export function createBrand(input: BrandInput): Brand {
     "au-surface-hero": "hero",
   };
   const EDGE: Record<string, "fieldEdge" | "controlEdge"> = {
-    "au-field-edge": "fieldEdge",
+    "au-field-edge-strong": "fieldEdge",
     "au-control-edge": "controlEdge",
   };
 

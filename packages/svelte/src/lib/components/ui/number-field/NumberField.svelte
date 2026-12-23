@@ -1,0 +1,690 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes, HTMLInputAttributes } from "svelte/elements";
+	import type { NumberFormat } from "../../../engines/number/index.js";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+	import type { NumberMessages } from "./messages.js";
+
+	/**
+	 * Where the step buttons stand. `auto`: a pair at the end for a mouse, one on each side for a
+	 * finger. `trailing`: the pair at the end. `split`: one on each side. `stacked`: two small
+	 * arrows for a mouse, one on each side for a finger. `none`: the keys alone.
+	 */
+	export type NumberFieldSteppers = "auto" | "trailing" | "split" | "stacked" | "none";
+
+	type Native = Omit<
+		HTMLInputAttributes,
+		"value" | "defaultValue" | "type" | "role" | "min" | "max" | "step" | "size" | "width" | "inputmode" | "children"
+	>;
+
+	export type NumberFieldProps = WithElementRef<Native, HTMLInputElement> & {
+		/**
+		 * The number; `null` while empty. Bindable. It changes when an entry is finished (leaving the
+		 * field, Enter, a step), never on a half-typed `1,`. A percentage is its fraction: 0.42 shows 42 %.
+		 */
+		value?: number | null;
+		/** Fires after the user changed `value`, on every step of a held button too. */
+		onValueChange?: (value: number | null) => void;
+		/** Fires once when a change is finished: leaving the field, Enter, releasing a button or an arrow key. Save here. */
+		onCommit?: (value: number | null) => void;
+		/** The smallest value; 0 also takes the sign away. Steps count from here. */
+		min?: number;
+		/** The largest value. */
+		max?: number;
+		/**
+		 * What an arrow key or a button adds (1, for a percentage one point). Set, it is also the grid
+		 * every value stands on: with 0.25, a typed 1.3 becomes 1.25. Left out, any fraction may be typed
+		 * and stays as it is; `format.maximumFractionDigits` rounds it.
+		 */
+		step?: number;
+		/** What Shift with an arrow key and the page keys add; ten steps by default. */
+		largeStep?: number;
+		/** How the number is written: fraction digits, grouping, `style: "percent"` or a `unit`. Money is MoneyField. */
+		format?: NumberFormat;
+		/** A unit after the number (`h`, `kg`): shown and read out, never part of the value. */
+		unit?: string;
+		/** Where the step buttons stand; default `auto`. */
+		steppers?: NumberFieldSteppers;
+		/** A number the field does not take: `clamp` (default) sets the nearest allowed one and says so, `validate` keeps it and marks the field invalid. */
+		commitBehavior?: "clamp" | "validate";
+		/** The mouse wheel steps the focused field. Default false: scrolling a form never changes a value. */
+		wheel?: boolean;
+		/** The side the number stands on; default `start`, centred between split buttons. */
+		align?: "start" | "end";
+		/** Marks the value wrong: `aria-invalid`, the critical edge and mark. */
+		invalid?: boolean;
+		/** Control height on the size map; default `md`. */
+		size?: ControlSize;
+		/** Caps the width by content type instead of the number's own width. */
+		width?: FieldWidth;
+		/** Content before the number: an icon or a short label. Not focusable. */
+		leading?: Snippet;
+		/** Props of the frame. `class`, `style` and `hidden` given to NumberField land on the frame as well. */
+		frameProps?: HTMLAttributes<HTMLDivElement>;
+		/** Overrides the component's own words. */
+		messages?: Partial<NumberMessages>;
+	};
+
+	type Look = "trailing" | "split" | "stacked";
+	/** The look for a fine pointer and for a finger. */
+	const LOOKS: Record<Exclude<NumberFieldSteppers, "none">, readonly [fine: Look, coarse: Look]> = {
+		auto: ["trailing", "split"],
+		trailing: ["trailing", "trailing"],
+		split: ["split", "split"],
+		stacked: ["stacked", "split"],
+	};
+
+	/** The room a look takes from the field's own width: a pair or a column of buttons, or two tiles as high as the field. */
+	const ROOM: Record<Look, string> = {
+		trailing: "[--_steps:3.5rem]",
+		stacked: "[--_steps:1.5rem]",
+		split: "[--_tiles:1]",
+	};
+	const ROOM_COARSE: Record<Look, string> = {
+		trailing: "pointer-coarse:[--_steps:5.5rem]",
+		stacked: "",
+		split: "pointer-coarse:[--_steps:0rem] pointer-coarse:[--_tiles:1]",
+	};
+	/** From the frame's padding to the 4 px a button keeps from the edge, per size. */
+	const INSET: Record<ControlSize, string> = { sm: "0.375rem", md: "0.5rem", lg: "0.75rem", xl: "1rem" };
+
+	/**
+	 * Input's wrappers step aside, so the number, its unit, the status mark and the buttons share one
+	 * row: the unit follows its number and the mark follows the unit. A number runs left to right in
+	 * every script, its sign first; one too long for its column ends in "…", never as a shorter number.
+	 */
+	const ROW = [
+		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
+		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
+	].join(" ");
+
+	const BUTTON = [
+		"relative inline-flex shrink-0 cursor-default touch-manipulation select-none items-center justify-center text-ink-500",
+		"transition-colors duration-(--dur-fast) hover:not-aria-disabled:bg-secondary hover:not-aria-disabled:text-ink-900 active:not-aria-disabled:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)]",
+		"group-data-readonly/input:hidden aria-disabled:text-ink-300 forced-colors:aria-disabled:text-[GrayText]",
+	].join(" ");
+	/** `--_h` is the control's height at this size, so a row or density scope moves the buttons with the field. */
+	const SHAPE: Record<Look, string> = {
+		trailing:
+			"h-[calc(var(--_h)-0.5rem)] w-7 rounded-md after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:w-11 [&_svg]:size-4",
+		split:
+			"size-[calc(var(--_h)-0.5rem)] rounded-md bg-secondary text-ink-700 after:absolute after:-inset-1 [&_svg]:size-4",
+		stacked: "h-[calc((var(--_h)-0.5rem)/2)] w-6 rounded-sm [&_svg]:size-3.5",
+	};
+</script>
+
+<!--
+@component
+A number typed in the reader's own language, with step buttons that fit the pointer. The frame
+(`data-slot="number-field"`, `class`) is Input's, with its states; the native input inside
+(`data-slot="input-input"`, `ref` and the native attributes) is the form control and posts the
+plain number (`1234.5`). Joins the nearest Field.
+-->
+<script lang="ts">
+	import { getContext, onDestroy, onMount, untrack } from "svelte";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronUp from "@lucide/svelte/icons/chevron-up";
+	import Diff from "@lucide/svelte/icons/diff";
+	import Minus from "@lucide/svelte/icons/minus";
+	import Plus from "@lucide/svelte/icons/plus";
+	import { announce } from "../../../a11y/announce.js";
+	import {
+		clampNumber,
+		fractionDigits,
+		numberCharacter,
+		numberParts,
+		numberProblem,
+		parseNumber,
+		stepNumber,
+	} from "../../../engines/number/index.js";
+	import { cn } from "../../../utils.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { controlHeightVar, resolveControlSize } from "../_shared/control-size.js";
+	import { messageKey } from "../_shared/message-key.js";
+	import type { FieldContext } from "../field/context.svelte.js";
+	import { Input } from "../input/index.js";
+	import { attachFormData } from "../smart-field/form-data.js";
+	import { refusable } from "../smart-field/refusable.js";
+	import { refusedMoreEn } from "../smart-field/refused-more.js";
+	import { numberMessages } from "./messages.js";
+	import { CLICK_AFTER_MS, HOLD_DELAY_MS, HOLD_REPEAT_MS } from "./timing.js";
+
+	let {
+		ref = $bindable(null),
+		value = $bindable(null),
+		onValueChange,
+		onCommit,
+		min,
+		max,
+		step,
+		largeStep,
+		format,
+		unit,
+		steppers = "auto",
+		commitBehavior = "clamp",
+		wheel = false,
+		align,
+		invalid,
+		size,
+		width,
+		leading,
+		messages,
+		class: className,
+		style,
+		onkeydown,
+		onkeyup,
+		onfocus,
+		onblur,
+		...restProps
+	}: NumberFieldProps = $props();
+
+	const uid = $props.id();
+	const aurora = useAurora();
+	const t = useMessages(numberMessages, () => messages);
+	const refusedMore = messageKey("smartField", "refusedMore", refusedMoreEn);
+	// Read, not joined: the Input inside is the Field's control.
+	const field = getContext<FieldContext | undefined>(Symbol.for("aurora.field"));
+
+	const flag = (v: unknown) => v === true || v === "true" || v === "";
+	const locked = $derived(
+		flag(restProps.disabled ?? field?.disabled) || flag(restProps.readonly ?? field?.readonly),
+	);
+	/** Locked, or inside a native disabled fieldset, which no prop tells. */
+	const closed = () => locked || !!ref?.matches(":disabled");
+
+	// ── The number and its text ─────────────────────────────────────────────
+	const percent = $derived(format?.style === "percent");
+	const range = $derived({ min, max, step });
+	/** Every digit the value and the bounds have, so what stands there is never another number. */
+	const written = $derived.by<NumberFormat>(() => {
+		if (format?.maximumFractionDigits !== undefined) return format;
+		const digits = Math.max(...[value, min, max, step].map((n) => (n == null ? 0 : fractionDigits(n))));
+		const shown = Math.min(12, Math.max(0, digits - (percent ? 2 : 0)));
+		return { ...format, maximumFractionDigits: Math.max(shown, format?.minimumFractionDigits ?? 0) };
+	});
+	const signed = $derived(min === undefined || min < 0);
+	const gap = $derived(step ?? (percent ? 0.01 : 1));
+
+	/** What the person is typing; `null` while the field shows its value. */
+	let draft = $state<string | null>(null);
+	/**
+	 * Focused, the number stands without its groups: one digit more in "1.234" would leave the mark in
+	 * the wrong place, and the text would mean another number. Every mark in a draft is the person's own.
+	 */
+	let editing = $state(false);
+	/** Focused right now; `editing` follows it once the browser is done focusing. */
+	let here = false;
+	const grouped = $derived(value == null ? "" : numberParts(value, aurora.locale, written).text);
+	const plain = $derived(value == null ? "" : numberParts(value, aurora.locale, { ...written, useGrouping: false }).text);
+	const shown = $derived(draft ?? (editing ? plain : grouped));
+	// The affix of a number that stands: "1 hour", "2 hours".
+	const affix = $derived(numberParts(value ?? 0, aurora.locale, written));
+	const suffix = $derived(unit ?? affix.suffix);
+	/** A number as it is read out and named in a sentence, with all its digits. */
+	const say = (n: number) => {
+		const p = numberParts(n, aurora.locale, { ...written, maximumFractionDigits: format?.maximumFractionDigits ?? 12 });
+		return [p.prefix, p.text, unit ?? p.suffix].filter(Boolean).join("\u00A0");
+	};
+
+	/** Something stands there that is no number: more than a sign or a mark somebody left behind. */
+	const unreadable = (text: string) =>
+		read(text).typed === null &&
+		[...text.trim()].some((c) => !/^(minus|mark|space)$/.test(numberCharacter(c, aurora.locale) ?? "") && c !== "+");
+	/** What a text means: as typed, and as the field takes it. */
+	function read(text: string): { typed: number | null; taken: number | null } {
+		const own = unit && text.trim().endsWith(unit) ? text.trim().slice(0, -unit.length) : text;
+		const typed = parseNumber(own, aurora.locale, { ...format, maximumFractionDigits: undefined });
+		let taken = format?.maximumFractionDigits === undefined ? typed : parseNumber(own, aurora.locale, format);
+		if (taken !== null && commitBehavior === "clamp") taken = clampNumber(taken, range);
+		return { typed, taken };
+	}
+
+	const problem = $derived(
+		commitBehavior === "validate" && value != null && draft === null ? numberProblem(value, range) : null,
+	);
+	const problemText = $derived(
+		problem === "rangeUnderflow"
+			? t.atLeast(say(min ?? 0))
+			: problem === "rangeOverflow"
+				? t.atMost(say(max ?? 0))
+				: problem === "stepMismatch"
+					? t.inSteps(say(gap))
+					: "",
+	);
+	/** An unreadable text was dropped: a form does not go off with the last number before somebody looked. */
+	let dropped = $state(false);
+	$effect(() => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : "")));
+
+	// ── Changing it ─────────────────────────────────────────────────────────
+	/** An event of our own, for the form's listeners: nothing to read from it. */
+	let own = false;
+	/** `value` changed since the last `onCommit`. */
+	let changed = false;
+	/** A step wrote the text, so the browser will send no `change` for it. */
+	let stepped = false;
+
+	function write(next: number | null) {
+		const before = value ?? null;
+		draft = null;
+		dropped = false;
+		if (next === before) return;
+		value = next; // a function binding may refuse: read it back
+		if ((value ?? null) === before) return;
+		changed = true;
+		onValueChange?.(value ?? null);
+	}
+
+	function tell(name: "input" | "change") {
+		own = true;
+		ref?.dispatchEvent(new Event(name, { bubbles: true }));
+		own = false;
+	}
+
+	/** The reason in the group's line, and spoken. */
+	function explain(event: "fieldrefuse" | "fieldproblem", text: string) {
+		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text } }));
+		announce(text, { from: ref });
+	}
+
+	/**
+	 * Read the typed text into `value`; false when it is no number. `later`: the browser still sends its
+	 * own `change`, which would clear the reason.
+	 */
+	function settle(later = false): boolean {
+		if (draft === null) return true;
+		const { typed, taken } = read(draft);
+		const lost = unreadable(draft);
+		// The last number stays, and the field says why.
+		if (lost) {
+			draft = null;
+			dropped = true;
+		} else write(taken);
+		const tellWhy = () => {
+			if (lost) explain("fieldrefuse", t.numbersOnly);
+			else if (taken !== null && taken !== typed && value === taken) explain("fieldrefuse", t.adjusted(say(taken)));
+			else if (problemText) explain("fieldproblem", problemText);
+		};
+		if (later) setTimeout(tellWhy);
+		else tellWhy();
+		return !lost;
+	}
+
+	/** The gesture is over: one `change`, one `onCommit`. */
+	function finish() {
+		if (stepped) {
+			stepped = false;
+			tell("change");
+			// Focus is not on the field (a finger on a button): say what it became, once.
+			if (ref && value != null && ref.ownerDocument.activeElement !== ref) announce(say(value), { from: ref });
+		}
+		if (!changed) return;
+		changed = false;
+		onCommit?.(value ?? null);
+	}
+
+	const from = () => (draft === null || unreadable(draft) ? (value ?? null) : read(draft).typed);
+
+	/** Add `amount`; false when the value stays. */
+	function add(amount: number): boolean {
+		const start = from();
+		const next = stepNumber(start, amount, range);
+		if (next === start) return false;
+		put(next);
+		return true;
+	}
+
+	function put(next: number) {
+		write(next);
+		if (!ref) return;
+		ref.value = shown;
+		stepped = true;
+		tell("input");
+	}
+
+	// ── Keys and wheel ──────────────────────────────────────────────────────
+	function handleKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }) {
+		onkeydown?.(e);
+		if (e.defaultPrevented || closed() || e.isComposing) return;
+		if (e.key === "Enter") {
+			// The form would post the last number in place of what stands there: the next Enter sends it.
+			if (!settle(true)) e.preventDefault();
+			else dropped = false;
+			finish();
+			return;
+		}
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const large = largeStep ?? gap * 10;
+		const by: Record<string, number> = {
+			ArrowUp: e.shiftKey ? large : gap,
+			ArrowDown: e.shiftKey ? -large : -gap,
+			PageUp: large,
+			PageDown: -large,
+		};
+		const amount = by[e.key];
+		if (amount !== undefined) add(amount);
+		else if (e.key === "Home" && min !== undefined && !e.shiftKey) put(min);
+		else if (e.key === "End" && max !== undefined && !e.shiftKey) put(clampNumber(max, range));
+		else return;
+		e.preventDefault();
+	}
+	function handleKeyup(e: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }) {
+		onkeyup?.(e);
+		if (stepped) finish();
+	}
+	function handleBlur(e: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
+		onblur?.(e);
+		here = false;
+		settle();
+		editing = false;
+		finish();
+	}
+	function handleFocus(e: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
+		onfocus?.(e);
+		dropped = false;
+		here = true;
+		const el = e.currentTarget;
+		// After the browser's own focus step: `select()` in Chrome sends this event before it has selected.
+		queueMicrotask(() => {
+			if (here) dropGroups(el);
+		});
+	}
+	/** Now, not at the next render: the caret and a selection (the Tab key selects all) stay on their digits. */
+	function dropGroups(el: HTMLInputElement) {
+		editing = true;
+		if (el.value === shown || el.readOnly) return;
+		const old = el.value;
+		const kept = (at: number | null) =>
+			[...old.slice(0, at ?? old.length)].filter((c) => shown.includes(c) || numberCharacter(c, aurora.locale) === "digit").length;
+		const [a, b] = [kept(el.selectionStart), kept(el.selectionEnd)];
+		el.value = shown;
+		el.setSelectionRange(a, b);
+	}
+	// Typed and left before the page came alive: no blur will follow.
+	onMount(() => {
+		if (draft === null || ref?.ownerDocument.activeElement === ref) return;
+		settle();
+		finish();
+	});
+
+	$effect(() => {
+		const el = ref;
+		if (!wheel || !el) return;
+		let rest: ReturnType<typeof setTimeout> | undefined;
+		let last = 0;
+		const onWheel = (e: WheelEvent) => {
+			// With Control it zooms the page.
+			if (e.ctrlKey || closed() || !e.deltaY || el.ownerDocument.activeElement !== el) return;
+			e.preventDefault();
+			// A trackpad sends many small turns for one swipe.
+			if (e.timeStamp - last < HOLD_REPEAT_MS) return;
+			last = e.timeStamp;
+			add(e.deltaY < 0 ? gap : -gap);
+			clearTimeout(rest);
+			rest = setTimeout(finish, HOLD_DELAY_MS);
+		};
+		el.addEventListener("wheel", onWheel, { passive: false });
+		return () => {
+			clearTimeout(rest);
+			el.removeEventListener("wheel", onWheel);
+		};
+	});
+
+	// ── The buttons ─────────────────────────────────────────────────────────
+	let holding: ReturnType<typeof setTimeout> | undefined;
+	/** This press already stepped, so the click that ends it is not a second step. */
+	let pressed = false;
+	let forget: ReturnType<typeof setTimeout> | undefined;
+	let endPress: (() => void) | undefined;
+	const canUp = $derived(!locked && stepNumber(from(), gap, range) > (from() ?? -Infinity));
+	const canDown = $derived(!locked && stepNumber(from(), -gap, range) < (from() ?? Infinity));
+
+	function press(e: PointerEvent, amount: number) {
+		if (e.button !== 0 || closed()) return;
+		endPress?.();
+		clearTimeout(forget);
+		pressed = false;
+		const once = () => {
+			pressed = true;
+			return !closed() && add(amount);
+		};
+		const repeat = () => {
+			if (once()) holding = setTimeout(repeat, HOLD_REPEAT_MS);
+		};
+		// A finger may be starting to scroll: it steps on release, or once it has rested.
+		if (e.pointerType !== "touch") once();
+		holding = setTimeout(repeat, HOLD_DELAY_MS);
+
+		// The release counts wherever it happens, also when the button is gone by then.
+		const doc = (e.currentTarget as Element).ownerDocument;
+		const end = () => {
+			clearTimeout(holding);
+			doc.removeEventListener("pointerup", end);
+			doc.removeEventListener("pointercancel", end);
+			endPress = undefined;
+			if (pressed) finish();
+			forget = setTimeout(() => (pressed = false), CLICK_AFTER_MS);
+		};
+		doc.addEventListener("pointerup", end);
+		doc.addEventListener("pointercancel", end);
+		endPress = end;
+	}
+	function click(amount: number) {
+		if (!pressed && !closed()) {
+			add(amount);
+			finish();
+		}
+		pressed = false;
+	}
+	/** The button left the page while it was held: nobody is holding anything. */
+	const stopHold = () => () => clearTimeout(holding);
+	onDestroy(() => {
+		changed = stepped = false;
+		endPress?.();
+		clearTimeout(forget);
+	});
+
+	/** A mouse press moves focus into the field, as a native number field does; a finger opens no keypad. */
+	function keepFocus(e: MouseEvent) {
+		e.preventDefault();
+		if (!closed() && matchMedia("(pointer: fine)").matches) ref?.focus({ preventScroll: true });
+	}
+
+	function toggleSign() {
+		if (!ref || closed()) return;
+		ref.focus();
+		dropGroups(ref); // the sign joins the text as it is edited
+		const text = ref.value;
+		const bare = [...text].filter((c) => c !== "+" && numberCharacter(c, aurora.locale) !== "minus").join("");
+		ref.value = bare === text ? `-${text}` : bare;
+		ref.dispatchEvent(new Event("input", { bubbles: true }));
+	}
+
+	// ── The native input ────────────────────────────────────────────────────
+	/**
+	 * One character at a time. A paste, a drop or a dictated number goes in whole or not at all
+	 * (`paste: "whole"`): the characters that fit would make 1012 of "10-12".
+	 */
+	function refuse(char: string): string | null {
+		const kind = numberCharacter(char, aurora.locale);
+		if (kind === "minus" && !signed) return t.atLeast(say(min ?? 0));
+		return kind || char === "+" || (affix.prefix + suffix).includes(char) ? null : t.numbersOnly;
+	}
+	function guard(node: HTMLInputElement) {
+		const messages = {
+			get refusedMore() {
+				return refusedMore();
+			},
+		};
+		return refusable(node, { rule: refuse, paste: "whole", messages }).destroy;
+	}
+
+	const initial = untrack(() => value);
+	$effect(() => {
+		const el = ref;
+		const form = el?.form;
+		if (!el || !form) return;
+		const detach = attachFormData(el, () => {
+			// What a commit would make of the text, for a submit that leaves no field.
+			const n = draft === null ? (value ?? null) : read(draft).taken;
+			return { name: el.name, payload: n === null ? (draft ?? "") : String(n) };
+		});
+		// After the browser and Svelte's own binding have put the first text back.
+		const onReset = (e: Event) =>
+			setTimeout(() => {
+				if (e.defaultPrevented) return;
+				value = initial;
+				draft = null;
+				changed = stepped = false;
+			});
+		form.addEventListener("reset", onReset);
+		return () => {
+			detach();
+			form.removeEventListener("reset", onReset);
+		};
+	});
+
+	// ── Look ────────────────────────────────────────────────────────────────
+	const sz = $derived(resolveControlSize(size));
+	const looks = $derived(steppers === "none" ? null : LOOKS[steppers]);
+	/** Which pointer sees a look; both are in the page, so nothing changes at hydration. */
+	const only = (look: Look) =>
+		!looks || looks[0] === looks[1] ? "" : look === looks[0] ? "pointer-coarse:hidden" : "hidden pointer-coarse:inline-flex";
+	const chars = $derived.by(() => {
+		if (min === undefined || max === undefined) return 7;
+		const digits = step === undefined ? 0 : Math.max(0, fractionDigits(step) - (percent ? 2 : 0));
+		const longest = Math.max(...[min, max].map((n) => numberParts(n, aurora.locale, format).text.length));
+		return Math.max(3, longest + (digits && digits + 1));
+	});
+	const affixChars = $derived(suffix.length + affix.prefix.length);
+	/** The room a text takes in digits: a point, a comma or a space takes 0.8 of one at most (measured in number-field.spec.ts), a sign a whole one. */
+	const room = (text: string) =>
+		[...text].reduce((sum, c) => sum + (/^(mark|space)$/.test(numberCharacter(c, aurora.locale) ?? "") ? 0.8 : 1), 0);
+	// The groups keep their room while they are not shown, so focus moves nothing.
+	const wide = $derived(
+		draft !== null ? Math.max(1, room(draft)) : value == null ? Math.max(1, restProps.placeholder?.length ?? 0) : room(grouped),
+	);
+	/** Where the number stands: beside its unit, centred between two buttons, or where `align` says. */
+	const place = $derived.by(() => {
+		if (suffix) return cn("[&_input]:w-(--_text) [&_input]:flex-initial", align === "end" && "justify-end");
+		if (align === "end") return "[&_input]:text-end rtl:[&_input]:text-start";
+		const start = "rtl:[&_input]:text-end";
+		if (align || !looks) return start;
+		if (looks[0] === "split") return "[&_input]:text-center";
+		return cn(start, looks[1] === "split" && "pointer-coarse:[&_input]:text-center");
+	});
+	// The number's own width: its characters, the unit, the buttons, the paddings and the mark's slot.
+	const vars = $derived(
+		[
+			`--_h: ${controlHeightVar(sz)}`,
+			`--_in: ${INSET[sz]}`,
+			`--_text: calc(${wide}ch + 0.25em)`,
+			`--_own: calc(${Math.max(chars, wide) + affixChars}ch + var(--_steps, 0rem) + var(--_tiles, 0) * (2 * ${controlHeightVar(sz)} - 1rem) + var(--_sign, 0rem) + 2 * ${INSET[sz]} + 2.5rem)`,
+		].join("; "),
+	);
+</script>
+
+{#snippet button(up: boolean, look: Look, show: string)}
+	{@const amount = up ? gap : -gap}
+	{@const id = `${uid}-${look}-${up ? "up" : "down"}`}
+	<button
+		type="button"
+		tabindex="-1"
+		{id}
+		data-slot={up ? "number-field-increase" : "number-field-decrease"}
+		aria-label={up ? t.increase : t.decrease}
+		aria-labelledby={field ? `${id} ${field.labelId}` : undefined}
+		aria-disabled={(up ? canUp : canDown) ? undefined : "true"}
+		class={cn(BUTTON, SHAPE[look], show)}
+		onmousedown={keepFocus}
+		onpointerdown={(e) => press(e, amount)}
+		onpointerleave={() => clearTimeout(holding)}
+		oncontextmenu={(e) => e.preventDefault()}
+		onclick={() => click(amount)}
+		{@attach stopHold}
+	>
+		{#if look === "stacked"}
+			{#if up}<ChevronUp aria-hidden="true" />{:else}<ChevronDown aria-hidden="true" />{/if}
+		{:else if up}<Plus aria-hidden="true" />{:else}<Minus aria-hidden="true" />{/if}
+	</button>
+{/snippet}
+
+{#snippet lead()}
+	{#if looks}
+		{#each new Set(looks) as look (look)}
+			{#if look === "split"}{@render button(false, look, cn("me-auto -ms-(--_in)", only(look)))}{/if}
+		{/each}
+	{/if}
+	{@render leading?.()}
+	{#if signed}
+		<button
+			type="button"
+			tabindex="-1"
+			data-slot="number-field-sign"
+			aria-label={t.toggleSign}
+			aria-disabled={locked ? "true" : undefined}
+			class={cn(BUTTON, "-mx-2 hidden size-hit rounded-md pointer-coarse:inline-flex [&_svg]:size-4")}
+			onmousedown={(e) => e.preventDefault()}
+			onclick={toggleSign}><Diff aria-hidden="true" /></button
+		>
+	{/if}
+	{#if affix.prefix && unit === undefined}<span data-slot="number-field-unit" aria-hidden="true">{affix.prefix}</span>{/if}
+{/snippet}
+
+{#snippet trail()}
+	{#if suffix}
+		<span data-slot="number-field-unit" aria-hidden="true" class="-ms-1 shrink-0 select-none">{suffix}</span>
+	{/if}
+	{#if looks}
+		{@const end = cn("order-2 -me-(--_in)", align !== "end" && "ms-auto")}
+		{#each new Set(looks) as look (look)}
+			{#if look === "split"}
+				{@render button(true, look, cn(end, only(look)))}
+			{:else}
+				<span class={cn("inline-flex shrink-0", look === "stacked" && "flex-col-reverse", end, only(look))}>
+					{@render button(false, look, "")}{@render button(true, look, "")}
+				</span>
+			{/if}
+		{/each}
+	{/if}
+{/snippet}
+
+<Input
+	bind:ref
+	{...restProps}
+	data-slot="number-field"
+	bind:value={
+		() => shown,
+		(next) => {
+			if (!own) draft = String(next ?? "");
+		}
+	}
+	role="spinbutton"
+	inputmode={!signed && step !== undefined && !written.maximumFractionDigits ? "numeric" : "decimal"}
+	autocomplete={restProps.autocomplete ?? "off"}
+	spellcheck="false"
+	aria-valuenow={value ?? undefined}
+	aria-valuemin={min}
+	aria-valuemax={max}
+	aria-valuetext={value == null ? undefined : say(value)}
+	invalid={problem ? true : invalid}
+	{size}
+	{width}
+	leading={(looks && looks.includes("split")) || signed || leading || affix.prefix ? lead : undefined}
+	trailing={looks || suffix ? trail : undefined}
+	class={cn(
+		ROW,
+		looks && ROOM[looks[0]],
+		looks && (looks[0] !== looks[1] || looks[1] === "trailing") && ROOM_COARSE[looks[1]],
+		signed && "pointer-coarse:[--_sign:2.25rem]",
+		!width && "w-(--_own) max-w-full",
+		place,
+		className,
+	)}
+	style={[vars, style].filter(Boolean).join("; ")}
+	onkeydown={handleKeydown}
+	onkeyup={handleKeyup}
+	onfocus={handleFocus}
+	onblur={handleBlur}
+	{@attach guard}
+/>

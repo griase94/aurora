@@ -107,6 +107,29 @@ own pinned ink ladder (`--paper-*`) with no Dark counterpart.
 `--primary`), `caret-color` `--primary-text`, `scrollbar-color` `--ink-300`,
 native `accent-color` `--primary-strong`, placeholders `--placeholder`.
 
+## Look axes
+
+A brand answers "which colours"; it does not answer "how loud". The outline of
+a field reaches 3:1 against the card because a control whose boundary is its
+only cue needs that much (WCAG 1.4.11), but a screen full of fields at 3:1
+reads louder than its content, and most fields have a label, a place in a form
+and a value that say what they are. No single number is right for both a public
+form and a dense work screen. So the brand fills the strong edge
+(`--au-field-edge-strong`, held to 3:1 by the contrast contract) and the app
+picks the share of it that shows, with `data-aurora-edges`. Only `strong`
+reaches 3:1 at rest. `regular`, the default, and `quiet`, a hairline, rest
+below it on purpose: the fill, the label, the value or placeholder, hover and
+focus tell a field too. An app that must meet WCAG 1.4.11 by the outline alone
+sets `strong`, and `prefers-contrast: more` always takes it. The outline of a checkbox, a radio or a switch is the control itself: it
+keeps 3:1 in every preset.
+
+A preset holds plain numbers and the role holds the formula, not the other way
+round. A number inherits through a nested brand or a Dark island as it is, and
+the formula there mixes that scope's own ink with it; a finished colour would
+carry the outer scope's ink along. It also means a preset needs no value per
+brand or per mode. The mechanism, the knobs and how a brand pins the role are
+in `docs/design/kit/theming.md`.
+
 ## Elevation
 
 `--elev-0` (hairline only) to `--elev-4` (modal). Each rung is a top lip, a
@@ -148,8 +171,14 @@ chrome (`apps/docs/.storybook/manager.ts`) still loads fontsource for its own UI
 Radius roles inner 6, control 10, surface 14, stage 24, plus full. Tailwind's
 names point at the roles (`rounded-sm` inner, `rounded-lg` control,
 `rounded-xl` and `rounded-2xl` surface, `rounded-3xl` stage), so retuning a
-role moves every old call site; the old 18 is gone at once. Spacing roles stack-tight 8, stack 16, stack-loose 24,
-section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. Icons
+role moves every old call site; the old 18 is gone at once. `rounded-nested` is
+the outer radius minus the padding (floor 4) while the padding is smaller than
+that radius; a shape further in is not concentric with the corner and takes the
+control radius. Spacing roles label 6 (a
+label to its own control), stack-tight 8, stack 16, stack-loose 24, section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. `form-row`
+(`--au-form-row-gap`: 32, compact 16) is the gap between two fields of one form
+group, with a field's hint, status or error line inside it; no component reads
+it yet. Icons
 14 / 16 / 20 at Lucide stroke 1.75 with `absoluteStrokeWidth`.
 
 ## Motion

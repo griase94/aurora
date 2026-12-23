@@ -3,6 +3,7 @@
 	import type { HTMLFieldsetAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { Density } from "../density/density.js";
+	import type { FormRhythm } from "../field-group/form-rhythm.js";
 	import type { FieldOrientation } from "../field/context.svelte.js";
 
 	export type FieldsetRootProps = WithElementRef<Omit<HTMLFieldsetAttributes, "children">, HTMLFieldSetElement> & {
@@ -28,6 +29,12 @@
 		errorKey?: unknown;
 		/** Spacing scope for what is inside; default from the context. */
 		density?: Density;
+		/**
+		 * The pitch of the fields inside, frame to next label: `tight`, `snug`,
+		 * `regular` or `roomy`. Default: the nearest scope's, the app's `formRhythm`
+		 * or a density's (`compact` starts at tight, every other at regular).
+		 */
+		rhythm?: FormRhythm;
 		/** The `Fieldset.Legend` and the Fields. */
 		children: Snippet;
 	};
@@ -43,10 +50,13 @@ inside; its description and error sit under the Legend and describe the group.
 	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { densityAttrs } from "../density/density.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
+	import { useAurora } from "../_shared/aurora-context.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { errorState, provideFieldDefaults, setFieldGroup } from "../field/context.svelte.js";
 	import { setFieldsetContext, type FieldsetContext } from "./context.js";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
+	import "../field-group/form-rhythm.css";
 	import "./fieldset.css";
 
 	let {
@@ -62,10 +72,12 @@ inside; its description and error sit under the Legend and describe the group.
 		error,
 		errorKey,
 		density,
+		rhythm,
 		children,
 		...rest
 	}: FieldsetRootProps = $props();
 
+	const aurora = useAurora();
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	const descriptionId = `${uid}-description`;
@@ -160,6 +172,8 @@ inside; its description and error sit under the Legend and describe the group.
 	{disabled}
 	class={cn(className)}
 	{...densityAttrs(density)}
+	{...formRhythmAttrs(rhythm)}
+	data-app-form-rhythm={aurora.formRhythm}
 	{...rest}
 	{id}
 	aria-describedby={describedBy}

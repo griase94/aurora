@@ -145,7 +145,7 @@
     <Sheet.Content
       side="end"
       data-chrome
-      class="gap-0 overflow-y-auto p-0"
+      class="gap-0 overflow-y-auto"
       style="--au-sheet-size: 36rem"
       data-quicklook={entry.id}
       initialFocus="title"

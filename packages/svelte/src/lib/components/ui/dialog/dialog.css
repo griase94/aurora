@@ -14,6 +14,9 @@
     /* The padding, as a variable the footer and body read to reach the edges. */
     --dialog-pad: 1.5rem;
     --_dialog-w: 32.5rem;
+    /* The space below a Body that the Body scrolls through: the gap to the
+       footer, or without one the surface's own padding. */
+    --_dialog-end: 1rem;
     /* The edge a footer repeats where it covers this surface's own. */
     --dialog-footer-edge: inset 1px 0 0 var(--hairline), inset -1px 0 0 var(--hairline),
       inset 0 -1px 0 var(--hairline);
@@ -99,11 +102,17 @@
     max-height: none;
     border-radius: 0;
     box-shadow: none;
-    padding-top: max(env(safe-area-inset-top), 0.75rem);
+    /* Below a status bar that lies over the page; the X counts from it. */
+    --_dialog-top: max(env(safe-area-inset-top), 0.75rem);
+    padding-top: var(--_dialog-top);
   }
+  /* A 56px bar below the safe area: the title's first line on its middle,
+     with or without a description under it. It never shrinks, or its text
+     would run into the Body. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-header"] {
-    min-height: calc(3.5rem - max(env(safe-area-inset-top), 0.75rem));
-    justify-content: center;
+    flex-shrink: 0;
+    min-height: calc(3.5rem - var(--_dialog-top));
+    padding-block-start: 0.25rem;
   }
   /* Header at the top, a Body fills and scrolls, the footer at the block
      end (Dialog.Content makes fullscreen a flex column): the auto margin
@@ -118,12 +127,77 @@
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
 
-  /* ── header: the hairline while a Body scrolls under it ───────────────── */
+  /* ── header: the hairline while a Body scrolls under it ─────────────────
+     A layer of its own, so a field that passes never covers the line. The
+     line reaches the dialog's sides like the footer's; the header does not,
+     so a caller's padding on it counts from the text's edge. */
   [data-slot="dialog-content"] [data-slot="dialog-header"] {
-    transition: box-shadow var(--dur-fast) var(--ease-out);
+    position: relative;
+    z-index: 1;
   }
-  [data-slot="dialog-content"] [data-slot="dialog-header"][data-scrolled] {
-    box-shadow: 0 1px 0 var(--hairline);
+  [data-slot="dialog-content"] [data-slot="dialog-header"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--dialog-pad));
+    inset-block-end: -1px;
+    block-size: 1px;
+    background-color: var(--hairline);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  [data-slot="dialog-content"] [data-slot="dialog-header"][data-scrolled]::after {
+    opacity: 1;
+  }
+  /* With a Body the header owns the gap below it, so its line stands 16px
+     under the text and the Body scrolls right up to it. */
+  [data-slot="dialog-content"]:not([data-short]):has(
+      > [data-slot="dialog-body"],
+      > .contents > [data-slot="dialog-body"]
+    )
+    [data-slot="dialog-header"] {
+    margin-block-end: -1rem;
+    padding-block-end: 1rem;
+  }
+  /* The fullscreen bar keeps its height. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"]:not([data-short]):has(
+      > [data-slot="dialog-body"],
+      > .contents > [data-slot="dialog-body"]
+    )
+    [data-slot="dialog-header"] {
+    min-height: calc(4.5rem - var(--_dialog-top));
+  }
+
+  /* ── the X: its centre on the title's first line ────────────────────────
+     CLOSE_PLACEMENT fits a surface that pads its title 20px (centred: 24px)
+     from the top. The fullscreen bar starts below the safe area, the compact
+     header 12px down with a smaller title: there the X moves with the line. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
+    translate: 0 calc(var(--_dialog-top) - 1rem);
+  }
+  [data-slot="dialog-content"][data-short] [data-slot="dialog-close-anchor"] {
+    translate: 0 -0.5625rem;
+  }
+  [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
+    translate: 0 -0.3125rem;
+  }
+  /* Sticky at the surface's top edge; its margins give back the row and the
+     12px gap a flex child takes. */
+  [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
+    flex-shrink: 0;
+    inset-block-start: calc(-1 * var(--_dialog-top));
+    margin: calc(-1 * var(--_dialog-top)) calc(-1 * var(--dialog-pad)) calc(var(--_dialog-top) - 0.75rem);
+    translate: 0 calc(var(--_dialog-top) - 1.3125rem);
+  }
+
+  /* ── a Body with no footer under it scrolls to the surface's edge ────── */
+  [data-slot="dialog-content"]:not([data-short]):not(:has([data-slot="dialog-footer"])) {
+    --_dialog-end: var(--dialog-pad);
+  }
+  [data-slot="dialog-content"][data-presentation="docked"]:not([data-short], [data-keyboard]):not(
+      :has([data-slot="dialog-footer"])
+    ) {
+    --_dialog-end: max(var(--dialog-pad), env(safe-area-inset-bottom));
   }
 
   /* ── footer ───────────────────────────────────────────────────────────
@@ -217,6 +291,13 @@
       > .contents > [data-slot="dialog-body"]
     ) {
     overflow-y: auto;
+  }
+  [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] {
+    padding-block-start: var(--_dialog-top);
+  }
+  [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-header"] {
+    min-height: 0;
+    padding-block-start: 0;
   }
   /* The compact header starts 12px down: the pill moves up to 4px, so it
      keeps clear of the title. */
