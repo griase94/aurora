@@ -23,7 +23,8 @@
         "It is one component or one part, not a wish list",
         "The layer is Core or Brand; a Product composition stays in its app",
         "Every option under Decisions is one a good designer could defend",
-        "Every acceptance check names a test, a story or a rendering"
+        "Every acceptance check names a test, a story or a rendering",
+        "The words the component shows by default, and who provides them, are stated"
       ]
     },
     "change": {
@@ -43,10 +44,11 @@
       "judgement": [
         "The use case stands without knowing the app it came from",
         "No open issue asks for the same thing",
-        "It is one change to one component",
+        "It is one change to one thing: a component, a token, a page or a tool",
         "A behaviour with a range names its presets and accepts a custom value",
         "Every option under Decisions is one a good designer could defend",
-        "Every acceptance check names a test, a story or a rendering"
+        "Every acceptance check names a test, a story or a rendering",
+        "Responsive behaviour is stated where the change affects layout"
       ]
     },
     "defect": {
@@ -62,7 +64,8 @@
       "judgement": [
         "It reproduces on the newest release from the steps given",
         "No open issue reports the same defect",
-        "The page or the charter says the expected behaviour; otherwise it is a change"
+        "The page or the charter says the expected behaviour; otherwise it is a change",
+        "The environment (browser, width, input) is given where the defect depends on it"
       ]
     },
     "refinement": {
@@ -80,7 +83,8 @@
         "It shows in a story or specimen, not only in one app",
         "It says what gets better, not only what gets different",
         "Every alternative is one a good designer could defend",
-        "No open issue asks for the same refinement"
+        "No open issue asks for the same refinement",
+        "Contrast and focus visibility are considered where colour or outline changes"
       ]
     },
     "skill": {
@@ -98,6 +102,7 @@
     }
   },
   "legacy": {
+    "note": "The label map is a first guess that triage corrects.",
     "labels": {
       "aurora-gap": "kind:request",
       "enhancement": "kind:change",
@@ -112,7 +117,12 @@
       "What you do today instead": "What was tried",
       "Steps to reproduce": "What was tried",
       "Proposal": "API sketch",
-      "Scope": "Anatomy",
+      "What happens": "Use case",
+      "Reproduce": "What was tried",
+      "Done when": "Acceptance checks",
+      "Effort": "Size and upgrade notes",
+      "Options": "Decisions for the maintainer",
+      "Owner decisions": "Decisions for the maintainer",
       "Acceptance": "Acceptance checks",
       "Acceptance criteria": "Acceptance checks",
       "Browser, device, viewport, theme": "Environment",

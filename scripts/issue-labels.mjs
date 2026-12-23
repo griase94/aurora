@@ -24,15 +24,20 @@ export const FORMS_DIR = join(REPO, ".github", "ISSUE_TEMPLATE");
 
 /** @typedef {{ name: string, color: string, description: string }} Label */
 
-/** @returns {Label[]} */
+/**
+ * @param {string} [file]
+ * @returns {Label[]}
+ */
 export function wantedLabels(file = LABELS_FILE) {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
 /**
  * Every issue form with the labels it sets and the headings its fields
- * become in an issue's body.
- * @returns {{ file: string, name: string, labels: string[], fields: { id: string, label: string, required: boolean }[] }[]}
+ * become in an issue's body. `options` and `render` are passed as written,
+ * so that a check can see what GitHub would refuse.
+ * @param {string} [dir]
+ * @returns {{ file: string, name: string, description: string, labels: string[], fields: { id: string, type: string, label: string, required: boolean, options: unknown, render: unknown }[] }[]}
  */
 export function issueForms(dir = FORMS_DIR) {
   return readdirSync(dir)
@@ -43,13 +48,17 @@ export function issueForms(dir = FORMS_DIR) {
       return {
         file,
         name: String(form.name ?? ""),
+        description: String(form.description ?? ""),
         labels: Array.isArray(form.labels) ? form.labels.map(String) : [],
         fields: (Array.isArray(form.body) ? form.body : [])
           .filter((b) => b && b.type !== "markdown")
           .map((b) => ({
             id: String(b.id ?? ""),
+            type: String(b.type ?? ""),
             label: String(b.attributes?.label ?? ""),
             required: b.validations?.required === true,
+            options: b.attributes?.options,
+            render: b.attributes?.render,
           })),
       };
     });
@@ -77,29 +86,51 @@ export function diffLabels(wanted, existing) {
   return { missing, changed };
 }
 
-/** `owner/name` of the `origin` remote, so a rename needs no edit here. */
+/**
+ * `owner/name` of the `origin` remote, so a rename needs no edit here.
+ * @returns {string}
+ */
 function originRepo() {
   const url = execFileSync("git", ["remote", "get-url", "origin"], {
     cwd: REPO,
     encoding: "utf8",
   }).trim();
   const m = /[/:]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(url);
-  if (!m) throw new Error(`cannot read owner/name from the origin remote`);
+  if (!m?.[1]) throw new Error(`cannot read owner/name from the origin remote`);
   return m[1];
 }
 
+const USAGE =
+  "Usage: node scripts/issue-labels.mjs (--check | --apply) [--repo <owner>/<name>]";
+
+/** @param {string[]} argv */
 function main(argv) {
+  let apply = false;
+  let check = false;
+  let help = false;
+  let bad = false;
+  /** @type {string | undefined} */
+  let repoArg;
   const args = argv.slice(2);
-  const apply = args.includes("--apply");
-  const check = args.includes("--check");
-  const repoAt = args.indexOf("--repo");
-  if (apply === check || args.includes("--help") || args.includes("-h")) {
-    console.log(
-      "Usage: node scripts/issue-labels.mjs (--check | --apply) [--repo <owner>/<name>]",
-    );
-    return apply === check && !args.includes("--help") ? 2 : 0;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--apply") apply = true;
+    else if (arg === "--check") check = true;
+    else if (arg === "--help" || arg === "-h") help = true;
+    else if (arg === "--repo") {
+      repoArg = args[++i];
+      if (!repoArg || repoArg.startsWith("-")) bad = true;
+    } else bad = true;
   }
-  const repo = repoAt >= 0 ? args[repoAt + 1] : originRepo();
+  if (bad || (!help && apply === check)) {
+    console.log(USAGE);
+    return 2;
+  }
+  if (help) {
+    console.log(USAGE);
+    return 0;
+  }
+  const repo = repoArg ?? originRepo();
   const existing = JSON.parse(
     execFileSync(
       "gh",

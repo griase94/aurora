@@ -45,6 +45,11 @@
     "description": "Picked by the maintainer; a brief exists and work is under way"
   },
   {
+    "name": "state:deferred",
+    "color": "bfbfbf",
+    "description": "Valid, but waits for a decision, another issue or a larger change"
+  },
+  {
     "name": "size:s",
     "color": "c5def5",
     "description": "A prop, a part or a fix: one small pull request"
