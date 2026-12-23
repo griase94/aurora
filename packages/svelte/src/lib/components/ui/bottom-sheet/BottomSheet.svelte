@@ -233,7 +233,7 @@ use `Sheet side="bottom"`.
 		</Sheet.Header>
 		{#if srOnlyHeader && closeMode === 'always'}
 			<!-- The X keeps its row when the header is for screen readers only. -->
-			<div aria-hidden="true" class="h-12 shrink-0"></div>
+			<div aria-hidden="true" class="h-13 shrink-0"></div>
 		{/if}
 		{@render children()}
 	</SheetContent>

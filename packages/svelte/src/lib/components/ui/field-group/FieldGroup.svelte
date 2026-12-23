@@ -119,7 +119,7 @@
 	 *    draws none (a checkbox, an option grid) keeps it on the message
 	 *  - disabled control ⇒ the label in `ink-500` (from the group, so it holds
 	 *    with the label above the control, where `peer-disabled` cannot reach)
-	 *  - stack `gap-1.5`
+	 *  - stack `label` (6 px)
 	 *
 	 * The error REPLACES the hint rather than stacking under it: two lines of
 	 * small print under a red-bordered field is where people stop reading.
@@ -135,7 +135,14 @@
 	import { untrack } from 'svelte';
 	import { formHasSummary, getFieldMessages } from '../field-messages/index.js';
 	import FieldLine from './FieldLine.svelte';
-	import { setFieldLineHost, type FieldLineContent } from './field-line.js';
+	import {
+		restContent,
+		restPlace,
+		setFieldLineHost,
+		type FieldLineContent
+	} from './field-line.js';
+	import { createRestRow } from './rest-row.svelte.js';
+	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
 
 	let {
@@ -168,11 +175,18 @@
 	// chip, a problem, a confirmation). Additive: without a claim, and without
 	// a `use:refusable` control, the group renders exactly the anatomy above.
 	let smartClaims = $state(0);
+	// Counted in a plain variable: while an effect tears down, Svelte reads
+	// state as it was before the update, so a field replaced under a kept group
+	// (`{#key}`) counted its release from the old number and took the line of
+	// the field that had just come.
+	let claims = 0;
 	let smartLine = $state<FieldLineContent | null>(null);
 	let smartHold = $state(false);
 	let smartReserve = $state(true);
 	let smartRows = $state(1);
 	let smartAfter = $state<Snippet | null>(null);
+	let smartRest = $state<Snippet | null>(null);
+	let smartAside = $state<Snippet | null>(null);
 	const after = $derived(smartAfter ?? afterLine ?? null);
 	// The server's word about the old value steps back on the next edit,
 	// but only for a smart field, which says so through the host.
@@ -233,7 +247,10 @@
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
-	const lineOwned = $derived(smartClaims > 0 || plainRefusal || lineRows !== undefined);
+	// A function, not a derived: `describedBy` reads it before the control inside
+	// has claimed the line, and a derived on the server keeps its first answer,
+	// so the server sent the field without its line and the form grew on wake-up.
+	const lineOwned = () => smartClaims > 0 || plainRefusal || lineRows !== undefined;
 	// A native control the guard stopped carries no aria-invalid of its own, so
 	// the line keeps the icon; its tone follows `PROBLEM_LOOK` (a submit is
 	// always a moment the field is invalid).
@@ -241,7 +258,7 @@
 	const describedBy = $derived(
 		errorShown
 			? errorId
-			: hintText || hintSnippet || lineOwned || nativeProblem
+			: hintText || hintSnippet || lineOwned() || nativeProblem
 				? hintId
 				: undefined
 	);
@@ -257,12 +274,14 @@
 			return errorId;
 		},
 		claim() {
-			smartClaims++;
+			smartClaims = ++claims;
 			return () => {
-				smartClaims--;
-				if (!smartClaims) {
+				smartClaims = --claims;
+				if (!claims) {
 					smartLine = null;
 					smartAfter = null;
+					smartRest = null;
+					smartAside = null;
 				}
 			};
 		},
@@ -283,8 +302,41 @@
 		},
 		after(content) {
 			smartAfter = content;
+		},
+		atRest(content) {
+			smartRest = content;
+		},
+		get hinted() {
+			return !!hint;
+		},
+		get aside() {
+			return aside
+				? undefined
+				: (content: Snippet | null) => {
+						smartAside = content;
+					};
 		}
 	});
+
+	/** What the line says now; null leaves it to the hint or the field's resting row. */
+	const voice = $derived<FieldLineContent | null>(
+		errorShown
+			? // The control draws the alert itself (the smart shell's status slot,
+				// FIELD_CLASS's in-field icon), so the sentence carries none.
+				{ key: 'error', tone: 'critical', text: errorShown, grow: true, fieldMark: true }
+			: smartClaims > 0
+				? smartLine
+				: nativeProblem
+					? { key: 'problem', tone: nativeTone, text: nativeProblem, grow: true, fieldMark: true }
+					: refusalText
+						? { key: 'refusal', tone: 'nudge', text: refusalText }
+						: null
+	);
+	const restAt = $derived(restPlace(voice, !!hint, smartRest));
+	const restRow = createRestRow(
+		() => restAt,
+		() => smartHold || !!hint
+	);
 
 	// One voice per refusal: a form with an ErrorSummary (its live wrapper is
 	// always mounted) announces through the summary, so this field's line is
@@ -325,8 +377,9 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	class={[
-		'group/field flex flex-col gap-1.5',
+		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
 		// properties: each `has-` is on the group itself (a subject :has()).
 		// A `group-has-*` on the descendants was `:has() *` and made every DOM
@@ -354,9 +407,9 @@
 					>{optionalWord}</span
 				>{/if}
 		</label>
-		{#if aside}
+		{#if aside ?? smartAside}
 			<div data-slot="field-aside" class="flex h-5 flex-none items-center leading-none">
-				{@render aside()}
+				{@render (aside ?? smartAside)?.()}
 			</div>
 		{/if}
 	</div>
@@ -366,7 +419,7 @@
 	     drops its own, so a refused submit shows ONE icon placement. -->
 	{@render children({ describedBy, invalid: errorShown || nativeProblem ? true : undefined })}
 
-	{#if lineOwned}
+	{#if lineOwned()}
 		<!-- A smart field (or a refusable plain control) speaks here, in ONE
 		     line with one stable id: the hint id for every voice, the error id
 		     for the server's word. Not a live region: the smart field announces
@@ -377,21 +430,12 @@
 			id={errorShown ? errorId : hintId}
 			{forId}
 			slot={errorShown ? 'field-error' : 'field-hint'}
-			content={errorShown
-				? // The control draws the alert itself (the smart shell's status slot,
-					// FIELD_CLASS's in-field icon), so the sentence carries none.
-					{ key: 'error', tone: 'critical', text: errorShown, grow: true, fieldMark: true }
-				: smartClaims > 0
-					? smartLine
-					: nativeProblem
-						? { key: 'problem', tone: nativeTone, text: nativeProblem, grow: true, fieldMark: true }
-						: refusalText
-							? { key: 'refusal', tone: 'nudge', text: refusalText }
-							: null}
+			content={voice ?? (restAt === 'line' && smartRest ? restContent(smartRest) : null)}
 			hint={hintText}
 			{hintSnippet}
 			hold={smartClaims > 0 && smartHold}
 			reserve={smartClaims > 0 ? smartReserve && smartRows : (lineRows ?? true)}
+			roomBelow={!!smartRest && restRow.open}
 		/>
 	{:else}
 
@@ -476,4 +520,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+			{#if restAt === 'after'}{@render smartRest()}{/if}
+		</div>{/if}
 </div>

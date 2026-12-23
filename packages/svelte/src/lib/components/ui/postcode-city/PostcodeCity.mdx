@@ -50,6 +50,19 @@ The PLZ is a SmartField.
 - A country outside DE, AT and CH: without a table the row is two plain fields (Offline story),
   so use a plain address block there.
 
+**Ask first**
+
+- Does the form hold two addresses? Then `autocompleteSection` keeps the browser from filling
+  both alike.
+- Can people live in Austria or Switzerland? Then `country`, which sets the format and the
+  lookup.
+- Should the postcode fill in the town? Then `resolvePostcode` with your app's own data;
+  Aurora ships none.
+
+**Also called**
+
+- zip code, postal code, ZIP and city, address field, town
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

@@ -139,6 +139,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
@@ -198,7 +199,8 @@ through `onDismiss`), and returns focus to the trigger.
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
-	const { router } = useAurora();
+	const aurora = useAurora();
+	const { router } = aurora;
 
 	// ── deprecated props: map the value, warn once in development ──────────
 	// Only the full FRAMED spread makes a picture; one of these props alone
@@ -441,6 +443,7 @@ through `onDismiss`), and returns focus to the trigger.
 				data-slot="dialog-content"
 				data-overlay-surface=""
 				{...densityAttrs(density ?? dens.current)}
+				{...formRhythmAttrs(aurora.formRhythm)}
 				data-presentation={resolved}
 				data-short={pres.short ? "" : undefined}
 				data-size={size}
@@ -463,10 +466,14 @@ through `onDismiss`), and returns focus to the trigger.
 					     pinned to the corner. In the default grid the anchor is
 					     sticky: it spans the padding box at the top edge, so the X
 					     never scrolls out of a tall dialog. With a Body, or a caller
-					     that turns the content into a flex column, it stays absolute. -->
+					     that turns the content into a flex column, it stays absolute.
+					     Short and fullscreen is a flex column that scrolls as one:
+					     sticky there too, at the place dialog.css gives it. -->
 					<div
 						data-slot="dialog-close-anchor"
-						class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0 [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
+						class="pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
+							? 'sticky'
+							: 'absolute inset-x-0 top-0'} [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
 					>
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {

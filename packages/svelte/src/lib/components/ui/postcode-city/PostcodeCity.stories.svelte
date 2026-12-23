@@ -84,7 +84,7 @@
 			{
 				date: "2026-10-29",
 				what: "The Ort's list opens downward only: near the bottom of a short viewport its last towns need a scroll of the page (max-height: seven and a half rows, at most 50vh), it does not flip above the field.",
-				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:914",
+				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:915",
 			},
 		],
 		history: [

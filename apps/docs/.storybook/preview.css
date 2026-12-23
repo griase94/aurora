@@ -91,13 +91,14 @@
 }
 /* Input's and Textarea's field frame keys its ring the same way,
  * `has-[input:focus-visible]` / `has-[textarea:focus-visible]`; its clear
- * button is the field's own and never rings beside it. */
+ * button is the field's own and never rings beside it. NumberField is Input's
+ * frame under its own slot name, with step buttons in place of the clear one. */
 [data-force-state~="focus-visible"]
-  :is([data-slot="input"], [data-slot="textarea"]) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="number-field"]) {
   @apply focus-ring;
 }
 [data-force-state~="focus-visible"]
-  :is([data-slot="input"], [data-slot="textarea"])
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="number-field"])
   button {
   outline: none;
 }

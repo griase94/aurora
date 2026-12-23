@@ -1,0 +1,38 @@
+@layer aurora.tokens {
+  [data-aurora-brand="kranich"] {
+    --au-identity: #0f766e;
+    /* the outline: not --au-field-edge: 1 */
+    --au-field-edge: rgb(15 40 38 / 0.5);
+    --au-field-edge-hover: rgb(15 40 38 / 0.7);
+    --au-field-edge-readonly : rgb(15 40 38 / 0.2);
+    --app-box-edge: var(--au-field-edge);
+    &.dark {
+      --au-field-edge: rgb(255 255 255 / 0.4);
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-brand="kranich"]:where([data-aurora-mode="system"]) {
+      --au-field-edge: rgb(255 255 255 / 0.4);
+    }
+  }
+  html[data-theme="aurora"][data-brand="demo"],
+  :where([data-aurora-brand="demo"], [data-theme="demo"]):where(:not(.x *)) {
+    --au-field-edge-hover: #555;
+  }
+}
+
+.order-form {
+  --au-field-edge: var(--au-control-edge);
+}
+[data-aurora-brand="kranich"] .order-form,
+:where([data-theme="aurora"] .order-form),
+.order-form:not([data-theme]) {
+  --au-field-edge-hover: #444;
+}
+:root {
+  --au-field-edge-readonly: #999;
+}
+[data-aurora-brand="both"] {
+  --au-field-edge: #777;
+  --au-field-edge-strong: #666;
+}
