@@ -223,7 +223,7 @@ function originOf(graph, { file, name }, seen = new Set()) {
 
 /**
  * What an app can import from an entry by name, as the two apps it is built
- * for: its components, and the rest with the modules that declare it.
+ * for: its components, and the rest with the plain modules that declare it.
  * @param {Map<string, Module>} graph
  * @param {string} entry
  * @returns {{ names: string[], from: Set<string> }[]}
@@ -252,7 +252,7 @@ export function appsOf(graph, entry) {
       components.names.push(name);
     else {
       rest.names.push(name);
-      rest.from.add(origin.file);
+      if (!COMPONENT.test(origin.file)) rest.from.add(origin.file);
     }
   }
   return [components, rest].filter((app) => app.names.length);
@@ -398,9 +398,16 @@ export async function checkStyles({ app, dir, entries }) {
         if (file.fileName.endsWith(".css")) css += String(file.source);
         continue;
       }
-      for (const [id, module] of Object.entries(file.modules))
-        if (module.renderedLength > 0)
-          kept.add(/** @type {string} */ (id.split("?")[0]));
+      for (const [id, module] of Object.entries(file.modules)) {
+        const path = /** @type {string} */ (id.split("?")[0]);
+        // A component's file also stays for a constant beside the component,
+        // which needs none of the component's sheets.
+        if (
+          module.renderedLength > 0 &&
+          (!COMPONENT.test(path) || module.renderedExports.includes("default"))
+        )
+          kept.add(path);
+      }
     }
     const present = new Set(
       [...css.matchAll(/\[data-sheet=["']?([^"'\]]+)["']?\]/g)].map((m) =>

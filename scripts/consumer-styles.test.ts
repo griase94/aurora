@@ -127,9 +127,9 @@ describe("the two apps of an entry", () => {
       "open",
       "MANY",
     ]);
-    // Another package's name is not this package's to check.
+    // Another package's name is not this package's to check, and a constant
+    // beside a component does not ask for the component.
     expect([...rest!.from].sort()).toEqual([
-      "/p/Title.svelte",
       "/p/index.js",
       "/p/more/index.js",
       "/p/parts.js",
@@ -297,6 +297,18 @@ describe("an app's build", () => {
         'import "./x.css";\nexport function flash(node) {\n  node.dataset.flash = String(Date.now());\n}',
     });
     expect(built).toBe(1);
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  it("asks for no sheet where an app takes only a constant from a component's file", async () => {
+    const { problems, built } = await check({
+      "index.js": 'export { default as X, SIZES } from "./X.svelte";',
+      "X.svelte":
+        '<script module>\n  export const SIZES = ["sm", "md"];\n</script>\n<script>\n  import { flash } from "./flash.js";\n</script>\n<button class="x" onclick={(e) => flash(e.currentTarget)}>x</button>',
+      "flash.js":
+        'import "./x.css";\nexport function flash(node) {\n  node.dataset.flash = String(Date.now());\n}',
+    });
+    expect(built).toBe(2);
     expect(problems).toEqual([]);
   }, 60_000);
 
