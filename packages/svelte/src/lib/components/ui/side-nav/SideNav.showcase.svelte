@@ -19,6 +19,7 @@
     controls: {
       layout: { type: "select", options: ["expanded", "rail", "drawer"], default: "expanded" },
       railLabels: { type: "select", options: ["always", "never"], default: "always" },
+      navMark: { type: "select", options: ["tint", "ink", "bar"], default: "tint" },
       page: { type: "select", options: ["/", "/jobs/open", "/invoices", "/reports/month"], default: "/jobs/open" },
     },
     playground,
@@ -26,7 +27,7 @@
     codeScript: () =>
       `import type { NavItem } from "@aurora/svelte/nav";\n\nconst items: NavItem[] = [\n  { id: "today", label: "Today", href: "/" },\n  { id: "jobs", label: "Jobs", href: "/jobs" },\n  { id: "invoices", label: "Invoices", href: "/invoices" },\n];`,
     code: (a) =>
-      `<SideNav {items}${a["layout"] && a["layout"] !== "expanded" ? ` layout="${a["layout"]}"` : ""}${a["layout"] === "rail" && a["railLabels"] === "never" ? ` railLabels="never"` : ""} />`,
+      `<SideNav {items}${a["layout"] && a["layout"] !== "expanded" ? ` layout="${a["layout"]}"` : ""}${a["layout"] === "rail" && a["railLabels"] === "never" ? ` railLabels="never"` : ""}${a["navMark"] && a["navMark"] !== "tint" ? ` navMark="${a["navMark"]}"` : ""} />`,
     rules: [
       {
         good: ruleDo,
@@ -44,7 +45,7 @@
 
 {#snippet playground(a: Args)}
   <div class="flex h-[30rem] max-w-full {CARD_SURFACE} {a.layout === 'rail' ? '' : 'w-64 p-3'}">
-    <SideNav items={FIELD_NAV_SECTIONS} layout={a.layout as never} railLabels={a.railLabels as never} url={fieldUrl(String(a.page ?? "/jobs/open"))} />
+    <SideNav items={FIELD_NAV_SECTIONS} layout={a.layout as never} railLabels={a.railLabels as never} navMark={a.navMark as never} url={fieldUrl(String(a.page ?? "/jobs/open"))} />
   </div>
 {/snippet}
 {#snippet tile()}
