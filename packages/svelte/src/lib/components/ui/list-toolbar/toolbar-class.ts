@@ -19,13 +19,13 @@
 
 /**
  * The ONE control geometry of a list toolbar: 44px on mobile, 40px
- * from md, `rounded-control`, on card. Every control in the row wears it — the
+ * from md, `rounded-control`. Every control in the row wears it — the
  * mixed 44/40/36 heights were what made the old toolbar read as a pile of
  * loose controls instead of one line.
  *
  * TOOLBAR_CONTROL is the row's TYPED control (the Topbar search, the list
  * search, SearchMode, the FilterBar fields), so it wears the field edge
- * exactly like FIELD_CLASS: `border-field-edge` (as firm as
+ * and ground exactly like FIELD_CLASS: `border-field-edge` (as firm as
  * data-aurora-edges says; >= 3:1 at rest, WCAG 1.4.11, only at `strong`), one
  * step darker under a pointer unless the field is disabled or invalid, and the
  * `focus-ring` outline. TOOLBAR_BUTTON wears the button edge,
@@ -39,13 +39,13 @@
  * `responsive-visibility.test.ts` pins the difference.
  */
 const TOOLBAR_GEOMETRY =
-  "h-11 min-h-11 rounded-control border bg-card px-3 text-ink-700 transition-colors md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11";
+  "h-11 min-h-11 rounded-control border px-3 text-ink-700 transition-colors md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11";
 
 /**
  * A field you type into keeps 16px under a coarse pointer at every width:
  * iOS zooms the page into a focused field smaller than that (the list search was 14px on an iPad). A mouse gets the row's 14px from sm.
  */
-export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
+export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
 
 /**
  * TOOLBAR_CONTROL for things you click rather than type into.
@@ -54,7 +54,7 @@ export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} text-base sm:pointer-fine:te
  * `Button size="md"` (h-11 md:h-10 rounded-control), which matches this scale
  * exactly. Never rebuild that geometry as a chain.
  */
-export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium hover:bg-secondary ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
+export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium bg-card hover:bg-secondary ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
 
 /**
  * header-action: where a list's ONE primary action

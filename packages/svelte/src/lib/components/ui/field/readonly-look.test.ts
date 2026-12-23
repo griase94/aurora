@@ -86,7 +86,7 @@ describe.each([
 ])("read-only %s", (kind, slot, hovers) => {
   it("drops the classes of an editable one, whose order in the sheet would decide", async () => {
     const own = [...(await show(kind)).querySelector(slot)!.classList];
-    for (const gone of ["border-field-edge", "bg-card"])
+    for (const gone of ["border-field-edge", "bg-(--au-field-ground)"])
       expect(own).not.toContain(gone);
     expect(own.filter((c) => c.endsWith("border-field-edge-hover"))).toEqual(
       hovers,

@@ -14,6 +14,7 @@
 	import { NumberField } from "../number-field/index.js";
 	import { PostcodeCity } from "../postcode-city/index.js";
 	import { refusal } from "../smart-field/index.js";
+	import { CARD_SURFACE } from "../card-class.js";
 	import type { FieldWidth } from "../_shared/control-size.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
@@ -47,6 +48,18 @@
 	};
 
 	const READ_ONLY_LOOKS = ["boxed", "plain"] as const;
+
+	/** `--au-field-ground` as shipped, one step up instead of down, and the card's own colour (how it was). */
+	const GROUNDS = {
+		recessed: undefined,
+		raised: "rgb(255 255 255 / 0.07)",
+		level: "var(--au-surface-raised)",
+	} as const;
+	const SURFACES = [
+		{ name: "Page", class: "bg-background" },
+		{ name: "Card", class: CARD_SURFACE },
+		{ name: "Dialog", class: "bg-popover shadow-elev-3" },
+	] as const;
 
 	const digits = (ch: string) => (/\d/.test(ch) ? null : "A member number has digits only.");
 
@@ -208,6 +221,67 @@
 					{/snippet}
 				</Field.Control>
 			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!--
+	The same fields on the three surfaces of a page. `ground` puts another colour in the token from
+	the story only: "recessed" is the shipped one, "level" the card's own colour on every surface.
+	The roles that read the token are set with it, because they are worked out on the brand's scope.
+-->
+<Story
+	name="Grounds"
+	exportName="Grounds"
+	argTypes={{
+		ground: {
+			control: "inline-radio",
+			options: Object.keys(GROUNDS),
+			description: "What --au-field-ground holds. In Light all three are white.",
+		},
+	} as never}
+	args={{ ground: "recessed" } as never}
+	parameters={{ controls: { include: ["ground"] } }}
+>
+	{#snippet template(args, ctx)}
+		{@const ground = GROUNDS[(args as unknown as { ground?: keyof typeof GROUNDS }).ground ?? "recessed"]}
+		<div
+			class="grid items-start gap-5 lg:grid-cols-3"
+			data-testid="field-grounds"
+			style:--au-field-ground={ground}
+			style:--au-field-readonly-ground={ground}
+			style:--au-field-hero-well={ground && "var(--au-surface-hero)"}
+		>
+			{#each SURFACES as surface (surface.name)}
+				{@const id = `${ctx.id}-${surface.name.toLowerCase()}`}
+				<section class={["flex flex-col gap-4 rounded-surface p-5", surface.class]} data-surface={surface.name}>
+					<h3 class="text-title-s font-semibold text-ink-900">{surface.name}</h3>
+					<Field.Root for="{id}-name">
+						<Field.Label>Name</Field.Label>
+						<Input value="Alex Example" />
+					</Field.Root>
+					<Field.Root for="{id}-kind">
+						<Field.Label>Kind</Field.Label>
+						<Select value="">
+							<option value="" disabled>Choose a kind</option>
+							<option value="fees">Fees</option>
+						</Select>
+					</Field.Root>
+					<FieldGroup label="Amount" for="{id}-amount">
+						{#snippet children({ describedBy, invalid })}
+							<MoneyField id="{id}-amount" cents={125000} currency="EUR" size="hero" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+					<Field.Root for="{id}-number" readonly>
+						<Field.Label>Number, read-only</Field.Label>
+						<Input value="2026-014" />
+					</Field.Root>
+					<Field.Root for="{id}-off" disabled>
+						<Field.Label>Reference, disabled</Field.Label>
+						<Input value="March 2026" />
+					</Field.Root>
+				</section>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

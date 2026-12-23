@@ -239,7 +239,7 @@ async function grounds(page: Page) {
     };
     const probe = document.createElement("div");
     document.querySelector('[data-ground="card"]')!.append(probe);
-    probe.style.background = "var(--au-surface-hero)";
+    probe.style.background = "var(--au-field-hero-well)";
     const well = ground(probe);
     probe.remove();
     return {
@@ -261,7 +261,9 @@ for (const theme of ["Light", "Dark"] as const) {
     });
     await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
     const g = await grounds(page);
-    expect(g.well).not.toBe(g.page.plain);
+    // In Dark every field is a step below its surface, so the well is that ground.
+    if (theme === "Light") expect(g.well).not.toBe(g.page.plain);
+    else expect(g.well).toBe(g.page.plain);
     for (const at of [g.page, g.tinted, g.dark]) {
       expect(at.amount).toBe(at.plain);
       expect(at.date).toBe(at.plain);

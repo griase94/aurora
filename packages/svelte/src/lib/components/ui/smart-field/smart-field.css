@@ -177,7 +177,7 @@
   }
   /* Autofill: neutralise the browser's yellow, keep the field's own fill. */
   .smart-input:autofill {
-    box-shadow: inset 0 0 0 1000px var(--card);
+    transition: background-color 600000s 0s;
     -webkit-text-fill-color: var(--foreground);
   }
 
@@ -453,7 +453,11 @@
     height: 0.875rem;
     margin: 0;
     border-radius: 999px;
-    box-shadow: 0 0 0 2px var(--field-bg, var(--card));
+    /* In Dark the field's ground is a layer over what it stands on: the card
+     under it closes the disc. */
+    box-shadow:
+      0 0 0 2px var(--field-bg, var(--au-field-ground)),
+      0 0 0 2px var(--card);
     pointer-events: none;
   }
   /* A shown badge is a plate, not an outline: the glyph's own strokes under
@@ -461,7 +465,11 @@
    surface, so it cuts a clean disc out of the glyph. */
   .smart-trail > .smart-status:not([data-s="none"]),
   .smart-lead > .smart-status:not([data-s="none"]) {
-    background: var(--field-bg, var(--card));
+    background: linear-gradient(
+        var(--field-bg, var(--au-field-ground)),
+        var(--field-bg, var(--au-field-ground))
+      )
+      var(--card);
   }
   /* In a 56 px pair shell there is room above the 18 px glyph: the plate
    sits clear of it, 4 px inside the top edge, so it no longer hides the

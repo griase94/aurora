@@ -35,8 +35,9 @@
  * fields) would otherwise turn grey under the pointer, because a `hover:`
  * rule outranks an unvariant border; `enabled:` also keeps a disabled input
  * or a read-only `<div>` from promising a hover it cannot honour. Every
- * invalid field sets `aria-invalid`, so both rules key on it. Surface is `bg-card`, never `bg-white` — that
- * is what makes fields invert correctly in dark mode.
+ * invalid field sets `aria-invalid`, so both rules key on it. The ground is
+ * `--au-field-ground`: the card's white in Light, in Dark a layer that lies one
+ * step below whatever surface the field stands on.
  *
  * TYPE: the value is 16px under a coarse pointer, because iOS Safari zooms
  * the viewport into any focused field under 16px, and `text-lead` (15px)
@@ -105,7 +106,7 @@ export const FIELD_HEIGHT = "h-control-md min-h-control-md";
 
 /** Everything a field wears except its height: the Textarea's whole class. */
 export const FIELD_SURFACE = [
-  "w-[min(100%,var(--au-field-width,100%))] rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead text-foreground",
+  "w-[min(100%,var(--au-field-width,100%))] rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead text-foreground",
   "placeholder:text-placeholder",
   // Forced colours: the hint is GrayText, named rather than left to the
   // engine (High Contrast White paints GrayText #600000, the dark red the
@@ -169,7 +170,7 @@ export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE} ${READONLY_H}`;
 export const FIELD_SHELL_CLASS = [
   `relative flex items-center ${FIELD_H} w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text`,
   "gap-(--smart-gap,0.5rem) px-[calc(var(--smart-pad-x,0.75rem)*var(--field-box,1))]",
-  "rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-base pointer-fine:text-lead text-foreground",
+  "rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) text-base pointer-fine:text-lead text-foreground",
   // State order as FIELD_SURFACE: a tone beats hover; a read-only or disabled
   // field promises no hover.
   "hover:not-data-tone:not-has-[input:is(:disabled,[readonly])]:border-field-edge-hover",

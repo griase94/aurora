@@ -226,17 +226,9 @@
   "packages/svelte/src/lib/components/ui/input/input.mdx → packages/svelte/src/lib/components/ui/input/input.svelte:77-89": "e0153bbb1a22b066",
   "packages/svelte/src/lib/components/ui/input/input.stories.svelte → packages/svelte/src/lib/components/ui/input/input.svelte:150": "561ac659b1d986ac",
   "packages/svelte/src/lib/components/ui/input/input.stories.svelte → packages/svelte/src/lib/components/ui/input/input.svelte:86": "4732af01881f7920",
-<<<<<<< HEAD
   "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:66-70": "86203e9cfac3e9c7",
-  "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e"
-||||||| merged common ancestors
-  "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:66-70": "86203e9cfac3e9c7",
-  "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e"
->>>>>>>>> Temporary merge branch 2
-=======
   "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e",
   "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:140-144": "66d2d18fbfe199eb",
   "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:25": "07cf9e52f3314c8f",
   "packages/svelte/src/lib/components/ui/select/select.stories.svelte → packages/svelte/src/lib/components/ui/select/select.svelte:90": "55fa2727a1ebf543"
->>>>>>> fields/readonly-select
 }

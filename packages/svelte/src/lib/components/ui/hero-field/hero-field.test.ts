@@ -48,7 +48,7 @@ describe("Hero-Field-Familie", () => {
   });
 
   it("the ground: the app's colour, else the card's well, else the ground of every field, in all three shells", () => {
-    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
+    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-field-ground)))";
     expect(HERO_WRAP).toContain(`bg-[${chain}]`);
     const source = (path: string) =>
       readFileSync(join(process.cwd(), "packages/svelte/src/lib", path), "utf8").replace(/\s+/g, "");
@@ -64,7 +64,7 @@ describe("Hero-Field-Familie", () => {
     const rules = [...css.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
       (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
     );
-    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-surface-hero)", "initial"]);
+    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-field-hero-well)", "initial"]);
     const selectors = rules.map(([list]) => list.split(",").map((s) => s.trim()));
     expect(selectors).toEqual([
       ["[data-aurora-brand]", "[data-theme]"],

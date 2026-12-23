@@ -236,8 +236,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "Fields",
     "au-field-disabled-ground",
     "var(--au-surface-sunken)",
-    "disabled field ground: the well in Light, recessed to the page ground in Dark",
-    { dark: "var(--au-surface)" },
+    "disabled field ground: the quiet fill, flat where a field at rest is a well",
   ),
   slot(
     "Fields",
