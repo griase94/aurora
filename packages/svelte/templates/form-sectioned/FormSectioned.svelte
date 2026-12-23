@@ -369,7 +369,7 @@
 							description="When one of their claims is approved, returned or paid."
 						/>
 					</Field.Root>
-					<Field.Root for="person-phone" name="phone" optional width="md" error={errors.phone} errorKey={form}>
+					<Field.Root for="person-phone" name="phone" optional error={errors.phone} errorKey={form}>
 						<Field.Label>{label("phone")}</Field.Label>
 						<Input type="tel" bind:value={v.phone} autocomplete="tel" />
 					</Field.Root>
@@ -379,7 +379,7 @@
 				<Fieldset.Root variant="section" description="Optional. For letters and the yearly statement.">
 					<Fieldset.Legend>Home address</Fieldset.Legend>
 					<!-- The country first: it sets how long a postcode is. -->
-					<Field.Root for="person-country" name="country" width="md" error={errors.country} errorKey={form}>
+					<Field.Root for="person-country" name="country" error={errors.country} errorKey={form}>
 						<Field.Label>{label("country")}</Field.Label>
 						<Select bind:value={v.country} autocomplete="country">
 							<option value="DE">Germany</option>
