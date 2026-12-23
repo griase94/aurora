@@ -11,22 +11,34 @@
 	export type SeparatorProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLDivElement>, "children">
 	> & {
-		/** The direction of the line; default `horizontal`. */
-		orientation?: SeparatorOrientation;
 		/**
 		 * Pure decoration, hidden from assistive technology; default `true`.
 		 * `false` exposes `role="separator"` with its orientation.
 		 */
 		decorative?: boolean;
-		/**
-		 * Keeps a horizontal line clear of the start edge (a list with leading
-		 * icons) or of both edges; default `none`. The distance is the knob
-		 * `--au-separator-inset`.
-		 */
-		inset?: SeparatorInset;
-		/** A short label in the middle of a horizontal line ("or", a date). */
-		children?: Snippet;
-	};
+	} & (
+			| {
+					/** The direction of the line; default `horizontal`. A `vertical` line takes neither `inset` nor a label. */
+					orientation?: "horizontal";
+					/**
+					 * Keeps a horizontal line clear of the start edge (`start`,
+					 * 2.75rem: a list with leading icons) or of both edges (`both`,
+					 * 1rem); default `none`. The knob `--au-separator-inset` sets
+					 * another distance.
+					 */
+					inset?: SeparatorInset;
+					/** A short label in the middle of a horizontal line ("or", a date). */
+					children?: Snippet;
+			  }
+			| {
+					/** The direction of the line; default `horizontal`. A `vertical` line takes neither `inset` nor a label. */
+					orientation: "vertical";
+					/** For a horizontal line only. */
+					inset?: never;
+					/** For a horizontal line only. */
+					children?: never;
+			  }
+		);
 </script>
 
 <script lang="ts">
@@ -62,7 +74,7 @@
 			? ""
 			: inset === "start"
 				? "ms-[var(--au-separator-inset,2.75rem)]"
-				: "mx-[var(--au-separator-inset,2.75rem)]",
+				: "mx-[var(--au-separator-inset,1rem)]",
 	);
 </script>
 
@@ -74,7 +86,7 @@
 		role={decorative ? undefined : "separator"}
 		aria-orientation={decorative ? undefined : "horizontal"}
 		aria-labelledby={decorative ? undefined : labelId}
-		class={cn("flex items-center gap-3", insetClass, className)}
+		class={cn("flex items-center gap-stack-tight", insetClass, className)}
 		{...rest}
 	>
 		<span
@@ -85,7 +97,7 @@
 		<span
 			id={labelId}
 			data-slot="separator-label"
-			class="min-w-0 text-center text-micro font-semibold tracking-[0.06em] text-(--au-ink-3) uppercase [overflow-wrap:anywhere]"
+			class="min-w-0 text-center text-meta font-medium text-(--au-ink-3) [overflow-wrap:anywhere]"
 			>{@render children?.()}</span
 		>
 		<span
