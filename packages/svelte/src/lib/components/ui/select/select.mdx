@@ -1,6 +1,6 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./select.stories.svelte";
-import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitExample } from "$kit-blocks";
 
 <Meta of={Stories} />
 
@@ -30,7 +30,7 @@ component does render `data-slot="select"`, but as the default of an
 overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:25`), so a
 caller may rename it; every rendered select carries _a_ `data-slot`, which is
 what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
-(`select.svelte:124-128`); an invalid select puts the alert icon just inside it, a
+(`select.svelte:138-142`); an invalid select puts the alert icon just inside it, a
 read-only one shows the lock in its place.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
@@ -79,9 +79,9 @@ None. A select is a select.
 
 `readonly`, on the Select or on its Field, shows the choice and keeps it. HTML has no such
 state for a select, so the component holds the value itself: the pointer does nothing, the
-keys that open the list or pick from it do nothing, and a change that comes another way (a
-picker opened by the label or by a screen reader, autofill) is put back before a handler
-hears of it. The field stays in the tab order, its value is submitted, and it looks like every
+keys that open the list or pick from it do nothing (Enter is one of them), and a change that
+comes another way (a picker opened by the label or by a screen reader, autofill, a form
+reset) is put back before a handler hears of it. The field stays in the tab order, its value is submitted, and it looks like every
 other read-only field: a lock instead of the chevron, or a line of text under
 `data-aurora-readonly="plain"`. An empty `required` choice does not stop a submit while it is
 locked, as no read-only input does. A script that sets `value` still changes it.
@@ -144,11 +144,3 @@ come in as `children` — the component has no `options` prop, because an
 
 <KitTokens />
 
-<KitMaintainer>
-
-The known gap belongs here, not at the end of a list: **many callers, no render
-test.** Of all the field primitives this is the largest uncovered surface.
-`field-primitives-guard.test.ts` names this file as a path string, to check that
-nobody puts a raw `<select>` next to it — it never renders it.
-
-</KitMaintainer>

@@ -79,6 +79,35 @@ describe("a read-only Select", () => {
     expect(select.selectedIndex).toBe(1);
   });
 
+  it("keeps its value through a form reset", async () => {
+    const onvalue = vi.fn();
+    const { select, sent } = show({
+      root: { readonly: true },
+      initial: "b",
+      onvalue,
+    });
+    select.focus();
+    select.form!.reset();
+    // Svelte hears a reset one microtask later, the held value comes back after it.
+    await tick();
+    await tick();
+    await new Promise((r) => setTimeout(r));
+    expect(select.value).toBe("b");
+    expect(sent()).toBe("b");
+    expect(onvalue).not.toHaveBeenCalled();
+  });
+
+  it("stays open in a read-only Field where the caller says so", async () => {
+    const { select } = show({
+      root: { readonly: true },
+      own: { readonly: false },
+    });
+    for (const name of ["readonly", "data-readonly", "aria-readonly"])
+      expect(select.hasAttribute(name), name).toBe(false);
+    await pick(select, 2);
+    expect(select.value).toBe("b");
+  });
+
   it("follows the app's own value, and takes a change again once it is open", async () => {
     const onvalue = vi.fn();
     const { select, component, rerender } = show({
@@ -117,6 +146,8 @@ describe("a read-only Select", () => {
     [{ key: "F5" }],
     [{ key: "r", metaKey: true }],
     [{ key: "r", ctrlKey: true }],
+    [{ key: "ArrowLeft", altKey: true }],
+    [{ key: "d", altKey: true }],
   ])("lets %j through", async (init) => {
     const { select } = show({ root: { readonly: true } });
     expect(await passes(select, init)).toBe(true);

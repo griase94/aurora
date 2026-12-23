@@ -274,10 +274,11 @@ test("a read-only Select is reached and keeps its value", async ({ page }) => {
   for (const key of ["ArrowDown", "r", "Space", "ArrowDown", "Enter", "End"])
     await page.keyboard.press(key);
   await expect(select).toHaveValue("fees");
+  // No press reaches it: one that did would open the list, and a refused pick
+  // alone would leave the value as it is.
+  await expect(select).toHaveCSS("pointer-events", "none");
   const box = (await select.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
   await expect(select).toHaveValue("fees");
   await field
     .locator(`label[for="${await select.getAttribute("id")}"]`)

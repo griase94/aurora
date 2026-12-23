@@ -36,7 +36,8 @@
 	// and invalid wiring come from the field; a prop set here wins, false too.
 	const field = joinField(() => ({ ...restProps, readonly }));
 	const locked = $derived(field ? field.readonly : !!readonly);
-	const own = $derived({ ...restProps, ...field?.attrs });
+	// Without `readonly`: it is no attribute of a select, and a `false` would be written out as one.
+	const own = $derived({ ...restProps, ...field?.attrs, readonly: undefined });
 	const quiet = $derived(locked && !own.disabled && String(own["aria-invalid"]) !== "true");
 	/** There is a list to open; a disabled select keeps the glyph, dimmed. */
 	const chevron = $derived(!locked || !!own.disabled);
@@ -53,7 +54,9 @@
 	/** A key that opens the list or picks from it. Tab, Escape and shortcuts pass. */
 	function refuseKey(e: KeyboardEvent) {
 		if (!locked || e.ctrlKey || e.metaKey) return;
-		if (/^(.|Arrow.+|Page.+|Home|End|Enter|F4)$/u.test(e.key)) e.preventDefault();
+		// With Alt only the up and down arrows open the list; the rest belongs to the browser.
+		const opens = e.altKey ? /^Arrow(Up|Down)$/ : /^(.|Arrow.+|Page.+|Home|End|Enter|F4)$/u;
+		if (opens.test(e.key)) e.preventDefault();
 	}
 
 	/** In the capture phase, so neither the binding nor a caller's handler hears of it. */
@@ -67,6 +70,17 @@
 	function held() {
 		void refused;
 		return value;
+	}
+
+	/**
+	 * What the binding hears: a pick, the element's own first choice where the caller gave no
+	 * value, and a form reset, which no event of the select announces. A reset takes the option
+	 * the markup marks, or the first one: a locked select keeps what it shows. A microtask later,
+	 * for the binding passes over a write made while it is still handling the reset.
+	 */
+	function take(next: typeof value) {
+		if (locked && value !== undefined) queueMicrotask(() => refused++);
+		else value = next;
 	}
 </script>
 
@@ -109,9 +123,9 @@
 			],
 			className
 		)}
-		bind:value={held, (v) => (value = v)}
+		bind:value={held, take}
 		{...own}
-		{...locked && { readonly: undefined, required: undefined }}
+		{...locked && { required: undefined }}
 	>
 		{@render children?.()}
 	</select>

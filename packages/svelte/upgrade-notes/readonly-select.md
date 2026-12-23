@@ -5,10 +5,13 @@
   every other read-only field: the lock instead of the chevron, or a line of text under
   `data-aurora-readonly="plain"`. Before, it opened and took a new value.
 - The `readonly` attribute is no longer on the `<select>`; `data-readonly` and `aria-readonly` are.
-  - Find: `grep -rnE "select\[readonly|<Select" src --include='*.svelte' --include='*.css' --include='*.ts'`,
-    and among the hits a Select in a `Field.Root` with `readonly`.
+  - Find: `grep -rnE "select\[readonly|<Select" src tests --include='*.svelte' --include='*.css' --include='*.ts'`
+    (the folders your code and tests live in), and among the hits a Select in a `Field.Root` with
+    `readonly`.
   - Do: a selector on `select[readonly]` becomes `select[data-readonly]`. A Select that has to stay
     open in a read-only field sets `readonly={false}`. A read-only `Combobox` or `Input` that only
     stood in for a locked Select can go back to a Select.
-- While it is locked, an empty `required` Select no longer stops the submit.
+- While it is locked, an empty `required` Select no longer stops the submit, a form reset leaves
+  its value alone, and `oninput` and `onchange` do not fire. A test that picks an option in a
+  locked Select fails now: it proved the defect.
 - Check: a form with a locked Select: tab to it, press the down arrow, submit.
