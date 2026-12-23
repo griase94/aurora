@@ -490,59 +490,211 @@ function objects(body: string): string[] {
   return out;
 }
 
-// ── MDX: chapter 03 and prose ──────────────────────────────────────────────
+// ── MDX: "When to use" and prose ───────────────────────────────────────────
 
 export interface WhenToUse {
   yes: string[];
   no: string[];
   instead: { when: string; use: string }[];
+  /** Questions about the use case that decide for or against the component. */
+  ask: { question: string; decides: string }[];
+  /** Search words that are not in the component's name. */
+  alsoCalled: string[];
 }
 
-/** Chapter 03 of a component page, split into its three blocks. */
-export function whenToUse(mdx: string): WhenToUse {
-  const out: WhenToUse = { yes: [], no: [], instead: [] };
+/** The chapter's five block headings; any other bold line is a problem. */
+const BLOCKS = {
+  Yes: "yes",
+  No: "no",
+  Instead: "instead",
+  "Ask first": "ask",
+  "Also called": "alsoCalled",
+} as const satisfies Record<string, keyof WhenToUse>;
+type BlockName = keyof typeof BLOCKS;
+const BLOCK_HEAD = new RegExp(
+  `^\\*\\*(${Object.keys(BLOCKS).join("|")})\\*\\*\\s*[:—–-]?\\s*(.*)$`,
+);
+
+/**
+ * Where a JSX block tag that opens at `from` ends: after its `/>`, or after its
+ * closing tag. Quotes and `{ … }` in the attributes are read over, so a `>` in
+ * an arrow function does not end the tag.
+ */
+function jsxBlockEnd(text: string, from: number, tag: string): number {
+  let depth = 0;
+  let quote = "";
+  for (let i = from; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}") depth -= 1;
+    else if (ch === ">" && depth === 0) {
+      if (text[i - 1] === "/") return i + 1;
+      const close = text.indexOf(`</${tag}>`, i);
+      return close < 0 ? i + 1 : close + tag.length + 3;
+    }
+  }
+  return text.length;
+}
+
+/**
+ * The part of the "When to use" chapter that holds its blocks, or null when the
+ * page has no such chapter. The chapter's number differs from page to page and
+ * may be missing; it runs to the next `## `. A deeper heading ends the blocks:
+ * what follows it is the page's prose. Code fences, comments and JSX blocks
+ * (`<Canvas … />`) are skipped wherever they stand, and never end the chapter.
+ */
+function whenChapter(mdx: string): string | null {
+  // Fences first: a `## ` inside one is code, not the next chapter.
+  const text = mdx.replace(
+    /^[ \t]*(```+|~~~+)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm,
+    "",
+  );
   const m =
-    /^## 0?3 When to use\s*$([\s\S]*?)(?=^## |\n<Canvas|$(?![\s\S]))/m.exec(
-      mdx,
+    /^## (?:\d{1,2} )?When to use[ \t]*$([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(
+      text,
     );
-  if (!m?.[1]) return out;
-  type Block = "yes" | "no" | "instead";
-  let block = null as Block | null;
+  if (!m) return null;
+  let body = m[1]!.replace(/^[ \t]*\{\/\*[\s\S]*?\*\/\}/gm, "");
+  const open = /^[ \t]*<([A-Z][\w.]*)/m;
+  for (let tag = open.exec(body); tag; tag = open.exec(body)) {
+    const start = tag.index + tag[0].length;
+    body = `${body.slice(0, tag.index)}\n${body.slice(jsxBlockEnd(body, start, tag[1]!))}`;
+  }
+  return body.split(/^#{3,6} /m)[0]!;
+}
+
+/**
+ * The text with its code spans and Markdown link targets overwritten at their
+ * length: a mark found in the result is punctuation of the sentence, and its
+ * position is the text's own.
+ */
+function proseOnly(text: string): string {
+  const cover = (s: string) => "x".repeat(s.length);
+  return text
+    .replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, cover)
+    .replace(/\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, cover);
+}
+
+/** The chapter's blocks and what is wrong with them, read in one pass. */
+function parseWhen(mdx: string): { when: WhenToUse; problems: string[] } {
+  const when: WhenToUse = {
+    yes: [],
+    no: [],
+    instead: [],
+    ask: [],
+    alsoCalled: [],
+  };
+  const problems: string[] = [];
+  const seen = new Set<BlockName>();
+  let block = null as BlockName | null;
+  // After an unknown lead, which is reported once, its content stays silent.
+  let unknownLead = false;
   let current = "";
+  // What `current` began with; a line that follows directly continues it.
+  let from = null as "lead" | "bullet" | "paragraph" | null;
   const flush = () => {
     const text = flat(mdxToMarkdown(current));
+    const paragraph = from === "paragraph";
     current = "";
-    if (!text || !block) return;
-    if (block === "instead") {
-      for (const part of text.split(/;\s+(?=[^;]*→)/)) {
-        const arrow = part.split("→");
-        if (arrow.length >= 2) {
-          out.instead.push({
-            when: stripRefs(arrow[0]!.replace(/^[-–—:]\s*/, "")).replace(
-              /[.;,]$/,
-              "",
-            ),
-            use: stripRefs(arrow.slice(1).join("→")),
+    from = null;
+    if (!text) return;
+    const start = stripRefs(text).slice(0, 80);
+    if (!block) {
+      if (!unknownLead)
+        problems.push(`text outside a block (it is not read): "${start}"`);
+      return;
+    }
+    const key = BLOCKS[block];
+    // "Also called" is a comma list, which may be written as a paragraph.
+    if (paragraph && key !== "alsoCalled")
+      problems.push(
+        `paragraph inside "**${block}**" (bullets only; prose goes under a "### " heading): "${start}"`,
+      );
+    if (key === "instead") {
+      const parts: string[] = [];
+      let at = 0;
+      for (const m of proseOnly(text).matchAll(/;\s+(?=[^;]*→)/g)) {
+        parts.push(text.slice(at, m.index));
+        at = m.index + m[0].length;
+      }
+      parts.push(text.slice(at));
+      for (const part of parts) {
+        const arrow = proseOnly(part).indexOf("→");
+        if (arrow >= 0) {
+          when.instead.push({
+            when: stripRefs(
+              part.slice(0, arrow).replace(/^[-–—:]\s*/, ""),
+            ).replace(/[.;,]$/, ""),
+            use: stripRefs(part.slice(arrow + 1)),
           });
         } else {
-          out.instead.push({ when: "", use: stripRefs(part) });
+          when.instead.push({ when: "", use: stripRefs(part) });
         }
       }
+    } else if (key === "ask") {
+      const row = stripRefs(text);
+      const prose = proseOnly(row);
+      if (prose.includes("→"))
+        problems.push(
+          `"Ask first" asks, it does not send anywhere ("→" belongs in "Instead"): "${row}"`,
+        );
+      const mark = prose.indexOf("?");
+      if (mark < 0) {
+        problems.push(`"Ask first" bullet without a question mark: "${row}"`);
+        return;
+      }
+      const question = row.slice(0, mark + 1).trim();
+      const decides = row.slice(mark + 1).trim();
+      if (!decides)
+        problems.push(
+          `"Ask first" bullet does not say what the answer decides: "${row}"`,
+        );
+      when.ask.push({ question, decides });
+    } else if (key === "alsoCalled") {
+      // The full stop that ends the list is not part of its last word.
+      for (const word of stripRefs(text).replace(/\.$/, "").split(",")) {
+        const w = word.trim();
+        if (w && !when.alsoCalled.includes(w)) when.alsoCalled.push(w);
+      }
     } else {
-      out[block].push(stripRefs(text));
+      when[key].push(stripRefs(text));
     }
   };
-  for (const raw of m[1].split("\n")) {
+  for (const raw of (whenChapter(mdx) ?? "").split("\n")) {
     const line = raw.trim();
-    const head = /^\*\*(Yes|No|Instead)\*\*\s*[:—–-]?\s*(.*)$/.exec(line);
+    const head = BLOCK_HEAD.exec(line);
     if (head) {
       flush();
-      block = head[1]!.toLowerCase() as Block;
+      block = head[1] as BlockName;
+      if (seen.has(block)) problems.push(`block "**${block}**" appears twice`);
+      seen.add(block);
+      unknownLead = false;
+      from = "lead";
       current = head[2] ?? "";
+      continue;
+    }
+    const unknown = /^(\*\*(?:(?!\*\*).)+\*\*)\s*[:—–-]?$/.exec(line);
+    if (unknown) {
+      // Its bullets belong to no block: they never join the one before.
+      flush();
+      block = null;
+      unknownLead = true;
+      problems.push(`unknown block "${unknown[1]}"`);
+      continue;
+    }
+    if (block && line.startsWith("|")) {
+      flush();
+      problems.push(
+        `table row inside "**${block}**" (put the table under a "### " heading): "${line}"`,
+      );
       continue;
     }
     if (/^- /.test(line)) {
       flush();
+      from = "bullet";
       current = line.slice(2);
       continue;
     }
@@ -550,10 +702,26 @@ export function whenToUse(mdx: string): WhenToUse {
       flush();
       continue;
     }
+    from ??= "paragraph";
     current += ` ${line}`;
   }
   flush();
-  return out;
+  return { when, problems };
+}
+
+/** The "When to use" chapter of a component page, split into its blocks. */
+export function whenToUse(mdx: string): WhenToUse {
+  return parseWhen(mdx).when;
+}
+
+/**
+ * What the chapter holds that `whenToUse` cannot read as meant, one line per
+ * problem; empty when it is clean (or the page has no such chapter).
+ * tests/unit/kit-catalog.test.ts holds every page to an empty list, but for the
+ * older prose its `KNOWN` map names.
+ */
+export function chapterProblems(mdx: string): string[] {
+  return parseWhen(mdx).problems;
 }
 
 /**
@@ -2231,7 +2399,12 @@ export interface ComponentFacts {
   deprecatedSizes?: Record<string, string>;
   whenToUse: string[];
   whenNot: string[];
-  instead: { when: string; use: string }[];
+  /** `targets`: the components `use` names, in order; empty when it points outside the library. */
+  instead: { when: string; use: string; targets: string[] }[];
+  /** Questions to answer about the use case before choosing the component. */
+  ask: { question: string; decides: string }[];
+  /** Search words for the component that are not in its name. */
+  alsoCalled: string[];
   keyboard: { keys: string; effect: string }[];
   related: string[];
   /** The page's numbered parts (`parameters.kit.anatomy`). */
@@ -2599,7 +2772,7 @@ export function componentFacts(
       : { props: [], variants: [], sizes: [], axes: {} };
     const when = s.mdx
       ? whenToUse(readFileSync(join(REPO, s.mdx), "utf8"))
-      : { yes: [], no: [], instead: [] };
+      : whenToUse("");
     const st = statusOf(target);
     const isPattern = s.title.startsWith("Patterns/");
     const own = destination(s.title).split("/").pop() ?? s.title;
@@ -2654,7 +2827,10 @@ export function componentFacts(
         : {}),
       whenToUse: when.yes,
       whenNot: when.no,
-      instead: when.instead,
+      // The targets need the whole list: see withTargets.
+      instead: when.instead.map((i) => ({ ...i, targets: [] })),
+      ask: when.ask,
+      alsoCalled: when.alsoCalled,
       keyboard: s.keyboard,
       related: s.related.map(destination),
       ...(s.anatomy.length ? { anatomy: s.anatomy } : {}),
@@ -2738,13 +2914,28 @@ export function componentFacts(
       whenToUse: [],
       whenNot: [],
       instead: [],
+      ask: [],
+      alsoCalled: [],
       keyboard: [],
       related: [],
     });
   }
-  return uniqueNames(mergeSubStories(out)).sort(
+  return withTargets(uniqueNames(mergeSubStories(out))).sort(
     (a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name),
   );
+}
+
+/** Names each Instead row's targets, once every component has its final name. */
+function withTargets(list: ComponentFacts[]): ComponentFacts[] {
+  const find = componentLookup(list);
+  return list.map((c) => ({
+    ...c,
+    instead: c.instead.map((i) => ({
+      ...i,
+      // A page never sends a reader to itself (the same rule as chooseRows).
+      targets: insteadRefs(i.use, find).targets.filter((n) => n !== c.name),
+    })),
+  }));
 }
 
 const IDENT = /^[A-Z][A-Za-z0-9]*$/;
@@ -2840,6 +3031,8 @@ function mergeSubStories(list: ComponentFacts[]): ComponentFacts[] {
       whenToUse: union(keep.whenToUse, drop.whenToUse),
       whenNot: union(keep.whenNot, drop.whenNot),
       instead: [...keep.instead, ...drop.instead],
+      ask: [...keep.ask, ...drop.ask],
+      alsoCalled: union(keep.alsoCalled, drop.alsoCalled),
       keyboard: [...keep.keyboard, ...drop.keyboard],
       related: union(keep.related, drop.related),
       ...(keep.anatomy || drop.anatomy
@@ -2894,14 +3087,10 @@ export interface ChooseRow {
   props?: string[];
 }
 
-/**
- * Resolve an "Instead" target (`ui/status-pill`, `Components/Status & identity/StatusPill`,
- * `` `EmptyState` ``, "SegmentedControl with variant=lens") to a component.
- */
-export function resolveTarget(
-  text: string,
-  components: ComponentFacts[],
-): ComponentFacts | null {
+type Lookup = (raw: string) => ComponentFacts | null;
+
+/** Finds a component by its name, its folder or the PascalCase of a kebab name. */
+function componentLookup(components: ComponentFacts[]): Lookup {
   const byName = new Map(components.map((c) => [c.name.toLowerCase(), c]));
   const byFolder = new Map(
     components.map((c) => [
@@ -2911,6 +3100,29 @@ export function resolveTarget(
       c,
     ]),
   );
+  return (raw) => {
+    const last = raw
+      .split("/")
+      .pop()!
+      .replace(/\.svelte$/, "");
+    return (
+      byName.get(last.toLowerCase()) ??
+      byFolder.get(last.toLowerCase()) ??
+      byName.get(pascal(last).toLowerCase()) ??
+      null
+    );
+  };
+}
+
+/**
+ * Resolve an "Instead" target (`ui/status-pill`, `Components/Status & identity/StatusPill`,
+ * `` `EmptyState` ``, "SegmentedControl with variant=lens") to a component.
+ */
+export function resolveTarget(
+  text: string,
+  components: ComponentFacts[],
+): ComponentFacts | null {
+  const find = componentLookup(components);
   // A path or a PascalCase name says "component"; a lower-case backtick
   // token is as likely a prop (`label`, `children`) and comes last, so a path
   // named later in the line wins over an earlier prop. A line that resolves
@@ -2930,15 +3142,68 @@ export function resolveTarget(
     ...ticks.filter((t) => !strong(t)),
   ];
   for (const raw of candidates) {
-    const parts = raw.split("/");
-    const last = parts.pop()!.replace(/\.svelte$/, "");
-    const hit =
-      byName.get(last.toLowerCase()) ??
-      byFolder.get(last.toLowerCase()) ??
-      byName.get(pascal(last).toLowerCase());
+    const hit = find(raw);
     if (hit) return hit;
   }
   return null;
+}
+
+/** A path that says "component"; a title's group may hold an ampersand. */
+const REF_PATH =
+  /\b(?:(?:Components|Composites)\/[\w-]+(?: & [\w-]+)?(?:\/[\w-]+)?|(?:ui|layout|forms)\/[\w-]+(?:\/[\w-]+)?)/g;
+/** An identifier alone, as a tag, or with its attributes: `Dialog.Content`, `<Money kind>`, `EmptyState variant="empty"`. */
+const REF_TICK =
+  /^(?:([A-Z]\w*(?:\.[A-Z]\w*)*)(?:\s+[a-z][\w-]*=.*)?|<([A-Z]\w*(?:\.[A-Z]\w*)*)[^>]*>)$/;
+
+/**
+ * Every component an Instead line's target text names, in order. A path and a
+ * backticked PascalCase identifier claim to be a component, so one that is not
+ * in the index is `unresolved`. A plain word counts only when it is exactly a
+ * component's name ("→ Select."), and is never a claim. A lower-case code span
+ * (`variant="lens"`) is a prop.
+ */
+function insteadRefs(
+  text: string,
+  find: Lookup,
+): { targets: string[]; unresolved: string[] } {
+  const refs: { at: number; raw: string; claim: boolean }[] = [];
+  // Blank what is read, at its length, so the positions stay the text's own.
+  const blank = (s: string) => " ".repeat(s.length);
+  const rest = text
+    .replace(REF_PATH, (raw, at: number) => {
+      refs.push({ at, raw, claim: true });
+      return blank(raw);
+    })
+    .replace(/`([^`]+)`/g, (span, code: string, at: number) => {
+      const m = REF_TICK.exec(code.trim());
+      const raw = m?.[1] ?? m?.[2];
+      // All capitals is an abbreviation (`URL`), not an identifier.
+      if (raw && /[a-z]/.test(raw)) refs.push({ at, raw, claim: true });
+      return blank(span);
+    });
+  for (const m of rest.matchAll(/\b[A-Z]\w*(?:\.[A-Z]\w*)*/g))
+    refs.push({ at: m.index, raw: m[0], claim: false });
+  const targets = new Set<string>();
+  const unresolved = new Set<string>();
+  for (const { raw, claim } of refs.sort((a, b) => a.at - b.at)) {
+    // A compound's part (`Dialog.Content`) is its family's component.
+    const own = raw.replace(/\..*$/, "");
+    const hit = find(own);
+    if (hit && (claim || hit.name === own)) targets.add(hit.name);
+    else if (claim) unresolved.add(raw);
+  }
+  return { targets: [...targets], unresolved: [...unresolved] };
+}
+
+/**
+ * The components an Instead line names that no index entry answers to: the
+ * second target of a line too, which `resolveTarget` never looks at.
+ */
+export function unresolvedTargets(
+  text: string,
+  components: ComponentFacts[],
+): string[] {
+  return insteadRefs(text, componentLookup(components)).unresolved;
 }
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -3257,8 +3522,8 @@ export function chooseMissing(
 
 /**
  * `schemaVersion` stays 1: `package`, `pages`, and per component `parts`,
- * `examples` and `doDont` (and `repoRules` in an internal build) were added
- * beside the fields a consumer already reads; none changed shape or meaning.
+ * `examples`, `doDont`, `ask`, `alsoCalled` and an Instead row's `targets`
+ * (and `repoRules` in an internal build) were added beside the fields a consumer already reads; none changed shape or meaning.
  * A change that does (a field renamed or removed) bumps it.
  */
 export interface KitIndex {
@@ -3327,8 +3592,17 @@ export function publicFacts<T extends ComponentFacts>(
     whenToUse: list(rest.whenToUse),
     whenNot: list(rest.whenNot),
     instead: rest.instead
-      .map((i) => ({ when: say(i.when), use: say(i.use) }))
+      .map((i) => ({
+        when: say(i.when),
+        use: say(i.use),
+        // A public file names only the components it lists.
+        targets: i.targets.filter((t) => opts.known?.has(t) ?? true),
+      }))
       .filter((i) => i.use),
+    ask: rest.ask
+      .map((a) => ({ question: say(a.question), decides: say(a.decides) }))
+      .filter((a) => a.question),
+    alsoCalled: list(rest.alsoCalled),
     keyboard: rest.keyboard
       .map((k) => ({ keys: say(k.keys) || k.keys, effect: say(k.effect) }))
       .filter((k) => k.effect),
@@ -3761,6 +4035,11 @@ export function componentMd(
     "Instead",
     c.instead.map((i) => (i.when ? `${i.when}: ${i.use}` : i.use)),
   );
+  list(
+    "Ask first",
+    c.ask.map((a) => `${a.question} ${a.decides}`.trim()),
+  );
+  list("Also called", c.alsoCalled);
   const axis = (
     name: string,
     one: string,
