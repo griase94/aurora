@@ -105,9 +105,9 @@ by the outline alone sets `strong` on its root.
 | `--au-depth-key`     | the share of the key (top light, face, underside) a secondary button wears |
 
 - **The primary button is not on the axis.** It keeps its depth in every preset, because it
-  is the one action a screen is built around; only a primary with a fill of its own
-  (`--au-button-fill`) has none. A brand can flatten it with `FLAT_PRIMARY` from
-  `@aurora/tokens/tokens`; do that only when the app was asked for a flat look as a whole.
+  is the one action a screen is built around; only a primary that is given a fill of its own
+  has none. A brand can flatten it with `FLAT_PRIMARY` from `@aurora/tokens/tokens`; do that
+  only when the app was asked for a flat look as a whole.
 - The tinted, ghost and link looks have no depth in any preset. Toolbar buttons, fields and
   surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
