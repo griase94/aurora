@@ -204,16 +204,5 @@ cleanup release forces it.
 
 ## Pending (not released when this file was written; check the target's notes)
 
-- Choice controls. The empty mark of Checkbox, RadioGroup and OptionGrid is 1.5 px instead of
-  2 px (`--au-mark-weight` on any ancestor sets it), and a checkbox stands on the first line of
-  its label instead of the middle.
-  - Find: `grep -rn "<Checkbox" src` and look at the ones whose children are taller than a line
-    (a card, a row of data). Where the middle is right: `labelClass="items-center"`.
-  - A Checkbox or CheckboxRow in a read-only Field can no longer be changed, and a CheckboxRow in
-    a disabled Field is disabled. One that must stay active passes `readonly={false}` or
-    `disabled={false}`.
-  - RadioGroup sets its own type: labels 15 px (`sm` 13, `xl` 18), the legend 13 px. Checklist is a
-    `<ul>` with `<li>` rows.
-
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
