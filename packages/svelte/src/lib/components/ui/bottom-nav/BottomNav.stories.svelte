@@ -2,7 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import Plus from "@lucide/svelte/icons/plus";
-	import { BottomNav, type BottomNavActionLook } from "@aurora/svelte/bottom-nav";
+	import { BottomNav, type BottomNavActionVariant } from "@aurora/svelte/bottom-nav";
 	import { Button } from "@aurora/svelte/button";
 	import type { NavMark } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -98,7 +98,7 @@
 		bottom?: string[];
 		withAction?: boolean;
 		navMark?: NavMark;
-		actionLook?: BottomNavActionLook;
+		actionLook?: BottomNavActionVariant;
 		/** Hooks set on the frame around the bar. */
 		hooks?: string;
 	}
@@ -160,7 +160,7 @@
 				url={pageOf("playground", "/jobs/open")}
 				onclick={follow("playground")}
 				navMark={a.navMark as NavMark}
-				actionLook={a.actionLook as BottomNavActionLook}
+				actionLook={a.actionLook as BottomNavActionVariant}
 				{moreOpen}
 				onMore={() => (moreOpen = !moreOpen)}
 				action={newJob}

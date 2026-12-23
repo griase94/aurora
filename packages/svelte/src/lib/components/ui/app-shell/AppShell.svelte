@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
-	import type { BottomNavActionLook } from "../bottom-nav/index.js";
+	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -68,7 +68,7 @@
 		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
 		frame?: AppShellFrame;
 		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page has a primary button or pins an action of its own, every look wears the tint. */
-		actionLook?: BottomNavActionLook;
+		actionLook?: BottomNavActionVariant;
 		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */

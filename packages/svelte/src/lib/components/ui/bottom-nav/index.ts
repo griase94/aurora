@@ -1,6 +1,6 @@
 export {
   default as BottomNav,
-  type BottomNavActionLook,
+  type BottomNavActionVariant,
   type BottomNavProps,
 } from "./BottomNav.svelte";
 export { type BottomNavMessages } from "./messages.js";

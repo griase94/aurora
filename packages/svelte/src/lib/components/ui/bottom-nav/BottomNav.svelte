@@ -6,7 +6,7 @@
 	import type { BottomNavMessages } from "./messages.js";
 
 	/** How the centre action sits in the bar (`data-action-look`). */
-	export type BottomNavActionLook = "raised" | "seated" | "tint";
+	export type BottomNavActionVariant = "raised" | "seated" | "tint";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
@@ -18,7 +18,7 @@
 		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
 		navMark?: NavMark;
 		/** How the centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. Beside a bar the page pins for its own action, every look wears the tint. */
-		actionLook?: BottomNavActionLook;
+		actionLook?: BottomNavActionVariant;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -575,23 +575,22 @@
 				background: CanvasText;
 			}
 		}
-	}
 
-	/* The caller's button in the action cell. After the utilities, because the kit Button dresses itself
-	   in them: its own corners, fill and shadow would win otherwise. */
-	@layer aurora-states {
+		/* ── The caller's button in the action cell ──
+		   `!important` where a kit Button dresses itself in utilities: its own size, corners, fill and shadow
+		   would win otherwise. Never on motion or the focus ring, so reduced motion and the kit's ring hold. */
 		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			position: relative;
 			display: inline-grid;
 			place-items: center;
 			box-sizing: border-box;
-			inline-size: var(--_action-size);
-			min-inline-size: var(--_action-size);
-			block-size: var(--_action-block);
-			min-block-size: var(--_action-block);
-			padding: 0;
-			border: 0;
-			border-radius: var(--au-bottom-nav-action-radius, 9999px);
+			inline-size: var(--_action-size) !important;
+			min-inline-size: var(--_action-size) !important;
+			block-size: var(--_action-block) !important;
+			min-block-size: var(--_action-block) !important;
+			padding: 0 !important;
+			border: 0 !important;
+			border-radius: var(--au-bottom-nav-action-radius, 9999px) !important;
 			-webkit-tap-highlight-color: transparent;
 			transition:
 				background-color var(--dur-fast) var(--ease-out),
@@ -601,19 +600,19 @@
 		}
 		/* A button that waits or is off keeps the look it has for that. */
 		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])) {
-			background: var(--_action-fill) 0 0 / 200% 100%;
-			color: var(--_action-ink);
-			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light), var(--_action-cut));
+			background: var(--_action-fill) 0 0 / 200% 100% !important;
+			color: var(--_action-ink) !important;
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light), var(--_action-cut)) !important;
 		}
 		@media (hover: hover) {
 			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):hover) {
-				background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100%;
-				box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-hover), var(--_action-cut));
+				background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100% !important;
+				box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-hover), var(--_action-cut)) !important;
 			}
 		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):active) {
-			background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100%;
-			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-press), var(--_action-cut));
+			background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100% !important;
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-press), var(--_action-cut)) !important;
 			transition-duration: var(--dur-instant);
 		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
@@ -624,13 +623,13 @@
 		[data-action-look="seated"] [data-slot="bottom-nav-action"] > :global(:is(button, a)::after) {
 			content: "";
 			position: absolute;
-			inset-inline: 0;
-			inset-block: calc((100% - max(100%, var(--au-hit-min))) / 2);
+			inset-inline: 0 !important;
+			inset-block: calc((100% - max(100%, var(--au-hit-min))) / 2) !important;
 		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
-			inline-size: var(--_action-icon);
-			block-size: var(--_action-icon);
-			stroke-width: var(--_action-stroke);
+			inline-size: var(--_action-icon) !important;
+			block-size: var(--_action-icon) !important;
+			stroke-width: var(--_action-stroke) !important;
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			/* What opens from the button is placed against it, so a popup's trigger holds still. */
@@ -642,10 +641,10 @@
 		@media (forced-colors: active) {
 			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])),
 			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):is(:hover, :active)) {
-				border: 2px solid ButtonText;
-				background: ButtonFace;
-				color: ButtonText;
-				box-shadow: none;
+				border: 2px solid ButtonText !important;
+				background: ButtonFace !important;
+				color: ButtonText !important;
+				box-shadow: none !important;
 			}
 			[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
 				outline-color: CanvasText;
