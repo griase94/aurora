@@ -6,7 +6,9 @@
 	The screen fetches nothing. `person` is the stored record (`null` while it
 	loads, or when there is none), `problem` a load that failed, `form` the
 	answer of a refused save. A save that works leaves the page: the action
-	redirects. The form is a plain post, with or without JavaScript.
+	redirects. The form is a plain post. Without JavaScript the amount, the
+	date and the IBAN arrive as they were typed, and the manifest says what
+	the action has to read.
 -->
 <script lang="ts" module>
 	export type PersonRole = "member" | "reviewer" | "treasurer";
@@ -182,8 +184,12 @@
 	];
 	const label = (key: PersonField) => FIELDS.find((f) => f.key === key)!.label;
 
-	// The summary is the server's answer: it lists what a refused save names.
-	const summary = $derived(FIELDS.filter((f) => errors[f.key]).map((f) => ({ key: f.key, label: f.label, message: errors[f.key]!, target: f.target })));
+	/** Whether a field is in the page: one is asked of a reviewer only. */
+	const shown = (key: PersonField) => key !== "approvalLimitCents" || v.role === "reviewer";
+
+	// The summary is the server's answer: it lists what a refused save names, as long as the field it
+	// leads to is there.
+	const summary = $derived(FIELDS.filter((f) => errors[f.key] && shown(f.key)).map((f) => ({ key: f.key, label: f.label, message: errors[f.key]!, target: f.target })));
 
 	const ROLES: { value: PersonRole; label: string; description: string }[] = [
 		{ value: "member", label: "Member", description: "Hands in claims of their own." },
@@ -196,16 +202,14 @@
 	// The way back names where it leads: the person as stored, not as typed.
 	const back = $derived(!create && recordHref && stored.name ? { href: recordHref, label: stored.name } : { href: listHref, label: "People" });
 
-	// Unsaved: the reader's copy differs from the record. A press on the submit that the fields let through
-	// ends it, so the post itself is never asked about. The answer starts it again: a refusal, or the
-	// record as stored now where a save stays on the page.
-	let sent = $state(false);
+	// Unsaved: the reader's copy differs from the record. What a press on the submit sent is not asked
+	// about, so the post itself passes the browser's question and the app's router. It is asked about
+	// again once a refusal comes back, or as soon as the reader types on.
+	let sentAs = $state<string | null>(null);
 	$effect(() => {
-		void form;
-		void person;
-		if (!saving) sent = false;
+		if (form) sentAs = null;
 	});
-	const unsaved = $derived(!sent && text(v) !== text(stored));
+	const unsaved = $derived(text(v) !== text(stored) && text(v) !== sentAs);
 
 	let told = false;
 	function tell(dirty: boolean) {
@@ -226,7 +230,7 @@
 	});
 
 	function submit(event: SubmitEvent) {
-		sent = true;
+		sentAs = text(v);
 		tell(false);
 		onsubmit?.(event);
 	}
@@ -361,7 +365,6 @@
 							id="person-notify"
 							name="notify"
 							bind:checked={v.notify}
-							invalid={!!errors.notify}
 							label="Send status emails"
 							description="When one of their claims is approved, returned or paid."
 						/>
@@ -425,7 +428,7 @@
 						<RadioGroup items={ROLES} bind:value={v.role} />
 					</Field.Root>
 					<!-- Asked only of a reviewer, right under the answer that brings it up. -->
-					{#if v.role === "reviewer"}
+					{#if shown("approvalLimitCents")}
 						<FieldGroup label={label("approvalLimitCents")} for="person-limit" required error={errors.approvalLimitCents} errorKey={form} hint="Per claim. Above it the treasurer decides.">
 							{#snippet children({ describedBy, invalid })}
 								<MoneyField id="person-limit" name="approvalLimitCents" required bind:cents={v.approvalLimitCents} {describedBy} {invalid} />

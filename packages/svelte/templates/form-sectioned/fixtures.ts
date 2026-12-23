@@ -53,7 +53,27 @@ export function states(demo: {
   };
   return {
     default: base,
-    new: { ...shared, create: true, ondiscard: () => demo.go("new") },
+    new: {
+      ...shared,
+      create: true,
+      onsubmit: (event) => {
+        event.preventDefault();
+        demo.go("adding");
+      },
+      ondiscard: () => demo.go("new"),
+    },
+    // Reached from `new` the fields keep what was typed: no record arrives, so nothing reseeds them.
+    adding: {
+      ...shared,
+      create: true,
+      saving: true,
+      person: {
+        name: "Linh Harrowgate",
+        email: "linh.harrowgate@example.org",
+        phone: "+49 30 555 0117",
+      },
+      ondiscard: () => demo.go("new"),
+    },
     refused: {
       ...base,
       form: {

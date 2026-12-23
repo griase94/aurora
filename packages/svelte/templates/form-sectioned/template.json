@@ -46,7 +46,11 @@
     },
     {
       "place": "The field that only one answer brings up (`Approves up to` under the role)",
-      "change": "A field that depends on an answer stands right under that answer and is in the page only while it applies, so it is not posted otherwise. The server decides what a hidden field's stored value becomes."
+      "change": "A field that depends on an answer stands right under that answer and is in the page only while it applies, so with JavaScript it is not posted otherwise. The server decides what a hidden field's stored value becomes."
+    },
+    {
+      "place": "The form action",
+      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed: read the amount with `parseMoneyText` from `@aurora/svelte/money-field`, the date with `parseDateText` from `@aurora/svelte/date`, the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`. The value alone does not say which of the two an amount is; see the gaps. An unticked checkbox posts nothing: absent means false. Without JavaScript the field under the role neither appears nor leaves when the role changes, so decide by the role that was posted whether its value counts."
     },
     {
       "place": "`title`, `back` and `exit`",
@@ -134,17 +138,17 @@
     {
       "prop": "form",
       "type": "SaveRefusal | null",
-      "meaning": "A save the server refused: `errors` by field, a `message` for what belongs to no field, and `values`, what was posted. After a full page load the fields start from `values`, so nothing is typed twice; send them back with every refusal. A save that works has no answer here: the action redirects, to the record's page or the list."
+      "meaning": "A save the server refused: `errors` by field, a `message` for what belongs to no field, and `values`, what was posted. After a full page load the fields start from `values`, so nothing is typed twice; send them back with every refusal, typed as `PersonValues` has them (`notify` a boolean, the amount a number or null), or the form counts as changed where it is not. Hand in a new object for every refusal: it is what makes the form count as unsaved again. A save that works has no answer here: the action redirects, to the record's page or the list."
     },
     {
       "prop": "saving",
       "type": "boolean",
-      "meaning": "The save is on its way: the submit is busy and takes no second press. Only an enhanced form can set it; a plain post leaves the page."
+      "meaning": "The save is on its way: the submit is busy and takes no second press. Only an enhanced form can set it; a plain post leaves the page. It does not decide what counts as unsaved."
     },
     {
       "prop": "held",
       "type": "string | null",
-      "meaning": "The address of a navigation the app's router held back because `ondirty` said true. The screen asks its question and answers through `ondiscard` or `onkeep`. With SvelteKit: `beforeNavigate` cancels a navigation that does not leave the document while the form is dirty and keeps its `to.url`."
+      "meaning": "The address of a navigation the app's router held back because `ondirty` said true. The screen asks its question whenever this is set, so set it only then, and clear it after either answer. With SvelteKit: `beforeNavigate` cancels a navigation that does not leave the document while the form is dirty and keeps its `to.url`."
     },
     {
       "prop": "listHref",
@@ -169,12 +173,12 @@
     {
       "prop": "onsubmit",
       "type": "(event: SubmitEvent) => void",
-      "meaning": "Called with the submit event before the browser posts, only for a press the fields let through. From then until a refusal comes back the form does not count as unsaved, so the post itself is never asked about."
+      "meaning": "Called with the submit event before the browser posts, only for a press the fields let through. What was sent is not asked about from then on, so the post passes the browser's question and the router: until a refusal comes back in `form`, or the reader types on. A post the app stops itself, or one that fails on the way, is answered with a `form` that says so."
     },
     {
       "prop": "ondirty",
       "type": "(dirty: boolean) => void",
-      "meaning": "Whether the fields differ from the record. It is false again before `ondiscard` is called and from a submit on, so a router that reads it lets both through."
+      "meaning": "Whether the fields differ from the record and from what was last sent. It is false again before `ondiscard` is called and from a submit on, so a router that reads it lets both through."
     },
     {
       "prop": "onkeep",
@@ -184,7 +188,7 @@
     {
       "prop": "ondiscard",
       "type": "(to: string) => void",
-      "meaning": "The reader gives the changes up: go to the address (the held one, or where Cancel leads). The fields are the record's again by then. Without it the page loads the address."
+      "meaning": "The reader gives the changes up: go to the address (the held one, or where Cancel leads) and clear `held`. The fields are the record's again by then. Without it the page loads the address."
     }
   ],
   "states": [
@@ -201,17 +205,22 @@
     {
       "id": "refused",
       "title": "The server refused two fields",
-      "note": "The summary on top names both and leads to each; each field says it again in its own line."
+      "note": "The summary on top names both and leads to each; each field says it again in its own line. Choose Treasurer, as the second one advises: the field leaves the page and its entry leaves the summary."
     },
     {
       "id": "failed",
       "title": "The save did not go through",
-      "note": "A refusal that belongs to no field stands above the submit."
+      "note": "A refusal that belongs to no field stands above the submit. Arriving in place it is announced; after a full page load nothing moves the focus to it, and a screen reader may pass it over."
     },
     {
       "id": "saving",
       "title": "Saving",
       "note": "An app's action answers with a redirect or a refusal. The Atlas has no server, so the state stays."
+    },
+    {
+      "id": "adding",
+      "title": "Adding a person",
+      "note": "Where the new form goes on its submit: the fields keep what was typed and the submit is busy. Opened by itself it starts from a few sample values."
     },
     {
       "id": "leaving",
@@ -240,7 +249,7 @@
     {
       "id": "after-save",
       "question": "Where does a save that worked lead?",
-      "default": "Away from the form: the action redirects to the record's page, which is where the reader sees what is stored now. The form has no saved state of its own.",
+      "default": "Away from the form: the action redirects to the record's page, which is where the reader sees what is stored now. The form has no saved state of its own. An app that stays on the form instead hands in the record as stored and starts the fields from it again (a new `id`, or a remount), since the server may have stored something other than what was typed.",
       "options": [
         "Redirect to the record's page",
         "Redirect to the list",
@@ -265,7 +274,7 @@
     {
       "id": "unsaved",
       "question": "What counts as unsaved, and who asks?",
-      "default": "The fields compared with the record, value by value: a change that was typed back is no change. Cancel and the way back ask in a dialog of the screen's own; a navigation elsewhere in the app asks the same dialog through the router; a closed tab or a typed address gets the browser's question.",
+      "default": "The fields compared with the record, value by value: a change that was typed back is no change. A date or an amount that is only half typed has no value yet and does not count. Cancel and the way back ask in a dialog of the screen's own; a navigation elsewhere in the app asks the same dialog through the router; a closed tab or a typed address gets the browser's question.",
       "options": ["Compare with the record", "Any edit counts", "Never ask"]
     },
     {
@@ -295,7 +304,7 @@
       "standIn": "None in the screen. The Atlas shows it in a sample app that scrolls main, the mode the shell's page names for a pinned form footer."
     },
     {
-      "what": "A required Input, Textarea or Select in `Field.Root` that is left empty gets the focus and a spoken sentence from the submit guard, but no line under it: only `FieldGroup` shows that sentence.",
+      "what": "A plain Input, Textarea or Select in `Field.Root` that the submit guard stops (left empty though required, or a note over its limit) gets the focus and a spoken sentence, but no line under it: only `FieldGroup` shows that sentence.",
       "standIn": "The one required plain input sits in a `FieldGroup` and is wired by hand; the optional ones sit in `Field.Root`."
     },
     {
@@ -305,6 +314,14 @@
     {
       "what": "Skeleton has no outline of a labelled field.",
       "standIn": "The form waits as a short line over a block per field."
+    },
+    {
+      "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
+      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
+    },
+    {
+      "what": "A stored IBAN counts as half typed until `IbanField` has loaded its registry, a chunk of its own: a save pressed before that is stopped by a value nobody touched.",
+      "standIn": "None in the screen; the tests wait for the registry."
     }
   ]
 }

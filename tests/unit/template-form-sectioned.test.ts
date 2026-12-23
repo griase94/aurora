@@ -171,6 +171,41 @@ describe("form-sectioned: a submit and its answer", () => {
     expect(field("note").value).toBe("Ask again in spring.");
   });
 
+  it("asks again about what is typed after the press, whatever became of the post", async () => {
+    const ondirty = vi.fn();
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    render(FormSectioned, {
+      props: { ...sample().default, ondirty, onsubmit },
+    });
+    await loadIbanRegistry();
+    await tick();
+    await type("note", "Ask again in spring.");
+    await fireEvent.submit(field("note").form!);
+    expect(ondirty).toHaveBeenLastCalledWith(false);
+    // No answer ever comes: the post was stopped, or the line dropped and the app said nothing.
+    await type("note", "Ask again in summer.");
+    expect(ondirty).toHaveBeenLastCalledWith(true);
+    expect(asksOnUnload()).toBe(true);
+  });
+
+  it("does not ask while the answer is out: neither the end of `saving` nor the record loaded again starts it", async () => {
+    const ondirty = vi.fn();
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const { rerender } = render(FormSectioned, {
+      props: { ...sample().default, ondirty, onsubmit },
+    });
+    await loadIbanRegistry();
+    await tick();
+    await type("note", "Ask again in spring.");
+    await fireEvent.submit(field("note").form!);
+    await rerender({ saving: true });
+    await rerender({ saving: false });
+    await rerender({ person: { ...stored() } });
+    expect(ondirty).toHaveBeenLastCalledWith(false);
+    expect(asksOnUnload()).toBe(false);
+    expect(field("note").value).toBe("Ask again in spring.");
+  });
+
   it("counts later changes again after a save that stays on the page", async () => {
     const ondirty = vi.fn();
     const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
@@ -186,6 +221,19 @@ describe("form-sectioned: a submit and its answer", () => {
     expect(ondirty).toHaveBeenLastCalledWith(false);
     await type("note", "Ask again in summer.");
     expect(ondirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it("lists of a refused save only what leads somewhere: an entry goes with its field", async () => {
+    render(FormSectioned, { props: sample().refused });
+    const entries = () =>
+      document.querySelectorAll('[data-slot="error-summary-link"]').length;
+    expect(entries()).toBe(2);
+    // The refusal's own advice: a treasurer has no limit, and the field leaves the page.
+    await fireEvent.change(
+      document.querySelector('input[name="role"][value="treasurer"]')!,
+    );
+    expect(field("approvalLimitCents")).toBeNull();
+    expect(entries()).toBe(1);
   });
 
   it("is answered by the fields while a required one is empty: a sentence under it, and the focus", async () => {
