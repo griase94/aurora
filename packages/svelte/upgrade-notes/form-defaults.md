@@ -3,6 +3,8 @@
 - The fields of a form (`Fieldset.Root`, or the class `form-rows`) stand 16 px apart on a phone
   and 20 px from 768 px on, frame to next label; it was 32 px everywhere. The value is
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
+  Two sections (`Fieldset.Root variant="section"`) follow: 40 px apart on a phone, 46 px from
+  768 px on, 64 px as before at `regular`.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
     `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
     dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.

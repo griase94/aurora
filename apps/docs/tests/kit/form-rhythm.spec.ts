@@ -165,6 +165,38 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
   ).toBe("1rem");
 });
 
+test("two sections of a form come closer with its fields, and stay the larger step", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-fieldset--section"), {
+    waitUntil: "load",
+  });
+  const sections = page.locator('[data-slot="fieldset"]');
+  await sections.nth(1).waitFor();
+  const between = (rhythm: string) =>
+    page.evaluate((name) => {
+      const [first, second] = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="fieldset"]'),
+      ];
+      first!.closest("form")!.setAttribute("data-aurora-form-rhythm", name);
+      const last = [...first!.querySelectorAll("input")].at(-1)!;
+      return (
+        second!.getBoundingClientRect().top -
+        last.getBoundingClientRect().bottom
+      );
+    }, rhythm);
+  for (const [width, px] of [
+    [320, 40],
+    [390, 40],
+    [768, 46],
+    [1440, 46],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await between("auto"), `${width}`).toBeCloseTo(px, 0);
+    expect(await between("regular"), `${width}`).toBeCloseTo(64, 0);
+  }
+});
+
 test("on the narrowest phone a smart field stands at the pitch of a plain one", async ({
   page,
 }) => {
