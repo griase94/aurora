@@ -165,6 +165,21 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
   ).toBe("1rem");
 });
 
+test("on the narrowest phone a smart field stands at the pitch of a plain one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await open(page, "formRhythm:auto;says:nothing");
+  const all = await pitches(page);
+  expect(all.length).toBeGreaterThan(3);
+  for (const p of all)
+    expect(Math.abs(p - 16), all.join(", ")).toBeLessThanOrEqual(1);
+  // Where the form keeps room for a sentence, a smart field keeps two rows
+  // there: its longest sentence, so nothing moves.
+  await open(page, "formRhythm:regular;says:nothing");
+  expect(Math.max(...(await pitches(page)))).toBeCloseTo(32 + 16.8, 0);
+});
+
 for (const width of [390, 1440]) {
   test.describe(`a Fieldset with every kind of field, ${width} px`, () => {
     test.use({ viewport: { width, height: 1200 } });

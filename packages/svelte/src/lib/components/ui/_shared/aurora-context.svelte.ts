@@ -216,8 +216,9 @@ export interface AuroraContextInput {
    * `auto` (`tight` on a phone, `snug` from 48rem), `tight` (16 px) or
    * `snug` (20 px), where a sentence moves the form, `regular` (32 px, a
    * one-line sentence fits) or `roomy` (40 px).
-   * AuroraRoot stamps it; an app that calls
-   * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
+   * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
+   * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
+   * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so
    * the density decides (`compact` is tight, every other `auto`).
    */
   formRhythm?: FormRhythm;

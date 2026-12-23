@@ -227,8 +227,10 @@ browser only.
   and 20 px from 768 px on; the others are 16, 20, 32 and 40 px, with every
   one-line sentence of a field inside that room from `regular` on. Unset, the
   density decides: `compact` is tight, every other `auto`. AuroraRoot stamps
-  it; with `provideAurora` alone, spread `formRhythmAttrs` on your root. A
-  Fieldset names its own with `rhythm`.
+  it. An app on `provideAurora` alone names it twice: in the provider, for the
+  forms in dialogs and sheets, and on its root element, for the forms on its
+  pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
+  A Fieldset names its own with `rhythm`.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither

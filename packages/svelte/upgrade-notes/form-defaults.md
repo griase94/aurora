@@ -4,9 +4,12 @@
   and 20 px from 768 px on, frame to next label; it was 32 px everywhere. The value is
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
-    `rhythm="regular"` on one group.
+    `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
+    dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.
   - An own rule that counts on 32 px reads `--au-form-row-gap` instead.
     Find: `grep -rnE "form-row-gap|formRhythm|rhythm=" src`.
+- Below 360 px a smart field in such a form no longer keeps a second empty row at the closer
+  pitches: every field stands at the same distance.
 - The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
   row under it on a phone. The value is `quickAt="auto"`.
   - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
