@@ -5,3 +5,29 @@
 - Find: `grep -rnE "<(ListHead|EntityList|StatCardStrip)" src` for the lists, and `grep -rn -e "data-page-shell" -e "--page-max" -e "--page-pad" src` for a page frame of the app's own.
 - Decide/Do: a frame without `data-page-shell` that is wider than your list width sets `--au-list-max-width: none`, or a length of its own. A frame no wider than your list width needs nothing. For a single list, set it in the part's `class` or on the box around it. One value on `:root` replaces both defaults, 75rem and 105rem; to change them separately set `--au-page-width-list` and `--au-page-width-wide`, which PageShell reads too.
 - Check: a list page with figures at 1920 px and wider. The title line, the figures and the rows share both edges.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "_shared",
+        "entity-row",
+        "list-toolbar",
+        "stat-card"
+      ],
+      "look": "changed",
+      "was": "Outside a page frame a list head, a list and a strip of figures grew with the window: at 3440 px a name and its amount stood more than 3000 px apart.",
+      "now": "Outside a page frame they stop at 1200 px, at the start edge. Inside a PageShell and below about 1250 px of window nothing changes.",
+      "keep": {
+        "css": ":root { --au-list-max-width: none; }"
+      },
+      "story": "components-data-display-listhead--wide-window",
+      "design": [
+        "lists",
+        "layout"
+      ]
+    }
+  ]
+}
+```
