@@ -43,28 +43,40 @@
       "look": "changed",
       "was": "A tap on a DrillLink or QuietAction showed nothing of its own.",
       "now": "A held link darkens its label one step and nudges its chevron.",
-      "keep": { "none": "defect", "why": "A tap never hovers, so the link gave no answer on a touch screen." }
+      "keep": {
+        "none": "defect",
+        "why": "A tap never hovers, so the link gave no answer on a touch screen."
+      }
     },
     {
       "components": ["button", "icon-button"],
       "look": "changed",
       "was": "The xl size had a fixed corner.",
       "now": "The xl size follows the brand's surface radius.",
-      "keep": { "none": "defect", "why": "A fixed corner ignored the radius a brand sets." }
+      "keep": {
+        "none": "defect",
+        "why": "A fixed corner ignored the radius a brand sets."
+      }
     },
     {
       "components": ["close-button"],
       "look": "changed",
       "was": "The sm and md close buttons took the control radius, and an off one had a fainter ink.",
       "now": "They take the inner radius, and an off one has the ink of other off buttons.",
-      "keep": { "none": "defect", "why": "A small square inside a surface takes the inner corner, and off controls share one ink." }
+      "keep": {
+        "none": "defect",
+        "why": "A small square inside a surface takes the inner corner, and off controls share one ink."
+      }
     },
     {
       "components": ["icon-swap", "drill-link"],
       "look": "changed",
       "was": "Under reduced motion both changed with no fade.",
       "now": "Under reduced motion they keep the fade and drop the movement.",
-      "keep": { "none": "accessibility", "why": "A fade is not motion, and it shows that something changed." }
+      "keep": {
+        "none": "accessibility",
+        "why": "A fade is not motion, and it shows that something changed."
+      }
     },
     {
       "components": ["FormFooter", "form-messages", "styles"],

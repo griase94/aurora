@@ -1,8 +1,10 @@
 {
-  "why": "A pressed DrillLink takes one ink step and stays 24px wide when its label folds, QuietAction is that link, and a pressed host nudges its ChevronSlide. Measured: chevron-slide 1977 B over 1965 B, drill-link 3205 B over 3065 B, quiet-action 3373 B over 3237 B; each raise is the measured size plus 5 %.",
+  "why": "A pressed DrillLink takes one ink step and stays 24px wide when its label folds, QuietAction is that link, and a pressed host nudges its ChevronSlide. Measured: chevron-slide 1977 B over 1965 B, drill-link 3205 B over 3065 B, quiet-action 3373 B over 3237 B. A dialog and an empty state carry the Button, which now says that it is working: dialog 24657 B over 24625 B, empty-state 16810 B over 16791 B; each raise is the measured size plus 5 %.",
   "entries": {
     "chevron-slide": 111,
+    "dialog": 1265,
     "drill-link": 301,
+    "empty-state": 860,
     "quiet-action": 305
   }
 }
