@@ -36,7 +36,11 @@ export function rerunCommand(
 ): string {
   const rel = configFile ? relative(rootDir, configFile) : "";
   if (rel === "apps/docs/playwright.kit.config.ts") {
-    return "bash apps/docs/tests/kit/run-kit-tests.sh --last-failed --trace on";
+    // The older mechanics name their tests differently (_helpers/mechanics.ts),
+    // so a rerun without the variable would find none of the failed ones.
+    const older =
+      process.env["KIT_MECHANICS"] === "0" ? "KIT_MECHANICS=0 " : "";
+    return `${older}bash apps/docs/tests/kit/run-kit-tests.sh --last-failed --trace on`;
   }
   const config = rel && rel !== "playwright.config.ts" ? ` -c ${rel}` : "";
   return `pnpm exec playwright test${config} --last-failed --trace on`;
