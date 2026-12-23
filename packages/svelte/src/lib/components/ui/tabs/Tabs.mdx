@@ -14,8 +14,9 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 ## 02 Anatomy
 
-A `tablist` with tabs. In `underline` and `soft` a frame sits around it and
-carries the continuous hairline, as wide as the column. The tabs start outside
+A `tablist` with tabs. In `underline` and `soft` a frame sits around it, as
+wide as the column. It carries the continuous hairline: always in `underline`,
+in `soft` only with `line`. The tabs start outside
 the frame by one tab's padding (8 px, 14 px in `soft`), so the **first label**
 stands on the edge of the title above it. Give the strip a parent with at least
 that much padding, or one that does not clip.
@@ -61,7 +62,7 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 - When people switch between contents that belong to one subject and stand in the same place: details, history, files.
 - For two to four short views inside a card, with `variant="segmented"`.
-- In a pinned header, with `line={false}`: no line may stand on the edge that content runs under.
+- In a pinned header, `underline` with `line={false}`: no line may stand on the edge that content runs under.
 
 **No**
 
@@ -112,8 +113,9 @@ SegmentedControl page.
 ### Segmented: stretch or hug
 
 `layout="stretch"` (the default) shares the container's width among the tabs.
-`layout="hug"` keeps the track as wide as its labels: take it for two or three
-short labels in a wide card, where stretched segments leave the words far apart.
+`layout="hug"` keeps the track as wide as its labels: take it under a page
+title, and for two or three short labels in a wide card, where stretched
+segments leave the words far apart.
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
 

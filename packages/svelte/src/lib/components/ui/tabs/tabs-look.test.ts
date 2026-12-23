@@ -88,13 +88,19 @@ describe("every look", () => {
 });
 
 describe("line", () => {
-  it.each(["underline", "soft"] as const)("%s draws the hairline unless it is turned off", (variant) => {
-    expect(words(draw({ variant }).frame)).toContain("border-b");
+  it("is on for underline and off for soft, unless a strip says otherwise", () => {
+    expect(words(draw({ variant: "underline" }).frame)).toContain("border-b");
+    cleanup();
+    expect(words(draw({ variant: "soft" }).frame)).not.toContain("border-b");
+  });
+
+  it.each(["underline", "soft"] as const)("%s draws the hairline with `line`, not without", (variant) => {
+    expect(words(draw({ variant, line: true }).frame)).toContain("border-b");
     cleanup();
     expect(words(draw({ variant, line: false }).frame)).not.toContain("border-b");
     cleanup();
     // Switched off by class, as before the prop existed.
-    expect(words(draw({ variant, class: "border-b-0" }).frame)).not.toContain("border-b");
+    expect(words(draw({ variant, line: true, class: "border-b-0" }).frame)).not.toContain("border-b");
   });
 });
 

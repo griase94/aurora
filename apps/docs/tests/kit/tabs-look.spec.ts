@@ -196,7 +196,7 @@ test.describe("under a finger", () => {
   });
 });
 
-test("in a pinned head the strip draws no line", async ({ page }) => {
+test("the hairline is the underline's, and not in a pinned head", async ({ page }) => {
   for (const look of ["underline", "soft"] as const) {
     await open(page, LTR, look);
     const lines = await page.evaluate(() =>
@@ -207,7 +207,7 @@ test("in a pinned head the strip draws no line", async ({ page }) => {
         return parseFloat(getComputedStyle(frame).borderBottomWidth);
       }),
     );
-    expect(lines[0], `${look} on a page`).toBe(1);
+    expect(lines[0], `${look} on a page`).toBe(look === "underline" ? 1 : 0);
     expect(lines[1], `${look} in a pinned head`).toBe(0);
   }
 });

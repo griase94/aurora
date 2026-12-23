@@ -33,7 +33,7 @@
 </script>
 
 {#snippet strip()}
-	<Tabs {variant} {layout} line={!pinned} tabs={own} {value} onValueChange={(id) => (picked = id)} aria-label={name} />
+	<Tabs {variant} {layout} line={pinned ? false : undefined} tabs={own} {value} onValueChange={(id) => (picked = id)} aria-label={name} />
 {/snippet}
 
 {#if pinned}

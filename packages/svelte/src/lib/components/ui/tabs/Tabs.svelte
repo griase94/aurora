@@ -93,9 +93,11 @@
 		 */
 		indicator?: 'brand' | 'selection';
 		/**
-		 * `underline` and `soft`: the hairline under the whole strip; on by
-		 * default. Turn it off in a pinned header, where no line may stand on the
-		 * edge that content runs under, or where the bar around it has its own.
+		 * `underline` and `soft`: the hairline under the whole strip. Default: on
+		 * for `underline`, whose rule stands on it, off for `soft`, whose filled
+		 * shape is mark enough. Turn it off in a pinned header, where no line may
+		 * stand on the edge that content runs under, or where the bar around it
+		 * has its own.
 		 */
 		line?: boolean;
 		/**
@@ -133,7 +135,7 @@
 		active: activeAlias,
 		variant: variantProp,
 		indicator = 'brand',
-		line = true,
+		line: lineProp,
 		layout = 'stretch',
 		'aria-label': ariaLabelAttr,
 		ariaLabel: ariaLabelAlias,
@@ -155,6 +157,7 @@
 	const variant = $derived(
 		variantProp === 'pill' ? 'segmented' : (variantProp ?? aurora.tabsVariant ?? TABS_VARIANT)
 	);
+	const line = $derived(lineProp ?? variant === 'underline');
 	/** Changes when a tab is added, removed or moved, not when the caller passes an equal list. */
 	const order = $derived(tabs.map((t) => t.id).join('\0'));
 
