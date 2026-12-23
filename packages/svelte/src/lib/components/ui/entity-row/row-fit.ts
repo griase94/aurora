@@ -100,6 +100,8 @@ export const BAND_GUTTER_REM = 1.5;
 export const BAND_FROM_REM = 48;
 /** Below this row width a row is a phone row (rows-selection.css). */
 export const STACKED_FROM_REM = 30;
+/** From this row width a compact phone row differs from a regular one (row-phone.css). */
+const COMPACT_FROM_REM = 20;
 /**
  * The share of a list's rows that may take a second line in the band, and
  * at least one row: stacking a one- or two-row list to spare one row a
@@ -158,6 +160,11 @@ export interface FitInput {
   /** The separator strip each fact carries at its start (px). */
   sep: number;
   mode: RowFitMode;
+  /**
+   * Compact phone rows: the trail stands beside the name, so a pill that does
+   * not fit goes under its name instead of between the name and the status.
+   */
+  trailBeside?: boolean;
 }
 
 export interface FitDecision {
@@ -284,12 +291,13 @@ export function decideRowFit(input: FitInput): FitDecision {
     const box = avail + sep - ROUNDING;
     const names: Naming =
       sep + widestFact(rows, "full", true) <= box ? "full" : "short";
+    const extra = decideExtra(rows, avail, rowWidth < STACKED_FROM_REM * root);
     return {
       band: "off",
       names,
       titleFit: null,
       titleFloor,
-      extra: decideExtra(rows, avail, rowWidth < STACKED_FROM_REM * root),
+      extra: input.trailBeside && extra ? "below" : extra,
     };
   };
 
@@ -939,6 +947,10 @@ function run(host: Host): void {
     root,
     sep,
     mode: readMode(el),
+    trailBeside:
+      wc === "phone" &&
+      rowWidth >= COMPACT_FROM_REM * root &&
+      lead.dataset.phoneLayout === "compact",
   };
   const scope = el.dataset.rowFitScope;
   const earlier =

@@ -102,16 +102,21 @@ test("a compact row carries its amount on the name's line and is shorter", async
   expect(regular.some((r) => r.amountOnName)).toBe(false);
   // Name and one meta line: about a line shorter than the regular row.
   expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
-  compact.forEach((r, i) =>
-    expect(r.height, r.title).toBeLessThanOrEqual(regular[i]!.height),
-  );
+  // Without a meta there is no line to save beside a status that wraps.
+  compact.forEach((r, i) => {
+    if (r.title !== "Deposit")
+      expect(r.height, r.title).toBeLessThan(regular[i]!.height);
+  });
 });
 
 test("a row under 20rem keeps the regular layout", async ({ page }) => {
   await open(page, 320);
   const heights = async (layout: string) =>
     (await measure(page, layout)).map((r) => r.height);
-  const [compact, regular] = [await heights("compact"), await heights("regular")];
+  const [compact, regular] = [
+    await heights("compact"),
+    await heights("regular"),
+  ];
   // Less than a pixel apart: the row without a meta is centred in both.
   compact.forEach((h, i) => expect(Math.abs(h - regular[i]!)).toBeLessThan(1));
 });

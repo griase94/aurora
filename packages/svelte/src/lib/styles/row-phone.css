@@ -16,7 +16,9 @@
 
 @layer aurora.components {
   @container (20rem <= width < 30rem) {
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not([data-row-head]) {
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ) {
       /* The trail takes its own width up to 8rem, then a long status wraps
        * inside its pill: the name and the facts have the rest. */
       grid-template-columns: auto minmax(0, 1fr) fit-content(8rem) auto;
@@ -42,12 +44,6 @@
       > [data-slot="entity-row-trail"] > * {
         min-width: 0 !important;
       }
-      /* A pill that does not fit beside the name goes under it: beside the
-       * wrapped name it would stand between two pills. `!important`: the
-       * list's own answer for its pills (`data-title-extra`) carries it. */
-      > [data-slot="entity-row-title"] {
-        flex-wrap: wrap !important;
-      }
       /* No meta: one line of text, everything centred on it. */
       &:not(:has(> [data-slot="entity-row-meta"])) {
         grid-template-rows: 1fr auto;
@@ -66,9 +62,11 @@
 
   /* The regular layout again, for a row with a mark and an action. */
   @container (20rem <= width < 22rem) {
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not([data-row-head]):has(
-        > [data-slot="entity-row-lead"]
-      ):has(> [data-slot="entity-row-act"]:not([data-chevron-only])) {
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ):has(> [data-slot="entity-row-lead"]):has(
+        > [data-slot="entity-row-act"]:not([data-chevron-only])
+      ) {
       grid-template-columns: auto minmax(0, 1fr) auto auto;
       grid-template-rows: none;
       grid-template-areas:
@@ -88,7 +86,9 @@
   /* Where a compact row falls back and status and amount need two lines, the
    * amount stays the upper one. */
   @container (width < 20rem) {
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not([data-row-head])
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      )
       > [data-slot="entity-row-trail"] {
       flex-wrap: wrap-reverse;
     }

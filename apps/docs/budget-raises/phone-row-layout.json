@@ -1,6 +1,9 @@
 {
-  "why": "EntityRow and EntityList name their phone layout, per row, per list and app-wide in the context.",
+  "why": "The phone layout of list rows: one context field, and the hook that rows, placeholder rows and an app's own rows read it with.",
   "entries": {
     "brand-mark": 311
+  },
+  "atlas": {
+    "singleShare": 3072
   }
 }
