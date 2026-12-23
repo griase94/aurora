@@ -2,7 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect } from "storybook/test";
 	import { Toaster, toast, toastFacts, undoToast } from "./index.js";
-	import type { ToastFace, ToastOptions, ToasterAnchor, ToastTone } from "./index.js";
+	import type { ToastFace, ToastOptions, ToasterAnchor, ToasterPosition, ToastTone } from "./index.js";
 	import ToastLifetimesDemo, { LIFETIME_CHOICES, type LifetimesDemoProps } from "./ToastLifetimes.demo.svelte";
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
@@ -300,17 +300,21 @@
 </Story>
 
 <!-- Where the stack stands on a window much wider than the page: right beside
-     the page column, or in the window's corner. The two are the same as soon as
-     the page comes near the corner. -->
+     the page column, in the window's corner, or in the window's middle by
+     `position`. The first two are the same as soon as the page comes near the
+     corner. -->
 <Story
 	name="Beside the page"
 	exportName="BesideThePage"
-	args={{ anchor: "page" }}
-	argTypes={{ anchor: { control: "inline-radio", options: ["page", "window"] } }}
+	args={{ anchor: "page", position: "bottom-end" }}
+	argTypes={{
+		anchor: { control: "inline-radio", options: ["page", "window"] },
+		position: { control: "inline-radio", options: ["bottom-end", "bottom-center"] },
+	}}
 	parameters={{ layout: "fullscreen" }}
 >
 	{#snippet template(args)}
-		<Toaster anchor={args.anchor as ToasterAnchor} />
+		<Toaster anchor={args.anchor as ToasterAnchor} position={args.position as ToasterPosition} />
 		<PageShell>
 			<h2 class="mb-4 text-xl font-semibold text-ink-900">Members</h2>
 			<ul class="m-0 list-none divide-y divide-hairline rounded-surface bg-card p-0 shadow-elev-1">

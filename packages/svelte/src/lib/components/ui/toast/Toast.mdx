@@ -141,7 +141,7 @@ list otherwise; `limit` (default 3) caps the toasts shown at once.
 **On a very wide window** the corner is far from the work. An end corner
 therefore hangs on the page: where the room beside the PageShell column holds a
 toast, the stack stands right beside that column. `anchor="window"` keeps the
-window's corner at every width.
+window's corner at every width; `position="bottom-center"` takes the window's middle.
 
 <Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />
 
@@ -149,7 +149,8 @@ window's corner at every width.
 `--au-toast-inset`. It defaults to `--au-app-shell-inset-bottom`, the bottom
 inset AppShell publishes, or to the height of a docked SelectionBar while one
 is taller. An app inside AppShell sets nothing; an app without it, or with a
-bar of its own the toasts must clear, sets `--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
+bar of its own the toasts must clear, sets `--au-toast-inset` to that height. On a
+coarse pointer the on-screen keyboard's
 height is added, so a toast sits above the keyboard, not under it. The Inset
 story shows a stand-in shell bar and sticky bar.
 
