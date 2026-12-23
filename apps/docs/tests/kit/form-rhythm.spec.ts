@@ -453,10 +453,10 @@ for (const width of [390, 1440]) {
       });
     }
 
-    for (const [rhythm, px, sentence] of [
-      ["dense", 10, 30],
-      ["tight", 16, 32],
-      ["snug", 20, 32],
+    for (const [rhythm, px] of [
+      ["dense", 10],
+      ["tight", 16],
+      ["snug", 20],
     ] as const)
       test(`${rhythm}: ${px} px where a field is silent, a sentence opens its row`, async ({
         page,
@@ -464,17 +464,19 @@ for (const width of [390, 1440]) {
         await open(page, `formRhythm:${rhythm};says:nothing`);
         for (const p of await pitches(page))
           expect(Math.abs(p - px)).toBeLessThanOrEqual(1);
+        // The same row under a field with a hint and under one without:
+        // the way from the sentence to the next label is one. At `dense` it
+        // has 4 px above it and 10 below.
+        const spoken = rhythm === "dense" ? 4 + 16.8 + 10 : HINTED;
         await open(page, `formRhythm:${rhythm};says:errors`);
         const all = await pitches(page);
         expect(
-          all.some((p) => Math.abs(p - sentence) <= 1),
+          all.filter((p) => Math.abs(p - spoken) <= 1).length,
           all.join(", "),
-        ).toBe(true);
-        // At `dense` a hint has 4 px above it and 10 below.
-        const hinted = rhythm === "dense" ? 4 + 16.8 + 10 : HINTED;
+        ).toBeGreaterThan(1);
         for (const p of all)
           expect(
-            Math.min(...[px, sentence, hinted].map((x) => Math.abs(p - x))),
+            Math.min(...[px, spoken].map((x) => Math.abs(p - x))),
             all.join(", "),
           ).toBeLessThanOrEqual(1);
       });

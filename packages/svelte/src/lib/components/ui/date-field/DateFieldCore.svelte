@@ -382,7 +382,7 @@
 	const PAIR_INPUT = [
 		'h-14 min-h-14',
 		// insets and the trigger's room: 12/44 → 10/36 below 11rem → 8/32 below 9rem
-		'@min-[9rem]:@max-[11rem]:ps-2.5 @min-[9rem]:@max-[11rem]:pe-9 @max-[9rem]:ps-2 @max-[9rem]:pe-8',
+		'@min-[9rem]:@max-[11rem]:ps-2.5 @min-[9rem]:@max-[11rem]:pe-[min(2.25rem,36px)] @max-[9rem]:ps-2 @max-[9rem]:pe-[min(2rem,32px)]',
 		'@min-[9rem]:@max-[11rem]:aria-invalid:pe-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center] rtl:@min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[left_2.375rem_center]',
 		'@max-[9rem]:aria-invalid:pe-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center] rtl:@max-[9rem]:aria-invalid:bg-position-[left_2.125rem_center]',
 		// the value: 16 → 15 below 8.75rem → 13 below 8.25rem; refused one step earlier
@@ -402,16 +402,17 @@
 	 */
 	const MASK_MAX = 12;
 	/** The calendar zone of a paired date narrows with the field (see `PAIR_INPUT`). */
-	const PAIR_TRIGGER = '@min-[9rem]:@max-[11rem]:w-9 @max-[9rem]:w-8';
+	const PAIR_TRIGGER = '@min-[9rem]:@max-[11rem]:w-[min(2.25rem,36px)] @max-[9rem]:w-[min(2rem,32px)]';
 
 	const compactInput = $derived(
 		cn(
 			FIELD_CLASS,
-			// pe-11 keeps the digits clear of the trailing calendar trigger; an
+			// The end inset keeps the digits clear of the calendar trigger, which is
+			// 44 px at any text size (DatePicker); an
 			// invalid field moves FIELD_CLASS's alert icon just inside it. A
 			// read-only field has no trigger, so it keeps FIELD_CLASS's own inset.
 			'tabular-nums',
-			!readonly && 'pe-11 aria-invalid:pe-17 aria-invalid:bg-position-[right_2.875rem_center] rtl:aria-invalid:bg-position-[left_2.875rem_center]',
+			!readonly && 'pe-[min(2.75rem,44px)] aria-invalid:pe-[calc(min(2.75rem,44px)+1.5rem)] aria-invalid:bg-position-[right_calc(min(2.75rem,44px)+0.125rem)_center] rtl:aria-invalid:bg-position-[left_calc(min(2.75rem,44px)+0.125rem)_center]',
 			// The wrapper takes the width a scope names, so the button stays inside.
 			'w-full',
 			// A row control takes the row height of its scope (40px, 44px under a
