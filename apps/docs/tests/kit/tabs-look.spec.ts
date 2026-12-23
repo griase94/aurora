@@ -196,7 +196,9 @@ test.describe("under a finger", () => {
   });
 });
 
-test("the hairline is the underline's, and not in a pinned head", async ({ page }) => {
+test("the hairline is the underline's, and not in a pinned head", async ({
+  page,
+}) => {
   for (const look of ["underline", "soft"] as const) {
     await open(page, LTR, look);
     const lines = await page.evaluate(() =>
