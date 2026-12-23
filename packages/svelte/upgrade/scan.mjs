@@ -683,6 +683,7 @@ async function shoot(values, setting) {
           let cut = false;
           let tall = height;
           if (!s.viewport) {
+            await page.waitForTimeout(150);
             // Room made for a scroller inside can make its content taller.
             let more = await page.evaluate(hiddenHeight);
             for (let i = 0; i < 4 && more > 2 && view < TALLEST; i++) {

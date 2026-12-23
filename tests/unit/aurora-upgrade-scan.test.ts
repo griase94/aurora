@@ -76,6 +76,36 @@ describe("causes", () => {
     expect(one?.[1]).toContain("borderLeftColor: red -> green");
   });
 
+  it("knows one value in two forms", () => {
+    const of = (over: Record<string, string>, more = {}) =>
+      drawn("a", { style: over, ...more });
+    expect(
+      found(
+        [
+          of({
+            color: "rgba(36, 24, 48, 0.48)",
+            boxShadow:
+              "rgba(0, 0, 0, 0) 0px 0px 0px 90px inset, red 0px 1px 2px",
+          }),
+        ],
+        [
+          of({
+            color: "color(srgb 0.141176 0.0941176 0.188235 / 0.478431)",
+            boxShadow:
+              "rgba(0, 0, 0, 0) 0px 0px 0px 70px inset, red 0px 1px 2px",
+            "css margin-top": "-3.5e-15px",
+          }),
+        ],
+      ),
+    ).toEqual([]);
+    expect(
+      found([of({}, { placed: true })], [of({ "css left": "50%" })]),
+    ).toEqual([]);
+    expect(
+      found([of({ color: "rgb(1, 2, 3)" })], [of({ color: "rgb(1, 2, 9)" })]),
+    ).toHaveLength(1);
+  });
+
   it("says nothing about an element that only moved", () => {
     expect(found([drawn("a")], [drawn("a", { y: 40 })])).toEqual([]);
   });
