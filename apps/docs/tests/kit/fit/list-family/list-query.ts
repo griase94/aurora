@@ -28,12 +28,10 @@ export const listQuery: FamilyStories = {
       'button "N" is NxNpx, under N',
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
       'search-input "" is NxNpx, under N',
-      'tabs-underline "All  Neu dieses Jahr  Ohne E-M" clips Npx sideways',
     ],
     "matrix:coarse:components-data-display-list-query-queryrow--long-values": [
       'a "All" is NxNpx, under N',
       'search-input "" is NxNpx, under N',
-      'tabs-underline "All  Ohne Beleg  Bewirtung  Ge" clips Npx sideways',
     ],
     "matrix:coarse:components-data-display-list-query-listcontinuation--forms":
       [
@@ -49,7 +47,6 @@ export const listQuery: FamilyStories = {
       'button "All" is NxNpx, under N',
       "page scrolls sideways: N > N",
       "story root overflows: N > N",
-      'tabs-underline "All  Ohne Beleg  Bewirtung  Ge" clips Npx sideways',
     ],
     "matrix:coarse:components-data-display-list-query-resultline--states": [
       'button "Reset" is NxNpx, under N',
@@ -68,7 +65,6 @@ export const listQuery: FamilyStories = {
     "rtl:coarse:components-data-display-list-query-queryrow--long-values": [
       'a "All" is NxNpx, under N',
       'search-input "" is NxNpx, under N',
-      'tabs-underline "All  Ohne Beleg  Bewirtung  Ge" clips Npx sideways',
     ],
     "rtl:coarse:components-data-display-list-query-listcontinuation--forms": [
       'button "N" is NxNpx, under N',
@@ -79,24 +75,12 @@ export const listQuery: FamilyStories = {
     "rtl:coarse:components-data-display-list-query-viewtabs--placements": [
       'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
-      'tabs-underline "All  Ohne Beleg  Bewirtung  Ge" clips Npx sideways',
     ],
     "rtl:coarse:components-data-display-list-query-resultline--states": [
       'button "Reset" is NxNpx, under N',
     ],
     "narrow:fine:components-data-display-list-query-queryrow--playground": [
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
-    ],
-  },
-  unstable: {
-    // The view-tab strip's sideways scroll is measured in physical scrollLeft,
-    // so in right to left its resting position depends on timing.
-    "rtl:coarse:components-data-display-list-query-queryrow--playground": [
-      {
-        problem:
-          'tabs-underline "All  Neu dieses Jahr  Ohne E-M" clips Npx sideways',
-        issue: "https://github.com/griase94/aurora/issues/173",
-      },
     ],
   },
 };

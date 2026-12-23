@@ -83,6 +83,30 @@ describe("slidingIndicator", () => {
   });
 });
 
+describe("slidingIndicator, items that come and go", () => {
+  it("measures again when an item is put before the selected one", async () => {
+    const t = track(0);
+    stub(t, { offsetWidth: 230 });
+    slidingIndicator(t, { selected: '[data-state="on"]' });
+    expect(t.style.getPropertyValue("--ind-x")).toBe("4px");
+    const added = document.createElement("button");
+    t.children[1]!.before(added);
+    stub(t.querySelector<HTMLElement>('[data-state="on"]')!, { offsetLeft: 90 });
+    await Promise.resolve();
+    expect(t.style.getPropertyValue("--ind-x")).toBe("90px");
+  });
+
+  it("counts the place from the inline start as well, negative right to left", () => {
+    const t = track(1);
+    t.style.direction = "rtl";
+    stub(t, { offsetWidth: 230 });
+    Object.defineProperty(t, "clientWidth", { configurable: true, get: () => 230 });
+    slidingIndicator(t, { selected: '[data-state="on"]' });
+    // offsetLeft 68, 80 wide: its right edge is 82 from the track's.
+    expect(t.style.getPropertyValue("--ind-start")).toBe("-82px");
+  });
+});
+
 describe("overflowFade", () => {
   function strip(scrollWidth: number, clientWidth: number) {
     const t = document.createElement("div");
@@ -114,6 +138,38 @@ describe("overflowFade", () => {
     t.scrollLeft = 200;
     t.dispatchEvent(new Event("scroll"));
     expect(t.dataset.overflow).toBe("start");
+  });
+
+  it("right to left, scrollLeft runs to minus the range and start stays the first item's edge", () => {
+    const t = strip(500, 300);
+    t.style.direction = "rtl";
+    overflowFade(t);
+    expect(t.dataset.overflow).toBe("end");
+    t.scrollLeft = -100;
+    t.dispatchEvent(new Event("scroll"));
+    expect(t.dataset.overflow).toBe("both");
+    t.scrollLeft = -200;
+    t.dispatchEvent(new Event("scroll"));
+    expect(t.dataset.overflow).toBe("start");
+  });
+
+  it("whole items: the fade ends on the cut item's boundary, mirrored right to left", () => {
+    const box = (left: number, right: number) => () => ({ left, right, width: right - left }) as DOMRect;
+    const lengths = (direction: string, items: [number, number][]) => {
+      const t = strip(500, 300);
+      t.style.direction = direction;
+      t.getBoundingClientRect = box(0, 300);
+      for (const [left, right] of items) {
+        const item = document.createElement("button");
+        item.getBoundingClientRect = box(left, right);
+        t.append(item);
+      }
+      overflowFade(t, { whole: true });
+      return t.style.getPropertyValue("--hide-end");
+    };
+    // The third item is cut 60px in: 8px of it stay.
+    expect(lengths("ltr", [[0, 120], [120, 240], [240, 360]])).toBe("52px");
+    expect(lengths("rtl", [[180, 300], [60, 180], [-60, 60]])).toBe("52px");
   });
 
   it("stops listening once destroyed", () => {

@@ -10,6 +10,9 @@
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import FormRhythmDemo from "./FormRhythm.demo.svelte";
+	import FormRhythmKindsDemo from "./FormRhythmKinds.demo.svelte";
+	import { FORM_RHYTHMS, type FormRhythm } from "./index.js";
 
 	const IMPORT_LINE = 'import { FieldGroup } from "@aurora/svelte/field-group";';
 
@@ -32,6 +35,7 @@
 		related: ["Components/Fields/Input", "Components/Fields/Textarea", "Components/Fields/Select", "Components/Fields/Label", "Components/Fields/AmountField"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/field-group/field-group.test.ts",
+			"apps/docs/tests/kit/form-rhythm.spec.ts",
 			"tests/unit/aurora-theme-contrast.test.ts",
 		],
 		knownIssues: [],
@@ -58,7 +62,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:353." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:406." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},
@@ -205,6 +209,33 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story
+	name="Form rhythm"
+	exportName="FormRhythm"
+	args={{ formRhythm: "regular", says: "hints" }}
+	argTypes={{
+		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
+		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. From `regular` on the form stays where it is." },
+	}}
+>
+	{#snippet template(args)}
+		<FormRhythmDemo rhythm={args.formRhythm as FormRhythm} says={args.says as "hints"} />
+	{/snippet}
+</Story>
+
+<Story name="Form rhythms" exportName="FormRhythms" args={{ says: "hints" }}>
+	{#snippet template(args)}
+		<FormRhythmDemo compare says={args.says as "hints"} />
+	{/snippet}
+</Story>
+
+<!-- Every kind of field that keeps its place in its own way, in one Fieldset. -->
+<Story name="Form rhythm kinds" exportName="FormRhythmKinds" args={{ disabled: false } as never} argTypes={{ disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
+	{#snippet template(args)}
+		<FormRhythmKindsDemo disabled={Boolean((args as { disabled?: boolean }).disabled)} />
 	{/snippet}
 </Story>
 

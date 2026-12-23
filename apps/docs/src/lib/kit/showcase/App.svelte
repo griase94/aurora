@@ -14,6 +14,7 @@
   import { entryFor } from "./registry";
   import { INDEX_BY_ID } from "./meta";
   import { CHAPTERS, PATTERNS } from "./pages";
+  import { TEMPLATE_BY_ID } from "./templates/registry";
   import { INTERNAL } from "./public";
   import { ws } from "./ws";
   import { typing, inWidget, isPaletteKey } from "./frame/hotkeys";
@@ -34,7 +35,7 @@
    * header, the sidebar and main share SHELL_W, so the sidebar and the logo
    * keep one x on every page and only main's content changes width. What a
    * page does with a wide main is its own: the wall and the status board
-   * (and Compose, whose phone and desk stand side by side there) take
+   * (and Compose and the templates, whose phone and desk stand side by side there) take
    * 150rem from 112rem; a component page goes two-pane from 136rem
    * (ComponentPage); a Foundations chapter or Adopt takes 120rem, its prose
    * kept to its measure; Home and the patterns take 96rem. From 112rem the
@@ -44,7 +45,7 @@
    * empty on the right).
    */
   const routeKind = $derived<"wide" | "component" | "chapter" | "narrow">(
-    pageKey === "/all" || segs[0] === "status" || pageKey === "/p/compose-kasse"
+    pageKey === "/all" || segs[0] === "status" || pageKey === "/p/compose-kasse" || segs[0] === "t"
       ? "wide"
       : segs[0] === "c" && !peek
         ? "component"
@@ -202,6 +203,11 @@
       const pt = PATTERNS.find((x) => x.id === segs[1]);
       return pt ? `${t(pt.title)} · ${t("nav.patterns")} · ${kit}` : `${t("nf.title")} · ${kit}`;
     }
+    if (segs[0] === "t") {
+      if (!segs[1]) return `${t("nav.templates")} · ${kit}`;
+      const tpl = TEMPLATE_BY_ID.get(segs[1]);
+      return tpl ? `${tpl.title} · ${t("nav.templates")} · ${kit}` : `${t("nf.title")} · ${kit}`;
+    }
     if (segs[0] === "all") return `${t("nav.all")} · ${kit}`;
     if (segs[0] === "status") return `${t("nav.status")} · ${kit}`;
     // The title already names Aurora: no "· Aurora" after it.
@@ -273,6 +279,10 @@
             {#await PAGES.review() then Page}<Page />{/await}
           {:else if segs[0] === "p" && segs[1] === "compose-kasse"}
             {#await PAGES.compose() then Page}<Page />{/await}
+          {:else if segs[0] === "t" && !segs[1]}
+            {#await PAGES.templates() then Page}<Page />{/await}
+          {:else if segs[0] === "t" && TEMPLATE_BY_ID.has(segs[1]!)}
+            {#await PAGES.template() then Page}<Page id={segs[1]!} />{/await}
           {:else if segs[0] === "status"}
             {#await PAGES.status() then StatusPage}<StatusPage />{/await}
           {:else if segs[0] === "adopt"}

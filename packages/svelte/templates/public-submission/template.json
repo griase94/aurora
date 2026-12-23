@@ -1,0 +1,284 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "public-submission",
+  "title": "Public submission form",
+  "purpose": "Someone without an account hands in one thing with a date, an amount and a proof, and leaves with a reference.",
+  "status": "beta",
+  "frame": "public",
+  "useWhen": [
+    "A person outside the app submits one item: an expense claim, a refund request, a damage report, an application.",
+    "The item needs a date, an amount of money and a file as proof, and the person needs a reference afterwards."
+  ],
+  "keywords": [
+    "public form",
+    "submission",
+    "expense claim",
+    "refund request",
+    "receipt upload",
+    "confirmation",
+    "reference number",
+    "no account",
+    "iban",
+    "amount and date"
+  ],
+  "adapt": [
+    {
+      "place": "FIELDS in PublicSubmission.svelte, and the two fieldsets in the markup",
+      "change": "The app's own fields, in its order, each with its label; a required plain input sits in a field group, so a press with it empty says so in its line. Keep amount and date as the pair when the item has both."
+    },
+    {
+      "place": "ClaimValues and ClaimResult in the module script",
+      "change": "The shape the app's form action reads and answers with. Keep the refusal carrying the values back, so nothing is typed twice."
+    },
+    {
+      "place": "The heading, the lede, the three steps of \"What happens next\" and the confirmation's sentences",
+      "change": "The app's own words and promises. A promise on this page (a number of days) has to be one the organisation keeps."
+    },
+    {
+      "place": "PublicFrame.svelte",
+      "change": "The organisation's public header and footer links. It is the layout of the public pages: move it into the app's layout for them, or delete it when the app already has one."
+    },
+    {
+      "place": "The consent line and the privacy sentence above the button",
+      "change": "What the person confirms by sending, and the link to the privacy notice that covers this form."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "A signed-in person creates or edits a record with many fields.",
+      "instead": "A sectioned form inside the app shell; no template for it yet."
+    },
+    {
+      "case": "The task needs several screens with a review at the end.",
+      "instead": "A flow of several steps; no template for it yet."
+    }
+  ],
+  "files": [
+    {
+      "path": "PublicSubmission.svelte",
+      "role": "screen"
+    },
+    {
+      "path": "ProofField.svelte",
+      "role": "part"
+    },
+    {
+      "path": "PublicFrame.svelte",
+      "role": "layout"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/brand-mark",
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/checkbox",
+    "@aurora/svelte/connection-status",
+    "@aurora/svelte/context",
+    "@aurora/svelte/copy-field",
+    "@aurora/svelte/date",
+    "@aurora/svelte/date-field",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/email-field",
+    "@aurora/svelte/facts-table",
+    "@aurora/svelte/field",
+    "@aurora/svelte/field-group",
+    "@aurora/svelte/field-messages",
+    "@aurora/svelte/fieldset",
+    "@aurora/svelte/form-footer",
+    "@aurora/svelte/hero-field",
+    "@aurora/svelte/iban-field",
+    "@aurora/svelte/icon-button",
+    "@aurora/svelte/input",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/money-field",
+    "@aurora/svelte/smart-field",
+    "@aurora/svelte/timeline"
+  ],
+  "data": [
+    {
+      "prop": "form",
+      "type": "ClaimResult | null",
+      "meaning": "The form action's answer: a refusal with field errors and the values to refill, or the receipt of the claim with its reference. null before the first post."
+    },
+    {
+      "prop": "values",
+      "type": "Partial<ClaimValues>",
+      "meaning": "Values to start from: a draft kept on the device, a link that prefills."
+    },
+    {
+      "prop": "proof",
+      "type": "ChosenFile | null",
+      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte."
+    },
+    {
+      "prop": "submitting",
+      "type": "boolean",
+      "meaning": "A post is on its way; the submit button shows it and takes no second press."
+    },
+    {
+      "prop": "offline",
+      "type": "boolean",
+      "meaning": "The device is offline: the form stays usable, and a press says that sending waits. The screen stores nothing; keep a draft yourself if the page may close."
+    },
+    {
+      "prop": "closed",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "Nothing is taken right now: the reason is the page's heading and says when claims are taken again."
+    },
+    {
+      "prop": "payoutDays",
+      "type": "number",
+      "meaning": "The working days the page promises until the money is paid."
+    },
+    {
+      "prop": "claimWindowDays",
+      "type": "number",
+      "meaning": "How many days back an expense may lie, said under the date before anyone is refused for it; 0 for no limit."
+    },
+    {
+      "prop": "contact",
+      "type": "string",
+      "meaning": "The address questions go to."
+    },
+    {
+      "prop": "privacyHref",
+      "type": "string",
+      "meaning": "The privacy notice that covers this form."
+    },
+    {
+      "prop": "statusHref",
+      "type": "(reference: string) => string",
+      "meaning": "Where a claim's status can be read; left out, the confirmation has no status link."
+    },
+    {
+      "prop": "onsubmit",
+      "type": "(event: SubmitEvent) => void",
+      "meaning": "Called with the submit event once nothing is missing, before the browser posts; an app that enhances the form hooks in here."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "Empty form",
+      "note": "Press the button with fields empty: each required field says what it needs, the receipt and the confirmation with them, and focus moves to the first field."
+    },
+    {
+      "id": "filled",
+      "title": "Filled in",
+      "note": "Everything but the confirmation: a press asks for it and moves focus to it."
+    },
+    {
+      "id": "refused",
+      "title": "Refused by the server",
+      "note": "The server refused the post: the summary lists what it named and every value is still there. The receipt stays where an enhanced form kept the page; after a full page load its line asks for it again. The summary takes focus when the page loads refused, and is announced when the answer arrives in place."
+    },
+    {
+      "id": "submitting",
+      "title": "Sending",
+      "note": "A post is out: the button says so and takes no second press."
+    },
+    {
+      "id": "offline",
+      "title": "Offline",
+      "note": "The form stays usable; a press on the complete form is held and the footer says that sending waits."
+    },
+    {
+      "id": "closed",
+      "title": "Closed",
+      "note": "The reason is the heading and says when claims are taken again; one way to write stands below it."
+    },
+    {
+      "id": "submitted",
+      "title": "Received",
+      "note": "The confirmation that replaces the form, with the reference to copy."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A long purpose, name and address: the fields keep their height, and a long purpose scrolls inside its line."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "proof",
+      "question": "Is a proof always required, or may the person give a reason instead of a file?",
+      "default": "A proof is required.",
+      "options": [
+        "Required",
+        "Required, or a written reason in its place",
+        "Optional"
+      ]
+    },
+    {
+      "id": "focal-pair",
+      "question": "Are amount and date the two values the form is about, set large as a pair, or two fields among the others?",
+      "default": "A pair at the size of a figure, first in the form after the purpose.",
+      "options": ["Pair at figure size", "Regular fields in the column"]
+    },
+    {
+      "id": "submit-place",
+      "question": "Does the submit button stand at the end of the form, or stay pinned to the bottom of a phone screen?",
+      "default": "At the end of the form: a public page ends in a footer, and a pinned bar would cover it.",
+      "options": ["In the flow", "Pinned on phones"]
+    },
+    {
+      "id": "empty-fields",
+      "question": "When does the form say what is missing?",
+      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them. Focus moves to the first field that is missing; the receipt and the confirmation take it once the fields are complete. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
+      "options": [
+        "On the first press",
+        "The footer names what is missing from the start"
+      ]
+    },
+    {
+      "id": "purpose-length",
+      "question": "Is the purpose one line, or room for a few sentences?",
+      "default": "One line: a short answer is asked for, and a longer one scrolls inside the field.",
+      "options": ["One line", "A text area that grows with the text"]
+    },
+    {
+      "id": "confirmation",
+      "question": "Is the confirmation a state of this page or a page of its own with its own address?",
+      "default": "A state of this page: the form action's answer replaces the form.",
+      "options": [
+        "State of the page",
+        "Own address the person can come back to"
+      ]
+    },
+    {
+      "id": "payout-promise",
+      "question": "Which promise does the page make about what happens next, and by when?",
+      "default": "Checked within two working days, paid within five working days."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone or upload progress.",
+      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input."
+    },
+    {
+      "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",
+      "standIn": "PublicFrame.svelte, a layout file of this template."
+    },
+    {
+      "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take.",
+      "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
+    },
+    {
+      "what": "The submit guard's sentence reaches only a field group's line. A required checkbox it stops shows none, and a plain input has to sit in a field group to show one, where a server error then stays while the person corrects it.",
+      "standIn": "The confirmation is not `required` on its input: the screen hears every press from the form's submit guard and hands the confirmation, and the receipt, their sentences. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
+    },
+    {
+      "what": "The submit guard cannot be told about a control of the screen's own. It does not count the receipt among what is missing, so on a press focus passes the receipt over when a field below it is missing too, and the receipt's sentence is not announced then.",
+      "standIn": "The receipt shows its sentence on the same press; focus reaches it once the fields pass."
+    },
+    {
+      "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
+      "standIn": "A plain check icon in the success colour above the heading."
+    }
+  ]
+}

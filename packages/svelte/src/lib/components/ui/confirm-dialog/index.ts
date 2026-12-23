@@ -6,6 +6,7 @@ export {
   default as ConfirmDialog,
   glueSection,
   type ConfirmDialogProps,
+  type ConfirmFailure,
   type ConfirmSeverity,
   type ConfirmVariant,
 } from "../ConfirmDialog.svelte";

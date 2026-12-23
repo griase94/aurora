@@ -15,7 +15,7 @@
 	 */
 	import { CountBadge } from '../count-badge/index.js';
 	import { TOOLBAR_BUTTON } from './toolbar-class.js';
-	import { inlineClass, type ToolbarAction } from './tiers.js';
+	import { downloadName, inlineClass, type ToolbarAction } from './tiers.js';
 
 	let { actions }: { actions: readonly ToolbarAction[] } = $props();
 
@@ -46,6 +46,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
 			<a
 				href={action.href}
+				download={downloadName(action)}
 				class={TOOLBAR_BUTTON}
 				data-testid={action.id}
 				aria-label={action.ariaLabel}

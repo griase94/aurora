@@ -33,5 +33,10 @@ export const PAGES = {
   adopt: lazy("adopt", () => import("./Adopt.svelte")),
   review: lazy("review", () => import("./patterns/AuslageReview.svelte")),
   compose: lazy("compose", () => import("./patterns/ComposeKasse.svelte")),
+  templates: lazy(
+    "templates",
+    () => import("./templates/TemplatesIndex.svelte"),
+  ),
+  template: lazy("template", () => import("./templates/TemplatePage.svelte")),
   tour: lazy("tour", () => import("./Tour.svelte")),
 };

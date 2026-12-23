@@ -1,4 +1,5 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { Meta, Canvas, Controls } from "@storybook/addon-docs/blocks";
+import { KitAgentLinks } from "$kit-blocks";
 import * as Stories from "./Theming.stories.svelte";
 
 <Meta of={Stories} />
@@ -95,11 +96,81 @@ same line).
   move a token for a subtree, set the token and restate the old name:
 
 ```css
-[data-field-style="crisp"] {
-  --au-field-edge: var(--au-control-edge);
-  --field-edge: var(--au-field-edge);
+.quote {
+  --au-surface-raised: var(--au-surface-sunken);
+  --card: var(--au-surface-raised);
 }
 ```
+
+## Look axes
+
+A look axis is a choice about how the interface looks that an app makes once
+and may make again for a part of it: an attribute with named presets and
+`custom`. It goes on any element, and the nearest one wins, like
+`data-aurora-density`. It is no brand slot: every brand answers it with its
+own colours.
+
+### Edges
+
+`data-aurora-edges` sets how firmly a field and a secondary button draw their
+outline. The brand fills the strong edge (`--au-field-edge-strong` and its
+hover and read-only steps); the preset picks the share of it that shows.
+
+| Value     | What it is for                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
+| `regular` | the default: a frame one can find at a glance that does not outweigh the content                              |
+| `strong`  | the brand's full edge, 3:1 on the card and the page grounds                                                   |
+| `custom`  | nothing is set: the element sets the knobs itself                                                             |
+
+Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
+rest below it on purpose: a field is also told by its fill, its label, its
+value or placeholder, and its hover and focus states. An app that must meet
+WCAG 1.4.11 by the outline alone sets `data-aurora-edges="strong"` on its
+root, and `prefers-contrast: more` sets it for the person who asks.
+
+<Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Edges} />
+
+<Canvas of={Stories.EdgesSideBySide} sourceState="none" withToolbar={false} />
+
+For the whole app, put it on the root beside the brand; for one part, on that
+part:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-edges="quiet">
+  …
+  <form data-aurora-edges="strong">…</form>
+</html>
+```
+
+A custom scope sets the knobs, plain numbers without `var()`. One it leaves
+out keeps the value of the scope around it, or the default's:
+
+```html
+<form
+  data-aurora-edges="custom"
+  style="--au-edges-rest: 35%; --au-edges-hover: 45%; --au-edges-readonly: 45%; --au-edges-action: 35%"
+>
+  …
+</form>
+```
+
+- **More contrast.** Under `prefers-contrast: more` every scope takes
+  `strong`, a custom one too.
+- **Checkbox, radio and switch are not on the axis.** Their outline is the
+  control, so `--au-control-edge` keeps 3:1 in every preset.
+- **A brand that sets the role pins it.** `--au-field-edge`, `-hover` and
+  `-readonly` were brand slots before they became roles. A brand that still
+  sets one keeps that exact edge on its own scope, whatever
+  `data-aurora-edges` says there. Rename the slots with
+  `pnpm exec aurora-codemods --rule field-edge-slots --write src`: a pinned
+  edge never reaches the secondary Button, the toolbar buttons or the pills,
+  which read `--au-button-edge`, and a brand that pins the rest edge alone can
+  get a lighter hover edge.
+- **What `strong` is.** Fields and the secondary Button look as they did
+  before the axis. Toolbar buttons and pills had a lighter edge of their own
+  and take the full edge under `strong` too.
 
 ## Make a brand
 
@@ -185,7 +256,5 @@ colour role as solid hex (translucent ones flattened over the card), with
 the page ground's stops and their mean. `brand.pdf` holds ink, muted, rule,
 primary and tint as 0..1 RGB channels and the curated font's key (`inter`,
 `serif` …), which the renderer maps to a font file; paper is always white.
-
-import { KitAgentLinks } from "$kit-blocks";
 
 <KitAgentLinks title="Foundations/Theming and brands" />

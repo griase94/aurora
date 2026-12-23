@@ -66,6 +66,18 @@ Try it below: type `DE20 7015 0000`, and the bank comes before the rest of the n
 - Showing a stored IBAN: that is text (in the identifier figures), not a field.
 - An account number of a country without IBAN: this field speaks ISO 13616 only.
 
+**Ask first**
+
+- Does the value feed a SEPA file? Then `countries={SEPA_COUNTRIES}`; any other country is
+  answered with a sentence.
+- Does the app have a list of banks? Then `resolveBank` names the bank beside the number.
+- Can the app check the holder's name? Then `holderName` with `verifyPayee`; a mismatch asks,
+  it never stops the form.
+
+**Also called**
+
+- bank account, account number, bank details, SEPA, payment details
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

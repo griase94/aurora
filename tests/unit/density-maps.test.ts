@@ -63,6 +63,7 @@ describe("the density map", () => {
         "au-row-pad-y",
         "au-card-pad",
         "au-section-gap",
+        "au-form-row-gap",
         "au-hit-min",
       ]),
     );
