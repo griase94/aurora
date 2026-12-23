@@ -163,10 +163,11 @@
 			sidebarFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
+			subitemHeight: { control: "text", type: "string" },
 			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
 			actionLook: { control: "inline-radio", options: ["raised", "seated", "tint"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", frame: "blend", actionLook: "raised" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "blend", actionLook: "raised" } as never,
 	});
 </script>
 
@@ -290,6 +291,7 @@
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
 				navMark={a.navMark as never}
+				subitemHeight={a.subitemHeight as string}
 				frame={a.frame as never}
 				actionLook={a.actionLook as never}
 				onclick={follow("playground")}

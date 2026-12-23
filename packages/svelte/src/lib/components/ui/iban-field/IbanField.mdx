@@ -170,7 +170,9 @@ doppelt.“
 
 The SWIFT registry is a lazy chunk (`loadIbanRegistry()`, started on mount). Until it arrives
 the field groups and counts with a stand-in that refuses nothing the registry could allow, then
-re-reads the value.
+re-reads the value. Until then, and where it never arrives (offline, a page older than the last
+deploy), it says nothing about the value and only its checksum decides whether a form can be
+sent: a stored IBAN holds nobody up.
 
 Outside the field (a server, your own validator) `validateIban` returns `false` until the
 registry is loaded: `await loadIbanRegistry()` first (idempotent), and `ibanRegistryReady()`

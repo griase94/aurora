@@ -1488,8 +1488,8 @@
 		/* ── hero: the AmountField anatomy (ui/hero-field/hero-field-class.ts) ─────
 		   ONE money anatomy: the hero MoneyField is the Betrag field. The shell is
 		   the field (FIELD_SHELL_CLASS: the field edge, never an accent mix; focus
-		   and the critical edge are its own) at the hero's 56px on the amount
-		   surface, an inline-size container with HERO_WRAP's declared intrinsic
+		   and the critical edge are its own) at the hero's 56px on the hero
+		   ground, an inline-size container with HERO_WRAP's declared intrinsic
 		   width; the sign sits in HERO_PREFIX's 24px box; the figure is
 		   HERO_INPUT's (700, right-aligned, tabular, 8cqi between 18 and 24px,
 		   stepping down a role in a narrow cell); the € is HERO_SUFFIX's
@@ -1500,7 +1500,7 @@
 		}
 	}
 
-	/* The hero's gap, padding and amount surface override the shell's own
+	/* The hero's gap, padding and ground override the shell's own
 	   utilities (FIELD_SHELL_CLASS), so in `utilities` with a heavier selector
 	   (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
@@ -1509,7 +1509,7 @@
 			padding-inline: 0;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface);
+			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
 		}
 	}
 

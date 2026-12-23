@@ -155,6 +155,7 @@
 			{#snippet narrowIcon()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "" }} actionsLayout="icon" actions={iconAction} />{/snippet}
 			{#snippet described()}<PageHeader title="Job 1042" headingLevel={2} description={ABOUT} meta={facts} />{/snippet}
 			{#snippet longTitle()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} leading={tile} trailing={pill} />{/snippet}
+			{#snippet describedTile()}<PageHeader title="Job 1042" headingLevel={2} leading={tile} description={ABOUT} meta={facts} />{/snippet}
 			{#snippet withFigure()}<PageHeader title="Invoice 2031" headingLevel={2} back={{ href: "/invoices", label: "Invoices" }} trailing={pill} figure={amount} meta={facts} />{/snippet}
 			{#snippet figureActions()}<PageHeader title="Invoice 2031" headingLevel={2} figure={amount} actions={rowActions} />{/snippet}
 			{#snippet figureLong()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} figure={amount} />{/snippet}
@@ -163,6 +164,8 @@
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, plain)}<figcaption class="text-xs text-(--au-ink-3)">Title and meta</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, described, "described")}<figcaption class="text-xs text-(--au-ink-3)">A description, then the meta line</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, longTitle, "long-title")}<figcaption class="text-xs text-(--au-ink-3)">A long title: the pill moves under it, the icon stays beside both</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, describedTile, "leading-described")}<figcaption class="text-xs text-(--au-ink-3)">An icon or an avatar stands beside the title, the description and the facts</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, describedTile, "leading-described-narrow")}<figcaption class="text-xs text-(--au-ink-3)">The same on a phone</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, crumbs, "crumbs-wide")}<figcaption class="text-xs text-(--au-ink-3)">A trail from a 40rem header</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowRow, "actions-row")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="row": the actions under the title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowIcon, "actions-icon")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="icon": one icon button on the title line; an empty back label reads "Back"</figcaption></figure>
