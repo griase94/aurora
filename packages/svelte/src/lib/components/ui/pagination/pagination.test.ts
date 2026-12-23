@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/svelte";
+import { render, screen, fireEvent, cleanup } from "@testing-library/svelte";
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import Pagination from "./pagination.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -51,6 +51,70 @@ describe("ui/pagination", () => {
       props: { page: 1, pageSize: 50, total: 30, onPageChange: vi.fn() },
     });
     expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+  });
+
+  it("shows the last page's range for a page past the end, and leads back to it", async () => {
+    const onPageChange = vi.fn();
+    const { container } = render(Pagination, {
+      props: { page: 5, pageSize: 50, total: 118, onPageChange },
+    });
+    const range = container.querySelector('[data-slot="pagination-range"]')!;
+    expect(range.textContent).toMatch(/101–118\s+von\s+118/);
+    expect(screen.getByRole("button", { name: "Weiter" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it("stays while the page is past the only one, so there is a way back", async () => {
+    const onPageChange = vi.fn();
+    render(Pagination, {
+      props: { page: 3, pageSize: 50, total: 30, onPageChange },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(onPageChange).toHaveBeenCalledWith(1);
+    cleanup();
+    // Nothing found: that is the empty state's to say.
+    const { container } = render(Pagination, {
+      props: { page: 3, pageSize: 50, total: 0, onPageChange },
+    });
+    expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+  });
+
+  it("hands focus to the other button when a press reaches an end", async () => {
+    const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    const prev = screen.getByRole("button", { name: "Zurück" });
+    next.focus();
+    await fireEvent.click(next);
+    await rerender({ ...props, page: 3 });
+    expect(document.activeElement).toBe(prev);
+    await fireEvent.click(prev);
+    await rerender({ ...props, page: 2 });
+    // Not at an end: focus stays where it is.
+    expect(document.activeElement).toBe(prev);
+    await fireEvent.click(prev);
+    await rerender({ ...props, page: 1 });
+    expect(document.activeElement).toBe(next);
+  });
+
+  it("leaves focus alone when the person has moved on, or the page came from elsewhere", async () => {
+    const elsewhere = document.createElement("button");
+    document.body.append(elsewhere);
+    const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    next.focus();
+    await fireEvent.click(next);
+    elsewhere.focus();
+    await rerender({ ...props, page: 3 });
+    expect(document.activeElement).toBe(elsewhere);
+    await rerender({ ...props, page: 1 });
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 
   it("names prev/next from their visible text", () => {

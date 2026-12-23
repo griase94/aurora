@@ -31,9 +31,13 @@
 		class: className,
 		messages: ownMessages,
 	}: {
-		/** The page shown, counted from 1. */
+		/**
+		 * The page asked for, counted from 1. Past the last page (a filter
+		 * left fewer rows) the bar shows the last one's range and Previous
+		 * leads to it.
+		 */
 		page: number;
-		/** Rows per page; the bar hides itself while `total` fits on one page. */
+		/** Rows per page; the bar hides itself on page 1 while `total` fits on one page. */
 		pageSize: number;
 		/** All rows behind the filter, for the "1–7 of 23" range. */
 		total: number;
@@ -46,18 +50,39 @@
 	const t = useMessages(paginationMessages, () => ownMessages);
 	const aurora = useAurora();
 
-	const from = $derived((page - 1) * pageSize + 1);
-	const to = $derived(Math.min(page * pageSize, total));
-	const pages = $derived(Math.ceil(total / pageSize));
+	const pages = $derived(Math.max(1, Math.ceil(total / pageSize)));
+	const shown = $derived(Math.min(Math.max(page, 1), pages));
+	const from = $derived((shown - 1) * pageSize + 1);
+	const to = $derived(Math.min(shown * pageSize, total));
 	/** The position in the context's locale: "1–25 of 1,482", "1.001–1.482 von 1.482". */
 	const runs = $derived.by(() => {
 		const nf = new Intl.NumberFormat(aurora.locale);
 		const range = from === to ? nf.format(from) : nf.formatRange(from, to);
 		return t.range({ range, total: nf.format(total) });
 	});
+
+	let prev = $state<HTMLElement | null>(null);
+	let next = $state<HTMLElement | null>(null);
+	/** The focused button that was pressed, until the page has turned. */
+	let pressed: HTMLElement | null = null;
+	function turn(button: HTMLElement | null, to: number) {
+		pressed = button && document.activeElement === button ? button : null;
+		onPageChange(to);
+	}
+	// A page that turns to an end disables the button that turned it, and
+	// focus would fall to the document: it goes to the other button, unless
+	// the person has moved on while the page loaded.
+	$effect(() => {
+		const off = page <= 1 ? prev : page >= pages ? next : null;
+		if (!pressed || pressed !== off) return;
+		const now = document.activeElement;
+		if (!now || now === document.body || now === pressed)
+			(off === prev ? next : prev)?.focus({ preventScroll: true });
+		pressed = null;
+	});
 </script>
 
-{#if total > pageSize}
+{#if total > pageSize || (total > 0 && page > 1)}
 	<!-- Phones: two 44px squares with the range between them; the words
 	     (Zurück / Weiter) join from sm, and the sr-only word keeps the button named by it at
 	     every width. The range is tabular so „1–7" and „8–14" hold one width. -->
@@ -70,8 +95,9 @@
 			variant="outline"
 			size="row"
 			class="max-sm:w-11 max-sm:px-0 pointer-coarse:h-11"
+			bind:ref={prev}
 			disabled={page <= 1}
-			onclick={() => onPageChange(page - 1)}
+			onclick={() => turn(prev, Math.min(page - 1, pages))}
 			data-slot="pagination-prev"
 		>
 			<ChevronLeft class="rtl:-scale-x-100" aria-hidden="true" /><span class="max-sm:sr-only">{t.previous}</span>
@@ -90,8 +116,9 @@
 			variant="outline"
 			size="row"
 			class="max-sm:w-11 max-sm:px-0 pointer-coarse:h-11"
+			bind:ref={next}
 			disabled={page >= pages}
-			onclick={() => onPageChange(page + 1)}
+			onclick={() => turn(next, page + 1)}
 			data-slot="pagination-next"
 		>
 			<span class="max-sm:sr-only">{t.next}</span><ChevronRight class="rtl:-scale-x-100" aria-hidden="true" />

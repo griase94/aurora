@@ -23,7 +23,7 @@
 			{ n: 4, label: "Next — the same Button, its chevron after the word", selector: '[data-slot="pagination-next"]' },
 		],
 		keymap: [
-			{ keys: "Tab", effect: "Reaches Previous and Next; a disabled button drops out.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Reaches Previous and Next; a disabled button drops out, and hands its focus to the other one.", provenBy: "Keyboard" },
 			{ keys: "Enter / Space", effect: "Turns the page. Native button semantics.", provenBy: "Keyboard" },
 		],
 		canon: [{ size: "row", classes: "Button size=\"row\" — h-11 min-h-11 md:h-10 md:min-h-10, the row-control canon", guard: "pagination.test.ts, control-height-canon.test.ts" }],
@@ -129,8 +129,8 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "gesperrt"]}
-			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize; on the first page Previous is disabled."
-			ruleSource="pagination.svelte:60, 73"
+			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize; on the first page Previous is disabled. A page past the end (a filter left fewer rows) shows the last page's range."
+			ruleSource="pagination.svelte:85, 99"
 		>
 			{#snippet specimen(state)}
 				{#if state === "gesperrt"}
@@ -162,6 +162,9 @@
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	if (!(zurueck as HTMLButtonElement).disabled) {
 		throw new Error("Enter must turn to page 1, where Previous is disabled");
+	}
+	if (document.activeElement !== canvas.getByRole("button", { name: /Next/ })) {
+		throw new Error("Focus must go to Next when Previous reaches the first page");
 	}
 }}>
 	{#snippet template()}

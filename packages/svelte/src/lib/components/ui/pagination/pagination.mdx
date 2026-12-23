@@ -58,14 +58,18 @@ disabled.
 ## 05 States
 
 The most important state is the one in which nothing renders at all
-(`pagination.svelte:60`):
+(`pagination.svelte:85`):
 
 ```svelte
-{#if total > pageSize}
+{#if total > pageSize || (total > 0 && page > 1)}
 ```
 
-Below the threshold the component disappears instead of showing two dead
-buttons.
+On page 1 below the threshold the component disappears instead of showing two
+dead buttons.
+
+A filter can leave fewer rows than the page the person is on. The bar then
+stays, shows the last page's range and leads back to it with Previous. It does
+not turn the page by itself: the app asks for the page the bar shows.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -88,7 +92,9 @@ apart — see Known gaps.
 
 **Sets** `disabled` on the button that leads nowhere. Here that is right —
 unlike a commit waiting for a selection: there is no page 0, so there is
-nothing to explain.
+nothing to explain. When a press reaches an end, its button is disabled under
+the person's finger: focus goes to the other button, unless it has moved on
+while the page loaded.
 
 **Expects** nothing from its surroundings.
 
