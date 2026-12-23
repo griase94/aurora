@@ -907,8 +907,8 @@ test("scroll=main: a new page starts at its top", async ({ page }) => {
   await open(page, SCROLL_MAIN, 1280);
   const main = slot(page, "app-shell-main");
   await main.evaluate((el) => (el.scrollTop = 600));
-  await page
-    .locator('[data-slot="side-nav-link"]', { hasText: "Schedule" })
+  await shell(page)
+    .getByRole("link", { name: "Schedule", exact: true })
     .click();
   await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
 });
@@ -919,10 +919,18 @@ test("a rail flyout in a low window stays inside it", async ({ page }) => {
   const trigger = page
     .locator('[data-layout="rail"] [data-slot="side-nav-toggle"]')
     .first();
+  // A scrolling rail closes its flyout: let the scroll to the trigger end before the click.
+  await trigger.scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
   await trigger.click();
-  const box = (await page
-    .locator('[data-slot="side-nav-flyout"]:not([hidden])')
-    .boundingBox())!;
+  const flyout = page.locator('[data-slot="side-nav-flyout"]:not([hidden])');
+  await expect(flyout).toBeVisible();
+  const box = (await flyout.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(170);
 });

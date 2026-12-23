@@ -106,7 +106,8 @@
 		argTypes: {
 			navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
 			scroll: { control: "inline-radio", options: ["document", "main"] },
-			sidebarFrom: { control: "text" },
+			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
+			sidebarFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
 		} as never,
 		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false } as never,
