@@ -1,7 +1,11 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor, within } from "storybook/test";
-	import { Tabs, tabPanelId, tabId, type TabsVariant } from "./index.js";
+	import Camera from "@lucide/svelte/icons/camera";
+	import History from "@lucide/svelte/icons/history";
+	import Info from "@lucide/svelte/icons/info";
+	import Receipt from "@lucide/svelte/icons/receipt-euro";
+	import { Tabs, type TabsVariant } from "./index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -9,10 +13,11 @@
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { FilterChips } from "@aurora/svelte/filter-chips";
+	import { Input } from "@aurora/svelte/input";
 	import { SideNav } from "@aurora/svelte/side-nav";
 	import { CARD_PAD, CARD_SURFACE } from "../card-class.js";
 	import { FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
-	import TabsLook from "./TabsLook.demo.svelte";
+	import TabsLook, { type DemoSection } from "./TabsLook.demo.svelte";
 
 	const VARIANTS = ["underline", "soft", "segmented"] as const;
 
@@ -61,28 +66,13 @@
 		{ id: "verlauf", label: "Verlauf" },
 	];
 
-	type TabItem = { id: string; label: string; count?: number };
-
-	/**
-	 * A strip is only half the pattern: the caller renders the panel with
-	 * `tabPanelId`, and the active tab's `aria-controls` points at it, so every
-	 * specimen has one.
-	 *
-	 * Each specimen also gets its own ids. The All variants matrix renders every
-	 * cell twice (Light and Dark) and the States row once per state, so strips
-	 * built from the same four ids would all point at one panel. The prefix
-	 * changes ids only, never a label.
-	 */
-	let specimenSeq = 0;
-	function scoped(tabs: readonly TabItem[], active: string): { tabs: TabItem[]; active: string; label: string } {
-		specimenSeq += 1;
-		const prefix = `s${specimenSeq}-`;
-		return {
-			tabs: tabs.map((t) => ({ ...t, id: prefix + t.id })),
-			active: prefix + active,
-			label: tabs.find((t) => t.id === active)?.label ?? active,
-		};
-	}
+	/** What a job's sections hold; the invoice is off, with its reason. */
+	const JOB_SECTIONS = [
+		{ id: "details", label: "Details", icon: Info, text: "Boiler service, Mill Road 4." },
+		{ id: "photos", label: "Photos", icon: Camera, count: 6, text: "Six photos of the unit." },
+		{ id: "invoice", label: "Invoice", icon: Receipt, off: "Finish the job first", text: "" },
+		{ id: "history", label: "History", icon: History, text: "Last serviced in May." },
+	];
 
 	const IMPORT_LINE = 'import { Tabs } from "@aurora/svelte/tabs";';
 
@@ -93,13 +83,15 @@
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/tabs/Tabs.svelte",
 		anatomy: [
-			{ n: 1, label: "Strip — the tablist", selector: '[data-slot="tabs"]' },
-			{ n: 2, label: "Underline frame (underline only; soft has tabs-soft)", selector: '[data-slot="tabs-underline"]' },
+			{ n: 1, label: "Strip, the tablist", selector: '[data-slot="tabs-list"]' },
+			{ n: 2, label: "Frame, with the hairline or the track", selector: '[data-slot="tabs"]' },
+			{ n: 3, label: "Panel of the active tab", selector: '[data-slot="tab-panel"]' },
 		],
 		keymap: [
-			{ keys: "→ / ←", effect: "Next / previous tab, mirrored right to left. Button tabs activate along the way, link tabs only take focus. With a modifier key the arrow is the browser's.", provenBy: "Keyboard" },
+			{ keys: "→ / ←", effect: "Next / previous tab, mirrored right to left, and activates it. With a modifier key the arrow is the browser's.", provenBy: "Keyboard" },
 			{ keys: "Home / End", effect: "First or last tab.", provenBy: "Keyboard" },
-			{ keys: "Tab", effect: "ONE stop for the strip — the active tab holds it.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space", effect: "Activates the focused tab; needed only when activation is manual.", provenBy: "ManualActivation" },
+			{ keys: "Tab", effect: "ONE stop for the strip: the active tab holds it. The next stop is the panel.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "underline", classes: "min-h-control-md (44 px; 40 in a row scope), px-2, 2px rule as wide as the label", guard: "tabs.test.ts" },
@@ -142,14 +134,14 @@
 		argTypes: {
 			variant: { control: "inline-radio", options: VARIANTS, description: "TabsVariant" },
 			"aria-label": { control: "text", description: "Names the tablist: „Mitglied-Reiter“, not „Reiter“." },
+			activation: { control: "inline-radio", options: ["automatic", "manual"] },
 		},
-		args: { variant: "underline", "aria-label": "Mitglied-Reiter", tabs: MEMBER_TABS },
+		args: { variant: "underline", "aria-label": "Mitglied-Reiter", activation: "automatic" },
 	});
 </script>
 
 <script lang="ts">
 	let current = $state("beitraege");
-	let keyboardCurrent = $state("beitraege");
 	let chipsOn = $state(["open"]);
 	let navUrl = $state(fieldUrl("/jobs/open"));
 
@@ -208,26 +200,38 @@
 	</div>
 {/snippet}
 
-{#snippet strip(tabs: readonly TabItem[], active: string, ariaLabel: string, variant: TabsVariant = "underline")}
-	{@const s = scoped(tabs, active)}
-	<Tabs {variant} tabs={s.tabs} value={s.active} aria-label={ariaLabel} />
-	<div id={tabPanelId(s.active)} role="tabpanel" aria-labelledby={tabId(s.active)} class="text-ink-500 mt-2 text-xs">
-		Content of „{s.label}“.
-	</div>
+{#snippet strip(tabs: readonly DemoSection[], active: string, ariaLabel: string, variant: TabsVariant = "underline")}
+	<Tabs
+		{variant}
+		items={tabs}
+		getKey={(t) => t.id}
+		getLabel={(t) => t.label}
+		getCount={(t) => t.count}
+		value={active}
+		aria-label={ariaLabel}
+		panelProps={() => ({ class: "text-ink-500 mt-2 text-xs" })}
+	>
+		{#snippet panel(t)}Content of „{t.label}“.{/snippet}
+	</Tabs>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		<div class="w-full max-w-lg">
-			<Tabs {...args} value={current} onValueChange={(id) => (current = id)} />
-			<div
-				id={tabPanelId(current)}
-				role="tabpanel"
-				aria-labelledby={tabId(current)}
-				class="mt-4 text-sm text-ink-700"
+			<!-- The controls by name: the args' type also holds the deprecated `tabs`, which cannot stand beside `items`. -->
+			<Tabs
+				variant={args.variant}
+				activation={args.activation}
+				aria-label={args["aria-label"] ?? "Mitglied-Reiter"}
+				items={MEMBER_TABS}
+				getKey={(t) => t.id}
+				getLabel={(t) => t.label}
+				getCount={(t) => t.count}
+				bind:value={current}
+				panelProps={() => ({ class: "mt-4 text-sm text-ink-700" })}
 			>
-				Content of „{MEMBER_TABS.find((r) => r.id === current)?.label}“.
-			</div>
+				{#snippet panel(t)}Content of „{t.label}“.{/snippet}
+			</Tabs>
 		</div>
 	{/snippet}
 </Story>
@@ -368,26 +372,137 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "fokus"]}
-			rule="Button tabs activate on an arrow key (automatic activation, the pattern's default); link tabs only move focus, or five arrow presses would navigate away five times."
+			rule="An arrow key activates the tab it reaches (automatic activation, the pattern's default)."
 			ruleSource="Tabs.svelte, focusTab"
 		>
 			{#snippet specimen()}
-				<div class="flex w-full flex-col gap-4">
-					<div class="max-w-md">
-						<p class="mb-1 text-xs font-bold tracking-wide text-ink-500 uppercase">Button tabs</p>
-						{@render strip(MEMBER_TABS, "beitraege", "Button tabs")}
-					</div>
-					<div class="max-w-md">
-						<p class="mb-1 text-xs font-bold tracking-wide text-ink-500 uppercase">Link tabs</p>
-						<Tabs
-							tabs={MEMBER_TABS.map((r) => ({ ...r, href: "#" + r.id }))}
-							value="beitraege"
-							aria-label="Link tabs"
-						/>
-					</div>
+				<div class="w-full max-w-md">
+					{@render strip(MEMBER_TABS, "beitraege", "Mitglied-Reiter")}
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<!-- One strip of a job in every look, for the pages about what a tab can carry. -->
+{#snippet jobStrip(variant: TabsVariant, icons: boolean, off: boolean)}
+	<Tabs
+		{variant}
+		items={JOB_SECTIONS}
+		getKey={(s) => s.id}
+		getLabel={(s) => s.label}
+		getCount={(s) => s.count}
+		getCountLabel={(s) => `${s.count} new`}
+		getIcon={(s) => (icons ? s.icon : undefined)}
+		getDisabled={(s) => (off && s.off) || false}
+		value="details"
+		aria-label="Job ({variant})"
+		panelProps={() => ({ class: "mt-4 text-body text-ink-700" })}
+	>
+		{#snippet panel(s)}{s.text}{/snippet}
+	</Tabs>
+{/snippet}
+
+<Story name="Icons and counts" exportName="IconsAndCounts" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-full max-w-lg flex-col gap-6">
+			{#each VARIANTS as v (v)}
+				<div class="min-w-0">
+					<p class="mb-1 text-meta text-ink-500"><code>variant="{v}"</code></p>
+					{@render jobStrip(v, true, false)}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Disabled, with reason" exportName="DisabledWithReason" tags={["!dev"]} play={async ({ canvasElement, step, userEvent }) => {
+	const strip = within(canvasElement.querySelector<HTMLElement>('[role="tablist"]')!);
+	const tab = (name: RegExp) => strip.getByRole("tab", { name });
+	await step("the arrow keys reach the tab, and it says why it is off", async () => {
+		tab(/Photos/).focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(tab(/Invoice/));
+		expect(tab(/Invoice/)).toHaveAccessibleDescription("Finish the job first");
+	});
+	await step("a press does not activate it", async () => {
+		await userEvent.keyboard("{Enter}");
+		expect(tab(/Invoice/)).toHaveAttribute("aria-selected", "false");
+	});
+}}>
+	{#snippet template()}
+		<div class="flex w-full max-w-lg flex-col gap-6">
+			{#each VARIANTS as v (v)}
+				<div class="min-w-0">
+					<p class="mb-1 text-meta text-ink-500"><code>variant="{v}"</code></p>
+					{@render jobStrip(v, false, true)}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Panels" exportName="Panels" tags={["!dev"]} play={async ({ canvas, step, userEvent }) => {
+	await step("a panel that stays in the page keeps what was typed", async () => {
+		const note = canvas.getByLabelText("Note for Details");
+		await userEvent.clear(note);
+		await userEvent.type(note, "Bring a ladder");
+		await userEvent.click(canvas.getByRole("tab", { name: /Photos/ }));
+		expect(note).not.toBeVisible();
+		await userEvent.click(canvas.getByRole("tab", { name: "Details" }));
+		expect(note).toBeVisible();
+		expect(note).toHaveValue("Bring a ladder");
+	});
+}}>
+	{#snippet template(_args, ctx)}
+		<div class="w-full max-w-lg">
+			<Tabs
+				items={JOB_TABS}
+				getKey={(s) => s.id}
+				getLabel={(s) => s.label}
+				aria-label="Notes of a job"
+				keepMounted
+				panelProps={() => ({ class: "mt-6", tabindex: undefined })}
+			>
+				{#snippet panel(s)}
+					<label class="flex flex-col gap-1 text-body text-ink-700" for="{ctx.id}-{s.id}">
+						Note for {s.label}
+						<Input id="{ctx.id}-{s.id}" />
+					</label>
+				{/snippet}
+			</Tabs>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Manual activation" exportName="ManualActivation" tags={["!dev"]} play={async ({ canvas, step, userEvent }) => {
+	const tab = (name: string) => canvas.getByRole("tab", { name });
+	await step("an arrow key only moves focus", async () => {
+		tab("Details").focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(tab("Photos"));
+		expect(tab("Details")).toHaveAttribute("aria-selected", "true");
+	});
+	await step("Enter activates, and so does Space", async () => {
+		await userEvent.keyboard("{Enter}");
+		expect(tab("Photos")).toHaveAttribute("aria-selected", "true");
+		await userEvent.keyboard("{ArrowRight} ");
+		expect(tab("Materials")).toHaveAttribute("aria-selected", "true");
+	});
+}}>
+	{#snippet template()}
+		<div class="w-full max-w-lg">
+			<Tabs
+				activation="manual"
+				items={JOB_TABS}
+				getKey={(s) => s.id}
+				getLabel={(s) => s.label}
+				aria-label="Job, manual activation"
+				panelProps={() => ({ class: "mt-4 text-body text-ink-700" })}
+			>
+				{#snippet panel(s)}{s.label} of this job.{/snippet}
+			</Tabs>
+		</div>
 	{/snippet}
 </Story>
 
@@ -414,15 +529,7 @@
 }}>
 	{#snippet template()}
 		<div class="w-full max-w-lg">
-			<Tabs tabs={MEMBER_TABS} value={keyboardCurrent} aria-label="Mitglied-Reiter" onValueChange={(id) => (keyboardCurrent = id)} />
-			<div
-				id={tabPanelId(keyboardCurrent)}
-				role="tabpanel"
-				aria-labelledby={tabId(keyboardCurrent)}
-				class="text-ink-500 mt-2 text-xs"
-			>
-				Content of „{MEMBER_TABS.find((r) => r.id === keyboardCurrent)?.label}“.
-			</div>
+			{@render strip(MEMBER_TABS, "beitraege", "Mitglied-Reiter")}
 		</div>
 	{/snippet}
 </Story>
