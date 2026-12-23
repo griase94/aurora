@@ -1,6 +1,15 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Popover.stories.svelte";
-import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer, KitExample } from "$kit-blocks";
+import {
+  KitHeader,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitMaintainer,
+  KitExample,
+} from "$kit-blocks";
 
 <Meta of={Stories} />
 
@@ -8,13 +17,14 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer,
 
 ## 01 Overview
 
-A small surface anchored to its trigger: a short explanation or a few controls, with no scrim. Focus moves into it and stays there (Tab cycles its controls) until Esc or a click outside closes it. It wears the menu level (`--elev-3`) and scales out of its trigger.
+A small surface beside its trigger: a short explanation, a few controls, the editor of one table cell. Under a mouse it is anchored and the page stays usable; under a finger on a small screen the same content is a bottom sheet.
 
 | You want to … | Use |
 | --- | --- |
-| explain a term in place | Popover |
+| show a few controls or edit one value in place | Popover |
+| explain a term in a sentence, on touch too | Toggletip |
 | offer a list of actions | DropdownMenu |
-| halt the page for a decision | Dialog |
+| ask for a decision or fill in a longer form | Dialog |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -22,17 +32,25 @@ A small surface anchored to its trigger: a short explanation or a few controls, 
 
 ### Rules
 
-- Keep it short: a sentence or two or three controls.
-- Never put a form with a submit in it.
-- Anchor it to a real button trigger.
+- Give it a name: a `Popover.Title`, or an `aria-label` for plain content.
+- Keep it short. A form in it has one or two fields.
+- Put the act last in `Popover.Footer`, with `size="sm"` buttons; the sheet grows them to 44 px.
+- Leave `presentation` on `auto` unless the content only makes sense at its anchor.
 
 ```svelte
-<Popover.Root><Popover.Trigger>…</Popover.Trigger><Popover.Content>…</Popover.Content></Popover.Root>
+<Popover.Root>
+  <Popover.Trigger>Hourly rate</Popover.Trigger>
+  <Popover.Content>
+    <Popover.Header><Popover.Title>Hourly rate</Popover.Title></Popover.Header>
+    <Popover.Body>…</Popover.Body>
+    <Popover.Footer>…</Popover.Footer>
+  </Popover.Content>
+</Popover.Root>
 ```
 
 ## 02 Anatomy
 
-One surface, anchored to one trigger.
+Every part is optional. With a `Popover.Body` the header and footer stay pinned and only the body scrolls. A `form` around the parts takes `class="contents"`.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -40,32 +58,58 @@ One surface, anchored to one trigger.
 
 **Yes**
 
-- A short explanation or a few controls next to what they belong to.
+- A few controls or one value to edit, next to what they belong to.
+- An explanation with a figure, a link or an action in it.
 
 **No**
 
-- A form: it closes on the first click elsewhere.
+- A long form: a press elsewhere closes it and the input is gone.
+- Anything a person must answer.
 
 **Instead**
 
+- One sentence behind an info button → Toggletip.
 - A list of actions → DropdownMenu.
-- A decision that must be answered → Dialog.
+- A decision that must be answered, or a longer form → Dialog.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
 
-It fades and scales from .97 out of its trigger (the transform origin bits-ui computes): 150 ms in on `--ease-out-expo`, 90 ms out on `--ease-exit`. On a phone it stays anchored and never grows wider than the screen minus its gutters.
+**Anchored or sheet.** With `presentation="auto"` (the default) the content opens as a bottom sheet when the pointer is coarse and the screen, or the OverlayScope it sits in, is under 40rem wide or 30rem tall. A narrow window with a mouse keeps the anchored surface, and so does kiosk density. The sheet is the kit's own bottom Sheet: grabber, X, scrim, Back. When a turned phone or a resized window changes the answer while it is open, the other surface takes over at once: focus stays on the same control and nothing is dismissed. Keep the values of its fields in your own state, since the content renders again.
+
+<Canvas of={Stories.AsSheet} sourceState="none" withToolbar={false} />
+
+**Placement.** `side` and `align` are wishes: near an edge the surface flips or shifts and keeps 8 px of distance. It hides while its anchor is scrolled out of view.
+
+<Canvas of={Stories.NearEdges} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.RTL} sourceState="none" withToolbar={false} />
+
+**Another anchor.** `anchor` places it at an element that is not its trigger. Without a trigger, focus returns to the anchor.
+
+<Canvas of={Stories.CellEditor} sourceState="none" withToolbar={false} />
+
+**Refusing a close.** Bind `open` with a function that keeps it `true`: Esc, a press outside, Tab and the sheet's gestures all respect it. `onDismiss` says which one was tried.
+
+**Motion.** Anchored it fades and scales from .97 out of its trigger: 150 ms in, 90 ms out. The sheet moves like every Sheet.
 
 ## 05 States
 
-Open, as it rests next to its trigger.
-
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & layout
+
+`size` is the anchored width: `sm` 16rem, `md` 18rem (default), `lg` 24rem, never wider than the screen minus 2rem. For an exact width set `--au-popover-width`; `matchTriggerWidth` makes it at least as wide as its anchor. With parts it is never taller than the room beside its anchor. The sheet spans the screen up to 40rem and ignores both.
+
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 
 ## 07 Accessibility
 
-The trigger carries `aria-expanded` and `aria-controls`. Opening moves focus into the popover (its first control, else the surface itself) and Tab cycles inside it, because the surface is portalled to the end of the page: letting Tab run out of it would drop focus behind the last element of the page, far from the trigger. Esc, the standard exit, closes it and returns focus to the trigger, and so does a click outside.
+**Sets**: `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` on the trigger, in both presentations; `role="dialog"` on the surface, named by `Popover.Title` and described by `Popover.Description`. The sheet is modal and hides the page behind it; the anchored surface is not.
+
+**Expects**: a `Popover.Title` or an `aria-label`. Without one it borrows the trigger's name and warns in development.
+
+Anchored, focus moves to the first control on open; the sheet follows the Sheet's rule, the title under a finger. `initialFocus` picks another place. On close it goes to `returnFocus()`, else the trigger, else the anchor; focus a person has placed on another control stays there. A press in a toast never closes it.
 
 <KitKeymap />
 
@@ -73,15 +117,32 @@ The trigger carries `aria-expanded` and `aria-controls`. Opening moves focus int
 
 ## 08 Content & voice
 
-- Answer the question the trigger asks, in one or two sentences.
+- The title names the thing, not the act: "Hourly rate", not "Edit".
+- The act says what happens: "Save rate", not "OK".
 
 ## 09 Playground
 
 <Canvas of={Stories.Playground} />
 
+<KitControls of={Stories.Playground} />
+
 ## 10 API
 
-`Popover.Root` (`open`, bindable), `Popover.Trigger`, `Popover.Content` (`side`, `align` default `start`, `sideOffset` default 4, `portalProps`).
+Popover.Content: `presentation` (`auto` default, `anchored`, `sheet`), `size`, `matchTriggerWidth`, `side` (`bottom` default, `top`, `start`, `end`), `align` (`start` default), `sideOffset`, `anchor`, `initialFocus`, `returnFocus`, `onDismiss`, `portal`, `density`; for the sheet `closeOnBack` and `historyEntry`. Parts: `Popover.Root` (`open`, bindable), `Popover.Trigger`, `Popover.Content`, `Popover.Header`, `Popover.Title` (`level`, default 2), `Popover.Description`, `Popover.Body`, `Popover.Footer`, `Popover.Close`.
+
+### Migrating
+
+Run the codemod `popover-overlay-foundation` (`pnpm exec aurora-codemods --rule popover-overlay-foundation --write src`); it rewrites what it can and lists the rest by line. The old names still work, with a warning in development.
+
+| Old | New |
+| --- | --- |
+| `side="right"` / `side="left"` | `side="end"` / `side="start"` |
+| `customAnchor={el}` | `anchor={el}` |
+| `portalProps={{ to: el }}` | `portal={el}` |
+| `portalProps={{ disabled: true }}` | `portal={null}` |
+| `<Popover.Portal>` around Content | drop it; Content portals itself |
+| a phone switch between a Popover and a Sheet | one Popover with `presentation="auto"` (by hand) |
+| Tab cycling inside | Tab past the last control closes it; `trapFocus` keeps the old way |
 
 <KitProps of={Stories.Playground} />
 
