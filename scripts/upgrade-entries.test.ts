@@ -112,7 +112,7 @@ describe("entryProblems", () => {
 
 describe("cssProblem", () => {
   it.each([
-    [".a { content: \"x; }", /string/],
+    ['.a { content: "x; }', /string/],
     [".a { width: calc(1px; }", /bracket/],
     [".a { color: red; } }", /brace/],
     [".a { color red }", /no declaration/],
@@ -193,10 +193,7 @@ describe("a block that is not one", () => {
   it.each(["jsonc aurora-entry", "json aurora_entry", "aurora entry", "json"])(
     "is reported: %s",
     (info) => {
-      const text = note({ changes: [same] }).replace(
-        "json aurora-entry",
-        info,
-      );
+      const text = note({ changes: [same] }).replace("json aurora-entry", info);
       expect(parseEntry(text).problems[0]).toMatch(/looks like/);
     },
   );

@@ -73,7 +73,8 @@ export const withoutEntry = (/** @type {string} */ text) =>
  * @param {unknown} v
  * @returns {v is Record<string, unknown>}
  */
-const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const isRecord = (v) =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 /** @param {unknown} v */
 const isText = (v) => typeof v === "string" && v.trim() !== "";
 /**
@@ -160,7 +161,11 @@ export function cssProblem(css) {
         !at &&
         !withoutArguments(head)
           .split(",")
-          .every((x) => /^[.#[:*&>~+a-z]/i.test(x.trim()) && !/:::|[.#:>~+]$/.test(x.trim()))
+          .every(
+            (x) =>
+              /^[.#[:*&>~+a-z]/i.test(x.trim()) &&
+              !/:::|[.#:>~+]$/.test(x.trim()),
+          )
       )
         return `"${head}" is no selector`;
       open.push({ at, has: 0 });
@@ -174,7 +179,8 @@ export function cssProblem(css) {
       if (around) around.has++;
       rules++;
     } else if (c === ";") {
-      if (!open.length && !part.trim()) return "a semicolon stands after a rule";
+      if (!open.length && !part.trim())
+        return "a semicolon stands after a rule";
       const why = declaration();
       if (why) return why;
     } else part += c;
@@ -206,7 +212,14 @@ function keepProblems(keep) {
     return ['has no "keep": say how an app keeps the look it has'];
   /** @type {string[]} */
   const out = [];
-  const odd = unknownKeys(keep, ["css", "root", "prop", "manual", "none", "why"]);
+  const odd = unknownKeys(keep, [
+    "css",
+    "root",
+    "prop",
+    "manual",
+    "none",
+    "why",
+  ]);
   if (odd.length) out.push(`keep: unknown ${odd.join(", ")}`);
   const ways = ["css", "root", "prop", "manual"].filter((k) => k in keep);
   if ("none" in keep) {

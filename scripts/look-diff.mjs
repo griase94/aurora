@@ -268,7 +268,11 @@ export function scriptFacts(source) {
   const { code, literals } = read(plain);
   const out = literals.flatMap((l) => {
     const classes = literalClasses(l);
-    return classes.length ? classes.sort() : l.trim() ? [`"${squeeze(l)}"`] : [];
+    return classes.length
+      ? classes.sort()
+      : l.trim()
+        ? [`"${squeeze(l)}"`]
+        : [];
   });
   out.push(
     ...(code
@@ -379,8 +383,7 @@ function attributeFacts(attribute, element) {
   const name = named ? attribute.slice(0, at) : attribute;
   if (QUIET.test(name) || (element && QUIET_ON_ELEMENT.test(name))) return [];
   const value = named ? attribute.slice(at + 1) : "";
-  if (/class$/i.test(name) && named)
-    return [`${name}:`, ...classFacts(value)];
+  if (/class$/i.test(name) && named) return [`${name}:`, ...classFacts(value)];
   return [squeeze(read(attribute).code)];
 }
 
@@ -395,7 +398,11 @@ export function markupFacts(markup) {
   let i = 0;
   while (i < markup.length) {
     const c = markup[i];
-    if (c === "{" && markup[i + 1] === "/" && !/[/*]/.test(markup[i + 2] ?? "")) {
+    if (
+      c === "{" &&
+      markup[i + 1] === "/" &&
+      !/[/*]/.test(markup[i + 2] ?? "")
+    ) {
       const end = markup.indexOf("}", i);
       i = end < 0 ? markup.length : end + 1;
       continue;
@@ -462,14 +469,20 @@ export function lookFacts(path, text) {
   const out = [];
   const markup = text
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<script(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/script>/g, (_, code) => {
-      out.push(...scriptFacts(code));
-      return " ";
-    })
-    .replace(/<style(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/style>/g, (_, css) => {
-      out.push(...cssFacts(css));
-      return " ";
-    });
+    .replace(
+      /<script(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/script>/g,
+      (_, code) => {
+        out.push(...scriptFacts(code));
+        return " ";
+      },
+    )
+    .replace(
+      /<style(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/style>/g,
+      (_, css) => {
+        out.push(...cssFacts(css));
+        return " ";
+      },
+    );
   return [...out, ...markupFacts(markup)];
 }
 

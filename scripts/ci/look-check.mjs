@@ -28,7 +28,9 @@ import { NOTES_DIR } from "../upgrade-notes.mjs";
 
 /** @param {string[]} facts @param {string} sign */
 const sample = (facts, sign) => {
-  const lines = facts.slice(0, 4).map((f) => `      ${sign} ${f.slice(0, 140)}`);
+  const lines = facts
+    .slice(0, 4)
+    .map((f) => `      ${sign} ${f.slice(0, 140)}`);
   if (facts.length > 4) lines.push(`      ${sign} and more like these`);
   return lines;
 };

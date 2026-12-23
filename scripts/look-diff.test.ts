@@ -47,9 +47,9 @@ describe("cssFacts", () => {
   });
 
   it("does not split a data URI at its semicolon", () => {
-    expect(cssFacts(".a { background: url(data:image/png;base64,AA) }")).toEqual(
-      [".a { background: url(data:image/png;base64,AA)"],
-    );
+    expect(
+      cssFacts(".a { background: url(data:image/png;base64,AA) }"),
+    ).toEqual([".a { background: url(data:image/png;base64,AA)"]);
   });
 });
 

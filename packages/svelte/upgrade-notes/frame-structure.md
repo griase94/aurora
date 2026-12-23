@@ -287,7 +287,7 @@
         "actions"
       ],
       "look": "same",
-      "why": "The focus trap is a file of its own now; it moves the focus and draws nothing."
+      "why": "The focus trap skips what cannot take the focus and can start on another element; it draws nothing."
     }
   ],
   "regenerate": [
