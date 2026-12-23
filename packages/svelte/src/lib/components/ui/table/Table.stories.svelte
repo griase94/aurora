@@ -36,8 +36,8 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer", guard: "table.test.ts" },
-			{ size: "compact", classes: "rows 2rem, 2.5rem while a row holds a control", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one", guard: "table.test.ts" },
+			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],

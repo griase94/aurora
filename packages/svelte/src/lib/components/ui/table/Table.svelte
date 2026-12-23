@@ -394,9 +394,10 @@
 			font-size: var(--text-body);
 			line-height: 1.25rem;
 		}
-		/* A row with a control is never shorter than the control's row. */
+		/* A row stands clear of the control in it: at one height the buttons of
+		   neighbouring rows touched each other and the hairline between them. */
 		.au-table:has(:global(tbody [data-control-scope="row"])) {
-			--au-table-row-height: round(max(var(--au-row-h), 2.5rem), 1px);
+			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-control-h-row) + 0.5rem)), 1px);
 		}
 		.au-table[data-kiosk] {
 			--au-table-row-height: 4rem;

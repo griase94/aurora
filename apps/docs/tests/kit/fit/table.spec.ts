@@ -269,3 +269,38 @@ test.describe("table linked rows", () => {
     expect(over.every(Boolean)).toBe(true);
   });
 });
+
+// The controls of neighbouring rows never touch, at any density and pointer.
+for (const [pointer, use] of [
+  ["fine", {}],
+  ["coarse", { hasTouch: true, isMobile: true }],
+] as const) {
+  test.describe(`table rows with a control, ${pointer} pointer`, () => {
+    test.use({ viewport: { width: 1440, height: 900 }, ...use });
+    test(`stand 4 px clear of it, ${pointer} pointer`, async ({ page }) => {
+      await page.goto(storyUrl(`${TITLE}--playground`), { waitUntil: "load" });
+      const root = page.locator('[data-slot="table"]').first();
+      await root
+        .locator('tbody [data-control-scope="row"] button')
+        .first()
+        .waitFor();
+      for (const density of ["comfortable", "compact"]) {
+        const gaps = await root.evaluate((table, value) => {
+          table.setAttribute("data-density", value);
+          return [...table.querySelectorAll("tbody tr")].flatMap((row) => {
+            const button = row.querySelector(
+              '[data-control-scope="row"] button',
+            );
+            if (!button) return [];
+            const r = row.getBoundingClientRect();
+            const b = button.getBoundingClientRect();
+            return [b.top - r.top, r.bottom - b.bottom];
+          });
+        }, density);
+        expect(gaps.length, density).toBeGreaterThan(2);
+        for (const gap of gaps)
+          expect(gap, density).toBeGreaterThanOrEqual(3.5);
+      }
+    });
+  });
+}
