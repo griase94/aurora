@@ -14,7 +14,8 @@
  * page is zoomed the last state is kept instead of read as a keyboard.
  *
  * `scrollEdge` (the bars, the Dialog and Sheet footers, `stickyFooter`):
- * the edge is raised (`data-scrolled`) only while the surface is pinned
+ * `data-scrolled` (a fade or a raised edge, by the surface's classes) is set
+ * only while the surface is pinned
  * (fixed or sticky) and content continues under it; at the end of the
  * content, or once the surface stands in the flow (StickyActionBar's
  * `desktop="static"` row from md), it lies flat. The scroller is the nearest
@@ -288,8 +289,9 @@ export function restOverhang(
 /**
  * Both behaviours a bottom-pinned footer of your own needs, in one action:
  * `use:stickyFooter` beside the STICKY_FOOTER classes (FormFooter.svelte).
- * The classes pin it; this lifts it onto the iOS keyboard, raises its edge
- * while the form continues under it, gives the scroller its clearance and
+ * The classes pin it; this lifts it onto the iOS keyboard, sets
+ * `data-scrolled` while the form continues under it (the classes let the form
+ * fade into the footer then), gives the scroller its clearance and
  * sets `--sticky-overhang` and `--sticky-bottom` (restOverhang), which the
  * classes read to sit the footer on the tab bar, or flush on the scroller's
  * bottom edge where no bar is. A unit test fails a STICKY_FOOTER that comes
