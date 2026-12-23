@@ -110,6 +110,24 @@ corners sets the last to `var(--au-radius-control)`.
 
 <Canvas of={Stories.NavMarks} sourceState="none" withToolbar={false} />
 
+### The height of sub-items
+
+With a mouse the items under a parent are lower than the parent, so a group
+reads as one block. `subitemHeight` says how much. Under a finger every value
+is at least 44 px tall.
+
+| `subitemHeight`     | Height with a mouse                    | When                                        |
+| ------------------- | -------------------------------------- | ------------------------------------------- |
+| `compact` (default) | 4 px under `regular`, 32 px            | groups with several pages, most apps        |
+| `regular`           | `--au-option-h`, 36 px                 | short groups, a calmer list                 |
+| `row`               | `--au-row-h`, as tall as the parent    | sub-items that weigh as much as the parents |
+| any CSS length      | that length, such as `1.75rem`         | a step of your own                          |
+
+`--au-app-shell-nav-subitem-height` sets the same from a stylesheet, for every
+navigation below it, and wins over the prop.
+
+<Canvas of={Stories.SubitemHeight} sourceState="none" withToolbar={false} />
+
 ### Rail
 
 The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
@@ -156,9 +174,8 @@ page changes, in its own scroller only.
 
 ## 06 Sizes & canon
 
-Rows are 40 px tall (44 px under a coarse pointer), children 36 px (44 px).
-`--au-app-shell-nav-subitem-height` sets the children's height, for a tighter
-step such as `2rem`; under a coarse pointer it is never less than 44 px.
+Rows are 40 px tall (44 px under a coarse pointer), children 32 px (44 px),
+or what `subitemHeight` says.
 Labels wrap and are never cut. Minimum width: 12rem expanded, 4rem as a rail.
 
 <KitCanon />

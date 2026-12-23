@@ -56,6 +56,12 @@ export type NavLayout = "expanded" | "rail" | "drawer";
 export type NavMark = "tint" | "ink" | "bar";
 
 /**
+ * How tall the items under a parent are with a mouse: `compact` 32 px,
+ * `regular` 36 px, `row` as tall as the parent. Under a finger all are 44 px.
+ */
+export type NavSubitemHeight = "compact" | "regular" | "row";
+
+/**
  * What a navigation hands its `item` snippet for one item (C-SNIPPET-1): a
  * navigation's item is not selected but current.
  */

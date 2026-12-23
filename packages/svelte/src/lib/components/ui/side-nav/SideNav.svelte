@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavItemState, NavLayout, NavMark } from "../../../nav/index.js";
+	import type { NavItem, NavItemState, NavLayout, NavMark, NavSubitemHeight } from "../../../nav/index.js";
 	import type { SideNavMessages } from "./messages.js";
 
 	/** `expanded` is the full list, `rail` the slim icon column with flyouts, `drawer` the full list inside a panel. */
@@ -28,6 +28,8 @@
 		railLabels?: SideNavRailLabels;
 		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
+		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Under a finger never less than 44 px. */
+		subitemHeight?: NavSubitemHeight | (string & {});
 		/** The ids of the groups the user opened. A group that holds the current item is open as well. */
 		openGroups?: string[];
 		/** Called with the new ids when the user opens or closes a group. */
@@ -37,6 +39,8 @@
 		/** Renders an item's icon and label; the link, its badge and its state stay the SideNav's. */
 		item?: Snippet<[T, NavItemState]>;
 	};
+
+	const SUBITEM_HEIGHTS: readonly string[] = ["compact", "regular", "row"] satisfies NavSubitemHeight[];
 </script>
 
 <script lang="ts" generics="T extends NavItem = NavItem">
@@ -48,6 +52,7 @@
 	 * the page. Groups are disclosures (a linked parent gets its own toggle
 	 * beside the link); in the rail a parent opens a flyout beside it.
 	 */
+	import { DEV } from "esm-env";
 	import { tick } from "svelte";
 	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -71,6 +76,7 @@
 		layout = "expanded",
 		railLabels = "always",
 		navMark: navMarkProp,
+		subitemHeight = "compact",
 		openGroups = $bindable([]),
 		onOpenGroupsChange,
 		messages,
@@ -83,6 +89,13 @@
 	const aurora = useAurora();
 	const inPage = insidePage();
 	const navMark = $derived(navMarkProp ?? (inPage ? "ink" : "tint"));
+	/** A height that is not one of the names is the height itself. */
+	const customSub = $derived(subitemHeight && !SUBITEM_HEIGHTS.includes(subitemHeight) ? subitemHeight : undefined);
+
+	$effect(() => {
+		if (DEV && customSub && typeof CSS !== "undefined" && CSS.supports?.("height", "1px") && !CSS.supports("height", customSub))
+			console.warn(`SideNav: subitemHeight="${customSub}" is neither a named height nor a CSS length, so the sub-items have no height of their own.`);
+	});
 
 	const rail = $derived(layout === "rail");
 	/** The rail hides its labels from a mouse: a tooltip names each link. */
@@ -587,6 +600,8 @@
 	data-layout={layout}
 	data-rail-labels={rail ? railLabels : undefined}
 	data-nav-mark={navMark}
+	data-subitem-height={customSub ? "custom" : subitemHeight || "compact"}
+	style:--_sub-custom={customSub}
 	aria-label={label}
 	class={cn("side-nav", className)}
 	{...rest}
@@ -618,11 +633,22 @@
 			color: var(--_ink);
 			font-size: 0.875rem;
 			line-height: 1.25rem;
-			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--au-option-h));
+			/* A step under an option: 32 px, and 44 in the density for fingers. */
+			--_sub: max(2rem, var(--au-option-h) - 0.25rem);
+			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--_sub));
+		}
+		.side-nav[data-subitem-height="regular"] {
+			--_sub: var(--au-option-h);
+		}
+		.side-nav[data-subitem-height="row"] {
+			--_sub: var(--au-row-h);
+		}
+		.side-nav[data-subitem-height="custom"] {
+			--_sub: var(--_sub-custom);
 		}
 		@media (pointer: coarse) {
 			.side-nav {
-				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--au-option-h)), var(--au-hit-min));
+				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--_sub)), var(--au-hit-min));
 			}
 		}
 		/* A shell whose ground is the sunken surface itself hands in --_neutral-mark. */
