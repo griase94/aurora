@@ -1,0 +1,84 @@
+# Keep the look across an upgrade
+
+Every release says, for each change of a look, what it was, what it is, and how an app keeps
+the old one. `aurora-upgrade` applies that to the app, so an upgrade is one pull request that
+looks as before, and each improvement is a small one of its own, with a picture.
+
+## The commands
+
+Run them in the app's folder, after the new version is pinned and the codemods have run.
+
+| Command | What it does |
+|---|---|
+| `plan --from <version>` | Reads only. Lists what cannot stay, what a person has to do, what `apply` keeps, the codemods and the notes to read. |
+| `apply --from <version>` | Puts the old look in place. `--from` is the version the app comes from; later runs read it from the record. |
+| `check` | Reads only. Exit 1 when a kept look is missing, something is left for a person, or the record is behind the installed version. It belongs in the app's CI. |
+| `offers` | The new looks the app holds back. |
+| `show <id>` | One of them, with its whole note. |
+| `take <id>` | Uses the new look and removes what kept the old one. |
+| `keep <id>` | Goes back to the old look. |
+| `done <id>` | You have done what was left for a person, or decided against it. |
+
+An id is `<note>.<n>`; the note's name alone means all of its changes.
+
+## What it writes
+
+- `aurora-keep.css` beside the app's stylesheet, and its import right after
+  `@import "@aurora/svelte/css"`. The app's own classes and its brand still win over it.
+- `data-aurora-*` attributes on `<html>` in `src/app.html`.
+- Props on Aurora's components, only where the app does not set them.
+- `.aurora/looks.json`, the record of every decision.
+
+Commit all of them. Do not edit `aurora-keep.css` or the record: `take`, `keep` and `done`
+do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--html` and
+`--src` once, the record remembers them.
+
+## Left for you
+
+`apply` and `check` end with these lines when no command can do it:
+
+- **A sentence that starts with an id** (`tabs-look.2: Give each underline Tabs ...`): do
+  what it says in the files named under it, or decide that the new look is fine.
+- **"with {...props}"**: look at the object that is spread. Does it set the prop? Then
+  nothing is missing. Otherwise write the prop on the tag.
+- **"as a value, not as a tag"**, **"in a script"** and **"may be Aurora's"**: find where the
+  component is drawn and set the prop there.
+- **"from an upgrade or from the app itself"** after `take`: the app had the same value of its
+  own in that file, or the file moved. Take it off where the new look belongs.
+
+After each: `pnpm exec aurora-upgrade done <id>`. Say in the pull request which ones you
+decided against, and why.
+
+## What cannot be kept
+
+`plan` lists them first, each with its reason: the old look was a defect, the part is gone,
+or it kept someone from using the page. Name them in the pull request, so nobody finds
+them by surprise.
+
+## See that nothing changed
+
+With two running builds, one before and one after the upgrade, the scan compares them page by
+page. The app lists its pages once in `.aurora/surfaces.mjs` (`aurora-upgrade-scan --help` shows
+the form).
+
+```sh
+pnpm exec aurora-upgrade-scan shoot --side before          # ahead of the upgrade
+pnpm exec aurora-upgrade-scan shoot --side before --again  # what moves by itself is noise
+pnpm exec aurora-upgrade-scan shoot --side after
+pnpm exec aurora-upgrade-scan compare
+```
+
+- **"Not announced"**: a difference no release note explains. Find its cause before the pull
+  request goes on: the app's own change, or a gap of the library (skill
+  `aurora-reporting-gaps`).
+- **"Possibly announced"** and **"Announced"**: read the note's sentence beside the measured
+  values, and look at the picture. A note about a colour does not explain a height.
+- **"Not fully checked"**: the pictures cannot be compared there. Look at both yourself.
+
+## Later: take an improvement
+
+1. `offers`, then `show <id>`: a new look can ask something of the code around it.
+2. `take <id>`, and do what the note says.
+3. Open the screens that use the component at a phone's and a desktop's width, in Light and
+   Dark, before and after. Show the person both pictures: a look is their decision.
+4. `check`, and one commit per look.

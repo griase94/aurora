@@ -49,7 +49,17 @@ the screens it touches, and the pull request says all of it.
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
    and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
-6. **Triage the behaviour changes.** Go through [known-changes.md](references/known-changes.md)
+6. **Keep the look, then triage the behaviour changes.** An upgrade changes nothing people
+   see unless the person wants it:
+   ```sh
+   pnpm exec aurora-upgrade plan --from <from>    # what changes, what can stay, what cannot
+   pnpm exec aurora-upgrade apply --from <from>   # keeps every old look it has a recipe for
+   pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
+   ```
+   Do what `apply` lists under "Left for you", then `done <id>`. Do not take a new look in
+   the upgrade's own commit: `offers` lists them for later, one by one. How each command
+   works and what to commit: [keep-the-look.md](references/keep-the-look.md).
+   Then go through [known-changes.md](references/known-changes.md)
    for every version in the range, and through your list from step 2. For each change, find
    the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
    they do not find a toast that now stays forever or a dialog that now closes on a drag.
@@ -90,7 +100,8 @@ the screens it touches, and the pull request says all of it.
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
     (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
 11. **Write the pull request:** from and to versions; per release, what applied and what you
-    did; the codemods run and their manual notes handled; behaviour changes triaged with the
+    did; what looks different although nobody asked for it (`plan` lists it, with the reason);
+   the codemods run and their manual notes handled; behaviour changes triaged with the
     decision per kind of site; workarounds added (with their removal condition) and removed;
     what you could not check.
 
@@ -100,6 +111,7 @@ the screens it touches, and the pull request says all of it.
 node scripts/aurora-pin.mjs --verify                 # the pinned tarballs match their checksums
 pnpm exec aurora-skills --check                      # the installed skills are this version's
 pnpm exec aurora-codemods --rule <id> --check src     # each rule from step 5: nothing left
+pnpm exec aurora-upgrade check                       # every kept look in place, nothing open
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
 ```
 

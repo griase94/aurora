@@ -1,0 +1,739 @@
+// @vitest-environment node
+/**
+ * `aurora-upgrade` on a small app: an upgrade changes no look by itself, a
+ * kept look that gets lost is noticed, and every improvement can be taken
+ * and given back without a trace.
+ */
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { parse } from "svelte/compiler";
+import { beforeEach, describe, expect, it } from "vitest";
+import { main } from "../../packages/svelte/upgrade/cli.mjs";
+import {
+  addImport,
+  between,
+  keepCss,
+  looksOf,
+  removeImport,
+} from "../../packages/svelte/upgrade/looks.mjs";
+import { createSites, plainValue } from "../../packages/svelte/upgrade/sites.mjs";
+import { fileTempRoot } from "../_helpers/temp-root.js";
+
+const TMP = fileTempRoot("aurora-upgrade");
+
+const look = (keep: object, components = ["field"]) => ({
+  components,
+  look: "changed",
+  was: "Old.",
+  now: "New.",
+  keep,
+});
+const box = { component: "Toggletip", name: "touchTarget", value: "box" };
+const entries = [
+  {
+    slug: "edges",
+    title: "Quieter edges",
+    body: "- Do: look at a long form.",
+    version: "0.32.0",
+    changes: [
+      look({ css: ":root { --au-edge: red; }" }),
+      look({ root: { "data-aurora-edges": "strong" } }),
+    ],
+    codemods: ["field-edge-slots"],
+  },
+  {
+    slug: "mark",
+    title: "A smaller mark",
+    version: "0.33.0",
+    changes: [
+      look({ prop: box }),
+      look({ manual: "Write the label in capitals." }, ["field"]),
+      look({ none: "defect", why: "It hid the text." }),
+    ],
+  },
+  {
+    slug: "clock",
+    title: "A toast stays longer",
+    body: "- A toast stays 8 s.",
+    version: "0.33.0",
+  },
+  { slug: "later", title: "Later", version: "0.35.0", changes: [look({})] },
+];
+
+const CSS =
+  '@layer a, b;\n@import "@aurora/svelte/css";\n@import "./brand.css";\n';
+const HTML = '<!doctype html>\n<html lang="en" data-theme="x">\n</html>\n';
+const PAGE =
+  '<script>\n  import { Toggletip } from "@aurora/svelte/toggletip";\n</script>\n\n<Toggletip label="a" />\n<Toggletip\n  touchTarget="mark"\n/>\n<!-- <Toggletip /> -->\n';
+
+let app: string;
+let out: string[];
+const file = (p: string) => readFileSync(join(app, p), "utf8");
+const put = (p: string, text: string) => {
+  mkdirSync(dirname(join(app, p)), { recursive: true });
+  writeFileSync(join(app, p), text);
+};
+const record = () => JSON.parse(file(".aurora/looks.json"));
+const runWith = (notes: object[], ...argv: string[]) => {
+  out = [];
+  return main(argv, {
+    cwd: app,
+    entries: notes as never,
+    version: "0.34.0",
+    log: (l: string) => out.push(l),
+    parse,
+  });
+};
+const run = (...argv: string[]) => runWith(entries, ...argv);
+const said = () => out.join("\n");
+/** An upgrade whose one manual part is done. */
+const upgraded = () => {
+  run("apply", "--from", "0.31.0");
+  expect(run("done", "mark.2")).toBe(0);
+  expect(run("check")).toBe(0);
+};
+
+beforeEach(() => {
+  app = mkdtempSync(join(TMP, "app-"));
+  put("src/app.css", CSS);
+  put("src/app.html", HTML);
+  put("src/Page.svelte", PAGE);
+});
+
+describe("aurora-upgrade", () => {
+  it("asks for the version the app comes from, once", () => {
+    expect(run("plan")).toBe(2);
+    expect(said()).toMatch(/--from/);
+    expect(run("apply", "--from", "^0.31.0")).toBe(1);
+    expect(run("plan")).toBe(0);
+  });
+
+  it("plans what cannot stay, what a person does, the codemods and the prose", () => {
+    expect(run("plan", "--from", "0.31.0")).toBe(0);
+    expect(said()).toMatch(/cannot be kept:\n {2}mark\.3/);
+    expect(said()).toMatch(/Only a person can keep:\n {2}mark\.2/);
+    expect(said()).toContain("--rule field-edge-slots --write src");
+    expect(said()).toContain("clock: A toast stays longer");
+    expect(said()).not.toContain("later");
+    expect(existsSync(join(app, ".aurora"))).toBe(false);
+  });
+
+  it("keeps every look that has a recipe, and names the rest", () => {
+    expect(run("apply", "--from", "0.31.0")).toBe(1);
+    expect(file("src/app.css")).toBe(
+      CSS.replace('/css";\n', '/css";\n@import "./aurora-keep.css";\n'),
+    );
+    expect(file("src/aurora-keep.css")).toContain("--au-edge: red;");
+    expect(file("src/app.html")).toContain('<html data-aurora-edges="strong"');
+    expect(file("src/Page.svelte")).toBe(
+      PAGE.replace(
+        '<Toggletip label="a"',
+        '<Toggletip touchTarget="box" label="a"',
+      ),
+    );
+    expect(said()).toContain("mark.2: Write the label in capitals");
+    expect(said()).toContain("No file here imports field itself");
+    expect(said()).toContain("mark.3 (defect)");
+    expect(record().looks).toEqual({
+      "edges.1": { state: "kept" },
+      "edges.2": { state: "kept" },
+      "mark.1": { state: "kept" },
+      "mark.2": { state: "open" },
+      "mark.3": { state: "taken" },
+    });
+    expect(record().props).toEqual([{ ...box, files: { "src/Page.svelte": 1 } }]);
+  });
+
+  it("gives the app back as it was once every look is taken", () => {
+    upgraded();
+    expect(run("take", "edges", "mark.1")).toBe(0);
+    expect(said()).toContain("Do: look at a long form.");
+    expect(file("src/app.css")).toBe(CSS);
+    expect(file("src/app.html")).toBe(HTML);
+    expect(file("src/Page.svelte")).toBe(PAGE);
+    expect(existsSync(join(app, "src/aurora-keep.css"))).toBe(false);
+    expect(run("check")).toBe(0);
+    run("offers");
+    expect(out).toEqual(["The app uses every new look."]);
+  });
+
+  it("applies twice without a change, and leaves a taken look taken", () => {
+    upgraded();
+    run("take", "edges.1");
+    const state = () =>
+      ["src/Page.svelte", "src/app.html", "src/app.css", ".aurora/looks.json"]
+        .map(file)
+        .join();
+    const before = state();
+    expect(run("apply")).toBe(0);
+    expect(state()).toBe(before);
+  });
+
+  it("shows a note by its name, and one look by its id", () => {
+    expect(run("show", "clock")).toBe(0);
+    expect(said()).toContain("A toast stays 8 s.");
+    expect(run("show", "edges.1")).toBe(0);
+    expect(said()).toContain("Do: look at a long form.");
+    expect(run("show", "nothing")).toBe(2);
+  });
+});
+
+describe("check is red, and apply puts it right, when a kept look is lost", () => {
+  const lost: [string, () => void, RegExp][] = [
+    [
+      "the import",
+      () => put("src/app.css", CSS),
+      /app\.css does not import \.\/aurora-keep\.css/,
+    ],
+    [
+      "the order of the import",
+      () => put("src/app.css", `@import "./aurora-keep.css";\n${CSS}`),
+      /right after/,
+    ],
+    [
+      "a rule",
+      () =>
+        put(
+          "src/aurora-keep.css",
+          file("src/aurora-keep.css").replace("red", "blue"),
+        ),
+      /aurora-keep\.css is not what/,
+    ],
+    ["the root attribute", () => put("src/app.html", HTML), /app\.html lacks/],
+    ["a prop", () => put("src/Page.svelte", PAGE), /Page\.svelte:5 <Toggletip>/],
+    [
+      "a prop on a new page",
+      () => put("src/New.svelte", PAGE),
+      /New\.svelte:5 <Toggletip>/,
+    ],
+  ];
+  it.each(lost)("%s", (_, lose, message) => {
+    upgraded();
+    lose();
+    expect(run("check")).toBe(1);
+    expect(said()).toMatch(message);
+    expect(run("apply")).toBe(0);
+    expect(said()).toMatch(message);
+    expect(run("check")).toBe(0);
+  });
+
+  it("is green after a formatter", () => {
+    upgraded();
+    put(
+      "src/aurora-keep.css",
+      file("src/aurora-keep.css").replace("red;", "RED").replace(/ {2}/g, "\t"),
+    );
+    put(
+      "src/Page.svelte",
+      file("src/Page.svelte").replace(
+        '<Toggletip touchTarget="box" label="a" />',
+        "<Toggletip\n  touchTarget='box'\n  label=\"a\"\n/>",
+      ),
+    );
+    expect(run("check")).toBe(0);
+    expect(run("take", "mark.1")).toBe(0);
+    expect(file("src/Page.svelte")).toContain('<Toggletip\n  label="a"\n/>');
+  });
+
+  it("is red without a record, behind the version, and with an open look", () => {
+    expect(run("check")).toBe(1);
+    run("apply", "--from", "0.31.0");
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("mark.2");
+    run("done", "mark.2");
+    put(
+      ".aurora/looks.json",
+      file(".aurora/looks.json").replace("0.34.0", "0.33.0"),
+    );
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("the record is at 0.33.0");
+  });
+});
+
+describe("what a command cannot reach", () => {
+  const page = (imports: string, tag: string) =>
+    `<script lang="ts">\n${imports}\n</script>\n${tag}\n`;
+
+  it("stays open until a person has seen to it", () => {
+    upgraded();
+    put(
+      "src/Spread.svelte",
+      page(
+        'import { Toggletip } from "@aurora/svelte";',
+        "<Toggletip {...rest} />",
+      ),
+    );
+    expect(run("check")).toBe(1);
+    expect(said()).toMatch(/mark\.1: src\/Spread\.svelte: 1 <Toggletip>.*\{\.\.\.props\}/);
+    expect(run("apply")).toBe(1);
+    expect(run("apply")).toBe(1);
+    expect(run("done", "mark.1")).toBe(0);
+    expect(run("check")).toBe(0);
+    expect(run("done", "mark.1")).toBe(2);
+    put(
+      "src/Spread.svelte",
+      file("src/Spread.svelte") + "<Toggletip {...other} />\n",
+    );
+    expect(run("check")).toBe(1);
+  });
+
+  const reached: [string, string, string, string][] = [
+    [
+      "another name",
+      'import { Toggletip as Tip } from "@aurora/svelte";',
+      "<Tip />",
+      '<Tip touchTarget="box" />',
+    ],
+    [
+      "a namespace",
+      'import * as Au from "@aurora/svelte";',
+      "<Au.Toggletip />",
+      '<Au.Toggletip touchTarget="box" />',
+    ],
+    [
+      "a file of the app that hands it on",
+      'import { Tip } from "$lib/ui";',
+      "<Tip />",
+      '<Tip touchTarget="box" />',
+    ],
+    [
+      "a comment with an apostrophe in a handler",
+      'import { Toggletip } from "@aurora/svelte";',
+      "<Toggletip onclick={() => {\n  // don't >\n}} />",
+      "<Toggletip touchTarget=\"box\" onclick={() => {\n  // don't >\n}} />",
+    ],
+  ];
+  it.each(reached)("does not include %s", (_, imports, before, after) => {
+    put(
+      "src/lib/ui/index.ts",
+      'export * from "./tips.js";\nexport { default as Card } from "./Card.svelte";\n',
+    );
+    put(
+      "src/lib/ui/tips.ts",
+      'export { Toggletip as Tip } from "@aurora/svelte/toggletip";\n',
+    );
+    put("src/A.svelte", page(imports, before));
+    run("apply", "--from", "0.31.0");
+    expect(file("src/A.svelte")).toBe(page(imports, after));
+    run("take", "mark.1");
+    expect(file("src/A.svelte")).toBe(page(imports, before));
+  });
+
+  it("leaves a component of the same name from somewhere else alone", () => {
+    const text = page(
+      'import { Toggletip } from "other";\nimport { Button } from "@aurora/svelte";',
+      "<Toggletip /><Button />",
+    );
+    put("src/A.svelte", text);
+    run("apply", "--from", "0.31.0");
+    expect(file("src/A.svelte")).toBe(text);
+  });
+
+  const unfollowed: [string, string, string, string?][] = [
+    [
+      "a namespace of a folder with an alias",
+      'import * as Ui from "~ui";',
+      "<Ui.Toggletip />",
+    ],
+    [
+      "a barrel that leads to an alias",
+      'import { Toggletip } from "$lib/kit";',
+      "<Toggletip />",
+      'export { Toggletip } from "~ui";',
+    ],
+    [
+      "a value beside a tag",
+      'import { Toggletip } from "@aurora/svelte";',
+      '<Toggletip touchTarget="mark" /><svelte:component this={Toggletip} />',
+    ],
+    [
+      "a value in an attribute",
+      'import { Toggletip } from "@aurora/svelte";',
+      "<Row icon={Toggletip} />",
+    ],
+  ];
+  it.each(unfollowed)("names %s", (_, imports, tag, barrel) => {
+    if (barrel) put("src/lib/kit.ts", barrel);
+    put("src/A.svelte", page(imports, tag));
+    run("apply", "--from", "0.31.0");
+    expect(said()).toMatch(/mark\.1: src\/A\.svelte/);
+  });
+
+  it("names a part that is used under another name", () => {
+    const notes = [
+      {
+        slug: "pop",
+        title: "Pop",
+        version: "0.32.0",
+        changes: [
+          look({
+            prop: { component: "Popover.Content", name: "look", value: "old" },
+          }),
+        ],
+      },
+    ];
+    put(
+      "src/A.svelte",
+      page(
+        'import * as Popover from "@aurora/svelte/popover";\nconst C = Popover.Content;\ntype P = typeof Popover.Content;',
+        "<C />",
+      ),
+    );
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("src/A.svelte uses Popover.Content as a value");
+  });
+
+  it("does not count a type, and names a use in a script file", () => {
+    put(
+      "src/A.svelte",
+      page(
+        'import { Toggletip } from "@aurora/svelte";\ntype P = ComponentProps<typeof Toggletip>;',
+        '<Toggletip touchTarget="mark" />',
+      ),
+    );
+    put(
+      "src/open.ts",
+      'import { Toggletip } from "@aurora/svelte";\nmount(Toggletip, {});\nexport { a };\n',
+    );
+    run("apply", "--from", "0.31.0");
+    expect(said()).not.toContain("src/A.svelte");
+    expect(said()).toContain("src/open.ts uses Toggletip in a script");
+  });
+
+  it("is quiet about script files that use something else", () => {
+    put("package.json", '{ "dependencies": { "@sentry/sveltekit": "1.0.0" } }');
+    put(
+      "src/hooks.ts",
+      'import * as Sentry from "@sentry/sveltekit";\nimport * as env from "$env/static/private";\nimport { Popover } from "@aurora/svelte";\nSentry.init({ a: env.X });\nexport const R = Popover.Root;\n',
+    );
+    run("apply", "--from", "0.31.0");
+    expect(said()).not.toContain("hooks.ts");
+    const sites = (component: string) =>
+      createSites(
+        new Map([["src/hooks.ts", file("src/hooks.ts")]]),
+        parse as never,
+        new Set(["@sentry/sveltekit"]),
+      )("src/hooks.ts", component).unclear;
+    expect(sites("Popover.Content")).toEqual([]);
+    expect(sites("Popover.Root")).toHaveLength(1);
+  });
+
+  it("writes to the right place in a file with a byte-order mark", () => {
+    put("src/Page.svelte", `\uFEFF${PAGE}`);
+    run("apply", "--from", "0.31.0");
+    expect(file("src/Page.svelte")).toContain(
+      '<Toggletip touchTarget="box" label="a" />',
+    );
+    run("take", "mark.1");
+    expect(file("src/Page.svelte")).toBe(`\uFEFF${PAGE}`);
+  });
+
+  it("names a file it cannot read, an alias it cannot follow and a use without a tag", () => {
+    put("src/Bad.svelte", "<Toggletip {#if}");
+    put(
+      "src/Alias.svelte",
+      page('import { Toggletip } from "~ui";', "<Toggletip />"),
+    );
+    put(
+      "src/Map.svelte",
+      page(
+        'import { Toggletip } from "@aurora/svelte";\nconst map = { a: Toggletip };',
+        "<map.a />",
+      ),
+    );
+    run("apply", "--from", "0.31.0");
+    for (const f of ["Bad", "Alias", "Map"])
+      expect(said()).toContain(`mark.1: src/${f}.svelte`);
+  });
+});
+
+describe("a look only a person can keep", () => {
+  it("comes with the files that use the component", () => {
+    const notes = [
+      {
+        slug: "tip",
+        title: "Tip",
+        version: "0.32.0",
+        changes: [look({ manual: "Pass a class." }, ["toggletip"])],
+      },
+    ];
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("toggletip in: src/Page.svelte");
+  });
+});
+
+describe("two versions that changed the same thing", () => {
+  const at = (slug: string, version: string, keep: object) => ({
+    slug,
+    title: slug,
+    version,
+    changes: [look(keep)],
+  });
+  const notes = [
+    at("one", "0.32.0", { prop: { ...box, value: "first" } }),
+    at("two", "0.33.0", { prop: { ...box, value: "second" } }),
+    at("three", "0.32.0", { root: { "data-aurora-edges": "first" } }),
+    at("four", "0.33.0", { root: { "data-aurora-edges": "second" } }),
+  ];
+
+  it("give the app the look it had first, then the next, then the new one", () => {
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(0);
+    expect(file("src/Page.svelte")).toContain('<Toggletip touchTarget="first"');
+    expect(file("src/app.html")).toContain('data-aurora-edges="first"');
+    expect(runWith(notes, "take", "one", "three")).toBe(0);
+    expect(file("src/Page.svelte")).toContain('<Toggletip touchTarget="second"');
+    expect(file("src/app.html")).toContain('data-aurora-edges="second"');
+    expect(runWith(notes, "check")).toBe(0);
+    expect(runWith(notes, "take", "two", "four")).toBe(0);
+    expect(file("src/Page.svelte")).toBe(PAGE);
+    expect(file("src/app.html")).toBe(HTML);
+  });
+});
+
+describe("a file that moved", () => {
+  it.each([false, true])(
+    "asks about its prop when the look is taken (after another apply: %s)",
+    (again) => {
+      upgraded();
+      put("src/Moved.svelte", file("src/Page.svelte"));
+      rmSync(join(app, "src/Page.svelte"));
+      expect(run("check")).toBe(0);
+      if (again) {
+        put("src/New.svelte", PAGE);
+        run("apply");
+      }
+      expect(run("take", "mark.1")).toBe(1);
+      expect(said()).toContain("src/Moved.svelte may have");
+      expect(run("check")).toBe(1);
+      put("src/Moved.svelte", PAGE);
+      expect(run("check")).toBe(0);
+    },
+  );
+});
+
+describe("a look this version no longer knows", () => {
+  it("is named, and goes with done", () => {
+    upgraded();
+    const old = record();
+    old.looks["gone.1"] = { state: "kept" };
+    put(".aurora/looks.json", JSON.stringify(old));
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("done gone.1");
+    expect(run("done", "gone.1")).toBe(0);
+    expect(run("check")).toBe(0);
+  });
+});
+
+describe("what is the app's own", () => {
+  it("a prop of the same value: a person says which one goes", () => {
+    const own = PAGE.replace('touchTarget="mark"', 'touchTarget="box"');
+    put("src/Page.svelte", own);
+    upgraded();
+    expect(run("take", "mark.1")).toBe(1);
+    expect(said()).toMatch(/from an upgrade or from the app itself/);
+    expect(run("check")).toBe(1);
+    put("src/Page.svelte", own);
+    expect(run("check")).toBe(1);
+    expect(run("done", "mark.1")).toBe(0);
+    expect(run("check")).toBe(0);
+    expect(file("src/Page.svelte")).toBe(own);
+  });
+
+  it("a root attribute with another value", () => {
+    const own = HTML.replace("lang", 'data-aurora-edges="quiet" lang');
+    put("src/app.html", own);
+    run("apply", "--from", "0.31.0");
+    expect(said()).toMatch(/edges\.2: src\/app\.html sets/);
+    run("take", "edges.2");
+    expect(file("src/app.html")).toBe(own);
+  });
+
+  it("a stylesheet of the same name", () => {
+    put("src/aurora-keep.css", ".mine { color: red; }");
+    expect(run("apply", "--from", "0.31.0")).toBe(2);
+    expect(said()).toMatch(/rename it/);
+    expect(file("src/aurora-keep.css")).toBe(".mine { color: red; }");
+  });
+});
+
+describe("a run that fails", () => {
+  it.each([
+    ["no import of Aurora", "src/app.css", "body {}", /--css/],
+    ["no <html>", "src/app.html", "<p></p>", /no <html>/],
+  ])("changes nothing: %s", (_, path, text, message) => {
+    put(path, text);
+    expect(run("apply", "--from", "0.31.0")).toBe(2);
+    expect(said()).toMatch(message);
+    expect(file("src/Page.svelte")).toBe(PAGE);
+    expect(existsSync(join(app, ".aurora"))).toBe(false);
+  });
+
+  it("names a missing file and its option, and remembers the option", () => {
+    put("src/styles/main.css", CSS);
+    put("src/app.css", "");
+    expect(
+      run("apply", "--from", "0.31.0", "--css", "src/none.css"),
+    ).toBe(2);
+    expect(said()).toMatch(/no src\/none\.css.*--css/);
+    run("apply", "--from", "0.31.0", "--css", "src/styles/main.css");
+    run("done", "mark.2");
+    expect(run("check")).toBe(0);
+    expect(existsSync(join(app, "src/styles/aurora-keep.css"))).toBe(true);
+  });
+
+  it("says that the record is damaged", () => {
+    put(".aurora/looks.json", "<<<<<<< HEAD");
+    expect(run("check")).toBe(2);
+    expect(said()).toMatch(/looks\.json is damaged/);
+  });
+
+  it("keeps what a recipe can keep of a mixed note", () => {
+    upgraded();
+    run("take", "mark");
+    expect(run("keep", "mark.3")).toBe(2);
+    expect(run("keep", "mark")).toBe(1);
+    expect(said()).toContain("mark.3 cannot be kept (defect)");
+    expect(record().looks["mark.1"]).toEqual({ state: "kept" });
+    expect(record().looks["mark.2"]).toEqual({ state: "open" });
+    expect(file("src/Page.svelte")).toContain('touchTarget="box"');
+  });
+});
+
+describe("createSites", () => {
+  const sites = (text: string, component = "A", ...more: [string, string][]) =>
+    createSites(
+      new Map([["src/x.svelte", text], ...more]),
+      parse as never,
+    )("src/x.svelte", component);
+  const from = (what: string, tag: string) =>
+    `<script>import ${what};</script>${tag}`;
+
+  it("knows a prop that is set, bound or in shorthand", () => {
+    const { sites: s } = sites(
+      from(
+        '{ A } from "@aurora/svelte"',
+        '<A size="m" /><A bind:size /><A {size} /><A size />',
+      ),
+    );
+    expect(s.map((x) => x.props.get("size")?.value)).toEqual([
+      "m",
+      "{bind}",
+      "{size}",
+      "{true}",
+    ]);
+  });
+
+  it("knows a part by its namespace, however it is imported", () => {
+    for (const what of [
+      '* as Popover from "@aurora/svelte/popover"',
+      '* as P from "@aurora/svelte/popover"',
+      '{ Popover as P } from "@aurora/svelte"',
+    ])
+      expect(
+        sites(
+          from(what, "<Popover.Content /><P.Content />"),
+          "Popover.Content",
+        ).sites,
+        what,
+      ).toHaveLength(1);
+  });
+
+  it("reads a file with a style in another language", () => {
+    const text = `${from('{ A } from "@aurora/svelte"', "<A />")}<style lang="scss">$x: 1; .a { .b & { c: $x } }</style>`;
+    expect(sites(text).sites).toHaveLength(1);
+  });
+});
+
+describe("plainValue", () => {
+  it("has one spelling for one value", () => {
+    expect(['"s"', "'s'", '{"s"}', "{ 's' }"].map(plainValue)).toEqual(
+      Array(4).fill("s"),
+    );
+    expect(plainValue("{a > 1}")).toBe("{a>1}");
+  });
+});
+
+describe("the stylesheet of kept looks", () => {
+  const at = (version: string, css: string | string[]) => ({
+    slug: `v${version}`,
+    title: "X",
+    version,
+    changes: [look({ css })],
+  });
+
+  it("stays under utilities and the state layer, where the app's classes are", () => {
+    const css = keepCss(
+      looksOf([
+        at("0.32.0", [
+          ":root { --a: 1px; }",
+          "@media (width < 40rem) { .b { gap: 1px; } }",
+        ]),
+      ]),
+    );
+    expect(css).toMatch(/@layer aurora\.components \{\n {2}:root/);
+    expect(css.match(/@layer [\w.-]+/g)).toEqual(["@layer aurora.components"]);
+  });
+
+  it("ends with the look the app had first", () => {
+    const css = keepCss(
+      looksOf([
+        at("0.32.0", ":root { --a: first; }"),
+        at("0.39.0", ":root { --a: second; }"),
+      ]),
+    );
+    expect(css.lastIndexOf("first")).toBeGreaterThan(css.lastIndexOf("second"));
+  });
+
+  it("is imported once, in the file's own line ends and quotes, and leaves no trace", () => {
+    const k = "./k.css";
+    expect(addImport('@import "tailwindcss";', k)).toBeNull();
+    for (const css of [
+      CSS,
+      CSS.replace(/\n/g, "\r\n"),
+      "@import '@aurora/svelte/css';",
+    ]) {
+      const linked = addImport(css, k) ?? "";
+      expect(addImport(linked, k)).toBe(linked);
+      expect(removeImport(linked, k)).toBe(css);
+      expect(removeImport(linked.replace(`"${k}"`, `'${k}'`), k)).toBe(css);
+    }
+  });
+});
+
+describe("the import, beside comments and on a shared line", () => {
+  const k = "./k.css";
+  it("never lands in a comment, and one in a comment does not count", () => {
+    const css = '@import "@aurora/svelte/css"; /* the kit,\n then ours */\n';
+    const linked = addImport(css, k) ?? "";
+    expect(linked.indexOf("k.css")).toBeLessThan(linked.indexOf("/*"));
+    expect(removeImport(linked, k)).toBe(css);
+    const out = '@import "@aurora/svelte/css";\n/*\n@import "./k.css";\n*/\n';
+    expect(addImport(out, k)).not.toBe(out);
+  });
+  it("leaves the import beside it", () => {
+    expect(removeImport('@import "./k.css"; @import "./b.css";\n', k)).toContain(
+      '@import "./b.css";',
+    );
+  });
+});
+
+describe("between", () => {
+  it("leaves out the version the app has and takes the one it goes to", () => {
+    const slugs = (a: string, b: string) =>
+      between(entries, a, b).map((e) => e.slug);
+    expect(slugs("0.32.0", "0.33.0")).toEqual(["mark", "clock"]);
+    expect(slugs("0.31.0", "0.35.0-rc.1")).toEqual([
+      "edges",
+      "mark",
+      "clock",
+      "later",
+    ]);
+  });
+});

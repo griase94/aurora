@@ -13,7 +13,9 @@
   "bin": {
     "aurora-codemods": "./codemods/run.mjs",
     "aurora-skills": "./skills/install.mjs",
-    "aurora-templates": "./templates/cli.mjs"
+    "aurora-templates": "./templates/cli.mjs",
+    "aurora-upgrade": "./upgrade/cli.mjs",
+    "aurora-upgrade-scan": "./upgrade/scan.mjs"
   },
   "sideEffects": [
     "**/*.css"

@@ -126,6 +126,28 @@ Run `--check` on its own: with `--write` the files are already rewritten and it 
 Without the bin link, call the file directly: `node node_modules/@aurora/svelte/codemods/run.mjs --list`.
 "Codemods: none" means nothing to run.
 
+## Keeping the look
+
+A release can change how a component looks. Each such change says in the package what it was, what
+it is and how an app keeps the old look; the `aurora-upgrade` bin applies that, after the bump and
+the codemods:
+
+```sh
+pnpm exec aurora-upgrade plan --from <version>    # what changes, what can stay, what cannot
+pnpm exec aurora-upgrade apply --from <version>   # put the old looks in place
+pnpm exec aurora-upgrade check                    # CI: exit 1 while a kept look is missing or work is left
+pnpm exec aurora-upgrade offers                   # the new looks the app holds back
+pnpm exec aurora-upgrade take <id>                # use one of them
+```
+
+Commit what it writes: `aurora-keep.css` and its import, attributes on `<html>`, props, and the
+record `.aurora/looks.json`. A look that was a defect, was removed or kept someone from using the
+page does not come back; `plan` lists those first.
+
+`pnpm exec aurora-upgrade-scan` shows the result: it photographs and measures the app's pages before
+and after, and lists every difference with the note that announces it, or without one. It needs
+Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` explains both.
+
 ## Agent skills
 
 Each version ships agent skills for the app's coding agents: how to build screens the
