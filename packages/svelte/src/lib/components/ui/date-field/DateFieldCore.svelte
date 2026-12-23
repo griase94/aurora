@@ -411,6 +411,8 @@
 			// read-only field has no trigger, so it keeps FIELD_CLASS's own inset.
 			'tabular-nums',
 			!readonly && 'pe-11 aria-invalid:pe-17 aria-invalid:bg-position-[right_2.875rem_center] rtl:aria-invalid:bg-position-[left_2.875rem_center]',
+			// The wrapper takes the width a scope names, so the button stays inside.
+			'w-full',
 			// A row control takes the row height of its scope (40px, 44px under a
 			// finger, 32px in a compact scope), as every control in a row does.
 			size === 'row' && '[--au-control-h-md:var(--au-control-h-row)]',
@@ -527,11 +529,8 @@
 		     does: in a shrink-to-fit parent the field must not collapse. -->
 		<div
 			class={[
-				'relative',
-				size === 'pair'
-					? '@container [contain-intrinsic-inline-size:8.625rem]'
-					: // The width a Field names: the calendar button stays inside the narrowed field.
-						'w-[min(100%,var(--au-field-width,100%))]'
+				'relative max-w-[var(--au-field-width,none)]',
+				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
 			]}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
