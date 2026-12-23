@@ -126,12 +126,40 @@ describe("overlayPresentation in an OverlayScope", () => {
     const scope = document.createElement("div");
     document.body.append(scope);
     document.documentElement.style.fontSize = "18px";
+    // The browser's own text size: what the hidden probe on the root computes.
+    let textSize = 20;
+    const computed = window.getComputedStyle.bind(window);
+    vi.stubGlobal("getComputedStyle", (el: Element, pseudo?: string | null) =>
+      el instanceof HTMLSpanElement && el.parentElement === document.documentElement
+        ? ({ fontSize: `${textSize}px` } as CSSStyleDeclaration)
+        : computed(el, pseudo),
+    );
+    let resized!: (inline: number, block: number) => void;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resized = (inlineSize, blockSize) =>
+            callback(
+              [{ borderBoxSize: [{ inlineSize, blockSize }] } as unknown as ResizeObserverEntry],
+              this as unknown as ResizeObserver,
+            );
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
     const box = new ScopeBox();
     const stop = box.observe(scope);
     try {
-      box.measure(650, 490); // over 40 and 30 rem of 16px, under those of 18px
+      // 40 and 30 rem are 800 and 600px here, 720 and 540 by the root.
+      box.measure(790, 590);
+      expect({ compact: box.compact, short: box.short }).toEqual({ compact: true, short: true });
+      box.measure(810, 610);
       expect({ compact: box.compact, short: box.short }).toEqual({ compact: false, short: false });
-      box.measure(639, 479);
+      // The person raised the text size: the next resize counts in it.
+      textSize = 24;
+      resized(810, 610);
       expect({ compact: box.compact, short: box.short }).toEqual({ compact: true, short: true });
     } finally {
       stop();
