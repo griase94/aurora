@@ -208,7 +208,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-field-ground",
     "var(--au-surface-raised)",
     "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
-    { dark: "rgb(0 0 0 / 0.28)" },
+    { dark: "rgb(0 0 0 / 0.44)" },
   ),
   core(
     "Fields",
