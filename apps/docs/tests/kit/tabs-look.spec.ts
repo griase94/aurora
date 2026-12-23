@@ -27,23 +27,27 @@ async function open(page: Page, story: string, look: Look) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** The mark's distance to the active tab at each side: start and end in px. */
-const markInset = (page: Page) =>
-  page.locator(PAGE).evaluate((scene) => {
+/** How far the mark stays inside its tab, by look. */
+const INSET: Record<Look, number> = { underline: 8, soft: 4, segmented: 0 };
+
+/**
+ * How far the mark is off its place inside the active tab, the worse side in
+ * px. The mark is measured in whole pixels (offsetLeft, offsetWidth) and a
+ * tab's edges lie between them, so less than 1 is on its place.
+ */
+const markOff = (page: Page, look: Look) =>
+  page.locator(PAGE).evaluate((scene, inset) => {
     const mark = scene
       .querySelector('[data-slot$="indicator"]')!
       .getBoundingClientRect();
     const tab = scene
       .querySelector('[role="tab"][aria-selected="true"]')!
       .getBoundingClientRect();
-    return [
-      Math.round(mark.left - tab.left),
-      Math.round(tab.right - mark.right),
-    ];
-  });
-
-/** How far the mark stays inside its tab, by look. */
-const INSET: Record<Look, number> = { underline: 8, soft: 4, segmented: 0 };
+    return Math.max(
+      Math.abs(mark.left - tab.left - inset),
+      Math.abs(tab.right - mark.right - inset),
+    );
+  }, INSET[look]);
 
 test.describe("at 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -87,15 +91,14 @@ test.describe("at 1440", () => {
     for (const look of ["underline", "soft", "segmented"] as const) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await open(page, LTR, look);
-      const expected = [INSET[look], INSET[look]];
       await expect
-        .poll(() => markInset(page), { message: look })
-        .toEqual(expected);
+        .poll(() => markOff(page, look), { message: look })
+        .toBeLessThan(1);
       // So narrow that the strip overflows and rests on its active tab again.
       await page.setViewportSize({ width: 360, height: 900 });
       await expect
-        .poll(() => markInset(page), { message: `${look}, resized` })
-        .toEqual(expected);
+        .poll(() => markOff(page, look), { message: `${look}, resized` })
+        .toBeLessThan(1);
     }
   });
 
@@ -103,8 +106,8 @@ test.describe("at 1440", () => {
     for (const look of ["underline", "soft", "segmented"] as const) {
       await open(page, RTL, look);
       await expect
-        .poll(() => markInset(page), { message: look })
-        .toEqual([INSET[look], INSET[look]]);
+        .poll(() => markOff(page, look), { message: look })
+        .toBeLessThan(1);
     }
   });
 });
