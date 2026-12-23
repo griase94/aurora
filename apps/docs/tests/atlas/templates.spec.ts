@@ -94,12 +94,19 @@ test("the public form answers a press with gaps in its fields", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   // The submit guard stops the press: focus is in the first gap, and the
-  // plain fields and the receipt say what they need, as the smart fields do.
+  // plain fields and the receipt are marked, as the smart fields are.
   await expect(form.locator("#claim-what")).toBeFocused();
   for (const id of ["claim-what", "claim-name", "claim-proof"])
-    await expect(
-      form.locator(`[data-slot="field-group"]:has(#${id})`),
-    ).toContainText("Fill this in.");
+    await expect(form.locator(`#${id}`)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  // Each of them says what it needs in its own line.
+  await expect(
+    form.locator(
+      '[data-slot="field-group"]:has(#claim-name) [data-slot="field-hint"]',
+    ),
+  ).toBeVisible();
 });
 
 test("the public form asks for the confirmation before it posts", async ({

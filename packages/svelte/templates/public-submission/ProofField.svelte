@@ -62,10 +62,20 @@
 	// The server's word is about the old file: it steps back once another is
 	// chosen, and returns with the next answer.
 	let dismissed = $state<string | undefined>(undefined);
+	// svelte-ignore state_referenced_locally
+	let lastError = error;
+	// svelte-ignore state_referenced_locally
+	let lastKey = errorKey;
 	$effect(() => {
-		void error;
-		void errorKey;
-		untrack(() => (dismissed = undefined));
+		const e = error;
+		const k = errorKey;
+		untrack(() => {
+			// Only a changed sentence or a new answer brings it back, not a rerun.
+			if (e === lastError && k === lastKey) return;
+			lastError = e;
+			lastKey = k;
+			dismissed = undefined;
+		});
 	});
 	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined));
 

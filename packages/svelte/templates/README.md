@@ -55,7 +55,7 @@ The manifest's shape is `template.schema.json`.
 - **Sample data is made up, and plainly so.** One fabricated organisation across all templates,
   English copy, nothing from a real system.
 - **It passes the check an app's screen passes:** the screen check that ships with the skills
-  runs over every template file in `tests/unit/aurora-templates.test.ts`, beside the rules above
+  runs over every `.svelte` file of a template in `tests/unit/aurora-templates.test.ts`, beside the rules above
   that a test can hold (the manifest, the imports, the entries, a fixture per state, no `<style>`).
 
 ## Adding one

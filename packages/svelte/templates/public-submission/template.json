@@ -172,7 +172,7 @@
     {
       "id": "refused",
       "title": "Refused by the server",
-      "note": "The server refused the post: the summary lists what it named and takes focus; every value is still there."
+      "note": "The server refused the post: the summary lists what it named and every value is still there. It takes focus when the page loads refused, and is announced when the answer arrives in place."
     },
     {
       "id": "submitting",
@@ -258,8 +258,8 @@
       "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
     },
     {
-      "what": "A required checkbox that the submit guard stops shows no sentence: the guard's message reaches a field group's line, and a checkbox row has no such line.",
-      "standIn": "The confirmation is not `required` on its input; the screen judges it on submit and hands the field its error."
+      "what": "The submit guard's sentence reaches only a field group's line. A required checkbox it stops shows none, and a plain input has to sit in a field group to show one, where a server error then stays while the person corrects it.",
+      "standIn": "The confirmation is not `required` on its input: the screen judges it on submit and hands the field its error. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",

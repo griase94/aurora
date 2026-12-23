@@ -45,7 +45,7 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
 	import { CheckboxRow } from "@aurora/svelte/checkbox";
@@ -147,6 +147,10 @@
 	// and judges what is left: the confirmation, and the connection.
 	let consentAsked = $state(false);
 	let heldOffline = $state(false);
+	$effect(() => {
+		// Back online: the held press is over.
+		if (!offline) heldOffline = false;
+	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>({
 		...refused?.errors,
 		...(consentAsked && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
@@ -156,7 +160,8 @@
 		if (!consent) {
 			event.preventDefault();
 			consentAsked = true;
-			document.getElementById("claim-consent")?.focus();
+			// The sentence first, then focus: the box is then read with it.
+			void tick().then(() => document.getElementById("claim-consent")?.focus());
 			return;
 		}
 		if (offline) {
