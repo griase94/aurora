@@ -459,18 +459,24 @@ function cmdPrs(args) {
     .filter(Boolean);
   /** @type {Map<number, PullRequest>} */
   const prs = new Map();
+  // Right after a merge the API can map a new commit to no pull request for a
+  // short while. A batch has several new commits, so any of them may retry;
+  // the waits are shared, since they all catch up at the same time.
+  const waits = [5, 10, 20, 40];
   for (const sha of commits) {
     let pulls = mergedPulls(repo, sha);
-    // Right after a merge the API can map the new commit to no pull request
-    // for a short while: retry the head commit before giving up.
-    for (const wait of sha === head ? [5, 10, 20, 40] : []) {
-      if (pulls.length) break;
+    while (!pulls.length && waits.length) {
+      const wait = waits.shift() ?? 0;
       console.log(
         `release: no merged pull request for ${sha} yet, retry in ${wait} s`,
       );
       pause(wait * 1000);
       pulls = mergedPulls(repo, sha);
     }
+    if (!pulls.length)
+      console.log(
+        `::warning title=release::no merged pull request for ${sha}: its label and notes are not in this release`,
+      );
     for (const pr of pulls)
       prs.set(pr.number, {
         number: pr.number,

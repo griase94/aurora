@@ -30,6 +30,9 @@ on:
         type: string
         default: ""
     outputs:
+      sha:
+        description: The commit the plan and the build used, where the tag belongs. On a push, main's tip after the wait.
+        value: ${{ jobs.build.outputs.sha }}
       release:
         description: '"true" when there is something to release'
         value: ${{ jobs.build.outputs.release }}
@@ -52,6 +55,7 @@ jobs:
       contents: read
       pull-requests: read # the merged pull requests and their labels
     outputs:
+      sha: ${{ steps.head.outputs.sha }}
       release: ${{ steps.plan.outputs.release }}
       version: ${{ steps.plan.outputs.release == 'true' && steps.plan.outputs.version || '' }}
       tag: ${{ steps.plan.outputs.release == 'true' && steps.plan.outputs.tag || '' }}
@@ -78,12 +82,43 @@ jobs:
             exit 1
           fi
 
+      # One release per batch of merges. Pull requests that were tested together
+      # are squash-merged within seconds, and every push to main starts a run.
+      # A push's run waits, then releases main's tip as it is by then: the plan,
+      # the build and the tag all use that commit. It never leaves the release
+      # to the run of a later push, because that run may not exist (a commit
+      # with `[skip ci]`, a pending run replaced in the concurrency group, runs
+      # created out of order). When the later run does come it finds the tip
+      # tagged and releases nothing. A run by hand releases the commit it was
+      # started on, at the level chosen for it.
+      #
+      # The scripts below come from the released commit; this file and the
+      # provenance attestation stay on the run's own commit, an ancestor of it.
+      - name: The commit to release
+        id: head
+        env:
+          HEAD_SHA: ${{ github.sha }}
+          MAIN_TIP: ${{ !inputs.dry_run && github.event_name == 'push' }}
+          WAIT_SECONDS: "120"
+        run: |
+          sha="$HEAD_SHA"
+          if [ "$MAIN_TIP" = "true" ]; then
+            sleep "$WAIT_SECONDS"
+            git fetch --quiet --tags origin +refs/heads/main:refs/remotes/origin/main
+            sha="$(git rev-parse origin/main)"
+            if [ "$sha" != "$HEAD_SHA" ]; then
+              git checkout --quiet --detach "$sha"
+              echo "::notice title=release::main moved on from $HEAD_SHA: this run releases its tip $sha"
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Merged pull requests since the last release
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ steps.head.outputs.sha }}
         run: node scripts/release.mjs prs --head "$HEAD_SHA" --repo "$REPO" --out "$RUNNER_TEMP/prs.json"
 
       - name: A synthetic pull request (dry run)
@@ -103,7 +138,7 @@ jobs:
       - name: Plan
         id: plan
         env:
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ steps.head.outputs.sha }}
           ALLOW_1_0: ${{ vars.AURORA_ALLOW_1_0 }}
           LEVEL: ${{ inputs.level }}
           DRY_RUN: ${{ inputs.dry_run }}
