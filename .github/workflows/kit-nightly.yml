@@ -3,10 +3,12 @@
 # baselines in the pinned container (advisory), the
 # licences of what the packages install, and a secret scan of the whole
 # history. Pull requests run only what their diff reaches (ci.yml), so this is
-# where two changes that break each other show up.
+# where two changes that break each other show up, and a style of one component
+# that changes another one with no import between them.
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
-# open one); the next green scheduled run closes it. A run started by hand
+# open one) with the merges since the last green one: nothing merges until its
+# cause is fixed or reverted (AGENTS.md). The next green scheduled run closes it. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
@@ -269,6 +271,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       issues: write
+      # The last green night's commit, and the merges since.
+      actions: read
+      contents: read
     steps:
       - name: Say what the night found, and file it
         env:
@@ -286,6 +291,20 @@ jobs:
           echo "- visual comparison (advisory): ${VISUAL:-not run}" | tee -a "$GITHUB_STEP_SUMMARY"
           bad="$(jq -r '[to_entries[] | select(.key != "visual") | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
           cancelled="$(jq -r '[to_entries[] | select(.value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
+          # The merges a red night has to be looked for in. Commit subjects
+          # stay data: jq and printf write them, no shell line reads them.
+          green="$(gh run list --workflow kit-nightly.yml --branch main --event schedule --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [ -z "$green" ]; then
+            range="No green nightly on record to compare with."
+          elif [ "$green" = "$SHA" ]; then
+            range="No merge since the last green nightly (\`${green:0:9}\`)."
+          else
+            merges="$(gh api "repos/$GH_REPO/compare/$green...$SHA" \
+              --jq '.commits[] | "- `\(.sha[0:9])` \(.commit.message | split("\n")[0])"')"
+            range="$(printf 'Merges since the last green nightly (`%s`), to `%s`:\n\n%s' "${green:0:9}" "${SHA:0:9}" "$merges")"
+          fi
+          printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
           # Only a scheduled run on main is a verdict on main; a cancelled
           # run is no verdict either way.
           if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
@@ -308,11 +327,15 @@ jobs:
           gh label create "$LABEL" --color B60205 \
             --description "The kit nightly (kit-nightly.yml) is red" --force
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}"
+            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
+
+          $range"
           else
             gh issue create --title "The kit nightly is red" --label "$LABEL" \
               --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
 
-          Open the red jobs, fix on a branch from main, and the next green nightly closes this issue."
+          Nothing merges until the cause is fixed or reverted. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
+
+          $range"
           fi
           exit 1

@@ -12,7 +12,9 @@
 # `env:`, never spliced into a shell line.
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
-# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full
+# (scripts/ci/kit-select.mjs): for the kit, the stories, pages and specs that
+# load a changed file (kit-units.mjs), and all of it when that cannot be told.
+# `kit-nightly.yml` runs the whole kit on main. The label `ci:full` forces all of them in full
 # on a pull request that is ready; adding it re-runs this workflow. A draft
 # runs none of the three, with or without `ci:full`; marking it ready re-runs
 # this workflow with those the diff reaches (all of them with `ci:full`).
@@ -61,7 +63,9 @@ jobs:
       sveltekit: ${{ steps.diff.outputs.sveltekit }}
       lane: ${{ steps.kit.outputs.lane }}
       kit: ${{ steps.kit.outputs.kit }}
+      kit_reason: ${{ steps.kit.outputs.kit_reason }}
       kit_specs: ${{ steps.kit.outputs.kit_specs }}
+      kit_units: ${{ steps.kit.outputs.kit_units }}
       kit_shards: ${{ steps.kit.outputs.kit_shards }}
       kit_shard_total: ${{ steps.kit.outputs.kit_shard_total }}
       atlas: ${{ steps.kit.outputs.atlas }}
@@ -102,7 +106,8 @@ jobs:
         # also refuses missing or malformed outputs).
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          # Both sides of a move: a file that is gone is a full kit run.
+          changed="$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")"
           selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
           printf '%s\n' "$selection"
           printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"
@@ -284,7 +289,7 @@ jobs:
   kit:
     name: kit (${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }})
     needs: changes
-    if: needs.changes.outputs.kit == 'full' || needs.changes.outputs.kit == 'specs'
+    if: contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit)
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -333,6 +338,7 @@ jobs:
         env:
           KIT_MODE: ${{ needs.changes.outputs.kit }}
           KIT_SPECS: ${{ needs.changes.outputs.kit_specs }}
+          KIT_UNITS: ${{ needs.changes.outputs.kit_units }}
           SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }}
         run: |
           set -euo pipefail
@@ -344,6 +350,11 @@ jobs:
             fi
             printf 'Spec files: %s\n' "${specs[*]}"
             bash apps/docs/tests/kit/run-kit-tests.sh "${specs[@]}"
+          elif [ "$KIT_MODE" = units ]; then
+            # Story titles and kit spec files, one per line; the runner refuses
+            # an empty list.
+            jq -r '.[]' <<<"$KIT_UNITS" >"$RUNNER_TEMP/kit-units.txt"
+            bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD" --select "$RUNNER_TEMP/kit-units.txt"
           else
             bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
           fi
@@ -503,6 +514,8 @@ jobs:
           SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
           LANE: ${{ needs.changes.outputs.lane }}
           KIT: ${{ needs.changes.outputs.kit }}
+          KIT_REASON: ${{ needs.changes.outputs.kit_reason }}
+          KIT_SHARD_TOTAL: ${{ needs.changes.outputs.kit_shard_total }}
           ATLAS: ${{ needs.changes.outputs.atlas }}
           SITE: ${{ needs.changes.outputs.site }}
         run: |
@@ -518,9 +531,18 @@ jobs:
             esac
           done
           case "$KIT" in
-            none | specs | full) ;;
-            *) err "the changes output kit is '$KIT', not none, specs or full" ;;
+            none | specs | units | full) ;;
+            *) err "the changes output kit is '$KIT', not none, specs, units or full" ;;
           esac
+          # What the green means, where the merge is decided: a selected run
+          # that cannot say what it covered is not green.
+          [ -n "$KIT_REASON" ] || err "the selection gave no reason for its kit run"
+          case "$KIT" in
+            none) said="no kit run" ;;
+            full) said="full run, $KIT_SHARD_TOTAL shards" ;;
+            *) said="selected run, $KIT_SHARD_TOTAL shards" ;;
+          esac
+          [ "$LANE" = draft ] || echo "::notice title=kit::$said: $KIT_REASON (units: the summary of the job 'changes')"
           case "$LANE" in
             full) ;;
             draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: a draft runs none of them, with or without ci:full; mark the pull request ready" ;;
