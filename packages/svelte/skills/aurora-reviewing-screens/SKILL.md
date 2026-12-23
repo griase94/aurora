@@ -17,8 +17,10 @@ against them.
 ## 1. Scope
 
 The files of the change (`git diff --name-only <base>...HEAD`) or of the screen: its route
-folder and what it imports from the app. Read from the task or the pull request what a person
-does on this screen; every later judgement ("is this the main action?") depends on it.
+folder and what it imports from the app. A nested route (the detail page under a list) is a
+screen of its own unless the task names it; say in the report what you left out. Read from the
+task or the pull request what a person does on this screen; every later judgement ("is this
+the main action?") depends on it.
 
 ## 2. Parts
 
@@ -34,6 +36,10 @@ Go through the screen part by part: every control, list, message and overlay.
 - **Bent?** Classes that fight the component (a colour, height or radius forced over it), a
   copy of its markup, a wrapper that changes what it does. A finding; when the reason is a
   real shortfall of the component, also a gap candidate.
+- **Deprecated?** A component or a prop the installed version marks deprecated is a finding,
+  with what replaces it. The card names a deprecated component; for props read the
+  component's entry in `node_modules/@aurora/svelte/kit.json` (the description starts with
+  "Deprecated").
 - **Workarounds.** Every `aurora-workaround` comment names a gap or an issue; one whose fix
   the installed version already ships is a finding.
 
@@ -45,7 +51,8 @@ pnpm exec aurora-codemods --rule logical-direction --check <files>
 ```
 
 Every `error` is a finding. Every `review` line needs your judgement: right as it is (say
-why), or a finding. Then take the rule table in `aurora-building-screens` and, for each rule
+why), or a finding. The codemod check has no levels: each file it would rewrite is one minor
+finding. Then take the rule table in `aurora-building-screens` and, for each rule
 this screen touches, read its reference and hold the screen against it. The three rules that
 hold everywhere (tokens, the app's words, logical direction) are checked on every file.
 

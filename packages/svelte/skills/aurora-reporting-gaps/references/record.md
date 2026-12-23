@@ -28,7 +28,7 @@ section).
   "slug": "disclosure-in-place",
   "kind": "request", // request | change | defect | refinement | skill
   "status": "draft", // set by the commands, never by hand
-  "lang": "en", // the person's language: the page's chrome and `summary` use it
+  "lang": "en", // the person's language, a short tag: the page's chrome and `summary` use it
   "target": { "repo": "<owner>/aurora" }, // read from the installed package
   "aurora": { "version": "0.31.0" },
 
@@ -38,7 +38,8 @@ section).
     "oneLine": "…", // at most 220 characters: what is missing and what apps do instead
   },
 
-  // The app's context. Never leaves the app; the hosted page leaves it out.
+  // The app's context. Never leaves the app; the hosted page leaves it out. Everything
+  // else on that page is checked, the slug too: name the gap, not the app's screen.
   "private": {
     "screen": "…", // which screen, in the app's own words
     "asked": "…", // what the person asked for
@@ -67,11 +68,27 @@ section).
 }
 ```
 
+The commands add fields of their own beside `status`: `gap check` writes `scrub` (what it
+looked for and found), `missing` (what triage will ask for) and `hash` (of `issue.md`);
+`gap present` writes `presented`. They are results, read by the page; never fill them by hand.
+
 ## The draft, by kind
 
-A field marked **required** must be filled before the draft can be presented. The others
-become "triage will ask for" on the page when empty: fill what you know, leave the rest
-empty instead of inventing it.
+A field marked **required** must be filled before the draft can be presented. Of the others,
+the ones triage needs for this kind become "triage will ask for" on the page when empty: fill
+what you know, leave the rest empty instead of inventing it.
+
+No field may hold a heading line (`## …`, `### …`): it would become a section of the issue.
+`gap check` names the field. Inside a code fence it is code and passes.
+
+What `gap check` looks for: the app's name, the private terms, routes, paths, addresses,
+mentions and references. A route written without its leading slash (`clients/new`) reads like
+"and/or", and a bare host (`intra.example`) like a prop, so neither is found: private words
+belong in `.aurora/private-terms.txt`. A term is found as a word of its own, in camelCase
+(`ZebraCard`), and when markup or an invisible character splits it.
+
+A demo loads nothing: no `<meta>`, `<link>` or script, no address, no `url(` and no backslash;
+`href` holds only a `#fragment`. The page gives its copy a character set.
 
 ### Shared by the kinds
 
@@ -130,12 +147,12 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 
 ## Status
 
-| Status         | Set by                  | Means                                                          |
-| -------------- | ----------------------- | -------------------------------------------------------------- |
-| `draft`        | `gap new`               | being written                                                  |
-| `presented`    | `gap present`           | the page exists for exactly this text; any earlier yes is void |
-| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL              |
-| `kept-private` | `gap keep`              | the person decided it stays in the app                         |
+| Status         | Set by                  | Means                                                         |
+| -------------- | ----------------------- | ------------------------------------------------------------- |
+| `draft`        | `gap new`               | being written                                                 |
+| `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
+| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL             |
+| `kept-private` | `gap keep`              | the person decided it stays in the app                        |
 
 `gap status` shows each filed record with its issue's state. A closed issue is not yet a
 release: read the release notes (`aurora-skills notes <from> <to>`), move to the version that

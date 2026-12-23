@@ -75,8 +75,17 @@ function app(): string {
 }
 
 type Call = { cmd: string; args: string[]; body?: string };
-/** A terminal that answers `typed`; `git` and `gh` never leave the test. */
-function terminal(typed = "", over: Record<string, unknown> = {}) {
+type Answer = { status: number | null; stdout: string; stderr?: string };
+const KNOWN_LABELS = ["Kind:Request", "state:needs-triage", "area:skills"];
+/**
+ * A terminal that answers `typed`; `git` and `gh` never leave the test.
+ * `calls` holds what would write, `answers` replaces what gh reads.
+ */
+function terminal(
+  typed = "",
+  over: Record<string, unknown> = {},
+  answers: { labels?: Answer; view?: Answer } = {},
+) {
   const calls: Call[] = [];
   const questions: string[] = [];
   const io = {
@@ -93,6 +102,25 @@ function terminal(typed = "", over: Record<string, unknown> = {}) {
           status: 0,
           stdout: "git@github.com:example-owner/acme-ledger.git\n",
         };
+      if (args[0] === "label")
+        return (
+          answers.labels ?? {
+            status: 0,
+            stdout: JSON.stringify(KNOWN_LABELS.map((name) => ({ name }))),
+          }
+        );
+      if (args[1] === "view")
+        return (
+          answers.view ?? {
+            status: 0,
+            stdout: JSON.stringify({
+              number: 7,
+              title: "Open in place",
+              url: URL_7,
+              state: "OPEN",
+            }),
+          }
+        );
       if (args[0] !== "--version") {
         const at = args.indexOf("--body-file");
         const file = args[at + 1];
@@ -282,15 +310,62 @@ describe("gap new and gap check", () => {
     );
   });
 
-  it("collects empty optional sections as missing", async () => {
+  it.each<[string, string, boolean]>([
+    ["lang", "en", true],
+    ["lang", "de-AT", true],
+    ["lang", "the language of Zebrafish", false],
+    ["lang", "", false],
+    ["version", "1.2.3", true],
+    ["version", "1.2.3-next.4+build.5", true],
+    ["version", "", true],
+    ["version", "Zebrafish 1", false],
+  ])("%s %j: accepted %s", async (field, value, accepted) => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => {
+      if (field === "lang") r.lang = value;
+      else r.aurora.version = value;
+    });
+    expect(await run(root, ["check", SLUG]), said()).toBe(accepted ? 0 : 1);
+    if (!accepted)
+      expect(said()).toMatch(/lang: must be a|aurora\.version: must be a/);
+  });
+
+  it("finds a heading line inside a field and names the field", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => {
+      r.public.useCase += "\n\n### Layer\n\nCore";
+      r.public.tried[0].why = "## Not so";
+      r.public.responsive = "```md\n### in code\n```\nand #1f2937, ###x";
+      r.public.api.code = "### in the sketch";
+    });
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain('public.useCase: the line "### Layer"');
+    expect(said()).toContain('public.tried[0].why: the line "## Not so"');
+    expect(said().match(/is a heading/g)).toHaveLength(2);
+  });
+
+  it("collects empty sections triage needs as missing", async () => {
     const root = app();
     await draft(root, "change");
     edit(root, (r) => (r.public.api.code = ""));
     expect(await run(root, ["check", SLUG])).toBe(0);
-    expect(read(root).missing).toEqual(
-      expect.arrayContaining(["States", "API sketch"]),
-    );
-    expect(read(root).missing).not.toContain("Size and upgrade notes");
+    expect(read(root).missing).toEqual([
+      "API sketch",
+      "States",
+      "Accessibility",
+      "Decisions for the maintainer",
+      "Acceptance checks",
+    ]);
+  });
+
+  it("a filled defect leaves nothing for triage to ask", async () => {
+    const root = app();
+    await draft(root, "defect");
+    edit(root, (r) => (r.public.environment = ""));
+    expect(await run(root, ["check", SLUG])).toBe(0);
+    expect(said()).not.toContain("triage will ask for");
   });
 
   it("accepts a layer nobody is sure of", async () => {
@@ -346,6 +421,18 @@ describe("the draft and the issue forms", () => {
         Object.values(gap.OPTIONS[name as keyof typeof gap.OPTIONS]),
       ).toEqual(field.attributes.options);
     }
+  });
+
+  it.each(KINDS)("%s: triage asks for what the standard needs", (kind) => {
+    const standard = JSON.parse(
+      readFileSync(resolve(".github/issue-standard.json"), "utf8"),
+    );
+    expect([...KINDS].sort()).toEqual(Object.keys(standard.kinds).sort());
+    const { ready, sections } = gap.KINDS[kind];
+    expect(ready).toEqual(standard.kinds[kind].ready);
+    expect(sections.map(([h]: [string]) => h)).toEqual(
+      expect.arrayContaining(ready),
+    );
   });
 
   it("renders every section of a request", async () => {
@@ -408,6 +495,76 @@ describe("the scrub", () => {
     ["mentions", "a\u200B@someone", "at someone"],
     ["terms", "The Zebra\u200Bfish page", "The zebra page"],
     ["mail", "some\u2060one@exam\uFEFFple.com", "someone at example.com"],
+    // A term split or joined by what a reader does not see.
+    ["terms", "Ze**bra**fish", "The zebra **fish** page"],
+    ["terms", "**Blue** **Heron**", "**Blue** and **heron**"],
+    ["terms", "Blue\\_Heron", "Blue\\_sky"],
+    ["terms", "Zebra<b></b>fish", "Zebra<br>stripes"],
+    ["terms", "<td>the</td><td>Zebra<b>fish</b></td>", "<td>fish</td>"],
+    ["terms", "Zebra<!-- -->fish", "<!-- a zebra -->"],
+    ["terms", "&#90;ebrafish", "&#90;ebra"],
+    ["terms", "&#x5a;ebrafish", "&#x5a;ebra"],
+    ["terms", "Zebra&shy;fish", "Zebra&nbsp;fishing"],
+    ["terms", "Zebra\u00ADfish", "Zebra\u00AD"],
+    ["terms", "Zebra\u200Efish", "Zebra\u200E"],
+    ["terms", "Zebra\u180Efish", "Zebra\u180E"],
+    ["terms", "Zebra\u2062fish", "Zebra\u2062"],
+    [
+      "terms",
+      "\uFF3A\uFF45\uFF42\uFF52\uFF41\uFF46\uFF49\uFF53\uFF48",
+      "\uFF3A\uFF45",
+    ],
+    ["terms", "ZebrafishCard", "Zebrafishes"],
+    ["terms", "BlueHeronCard", "BlueHerons"],
+    ["terms", "In blue.heron", "In blue.sky"],
+    ["terms", "blue/heron", "blue/sky"],
+    // Addresses of any kind.
+    ["links", "ftp://intra/x", "gap.json"],
+    ["links", "See //intra.example.com/x", "// a comment"],
+    ["links", "[a](//intra/x)", "Button.svelte"],
+    ["links", "[a]: //intra/x", "overlay.cancel"],
+    ["links", "www.example.com", "version 1.2.3 or v0.31.0-next.1"],
+    ["links", "http://localhost:3000", "Button.svelte:12"],
+    ["links", "localhost:5173/x", "gap.json/issue.md"],
+    ["links", "10.0.0.1:8080", "Dialog.Root/Dialog.Item"],
+    ["links", "At 10.0.0.1", "At 12:30, 1.5/2"],
+    ["links", "[::1]:8080", "summary::after"],
+    ["links", "intra.example.com/path", "and/or"],
+    ["links", "intra.example.com:8080", "`@aurora/svelte/button`"],
+    ["links", "https&#58;//example.com", "https and more"],
+    ["mail", "someone&#64;example.com", "a &#64; b"],
+    // What GitHub links or notifies.
+    ["refs", "Like GH-12", "Like `GH-12`"],
+    ["mentions", "example-owner/other@1a2b3c4d", "`x/y@1a2b3c4d`"],
+    ["mentions", "&#64;someone", "`&#64;someone`"],
+    ["mentions", "``a ` b`` @someone", "``a ` @someone``"],
+    [
+      "mentions",
+      "~~~\ncode\n~~~\n@someone",
+      "~~~css\n@media print {}\n~~~\nmore",
+    ],
+    [
+      "mentions",
+      "- ```\n  a\n  ```\n@someone\n\n```\nb\n```",
+      "- a\n\n  ```css\n  @media print {}\n  ```",
+    ],
+    [
+      "mentions",
+      "- a\n\n  ```\n  b\n@someone\n\n```\nc\n```",
+      "```\n@media\n```",
+    ],
+    ["mentions", "a ` b\n\n@someone ` c", "a `@b` c"],
+    ["mentions", "```\n@never-closed", "```\n@closed\n```"],
+    // Paths and routes.
+    [
+      "paths",
+      "lib/components/OrderList.svelte",
+      "import x from './Row.svelte'",
+    ],
+    ["paths", "In src/lib/orders", "dist/index.d.ts"],
+    ["paths", "/private/tmp/x", "a private/public pair"],
+    ["paths", "file:///x", "a file: made up"],
+    ["routes", "Open /clients now", "and/clients, </clients>"],
     ["images", "![shot](x.png)", "An image of data: made up"],
     ["images", "Inline data:image/png;base64,AAAA", "a ! [b]"],
   ];
@@ -417,6 +574,23 @@ describe("the scrub", () => {
     expect(of(positive).count).toBeGreaterThan(0);
     expect(of(positive).matches.length).toBeGreaterThan(0);
     expect(of(negative)).toMatchObject({ ok: true, count: 0, matches: [] });
+  });
+
+  it("starts and ends a term at a boundary", () => {
+    const of = (text: string) =>
+      scrubbed(text, null, { terms: ["Port"] }).find((r) => r.id === "terms");
+    for (const text of ["viewport", "import", "ports", "PORTAL"])
+      expect(of(text)).toMatchObject({ ok: true });
+    for (const text of ["port", "a-port", "myPort", "portName", "(PORT)"])
+      expect(of(text)?.ok, text).toBe(false);
+  });
+
+  it("reads a route with a hyphen", () => {
+    const facts = { routes: [["open-orders", "by-month"]] };
+    const of = (text: string) =>
+      scrubbed(text, null, facts).find((r) => r.id === "routes")?.ok;
+    expect(of("At /open-orders/by-month")).toBe(false);
+    expect(of("At /open-orders")).toBe(true);
   });
 
   it("fails while no private term is listed", () => {
@@ -446,12 +620,43 @@ describe("the scrub", () => {
     '<img src="x">',
     '<iframe src="x">',
     '<link href="x">',
+    '<video src="//example.com/x">',
+    '<input type=image src="//example.com/x">',
+    '<body background="//example.com/x">',
+    '<style>a { background: image-set("//example.com/x" 1x) }</style>',
+    "<style>a { background: u\\72l(//example.com/x) }</style>",
+    '<meta http-equiv=refresh content="0;url=//example.com">',
+    '<base href="#">',
+    '<object data="x">',
+    '<embed src="x">',
+    '<video poster="x">',
+    '<form action="x">',
+    '<button formaction="x">',
+    '<a href="#x" ping="x">',
+    '<use xlink:href="x.svg#a">',
+    '<source srcset="x 2x">',
+    "<a href=&#47;&#47;example.com>",
+    '<p style="background: &#117;rl(x)">',
+    '<p title="//example.com">',
     `<p>${"x".repeat(20 * 1024)}</p>`,
-  ])("demo: refuses %.40j", (demo) => {
+  ])("demo: refuses %.60j", (demo) => {
     const of = (d: string) => scrubbed("x", d).find((r) => r.id === "demo");
     expect(of(demo)).toMatchObject({ ok: false });
     expect(of("<style>p{color:#333}</style><p>Made up</p>")).toMatchObject({
       ok: true,
+    });
+  });
+
+  it.each([
+    '<a href="#x">y</a>',
+    '<svg><use href="#x" xlink:href="#x" /></svg>',
+    '<img src="data:image/png;base64,AA//BB">',
+    "<style>a[href] { background: url(data:image/png;base64,A//B) }</style>",
+    "<p data-src=x>1 / 2</p>",
+  ])("demo: lets %.60j pass its own rule", (demo) => {
+    expect(scrubbed("x", demo).find((r) => r.id === "demo")).toMatchObject({
+      ok: true,
+      matches: [],
     });
   });
 
@@ -498,7 +703,10 @@ describe("gap present", () => {
     expect(data.scrub.strangerRead).toBe(SENTENCE);
     expect(data.private.shots[0].src).toBe("shots/phone.png");
     expect(existsSync(join(dir, "shots/phone.png"))).toBe(true);
-    expect(existsSync(join(dir, "demo.html"))).toBe(true);
+    // The page's copy may load nothing, whatever it holds.
+    expect(readFileSync(join(dir, "demo.html"), "utf8")).toMatch(
+      /^<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">.*<p>Made up<\/p>$/,
+    );
     expect(readFileSync(join(dir, "index.html"), "utf8")).toContain(
       "<title>Open &#60;in&#62; place</title>",
     );
@@ -619,18 +827,72 @@ describe("gap present", () => {
     expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
   });
 
-  it("voids an earlier yes, and an edit changes the hash", async () => {
+  it("--hosted refuses a private slug and version, and names the field", async () => {
+    const slug = "zebrafish-page";
+    const root = app();
+    await draft(root);
+    const dir = join(root, ".aurora/gaps", slug);
+    write(
+      dir,
+      "gap.json",
+      JSON.stringify({
+        ...read(root),
+        slug,
+        aurora: { version: "1.2.3-Zebrafish" },
+      }),
+    );
+    expect(await run(root, ["read", slug, SENTENCE]), said()).toBe(0);
+    expect(await run(root, ["present", slug, "--hosted"])).toBe(1);
+    expect(said()).toMatch(
+      /on the hosted page: terms: .*zebrafish \(in slug\)/,
+    );
+    expect(said()).toMatch(/Zebrafish \(in aurora\.version\)/);
+    expect(existsSync(join(dir, "presentation-hosted"))).toBe(false);
+    expect(await run(root, ["present", slug])).toBe(0);
+  });
+
+  it("--hosted leaves out a purpose the scrub would stop", async () => {
+    const root = app();
+    write(root, ".aurora/private-terms.txt", "views\n");
+    await draft(root);
+    expect(await present(root, "--hosted"), said()).toBe(0);
+    const { tried } = pageData(join(folder(root), "presentation-hosted"));
+    expect(tried[0].purpose).toBeUndefined();
+  });
+
+  it("a refused --hosted --out removes its own earlier page and nothing else", async () => {
+    const root = app();
+    await draft(root);
+    write(folder(root), "shots/phone.png", "x");
+    edit(root, (r) => (r.private.shots = [{ file: "shots/phone.png" }]));
+    // The page for this machine first: its renderings go too.
+    expect(await present(root, "--out", "out")).toBe(0);
+    write(root, "out/shots/mine.png", "x");
+    write(root, "out/mine.txt", "x");
+    write(root, "site/index.html", "mine");
+    write(root, ".aurora/private-terms.txt", "settings\n");
+    for (const out of ["out", "site"])
+      expect(await run(root, ["present", SLUG, "--hosted", "--out", out])).toBe(
+        1,
+      );
+    expect(readdirSync(join(root, "out")).sort()).toEqual([
+      "mine.txt",
+      "shots",
+    ]);
+    expect(readdirSync(join(root, "out/shots"))).toEqual(["mine.png"]);
+    expect(readdirSync(join(root, "site"))).toEqual(["index.html"]);
+  });
+
+  it("an edit changes the hash the page and the record hold", async () => {
     const root = app();
     await draft(root);
     await present(root);
     const { hash } = read(root).presented;
-    edit(root, (r) => {
-      r.approval = { by: "someone" };
-      r.public.useCase += " Every week.";
-    });
+    edit(root, (r) => (r.public.useCase += " Every week."));
     expect(await present(root)).toBe(0);
-    expect(read(root).approval).toBeUndefined();
+    const page = pageData(join(folder(root), "presentation"));
     expect(read(root).presented.hash).not.toBe(hash);
+    expect(page.issue.hash).toBe(read(root).presented.hash);
   });
 
   it("never clears a folder it did not build", async () => {
@@ -671,12 +933,19 @@ describe("gap file", () => {
 
   it.each<[string, Json, (root: string) => void, string]>([
     ["under CI", { env: { CI: "true" } }, () => {}, "CI is set"],
-    [
-      "in an agent's shell",
-      { env: { CLAUDECODE: "1" } },
+    ...[
+      "CLAUDECODE",
+      "CURSOR_AGENT",
+      "GEMINI_CLI",
+      "CODEX_SANDBOX",
+      "OPENCODE",
+      "AGENT",
+    ].map((name): [string, Json, (root: string) => void, string] => [
+      `with ${name} set`,
+      { env: { [name]: "1" } },
       () => {},
-      "this shell belongs to an agent session",
-    ],
+      `${name} is set, so this looks like an agent's shell`,
+    ]),
     [
       "without gh",
       { run: () => ({ status: null, stdout: "" }) },
@@ -759,6 +1028,63 @@ describe("gap file", () => {
     expect(await run(root, ["present", SLUG])).toBe(2);
   });
 
+  it("prints repository, title, labels, the complete text and the hash before it asks", async () => {
+    const root = await presented();
+    // An agent built the page again, and hid a line from a terminal.
+    edit(root, (r) => (r.public.useCase += "\n\nUnseen.\u001b[8m Hidden."));
+    expect(await present(root)).toBe(0);
+    output = [];
+    let before = "";
+    const t = terminal(SLUG);
+    const ask = async (q: string) => {
+      before = said();
+      t.questions.push(q);
+      return "no";
+    };
+    expect(await run(root, ["file", SLUG], { ...t.io, ask })).toBe(2);
+    const issue = gap.issueText(read(root));
+    expect(before).toContain(`Repository: ${REPO} (public)`);
+    expect(before).toContain(`Title: ${issue.title}`);
+    expect(before).toContain("Labels: kind:request, state:needs-triage");
+    expect(before).toContain(issue.body.trimEnd().replace("\u001b", "\\u{1b}"));
+    expect(before).toContain(
+      `Hash: ${read(root).presented.hash.slice(0, 12)} `,
+    );
+    expect(before).not.toContain("\u001b");
+    expect(t.questions[0]).toContain("Type the slug");
+  });
+
+  it("files without the labels the repository lacks, and says so", async () => {
+    const root = await presented();
+    const t = terminal(
+      SLUG,
+      {},
+      {
+        labels: { status: 0, stdout: '[{"name":"kind:request"}]' },
+      },
+    );
+    expect(await run(root, ["file", SLUG], t.io)).toBe(0);
+    expect(said()).toContain(
+      `Label left off, ${REPO} does not have it: state:needs-triage`,
+    );
+    const args = t.calls[0]?.args ?? [];
+    expect(args.slice(args.indexOf("--label"))).toEqual([
+      "--label",
+      "kind:request",
+    ]);
+  });
+
+  it.each<[string, Answer]>([
+    ["fails", { status: 1, stdout: "" }],
+    ["is not JSON", { status: 0, stdout: "?" }],
+  ])("tries every label when the list %s", async (_name, labels) => {
+    const root = await presented();
+    const t = terminal(SLUG, {}, { labels });
+    expect(await run(root, ["file", SLUG], t.io)).toBe(0);
+    expect(t.calls[0]?.args.filter((a) => a === "--label")).toHaveLength(2);
+    expect(said()).not.toContain("Label left off");
+  });
+
   it("--reply asks for the issue number and runs the same gates", async () => {
     const root = await presented();
     write(root, "answer.md", "It also happens at 320 px.");
@@ -773,6 +1099,7 @@ describe("gap file", () => {
     const t = terminal("7");
     expect(await run(root, args, t.io)).toBe(0);
     expect(t.questions[0]).toContain("issue number");
+    expect(said()).toContain("────\nIt also happens at 320 px.\n────");
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
     expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
@@ -789,7 +1116,38 @@ describe("gap file", () => {
     expect(read(root).status).toBe("presented");
     expect(await run(root, ["filed", SLUG, URL_7])).toBe(0);
     expect(read(root).issue).toMatchObject({ number: 7, url: URL_7 });
+    expect(said()).toContain(`#7 Open in place (open)\n${URL_7}`);
     expect(await run(root, ["keep", SLUG])).toBe(2);
+  });
+
+  it("records an issue by its number", async () => {
+    const root = await presented();
+    expect(await run(root, ["filed", SLUG, "7"])).toBe(0);
+    expect(read(root).issue).toMatchObject({ number: 7, url: URL_7 });
+  });
+
+  it.each<[string, Answer]>([
+    ["that does not exist", { status: 1, stdout: "", stderr: "not found" }],
+    [
+      "that is a pull request",
+      {
+        status: 0,
+        stdout: JSON.stringify({ url: `https://github.com/${REPO}/pull/9` }),
+      },
+    ],
+  ])("refuses to record a number %s", async (_name, view) => {
+    const root = await presented();
+    const { io } = terminal("", {}, { view });
+    expect(await run(root, ["filed", SLUG, "9"], io)).toBe(2);
+    expect(said()).toContain(`gh shows no issue 9 in ${REPO}`);
+    expect(read(root).status).toBe("presented");
+  });
+
+  it("records an issue unseen when there is no gh, and says so", async () => {
+    const root = await presented();
+    const { io } = terminal("", { run: () => ({ status: null, stdout: "" }) });
+    expect(await run(root, ["filed", SLUG, URL_7], io)).toBe(0);
+    expect(said()).toContain(`${URL_7} was not looked up`);
   });
 
   it("status shows the state of a filed issue and survives gh failing", async () => {

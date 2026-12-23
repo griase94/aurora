@@ -8,12 +8,6 @@
       name="claude:search"
       content="A one-page presentation of a gap found in the Aurora design system: what is missing, which existing components were tried, the proposed anatomy and API, the exact draft issue and the privacy check. The reader decides whether the draft may be filed. Three columns on wide screens, a drafting-sheet anatomy diagram, light and dark."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <style>
       :root {
         /* Cool paper, ink, and three roles (go, hold, warn). Layout: three acts
@@ -36,10 +30,11 @@
         --sheet: #f8f9f6;
         --dot: #c6cfc8;
         --stroke: #27332e;
+        /* fonts of the machine only: the page loads nothing from anywhere */
         --fd:
-          "Schibsted Grotesk", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-        --fb:
-          "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+          "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui,
+          sans-serif;
+        --fb: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         --fm:
           ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
         --r: 14px;
@@ -773,9 +768,51 @@
         border: 1px dashed var(--line);
         border-radius: var(--r-s);
       }
-      .doc-body .fold > span {
+      .doc-body .fold > summary {
         font-size: 12.5px;
         color: var(--muted);
+        cursor: pointer;
+      }
+      .doc-body .fold > summary small {
+        margin-inline-start: 6px;
+      }
+      .steps {
+        margin: 0;
+        list-style: decimal;
+        padding-inline-start: 1.4em;
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .steps li {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .steps p {
+        margin: 0;
+        white-space: pre-wrap;
+      }
+      .steps pre {
+        margin: 6px 0 0;
+        font-size: 12.5px;
+      }
+      .steps code,
+      .plain code {
+        background: var(--sunken);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      .steps pre code {
+        background: none;
+        padding: 0;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .doc-body table {
         border-collapse: collapse;
@@ -961,11 +998,11 @@
         it with <code>aurora-skills gap present &lt;slug&gt;</code>.
       </p>
     </div>
+    <p class="vh" role="status" id="said"></p>
     <dialog id="lightbox" aria-label="Rendering">
       <form method="dialog">
         <button class="btn" id="lightbox-close">Close</button>
       </form>
-      <img alt="" />
     </dialog>
     <script src="gap-data.js"></script>
     <script>
@@ -992,7 +1029,7 @@
             },
             target: "Would go to",
             public: "public, and its history is forever",
-            vTried: (ok) => (ok ? "None covers it" : "One may cover it"),
+            vTried: "None covers it",
             vTriedL: (n) =>
               `${n} existing component${n === 1 ? "" : "s"} checked`,
             vScrub: (a, b) => `${a} of ${b} clean`,
@@ -1029,6 +1066,8 @@
               where: "Where",
             },
             tried: "Why nothing existing covers it",
+            triedPlain: "What was tried",
+            view: "View of the draft",
             triedWhat: "Tried",
             triedWhy: "Falls short",
             verdicts: {
@@ -1052,7 +1091,7 @@
             copy: "Copy text",
             copied: "Copied",
             chars: "characters",
-            demoFold: "Demo source, folded on GitHub",
+            demoFold: "(folded on GitHub)",
             willAsk: "Left open; triage will ask for",
             scrub: "Privacy check",
             clean: "no match",
@@ -1095,7 +1134,7 @@
             },
             target: "Ginge an",
             public: "öffentlich, und bleibt es für immer",
-            vTried: (ok) => (ok ? "Keine deckt es" : "Eine könnte reichen"),
+            vTried: "Keine deckt es",
             vTriedL: (n) =>
               `${n} vorhandene Komponente${n === 1 ? "" : "n"} geprüft`,
             vScrub: (a, b) => `${a} von ${b} sauber`,
@@ -1132,6 +1171,8 @@
               where: "Wo",
             },
             tried: "Warum nichts Vorhandenes reicht",
+            triedPlain: "Was versucht wurde",
+            view: "Darstellung des Entwurfs",
             triedWhat: "Versucht",
             triedWhy: "Reicht nicht",
             verdicts: {
@@ -1155,9 +1196,21 @@
             copy: "Text kopieren",
             copied: "Kopiert",
             chars: "Zeichen",
-            demoFold: "Demo-Quelltext, auf GitHub eingeklappt",
+            demoFold: "(auf GitHub eingeklappt)",
             willAsk: "Offen gelassen; die Triage fragt danach",
             scrub: "Privat-Prüfung",
+            rules: {
+              app: "Name und Repository der App",
+              terms: (n) => `Eigene Sperrwörter der App (${n})`,
+              routes: "Routen der App",
+              paths: "Dateipfade und $lib-Importe",
+              mail: "E-Mail-Adressen",
+              links: "Links außerhalb des Bibliotheks-Repositorys, W3C und MDN",
+              refs: "Nackte #-Verweise",
+              mentions: "Erwähnungen und Verweise auf andere Repositorys",
+              images: "Bilder und eingebettete Daten",
+              demo: "Demo: lädt nichts, kein Script, höchstens 20 KB",
+            },
             clean: "kein Treffer",
             hits: (n) => `${n} Treffer`,
             stranger: "Einmal wie ein Fremder gelesen",
@@ -1198,15 +1251,20 @@
           '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5l2.3 2.3 4.7-5.3"/></svg>';
         const cross =
           '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+        /* the draft's text is English on every page: a panel of public text
+           says so (`en`), and the page's own words inside it say theirs */
+        const foreign = G.lang && G.lang !== "en";
+        const english = foreign ? ' lang="en"' : "";
+        const own = foreign ? ` lang="${esc(G.lang)}"` : "";
         const mark = (ok) =>
           `<span class="mark${ok ? "" : " no"}">${ok ? tick : cross}</span>`;
         const list = (a) => (Array.isArray(a) ? a.filter(Boolean) : []);
         const panel = (
           title,
           body,
-          { tag = "", wide = false, tools = "" } = {},
+          { tag = "", wide = false, tools = "", en = false } = {},
         ) =>
-          `<section class="panel${wide ? " wide" : ""}"><header><h3>${esc(title)}</h3><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${tools}${tag}</span></header><div class="body">${body}</div></section>`;
+          `<section class="panel${wide ? " wide" : ""}"><header><h3>${esc(title)}</h3><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${tools}${tag}</span></header><div class="body"${en ? english : ""}>${body}</div></section>`;
         const tagPrivate = `<span class="tag private">${esc(t.private)}</span>`;
         const tagPublic = `<span class="tag public">${esc(t.pub)}</span>`;
 
@@ -1219,6 +1277,18 @@
               /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
               '<a href="$2">$1</a>',
             );
+        /* a step as it was written: text, with a fenced example as code */
+        const prose = (s) =>
+          String(s ?? "")
+            .split(/```[^\n]*\n([\s\S]*?)```/)
+            .map((part, n) =>
+              n % 2
+                ? `<pre><code>${esc(part.replace(/\n$/, ""))}</code></pre>`
+                : part.trim()
+                  ? `<p>${inline(part.trim())}</p>`
+                  : "",
+            )
+            .join("");
         /* the subset of Markdown the draft uses: headings, lists, fences, tables, a folded demo */
         function markdown(src) {
           const out = [];
@@ -1243,20 +1313,32 @@
               out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`);
               continue;
             }
-            if (/^<details>/.test(line)) {
+            /* a fold stays a fold, and nothing on its lines is dropped: what
+               follows a tag on the same line is read as the next line */
+            const rest = (text) => {
+              if (text.trim()) lines[i] = text;
+              else i++;
+            };
+            const det = /^<details>(.*)$/.exec(line);
+            if (det) {
               closeList();
-              out.push(`<div class="fold"><span>${esc(t.demoFold)}</span>`);
-              i++;
+              out.push('<details class="fold">');
+              rest(det[1]);
               continue;
             }
-            if (/^<\/details>/.test(line)) {
+            const end = /^<\/details>(.*)$/.exec(line);
+            if (end) {
               closeList();
-              out.push("</div>");
-              i++;
+              out.push("</details>");
+              rest(end[1]);
               continue;
             }
-            if (/^<summary>/.test(line)) {
-              i++;
+            const sum = /^<summary>(.*?)<\/summary>(.*)$/.exec(line);
+            if (sum) {
+              out.push(
+                `<summary>${inline(sum[1])} <small${own}>${esc(t.demoFold)}</small></summary>`,
+              );
+              rest(sum[2]);
               continue;
             }
             const h = /^#{2,4}\s+(.*)$/.exec(line);
@@ -1302,19 +1384,56 @@
               const type = li[1] ? "ul" : "ol";
               if (listType !== type) {
                 closeList();
-                out.push(`<${type}>`);
+                /* a list that goes on after a blank line keeps its number */
+                out.push(
+                  li[2] && li[2] !== "1"
+                    ? `<ol start="${li[2]}">`
+                    : `<${type}>`,
+                );
                 listType = type;
               }
-              let text = li[3];
-              while (
-                i + 1 < lines.length &&
-                /^\s{2,}\S/.test(lines[i + 1]) &&
-                !/^\s*(?:[-*]|\d+[.)])\s/.test(lines[i + 1])
-              )
-                text += " " + lines[++i].trim();
-              out.push(
-                `<li>${inline(text.replace(/^\[( |x)\]\s*/, (m, c) => (c === "x" ? "☑ " : "☐ ")))}</li>`,
+              const parts = [];
+              let text = li[3].replace(/^\[( |x)\]\s*/, (m, c) =>
+                c === "x" ? "☑ " : "☐ ",
               );
+              const flush = () => {
+                if (text.trim()) parts.push(inline(text));
+                text = "";
+              };
+              const fenced = (n) => /^\s{2,}```/.test(lines[n] ?? "");
+              for (;;) {
+                const next = lines[i + 1];
+                if (next === undefined) break;
+                /* a fence that belongs to the item: indented, straight after
+                   its text or one blank line later */
+                const at = fenced(i + 1)
+                  ? i + 1
+                  : !next.trim() && fenced(i + 2)
+                    ? i + 2
+                    : 0;
+                if (at) {
+                  const indent = /^\s*/.exec(lines[at])[0].length;
+                  const cut = new RegExp(`^\\s{0,${indent}}`);
+                  const buf = [];
+                  i = at + 1;
+                  while (i < lines.length && !/^\s*```/.test(lines[i]))
+                    buf.push(lines[i++].replace(cut, ""));
+                  flush();
+                  parts.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`);
+                  continue;
+                }
+                if (
+                  /^\s{2,}\S/.test(next) &&
+                  !/^\s*(?:[-*]|\d+[.)])\s/.test(next)
+                ) {
+                  text += " " + next.trim();
+                  i++;
+                  continue;
+                }
+                break;
+              }
+              flush();
+              out.push(`<li>${parts.join("")}</li>`);
               i++;
               continue;
             }
@@ -1346,8 +1465,28 @@
         const checks = list(scrub.results);
         const cleanCount = checks.filter((c) => c.ok).length;
         const scrubOk = checks.length > 0 && cleanCount === checks.length;
-        const covered = tried.some((x) => x.verdict === "covers");
+        /* request, change and refinement judge components; a defect and a
+           skill report list what was done, and their entries carry no verdict
+           even where they name the component */
+        const judged = tried.some((x) => x.verdict);
         const repo = G.target?.repo || "";
+        /* a rule's own words where the page has them; a failed rule keeps the
+           script's sentence, which says what to do */
+        const ruleLabel = (c) => {
+          const own = c.ok ? t.rules?.[c.id] : null;
+          if (typeof own === "function")
+            return scrub.terms ? own(scrub.terms) : c.label;
+          return own || c.label;
+        };
+        const when = (iso) => {
+          const d = new Date(iso);
+          return Number.isNaN(d.getTime())
+            ? String(iso)
+            : d.toLocaleString(G.lang === "de" ? "de-DE" : "en-GB", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              });
+        };
 
         /* ── head ── */
         const stampClass =
@@ -1370,7 +1509,7 @@
       </div>
     </div>
     <div class="verdicts">
-      ${tried.length ? `<div class="verdict"><span class="v">${mark(!covered)}${esc(t.vTried(!covered))}</span><span class="l">${esc(t.vTriedL(tried.length))}</span></div>` : ""}
+      ${judged ? `<div class="verdict"><span class="v">${mark(true)}${esc(t.vTried)}</span><span class="l">${esc(t.vTriedL(tried.length))}</span></div>` : ""}
       <div class="verdict"><span class="v">${mark(scrubOk)}${esc(t.vScrub(cleanCount, checks.length))}</span><span class="l">${esc(t.vScrubL(scrub.terms ?? 0))}</span></div>
       ${G.size ? `<div class="verdict"><span class="v">${esc(t.vSize(String(G.size).toUpperCase()))}</span><span class="l">${esc(t.vSizeL(G.upgrade?.breaking))}</span></div>` : ""}
     </div>
@@ -1410,13 +1549,19 @@
               { tag: tagPrivate },
             )
           : "";
-        const triedPanel = tried.length
-          ? panel(
-              t.tried,
-              `<ul class="tried">${tried.map((x) => `<li><div class="top"><span class="name">${esc(x.component)}</span><span class="chip ${esc(x.verdict)}">${esc(t.verdicts[x.verdict] || x.verdict)}</span></div>${x.purpose ? `<p class="purpose">${esc(x.purpose)}</p>` : ""}<p class="why"><b>${esc(t.triedWhat)}:</b> ${esc(x.what)}</p><p class="why"><b>${esc(t.triedWhy)}:</b> ${esc(x.why)}</p></li>`).join("")}</ul>`,
-              { tag: tagPublic },
-            )
-          : "";
+        const triedPanel = !tried.length
+          ? ""
+          : !judged
+            ? panel(
+                t.triedPlain,
+                `<ol class="steps">${tried.map((x) => `<li>${prose(x.what)}</li>`).join("")}</ol>`,
+                { tag: tagPublic, en: true },
+              )
+            : panel(
+                t.tried,
+                `<ul class="tried">${tried.map((x) => `<li><div class="top"><span class="name">${esc(x.component)}</span>${x.verdict ? `<span class="chip ${esc(x.verdict)}"${own}>${esc(t.verdicts[x.verdict] || x.verdict)}</span>` : ""}</div>${x.purpose ? `<p class="purpose">${esc(x.purpose)}</p>` : ""}<p class="why"><b${own}>${esc(t.triedWhat)}:</b> ${esc(x.what)}</p><p class="why"><b${own}>${esc(t.triedWhy)}:</b> ${esc(x.why)}</p></li>`).join("")}</ul>`,
+                { tag: tagPublic, en: true },
+              );
 
         /* ── act 2 ── */
         const partHtml = (p) =>
@@ -1432,15 +1577,18 @@
                 [t.tb[2], String(G.size || "–").toUpperCase()],
                 [t.tb[3], G.aurora?.version || "–"],
               ]
-                .map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`)
+                .map(
+                  ([k, v]) =>
+                    `<div><span${own}>${esc(k)}</span>${esc(v)}</div>`,
+                )
                 .join("")}</div></div><ol class="legend">${flat(anatomy)
                 .sort((a, b) => a.n - b.n)
                 .map(
                   (p) =>
-                    `<li><span class="pn">${esc(p.n)}</span><span><b>${esc(p.name)}</b>${p.optional ? ` <em>${esc(t.optional)}</em>` : ""}${p.role ? `: ${esc(p.role)}` : ""}</span></li>`,
+                    `<li><span class="pn">${esc(p.n)}</span><span><b>${esc(p.name)}</b>${p.optional ? ` <em${own}>${esc(t.optional)}</em>` : ""}${p.role ? `: ${esc(p.role)}` : ""}</span></li>`,
                 )
                 .join("")}</ol>`,
-              { wide: true, tag: tagPublic },
+              { wide: true, tag: tagPublic, en: true },
             )
           : "";
         const states = list(G.states);
@@ -1448,15 +1596,17 @@
           ? panel(
               t.states,
               `<ul class="rows">${states.map((s) => `<li><b>${esc(s.name)}</b><span>${esc(s.shows)}</span></li>`).join("")}</ul>`,
+              { en: true },
             )
           : "";
-        const apiPanel = G.api?.code
-          ? panel(
-              t.api,
-              `<pre><code>${esc(G.api.code)}</code></pre>${list(G.api.props).length ? `<ul class="rows">${G.api.props.map((p) => `<li><b class="mono">${esc(p.name)}</b><span><span class="mono">${esc(p.type)}</span>${p.default ? ` · ${esc(p.default)}` : ""}${p.does ? `<br>${esc(p.does)}` : ""}</span></li>`).join("")}</ul>` : ""}`,
-              { wide: !states.length },
-            )
-          : "";
+        const apiPanel =
+          G.api?.code || list(G.api?.props).length
+            ? panel(
+                t.api,
+                `${G.api.code ? `<pre><code>${esc(G.api.code)}</code></pre>` : ""}${list(G.api.props).length ? `<ul class="rows">${G.api.props.map((p) => `<li><b class="mono">${esc(p.name)}</b><span><span class="mono">${esc(p.type)}</span>${p.default ? ` · ${esc(p.default)}` : ""}${p.does ? `<br>${esc(p.does)}` : ""}</span></li>`).join("")}</ul>` : ""}`,
+                { wide: !states.length, en: true },
+              )
+            : "";
         const decisions = list(G.decisions);
         const decisionsPanel = decisions.length
           ? panel(
@@ -1469,25 +1619,27 @@
                     )
                       .map(
                         (o) =>
-                          `<div class="opt${o.recommended ? " rec" : ""}"><span class="k">${esc(o.key)}${o.recommended ? `<span>${esc(t.recommended)}</span>` : ""}</span><span>${esc(o.what)}</span>${o.why ? `<span style="color:var(--muted);font-size:13px">${esc(o.why)}</span>` : ""}</div>`,
+                          `<div class="opt${o.recommended ? " rec" : ""}"><span class="k">${esc(o.key)}${o.recommended ? `<span${own}>${esc(t.recommended)}</span>` : ""}</span><span>${esc(o.what)}</span>${o.why ? `<span style="color:var(--muted);font-size:13px">${esc(o.why)}</span>` : ""}</div>`,
                       )
                       .join("")}</div></li>`,
                 )
                 .join("")}</ol>`,
-              { wide: true },
+              { wide: true, en: true },
             )
           : "";
         const plain = (title, items) =>
           list(items).length
             ? panel(
                 title,
-                `<ul class="plain">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`,
+                `<ul class="plain">${items.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`,
+                { en: true },
               )
             : "";
         const upgradePanel = G.upgrade?.notes
           ? panel(
               t.upgrade,
               `<p style="font-size:14px">${esc(G.upgrade.notes)}</p>`,
+              { en: true },
             )
           : "";
         const act2 = [
@@ -1502,21 +1654,21 @@
 
         /* ── act 3 ── */
         const issue = G.issue || {};
-        const draftTools = `<span class="seg" role="group"><button type="button" data-view="rendered" aria-pressed="true">${esc(t.rendered)}</button><button type="button" data-view="raw" aria-pressed="false">${esc(t.raw)}</button></span><button type="button" class="btn" data-copy="issue">${esc(t.copy)}</button>`;
+        const draftTools = `<span class="seg" role="group" aria-label="${esc(t.view)}"><button type="button" data-view="rendered" aria-pressed="true">${esc(t.rendered)}</button><button type="button" data-view="raw" aria-pressed="false">${esc(t.raw)}</button></span><button type="button" class="btn" data-copy="issue">${esc(t.copy)}</button>`;
         const draftPanel = panel(
           t.draft,
-          `<div class="doc"><div class="doc-head"><p class="doc-title">${esc(issue.title)}</p><div class="labels">${list(
+          `<div class="doc"${english}><div class="doc-head"><p class="doc-title">${esc(issue.title)}</p><div class="labels">${list(
             issue.labels,
           )
             .map((l) => `<span class="label">${esc(l)}</span>`)
             .join(
               "",
-            )}</div></div><div class="doc-body" id="doc-rendered">${markdown(issue.markdown)}</div><div class="doc-body" id="doc-raw" hidden><pre><code>${esc(issue.markdown)}</code></pre></div></div><p class="meta"><span>sha256 ${esc(String(issue.hash || "").slice(0, 12))}</span><span>${esc(String(issue.markdown || "").length.toLocaleString(G.lang === "de" ? "de-DE" : "en-GB"))} ${esc(t.chars)}</span>${scrub.at ? `<span>${esc(scrub.at)}</span>` : ""}</p>${list(G.missing).length ? `<p class="read"><span>${esc(t.willAsk)}</span>${esc(list(G.missing).join(", "))}</p>` : ""}`,
+            )}</div></div><div class="doc-body" id="doc-rendered">${markdown(issue.markdown)}</div><div class="doc-body" id="doc-raw" hidden><pre><code>${esc(issue.markdown)}</code></pre></div></div><p class="meta"><span>sha256 ${esc(String(issue.hash || "").slice(0, 12))}</span><span>${esc(String(issue.markdown || "").length.toLocaleString(G.lang === "de" ? "de-DE" : "en-GB"))} ${esc(t.chars)}</span>${scrub.at ? `<span${own}>${esc(when(scrub.at))}</span>` : ""}</p>${list(G.missing).length ? `<p class="read"><span>${esc(t.willAsk)}</span>${esc(list(G.missing).join(", "))}</p>` : ""}`,
           { wide: true, tools: draftTools, tag: tagPublic },
         );
         const scrubPanel = panel(
           t.scrub,
-          `<ul class="checks">${checks.map((c) => `<li>${mark(c.ok)}<div><p class="what">${esc(c.label)}</p><p class="res">${c.ok ? esc(t.clean) : esc(t.hits(c.count ?? list(c.matches).length))}</p>${list(c.matches).length ? `<div class="hits">${c.matches.map((m) => `<span class="hit">${esc(m)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}</ul>${scrub.strangerRead ? `<p class="read"><span>${esc(t.stranger)}</span>${esc(scrub.strangerRead)}</p>` : ""}`,
+          `<ul class="checks">${checks.map((c) => `<li>${mark(c.ok)}<div><p class="what">${esc(ruleLabel(c))}</p><p class="res">${c.ok ? esc(t.clean) : esc(t.hits(c.count ?? list(c.matches).length))}</p>${list(c.matches).length ? `<div class="hits">${c.matches.map((m) => `<span class="hit">${esc(m)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}</ul>${scrub.strangerRead ? `<p class="read"><span>${esc(t.stranger)}</span>${esc(scrub.strangerRead)}</p>` : ""}`,
         );
         const fileCmd = `pnpm exec aurora-skills gap file ${G.slug}`;
         const formUrl =
@@ -1583,12 +1735,15 @@
                 ? `${issue.title}\n\n${issue.markdown}`
                 : b.dataset.copyText;
             const label = b.textContent;
+            const said = document.getElementById("said");
             const done = () => {
               b.textContent = t.copied;
               b.classList.add("done");
+              said.textContent = t.copied;
               setTimeout(() => {
                 b.textContent = label;
                 b.classList.remove("done");
+                said.textContent = "";
               }, 1600);
             };
             try {
@@ -1599,8 +1754,13 @@
           } else if (b.dataset.shot !== undefined) {
             const s = shots[Number(b.dataset.shot)];
             const dlg = document.getElementById("lightbox");
-            dlg.querySelector("img").src = s.src;
-            dlg.querySelector("img").alt = s.caption || "";
+            /* the picture is made on the first open: the page holds no
+               empty image */
+            const img =
+              dlg.querySelector("img") ||
+              dlg.appendChild(document.createElement("img"));
+            img.src = s.src;
+            img.alt = s.caption || "";
             dlg.showModal();
           }
         });

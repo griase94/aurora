@@ -6,11 +6,11 @@
  *
  *   pnpm exec aurora-skills gap <command>      (run from the app's root)
  *
- * The library's repository is public and its history stays, so an agent can
- * prepare everything and only a person can file: `gap file` needs a terminal,
- * a typed confirmation, and the exact text the person was last shown. The
- * hash ties the steps together: it covers repository, title, labels and body,
- * and an edit after `gap read` or `gap present` makes it differ.
+ * The library's repository is public and its history stays, so an agent
+ * prepares everything and a person files: `gap file` needs a terminal, prints
+ * the complete text and asks for the slug. The hash ties the steps together:
+ * it covers repository, title, labels and body, and an edit after `gap read`
+ * or `gap present` makes it differ.
  *
  * The record (`.aurora/gaps/<slug>/gap.json`) is described in
  * references/record.md, the page's data in assets/example/gap-data.js. Exit
@@ -27,6 +27,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  rmdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -46,8 +47,28 @@ const DEMO_BYTES = 20 * 1024;
 const MAX_MATCHES = 10;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_LENGTH = 48;
+const SHOT = /^shots\/(?!.*\.\.)[^\\]+$/;
 const READ_LENGTH = 240;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
+const LANG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/i;
+const VERSION = /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/;
+/** How much of the draft's hash a person compares. */
+const HASH_SHOWN = 12;
+
+/**
+ * What agent tools set in the shells they open. Best effort: a tool that sets
+ * none of these passes. The weight of the gate is the printed text and the
+ * typed slug.
+ */
+const AGENT_MARKERS = [
+  "CLAUDECODE",
+  "CURSOR_AGENT",
+  "GEMINI_CLI",
+  "CODEX_SANDBOX",
+  "CODEX_SANDBOX_NETWORK_DISABLED",
+  "OPENCODE",
+  "AGENT",
+];
 
 const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
 
@@ -63,7 +84,7 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
                         and refuses while the privacy check finds anything
   file <slug> [--reply <file.md>]
                         the person's command: file the issue, or answer on it, from a terminal
-  filed <slug> <issue-url>
+  filed <slug> <issue-url|number>
                         record an issue the person filed through the form
   keep <slug>           the gap stays private
   status [--json]       every record and its issue
@@ -333,8 +354,10 @@ const S = {
 
 /**
  * Per kind: the issue form, its labels, the fields of `public`, the required
- * ones, and the sections. A kind has no field its form has no place for.
- * @type {Record<string, { form: string, labels: string[], fields: Record<string, any>, required: string[], sections: Section[] }>}
+ * ones, the sections triage needs before an issue is ready (the `ready` lists
+ * of the repository's .github/issue-standard.json), and all sections. A kind
+ * has no field its form has no place for.
+ * @type {Record<string, { form: string, labels: string[], fields: Record<string, any>, required: string[], ready: string[], sections: Section[] }>}
  */
 export const KINDS = {
   request: {
@@ -356,6 +379,19 @@ export const KINDS = {
       demo: [DEMO],
     },
     required: ["title", "useCase", "tried", "layer", "anatomy"],
+    ready: [
+      "Use case",
+      "What was tried",
+      "Layer",
+      "Anatomy",
+      "States",
+      "API sketch",
+      "Accessibility",
+      "Responsive",
+      "Decisions for the maintainer",
+      "Acceptance checks",
+      "Size and upgrade notes",
+    ],
     sections: [
       S.useCase,
       S.tried,
@@ -391,6 +427,17 @@ export const KINDS = {
       demo: [DEMO],
     },
     required: ["title", "useCase", "tried", "breaking"],
+    ready: [
+      "Use case",
+      "What was tried",
+      "API sketch",
+      "Breaking for apps",
+      "States",
+      "Accessibility",
+      "Decisions for the maintainer",
+      "Acceptance checks",
+      "Size and upgrade notes",
+    ],
     sections: [
       S.useCase,
       S.tried,
@@ -425,6 +472,13 @@ export const KINDS = {
       "tried",
       "defectKind",
     ],
+    ready: [
+      "Aurora version",
+      "Component or package",
+      "Use case",
+      "What was tried",
+      "Kind",
+    ],
     sections: [
       ["Aurora version", ["version"], text("version")],
       ["Component or package", ["component"], text("component")],
@@ -455,6 +509,14 @@ export const KINDS = {
       "decisions",
       "reach",
     ],
+    ready: [
+      "Component and state",
+      "Use case",
+      "What was tried",
+      "Decisions for the maintainer",
+      "Reach",
+      "Acceptance checks",
+    ],
     sections: [
       ["Component and state", ["componentState"], render.componentState],
       S.useCase,
@@ -471,6 +533,12 @@ export const KINDS = {
     labels: ["kind:skill", "area:skills", "state:needs-triage"],
     fields: { ...COMMON, skill: "string", right: "string", fix: "string" },
     required: ["title", "skill", "useCase", "tried", "right"],
+    ready: [
+      "Skill and version",
+      "Use case",
+      "What was tried",
+      "What was right",
+    ],
     sections: [
       ["Skill and version", ["skill"], text("skill")],
       S.useCase,
@@ -488,6 +556,21 @@ const FORM_LINES = new Set([
   DEMO_SUMMARY,
   STATES_HEAD,
 ]);
+
+/** The words the page carries for the library, not for the app. */
+const LIBRARY_WORDS = [
+  ...Object.entries(KINDS).flatMap(([kind, k]) => [
+    kind,
+    k.form,
+    ...k.labels,
+    ...k.sections.map(([h]) => h),
+  ]),
+  ...Object.keys(VERDICTS),
+  ...SIZE,
+  ...PART.fields.layout,
+  "presented",
+  DEMO,
+];
 
 /** The record's shape; from `strangerRead` on, the commands write it. */
 const recordShape = (/** @type {string} */ kind) =>
@@ -521,7 +604,6 @@ const recordShape = (/** @type {string} */ kind) =>
     missing: "any",
     hash: "any",
     presented: "any",
-    approval: "any",
     issue: "any",
   });
 
@@ -651,6 +733,35 @@ function completenessProblems(/** @type {any} */ record) {
   return out;
 }
 
+/**
+ * Every string in a value with the name of its field.
+ * @returns {[field: string, text: string][]}
+ */
+function namedStrings(/** @type {any} */ value, path = "") {
+  if (typeof value === "string") return [[path, value]];
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([k, v]) =>
+    namedStrings(
+      v,
+      Array.isArray(value) ? `${path}[${k}]` : path ? `${path}.${k}` : k,
+    ),
+  );
+}
+
+/** Headings inside a field: each would be a section of the issue of its own. */
+function headingProblems(/** @type {any} */ record) {
+  return namedStrings(record.public, "public")
+    .filter(([field]) => field !== "public.api.code")
+    .flatMap(([field, value]) => {
+      const heading = /^ {0,3}#{2,3}[ \t].*$/m.exec(withoutFences(value))?.[0];
+      return heading
+        ? [
+            `${field}: the line "${heading.trim()}" is a heading and would start a section of its own; write it as plain text`,
+          ]
+        : [];
+    });
+}
+
 /** The fields the page shows at a glance, held to references/record.md. */
 function lengthProblems(/** @type {any} */ record) {
   const p = record.public;
@@ -718,22 +829,153 @@ export const issueHash = (
 // ── the scrub ───────────────────────────────────────────────────────────────
 
 const escapeRegExp = (/** @type {string} */ s) =>
-  s.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+/** Characters that show nothing and would split a word the scrub looks for. */
+const UNSEEN = /[\p{Cf}\p{DI}]/gu;
+const visible = (/** @type {string} */ s) =>
+  s.replace(UNSEEN, "").normalize("NFC");
+
+/** @type {Record<string, string>} */
+const ENTITIES = {
+  amp: "&",
+  apos: "'",
+  ast: "*",
+  bsol: "\\",
+  colon: ":",
+  commat: "@",
+  dash: "-",
+  grave: "`",
+  gt: ">",
+  hyphen: "-",
+  lowbar: "_",
+  lt: "<",
+  nbsp: " ",
+  num: "#",
+  period: ".",
+  quot: '"',
+  shy: "",
+  sol: "/",
+};
+
+/** Numeric and common named character references, as a browser reads them. */
+const decodeEntities = (/** @type {string} */ s) =>
+  s.replace(
+    /&(?:#x([0-9a-f]{1,6});?|#(\d{1,7});?|([a-z]+);)/gi,
+    (all, hex, decimal, name) => {
+      const key = String(name ?? "").toLowerCase();
+      if (Object.hasOwn(ENTITIES, key)) return ENTITIES[key] ?? all;
+      if (name) return all;
+      const code = hex ? parseInt(hex, 16) : Number(decimal);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+    },
+  );
+
+/** The text as it is read: escapes and entities resolved, letters unified. */
+const plain = (/** @type {string} */ s) =>
+  visible(
+    decodeEntities(visible(s).replace(/\\([!-/:-@[-`{-~])/g, "$1")),
+  ).normalize("NFKC");
+
+/** As written, without the characters nobody sees, and as it is read. */
+const readings = (/** @type {string} */ s) => [
+  ...new Set([s, visible(s), plain(s)]),
+];
 
 /**
- * Finds a word or phrase without case. A hyphen, underscore or space in it
- * stands for any of them or none: `acme-ledger` is also "Acme Ledger".
+ * Also without its markup, so nothing that only formats can split a word. A
+ * tag may sit inside a word or between two, so it is read both ways.
  */
-function termPattern(/** @type {string} */ term) {
-  const body = term
-    .normalize("NFC")
-    .split(/[-_\s]+/)
-    .map(escapeRegExp)
-    .join("[-_\\s]*");
-  return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu");
+function wordings(/** @type {string} */ s) {
+  const inline =
+    /<\/?(?:a|b|code|del|em|font|i|ins|kbd|mark|s|small|span|strong|sub|sup|u|wbr)\b[^>]*>/gi;
+  const text = visible(s).replace(/<!--[\s\S]*?-->/g, "");
+  const bare = [text, text.replace(inline, "")].map((t, i) =>
+    plain(
+      t
+        .replace(/<\/?[a-z][^>]*>/gi, i ? " " : "")
+        .replace(/!?\[([^[\]]*)\](?:\([^()]*\)|\[[^[\]]*\])?/g, "$1")
+        .replace(/(?<![\p{L}\p{N}\\])_+|_+(?![\p{L}\p{N}])/gu, "")
+        .replace(/(?<!\\)[*~`]+/g, ""),
+    ),
+  );
+  return [...new Set([...readings(s), ...bare])];
+}
+
+const LETTER = /[\p{L}\p{N}]/u;
+/** Whether a word may start or end between two characters. */
+const isBoundary = (
+  /** @type {string | undefined} */ left,
+  /** @type {string | undefined} */ right,
+) =>
+  !left ||
+  !right ||
+  !LETTER.test(left) ||
+  !LETTER.test(right) ||
+  (/\p{Ll}/u.test(left) && /\p{Lu}/u.test(right));
+
+/**
+ * Finds a word or phrase without case, where it starts and ends at a
+ * boundary: `ZebraCard` holds "zebra", `viewport` does not hold "port".
+ * Between its words may stand nothing, a hyphen, an underscore, a space, a
+ * dot or a slash: `acme-ledger` is also "Acme Ledger" and `acme.ledger`.
+ * @returns {string[]}
+ */
+function findTerm(/** @type {string} */ text, /** @type {string} */ term) {
+  const words = term
+    .normalize("NFKC")
+    .split(/[-_\s./]+/)
+    .filter(Boolean);
+  if (!words.length) return [];
+  const pattern = new RegExp(
+    words.map(escapeRegExp).join("(?:[-_\\s]*|[./])"),
+    "giu",
+  );
+  const found = [];
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    const letters = [...m[0]];
+    const end = m.index + m[0].length;
+    if (
+      isBoundary(
+        [...text.slice(Math.max(0, m.index - 2), m.index)].at(-1),
+        letters[0],
+      ) &&
+      isBoundary(letters.at(-1), [...text.slice(end, end + 2)][0])
+    )
+      found.push(m[0]);
+    else pattern.lastIndex = m.index + (letters[0]?.length ?? 1);
+  }
+  return found;
 }
 
 const URLS = /https?:\/\/[^\s<>"'`)\]]+/gi;
+
+/** Endings of file names; a host does not end in one. */
+const FILE_ENDINGS =
+  "svelte|jsonc?|[cm]?[jt]sx?|s?css|html|mdx?|ya?ml|svg|png|txt";
+/**
+ * Addresses of any kind. A dotted name alone passes: it reads the same as a
+ * file (`gap.json`) or a prop (`overlay.cancel`).
+ */
+const LINKS = [
+  // any scheme://
+  /(?<![a-z0-9+.-])[a-z0-9+.-]*:\/\/[^\s<>"'`)\]]*/gi,
+  // //host, and whatever follows // where a link goes
+  /(?<![:\w/])\/\/(?:[\p{L}\p{N}-]+[./:]|localhost\b)[^\s<>"'`)\]]*/giu,
+  /(?<=\]\(\s*<?|^[ >]*\[[^\]\n]+\]:\s*<?)[\\/]{2}[^\s<>"'`)\]]+/gim,
+  /(?<==\s*["']?)\/\/[^\s<>"'`)\]]+/g,
+  /(?<![\p{L}\p{N}])www\.[\p{L}\p{N}-][^\s<>"'`)\]]*/giu,
+  /(?<![\p{L}\p{N}-])localhost(?![\p{L}\p{N}-])[^\s<>"'`)\]]*/giu,
+  /(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)(?::\d+)?(?:\/[^\s<>"'`)\]]*)?/g,
+  // IPv6, in brackets or bare
+  /\[(?=[0-9a-f:.]*:[0-9a-f:.]*:)[0-9a-f:.]+(?:%\w+)?\](?::\d+)?/gi,
+  /(?<![\w:.])(?=[0-9a-f:]*\d)(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?)(?![\w:])/gi,
+  // host.tld/path and host.tld:port. `Dialog.Root/Dialog.Item` are parts.
+  new RegExp(
+    `(?<![\\p{L}\\p{N}@.\\/_$-])(?:[\\p{L}\\p{N}-]+\\.)+(?!(?:${FILE_ENDINGS})[/:])(?:[a-z]{2,24}|[A-Z]{2,24}|xn--[a-z0-9-]+)(?:\\/(?!>)|:\\d)[^\\s<>"'\`)\\]]*`,
+    "gu",
+  ),
+];
 
 /** The standards an accessibility section cites. */
 const STANDARDS = ["www.w3.org", "w3.org", "developer.mozilla.org"];
@@ -766,51 +1008,176 @@ function routePatterns(/** @type {string[][]} */ routes) {
     const segments = [...route];
     while (isParam(segments[0])) segments.shift();
     while (isParam(segments.at(-1))) segments.pop();
-    if (segments.filter((s) => !isParam(s)).length < 2) continue;
+    if (!segments.length) continue;
     const source = segments
       .filter((s, i) => !isParam(s) || !isParam(segments[i - 1]))
       .map((s) =>
         isParam(s) ? "(?:\\/[^\\/\\s]+){0,4}" : `\\/${escapeRegExp(s)}`,
       )
       .join("");
-    sources.add(`${source}(?![\\p{L}\\p{N}-])`);
+    // One segment is an ordinary word: only a slash that starts it makes it
+    // a route, not the one in "and/or", in </p> or at a comment's end.
+    const start = segments.length > 1 ? "" : "(?<![\\p{L}\\p{N}_<*])";
+    sources.add(`${start}${source}(?![\\p{L}\\p{N}-])`);
   }
   return [...sources].map((s) => new RegExp(s, "giu"));
 }
 
 const PATHS = [
   /\/(?:Users|home)\/[^\s"'`)<]+/g,
+  /(?<![\w.:/~-])\/(?:private|tmp|var|etc|opt|usr|mnt|root|srv|Volumes|Library|Applications|System)\/[^\s"'`)<]+/g,
+  /\bfile:\/[^\s"'`)<]*/gi,
   /(?<![\w~])~\/[^\s"'`)<]*/g,
   /\b[A-Za-z]:(?:\\|\/(?!\/))[^\s"'`)<]+/g,
   /\$(?:lib|app)\/[^\s"'`;)<]*/g,
-  /(?<![\w-])src\/[\w@()[\]+.,/=-]*\.[a-z0-9]+\b/gi,
+  /(?<![\w-])(?:src|lib)\/[\w@()[\]+.,/=-]+/gi,
+  // A source file in a folder. A package's own path (@aurora/…, dist/…) and
+  // a neighbour in a sketch (./Row.svelte) are no trace.
+  /(?<![\w@()[\]+.=/$-])(?![([]*@|dist\/|\.\/[\w.-]+(?![\w./-]))(?:[\w@()[\]+.=-]+\/)+[\w()[\]+.=-]+\.(?:svelte|[cm]?[jt]sx?)\b/gi,
 ];
-const MAIL = [/[\w.+%-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi];
-const REFS = [/(?<![\w&/])#\d+\b/g];
+const MAIL = [/(?<![\w.+%-])[\w.+%-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi];
+const REFS = [/(?<![\w&/])#\d+\b/g, /(?<![\w-])GH-\d+\b/gi];
 const MENTIONS = [
   /(?<![a-z0-9])@[a-z0-9][a-z0-9-]*(?:\/[\w.-]+)?/gi,
-  /[\w.-]+\/[\w.-]+#\d+\b/g,
+  /(?<![\w.-])[\w.-]+\/[\w.-]+#\d+\b/g,
+  // owner/repo@<commit> and owner@<commit>
+  /(?<![\w.-])[\w-]+(?:\/[\w.-]+)?@[0-9a-f]{7,40}\b/gi,
 ];
-/** Characters that show nothing and would split a word the scrub looks for. */
-const ZERO_WIDTH = /\u200B|\u200C|\u200D|\u2060|\uFEFF/g;
 const IMAGES = [
   /!\[[^\]]*\][([][^\])]*[\])]?/g,
   /<img\b[^>]*>?/gi,
   /\bdata:(?:[a-z]+\/[a-z0-9.+-]+|[^\s,]*;base64|,)[^\s"')]{0,40}/gi,
 ];
-const DEMO_RULES = [
-  /<(?:script|img|image|iframe|object|embed|link)\b[^>]*>?/gi,
-  /(?<=[\s/"'])on[a-z]+\s*=/gi,
-  /https?:\/\/[^\s<>"')]*/gi,
-  /@import\b[^;\n]*/gi,
-  /url\([^)\n]*\)?/gi,
-];
 
-/** The text without code, where GitHub makes no links. */
-const withoutCode = (/** @type {string} */ s) =>
-  s
-    .replace(/^[ ]*(`{3,})[^`\n]*\n[\s\S]*?^[ ]*\1`*[ ]*$/gm, "")
-    .replace(/(?<!\\)`[^`\n]+`/g, "");
+// ── a demo loads nothing ──
+
+const DEMO_ELEMENTS = [
+  /<(?:meta|base|link|script|iframe|frame|object|embed)(?![\w-])[^>]*>?/gi,
+  /(?<=[\s/"'])on[a-z]+\s*=/gi,
+];
+const DEMO_ATTRIBUTES =
+  /(?<=[\s/"'])(?:srcset|src|poster|background|formaction|action|data|ping|xlink:href|href)\s*=\s*("[^"]*"?|'[^']*'?|[^\s>]*)/gi;
+const DEMO_STYLES = [
+  /@import\b[^;\n]*/gi,
+  /(?:image-set|(?<![\w-])src)\([^)\n]*\)?/gi,
+  /url\((?!\s*["']?\s*data:image\/)[^)\n]*\)?/gi,
+];
+const DATA_IMAGES = /data:image\/[^\s"'()<>]*/gi;
+
+/** What in a demo loads something, or could. @returns {string[]} */
+function demoLoads(/** @type {string} */ demo) {
+  const find = (/** @type {string} */ s, /** @type {RegExp[]} */ patterns) =>
+    patterns.flatMap((r) => [...s.matchAll(r)].map((m) => m[0]));
+  return [demo, visible(demo)].flatMap((s) => {
+    // An entity in a style attribute is resolved before the CSS is read.
+    const styles = [s, visible(decodeEntities(s))];
+    return [
+      ...find(s, DEMO_ELEMENTS),
+      ...[...s.matchAll(DEMO_ATTRIBUTES)]
+        .filter(
+          ([, value = ""]) =>
+            !/^\s*(?:#|data:image\/)/i.test(
+              decodeEntities(value.replace(/^["']/, "")),
+            ),
+        )
+        .map((m) => m[0]),
+      ...styles.flatMap((css) => [
+        ...find(css, DEMO_STYLES),
+        ...find(css.replace(DATA_IMAGES, " "), [/\/\/[^\s<>"')]*/g]),
+        // A backslash spells a letter in CSS, in SVG attributes as well.
+        ...find(css, [/\\[^\s<>"')]{0,20}/g]),
+      ]),
+    ];
+  });
+}
+
+// ── what GitHub reads as code ──
+
+/**
+ * The text without its closed code fences; one that never closes stays in,
+ * so nothing after it is overlooked. `inItems`: an indented fence belongs to
+ * a list item and ends with it.
+ */
+function withoutFences(/** @type {string} */ s, inItems = false) {
+  /** @type {string[]} */
+  const out = [];
+  /** @type {string[]} */
+  let held = [];
+  /** @type {{ mark: string, width: number, quoted: boolean, nested: boolean } | null} */
+  let open = null;
+  for (const line of s.split(/\r\n?|\n/)) {
+    if (open) {
+      const { mark, width, quoted, nested } = open;
+      const inside = nested || inItems;
+      const left = quoted
+        ? !/^ *>/.test(line)
+        : line.trim() !== "" && line.search(/[^ ]/) < width;
+      if (!(left && inside)) {
+        held.push(line);
+        const close = /^([ >]*)(`+|~+)[ \t]*$/.exec(line);
+        if (
+          close?.[2]?.startsWith(mark) &&
+          (close[1] ?? "").length <= (inside ? width : 0) + 3
+        ) {
+          open = null;
+          held = [];
+          out.push("");
+        }
+        continue;
+      }
+      open = null;
+      held = [];
+      out.push("");
+    }
+    const start =
+      /^((?: {0,3}(?:>|[-*+] |\d{1,9}[.)] ) ?)* {0,3})(`{3,}(?!.*`)|~{3,})/.exec(
+        line,
+      );
+    if (start?.[2]) {
+      const prefix = start[1] ?? "";
+      const quoted = prefix.includes(">");
+      const nested = prefix.trim() !== "";
+      open = { mark: start[2], width: prefix.length, quoted, nested };
+      held = [line];
+    } else out.push(line);
+  }
+  return [...out, ...held].join("\n");
+}
+
+/** One block of text without its code spans, of any number of backticks. */
+function withoutSpans(/** @type {string} */ block) {
+  let out = "";
+  for (let i = 0; i < block.length; ) {
+    if (block[i] === "\\") {
+      out += block.slice(i, i + 2);
+      i += 2;
+    } else if (block[i] === "`") {
+      const ticks = /^`+/.exec(block.slice(i))?.[0] ?? "`";
+      const close = new RegExp(`(?<!\`)${ticks}(?!\`)`, "g");
+      close.lastIndex = i + ticks.length;
+      out += close.test(block) ? " " : ticks;
+      i = close.lastIndex || i + ticks.length;
+    } else out += block[i++];
+  }
+  return out;
+}
+
+/**
+ * The text without code, where GitHub makes no links. Where a fence or a span
+ * ends can depend on the list around it, so every reading is returned: what
+ * is outside code in one of them counts.
+ */
+const outsideCode = (/** @type {string} */ s) => [
+  ...new Set(
+    [true, false]
+      .map((inItems) => withoutFences(s, inItems))
+      .flatMap((t) =>
+        [/(\n)/, /(\n[ \t]*\n)/].map((end) =>
+          t.split(end).map(withoutSpans).join(""),
+        ),
+      ),
+  ),
+];
 
 /**
  * What the scrub knows about the app.
@@ -827,26 +1194,35 @@ const withoutCode = (/** @type {string} */ s) =>
  * @returns {Result[]}
  */
 export function scrub(source, demo, facts) {
-  const visible = (/** @type {string} */ s) =>
-    s.replace(ZERO_WIDTH, "").normalize("NFC");
-  const all = visible(demo === null ? source : `${source}\n${demo}`);
+  const written = demo === null ? source : `${source}\n${demo}`;
+  const all = readings(written);
   // The forms' own headings and options are the library's words: an app that
   // is called "app" or lists "states" would never pass otherwise.
-  const own = all
-    .split("\n")
-    .filter((l) => !FORM_LINES.has(l))
-    .join("\n");
+  const own = wordings(
+    written
+      .split("\n")
+      .filter((l) => !FORM_LINES.has(l))
+      .join("\n"),
+  );
   const withoutAllowed = (/** @type {string} */ s) =>
     s.replace(URLS, (u) => (isAllowedUrl(u, facts.repo) ? " " : u));
-  const local = withoutAllowed(all);
+  const local = all.map(withoutAllowed);
   // What GitHub turns into a link or a notification: the issue alone, as the
   // demo is only ever posted as code. Read as written too, because a
   // character that shows nothing still starts a mention.
-  const linked = [visible(source), source]
-    .map((s) => withoutAllowed(withoutCode(s)))
-    .join("\n");
-  const find = (/** @type {string} */ s, /** @type {RegExp[]} */ patterns) =>
-    patterns.flatMap((r) => [...s.matchAll(r)].map((m) => m[0]));
+  const linked = [source, visible(source)]
+    .flatMap(outsideCode)
+    .flatMap(readings)
+    .map(withoutAllowed);
+  const find = (
+    /** @type {string[]} */ texts,
+    /** @type {RegExp[]} */ patterns,
+  ) =>
+    texts.flatMap((s) =>
+      patterns.flatMap((r) => [...s.matchAll(r)].map((m) => m[0])),
+    );
+  const findTerms = (/** @type {string[]} */ words) =>
+    own.flatMap((s) => words.flatMap((w) => findTerm(s, w)));
   const result = (
     /** @type {string} */ id,
     /** @type {string} */ label,
@@ -863,16 +1239,12 @@ export function scrub(source, demo, facts) {
     };
   };
   const out = [
-    result(
-      "app",
-      "The app's name and repository",
-      find(own, facts.names.map(termPattern)),
-    ),
+    result("app", "The app's name and repository", findTerms(facts.names)),
     facts.terms.length
       ? result(
           "terms",
           `The app's private terms (${facts.terms.length})`,
-          find(own, facts.terms.map(termPattern)),
+          findTerms(facts.terms),
         )
       : result(
           "terms",
@@ -890,7 +1262,11 @@ export function scrub(source, demo, facts) {
     result(
       "links",
       "Links outside the library's repository, W3C and MDN",
-      find(all, [URLS]).filter((u) => !isAllowedUrl(u, facts.repo)),
+      find(local, LINKS).filter(
+        (u) =>
+          u.includes(":/") ||
+          !isAllowedUrl(`https://${u.replace(/^\/\//, "")}`, facts.repo),
+      ),
     ),
     result(
       "refs",
@@ -905,11 +1281,11 @@ export function scrub(source, demo, facts) {
     result("images", "Images and embedded data", find(all, IMAGES)),
   ];
   if (demo !== null) {
-    const found = find(visible(demo), DEMO_RULES);
+    const found = demoLoads(demo);
     const bytes = Buffer.byteLength(demo);
     if (bytes > DEMO_BYTES) found.push(`${bytes} bytes, at most ${DEMO_BYTES}`);
     out.push(
-      result("demo", "Demo: no script, no addresses, at most 20 KB", found),
+      result("demo", "Demo: loads nothing, no script, at most 20 KB", found),
     );
   }
   return out;
@@ -1101,9 +1477,13 @@ function readRecord(/** @type {string} */ cwd, /** @type {string} */ slug) {
   if (!raw.status) problems.push("status: missing");
   if (!REPO.test(raw.target?.repo ?? ""))
     problems.push("target.repo: must be <owner>/<name>");
+  if (!LANG.test(raw.lang ?? ""))
+    problems.push('lang: must be a short language tag, like "en" or "de-AT"');
+  if (raw.aurora?.version && !VERSION.test(raw.aurora.version))
+    problems.push('aurora.version: must be a version, like "1.2.3"');
   const shots = Array.isArray(raw.private?.shots) ? raw.private.shots : [];
   for (const s of shots)
-    if (!/^shots\/(?!.*\.\.)[^\\]+$/.test(s?.file ?? ""))
+    if (!SHOT.test(s?.file ?? ""))
       problems.push(
         `private.shots: ${s?.file || "a file"} is not under shots/`,
       );
@@ -1134,10 +1514,14 @@ function evaluate(
   const named = record.public.demo === DEMO;
   if (named && !demo?.trim())
     problems.push(`public.demo: ${DEMO} is missing or empty`);
-  problems.push(...completenessProblems(record), ...lengthProblems(record));
+  problems.push(
+    ...completenessProblems(record),
+    ...lengthProblems(record),
+    ...headingProblems(record),
+  );
   const shown = named ? (demo ?? "") : "";
   const issue = issueText(record, shown);
-  const { required, sections } = KINDS[record.kind];
+  const { required, ready, sections } = KINDS[record.kind];
   const rendered = sectionsOf(record, shown);
   const facts = appFacts(cwd, io, record.target.repo);
   const results = scrub(`${issue.title}\n\n${issue.body}`, demo, facts);
@@ -1150,7 +1534,10 @@ function evaluate(
     demo: shown,
     hash: issueHash(record.target.repo, issue),
     missing: sections
-      .filter(([, fields]) => !fields.some((f) => required.includes(f)))
+      .filter(
+        ([heading, fields]) =>
+          ready.includes(heading) && !fields.some((f) => required.includes(f)),
+      )
       .map(([heading]) => heading)
       .filter((h) => !rendered.find((r) => r.heading === h)?.body),
     scrub: {
@@ -1215,9 +1602,10 @@ function issueAt(/** @type {string} */ url, /** @type {string} */ repo) {
 const escapeHtml = (/** @type {string} */ s) =>
   s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const DATA_START = "window.AURORA_GAP = ";
 /** The page's data as a script; no value in it can close the element. */
 export const gapDataScript = (/** @type {unknown} */ data) =>
-  `window.AURORA_GAP = ${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")};\n`;
+  `${DATA_START}${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")};\n`;
 
 /** What the library's index says each component is for, when it is there. */
 function purposes(/** @type {string} */ cwd) {
@@ -1231,13 +1619,59 @@ function purposes(/** @type {string} */ cwd) {
   );
 }
 
-/** The strings anywhere in a value. @returns {string[]} */
-const strings = (/** @type {any} */ value) =>
-  typeof value === "string"
-    ? [value]
-    : value && typeof value === "object"
-      ? Object.values(value).flatMap(strings)
-      : [];
+/** The page's own copy of the demo: the browser lets it load nothing either. */
+function framedDemo(/** @type {string} */ demo) {
+  const doctype = /^\s*<!doctype[^>]*>/i.exec(demo)?.[0] ?? "";
+  return `${doctype}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><meta charset="utf-8">${demo.slice(doctype.length)}`;
+}
+
+/**
+ * What the scrub finds in the data of a page that leaves the machine, field
+ * by field. The sketch is read as the code it is.
+ * @returns {string[]}
+ */
+function hostedTraces(/** @type {any} */ data, /** @type {Facts} */ facts) {
+  const own = new Set([
+    ...LIBRARY_WORDS,
+    data.scrub.at,
+    ...data.scrub.results.flatMap((/** @type {Result} */ r) => [r.id, r.label]),
+  ]);
+  const isCode = /^api\.(?:code|props\[\d+\]\.(?:name|type|default))$/;
+  return namedStrings(data)
+    .filter(([, value]) => !own.has(value))
+    .flatMap(([field, value]) =>
+      failures(
+        scrub(
+          isCode.test(field) ? fence("", value) : value,
+          null,
+          facts,
+        ).filter((r) => r.count),
+      ).map((f) => `${f} (in ${field})`),
+    );
+}
+
+/** Removes a page this command built, and nothing else in its folder. */
+function dropPage(/** @type {string} */ out) {
+  const file = join(out, "gap-data.js");
+  if (!existsSync(file)) return;
+  const script = readFileSync(file, "utf8");
+  if (!script.startsWith(DATA_START)) return;
+  /** @type {any} */
+  let data = null;
+  try {
+    data = JSON.parse(script.slice(DATA_START.length).replace(/;\s*$/, ""));
+  } catch {
+    // Not whole: its renderings cannot be told from other files.
+  }
+  // A page for this machine may have been here, with its renderings.
+  const shots = (data?.private?.shots ?? [])
+    .map((/** @type {any} */ s) => String(s?.src))
+    .filter((/** @type {string} */ src) => SHOT.test(src));
+  for (const n of ["index.html", "gap-data.js", DEMO, ...shots])
+    rmSync(join(out, n), { force: true });
+  const folder = join(out, "shots");
+  if (existsSync(folder) && !readdirSync(folder).length) rmdirSync(folder);
+}
 
 /** Empties a folder this command built before; refuses any other content. */
 function clearPage(/** @type {string} */ out) {
@@ -1261,8 +1695,7 @@ function newGap(/** @type {Call} */ { cwd, args, options }) {
   const { kind = "", lang = "en" } = options;
   if (!Object.hasOwn(KINDS, kind))
     throw new Stop(`--kind must be one of ${Object.keys(KINDS).join(", ")}`);
-  if (!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(lang))
-    throw new Stop(`${lang} is not a language code`);
+  if (!LANG.test(lang)) throw new Stop(`${lang} is not a language code`);
   const pkg = readJson(join(cwd, PACKAGE, "package.json"));
   const repo = options.repo ?? repoOf(pkg?.repository?.url ?? pkg?.repository);
   if (!repo)
@@ -1391,14 +1824,28 @@ function readAsStranger(/** @type {Call} */ { cwd, io, args }) {
   return 0;
 }
 
-function present(/** @type {Call} */ { cwd, io, args, options }) {
-  const slug = requireSlug(args[0]);
+function present(/** @type {Call} */ call) {
+  const slug = requireSlug(call.args[0]);
+  const { hosted, out } = call.options;
+  let code = 2;
+  try {
+    code = buildPage(call, slug);
+  } finally {
+    // A refused run leaves no hosted page of an earlier draft to upload.
+    if (hosted && out && code !== 0) dropPage(resolve(call.cwd, out));
+  }
+  return code;
+}
+
+function buildPage(
+  /** @type {Call} */ { cwd, io, options },
+  /** @type {string} */ slug,
+) {
   const before = readRecord(cwd, slug).record;
   if (["filed", "released"].includes(before?.status))
     throw new Stop(`${slug} is filed already: ${before.issue?.url ?? ""}`);
   const hosted = Boolean(options.hosted);
   const page = hosted ? "presentation-hosted" : "presentation";
-  // A refused run leaves no hosted page of an earlier draft to upload.
   if (hosted)
     rmSync(join(folderOf(cwd, slug), page), { recursive: true, force: true });
   const found = checkRecord(cwd, slug, io);
@@ -1441,24 +1888,7 @@ function present(/** @type {Call} */ { cwd, io, args, options }) {
     upgrade: p.upgrade,
     missing: found.missing,
   };
-  if (hosted) {
-    // This page leaves the machine, so it holds nothing the scrub would stop.
-    // Beyond the draft it carries the summary, the stranger's sentence and
-    // fields the draft shortens; the sketch is read as the code it is.
-    const { api, ...fields } = p;
-    const shown = [
-      ...strings(record.summary),
-      ...strings(fields),
-      api ? render.api(p) : "",
-      record.strangerRead,
-    ];
-    const traces = failures(scrub(shown.join("\n"), null, facts));
-    for (const f of traces) console.log(`${slug}: on the hosted page: ${f}`);
-    if (traces.length || !found.scrub.ok) {
-      console.log("gap present: no hosted page while the privacy check fails");
-      return 1;
-    }
-  } else
+  if (!hosted)
     data.private = {
       ...record.private,
       shots: shots.map((/** @type {any} */ { file, ...s }) => ({
@@ -1469,7 +1899,10 @@ function present(/** @type {Call} */ { cwd, io, args, options }) {
   const purpose = purposes(cwd);
   data.tried = p.tried.map((/** @type {any} */ t) => {
     const says = purpose.get(t.component.trim().toLowerCase());
-    return says ? { ...t, purpose: says } : t;
+    // The library's own sentence is no reason to refuse; it can be left out.
+    const clean =
+      !hosted || scrub(says ?? "", null, facts).every((r) => !r.count);
+    return says && clean ? { ...t, purpose: says } : t;
   });
   data.issue = {
     title: issue.title,
@@ -1479,6 +1912,16 @@ function present(/** @type {Call} */ { cwd, io, args, options }) {
     markdown: issue.body,
   };
   data.scrub = { ...found.scrub, strangerRead: record.strangerRead };
+  if (hosted) {
+    // This page leaves the machine, so nothing in it may be what the scrub
+    // would stop: all of its data is read, not only the draft.
+    const traces = found.scrub.ok ? hostedTraces(data, facts) : [];
+    for (const f of traces) console.log(`${slug}: on the hosted page: ${f}`);
+    if (traces.length || !found.scrub.ok) {
+      console.log("gap present: no hosted page while the privacy check fails");
+      return 1;
+    }
+  }
 
   clearPage(out);
   writeFileSync(
@@ -1489,14 +1932,12 @@ function present(/** @type {Call} */ { cwd, io, args, options }) {
     ),
   );
   writeFileSync(join(out, "gap-data.js"), gapDataScript(data));
-  if (demo) writeFileSync(join(out, DEMO), demo);
+  if (demo) writeFileSync(join(out, DEMO), framedDemo(demo));
   for (const s of shots) {
     mkdirSync(dirname(join(out, s.file)), { recursive: true });
     copyFileSync(join(dir, s.file), join(out, s.file));
   }
 
-  // A new page voids every earlier yes.
-  delete record.approval;
   record.status = "presented";
   record.presented = { hash: found.hash, at: io.now().toISOString(), hosted };
   writeRecord(dir, record);
@@ -1506,7 +1947,7 @@ function present(/** @type {Call} */ { cwd, io, args, options }) {
     );
   console.log(join(out, "index.html"));
   console.log(
-    "Nothing has been posted. Show this page to the person; only they can file.",
+    "Nothing has been posted. Show this page to the person: filing is theirs.",
   );
   return 0;
 }
@@ -1519,9 +1960,10 @@ function postingRefusals(
   /** @type {string[]} */
   const out = [];
   if (!io.isTTY) out.push(noTerminal);
-  if (io.env.CLAUDECODE)
+  const marker = AGENT_MARKERS.find((name) => io.env[name]);
+  if (marker)
     out.push(
-      "CLAUDECODE is set: this shell belongs to an agent session: run it in your own terminal.",
+      `${marker} is set, so this looks like an agent's shell: run it in your own terminal.`,
     );
   if (io.env.CI) out.push("CI is set: a build never files an issue.");
   if (io.run("gh", ["--version"]).status !== 0)
@@ -1543,6 +1985,56 @@ function withBodyFile(
     return use(file);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** For the terminal: a character that could hide or move text is spelled out. */
+const printable = (/** @type {string} */ s) =>
+  s.replace(
+    /(?![\n\t])[\p{Cc}\p{Cf}]/gu,
+    (c) => `\\u{${(c.codePointAt(0) ?? 0).toString(16)}}`,
+  );
+
+/** Prints the complete text that would be posted, marked off. */
+function printText(/** @type {string} */ body) {
+  console.log("──────── the complete text ────────");
+  console.log(printable(body.trimEnd()));
+  console.log(`──────── end, ${body.length} characters ────────`);
+}
+
+/**
+ * The labels the repository has, and the ones it lacks: gh refuses the whole
+ * issue for one unknown label. All of them when the list cannot be read.
+ */
+function knownLabels(
+  /** @type {Io} */ io,
+  /** @type {string} */ repo,
+  /** @type {string[]} */ labels,
+) {
+  const seen = io.run("gh", [
+    "label",
+    "list",
+    "--repo",
+    repo,
+    "--json",
+    "name",
+    "--limit",
+    "300",
+  ]);
+  try {
+    if (seen.status !== 0) throw new Error("no list");
+    const names = new Set(
+      JSON.parse(seen.stdout).map((/** @type {any} */ l) =>
+        l.name.toLowerCase(),
+      ),
+    );
+    const has = (/** @type {string} */ l) => names.has(l.toLowerCase());
+    return {
+      known: labels.filter(has),
+      lacking: labels.filter((l) => !has(l)),
+    };
+  } catch {
+    return { known: labels, lacking: [] };
   }
 }
 
@@ -1574,8 +2066,17 @@ async function file(/** @type {Call} */ call) {
     );
   if (refusals.length) throw new Stop(refusals.join("\n"));
 
+  // The page may have been built again since the person saw it, so what counts
+  // is what stands here.
+  const { known, lacking } = knownLabels(io, repo, issue.labels);
   console.log(
-    `Repository: ${repo} (public)\nTitle: ${issue.title}\nLabels: ${issue.labels.join(", ")}\nText: ${issue.body.length} characters`,
+    `Repository: ${repo} (public)\nTitle: ${printable(issue.title)}\nLabels: ${known.join(", ") || "none"}`,
+  );
+  for (const l of lacking)
+    console.log(`Label left off, ${repo} does not have it: ${l}`);
+  printText(issue.body);
+  console.log(
+    `Hash: ${found.hash.slice(0, HASH_SHOWN)} (the page shows the same for the same text)`,
   );
   const typed = await io.ask(
     `Type the slug to file this as a public issue in ${repo}: `,
@@ -1591,7 +2092,7 @@ async function file(/** @type {Call} */ call) {
       issue.title,
       "--body-file",
       path,
-      ...issue.labels.flatMap((l) => ["--label", l]),
+      ...known.flatMap((l) => ["--label", l]),
     ]),
   );
   // The URL decides, not the exit code: an issue that exists must be recorded.
@@ -1633,7 +2134,8 @@ async function reply(/** @type {Call} */ call, /** @type {string} */ slug) {
     );
   if (refusals.length || !at) throw new Stop(refusals.join("\n"));
 
-  console.log(`Issue: ${at.url} (public)\nText: ${body.length} characters`);
+  console.log(`Issue: ${at.url} (public)`);
+  printText(body);
   const typed = await io.ask(
     `Type the issue number to post this as a public comment in ${repo}: `,
   );
@@ -1662,18 +2164,62 @@ function recordIssue(
   );
 }
 
+/** An issue as the repository has it, or a refusal. */
+function lookUp(
+  /** @type {Io} */ io,
+  /** @type {string} */ repo,
+  /** @type {number} */ number,
+) {
+  const seen = io.run("gh", [
+    "issue",
+    "view",
+    String(number),
+    "--repo",
+    repo,
+    "--json",
+    "number,title,url,state",
+  ]);
+  /** @type {any} */
+  let issue = null;
+  try {
+    if (seen.status === 0) issue = JSON.parse(seen.stdout);
+  } catch {
+    // No answer is a refusal, below.
+  }
+  // gh shows a pull request here too; its address says so.
+  const at = issueAt(String(issue?.url ?? ""), repo);
+  if (!at)
+    throw new Stop(
+      `gh shows no issue ${number} in ${repo}; nothing recorded. ${(seen.stderr ?? "").trim()}`.trim(),
+    );
+  console.log(
+    `#${at.number} ${printable(String(issue.title ?? ""))} (${String(issue.state ?? "").toLowerCase()})\n${at.url}`,
+  );
+  return at;
+}
+
 function filed(/** @type {Call} */ { cwd, io, args }) {
   const slug = requireSlug(args[0]);
   const { dir, record } = soundRecord(cwd, slug);
   const { repo } = record.target;
-  const at = issueAt(args[1] ?? "", repo);
+  const named = args[1] ?? "";
+  const at = issueAt(
+    /^\d+$/.test(named) ? `https://github.com/${repo}/issues/${named}` : named,
+    repo,
+  );
   if (!at)
     throw new Stop(
       `name an issue of ${repo}: https://github.com/${repo}/issues/<number>`,
     );
   if (record.status !== "presented")
     throw new Stop(`${slug} is ${record.status}, not presented`);
-  recordIssue(dir, record, at, io);
+  if (io.run("gh", ["--version"]).status === 0)
+    recordIssue(dir, record, lookUp(io, repo, at.number), io);
+  else {
+    // The form is the way without gh, so its issue must be recordable too.
+    console.log(`warning: gh is not on the PATH; ${at.url} was not looked up`);
+    recordIssue(dir, record, at, io);
+  }
   return 0;
 }
 
