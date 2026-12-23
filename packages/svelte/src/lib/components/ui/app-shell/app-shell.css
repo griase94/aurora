@@ -985,6 +985,40 @@
      The server draws the desktop form. Until the shell has measured itself a
      narrower one makes do with it: in the rail's column the full list takes the
      rail's shape, and the search field is no wider than its button. */
+  /* `sidebar` on a phone: a slim rail without labels, which stay readable to assistive technology. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
+      --_panel-pad: 0.25rem;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] {
+      padding-inline: var(--_panel-pad);
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] > [data-slot="app-shell-home"] {
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-panel"], [data-slot="side-nav-section-label"], [data-slot="side-nav-chevron"], [data-slot="side-nav-badge"], [data-slot="side-nav-external"], [data-slot="side-nav-toggle"]:not([data-row])) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"][data-row], [data-slot="side-nav-group-label"]) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] [data-slot="side-nav-label"] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
       --_panel-pad: 0.25rem;

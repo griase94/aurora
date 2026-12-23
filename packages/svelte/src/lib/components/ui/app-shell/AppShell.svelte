@@ -207,17 +207,20 @@
 			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
 	});
 
+	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
+	const startsAt = $derived(width === null && sidebarAt === "custom" ? "xl" : sidebarFrom);
+
 	const mode = $derived(
 		navMode(width ?? SSR_WIDTH, {
 			navigation,
 			bottomItems: hasBottom,
 			sidebarCollapsed,
-			sidebarFrom,
+			sidebarFrom: startsAt,
 			rootFontPx: rootFont,
 		}),
 	);
 	/** The shell has room for the sidebar, collapsed or not. */
-	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom, rootFontPx: rootFont }) === "sidebar");
+	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
 	const phone = $derived(width !== null && width < parseFloat(NAV_WIDTHS.rail) * rootFont);
 	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
 	const drawerOpen = $derived(navOpen && drawerMode);

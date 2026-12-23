@@ -1073,6 +1073,40 @@ test("first paint: the server's desktop markup fits a tablet's rail column", asy
   expect(wide.search).toBeCloseTo(44, 0);
 });
 
+test("before measuring, navigation=sidebar on a phone keeps its list inside the slim rail", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:sidebar`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const m = await shell(page).evaluate((live) => {
+    const copy = live.cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-measured");
+    copy.style.inlineSize = "390px";
+    live.replaceWith(copy);
+    const panel = copy.querySelector('[data-slot="app-shell-nav-panel"]')!;
+    const nav = panel.querySelector('[data-slot="side-nav"]')!;
+    const box = panel.getBoundingClientRect();
+    return {
+      panel: box.width,
+      over: Array.from(
+        nav.querySelectorAll('[data-slot="side-nav-icon"]'),
+        (el) => el.getBoundingClientRect().right - box.right,
+      ).filter((x) => x > 0).length,
+      label: nav
+        .querySelector('[data-slot="side-nav-label"]')!
+        .getBoundingClientRect().width,
+      sideways: nav.scrollWidth - nav.clientWidth,
+    };
+  });
+  expect(m.panel).toBeCloseTo(64, 0);
+  expect(m.over).toBe(0);
+  expect(m.label).toBeLessThanOrEqual(1);
+  expect(m.sideways).toBe(0);
+});
+
 test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
   page,
 }) => {
