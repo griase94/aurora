@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
-
+	import type { Snippet } from 'svelte';
+	import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	/**
 	 * Layout axis: the strip couples to the rail.
 	 *

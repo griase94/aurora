@@ -166,7 +166,7 @@
 			},
 			{
 				size: "Width",
-				classes: "--au-list-max-width — unset 75rem, 105rem with a docked rail; a page column lifts it",
+				classes: "--au-list-max-width — unset 75rem, 105rem with a docked rail; a page frame lifts it",
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
@@ -618,24 +618,21 @@
 </Story>
 
 <!--
-	The rail: the strip docks beside the list from 2240 px. The frame is wider than
-	any laptop on purpose — the rail only exists above the `rail` breakpoint
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140).
+	The rail: the strip docks beside the list from a 2240 px WINDOW
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140), and the
+	head then takes the wide cap. No frame of a fixed width: it could not dock the
+	rail in a smaller window, where the strip stands above the list.
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>
-	<div class="overflow-x-auto">
-		<div style="width: 2240px">
-			<ListHead
-				title="Mitglieder"
-				meta={metaLine}
-				kpi={kpiRail}
-				search={SEARCH}
-				lens={lensChips}
-				rail
-				children={listBody}
-			/>
-		</div>
-	</div>
+	<ListHead
+		title="Mitglieder"
+		meta={metaLine}
+		kpi={kpiRail}
+		search={SEARCH}
+		lens={lensChips}
+		rail
+		children={listBody}
+	/>
 </Story>
 
 <!--

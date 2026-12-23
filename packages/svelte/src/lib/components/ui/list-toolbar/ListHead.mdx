@@ -125,9 +125,14 @@ The head never grows with the window: it stops at the list page's width (75rem),
 or at the wide page's (105rem) once its rail docks, and the figures and rows
 inside it fill it. An app sets another width with `--au-list-max-width` on
 `:root`; one screen sets it on the box around the head or in its `class`, and
-`none` leaves the width to the page. A `PageShell` column lifts the cap, because
-the page already has a width. <a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>
-shows it without a page column.
+`none` leaves the width to the page. A `PageShell`, or an app's own frame with
+`data-page-shell`, lifts the cap, because the page already has a width.
+<a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>
+shows it without a page around it.
+
+Only `ListHead`, `EntityList` and `StatCardStrip` are capped. What stands beside them,
+a page header or a table, belongs in a `PageShell` or in the head's children; a `Table`
+with a cap of its own centres instead of keeping to the start edge.
 
 ## 07 Accessibility
 

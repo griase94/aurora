@@ -5,8 +5,8 @@
  *   title track on every row (a 0px gutter fused long titles with the date).
  * - Phone selection mode never cuts its own count („2 ausgewä…").
  * - A pill beside a row's name sits where its list says.
- * - Without a page column the head, the figures and the list stop at the list
- *   measure; a page column lifts it.
+ * - Without a page frame the head, the figures and the list stop at the list
+ *   measure; a page frame lifts it.
  *
  * The application's own components (its tab bar, sidebar, ledger rows and
  * bulk bar) are measured by the application's own tests, against the
@@ -303,4 +303,27 @@ test("patterns-list-page--playground: a page column keeps deciding the list's wi
   const full = await listEdges(page, column);
   expect(full.box.width).toBeCloseTo(2336, 0);
   expect(full.list.width).toBeCloseTo(full.box.width, 0);
+  // A value on the PageShell itself reaches the parts.
+  await page
+    .locator('[data-slot="page-shell"]')
+    .evaluate((el) => el.style.setProperty("--au-list-max-width", "50rem"));
+  const own = await listEdges(page, column);
+  expect(own.head.width).toBeCloseTo(800, 0);
+  expect(own.list.width).toBeCloseTo(800, 0);
+});
+
+test(`${WIDE_WINDOW}: an app's own data-page-shell frame lifts the measure`, async ({
+  page,
+}) => {
+  const frame = "article:has([data-testid=list-head-scope])";
+  await measureAt3440(page, storyUrl(WIDE_WINDOW), frame);
+  await page.locator(frame).evaluate((el) => {
+    el.setAttribute("data-page-shell", "");
+    el.style.width = "105rem";
+  });
+  const m = await listEdges(page, frame);
+  // The frame less the story's 24px padding on each side.
+  expect(m.box.width).toBeCloseTo(1632, 0);
+  for (const part of [m.head, m.list, m.strip!])
+    expect(part.width).toBeCloseTo(m.box.width, 0);
 });

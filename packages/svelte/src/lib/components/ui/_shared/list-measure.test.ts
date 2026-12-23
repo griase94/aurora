@@ -1,10 +1,7 @@
 /**
- * The list measure: which box of each list part carries it, and what the
- * stylesheet says. The widths themselves are measured in a browser
- * (apps/docs/tests/kit/lists-chrome-geometry.spec.ts).
+ * The list measure: which box of each list part carries it. The widths are
+ * measured in a browser (apps/docs/tests/kit/lists-chrome-geometry.spec.ts).
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createRawSnippet } from "svelte";
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
@@ -14,7 +11,6 @@ import StripHarness from "../stat-card/StatCardStripCompact.test.svelte";
 
 afterEach(cleanup);
 
-const css = readFileSync(join(__dirname, "list-measure.css"), "utf8");
 const rows = createRawSnippet(() => ({
   render: () => '<div role="listitem">Row</div>',
 }));
@@ -55,18 +51,5 @@ describe("the list measure", () => {
     expect(scope!.dataset["testid"]).toBe("list-head-scope");
     expect(scope!.dataset["listMeasure"]).toBe("head");
     expect(scope!.querySelector(":scope > [data-list-rail]")).not.toBeNull();
-  });
-
-  it("falls back to the page widths and is lifted inside a page column and a head", () => {
-    const flat = css.replace(/\s+/g, " ");
-    expect(flat).toContain(
-      "max-inline-size: var(--au-list-max-width, var(--au-page-width-list, 75rem));",
-    );
-    expect(flat).toContain(
-      "max-inline-size: var(--au-list-max-width, var(--au-page-width-wide, 105rem));",
-    );
-    expect(flat).toContain(
-      '[data-slot="page-shell-column"], [data-list-measure="head"] > * { --au-list-max-width: none; }',
-    );
   });
 });

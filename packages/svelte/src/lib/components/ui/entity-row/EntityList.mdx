@@ -72,8 +72,13 @@ The list never grows with the window, or a name and its amount would drift apart
 it stops at the list page's width (75rem) and stands at the start edge. An app sets
 another width with `--au-list-max-width` on `:root`; one list sets it in its `class`
 or on the box around it, and `none` leaves the width to the page. Inside a
-`PageShell` column or a `ListHead` the cap is lifted, and the list fills them
+`PageShell`, an app's own frame with `data-page-shell` or a `ListHead` the cap is
+lifted, and the list fills them
 (<a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>).
+
+Only `ListHead`, `EntityList` and `StatCardStrip` are capped. What stands beside them,
+a page header or a table, belongs in a `PageShell` or in the head's children; a `Table`
+with a cap of its own centres instead of keeping to the start edge.
 
 ## 07 Accessibility
 

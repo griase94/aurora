@@ -23,10 +23,11 @@
     }
   }
 
-  /* What stands inside a measure fills it. The value goes on the head's
-     children, not on the head, so one set on the head still caps the head; a
+  /* What stands inside a measure fills it: a page frame (PageShell's root, or an
+     app's own frame that carries data-page-shell) and a ListHead. The head's
+     value goes on its children, so one set on the head still caps the head; a
      part's own value beats the one it inherits. */
-  [data-slot="page-shell-column"],
+  [data-page-shell],
   [data-list-measure="head"] > * {
     --au-list-max-width: none;
   }
