@@ -636,6 +636,21 @@ describe("EmailField", () => {
     expect(screen.getByTestId("go").textContent).toContain("Link senden");
   });
 
+  it("`seededCheck` off: a stored address the form puts back after an edit wears no check", async () => {
+    const { container } = render(Harness, {
+      props: { autocompleteToken: "email", initial: "eva@gmail.com", seededCheck: false },
+    });
+    const status = () => container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
+    await flush();
+    pasteNative("max@gmail.com");
+    await leave();
+    expect(status()).toBe("check");
+    screen.getByTestId("restore").click();
+    await flush();
+    expect(field().value).toBe("eva@gmail.com");
+    expect(status()).toBe("none");
+  });
+
   it("`seededCheck` off: a stored address that cannot be sent is still a problem", async () => {
     const { container } = render(Harness, {
       props: { autocompleteToken: "email", initial: "max@verein", seededCheck: false },

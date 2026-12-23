@@ -160,9 +160,9 @@
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<IbanParsed>) => void;
 		/**
-		 * A stored IBAN nobody has edited in this visit wears the check and
-		 * „Passt." (default). Off: no check and no verdict until the person
-		 * edits it; the hint (why the field is there) stays under it, as it
+		 * A stored IBAN nobody has edited wears the check and „Passt."
+		 * (default). Off: no check and no verdict until the person edits it,
+		 * and none again once the page puts the stored one back; the hint (why the field is there) stays under it, as it
 		 * does for a read-only IBAN. An edit dialog or a settings page. What the
 		 * bank answers about the holder (`verifyPayee`) is news and still shows.
 		 */
@@ -278,8 +278,9 @@
 		'data-testid': testId
 	}: IbanFieldProps = $props();
 
-	/** The person changed the value in this visit (`seededCheck`). */
-	let edited = $state(false);
+	/** `seededCheck` is off and the value stands as the page handed it. */
+	let stored = $state(true);
+	const quietStored = $derived(!seededCheck && stored);
 	const m = useMessages(ibanMessages, () => messages);
 
 	// The country the field supplied (adopted from the ghost, or prefilled):
@@ -479,7 +480,7 @@
 						// same for a stored value nobody edited (seededCheck off): the
 						// hint says why the field is there, a verdict is news only
 						// after an edit.
-						(vop ?? (readonly && !bankName ? undefined : !seededCheck && !edited ? undefined : m.valid(bankName)))
+						(vop ?? (readonly && !bankName ? undefined : quietStored ? undefined : m.valid(bankName)))
 					: s.verdict === 'unusual'
 						? read
 							? readNote
@@ -511,7 +512,7 @@
 				: // A stored value nobody edited (seededCheck off) says nothing on
 					// focus either: „Passt." replaced the env note on the Verein page
 					// the moment the field was focused.
-					s.verdict === 'valid' && !seededCheck && !edited
+					s.verdict === 'valid' && quietStored
 					? undefined
 					: (ibanLine(m, s, bankName) ?? undefined)
 		};
@@ -906,7 +907,7 @@
 				field?.replace('');
 			}
 		});
-		if (s.dirty) untrack(() => { if (!edited) edited = true; });
+		stored = !!s.stored;
 		onstate?.(s);
 	}
 

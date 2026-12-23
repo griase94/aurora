@@ -118,6 +118,20 @@ describe("hold before bloom (doctrine 2)", () => {
     expect(a.bloom).toBe(0);
   });
 
+  it("a value the page puts back after an edit has a quiet check, not the one the person earned", () => {
+    const typed = typeSeq(initialTiming(), [[snap("valid", "closed"), 0]]);
+    expect(typed.check && !typed.checkQuiet).toBe(true);
+    const back = run(typed, {
+      type: "edit",
+      snap: snap("valid", "closed"),
+      source: "prefill",
+      now: 400,
+    });
+    expect(back.check).toBe(true);
+    expect(back.checkQuiet).toBe(true);
+    expect(back.bloom).toBe(typed.bloom);
+  });
+
   it("a taken suggestion counts as rest: an open value blooms at once", () => {
     let s = typeSeq(initialTiming(), [[snap("partial"), 0]]); // max@gmial.con
     s = run(

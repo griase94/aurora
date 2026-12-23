@@ -890,8 +890,10 @@
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(s, next),
-			// Settling is no edit: the value stays whose it was (an autofill the person's).
-			source: tstate.dirty ? 'type' : (tstate.lastSource ?? 'prefill'),
+			// Settling is no edit: the value stays whose it was (an autofill the
+			// person's, one the page put back after an edit the page's).
+			source:
+				tstate.dirty && tstate.lastSource !== 'prefill' ? 'type' : (tstate.lastSource ?? 'prefill'),
 			now: now(),
 			settle: true
 		});

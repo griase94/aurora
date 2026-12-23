@@ -838,6 +838,25 @@ describe("SmartDateField: the trailing edge", () => {
     expect(status(container).dataset.s).toBe("none");
   });
 
+  it("a stored date the page puts back after an edit wears no check again", async () => {
+    const { container } = render(Harness, { field: { value: "2026-09-12" } });
+    await settle();
+    input().focus();
+    input().select();
+    type("14.09.2026");
+    await leave();
+    expect(status(container).dataset.s).toBe("check");
+    screen.getByTestId("restore").click();
+    await settle();
+    flushSync();
+    expect(screen.getByTestId("bound").textContent).toBe("2026-09-12");
+    expect(status(container).dataset.s).toBe("none");
+    // Passing through it is no edit either.
+    input().focus();
+    await leave();
+    expect(status(container).dataset.s).toBe("none");
+  });
+
   it("a stored date outside the plausible window is asked about only once the person edits it, and the action is ready", async () => {
     const { container } = render(Harness, { field: { value: "2024-05-01" } });
     await settle();
