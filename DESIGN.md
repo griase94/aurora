@@ -296,7 +296,7 @@ A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring 
 
 **The One Focus Rule.** Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset on tabs, segments, menu items and rows, and where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.
 
-**The Press Grammar Rule.** A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step. A control that opens a popup does not move, it tints. Never both on one element.
+**The Press Grammar Rule.** A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step, and warn and the neutral link press as they hover. A control that opens a popup does not move, it tints. Never both on one element.
 
 **The Ladder Rule.** Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Beside the ladder stand `--au-dur-loop` (1400ms, the one loop), `--au-dur-ambient` (4000ms) and the 420ms completion moment. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.
 

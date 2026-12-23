@@ -67,7 +67,7 @@
       "keep": { "none": "accessibility", "why": "A fade is not motion, and it shows that something changed." }
     },
     {
-      "components": ["FormFooter", "styles"],
+      "components": ["FormFooter", "form-messages", "styles"],
       "look": "same",
       "why": "FormFooter passes its submitting word on to be spoken, a press knob for small squares and comments joined the styles, and a message pack gained a word."
     }

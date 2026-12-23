@@ -572,7 +572,7 @@
       },
       {
         "name": "The Press Grammar Rule",
-        "body": "A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step. A control that opens a popup does not move, it tints. Never both on one element.",
+        "body": "A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step, and warn and the neutral link press as they hover. A control that opens a popup does not move, it tints. Never both on one element.",
         "section": "components"
       },
       {
