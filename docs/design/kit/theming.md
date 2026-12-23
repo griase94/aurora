@@ -249,14 +249,15 @@ root, and `prefers-contrast: more` sets it for the person who asks.
 
 | Knob | quiet | regular | strong | What it is |
 | --- | --- | --- | --- | --- |
-| `--au-edges-rest` | 14% | 44% | 100% | the share of `--au-field-edge-strong` a field rests on |
+| `--au-edges-rest` | 20% | 44% | 100% | the share of `--au-field-edge-strong` a field rests on |
 | `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
-| `--au-edges-readonly` | 25% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
-| `--au-edges-action` | 14% | 44% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): as firm as the field beside it |
+| `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
+| `--au-edges-action` | 20% | 44% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): as firm as the field beside it |
 | `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
 
 Fields read `--au-field-edge` and its hover and read-only steps; the secondary
-Button and the toolbar buttons read `--au-button-edge`. No component reads
+Button and the toolbar buttons read `--au-button-edge`, and so does the edge of
+a filter or toggle pill (`--au-pill-edge`). No component reads
 `--au-edges-mark-width` yet, nor `--au-edge-rule` and `--au-form-row-gap`.
 
 **Per app**, on the root; **per use**, on any part of it:

@@ -183,5 +183,7 @@
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
     --field-edge-readonly: var(--au-field-edge-readonly);
+    --pill-edge: var(--au-pill-edge);
+    --pill-edge-ring: var(--au-pill-edge-ring);
   }
 }

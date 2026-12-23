@@ -222,8 +222,8 @@
     --au-disabled-ring: inset 0 0 0 1px var(--au-disabled-edge);
 
     /* ── Pill ── */
-    /* pill border at rest */
-    --au-pill-edge: color-mix(in srgb, var(--au-ink-1) 22%, transparent);
+    /* pill border at rest: the edge of a neutral button, so one toolbar row draws one outline */
+    --au-pill-edge: var(--au-button-edge);
     /* pill border as an inset ring */
     --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
     /* pill under a pointer */
@@ -1174,10 +1174,10 @@
 
   /* Look axis edges, quiet: the values this scope restates. */
   :where([data-aurora-edges="quiet"]) {
-    --au-edges-rest: 14%;
+    --au-edges-rest: 20%;
     --au-edges-hover: 34%;
-    --au-edges-readonly: 25%;
-    --au-edges-action: 14%;
+    --au-edges-readonly: 30%;
+    --au-edges-action: 20%;
     --au-edges-mark-width: 1.5px;
   }
 
@@ -1357,6 +1357,8 @@
       var(--au-field-edge-strong) var(--au-edges-action),
       transparent
     );
+    --au-pill-edge: var(--au-button-edge);
+    --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
   }
 
   /* The old names of the roles an axis scope restates. */
@@ -1364,6 +1366,8 @@
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
     --field-edge-readonly: var(--au-field-edge-readonly);
+    --pill-edge: var(--au-pill-edge);
+    --pill-edge-ring: var(--au-pill-edge-ring);
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions

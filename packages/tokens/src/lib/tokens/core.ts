@@ -198,7 +198,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "edges",
     "au-edges-rest",
     "percentage",
-    { quiet: "14%", regular: "44%", strong: "100%" },
+    { quiet: "20%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a field rests on",
   ),
   knob(
@@ -212,14 +212,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "edges",
     "au-edges-readonly",
     "percentage",
-    { quiet: "25%", regular: "55%", strong: "100%" },
+    { quiet: "30%", regular: "55%", strong: "100%" },
     "edges: the share of the strong read-only edge",
   ),
   knob(
     "edges",
     "au-edges-action",
     "percentage",
-    { quiet: "14%", regular: "44%", strong: "100%" },
+    { quiet: "20%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a neutral outline button rests on",
   ),
   knob(
@@ -573,8 +573,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Pill",
     "au-pill-edge",
-    "color-mix(in srgb, var(--au-ink-1) 22%, transparent)",
-    "pill border at rest",
+    "var(--au-button-edge)",
+    "pill border at rest: the edge of a neutral button, so one toolbar row draws one outline",
     { aliases: ["pill-edge"] },
   ),
   core(
