@@ -140,6 +140,7 @@ function read(page: Page): Promise<{
       const mark = [...box.querySelectorAll("svg")]
         .filter(
           (svg) =>
+            svg.getClientRects().length > 0 &&
             !svg.closest('[data-slot="smart-status"]:not([data-s="lock"])'),
         )
         .find(
