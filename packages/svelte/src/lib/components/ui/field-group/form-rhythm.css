@@ -118,6 +118,10 @@
     [data-smart-line]:has(.date-quick[data-pending]) {
       --_quick-end: calc(-1 * var(--_sentence-end));
     }
+    /* The chip row's own height (FieldLine): not while it is unknown whether the row stays. */
+    [data-smart-line][data-rest]:has(.date-quick[data-pending]) {
+      --_rest-min: 0rem;
+    }
   }
   /* Disabled or read-only it reserves nothing, but its row of the form stays. */
   [data-smart-line]:not([data-reserve]) {

@@ -49,6 +49,7 @@
 		today="2026-09-30"
 		{max}
 		{quick}
+		quickAt="line"
 		bind:value={() => bound, () => {}}
 		{onchange}
 		{onValueChange}

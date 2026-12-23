@@ -874,7 +874,7 @@
 	 * and the stylesheet keeps no room for it where the frame is wide enough to take it.
 	 */
 	const WIDE = '(min-width: 48rem)';
-	let wide = $state(typeof matchMedia === 'function' && (matchMedia(WIDE)?.matches ?? false));
+	let wide = $state(typeof matchMedia === 'function' && matchMedia(WIDE).matches);
 	$effect(() => {
 		const mq = window.matchMedia?.(WIDE);
 		if (!mq) return;
