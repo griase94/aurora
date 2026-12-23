@@ -62,13 +62,17 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 
 `phoneLayout` is set per row, per `EntityList`, or app-wide with
 `entityRowPhoneLayout` on `AuroraRoot`; the nearest one wins. It is a container
-query on an attribute in the server's HTML, so no row moves on hydration. A
+query on an attribute in the server's HTML, so status and amount do not move on
+hydration. Only a pill beside a name (`titleExtra`) is placed by the list in
+the browser, under the name in every row once one does not fit its line. A
 `min-w-*` that lines status and amount up as columns from 30rem does not apply
 in a compact phone row.
 
 `compact` is made for a status of one or two short words. A longer one wraps
 inside its pill at 8rem and takes room from the name: shorten the word, or set
-`regular` on that list. Pass the status and the amount as two elements; a
+`regular` on that list. Set `regular` too where only some rows of a list have
+actions beside a leading mark: on a 360px phone those rows alone would keep the
+regular layout. Pass the status and the amount as two elements; a
 wrapper around both keeps its own arrangement.
 
 An app's own row on the row grid follows the same setting:

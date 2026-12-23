@@ -2,8 +2,12 @@
 
 - `EntityRow` and the row `Skeleton` stand status and amount beside the name and the meta in
   rows of 20 to 30rem, the amount over the status. They had a line of their own under the meta.
-  Rows under 20rem (a 320 px phone, large text), rows under 22rem with both `leading` and
-  `actions`, and every row from 30rem stay as they were.
+  Rows under 20rem (a 320 px phone, large text) and rows under 22rem with both `leading` and
+  `actions` keep that line; where the two need two lines there, the amount is now the upper one.
+- In the compact rows of a list, pills beside the names (`titleExtra`) go under the names once
+  one of them does not fit its line.
+- From 30rem nothing changes in left-to-right text. A right-to-left list can now take the
+  one-line band from 48rem; its room was measured wrongly before.
 - Keep the old layout: `<AuroraRoot entityRowPhoneLayout="regular">` for the app, or
   `phoneLayout="regular"` on an `EntityList` or an `EntityRow`.
 - An app's own row on the same grid (it calls `registerRowFit`) keeps the old layout, so one

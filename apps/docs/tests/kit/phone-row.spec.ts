@@ -16,6 +16,7 @@ interface Row {
   amountLeft: number;
   /** A row with actions ends its amounts before them. */
   kebab: boolean;
+  clearOfKebab: boolean;
   overlaps: string[];
 }
 
@@ -73,6 +74,11 @@ async function measure(page: Page, layout: string): Promise<Row[]> {
           amountRight: amount.right,
           amountLeft: amount.left,
           kebab: !!row.querySelector('[data-slot="entity-row-act"] button'),
+          clearOfKebab:
+            amount.right <=
+            (row
+              .querySelector('[data-slot="entity-row-act"] button')
+              ?.getBoundingClientRect().left ?? Infinity),
           overlaps,
         };
       },
@@ -138,6 +144,7 @@ for (const { width, text } of [
     for (const layout of ["compact", "regular"]) {
       const rows = await measure(page, layout);
       expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+      expect(rows.every((r) => r.clearOfKebab)).toBe(true);
       const edges = rows.filter((r) => !r.kebab).map((r) => r.amountRight);
       expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
     }
@@ -163,26 +170,36 @@ test("the columns a list lines up from 30rem cost a phone row no line", async ({
   expect((await row.boundingBox())!.height).toBeLessThan(80);
 });
 
-test("right to left the amounts share the left edge and the list decides alike", async ({
+test("right to left the amounts share the left edge and the list measures the same room", async ({
   page,
 }) => {
   await open(page, 390);
-  const extra = () =>
-    page.getByTestId("phone-compact").getAttribute("data-title-extra");
-  const ltr = await extra();
-  await page.evaluate(() => {
+  const list = page.getByTestId("phone-compact");
+  await expect(list).toHaveAttribute("data-title-extra", "below");
+  // A list whose pill fits beside its name: nothing to move, in either
+  // direction. The tightest row goes, the name with the pill gets short.
+  await list.evaluate((el) => {
+    const rows = el.querySelectorAll('[data-slot="entity-row"]');
+    rows[rows.length - 1]!.remove();
+    rows[rows.length - 2]!.querySelector(
+      '[data-slot="entity-row-title"] > span',
+    )!.textContent = "Tent";
+  });
+  await expect(list).not.toHaveAttribute("data-title-extra");
+  const runs = () =>
+    page.evaluate(() => performance.getEntriesByName("row-fit").length);
+  const before = await runs();
+  await list.evaluate((el) => {
     document.documentElement.dir = "rtl";
     // Another width, so that the list measures again.
-    document.querySelector<HTMLElement>(
-      '[data-testid="phone-compact"]',
-    )!.style.width = "356px";
+    el.style.width = "356px";
   });
-  await page.waitForTimeout(400);
+  await expect.poll(runs).toBeGreaterThan(before);
+  await expect(list).not.toHaveAttribute("data-title-extra");
   const rows = await measure(page, "compact");
   expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
-  const edges = rows.filter((r) => !r.kebab).map((r) => r.amountLeft);
+  const edges = rows.map((r) => r.amountLeft);
   expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
-  expect(await extra()).toBe(ltr);
 });
 
 test("a list decides again when its layout changes", async ({ page }) => {

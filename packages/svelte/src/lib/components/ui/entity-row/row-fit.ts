@@ -100,8 +100,6 @@ export const BAND_GUTTER_REM = 1.5;
 export const BAND_FROM_REM = 48;
 /** Below this row width a row is a phone row (rows-selection.css). */
 export const STACKED_FROM_REM = 30;
-/** From this row width a compact phone row differs from a regular one (row-phone.css). */
-const COMPACT_FROM_REM = 20;
 /**
  * The share of a list's rows that may take a second line in the band, and
  * at least one row: stacking a one- or two-row list to spare one row a
@@ -831,6 +829,19 @@ function available(grid: HTMLElement): number | null {
   return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
 }
 
+/** A compact phone row's status and amount stand beside its name (row-phone.css). */
+function trailBeside(grid: HTMLElement): boolean {
+  if (grid.dataset.phoneLayout !== "compact") return false;
+  const title = grid.querySelector<HTMLElement>(TITLE);
+  const trail = grid.querySelector<HTMLElement>(
+    ':scope > [data-slot="entity-row-trail"]',
+  );
+  if (!title || !trail || !shown(trail)) return false;
+  return (
+    trail.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1
+  );
+}
+
 /** Half the height of a one-line band row's tallest cell (the kebab, 40px). */
 function lineCentre(grid: HTMLElement): number {
   const cs = getComputedStyle(grid);
@@ -947,10 +958,7 @@ function run(host: Host): void {
     root,
     sep,
     mode: readMode(el),
-    trailBeside:
-      wc === "phone" &&
-      rowWidth >= COMPACT_FROM_REM * root &&
-      lead.dataset.phoneLayout === "compact",
+    trailBeside: wc === "phone" && laid.slice(0, 40).some(trailBeside),
   };
   const scope = el.dataset.rowFitScope;
   const earlier =

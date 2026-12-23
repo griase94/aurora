@@ -1,3 +1,6 @@
+import { getContext, setContext } from "svelte";
+import { useAurora } from "../_shared/aurora-context.js";
+
 /**
  * Where a phone row (below 30rem) puts its status and amount.
  *
@@ -10,11 +13,8 @@
  * app-wide with the context's `entityRowPhoneLayout` (`provideAurora`,
  * `AuroraRoot`); the nearest one wins. The row carries it as
  * `data-phone-layout` in the server's HTML, and a container query does the
- * rest (styles/row-phone.css), so nothing moves on hydration.
+ * rest (styles/row-phone.css), so status and amount do not move on hydration.
  */
-import { getContext, setContext } from "svelte";
-import { useAurora } from "../_shared/aurora-context.js";
-
 export type EntityRowPhoneLayout = "compact" | "regular";
 
 /**

@@ -174,7 +174,7 @@ describe("the shipped looks are importable from the family entries", () => {
     [
       "@aurora/svelte/entity-row",
       () => import("@aurora/svelte/entity-row"),
-      ["ENTITY_ROW_PHONE_LAYOUT"],
+      ["ENTITY_ROW_PHONE_LAYOUT", "useEntityRowPhoneLayout"],
     ],
   ] as const)(
     "%s",

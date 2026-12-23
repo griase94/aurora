@@ -7,8 +7,8 @@
  * meta (the `regular` phone row, rows-selection.css). EntityRow and Skeleton
  * write the attribute; an app's own row on the same grid writes it itself.
  *
- * Pure CSS on purpose: the server's HTML already has the final height, and a
- * list does not jump when it hydrates. Where the name would be left with a
+ * Pure CSS on purpose: the server's HTML already has status and amount in
+ * their place, so they do not move when the list hydrates. Where the name would be left with a
  * word per line the row keeps the regular layout: under 20rem (a small phone,
  * large text), and under 22rem with both a leading mark and an action.
  */
@@ -80,6 +80,12 @@
         flex-flow: row wrap-reverse;
         align-items: center;
         gap: 0.25rem 0.75rem;
+        align-self: start;
+        translate: none;
+      }
+      > :is([data-slot="entity-row-lead"], [data-slot="entity-row-act"]) {
+        align-self: start;
+        translate: 0 calc(1.25rem - 50%);
       }
     }
   }
