@@ -96,12 +96,14 @@
         clip-path: none;
       }
       /* `!important`: `trailingClass="flex …"` is a utility and would keep a
-       * box. A trail an app hides stays hidden; where it shows it again, it
-       * stands beside the name as one part. */
+       * box. Not where the app hides the trail (`hidden`, `max-md:hidden`):
+       * its utilities decide there, and a box they show stands beside the
+       * name as one part. */
       [data-slot="entity-row-trail"] {
+        display: contents;
         order: 2;
       }
-      [data-slot="entity-row-trail"]:not(.hidden) {
+      [data-slot="entity-row-trail"]:not([class*="hidden"]) {
         display: contents !important;
       }
       /* A list gives status and amount a minimum width so that they line up
@@ -133,7 +135,8 @@
 
     /* The action's column, free in a row without one: its 2.75rem less the
      * margins it stands with (rows-selection.css). A column head's own cell
-     * is no action. The hosts are the ones row-fit.ts sizes columns for. */
+     * is no action. Lists that stand as one (a list per month) share the edge
+     * inside a `data-row-fit-host`, as they share their columns. */
     :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
         [data-slot="entity-row-grid"]:not([data-row-head])
           > [data-slot="entity-row-act"]:not([data-chevron-only])

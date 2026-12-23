@@ -325,7 +325,10 @@ test("other trails: pills stay together, a lone status is no sum, a head is no a
         };
       }),
     );
-  expect(rows).toHaveLength(3);
+  expect(rows).toHaveLength(4);
+  // `max-md:hidden` on the trail still hides it.
+  const hidden = rows.pop()!;
+  expect(hidden.parts[0]!.right - hidden.parts[0]!.left).toBe(0);
   for (const { edge, title, parts, contained } of rows) {
     expect(Math.abs(parts.at(-1)!.right - edge)).toBeLessThan(1);
     expect(contained).toBe("normal");

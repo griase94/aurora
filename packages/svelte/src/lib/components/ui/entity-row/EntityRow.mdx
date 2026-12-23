@@ -73,7 +73,9 @@ the name. The name wraps between words; a word that does not fit beside the
 amount sends the amount to the next line, and only a word longer than the row is
 broken or, where the page's `lang` allows it, hyphenated. Once one row of a list
 has actions, its other rows keep that column free, so all amounts end on one
-edge. A list none of whose rows has actions keeps nothing free. Most rows are
+edge. A list none of whose rows has actions keeps nothing free.
+Lists that stand as one, a list per month, share the edge inside a box with
+`data-row-fit-host`. Most rows are
 shorter than in `regular`. One whose name needs another line for the amount, and
 whose status needs its own, is about 20px taller; a long name in a row without
 actions gives way to the free column too, and can take two. Pass the status and the amount as two elements, the amount last; a

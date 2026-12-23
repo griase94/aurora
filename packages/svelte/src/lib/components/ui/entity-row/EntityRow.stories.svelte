@@ -377,7 +377,7 @@
 
 <!-- What the trail and the list may hold besides status and amount: two
      pills before the amount, a status alone, a trail with its own display
-     class, a name and an amount beside a menu, and a column head whose empty
+     class, one hidden on a phone, a name and an amount beside a menu, and a column head whose empty
      action cell is no action. -->
 <Story name="Phone, other trails" exportName="PhoneOtherTrails" asChild>
 	{#snippet otherFacts()}
@@ -406,6 +406,7 @@
 				<EntityRow role="listitem" title="Garden tools" href="/app/a" meta={otherFacts} trailing={twoPills} />
 				<EntityRow role="listitem" title="Postage" href="/app/b" meta={otherFacts} trailing={pillOnly} />
 				<EntityRow role="listitem" title="Printing" href="/app/c" meta={otherFacts} trailing={twoPills} trailingClass="flex items-center gap-3" />
+				<EntityRow role="listitem" title="Paint" href="/app/f" meta={otherFacts} trailing={pillOnly} trailingClass="max-md:hidden" />
 			</EntityList>
 		</div>
 		<div class="w-[358px] max-w-full">
