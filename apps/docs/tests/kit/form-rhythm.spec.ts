@@ -288,7 +288,7 @@ test("in a dialog a section's heading stands close to its fields, with a line be
       const heading = second!.querySelector<HTMLElement>(
         '[data-slot="fieldset-heading"]',
       )!;
-      const last = [...first!.querySelectorAll("input")].at(-1)!;
+      const last = [...first!.querySelectorAll('[data-slot="input"]')].at(-1)!;
       const field = second!.querySelector('[data-slot="field"]')!;
       return {
         before:

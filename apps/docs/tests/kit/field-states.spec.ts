@@ -125,7 +125,9 @@ test("the error mark of a smart field is the plain field's: 16 px, 12 px from th
     [...document.querySelectorAll('.smart-status[data-s="alert"]')]
       .filter((status) => !status.closest(".smart-trail, [data-status-at]"))
       .map((status) => {
-        const svg = status.querySelector("svg")!.getBoundingClientRect();
+        const svg = status
+          .querySelector(".smart-alert svg")!
+          .getBoundingClientRect();
         const shell = status
           .closest('[data-slot="smart-shell"]')!
           .getBoundingClientRect();
