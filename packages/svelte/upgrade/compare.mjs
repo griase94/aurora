@@ -45,6 +45,8 @@ const THROUGH =
   /^(background|opacity|filter|backdropFilter|css transform|css scale|css rotate|clipPath|::)/;
 /** Properties that change a line around an element, not what is in it. */
 const LINE = /^(border|outline|boxShadow)/;
+/** Those of them that reach past its box. */
+const AROUND = /^(outline|boxShadow)/;
 /** Properties by which an element moves itself or its neighbours. */
 const PLACE =
   /^(css|position|display|align|justify|order|flex|gap|padding|verticalAlign|textAlign)/;
@@ -275,9 +277,10 @@ const byte = (/** @type {number} */ v) =>
  * A computed value in one form: browsers write one colour as `rgba()` or as
  * `color(srgb ...)`, keep shadows nobody sees, and leave rests of a sum.
  * @param {string} value
+ * @param {string} [prop] only a list of shadows loses those nobody sees
  */
-export function oneForm(value) {
-  const colours = value
+export function oneForm(value, prop = "") {
+  const one = value
     .replace(
       /\bcolor\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g,
       (_, r, g, b, a = "1") =>
@@ -286,14 +289,38 @@ export function oneForm(value) {
     .replace(/\brgba\((\d+), (\d+), (\d+), ([\d.e-]+)\)/g, (_, r, g, b, a) =>
       Number(a) < 0.005
         ? "transparent"
-        : `rgba(${r}, ${g}, ${b}, ${Math.round(a * 100) / 100})`,
+        : Number(a) > 0.995
+          ? `rgb(${r}, ${g}, ${b})`
+          : `rgba(${r}, ${g}, ${b}, ${Math.round(a * 100) / 100})`,
     )
+    .replace(/\b(?:oklab|oklch|lab|lch|color)\([^()]* \/ 0\)/g, "transparent")
     .replace(/-?[\d.]+e-\d+px/g, "0px");
-  if (!/px/.test(colours) || !colours.includes("transparent")) return colours;
-  const seen = colours
+  if (!/shadow/i.test(prop)) return one;
+  return one
     .split(/,\s*(?![^(]*\))/)
-    .filter((part) => !part.startsWith("transparent"));
-  return seen.join(", ");
+    .filter((shadow) => !shadow.includes("transparent"))
+    .join(", ");
+}
+
+/**
+ * Whether what `::before` or `::after` measures only follows from the size of
+ * its element: by as much, by half of it, or in the same proportion.
+ * @param {string} prop @param {string} was @param {string} is
+ * @param {Drawn} d @param {Drawn} n
+ */
+function follows(prop, was, is, d, n) {
+  const side = /^::\w+ (width|height|top|right|bottom|left)$/.exec(prop)?.[1];
+  if (!side || !/^-?[\d.]+px$/.test(was) || !/^-?[\d.]+px$/.test(is))
+    return false;
+  const by = parseFloat(is) - parseFloat(was);
+  const near = (/** @type {number} */ v) => Math.abs(by - v) <= 0.3;
+  if (near(0)) return true;
+  const size = /width|left|right/.test(side) ? "w" : "h";
+  const grew = n[size] - d[size];
+  if (Math.abs(grew) <= 0.1) return false;
+  return (
+    near(grew) || near(grew / 2) || near((parseFloat(was) * grew) / d[size])
+  );
 }
 
 /** Where a script or a style attribute may put an element. */
@@ -305,6 +332,12 @@ const SIDES = {
   Width: ["Top", "Right", "Bottom", "Left"],
   Radius: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"],
 };
+
+/** The properties behind one that `oneBorder` made. @param {string} prop */
+const sidesOf = (prop) =>
+  Object.entries(SIDES).flatMap(([what, sides]) =>
+    prop === `border${what}` ? sides.map((s) => `border${s}${what}`) : [],
+  );
 
 /** The same change of a border on every side, said once. @param {Difference[]} changes */
 function oneBorder(changes) {
@@ -399,9 +432,11 @@ export function causes(
         .filter((p) => {
           // Put there in another way: where it stands is measured.
           if (PUT.test(p) && (d.placed || n.placed)) return false;
-          const was = oneForm(d.style[p] ?? "");
-          const is = oneForm(n.style[p] ?? "");
-          return was !== is && ![was, is].every((v) => !v || v === "0px");
+          const was = oneForm(d.style[p] ?? "", p);
+          const is = oneForm(n.style[p] ?? "", p);
+          if (was === is || [was, is].every((v) => !v || v === "0px"))
+            return false;
+          return !follows(p, was, is, d, n);
         })
         .map((p) => ({
           prop: p,
@@ -516,6 +551,13 @@ export function causes(
     }
   });
 
+  /** Whether one element is another or lies inside it. */
+  const within = (/** @type {number} */ k, /** @type {number} */ i) => {
+    let q = k;
+    while (q > i) q = at(before, q).parent;
+    return q === i;
+  };
+
   // An element that moved though nothing measured explains how far.
   before.forEach((d, i) => {
     const p = d.parent;
@@ -538,7 +580,7 @@ export function causes(
       if (floats(d)) {
         // Which box it hangs on is not known: any around it will do.
         let held = d.placed
-          ? before.some((_, k) => k !== i && is(grew(k, start), by))
+          ? before.some((_, k) => !within(k, i) && is(grew(k, start), by))
           : is(by, 0) ||
             (start === "y" &&
               !!view &&
@@ -633,7 +675,7 @@ export function withoutNoise(found, noise) {
       c.id,
       new Set([
         ...(known.get(c.id) ?? []),
-        ...c.changes.map((change) => change.prop),
+        ...c.changes.flatMap(({ prop }) => [prop, ...sidesOf(prop)]),
       ]),
     );
   const part = (/** @type {boolean} */ isNoise) =>
@@ -962,12 +1004,14 @@ function lineOf(d) {
 /**
  * Which changed element each pixel may show through what lies over it: the
  * whole of one whose ground, opacity or the like changed, the lines of one
- * whose border or shadow did. An opaque box over it hides it again.
+ * whose border did, and what lies around it too when a shadow or an outline
+ * did. An opaque box over it hides it again. What lies around element `k` is
+ * `-2 - k`: there it lies over other things.
  * @param {Drawn[]} list
  * @param {Region[]} regions
  * @param {Picture} pic
  * @param {number} scroll
- * @param {Map<number, "whole" | "lines">} changed
+ * @param {Map<number, "whole" | "lines" | "around">} changed
  */
 function changedUnder(list, regions, { width, height }, scroll, changed) {
   const under = new Int32Array(width * height).fill(-1);
@@ -1026,12 +1070,26 @@ function changedUnder(list, regions, { width, height }, scroll, changed) {
       );
     const how = changed.get(i);
     if (!how) continue;
-    const line = Math.max(lineOf(d), Math.ceil(corner));
-    fill(at(regions, i), at(windows, i), i, (y) =>
-      how === "lines" && y >= box.y0 + line && y < box.y1 - line
-        ? [box.x0 + lineOf(d), box.x1 - lineOf(d)]
-        : null,
-    );
+    if (how !== "lines")
+      fill(at(regions, i), at(windows, i), -2 - i, (y) =>
+        y >= box.y0 && y < box.y1 ? [box.x0, box.x1] : null,
+      );
+    const line = lineOf(d);
+    // How far the inner edge of the line has come in at a height: a round
+    // corner's line is a ring, and what stands inside it is not the line's.
+    const inner = (/** @type {number} */ y) => {
+      const deep = Math.min(y - box.y0, box.y1 - 1 - y);
+      if (deep >= corner) return line;
+      const r = corner - line;
+      const up = corner - deep - 0.5;
+      return up >= r ? Infinity : corner - Math.sqrt(r * r - up * up) + 1;
+    };
+    fill(box, at(windows, i), i, (y) => {
+      if (how === "whole" || y < box.y0 + line || y >= box.y1 - line)
+        return null;
+      const x = Math.ceil(inner(y));
+      return x < d.w / 2 ? [box.x0 + x, box.x1 - x] : null;
+    });
   }
   return under;
 }
@@ -1100,12 +1158,14 @@ export function pictureDiff(before, after, to, skip = () => false) {
   };
 
   /**
-   * Whether one pixel lies between the colours around the other, both ways:
-   * the edge of a curve or a letter that is smoothed a little differently.
+   * Whether one pixel lies between the colours around the other, both ways,
+   * and off by no more than a third of their contrast: the edge of a curve or
+   * a letter that is smoothed a little differently. A line that got thicker,
+   * moved or went away changes by the whole contrast.
    * @param {number} p @param {number} q
    */
   const smoothed = (p, q) => {
-    const within = (
+    const between = (
       /** @type {number} */ v,
       /** @type {Picture} */ pic,
       /** @type {number} */ at0,
@@ -1122,10 +1182,12 @@ export function pictureDiff(before, after, to, skip = () => false) {
           }
         const own = (v >> shift) & 255;
         if (own < low - STEP || own > high + STEP) return false;
+        const off = Math.abs(own - (((pic.pixels[at0] ?? 0) >> shift) & 255));
+        if (off > Math.max(STEP, (high - low) / 3)) return false;
       }
       return true;
     };
-    return within(a.pixels[p] ?? 0, b, q) && within(b.pixels[q] ?? 0, a, p);
+    return between(a.pixels[p] ?? 0, b, q) && between(b.pixels[q] ?? 0, a, p);
   };
 
   const look = (
@@ -1219,8 +1281,8 @@ export function pictureDiff(before, after, to, skip = () => false) {
 /**
  * What only the pictures show. Pixels of a cause are explained by it; so are
  * those that show a changed one through what lies over it (changedUnder).
- * Where that is its ground or its opacity, `unchecked` names it, because no
- * picture can tell more there.
+ * Where that is its ground, its opacity or a shadow on its neighbours,
+ * `unchecked` names it, because no picture can tell more there.
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} before
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} after
  * @param {number[]} to the partners
@@ -1250,10 +1312,16 @@ export function pictureCauses(
     new Map(
       [...known].flatMap((i) => {
         const c = found.find((f) => f.a === i);
-        const how = has(i, THROUGH) ? "whole" : has(i, LINE) ? "lines" : null;
+        const how = has(i, THROUGH)
+          ? "whole"
+          : has(i, AROUND)
+            ? "around"
+            : has(i, LINE)
+              ? "lines"
+              : null;
         const k = c ? side(c) : -1;
         return how && k >= 0
-          ? [/** @type {[number, "whole" | "lines"]} */ ([k, how])]
+          ? [/** @type {[number, NonNullable<typeof how>]} */ ([k, how])]
           : [];
       }),
     );
@@ -1286,16 +1354,22 @@ export function pictureCauses(
     if (n && x >= n.x0 && x < n.x1 && y >= n.y0 && y < n.y1) return true;
     const { width, height } = after.picture;
     let k = underA[y * before.picture.width + x] ?? -1;
-    if (
+    let around = k < -1;
+    if (around) k = -2 - k;
+    else if (
       k < 0 &&
       x + dx >= 0 &&
       x + dx < width &&
       y + dy >= 0 &&
       y + dy < height
-    )
-      k = back.get(underB[(y + dy) * width + x + dx] ?? -1) ?? -1;
+    ) {
+      const n = underB[(y + dy) * width + x + dx] ?? -1;
+      around = n < -1;
+      k = back.get(around ? -2 - n : n) ?? -1;
+    }
     if (k < 0) return false;
-    if (k !== i && has(k, THROUGH) && !known.has(i)) unchecked.add(keyA(k));
+    if (k !== i && (around || has(k, THROUGH)) && !known.has(i))
+      unchecked.add(keyA(k));
     return true;
   };
   /** @type {Cause[]} */

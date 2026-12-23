@@ -214,10 +214,15 @@ function run(
       )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
-        text: readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+        text: readFileSync(f, "utf8")
+          .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "")
+          .replace(/(^|[\s;{}])\/\/.*$/gm, "$1"),
       }));
     for (const { name, id } of asked) {
-      const sets = new RegExp(`(?<![\\w-])${name}["']?\\s*[:=]`);
+      // As a declaration, a directive, a key, or in `setProperty(name, value)`.
+      const sets = new RegExp(
+        `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
+      );
       const where = files.filter((f) => sets.test(f.text)).map((f) => f.file);
       if (!where.length) continue;
       own.add(name);

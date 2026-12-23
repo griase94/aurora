@@ -433,6 +433,25 @@ describe("what a command cannot reach", () => {
     put("src/bar.ts", 'export const bar = "[--au-bar:navy]";');
     expect(runWith(notes, "apply")).toBe(1);
     expect(said()).toContain("src/bar.ts sets --au-bar itself");
+    for (const script of [
+      'el.style.setProperty("--au-bar", "navy");',
+      "el.style.setProperty(`--au-bar`, navy);",
+      "export const bar = { [`--au-bar`]: navy };",
+    ]) {
+      put("src/bar.ts", script);
+      expect(runWith(notes, "apply")).toBe(1);
+      expect(said()).toContain("src/bar.ts sets --au-bar itself");
+    }
+    // Read, or only spoken of: not set.
+    put(
+      "src/bar.ts",
+      '// --au-bar: red\nel.style.getPropertyValue("--au-bar");\nexport const c = "var(--au-bar, red)";',
+    );
+    put("src/note.html", "<!-- --au-bar: red -->");
+    runWith(notes, "apply");
+    expect(file("src/aurora-keep.css")).toContain("--au-bar: grey");
+    put("src/bar.ts", 'export const bar = "[--au-bar:navy]";');
+    runWith(notes, "apply");
     put("src/bar.ts", "");
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);

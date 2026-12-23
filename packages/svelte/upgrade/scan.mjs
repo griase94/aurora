@@ -103,7 +103,10 @@ The config, .aurora/surfaces.mjs, lists the app's pages:
     },
   ];
   // Optional: finalPath, role and widths per page; state(side, role) for a
-  // signed-in role's storage state; settle(page) to wait for a launch screen.`;
+  // signed-in role's storage state; settle(page) to wait for a launch screen.
+
+A colour that differs by less than two percent is not reported: nobody sees it,
+and something that moves over a gradient changes by as much.`;
 /** The tallest picture. */
 const TALLEST = 8000;
 
@@ -340,6 +343,10 @@ export function measure(facts) {
         ["content", s.content],
         ...(writes ? read(s, facts.text) : []),
         ...read(s, facts.box),
+        // Its box has no element: this is all that tells a mark got thicker.
+        ...["width", "height", "top", "right", "bottom", "left"].flatMap((p) =>
+          /px$/.test(s[p] ?? "") ? [[p, s[p]]] : [],
+        ),
       ])
         style.push([`${pseudo} ${p}`, String(v)]);
     }

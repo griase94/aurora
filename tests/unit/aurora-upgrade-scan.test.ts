@@ -106,6 +106,72 @@ describe("causes", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps a gradient's clear stops and drops only shadows nobody sees", () => {
+    const ground = (at: string) =>
+      `linear-gradient(rgb(1, 2, 3) 10px, rgba(0, 0, 0, 0) ${at}, rgb(9, 9, 9) 20px)`;
+    const of = (style: Record<string, string>) => [drawn("a", { style })];
+    expect(
+      found(
+        of({ backgroundImage: ground("10px") }),
+        of({ backgroundImage: ground("18px") }),
+      ),
+    ).toHaveLength(1);
+    expect(
+      found(
+        of({ color: "rgb(255, 0, 0)", boxShadow: "none" }),
+        of({
+          color: "color(srgb 1 0 0)",
+          boxShadow: "none, oklab(0.5 0.1 0.1 / 0) 0px 0px 4px 0px",
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      found(
+        of({ boxShadow: "none" }),
+        of({ boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px" }),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("reports a mark of ::after that got thicker, not one that follows", () => {
+    const tab = (w: number, mark: Record<string, string>) => [
+      drawn("tab", {
+        w,
+        style: Object.fromEntries(
+          Object.entries(mark).map(([k, v]) => [`::after ${k}`, v]),
+        ),
+      }),
+    ];
+    const line = { width: "100px", height: "2px", left: "0px" };
+    expect(
+      found(tab(100, line), tab(100, { ...line, height: "3px" })),
+    ).toHaveLength(1);
+    expect(
+      found(tab(100, line), tab(140, { ...line, width: "140px" })).join(),
+    ).not.toContain("::after");
+  });
+
+  it("does not take what is inside a popover as what holds it", () => {
+    const page = (x: number, more: object) => [
+      drawn("html", { w: 400, h: 400, style: {} }),
+      drawn("popover", {
+        parent: 0,
+        x,
+        style: { position: "absolute" },
+        placed: true,
+        ...more,
+      }),
+      drawn("words", { parent: 1, x, w: 50, style: {} }),
+    ];
+    expect(found(page(10, {}), page(30, {}))).toEqual([
+      ["popover", "moved sideways by 20"],
+    ]);
+    const css = { position: "absolute", "css left": "30px" };
+    expect(
+      found(page(10, {}), page(30, { placed: false, style: css })).join(),
+    ).toContain("popover");
+  });
+
   it("says nothing about an element that only moved", () => {
     expect(found([drawn("a")], [drawn("a", { y: 40 })])).toEqual([]);
   });
@@ -684,6 +750,73 @@ describe("the pictures", () => {
     });
     expect((await run(both(of(0x808080), of(0x828482)))).code).toBe(0);
     expect((await run(both(of(0x808080), of(0x808880)))).code).toBe(1);
+  });
+
+  it("forgive a smoothed edge, never a line that got thicker, moved or went", async () => {
+    const elements = [root, part("a", 5, { h: 40, w: 60 })];
+    const code = async (before: Paint[], after: Paint[]) =>
+      (await run(both({ elements, paint: before }, { elements, paint: after })))
+        .code;
+    const line = (y: number, h: number): Paint => [20, y, 30, h, 0];
+    const stem = (x: number, w: number): Paint => [x, 12, w, 20, 0];
+    expect(await code([line(20, 1)], [line(20, 2)])).toBe(1);
+    expect(await code([line(20, 1)], [line(19, 3)])).toBe(1);
+    expect(await code([line(20, 2)], [line(19, 4)])).toBe(1);
+    expect(await code([line(20, 1)], [line(21, 1)])).toBe(1);
+    expect(await code([stem(30, 1)], [stem(30, 2)])).toBe(1);
+    expect(await code([stem(30, 2)], [stem(30, 3)])).toBe(1);
+    const areas: Paint[] = [[20, 10, 30, 10, 0]];
+    expect(await code([...areas, [20, 20, 30, 1, 0x808080]], areas)).toBe(1);
+    expect(
+      await code(
+        [...areas, [20, 20, 30, 1, 0xff0000]],
+        [...areas, [20, 20, 30, 1, 0x00ff00]],
+      ),
+    ).toBe(1);
+    // The row where a curve is smoothed: a fifth of the contrast.
+    expect(
+      await code(
+        [...areas, [20, 20, 30, 1, 0x808080]],
+        [...areas, [20, 20, 30, 1, 0xb0b0b0]],
+      ),
+    ).toBe(0);
+  });
+
+  it("see what stands inside a round line, and name a shadow over a neighbour", async () => {
+    const round = (borderTopColor: string) =>
+      part("round", 10, {
+        w: 40,
+        h: 40,
+        slots: ["field"],
+        style: {
+          borderTopColor,
+          borderTopWidth: "1px",
+          borderTopLeftRadius: "9999px",
+        },
+      });
+    const icon = part("icon", 22, { parent: 1, x: 22, w: 16, h: 16 });
+    const inside = await run(
+      both(
+        { elements: [root, round("a"), icon], paint: [[22, 29, 16, 2, 0]] },
+        { elements: [root, round("b"), icon], paint: [[22, 22, 16, 16, 0]] },
+      ),
+    );
+    expect(inside.code).toBe(1);
+    expect(inside.text).toContain('"icon (');
+    const card = (alpha: string) =>
+      part("card", 10, {
+        slots: ["field"],
+        style: { boxShadow: `rgba(0, 0, 0, ${alpha}) 0px 0px 20px 0px` },
+      });
+    const elements = (alpha: string) => [root, card(alpha), part("next", 32)];
+    const { text } = await run(
+      both(
+        { elements: elements("0.1") },
+        { elements: elements("0.2"), paint: [[14, 34, 8, 8, 0]] },
+      ),
+    );
+    expect(text).toContain("Not fully checked:");
+    expect(text).toContain('inside "card"');
   });
 
   it("give what a scroller cuts off to what lies there", async () => {

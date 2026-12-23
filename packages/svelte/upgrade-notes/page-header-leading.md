@@ -19,10 +19,10 @@
       "why": "What is said about the page stands in one column.",
       "keep": {
         "css": [
-          "[data-slot=\"page-header-text\"]:has(> * > [data-slot=\"page-header-leading\"]) { display: block; }",
-          "[data-slot=\"page-header-text\"]:has(> * > [data-slot=\"page-header-leading\"]) > :has(> [data-slot=\"page-header-leading\"]) { display: flex; }",
-          "[data-slot=\"page-header-text\"] > * > [data-slot=\"page-header-leading\"] { align-self: auto; min-block-size: 0; }",
-          "[data-slot=\"page-header-text\"] > * > [data-slot=\"page-header-leading\"] ~ * { align-content: normal; min-block-size: 0; }"
+          "[data-slot=\"page-header-text\"][data-slot][data-slot][data-slot]:has(> * > [data-slot=\"page-header-leading\"]) { display: block; }",
+          "[data-slot=\"page-header-text\"][data-slot][data-slot][data-slot]:has(> * > [data-slot=\"page-header-leading\"]) > :has(> [data-slot=\"page-header-leading\"]) { display: flex; }",
+          "[data-slot=\"page-header-text\"][data-slot][data-slot][data-slot] > * > [data-slot=\"page-header-leading\"] { align-self: auto; min-block-size: 0; }",
+          "[data-slot=\"page-header-text\"][data-slot][data-slot][data-slot] > * > [data-slot=\"page-header-leading\"] ~ * { align-content: normal; min-block-size: 0; }"
         ]
       },
       "design": ["layout"]
