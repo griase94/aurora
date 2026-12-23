@@ -32,3 +32,64 @@
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "_shared",
+        "field",
+        "input",
+        "number-field",
+        "styles",
+        "textarea"
+      ],
+      "look": "changed",
+      "was": "A field with a named width kept it on a phone and in a column hardly wider, and ended short of its neighbours.",
+      "now": "Under 768px it fills its column, and from there on the name caps it only where the column is at least a quarter wider.",
+      "why": "Fields under each other start and end on one line.",
+      "keep": {
+        "manual": "Where the exact width matters, write it on the field: style=\"--au-field-width: 20rem\" in place of width=\"md\"."
+      },
+      "design": ["forms", "fields"]
+    },
+    {
+      "components": ["number-field"],
+      "look": "changed",
+      "was": "A NumberField without a width was as wide as its digits on a phone too.",
+      "now": "Under 768px it fills the column when it stands directly in a Field.Root or a FieldGroup.",
+      "keep": {
+        "css": ":is([data-slot=\"field\"], [data-slot=\"field-group\"]) > [data-slot=\"number-field\"]:not(#_) { --_number-fill: 0px; }"
+      },
+      "design": ["forms", "fields"]
+    },
+    {
+      "components": ["iban-field"],
+      "look": "changed",
+      "was": "Under a narrow --au-field-width an IbanField cut its number.",
+      "now": "It keeps the width of an IBAN of 22 characters where its column has it.",
+      "keep": {
+        "none": "defect",
+        "why": "A cut account number cannot be checked."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["postcode-city"],
+      "look": "changed",
+      "was": "Under a --au-field-width the town alone of a PostcodeCity was that wide.",
+      "now": "The postcode and the town together are.",
+      "keep": {
+        "manual": "Raise --au-field-width by 8.125rem on that PostcodeCity."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["date-field", "email-field", "money-field", "smart-field"],
+      "look": "same",
+      "why": "They take a width now and look as before without one. The suggestion under an EmailField and the live sum of a MoneyField follow a --au-field-width around them."
+    }
+  ]
+}
+```
