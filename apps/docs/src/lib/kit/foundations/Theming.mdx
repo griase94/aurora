@@ -164,14 +164,18 @@ out keeps the value of the scope around it, or the default's:
   `pnpm exec aurora-codemods --rule field-edge-slots --write src`. The
   secondary Button, the toolbar buttons and the pills read
   `--au-button-edge`, a share of `--au-field-edge-strong`: a pinned edge
-  reaches them only where that slot holds the brand's value, which
-  `renderBrandCss` and `applyBrand` see to and a hand-written stylesheet does
-  not. And a brand that pins the rest edge alone can get a lighter hover edge.
-- **The older field presets move fields only.** `data-field-style="crisp"`
-  and `"flat"` set the field roles on a subtree. The secondary Button and the
-  toolbar buttons followed them while they read the field edge; they read
-  `--au-button-edge` now, so a button inside such a subtree keeps the edge of
-  `data-aurora-edges`.
+  reaches them only where that slot holds the brand's value. `renderBrandCss`
+  and `applyBrand` see to that; a hand-written stylesheet with only the old
+  name, or one generated before the rename, does not. Where it reaches them
+  they take the preset's share of it, so beside a pinned field they match only
+  at `strong`. And a brand that pins the rest edge alone can get a lighter
+  hover edge.
+- **The older field presets do not move buttons.** `data-field-style="crisp"`
+  and `"flat"` set the field roles on a subtree: fields and radio cards follow.
+  The secondary Button and the toolbar buttons followed them while they read
+  the field edge; they read `--au-button-edge` now, so a button inside such a
+  subtree keeps the edge of `data-aurora-edges`. The presets are deprecated:
+  use `data-aurora-edges` on the same element and remove them.
 - **What `strong` is.** Fields and the secondary Button look as they did
   before the axis. Toolbar buttons and pills had a lighter edge of their own
   and take the full edge under `strong` too.
