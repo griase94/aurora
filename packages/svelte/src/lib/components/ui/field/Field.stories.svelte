@@ -161,7 +161,7 @@
 	{/snippet}
 </Story>
 
-<!-- Every field kind once, read-only, after one editable Input to compare with. -->
+<!-- Every field kind once, read-only, after one editable Input; each hero figure beside its editable one. -->
 <Story
 	name="Read-only"
 	exportName="ReadOnly"
@@ -234,27 +234,36 @@
 			<div class="sm:col-span-2">
 				<PostcodeCity idPrefix="{ctx.id}-address" postcode="80331" city="München" readonly />
 			</div>
-			<FieldGroup label="MoneyField, hero" for="{ctx.id}-money-hero">
-				{#snippet children({ describedBy, invalid })}
-					<MoneyField id="{ctx.id}-money-hero" cents={125000} currency="EUR" size="hero" readonly {describedBy} {invalid} />
-				{/snippet}
-			</FieldGroup>
-			{#each ["mask", "smart"] as const as engine (engine)}
-				<FieldGroup label="DateField, hero, {engine} engine" for="{ctx.id}-date-hero-{engine}">
+			{#each [false, true] as readonly (readonly)}
+				{@const id = `${ctx.id}-money-hero${readonly ? "" : "-editable"}`}
+				<FieldGroup label={readonly ? "MoneyField, hero" : "Editable amount, hero"} for={id}>
 					{#snippet children({ describedBy, invalid })}
-						<DateField
-							id="{ctx.id}-date-hero-{engine}"
-							name="date-hero-{engine}"
-							value="2026-03-01"
-							size="hero"
-							heroAnatomy="figure"
-							{engine}
-							readonly
-							aria-describedby={describedBy}
-							aria-invalid={invalid}
-						/>
+						<MoneyField {id} cents={125000} currency="EUR" size="hero" {readonly} {describedBy} {invalid} />
 					{/snippet}
 				</FieldGroup>
+			{/each}
+			{#each ["mask", "smart"] as const as engine (engine)}
+				{#each [false, true] as readonly (readonly)}
+					{@const name = `date-hero-${engine}${readonly ? "" : "-editable"}`}
+					<FieldGroup
+						label="{readonly ? 'DateField' : 'Editable date'}, hero, {engine} engine"
+						for="{ctx.id}-{name}"
+					>
+						{#snippet children({ describedBy, invalid })}
+							<DateField
+								id="{ctx.id}-{name}"
+								{name}
+								value="2026-03-01"
+								size="hero"
+								heroAnatomy="figure"
+								{engine}
+								{readonly}
+								aria-describedby={describedBy}
+								aria-invalid={invalid}
+							/>
+						{/snippet}
+					</FieldGroup>
+				{/each}
 			{/each}
 		</div>
 	{/snippet}

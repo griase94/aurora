@@ -58,10 +58,12 @@
  * the edge at `--au-field-edge-readonly`, no hover step, and a lock at the
  * inline end (`--field-readonly-icon`, a background as the alert is). `plain`:
  * the value as a line of text, without edge, ground, insets, control height or
- * lock. Both are one set of rules: a length is multiplied by the knob
- * `--au-readonly-box` or `--au-readonly-lock` (1 or 0; 1 on a page without the
- * token stylesheet). A field with a height or an inset of its own names it in
- * `--field-h` and `--field-px`, which these rules read. An invalid read-only
+ * lock. Both are one set of rules: edge, inset and least height are multiplied
+ * by `--_ro-box`, which only a read-only field sets, to the knob
+ * `--au-readonly-box` (1 or 0). So every other field keeps its size, and a
+ * caller's `h-*`, `min-h-*`, `px-*` or `border-0` replaces the class as it does
+ * on an editable one. The lock's room at the end is a state of its own, as the
+ * alert's is, times `--au-readonly-lock`. An invalid read-only
  * field has none of this (`not-aria-invalid:`): the box, its red edge and the
  * alert, in both looks. A `<select>` that carries the attribute can still be
  * changed, so it is not drawn as locked (`:not(select)`). A disabled one is
@@ -92,17 +94,18 @@
  * second, darker red. Edge, icon and message are now one red in each mode.
  */
 /** The single-line field height: the `md` control token. */
-const FIELD_H = "h-control-md min-h-control-md";
+const FIELD_H =
+  "h-control-md min-h-[calc(var(--au-control-h-md)*var(--_ro-box,1))]";
 
 /**
  * The single-line field height.
  * @deprecated Use `FIELD_CLASS`, or a control's `size` prop (the height is the `--au-control-h-*` token).
  */
-export const FIELD_HEIGHT = FIELD_H;
+export const FIELD_HEIGHT = "h-control-md min-h-control-md";
 
 /** Everything a field wears except its height: the Textarea's whole class. */
 export const FIELD_SURFACE = [
-  "w-[min(100%,var(--au-field-width,100%))] rounded-control border border-field-edge bg-card px-3 text-base pointer-fine:text-lead text-foreground",
+  "w-[min(100%,var(--au-field-width,100%))] rounded-control border-[length:calc(1px*var(--_ro-box,1))] border-field-edge bg-card px-[calc(0.75rem*var(--_ro-box,1))] text-base pointer-fine:text-lead text-foreground",
   "placeholder:text-placeholder",
   // Forced colours: the hint is GrayText, named rather than left to the
   // engine (High Contrast White paints GrayText #600000, the dark red the
@@ -118,10 +121,9 @@ export const FIELD_SURFACE = [
   // The mark sits at the inline end: `--field-icon-pos` flips with `dir`
   // (styles/form-fields.css), the padding is logical.
   "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[1rem] aria-invalid:bg-position-(--field-icon-pos) aria-invalid:pe-9",
-  "[&:not(select)[readonly]]:enabled:not-aria-invalid:border-field-edge-readonly [&:not(select)[readonly]]:enabled:not-aria-invalid:border-[length:calc(1px*var(--au-readonly-box,1))]",
-  "[&:not(select)[readonly]]:enabled:not-aria-invalid:bg-(--au-field-readonly-ground) [&:not(select)[readonly]]:enabled:not-aria-invalid:ps-[calc(var(--field-px,0.75rem)*var(--au-readonly-box,1))]",
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:[--_ro-box:var(--au-readonly-box,1)] [&:not(select)[readonly]]:enabled:not-aria-invalid:border-field-edge-readonly [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-(--au-field-readonly-ground)",
   // The end inset: the lock's room (2.25rem) with a lock, the box's inset without.
-  "[&:not(select)[readonly]]:enabled:not-aria-invalid:pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_var(--field-px,0.75rem)*var(--au-readonly-box,1)*(1_-_var(--au-readonly-lock,1)))]",
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_0.75rem*var(--_ro-box)*(1_-_var(--au-readonly-lock,1)))]",
   "[&:not(select)[readonly]]:enabled:not-aria-invalid:bg-(image:--field-readonly-icon) [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-no-repeat [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-size-[calc(0.875rem*var(--au-readonly-lock,1))] [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-position-(--field-icon-pos)",
   "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-(--au-field-disabled-ground) disabled:text-ink-500",
   // Forced colours map the well and ink-500 to Canvas and CanvasText, so a
@@ -132,9 +134,9 @@ export const FIELD_SURFACE = [
   "focus-visible:focus-ring",
 ].join(" ");
 
-/** The height of a read-only field: the control's with the box, one line of text without. */
+/** Without the box a read-only field is one line of text high; with it nothing is capped. */
 const READONLY_H =
-  "[&:not(select)[readonly]]:enabled:not-aria-invalid:h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1)_+_1lh*(1_-_var(--au-readonly-box,1)))] [&:not(select)[readonly]]:enabled:not-aria-invalid:min-h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1))]";
+  "[&:is(input)[readonly]]:enabled:not-aria-invalid:max-h-[calc(1lh_+_var(--_ro-box)*100vh)]";
 
 export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE} ${READONLY_H}`;
 
@@ -166,17 +168,16 @@ export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE} ${READONLY_H}`;
  */
 export const FIELD_SHELL_CLASS = [
   `relative flex items-center ${FIELD_H} w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text`,
-  "gap-(--smart-gap,0.5rem) px-(--smart-pad-x,0.75rem)",
-  "rounded-control border border-field-edge bg-card text-base pointer-fine:text-lead text-foreground",
+  "gap-(--smart-gap,0.5rem) px-[calc(var(--smart-pad-x,0.75rem)*var(--_ro-box,1))]",
+  "rounded-control border-[length:calc(1px*var(--_ro-box,1))] border-field-edge bg-card text-base pointer-fine:text-lead text-foreground",
   // State order as FIELD_SURFACE: a tone beats hover; a read-only or disabled
   // field promises no hover.
   "hover:not-data-tone:not-has-[input:is(:disabled,[readonly])]:border-field-edge-hover",
   "data-[tone=warn]:border-severity-warn-accent",
   "data-[tone=critical]:border-severity-critical-accent",
   // Read-only, as FIELD_SURFACE; the lock is the field's own, in its status slot.
-  "has-[input[readonly]:enabled]:not-data-tone:border-field-edge-readonly has-[input[readonly]:enabled]:not-data-tone:border-[length:calc(1px*var(--au-readonly-box,1))]",
-  "has-[input[readonly]:enabled]:not-data-tone:bg-(--au-field-readonly-ground) has-[input[readonly]:enabled]:not-data-tone:px-[calc(var(--smart-pad-x,0.75rem)*var(--au-readonly-box,1))]",
-  "has-[input[readonly]:enabled]:not-data-tone:h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1)_+_1lh*(1_-_var(--au-readonly-box,1)))] has-[input[readonly]:enabled]:not-data-tone:min-h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1))]",
+  "has-[input[readonly]:enabled]:not-data-tone:[--_ro-box:var(--au-readonly-box,1)] has-[input[readonly]:enabled]:not-data-tone:max-h-[calc(1lh_+_var(--_ro-box)*100vh)]",
+  "has-[input[readonly]:enabled]:not-data-tone:border-field-edge-readonly has-[input[readonly]:enabled]:not-data-tone:bg-(--au-field-readonly-ground)",
   "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) has-[input:disabled]:text-ink-500",
   "forced-colors:has-[input:disabled]:border-[GrayText] forced-colors:has-[input:disabled]:text-[GrayText]",
   "has-[input:focus-visible]:focus-ring",

@@ -11,10 +11,11 @@
   - Decide per page: nothing on it is editable (a detail page), then `plain` on the page's
     container; one locked field among editable ones, or a form that opens for editing, then
     leave it.
-- Height and insets of a read-only field follow the knob, so a utility class on a read-only field
-  that sets `h-*`, `min-h-*` or `px-*` no longer wins.
-  - Find: a read-only field with such a class in the hits above.
-  - Do: remove a class that was there to flatten the box and use `plain`. A field that is meant
-    to be lower or tighter sets `--field-h` or `--field-px` in its `class`.
+- A class of your own on a read-only field (`h-*`, `min-h-*`, `px-*`, `border-0`) counts as it
+  does on an editable one, in both looks. Only the end inset is the lock's (`pe-9`, as on an
+  invalid field) while a lock is drawn.
+  - Find: a read-only field with a class that flattens it, in the hits above.
+  - Do: remove the class and use `plain`; a `min-h-*` or `px-*` left on the field keeps its
+    space there.
 - `forced-colors` always shows the box and the lock.
 - Check: a form with one locked field, a detail page, each in Light and Dark.

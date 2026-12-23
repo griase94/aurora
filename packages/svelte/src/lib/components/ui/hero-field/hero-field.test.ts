@@ -125,10 +125,10 @@ describe("Hero-Field-Familie", () => {
     expect(wrap.hasAttribute("data-hero-shell")).toBe(false);
     expect(input.className).not.toMatch(/(^| )font-bold( |$)/);
     // The field shell at the pair size, which smart-field.css holds at the
-    // hero shell's 56px (min-h-14).
+    // hero shell's 56px (3.5rem).
     const shell = wrap.querySelector('[data-slot="smart-shell"]');
     expect(shell?.getAttribute("data-size")).toBe("pair");
-    expect(HERO_WRAP).toMatch(/(^| )min-h-14( |$)/);
+    expect(HERO_WRAP).toContain("min-h-[calc(3.5rem*var(--_ro-box,1))]");
   });
 
   it("the mask engine's paired date keeps the same field grammar", () => {
@@ -138,7 +138,7 @@ describe("Hero-Field-Familie", () => {
     expect(wrap.hasAttribute("data-hero-shell")).toBe(false);
     expect(input.className).not.toMatch(/(^| )font-bold( |$)/);
     expect(input.className).not.toMatch(/(^| )text-right( |$)/);
-    expect(input.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-14", "min-h-14"]));
+    expect(input.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-14", "min-h-[calc(3.5rem*var(--_ro-box,1))]"]));
   });
 
   it("invariant: the mask engine's figure DateField keeps the HERO_WRAP anatomy MoneyField's hero was built on", () => {

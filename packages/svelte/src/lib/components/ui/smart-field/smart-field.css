@@ -76,9 +76,8 @@
   .smart-shell[data-size="pair"],
   .smart-shell[data-size="hero"] {
     height: 3.5rem;
-    min-height: 3.5rem;
-    /* What FIELD_SHELL_CLASS computes a read-only field's height from. */
-    --field-h: 3.5rem;
+    /* None for a read-only field without its box (FIELD_SHELL_CLASS). */
+    min-height: calc(3.5rem * var(--_ro-box, 1));
   }
   .smart-shell[data-size="hero"] {
     font-size: var(--text-title);
@@ -645,8 +644,7 @@
     --field-lock: 1.125rem;
     --_lock-in: 0.5625rem;
     order: -1;
-    margin-inline: calc(var(--_lock-in) * var(--au-readonly-lock, 1))
-      calc(var(--smart-gap, 0.5rem) * (var(--au-readonly-lock, 1) - 1));
+    margin-inline: calc(var(--_lock-in) * var(--au-readonly-lock, 1)) 0;
   }
   @media (min-width: 40rem) {
     .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]

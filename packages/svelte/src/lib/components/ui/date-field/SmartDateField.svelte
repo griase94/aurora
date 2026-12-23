@@ -1301,6 +1301,16 @@
 				margin-inline-end: 1rem;
 			}
 		}
+		/* Read-only the last part is the lock, which stands first: the figure
+		   keeps the inset at its own end, and gives it up with the box. */
+		[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+			margin-inline-end: calc(0.625rem * var(--_ro-box, 1));
+		}
+		@media (min-width: 40rem) {
+			[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+				margin-inline-end: calc(1rem * var(--_ro-box, 1));
+			}
+		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as
 		   tall as the shell, flush with its trailing edge, the glyph centred 22 px
 		   in; the text box ends a pixel past it, as the mask's pr-11 does. Only

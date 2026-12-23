@@ -39,7 +39,7 @@ export const HERO_WRAP =
   // side-by-side Betrag/Datum pair (`grid-cols-2`) by 11px at 375 and 66px
   // at 320. A column narrower than the floor now gets a
   // narrower shell, and the figure steps down inside it.
-  "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-14 rounded-control overflow-hidden border " +
+  "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-[calc(3.5rem*var(--_ro-box,1))] rounded-control overflow-hidden border-[length:calc(1px*var(--_ro-box,1))] " +
   "bg-[var(--amount-surface)] transition-[border-color] duration-(--dur-fast) " +
   // The hover step skips a disabled, read-only or invalid field (invalid
   // beats hover, as in FIELD_CLASS).
@@ -50,8 +50,7 @@ export const HERO_WRAP =
   // height, without the box (data-aurora-readonly, field-class/index.ts).
   "has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) " +
   "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:border-field-edge-readonly " +
-  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:border-[length:calc(1px*var(--au-readonly-box,1))] " +
-  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:min-h-[calc(3.5rem*var(--au-readonly-box,1))] " +
+  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:[--_ro-box:var(--au-readonly-box,1)] " +
   "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:bg-[color-mix(in_srgb,var(--amount-surface)_calc(var(--au-readonly-box,1)*100%),transparent)] " +
   "has-[input:focus-visible]:focus-ring";
 

@@ -345,10 +345,9 @@
 			// Read-only: one look for every field, picked by data-aurora-readonly.
 			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
 			quiet && [
-				"border-field-edge-readonly border-[length:calc(1px*var(--au-readonly-box,1))] bg-(--au-field-readonly-ground)",
+				"[--_ro-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
 				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
-				"min-h-[calc(var(--au-control-h-md)*var(--au-readonly-box,1))] px-[calc(0.75rem*var(--au-readonly-box,1))]",
-				"py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--au-readonly-box,1))]",
+				"py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--_ro-box))]",
 			],
 			className
 		)}

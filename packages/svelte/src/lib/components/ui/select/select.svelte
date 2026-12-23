@@ -52,7 +52,7 @@
 			// In a read-only Field a select takes the attribute, which does nothing to
 			// it: it can still be changed. So it keeps box and chevron in every
 			// data-aurora-readonly scope and only quiets its edge.
-			"[&[readonly]]:not-aria-invalid:border-[color-mix(in_srgb,var(--au-field-edge-readonly-strong)_var(--au-edges-readonly),transparent)]",
+			"[&[readonly]]:not-aria-invalid:border-[color-mix(in_srgb,var(--au-field-edge-readonly)_calc(var(--au-readonly-box,1)*100%),color-mix(in_srgb,var(--au-field-edge-readonly-strong)_var(--au-edges-readonly),transparent))]",
 			className
 		)}
 		bind:value
