@@ -79,6 +79,9 @@ describe("a tab that is off", () => {
     expect(board.getAttribute("aria-disabled")).toBe("true");
     expect((board as HTMLButtonElement).disabled).toBe(false);
     expect(within(first()).getByRole("tab", { description: "Only the board sees this" })).toBe(board);
+    // At rest a lock says it too: a finger has no hover.
+    const locks = first().querySelectorAll('[data-slot="tab-lock"]');
+    expect([locks.length, board.contains(locks[0] ?? null)]).toEqual([1, true]);
 
     await fireEvent.keyDown(tab("Details"), { key: "ArrowRight" });
     expect(document.activeElement).toBe(board);

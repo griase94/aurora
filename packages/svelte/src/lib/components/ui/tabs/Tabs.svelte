@@ -170,6 +170,7 @@
 	import { DEV } from 'esm-env';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { cn } from '../../../utils.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 	import { SEGMENT_LABEL } from '../segmented-control/segment-class.js';
@@ -680,6 +681,8 @@
 		>
 		{#if tab.countLabel}<span class="sr-only">{tab.countLabel}</span>{/if}
 	{/if}
+	<!-- A finger has no hover: at rest the lock says that this tab has something to say. -->
+	{#if tab.reason}<Lock data-slot="tab-lock" class="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />{/if}
 {/snippet}
 
 <!-- Another look is a new strip: its tabs have other widths, and the mark measures on mount. -->

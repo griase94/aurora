@@ -385,7 +385,7 @@
 </Story>
 
 <!-- One strip of a job in every look, for the pages about what a tab can carry. -->
-{#snippet jobStrip(variant: TabsVariant, icons: boolean, off: boolean)}
+{#snippet jobStrip(variant: TabsVariant, icons: boolean, off: boolean, value = "details")}
 	<Tabs
 		{variant}
 		items={JOB_SECTIONS}
@@ -395,8 +395,8 @@
 		getCountLabel={(s) => `${s.count} new`}
 		getIcon={(s) => (icons ? s.icon : undefined)}
 		getDisabled={(s) => (off && s.off) || false}
-		value="details"
-		aria-label="Job ({variant})"
+		{value}
+		aria-label="Job ({variant}{icons && off ? ", icons" : ""})"
 		panelProps={() => ({ class: "mt-4 text-body text-ink-700" })}
 	>
 		{#snippet panel(s)}{s.text}{/snippet}
@@ -439,6 +439,10 @@
 					{@render jobStrip(v, false, true)}
 				</div>
 			{/each}
+			<div class="max-w-72 min-w-0">
+				<p class="mb-1 text-meta text-ink-500">With icons, in a strip that scrolls</p>
+				{@render jobStrip("underline", true, true, "photos")}
+			</div>
 		</div>
 	{/snippet}
 </Story>
