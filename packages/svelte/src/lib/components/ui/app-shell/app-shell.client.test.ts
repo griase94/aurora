@@ -362,6 +362,39 @@ describe("AppShell in the browser", () => {
     vi.useRealTimers();
   });
 
+  it("the hidden bar waits for a press to end, however long it is held", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await vi.runOnlyPendingTimersAsync();
+    const hidden = () => {
+      flushSync();
+      return document.querySelector('[data-slot="app-shell-bottom-bar"]')!.hasAttribute("data-hidden");
+    };
+    const pointer = (type: string, isPrimary = true) => document.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { isPrimary }));
+    const button = document.createElement("button");
+    document.querySelector('[data-slot="app-shell-main"]')!.append(button);
+    for (const end of ["pointerup", "pointercancel"]) {
+      document.querySelector<HTMLInputElement>('[data-testid="field"]')!.focus();
+      expect(hidden()).toBe(true);
+      // The press takes the focus out of the field, and is held for a while.
+      pointer("pointerdown");
+      button.focus();
+      vi.advanceTimersByTime(600);
+      expect(hidden()).toBe(true);
+      // Another finger comes and goes.
+      pointer("pointerdown", false);
+      pointer("pointerup", false);
+      vi.advanceTimersByTime(600);
+      expect(hidden()).toBe(true);
+      pointer(end);
+      expect(hidden()).toBe(true);
+      vi.advanceTimersByTime(100);
+      expect(hidden()).toBe(false);
+    }
+    vi.useRealTimers();
+  });
+
   it("navigation=sidebar with bottomItems on a phone renders no bottom bar and no More", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), navigation: "sidebar", bottomItems: ["home", "jobs", "schedule"] } });
     await tick();
@@ -744,6 +777,22 @@ describe("AppShell in the browser", () => {
     expect(bar.hasAttribute("data-hidden")).toBe(false);
     keyboard(400);
     expect(bar.hasAttribute("data-hidden")).toBe(true);
+    // During a press the bar stands still; what the keyboard did meanwhile counts once it ends.
+    document.dispatchEvent(new Event("pointerdown"));
+    keyboard(768);
+    expect(bar.hasAttribute("data-hidden")).toBe(true);
+    document.dispatchEvent(new Event("pointerup"));
+    await vi.waitFor(() => {
+      flushSync();
+      expect(bar.hasAttribute("data-hidden")).toBe(false);
+    });
+    document.dispatchEvent(new Event("pointerdown"));
+    keyboard(400);
+    document.dispatchEvent(new Event("pointerup"));
+    await vi.waitFor(() => {
+      flushSync();
+      expect(bar.hasAttribute("data-hidden")).toBe(true);
+    });
     expect(editable(document.createElement("select"))).toBe(false);
   });
 });
