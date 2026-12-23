@@ -1,0 +1,126 @@
+/* ── Popover: size, padding and parts, keyed on what the Content stamps ──
+   `data-popover-content` marks the surface in both presentations.
+   Anchored it carries `data-presentation="anchored"`, `data-size`
+   (sm | md | lg) and `data-match-trigger`; docked it is the kit's bottom
+   Sheet, whose own rules place it, and this file only settles what a
+   caller's anchored classes would undo there.
+   `data-has-parts` (Header, Body or Footer), `data-has-body` and
+   `data-has-footer` say which parts it holds.
+   Hooks (R-THEME-1): --au-popover-width, the anchored width;
+   --popover-pad, its padding.
+
+   Everything sits in aurora.components, so a utility on the host still wins
+   (a caller's `w-80`, `max-w-none`, `p-0`). The layer order is declared
+   first: this file is imported from JS and can reach the page before app.css. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  /* ── anchored ───────────────────────────────────────────────────────── */
+  [data-popover-content][data-presentation="anchored"] {
+    --popover-pad: 1rem;
+    --_popover-size: 18rem;
+    box-sizing: border-box;
+    inline-size: var(--au-popover-width, var(--_popover-size));
+    max-inline-size: calc(100vw - 2rem);
+    padding: var(--popover-pad);
+  }
+  [data-popover-content][data-presentation="anchored"][data-size="sm"] {
+    --_popover-size: 16rem;
+  }
+  [data-popover-content][data-presentation="anchored"][data-size="lg"] {
+    --_popover-size: 24rem;
+  }
+  [data-popover-content][data-presentation="anchored"][data-match-trigger] {
+    inline-size: max(var(--au-popover-width, var(--_popover-size)), var(--bits-popover-anchor-width));
+  }
+  /* In an OverlayScope the box is the scope's, not the window's. */
+  [data-overlay-scope] [data-popover-content][data-presentation="anchored"] {
+    max-inline-size: min(calc(100vw - 2rem), var(--bits-popover-content-available-width));
+  }
+
+  /* With parts it never outgrows the room beside its anchor. */
+  [data-popover-content][data-presentation="anchored"][data-has-parts] {
+    max-block-size: var(--bits-popover-content-available-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  [data-popover-content][data-presentation="anchored"]:not([data-has-body]) [data-slot="popover-header"]:not(:last-child) {
+    margin-block-end: 0.75rem;
+  }
+  [data-popover-content][data-presentation="anchored"]:not([data-has-body]) [data-slot="popover-footer"]:not(:first-child) {
+    margin-block-start: 0.75rem;
+  }
+
+  /* With a Body the header and footer are pinned and only the body scrolls. */
+  [data-popover-content][data-presentation="anchored"][data-has-body] {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  [data-has-body] [data-slot="popover-header"] {
+    flex: none;
+    padding: var(--popover-pad) var(--popover-pad) 0.5rem;
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  /* 4px above and below, so a field's focus ring is not cut at the edge. */
+  [data-has-body] [data-slot="popover-body"] {
+    gap: 0.75rem;
+    padding: 0.25rem var(--popover-pad) var(--popover-pad);
+  }
+  [data-has-body] [data-slot="popover-body"]:first-child {
+    padding-block-start: var(--popover-pad);
+  }
+  [data-has-body][data-has-footer] [data-slot="popover-body"] {
+    padding-block-end: 0.25rem;
+  }
+  [data-has-body] [data-slot="popover-footer"] {
+    flex: none;
+    padding: 0.75rem var(--popover-pad) var(--popover-pad);
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  /* A hairline only while content runs under the edge. */
+  [data-has-body][data-body-above] [data-slot="popover-header"] {
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+  [data-has-body][data-body-below] [data-slot="popover-footer"] {
+    box-shadow: 0 -1px 0 var(--hairline);
+  }
+
+  /* ── docked: the bottom Sheet ───────────────────────────────────────────
+     The Content's class was written for the anchored surface. Important in a
+     layer beats a utility, so its width and padding cannot shrink the sheet
+     or run content under the X. */
+  [data-popover-content][data-slot="sheet-content"] {
+    inline-size: auto !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 40rem !important;
+  }
+  [data-popover-content][data-slot="sheet-content"][data-has-parts] {
+    padding-inline: 0 !important;
+    padding-block: 0 max(env(safe-area-inset-bottom), 1rem) !important;
+  }
+  [data-popover-content][data-slot="sheet-content"][data-has-footer] {
+    padding-block-end: 0 !important;
+  }
+  /* No parts: the sheet's own inset, clear of the X (16px down, 32px tall). */
+  [data-popover-content][data-slot="sheet-content"]:not([data-has-parts]) {
+    padding-inline: var(--sheet-pad);
+    padding-block: 3.25rem max(env(safe-area-inset-bottom), var(--sheet-pad)) !important;
+  }
+  /* A header or footer around loose content: the content takes the inset. */
+  [data-popover-content][data-slot="sheet-content"][data-has-parts]:not([data-has-body])
+    > :not([data-slot^="sheet-"]:not([data-slot="sheet-title"]), .contents) {
+    margin-inline: var(--sheet-pad);
+  }
+  /* A small button of the anchored footer is a full target under a thumb. */
+  [data-popover-content][data-slot="sheet-content"] [data-slot="sheet-footer"] > [data-button-size] {
+    min-block-size: var(--au-hit-min, 44px) !important;
+  }
+
+  /* ── a flip while open: the other surface stands at once ────────────── */
+  [data-popover-content][data-swap],
+  [data-overlay-scrim]:has(+ [data-popover-content][data-swap]) {
+    transition: none !important;
+  }
+}

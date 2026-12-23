@@ -1,0 +1,17 @@
+<script lang="ts">
+  import * as Popover from "@aurora/svelte/popover";
+
+  let { cell, target, customAnchor, flipped } = $props();
+</script>
+
+<Popover.Root>
+  <Popover.Content side="right" customAnchor={cell} portalProps={{ to: target }}>
+    One
+  </Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content side={"left"} {customAnchor} portalProps={{ disabled: true }} class="w-80">Two</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content side="top" align="end">Three</Popover.Content>
+</Popover.Root>

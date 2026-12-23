@@ -8,6 +8,7 @@
 	import { GRABBER, type OverlayGrabber } from "../overlay/policy.js";
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
+	import { FormFooter } from "../form-footer/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -83,7 +84,7 @@
 		],
 		"tokens": [
 			"--popover",
-			"--overlay-scrim",
+			"--au-scrim",
 			"--elev-4",
 			"--overlay-radius",
 			"--overlay-radius-docked"
@@ -299,6 +300,37 @@
 							<Button variant="ghost" size="cta">Reset</Button>
 							<Button size="cta">Show 12 invoices</Button>
 						</Sheet.Footer>
+					</Sheet.Content>
+				</Sheet.Root>
+			{/snippet}
+		</OverlayFrame>
+	{/snippet}
+</Story>
+
+<!-- A form that brings its own footer: pinned in the Body, on the sheet's
+     colour, and the fields dissolve into it. -->
+<Story name="Pinned form footer" exportName="PinnedFormFooter">
+	{#snippet template()}
+		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
+			{#snippet children(to)}
+				<Sheet.Root open>
+					<Sheet.Content side="end" size="lg" portal={to}>
+						<Sheet.Header>
+							<Sheet.Title>Edit invoice</Sheet.Title>
+							<Sheet.Description>The form keeps its own submit in view.</Sheet.Description>
+						</Sheet.Header>
+						<Sheet.Body>
+							<form class="flex flex-col gap-5" onsubmit={(event) => event.preventDefault()}>
+								{#each FIELDS as label, i (label)}
+									<FieldGroup {label} for="sheet-form-{i}">
+										{#snippet children({ describedBy })}
+											<Input id="sheet-form-{i}" class="w-full" aria-describedby={describedBy} />
+										{/snippet}
+									</FieldGroup>
+								{/each}
+								<FormFooter sticky submitLabel="Save invoice" />
+							</form>
+						</Sheet.Body>
 					</Sheet.Content>
 				</Sheet.Root>
 			{/snippet}

@@ -2,6 +2,9 @@
  * Keyboard focus inside the anchored overlays: a menu
  * item reached with the arrow keys wears the one focus ring, inset over
  * the highlight well, because the well alone measures 1.1:1 on the menu.
+ * And focus on the way out of a Popover, with real keys: Storybook's
+ * `userEvent.tab` goes on from the control the key was pressed on, not from
+ * the trigger the Popover hands focus to, so a play cannot show it.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -73,4 +76,57 @@ test("a dialog's X reached by keyboard wears the one focus ring", async ({
   });
   expect(ring.style).toBe("solid");
   expect(ring.width).toBeGreaterThanOrEqual(2);
+});
+
+test.describe("leaving an anchored Popover by keyboard", () => {
+  const trigger = (page: Page) =>
+    page.getByRole("button", { name: "Hourly rate" });
+
+  /** The story's own play is over and its Popover shut; then open it with `key`. */
+  async function openWith(page: Page, key: string) {
+    await page.goto(storyUrl("components-overlays-popover--keyboard"), {
+      waitUntil: "load",
+    });
+    await page.waitForFunction(() => {
+      const { __STORYBOOK_PREVIEW__: preview } = window as unknown as {
+        __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } };
+      };
+      return ["finished", "completed"].includes(
+        preview?.currentRender?.phase ?? "",
+      );
+    });
+    const surface = page.locator("[data-popover-content]");
+    await expect(surface).toHaveCount(0);
+    await trigger(page).focus();
+    await page.keyboard.press(key);
+    await expect(surface.locator("a[href]")).toBeFocused();
+    return surface;
+  }
+
+  test("Tab past its last control goes on to the control after the trigger", async ({
+    page,
+  }) => {
+    const surface = await openWith(page, "Enter");
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Next control" }),
+    ).toBeFocused();
+    await expect(surface).toHaveCount(0);
+    // Its way out is over: focus is still there.
+    await expect(
+      page.getByRole("button", { name: "Next control" }),
+    ).toBeFocused();
+  });
+
+  test("Shift+Tab from its first control and Esc go back to the trigger", async ({
+    page,
+  }) => {
+    for (const key of ["Shift+Tab", "Escape"]) {
+      const surface = await openWith(page, "Space");
+      await page.keyboard.press(key);
+      await expect(trigger(page)).toBeFocused();
+      await expect(surface).toHaveCount(0);
+      await expect(trigger(page)).toBeFocused();
+    }
+  });
 });

@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "slug": "file-upload",
+  "kind": "request",
+  "status": "presented",
+  "lang": "en",
+  "target": {
+    "repo": "example-owner/aurora"
+  },
+  "aurora": {
+    "version": "0.36.0"
+  },
+  "summary": {
+    "title": "A field that takes a file",
+    "oneLine": "The order form needs an attachment and the library has no field."
+  },
+  "private": {
+    "screen": "The Zebrafish order form",
+    "asked": "",
+    "files": [],
+    "workaround": {
+      "what": "",
+      "where": ""
+    },
+    "shots": []
+  },
+  "public": {
+    "title": "FileField: attach one file to a form",
+    "component": "FileField",
+    "useCase": "A form for an order takes one attachment, such as a scan of a signed sheet, and shows its name and size before sending.",
+    "tried": [
+      {
+        "component": "Input",
+        "what": "An Input with type file",
+        "verdict": "wrong-job",
+        "why": "it shows the browser's own button and no name, size or way to take the file out again."
+      }
+    ],
+    "layer": "core",
+    "anatomy": [
+      {
+        "n": 1,
+        "name": "Root",
+        "role": "the field",
+        "optional": null,
+        "layout": "",
+        "children": [
+          {
+            "n": 2,
+            "name": "File",
+            "role": "the chosen file",
+            "optional": true,
+            "layout": "",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "states": [
+      {
+        "name": "filled",
+        "shows": "the file's name and size | a way to remove it"
+      }
+    ],
+    "api": {
+      "code": "<FileField name=\"sheet\" accept=\"application/pdf\" />",
+      "props": [
+        {
+          "name": "accept",
+          "type": "string",
+          "default": "",
+          "does": "the kinds of file it takes"
+        }
+      ]
+    },
+    "accessibility": [
+      "The button is reachable by keyboard and names the field"
+    ],
+    "responsive": "Holds at 320 px.",
+    "content": "The button's label and the size's unit come from the messages.",
+    "decisions": [
+      {
+        "question": "One file or several?",
+        "options": [
+          {
+            "key": "a",
+            "what": "one",
+            "why": "the common case",
+            "recommended": true
+          },
+          {
+            "key": "b",
+            "what": "several",
+            "why": "fewer fields on a long form",
+            "recommended": null
+          }
+        ]
+      }
+    ],
+    "acceptance": [
+      "A story at 320 px with a long file name"
+    ],
+    "size": "m",
+    "upgrade": {
+      "breaking": false,
+      "notes": "Additive."
+    },
+    "demo": ""
+  },
+  "strangerRead": "A form for an order takes one attachment; nothing says which app or whose orders.",
+  "strangerReadHash": "7f52a3b36ef0f1d76e878c660af02499175925142916a501f4976890c52d03f6",
+  "scrub": {
+    "at": "2030-01-02T03:04:05.000Z",
+    "terms": 1,
+    "ok": true,
+    "results": [
+      {
+        "id": "app",
+        "label": "The app's name and repository",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "terms",
+        "label": "The app's private terms (1)",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "routes",
+        "label": "The app's routes",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "paths",
+        "label": "File paths and $lib imports",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "mail",
+        "label": "E-mail addresses",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "links",
+        "label": "Links outside the library's repository, W3C and MDN",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "refs",
+        "label": "Bare # references (write the full URL)",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "mentions",
+        "label": "Mentions and references to other repositories (put a package name in backticks)",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      },
+      {
+        "id": "images",
+        "label": "Images and embedded data",
+        "ok": true,
+        "count": 0,
+        "matches": []
+      }
+    ]
+  },
+  "missing": [],
+  "hash": "7f52a3b36ef0f1d76e878c660af02499175925142916a501f4976890c52d03f6",
+  "presented": {
+    "hash": "7f52a3b36ef0f1d76e878c660af02499175925142916a501f4976890c52d03f6",
+    "at": "2030-01-02T03:04:05.000Z",
+    "hosted": false,
+    "page": ".aurora/gaps/file-upload/presentation/index.html"
+  }
+}

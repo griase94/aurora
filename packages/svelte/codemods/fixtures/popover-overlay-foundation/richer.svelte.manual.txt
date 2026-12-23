@@ -1,0 +1,8 @@
+line 8: portalProps carries more than `to`; move it to portal={...} by hand
+line 11: portalProps carries more than `to`; move it to portal={...} by hand
+line 17: portalProps is a variable; pass its element as portal={element}, or portal={null} to render in place, by hand
+line 17: side is a variable; if it can be `left` or `right`, use the logical `start` or `end` by hand
+line 20: a spread may carry side, customAnchor or portalProps; check what it holds by hand
+line 20: side is a variable; if it can be `left` or `right`, use the logical `start` or `end` by hand
+line 24: data-[side=left] matches a popover only while its side prop is the deprecated physical one; with a logical side it carries data-[side=start] (it follows dir)
+line 24: data-[side=right] matches a popover only while its side prop is the deprecated physical one; with a logical side it carries data-[side=end] (it follows dir)
