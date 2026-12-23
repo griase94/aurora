@@ -37,7 +37,6 @@
     --tint-mix: var(--au-tint-mix);
     --sev-critical: var(--au-critical-fill);
     --destructive: var(--au-critical-fill);
-    --dataviz-deficit: var(--au-critical-fill);
     --color-severity-critical: var(--au-critical-fill);
     --sev-critical-accent: var(--au-critical-mark);
     --sev-critical-text: var(--au-critical-text);
@@ -96,6 +95,7 @@
     --open-tint: var(--au-open-tint);
     --open-on-tint: var(--au-open-on-tint);
     --dataviz-halo: var(--au-chart-halo);
+    --dataviz-deficit: var(--au-chart-negative);
     --dataviz-deficit-strong: var(--au-chart-negative-strong);
     --skeleton: var(--au-skeleton);
     --skeleton-mix: var(--au-skeleton-mix);
@@ -185,5 +185,50 @@
     --field-edge-readonly: var(--au-field-edge-readonly);
     --pill-edge: var(--au-pill-edge);
     --pill-edge-ring: var(--au-pill-edge-ring);
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-tones]) {
+    --sev-critical: var(--au-critical-fill);
+    --destructive: var(--au-critical-fill);
+    --color-severity-critical: var(--au-critical-fill);
+    --sev-critical-accent: var(--au-critical-mark);
+    --sev-critical-text: var(--au-critical-text);
+    --destructive-text: var(--au-critical-text);
+    --crit-text: var(--au-critical-text);
+    --color-severity-critical-text: var(--au-critical-text);
+    --sev-critical-hover: var(--au-critical-fill-hover);
+    --sev-critical-tint: var(--au-critical-tint);
+    --destructive-tint: var(--au-critical-tint);
+    --dataviz-deficit-tint: var(--au-critical-tint);
+    --sev-critical-on-tint: var(--au-critical-on-tint);
+    --sev-critical-edge: var(--au-critical-edge);
+    --destructive-tint-hover: var(--au-critical-tint-hover);
+    --sev-critical-tile: var(--au-critical-tile);
+    --sev-warn: var(--au-warn-fill);
+    --color-severity-warn: var(--au-warn-fill);
+    --sev-warn-text: var(--au-warn-text);
+    --warn-text: var(--au-warn-text);
+    --color-severity-warn-text: var(--au-warn-text);
+    --sev-warn-accent: var(--au-warn-mark);
+    --color-severity-warn-accent: var(--au-warn-mark);
+    --sev-warn-tint: var(--au-warn-tint);
+    --sev-warn-on-tint: var(--au-warn-on-tint);
+    --sev-warn-edge: var(--au-warn-edge);
+    --sev-warn-tile: var(--au-warn-tile);
+    --positive: var(--au-success-fill);
+    --cta-success: var(--au-success-fill);
+    --cta-einnahme: var(--au-success-fill);
+    --cta-success-hover: var(--au-success-fill-hover);
+    --positive-text: var(--au-success-text);
+    --sev-success-text: var(--au-success-text);
+    --einnahme-ink-aa: var(--au-success-text);
+    --einnahme-strong: var(--au-success-text);
+    --sev-success: var(--au-success-mark);
+    --positive-tint: var(--au-success-tint);
+    --sev-success-tint: var(--au-success-tint);
+    --sev-success-on-tint: var(--au-success-on-tint);
+    --sev-success-edge: var(--au-success-edge);
+    --sev-success-tile: var(--au-success-tile);
   }
 }

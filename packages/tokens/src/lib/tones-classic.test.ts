@@ -56,12 +56,31 @@ function paints(
   return `${channel(c.r)} ${channel(c.g)} ${channel(c.b)} / ${Math.round((c.alpha ?? 1) * 1e5) / 1e5}`;
 }
 
-describe.each(Object.keys(BRANDS))("the default tones, %s brand", (brand) => {
-  const maps = brandTokenMaps(BRANDS[brand], TOKENS);
+/**
+ * What moved on purpose: the mark of the negative series was the critical
+ * fill, and is a data tone of its own.
+ */
+const NEGATIVE = { light: "225 29 72 / 1", dark: "239 80 119 / 1" };
+const MOVED = ["dataviz-deficit", "utility dataviz-deficit"];
+
+const SETS = [
+  ["no attribute", {}],
+  ["classic", { tones: "classic" }],
+] as const;
+const CASES = Object.keys(BRANDS).flatMap((brand) =>
+  SETS.map(([set, looks]) => ({ brand, set, looks })),
+);
+
+describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
+  const maps = brandTokenMaps(BRANDS[brand], TOKENS, looks);
   it.each(["light", "dark"] as const)(
-    "%s: every status and chart colour is what it was",
+    "%s: every status and chart colour is what it was, but the negative series",
     (mode) => {
-      const was = FIXTURE[brand]![mode];
+      const was = { ...FIXTURE[brand]![mode] };
+      for (const name of MOVED) {
+        expect(was[name], name).not.toBe(NEGATIVE[mode]);
+        was[name] = NEGATIVE[mode];
+      }
       expect(Object.keys(was).length).toBeGreaterThan(0);
       expect(
         Object.fromEntries(

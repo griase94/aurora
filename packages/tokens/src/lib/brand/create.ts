@@ -37,7 +37,11 @@ import {
   BRAND_SLOT_NAMES,
   DEFAULT_BRAND_VALUES,
 } from "../tokens/index.js";
-import type { BrandValue, BrandValues } from "../tokens/types.js";
+import {
+  LOOK_AXES,
+  type BrandValue,
+  type BrandValues,
+} from "../tokens/types.js";
 import {
   alphaOf,
   contrast,
@@ -54,11 +58,10 @@ import {
   type Lch,
 } from "./color.js";
 import {
-  CONTRAST_PAIRS,
   MINIMUM,
   brandTokenMaps,
+  checkContrast,
   colorStops,
-  measurePair,
   type PairResult,
 } from "./contract.js";
 import { flatten, resolveColor, toHex, type Mode } from "./resolve.js";
@@ -433,12 +436,17 @@ const RADII: Record<BrandRadius, [string, string, string, string]> = {
   round: ["10px", "14px", "20px", "32px"],
 };
 
-const STATUS_HUES: Array<[string, Lch]> = [
-  ["critical", parseColor("#dc2626")],
-  ["warn", parseColor("#f59e0b")],
-  ["success", parseColor("#0d7654")],
-  ["info", parseColor("oklch(0.52 0.13 250)")],
-];
+/** The Light fill of every status tone, per set of status tones. */
+const STATUS_HUES = LOOK_AXES.tones.presets.map((tones) => {
+  const { light } = brandTokenMaps({}, AURORA_TOKENS, { tones });
+  return {
+    tones,
+    hues: ["critical", "warn", "success", "info"].map((tone): [string, Lch] => [
+      tone,
+      parseColor(toHex(resolveColor(`var(--au-${tone}-fill)`, light, "light"))),
+    ]),
+  };
+});
 
 const FNV64_OFFSET = 0xcbf29ce484222325n;
 const FNV64_PRIME = 0x100000001b3n;
@@ -1136,12 +1144,7 @@ export function createBrand(input: BrandInput): Brand {
   };
 
   let values = valuesOf();
-  const measureAll = (): PairResult[] => {
-    const maps = brandTokenMaps(values);
-    return (["light", "dark"] as const).flatMap((mode) =>
-      CONTRAST_PAIRS.map((pair) => measurePair(pair, maps[mode], mode)),
-    );
-  };
+  const measureAll = (): PairResult[] => checkContrast(values);
   /** The modes whose muted ink sits too close to the secondary ink. */
   const flatLadders = () =>
     (["light", "dark"] as const).filter(
@@ -1150,7 +1153,11 @@ export function createBrand(input: BrandInput): Brand {
     );
   const TINTS = new Set(["au-primary-tint", "au-primary-tint-hover"]);
   for (let round_ = 0; round_ < 12; round_++) {
-    const failing = measureAll().filter((r) => !r.pass);
+    // The default status tones first: another set asks for a move only where
+    // it still misses a pair once they hold.
+    const missed = measureAll().filter((r) => !r.pass);
+    const standard = missed.filter((r) => r.tones === undefined);
+    const failing = standard.length > 0 ? standard : missed;
     const flat = flatLadders();
     if (failing.length === 0 && flat.length === 0) break;
     const tintMoved = new Set<Mode>();
@@ -1332,15 +1339,26 @@ export function createBrand(input: BrandInput): Brand {
         message: `The identity colour measures ${round(ratio, 2)}:1 on the card in ${mode === "light" ? "Light" : "Dark"}: use it for marks beside a label, never as the only cue.`,
       });
   }
-  for (const [tone, colour] of STATUS_HUES) {
-    const d = deltaE(palette.light.fill, colour);
-    if (d < 0.1)
-      note({
+  // One per set of status tones: the first tone the primary sits too close to.
+  for (const { tones, hues } of STATUS_HUES) {
+    const near = hues
+      .map(([tone, colour]) => ({
+        tone,
+        d: deltaE(palette.light.fill, colour),
+      }))
+      .find(({ d }) => d < 0.1);
+    const set =
+      tones === LOOK_AXES.tones.default
+        ? ""
+        : ` of data-aurora-tones="${tones}"`;
+    // Info is in no set: the default's report names it once.
+    if (near && !(set && near.tone === "info"))
+      diagnostics.push({
         code: "status-collision",
         level: "advisory",
         role: "--au-primary-fill",
         mode: "both",
-        message: `The primary is ΔEok ${round(d, 2)} from the ${tone} tone: a primary button may read as a ${tone} one.`,
+        message: `The primary is ΔEok ${round(near.d, 2)} from the ${near.tone} tone${set}: a primary button may read as a ${near.tone} one.`,
       });
   }
 

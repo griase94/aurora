@@ -20,6 +20,7 @@ import {
   splitLightDark,
 } from "../../../packages/tokens/src/lib/generate.js";
 import {
+  LOOK_AXES,
   TOKENS,
   type TokenDef,
 } from "../../../packages/tokens/src/lib/tokens/index.js";
@@ -68,16 +69,27 @@ export function declMap(src: string): Record<string, string> {
 }
 
 export type Tokens = Record<string, string>;
+type TonesPreset = (typeof LOOK_AXES.tones.presets)[number];
 
-/** One mode's map from a token list: names with their dashes, values as CSS. */
-export function tokenMaps(tokens: readonly TokenDef[]): {
+/**
+ * One mode's map from a token list: names with their dashes, values as CSS.
+ * A look axis stands at its default preset; `tones` names another set of
+ * status tones.
+ */
+export function tokenMaps(
+  tokens: readonly TokenDef[],
+  tones: TonesPreset = LOOK_AXES.tones.default,
+): {
   light: Tokens;
   dark: Tokens;
 } {
   const light: Tokens = {};
   const dark: Tokens = {};
   for (const t of tokens) {
-    const css = cssValue(t.type, t.light, t.dark);
+    const css =
+      t.look?.axis === "tones"
+        ? { base: t.look.presets[tones], dark: undefined }
+        : cssValue(t.type, t.light, t.dark);
     const split = splitLightDark(css.base);
     light[`--${t.name}`] = split.light;
     dark[`--${t.name}`] =
@@ -109,6 +121,17 @@ export const MODES: Array<[string, Tokens, boolean]> = [
   ["Dark", DARK, true],
 ];
 
+/** Both modes under every set of status tones: what a status pair must hold. */
+export const TONE_MODES: Array<[string, Tokens, boolean]> =
+  LOOK_AXES.tones.presets.flatMap((tones): typeof MODES => {
+    if (tones === LOOK_AXES.tones.default) return MODES;
+    const maps = tokenMaps(TOKENS, tones);
+    return [
+      [`Light, ${tones}`, maps.light, false],
+      [`Dark, ${tones}`, maps.dark, true],
+    ];
+  });
+
 /**
  * Resolves a value down to a hex: var() chains, and color-mix() in both
  * spaces and with the arguments in either order. Throws instead of quietly
@@ -117,7 +140,10 @@ export const MODES: Array<[string, Tokens, boolean]> = [
  */
 export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
   if (seen > 12) throw new Error(`var()-Zyklus bei ${raw}`);
-  const value = raw.trim();
+  // The mix space of a status tint is a token of its own.
+  const value = raw
+    .trim()
+    .replace(/\bin var\((--[\w-]+)\)/, (_, name) => `in ${mode[name]}`);
 
   const varOnly = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
   if (varOnly) return px(varOnly[1]!, mode, seen + 1);
@@ -172,7 +198,7 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 };
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
-function percent(raw: string, mode: Tokens): number {
+export function percent(raw: string, mode: Tokens): number {
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {

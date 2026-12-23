@@ -24,6 +24,10 @@
  *   density and the knobs of a look axis: a brand scope declares them only
  *   outside every scope of that attribute, and each scope restates all of
  *   them, so the nearest `data-aurora-density` or `data-aurora-edges` wins.
+ *   A knob is a plain number, a literal colour or a keyword. A build lowers
+ *   `light-dark()` to a value the declaring element decides, so a preset with
+ *   a colour pair also declares its knobs on the brand scopes inside it: a
+ *   Dark island in a Light page takes the Dark half there.
  * - A role whose formula reads a knob is declared on every scope of the
  *   knob's axis as well: the scope may be any element inside a brand, and
  *   what it inherits there is the brand scope's finished value.
@@ -90,6 +94,17 @@ export function attributeScope(attribute: string, value?: string): string {
   return value === undefined
     ? `:where([${attribute}])`
     : `:where([${attribute}="${value}"])`;
+}
+
+/**
+ * The brand scopes for which a scope with this value is the nearest one of
+ * the attribute, and which carry none themselves. A scope with another value
+ * between the two excludes them, so nesting two values holds; the one case
+ * left out is a value nested in itself with another between, where the brand
+ * scope inherits.
+ */
+export function brandsInScope(attribute: string, value: string): string {
+  return `${attributeScope(attribute, value)} ${BRAND_SCOPE}:where(:not([${attribute}], [${attribute}="${value}"] [${attribute}] *))`;
 }
 
 const DENSITY_ATTRIBUTE = "data-aurora-density";
@@ -211,6 +226,8 @@ interface NearestLines {
   outside: PointerLines;
   /** Per value of the attribute, in the attribute's order. */
   scopes: Map<string, PointerLines & { note: string }>;
+  /** Whether a scope restates its values on the brand scopes inside it. */
+  pairs: boolean;
   /** What every scope takes under `prefers-contrast: more`. */
   moreContrast: string[];
 }
@@ -272,7 +289,7 @@ function nearestOf(t: TokenDef): Nearest | undefined {
         `   ${axis.default} preset. A custom scope sets what it wants on top; further in,`,
         "   the nearest scope's values inherit. */",
       ].join("\n"),
-      outside: { value: t.light },
+      outside: { value: cssValue(t.type, t.light, t.dark).base },
       scopes: axis.presets.map((preset) => ({
         value: values[preset]!,
         name: preset,
@@ -298,6 +315,7 @@ function nearestLines(lines: Lines, n: Nearest): NearestLines {
       scopes: new Map(
         n.scopes.map((s) => [s.name, { note: s.note, base: [], coarse: [] }]),
       ),
+      pairs: false,
       moreContrast: [],
     };
     lines.nearest.set(n.attribute, out);
@@ -315,6 +333,7 @@ function declareNearest(lines: Lines, t: TokenDef, n: Nearest): void {
   to.outside.base.push(`/* ${t.description} */`);
   write(to.outside, n.outside);
   for (const s of n.scopes) write(to.scopes.get(s.name)!, s);
+  to.pairs ||= n.scopes.some((s) => s.value.includes("light-dark("));
   if (n.moreContrast !== undefined)
     to.moreContrast.push(`--${t.name}: ${n.moreContrast} !important;`);
 }
@@ -438,7 +457,10 @@ function nearestRules(scope: string, lines: Lines): string[] {
     );
     coarse(outside, n.outside.coarse);
     for (const [value, block] of n.scopes) {
-      const selector = attributeScope(attribute, value);
+      const selector = [
+        attributeScope(attribute, value),
+        ...(n.pairs ? [brandsInScope(attribute, value)] : []),
+      ].join(", ");
       out.push("", block.note, `${selector} {`, indent(block.base, "  "), "}");
       coarse(selector, block.coarse);
     }

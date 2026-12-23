@@ -373,6 +373,51 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [90, 90],
   }),
 
+  // ── Figures: a balance as data, the same in every set of status tones ──
+  (m) => ({
+    name: "figure-negative on card",
+    fg: px("--au-figure-negative", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [79, 49],
+  }),
+  (m) => ({
+    name: "figure-negative on its tint (a chip)",
+    fg: px("--au-figure-negative", m),
+    bg: px("--au-figure-negative-tint", m),
+    role: "body",
+    lcPin: [68, 45],
+  }),
+  (m) => ({
+    name: "figure-negative-mark on card (curve, dot)",
+    fg: px("--au-figure-negative-mark", m),
+    bg: px("--card", m),
+    role: "ui",
+    lcPin: [71, 40],
+  }),
+  (m) => ({
+    name: "figure-positive-mark on card (curve, dot)",
+    fg: px("--au-figure-positive-mark", m),
+    bg: px("--card", m),
+    role: "ui",
+    lcPin: [61, 66],
+  }),
+  (m) => {
+    // A known gap in Light: 2.98:1 on the darkest stop of the wash. A curve
+    // belongs on a card or the plain page, where it holds 3:1.
+    const mark = px("--au-figure-positive-mark", m);
+    return {
+      name: "figure-positive-mark on the worst bg-wash stop",
+      fg: mark,
+      bg: washStops(m).reduce((a, b) =>
+        wcag(mark, a) < wcag(mark, b) ? a : b,
+      ),
+      role: "ui",
+      lcPin: [52, 67],
+      wcagFloor: [2.98, 3],
+    };
+  },
+
   // ── Open money — the case that forced measuring against the tint ──
   (m) => ({
     name: "open-ink on card",

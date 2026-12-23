@@ -62,7 +62,9 @@ import {
   declMap,
   LIGHT,
   MODES,
+  percent,
   px,
+  TONE_MODES,
   washStops,
   type Tokens,
 } from "./helpers/aurora-tokens";
@@ -74,7 +76,7 @@ import { build, WCAG_MIN } from "./helpers/aurora-contrast-pairs";
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
-describe.each(MODES)(
+describe.each(TONE_MODES)(
   "Kontrast-Kontrakt (%s) — WCAG AA blockiert",
   (mode, tokens, dark) => {
     const i = dark ? 1 : 0;
@@ -754,8 +756,10 @@ describe("Tint-Formel", () => {
     "--dataviz-series-vermoegen-tint",
     "--dataviz-series-wirtschaftlich-tint",
   ];
+  // A status tint takes its space, and in Light its share, from the tones axis.
   const FORMULA =
-    /^color-mix\(\s*in oklab,\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money)\),\s*var\(--au-tint-ground\)\s*\)$/;
+    /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-ground\)\s*\)$/;
+  const STATUS = /critical|warn|positive/;
 
   it.each(Object.entries(EXPECTED))("%s löst hell auf %s auf", (token, hex) => {
     expect(px(token, LIGHT)).toBe(hex);
@@ -764,10 +768,18 @@ describe("Tint-Formel", () => {
   it("every tint carries the formula, declared once in the Tag block", () => {
     for (const token of TINTS) {
       expect(LIGHT[token], `${token} soll die Formel tragen`).toMatch(FORMULA);
-      expect(
-        DARK_ONLY[token],
-        `${token} must not be restated in Nacht`,
-      ).toBeUndefined();
+      if (STATUS.test(token))
+        expect(DARK[token], token).toBe(
+          LIGHT[token]!.replace(
+            /var\(--au-tones-(?:critical|warn|success)-tint\)/,
+            "var(--au-tint-mix)",
+          ),
+        );
+      else
+        expect(
+          DARK_ONLY[token],
+          `${token} must not be restated in Nacht`,
+        ).toBeUndefined();
     }
     expect(LIGHT["--tint-mix"]).toBe("13%");
     // Money is lighter in Tag: the Einnahme mark holds 3:1 on its tint.
@@ -1441,7 +1453,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     );
   });
 
-  describe.each(MODES)("%s", (mode, tokens) => {
+  describe.each(TONE_MODES)("%s", (mode, tokens) => {
     it.each([...FOREGROUND, ...ON_TINT])("%s on %s ≥ 4.5:1", (fg, bg) => {
       const ratio = Number(wcag(px(fg, tokens), px(bg, tokens)).toFixed(2));
       expect(ratio, `${mode}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -1510,7 +1522,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     });
   });
 
-  describe.each(MODES)("%s icon tile", (mode, tokens) => {
+  describe.each(TONE_MODES)("%s icon tile", (mode, tokens) => {
     // The Callout / ResultBalance / WirkungsKarte icon tile is the tone at
     // alpha (--sev-*-tile), so it sits one step deeper than its ground: the
     // callout's own tint, or the bare card. The glyph is the tone's -text
@@ -1521,7 +1533,9 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
       "%s: the glyph reads and the tile shows on card and tint",
       (tone) => {
         const raw = tokens[`--sev-${tone}-tile`]!;
-        const m = raw.match(/var\((--[\w-]+)\)\s+([\d.]+)%,\s*transparent/);
+        const m = raw.match(
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
+        );
         expect(
           m,
           `${mode}: --sev-${tone}-tile is the tone over transparent`,
@@ -1529,7 +1543,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
         const mark = px(m![1]!, tokens);
         for (const ground of ["--card", `--sev-${tone}-tint`]) {
           const bg = px(ground, tokens);
-          const tile = mixSrgb(mark, Number(m![2]), bg);
+          const tile = mixSrgb(mark, percent(m![2]!, tokens), bg);
           expect(
             Number(wcag(px(`--sev-${tone}-text`, tokens), tile).toFixed(2)),
             `${mode}: --sev-${tone}-text on the ${tone} tile over ${ground}`,

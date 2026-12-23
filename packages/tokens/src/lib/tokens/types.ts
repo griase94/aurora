@@ -35,6 +35,7 @@ export type TokenType =
   | "dimension"
   | "percentage"
   | "number"
+  | "keyword"
   | "fontFamily";
 
 export interface TokenDef {
@@ -84,9 +85,10 @@ export interface TokenDef {
   density?: Partial<Record<ScopedDensity, DensityValue>>;
   /**
    * A knob of a look axis (`LOOK_AXES`): its axis and its value per preset.
-   * `light` holds the default preset's value. A knob is a plain number, never
-   * a `var()`: it inherits into a nested brand scope or a Dark island as it
-   * is, and the role formula there mixes that scope's own colours with it.
+   * `light` holds the default preset's value. A knob is a plain number, a
+   * literal colour (`light-dark(a, b)` where the modes differ) or a keyword,
+   * never a `var()`: it inherits into a nested brand scope or a Dark island as
+   * it is, and the role formula there reads it beside that scope's own colours.
    */
   look?: LookValues;
 }
@@ -138,6 +140,7 @@ export interface LookAxis {
  *
  * `edges` how firmly a field and a secondary button draw their outline.
  * `depth` how far a button other than the primary is raised off its ground.
+ * `tones` how lively critical, warn and success are.
  */
 export const LOOK_AXES = {
   edges: {
@@ -191,6 +194,24 @@ export const LOOK_AXES = {
       },
     },
     default: "soft",
+  },
+  tones: {
+    attribute: "data-aurora-tones",
+    does: "Which red, amber and green the status tones critical, warn and success wear.",
+    presets: ["classic", "pop"],
+    about: {
+      classic: {
+        for: "The default: a sober red, amber and green that sit back behind the brand.",
+        promises:
+          "Every status role passes the pairs of the contrast contract in Light and Dark on the default brand, except warn text on its Light page ground (4.42:1); a filled critical commit keeps its distance to the brand's primary fill.",
+      },
+      pop: {
+        for: "A livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green.",
+        promises:
+          "Every status role passes the pairs of the contrast contract in Light and Dark on the default brand; a filled critical commit keeps its distance to the brand's primary fill.",
+      },
+    },
+    default: "classic",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 
