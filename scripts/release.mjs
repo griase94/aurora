@@ -42,7 +42,8 @@ import {
   tarballName,
   topLevel,
 } from "./lib/packages.mjs";
-import { NOTES_DIR, parseFragment } from "./upgrade-notes.mjs";
+import { isSilent } from "./upgrade-entries.mjs";
+import { NOTES_DIR, parseFragment, WRITTEN_LATER } from "./upgrade-notes.mjs";
 
 /** @typedef {"major" | "minor" | "patch"} Level */
 /** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string }} PullRequest */
@@ -586,7 +587,9 @@ function addedUpgradeNotes(head) {
     if (file.endsWith("/README.md") || !file.endsWith(".md")) continue;
     const r = parseFragment(git("show", `${head}:${file}`) + "\n", file);
     if (!r.fragment) throw new Error(r.problems.join("\n"));
-    notes.push(r.fragment);
+    // A note written after its release is no news of this one.
+    if (!isSilent(r.fragment.entry) && !(r.fragment.slug in WRITTEN_LATER))
+      notes.push(r.fragment);
   }
   return notes;
 }

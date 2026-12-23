@@ -15,7 +15,7 @@ vi.mock("../../../a11y/announce", () => ({
   announce: (message: string) => spoken.push(message),
 }));
 
-import ConnectionStatus, { RECONNECT_MS, OFFLINE_SETTLE_MS } from "./ConnectionStatus.svelte";
+import ConnectionStatus, { RECONNECT_MS, OFFLINE_SETTLE_MS, LEAVE_MS } from "./ConnectionStatus.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
@@ -117,10 +117,47 @@ describe("ConnectionStatus", () => {
     vi.advanceTimersByTime(RECONNECT_MS - 1);
     flushSync();
     expect(root().getAttribute("data-state")).toBe("back");
+    expect(root().querySelector("[data-leaving]")).toBeNull();
+    // It fades away first (--dur-fast), then it is gone.
     vi.advanceTimersByTime(1);
+    flushSync();
+    expect(root().querySelector("[data-leaving]")?.textContent).toMatch(/Wieder online/);
+    vi.advanceTimersByTime(LEAVE_MS);
     flushSync();
     expect(root().getAttribute("data-state")).toBe("none");
     expect(spoken).toHaveLength(2);
+  });
+
+  it("nothing but the exit's transition holds the opacity of the all-clear", async () => {
+    const { rerender } = render(ConnectionStatus, { props: { online: false } });
+    await rerender({ online: true });
+    flushSync();
+    const classes = root().firstElementChild!.className.split(/\s+/);
+    // A finished `both` animation on the pill would pin opacity at 1.
+    expect(classes.filter((c) => c.includes("animate-[") && !c.includes("[&_svg]"))).toEqual([]);
+    expect(classes).toContain("transition-opacity");
+    expect(classes).toContain("data-leaving:opacity-0");
+  });
+
+  it("a second all-clear starts unfaded", async () => {
+    vi.useFakeTimers();
+    const { rerender } = render(ConnectionStatus, { props: { online: false } });
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await rerender({ online: true });
+      flushSync();
+      expect(root().getAttribute("data-state")).toBe("back");
+      expect(root().querySelector("[data-leaving]")).toBeNull();
+      vi.advanceTimersByTime(RECONNECT_MS + LEAVE_MS);
+      flushSync();
+      await rerender({ online: false });
+      vi.advanceTimersByTime(OFFLINE_SETTLE_MS);
+      flushSync();
+    }
+  });
+
+  it("the fade away lasts as long as --dur-fast", () => {
+    const motion = readFileSync(resolve(__dirname, "../../../styles/motion.css"), "utf8");
+    expect(motion).toContain(`--dur-fast: ${LEAVE_MS}ms;`);
   });
 
   it("offline → back → offline inside RECONNECT_MS turns straight back, never passing 'none'", async () => {
@@ -135,6 +172,8 @@ describe("ConnectionStatus", () => {
     await rerender({ online: false });
     flushSync();
     expect(root().getAttribute("data-state")).toBe("offline");
+    // It turns in place: the pill was there, so it does not arrive again.
+    expect(pill()!.className).not.toContain("conn-pill-in");
     // The old reconnect timer must not hide the pill afterwards.
     vi.advanceTimersByTime(RECONNECT_MS * 2);
     flushSync();
@@ -154,6 +193,15 @@ describe("ConnectionStatus", () => {
     flushSync();
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.body.textContent).toMatch(/sobald du wieder Empfang hast/);
+  });
+
+  // In Light the text clears 4.5:1 on the tint by a hair: a deeper fill fails.
+  it("shows a pointer by its edge and keeps the fill the text was measured on", () => {
+    render(ConnectionStatus, { props: { online: false } });
+    const cls = pill()!.getAttribute("class")!;
+    expect(cls).toContain("hover:border-(--conn-offline-mark,var(--sev-warn-accent))");
+    expect(cls).toContain("hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint)))");
+    expect(cls).not.toMatch(/hover:\S*color-mix/);
   });
 
   it("uses tokens and the shared primitives: hit-area, the duration ladder, no raw size", () => {
