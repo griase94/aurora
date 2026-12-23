@@ -487,6 +487,7 @@ a rose in its tint.
 
 The primitives `--au-ref-critical-*`, `--au-ref-warn-*` and
 `--au-ref-success-*` read the knobs, and the roles read the primitives.
+`--au-ref-critical-chart` is data and reads none.
 
 **Per app**, on the root; **per use**, on any part of it:
 
