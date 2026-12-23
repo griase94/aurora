@@ -2,23 +2,24 @@
  * What a toaster's end corner hangs on.
  *  - `page` (default): the page column. A window much wider than the page
  *    leaves the corner far from the work; the stack then stands right beside
- *    the column. Without that much room, or without a PageShell, the corner.
+ *    the column. While the corner is less than a toast's width away from
+ *    there, or without a PageShell, it is the corner.
  *  - `window`: the window's corner at every width.
  */
 export type ToasterAnchor = "page" | "window";
 
 /** The width svelte-sonner gives a toast outside a compact box. */
 export const TOAST_WIDTH = 356;
-/** The least distance to the window's edge: svelte-sonner's own. */
-export const TOAST_EDGE = 24;
 
-/** The column the page's content stands in, drawn by PageShell. */
+/** The column the page's content stands in, drawn by PageShell, and its frame. */
 const PAGE_COLUMN = '[data-slot="page-shell-column"]';
+const PAGE_FRAME = "[data-page-shell]";
 
 /**
  * How far the stack stands in from the window's end edge so that it starts
- * where the page column ends; null where the window's corner is as near. The
- * column's own gutter is the gap between the two.
+ * where the page column ends; null while that is no real gain over the
+ * window's corner (less than a toast's width). The column's own gutter is the
+ * gap between the two.
  */
 export function besideColumn(
   column: { left: number; right: number },
@@ -27,41 +28,45 @@ export function besideColumn(
 ): number | null {
   const room = dir === "rtl" ? column.left : windowWidth - column.right;
   const inset = Math.floor(room - TOAST_WIDTH);
-  return inset > TOAST_EDGE ? inset : null;
+  return inset >= TOAST_WIDTH ? inset : null;
+}
+
+/** The page column on screen; one that is hidden has no place to stand beside. */
+function visibleColumn(): { el: Element; box: DOMRect } | null {
+  for (const el of document.querySelectorAll(PAGE_COLUMN)) {
+    const box = el.getBoundingClientRect();
+    if (box.width > 0) return { el, box };
+  }
+  return null;
 }
 
 /**
  * Follows the page column while toasts show: calls back with the inset at
- * once, when the window or the column changes size, and when a navigation
- * replaces the column. Returns the way to stop.
+ * once and whenever the column may stand elsewhere. That is when the window or
+ * the column changes size, when its frame does (a sidebar opens: the column
+ * moves at its own width), and when the page does (a navigation brings another
+ * column, or the first one). Returns the way to stop.
  */
 export function followColumn(
   dir: "ltr" | "rtl",
   onInset: (inset: number | null) => void,
 ): () => void {
-  let column: Element | null = null;
-  const observer = new ResizeObserver(measure);
+  let watched: Element[] = [];
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   function measure() {
-    const found = document.querySelector(PAGE_COLUMN);
-    if (found !== column) {
-      if (column) observer.unobserve(column);
-      if (found) observer.observe(found);
-      column = found;
-    }
-    onInset(
-      found
-        ? besideColumn(
-            found.getBoundingClientRect(),
-            document.documentElement.clientWidth,
-            dir,
-          )
-        : null,
-    );
+    const column = visibleColumn();
+    const frame = column?.el.closest(PAGE_FRAME);
+    const next = [column?.el, frame].filter((el): el is Element => !!el);
+    for (const el of watched) if (!next.includes(el)) observer?.unobserve(el);
+    for (const el of next) if (!watched.includes(el)) observer?.observe(el);
+    watched = next;
+    onInset(column ? besideColumn(column.box, document.documentElement.clientWidth, dir) : null);
   }
   measure();
+  observer?.observe(document.body);
   window.addEventListener("resize", measure);
   return () => {
-    observer.disconnect();
+    observer?.disconnect();
     window.removeEventListener("resize", measure);
   };
 }

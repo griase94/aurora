@@ -139,8 +139,10 @@ mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
 list otherwise; `limit` (default 3) caps the toasts shown at once.
 
 **On a very wide window** the corner is far from the work. An end corner
-therefore hangs on the page: where the room beside the PageShell column holds a
-toast, the stack stands right beside that column. `anchor="window"` keeps the
+therefore hangs on the page: once the corner is more than a toast's width away
+from the PageShell column, the stack stands right beside that column. Up to
+there it stays in the corner, so a usual desktop keeps one place for every
+page. `anchor="window"` keeps the
 window's corner at every width; `position="bottom-center"` takes the window's middle.
 
 <Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />

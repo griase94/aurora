@@ -23,8 +23,8 @@
 		position?: ToasterPosition;
 		/**
 		 * What an end corner hangs on: `page` (default) stands the stack right
-		 * beside the page column where the window is much wider than the page,
-		 * `window` keeps the window's corner at every width.
+		 * beside the page column once the window's corner is more than a toast's
+		 * width away from there, `window` keeps the corner at every width.
 		 */
 		anchor?: ToasterAnchor;
 		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
@@ -92,13 +92,14 @@
 	/**
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
-	 * AppShell publishes, or the height of a docked SelectionBar, whichever
-	 * is taller; that bar holds the safe area already), and the on-screen keyboard on a coarse pointer.
+	 * AppShell publishes, or a docked SelectionBar, whichever is taller), and
+	 * the on-screen keyboard on a coarse pointer. The bar's height holds the
+	 * safe area already, so above it the stack keeps 1rem and no more.
 	 * The old `--toaster-inset` is still read between the two, deprecated
 	 * until a cleanup release.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) - env(safe-area-inset-bottom, 0px)))) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;

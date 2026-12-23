@@ -29,12 +29,48 @@ test.describe("on a 3440px window", () => {
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
-    // It leaves from there, too.
+    // It leaves from there, too: its place is read in the moment it goes.
     const from = (await toast.boundingBox())!.x;
+    await toast.evaluate((el) => {
+      const seen = window as unknown as { leftAt?: number };
+      new MutationObserver((_, observer) => {
+        if (el.getAttribute("data-removed") !== "true") return;
+        observer.disconnect();
+        seen.leftAt = el.getBoundingClientRect().x;
+      }).observe(el, { attributes: true, attributeFilter: ["data-removed"] });
+    });
     await page.getByRole("button", { name: "Undo" }).click();
-    const leaving = page.locator('[data-sonner-toast][data-removed="true"]');
-    if (await leaving.count())
-      expect((await leaving.boundingBox())!.x).toBeCloseTo(from, 0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { leftAt?: number }).leftAt),
+      )
+      .toBeDefined();
+    const left = await page.evaluate(
+      () => (window as unknown as { leftAt: number }).leftAt,
+    );
+    expect(Math.abs(left - from)).toBeLessThanOrEqual(1);
+  });
+
+  test("the stack follows a column that moves without changing its width", async ({
+    page,
+  }) => {
+    const { toast, end } = await raise(page, "page");
+    await expect
+      .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
+      .toBeLessThanOrEqual(1);
+    // What a sidebar does when it opens: the frame gives up room at its start.
+    await page
+      .locator("[data-page-shell]")
+      .evaluate((el: HTMLElement) => (el.style.marginInlineStart = "300px"));
+    const column = page.locator('[data-slot="page-shell-column"]');
+    await expect
+      .poll(async () => {
+        const box = (await column.boundingBox())!;
+        const now = box.x + box.width;
+        const x = (await toast.boundingBox())!.x;
+        return now - end > 50 && Math.abs(x - now) <= 1;
+      })
+      .toBe(true);
   });
 
   test("anchor=window keeps the corner", async ({ page }) => {

@@ -301,8 +301,8 @@
 
 <!-- Where the stack stands on a window much wider than the page: right beside
      the page column, in the window's corner, or in the window's middle by
-     `position`. The first two are the same as soon as the page comes near the
-     corner. -->
+     `position`. The first two are the same until the corner is more than a
+     toast's width away from the page. -->
 <Story
 	name="Beside the page"
 	exportName="BesideThePage"
