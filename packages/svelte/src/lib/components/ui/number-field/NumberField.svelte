@@ -122,6 +122,8 @@
 	const ROW = [
 		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
 		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
+		// The lock speaks for the field, not for the number: at the end, as in every field.
+		"[&>[data-slot=input-status][data-status=readonly]]:ms-auto",
 	].join(" ");
 
 	const BUTTON = [
@@ -762,7 +764,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			{#if look === "split"}
 				{@render button(true, look, cn(end, only(look)))}
 			{:else}
-				<span class={cn("inline-flex shrink-0", look === "stacked" && "flex-col-reverse", end, only(look))}>
+				<span class={cn("inline-flex shrink-0 group-data-readonly/input:hidden", look === "stacked" && "flex-col-reverse", end, only(look))}>
 					{@render button(false, look, "")}{@render button(true, look, "")}
 				</span>
 			{/if}

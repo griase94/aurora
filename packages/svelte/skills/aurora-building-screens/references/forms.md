@@ -5,42 +5,94 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`. The control takes its id,
-     `name`, `required` and the error wiring from the Field; set none of them on the control.
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`. The control takes
+     its id, `name`, `required` and the error wiring from the Field; set none of them on the
+     control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control.
-     The first list is complete for this version (a release that adds one names it in its
-     notes); a control not on it goes in a `FieldGroup`, or, if it is a native control of your
-     own, joins through `Field.Control`. A section with a legend is a `Fieldset`
-     (`@aurora/svelte/fieldset`, `headingLevel` set).
-2. **Specialised fields for specialised values:** `DateField` (ISO `YYYY-MM-DD` string, empty
-   for none), `MoneyField` (integer minor units in `cents`), `IbanField`, `EmailField`,
-   `SmartField`. Never a plain input with a hand-written parser for these.
-3. **Native forms.** Every control takes `name` and submits through a native input; the form
+     The first list is complete for this version for the controls that join by themselves
+     (a test in the library holds it against the code). `NumberField` joins too, through the
+     `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in
+     a `FieldGroup`, whose line under the field shows why a number was refused or changed,
+     which a Field does not show. Any other control goes in a `FieldGroup`, or, if it is a
+     native control of your own, joins through `Field.Control`. A section with a legend is a `Fieldset`
+     (`@aurora/svelte/fieldset`, `headingLevel` set). A bare `Label` is only for a control
+     with nothing else to wire: no hint, no error, not required.
+2. **Specialised fields for specialised values.** Never a plain input with a hand-written
+   parser for one of these:
+
+   | The value                                            | The field                                                                            |
+   | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+   | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                              |
+   | An amount of money                                   | `MoneyField`: integer minor units in `cents`                                         |
+   | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                |
+   | An IBAN                                              | `IbanField`                                                                          |
+   | An email address                                     | `EmailField`                                                                         |
+   | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it |
+   | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                      |
+
+   A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
+   reads it as the reader's language writes it and posts the plain number. Two things about
+   it shape the form around it. Its `value` moves when an entry is finished (leaving the
+   field, Enter, a step), never while a number is half typed: a guard against leaving with
+   unsaved input that compares bound values also listens for `input` on this field, or it
+   misses the number being typed. And an entry it cannot read is dropped: the last number
+   stays, and the input reports the reason through the browser's own validity. The
+   library's submit guard asks every control for that, and a form has the guard as soon as
+   it holds a `DateField`, a `MoneyField` or another smart field. A form without one that
+   sets `novalidate`, and any submit button with `formnovalidate` or `data-guard="off"`,
+   asks `form.checkValidity()` itself before it saves, or it saves the last number as if
+   nothing had been typed. Digits that are a
+   name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
+   cases have a page of their own: the one headline amount of an entry form (`AmountField`
+   beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
+   ways through, such as a receipt or a reason for going without one (`GateLine`).
+
+3. **The fields of a form stand at one pitch**, from a field's frame to the next label.
+   Fields inside a `Fieldset` have it by themselves. A stack of your own takes the class
+   `form-rows` on the element that stacks the fields, beside `flex flex-col` or `grid`, and
+   no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
+   field keeps its own height and the rows drift. The pitch has a name and the app chooses
+   it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
+   on. Both keep little room, and a sentence under a field, a hint or an error, moves the
+   rows below it. At `regular` and `roomy` that line fits inside the pitch, so nothing
+   moves when it appears. An app that wants another pitch than the default names it at the
+   root: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
+   instead gives `formRhythm` there and also spreads `{...formRhythmAttrs(name)}` on its
+   root element. Set both: the provider's value reaches the dialogs, the sheets and every
+   `Fieldset`, the attribute the `form-rows` stacks on the pages. `rhythm` on a `Fieldset` or
+   `{...formRhythmAttrs("roomy")}` on a form (`@aurora/svelte/field-group`) is for the one
+   form the app decided to set apart, not for making a screen look right. A row where a
+   button stands beside a field takes `{...formRhythmAttrs("tight")}`, so both end on one
+   line.
+4. **Native forms.** Every control takes `name` and submits through a native input; the form
    works with SvelteKit form actions and without JavaScript where the app allows.
-4. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
+5. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
    how to fix it. A refusal that belongs to no field goes to `FormFooter`'s `nonFieldError`;
    a form with a footer of its own shows it as a `Callout` (`@aurora/svelte/callout`,
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
    is not where an input error goes.
-5. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
+6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
    instead of disabling the button; `submitting` shows the busy state. Each gap is
    `{ label, target }`, the target the id of its control: a press while something is
    missing moves focus there instead of submitting.
-6. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
+7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
    control in it is as wide as the buttons. A `sticky` footer lays the two side by side
    instead (its default `layout="inline"`).
-7. **Dates have a plausible window.** `DateField`'s `plausible` is `"recent"` by default
-   (about a year around today); a birth date takes `"past"`, a due date `"future"`, a fixed
-   range `{ from, to }`. Use `bind:value` on your own `$state`: a one-way `value={data.x}`
-   resets on every invalidation.
-8. **Checkbox or Switch.** A choice that counts when the form is submitted is a `Checkbox`; a
+8. **Dates have a plausible window, and the common day is one tap.** `DateField`'s
+   `plausible` is `"recent"` by default (about a year around today); a birth date takes
+   `"past"`, a due date `"future"`, a fixed range `{ from, to }`. A date that is nearly always
+   today or yesterday takes `quick={["today", "yesterday"]}` (`"tomorrow"` exists too); a
+   pick outside the field's bounds is not drawn. Where the picks stand is the app's setting
+   at the root (`dateQuickAt`), `quickAt` on one field the exception. Use `bind:value` on
+   your own `$state`: a one-way `value={data.x}` resets on every invalidation.
+9. **Checkbox or Switch.** A choice that counts when the form is submitted is a `Checkbox`; a
    `Switch` is a setting that takes effect the moment it changes (with `pending` while it
    saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
    `uncheckedValue` while off when set); use it there only where the app decided so.
-9. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+10. **Checkbox lists on touch** use the 44 px row form where the library offers it.
 
 ## Worked example
 
@@ -51,12 +103,14 @@
   import { Input } from "@aurora/svelte/input";
   import { DateField } from "@aurora/svelte/date-field";
   import { MoneyField } from "@aurora/svelte/money-field";
+  import { NumberField } from "@aurora/svelte/number-field";
   import { FormFooter } from "@aurora/svelte/form-footer";
 
   let { form } = $props();
   let title = $state("");
   let date = $state("");
   let cents = $state<number | null>(null);
+  let hours = $state<number | null>(null);
   const missing = $derived(
     [
       { open: !title, label: "Title", target: "entry-title" },
@@ -66,14 +120,15 @@
   );
 </script>
 
-<form method="POST">
+<!-- form-rows gives the fields one pitch; it replaces a gap-* of your own. -->
+<form method="POST" class="form-rows flex flex-col">
   <!-- Input joins the Field: no id, name or aria-* on the control itself. -->
   <Field.Root for="entry-title" name="title" required error={form?.errors?.title}>
     <Field.Label>Title</Field.Label>
     <Input bind:value={title} />
   </Field.Root>
 
-  <!-- DateField and MoneyField do not join a Field: the group labels and wires them. -->
+  <!-- The specialised fields go in a FieldGroup: it labels them and hands them the wiring. -->
   <FieldGroup label="Date" for="entry-date" required error={form?.errors?.date}>
     {#snippet children({ describedBy, invalid })}
       <DateField
@@ -82,6 +137,7 @@
         required
         bind:value={date}
         plausible="past"
+        quick={["today", "yesterday"]}
         aria-describedby={describedBy}
         aria-invalid={invalid}
       />
@@ -90,6 +146,20 @@
   <FieldGroup label="Amount" for="entry-amount" required error={form?.errors?.amount}>
     {#snippet children({ describedBy, invalid })}
       <MoneyField id="entry-amount" name="amount" required bind:cents {describedBy} {invalid} />
+    {/snippet}
+  </FieldGroup>
+  <FieldGroup label="Hours" for="entry-hours" error={form?.errors?.hours}>
+    {#snippet children({ describedBy, invalid })}
+      <NumberField
+        id="entry-hours"
+        name="hours"
+        bind:value={hours}
+        unit="h"
+        min={0}
+        step={0.25}
+        aria-describedby={describedBy}
+        {invalid}
+      />
     {/snippet}
   </FieldGroup>
 
