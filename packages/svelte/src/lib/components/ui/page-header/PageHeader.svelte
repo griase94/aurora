@@ -295,7 +295,6 @@
 				min-block-size: var(--au-hit-min);
 				margin-block: calc((2rem - var(--au-hit-min)) / 2);
 			}
-
 		}
 
 		@container page-header (width < 30rem) {
