@@ -14,20 +14,25 @@
     "spinner",
     "snackbar",
     "notice",
-    "validation"
+    "validation",
+    "success",
+    "failed",
+    "feedback",
+    "confirmation",
+    "toast"
   ],
   "questions": [
     {
       "id": "about",
       "ask": "What is the message about?",
       "answers": {
-        "done": "an action that just ran",
+        "done": "an action that just ran and worked",
         "notice": "something about this page or surface that stays true for a while",
         "missing": "something is missing and holds the person up",
         "form": "a form that cannot be sent, or was refused",
         "empty": "a list with nothing to show",
         "loading": "content that is on its way",
-        "failed": "content that could not be loaded",
+        "failed": "an action that failed, or content that could not be loaded",
         "offline": "the connection is gone"
       }
     },
@@ -53,7 +58,7 @@
       "answers": {
         "typing": "while one field is filled in",
         "before": "before sending: what is still needed",
-        "refused": "after a refused send, with gaps in more than one place"
+        "refused": "after a send that was refused"
       }
     },
     {
@@ -134,8 +139,8 @@
       "when": { "about": "failed" },
       "use": "Callout",
       "props": { "tone": "critical" },
-      "note": "In place of the part that failed, with a retry in `actions`.",
-      "why": "A failure is neither emptiness nor loading; it says what went wrong and what to do."
+      "note": "In place of the part that failed, or on the surface whose action failed; the way out (a retry, the field to fix) in `actions`.",
+      "why": "A failure the person has to deal with stays where they are until it is dealt with; a toast would leave before they have read it."
     },
     {
       "when": { "about": "offline" },

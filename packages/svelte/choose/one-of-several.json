@@ -12,7 +12,11 @@
     "switch",
     "tabs",
     "segmented",
-    "options"
+    "options",
+    "choose",
+    "pick an option",
+    "filter",
+    "setting"
   ],
   "questions": [
     {

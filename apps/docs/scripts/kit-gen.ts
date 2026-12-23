@@ -60,7 +60,12 @@ import {
   withoutStudioKnobs,
 } from "./kit-index.js";
 import { atlasPages } from "./atlas-pages.js";
-import { catalogIndex, readTables, tableProblems } from "./kit-catalog.js";
+import {
+  catalogIndex,
+  inCatalogue,
+  readTables,
+  tableProblems,
+} from "./kit-catalog.js";
 import { PLATE, expectedPlate } from "./kit-plate-tokens.js";
 import {
   ladderRung,
@@ -1479,7 +1484,7 @@ async function main() {
   // The small index `aurora-skills choose` reads. A table that leads to a
   // component that is gone must not ship, so the run stops on a problem.
   const tables = readTables();
-  const wrong = tableProblems(tables, components.filter(isPublicComponent));
+  const wrong = tableProblems(tables, components.filter(inCatalogue));
   if (wrong.length)
     throw new Error(
       `kit:gen needs sound decision tables (packages/svelte/choose):\n  ${wrong.join("\n  ")}`,

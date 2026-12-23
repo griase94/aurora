@@ -6,7 +6,13 @@ it (chapter "When to use"); the table here says how to choose between the siblin
 numbers in one place so the pages cannot contradict each other.
 
 The tables are generated into `catalog.json` in the package and read by
-`pnpm exec aurora-skills choose <words>` in an app.
+`pnpm exec aurora-skills choose <words>` in an app. Beside them the catalogue lists the
+components an app can import. A pattern page (a confirm, a form, a list page) is not in it: it is
+a page to read, not a part to import.
+
+`choose` prints a table when the query names one of its `words` (every word of an entry such as
+"ask before"), its `title`, or a component one of its rows uses. The `job`, the questions and the
+answers find nothing, so a word people say belongs in `words`.
 
 ## Reading a table
 
@@ -47,7 +53,7 @@ agent that cannot answer a question from the task asks the person, in the questi
 ```
 
 - `when`: per question id, an answer key, a list of answer keys (any of them), or for a
-  `count` question `{ "min": n, "max": n }` (either may be left out).
+  `count` question `{ "min": n, "max": n }`: whole numbers, either may be left out, not both.
 - `use`: the component's exported name. `props` only for a prop the row depends on.
 - `note` and `why` are one sentence each, at most 200 characters. No app's vocabulary: a table
   is read by agents in every app.
@@ -56,8 +62,14 @@ agent that cannot answer a question from the task asks the person, in the questi
 
 `tests/unit/kit-choose.test.ts` reads every table and fails when:
 
-- a row names a component or a prop that does not exist, or one that is deprecated;
+- a row names a component, a prop or a value that does not exist, or one that is deprecated;
+- a `note` names a deprecated prop or value of the row's component in code (`name` or
+  `name="value"`; code that is no prop of the component is not checked);
+- a row has no `why`, or its `note` or `why` is too long;
 - a row names a question or an answer the table does not define, or a question is never used;
+- a range on a `count` question has a key other than `min` and `max`, has neither, is not in whole
+  numbers, or has `min` above `max`;
+- two questions of a table, or two tables, have the same `id`;
 - a row can never be reached because the rows above it take every case it covers;
 - some combination of answers reaches no row (the last row of a branch is its catch-all);
 - two tables claim the same word.

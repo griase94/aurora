@@ -7,14 +7,17 @@
  *   pnpm exec aurora-skills choose <words…> [--json]
  *   pnpm exec aurora-skills component <Name> [--json]
  *
- * `choose` prints the decision tables the words match (questions, then rows:
- * the first that fits wins) and the nearest components with when to use them.
+ * `choose` prints the decision tables the words name (questions, then rows:
+ * the first that fits wins) and the nearest components with when to use them,
+ * whichever match better first. Words that name no table get the tables'
+ * titles, never a guess.
  * `component` prints one component's card and the table rows that lead to it;
  * the name may be a folder name (`segmented-control`), in any case.
  *
  * The catalogue is the app's (`node_modules/@aurora/svelte/catalog.json`
  * under the current directory), else the one of the package this script is in.
- * Exit codes: 0 done, 1 no such component or no catalogue, 2 a usage error.
+ * Exit codes: 0 done, 1 no such component or no catalogue, 2 a usage error or
+ * a catalogue that cannot be read.
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -38,6 +41,12 @@ const USAGE = `Usage: aurora-skills choose <words…> [--json]
 
 const MAX_CLUSTERS = 2;
 const MAX_COMPONENTS = 5;
+/**
+ * The least a component must score to be offered. One word found only in its
+ * sentences makes 3 at most, and half of a two-word name 2.5: neither says
+ * the component is meant.
+ */
+const COMPONENT_FLOOR = 3.5;
 
 /** Words that say nothing about the job; they would match every sentence. */
 const STOP = new Set(
@@ -70,7 +79,7 @@ const nameTerms = (/** @type {string} */ name) => [
 
 /**
  * How well a word names one of the terms: 1 for a whole term, a half for one
- * of its two words, 0 for none.
+ * of its two words, 0 for none. A term's stop words do not count.
  * @param {string} word
  * @param {string[]} terms
  */
@@ -78,7 +87,7 @@ const termHit = (word, terms) =>
   Math.max(
     0,
     ...terms.map((term) => {
-      const parts = words(term);
+      const parts = queryWords(term);
       return parts.includes(word) ? 1 / parts.length : 0;
     }),
   );
@@ -99,72 +108,82 @@ export const scoreComponent = (c, query) =>
     0,
   );
 
-/** @param {Cluster} t @param {string[]} query */
-export const scoreCluster = (t, query) =>
-  query.reduce(
-    (sum, w) =>
-      sum + 4 * termHit(w, t.words) + 2 * textHit(w, [t.title, t.job]),
-    0,
-  );
+/**
+ * Whether the query has every word of a term, stop words aside: "ask before"
+ * is in "ask before deleting", "ask" alone is not enough.
+ * @param {string} term
+ * @param {string[]} query
+ */
+const names = (term, query) =>
+  queryWords(term).every((part) => query.includes(part));
 
 /**
- * The items that score, best first; the order they come in breaks a tie.
- * @template T
- * @param {T[]} items
- * @param {(item: T) => number} score
+ * How well the query names a table: 4 for each of its `words` and for each
+ * component a row uses, 2 for its title. A title is named by more than half
+ * of its words; one alone ("page", "several") is in every other request. The
+ * `job`, the questions and the answers do not count, for the same reason.
+ * @param {Cluster} t
+ * @param {string[]} query
  */
-const ranked = (items, score) =>
-  items
-    .map((item) => ({ item, score: score(item) }))
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-/** The letters two words share from the start; under three is no likeness. */
-function sharedPrefix(/** @type {string} */ a, /** @type {string} */ b) {
-  let n = 0;
-  while (n < a.length && a[n] === b[n]) n++;
-  return n < 3 ? 0 : n;
+export function scoreCluster(t, query) {
+  const title = queryWords(t.title);
+  const inTitle = title.filter((w) => query.includes(w)).length;
+  const uses = [...new Set(t.rows.map((r) => r.use))];
+  return (
+    4 * t.words.filter((term) => names(term, query)).length +
+    4 *
+      uses.filter((use) => nameTerms(use).some((term) => names(term, query)))
+        .length +
+    (inTitle * 2 > title.length ? 2 : 0)
+  );
 }
 
 /**
- * What the words lead to. `matched` is false when nothing scored; the
- * clusters are then the nearest by spelling, or none.
+ * The items that reach the floor, best first; the order they come in breaks a
+ * tie.
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => number} score
+ * @param {number} floor
+ */
+const ranked = (items, score, floor) =>
+  items
+    .map((item) => ({ item, score: score(item) }))
+    .filter((r) => r.score >= floor)
+    .sort((a, b) => b.score - a.score);
+
+/**
+ * What the words lead to. `lead` says which part answers them, null when
+ * neither does; next to leading components a table is only related. Without a
+ * table, `titles` lists what there is to ask for.
  * @param {Catalog} catalog
  * @param {string} text
  */
 export function choose(catalog, text) {
   const query = queryWords(text);
-  const clusters = ranked(catalog.clusters, (t) => scoreCluster(t, query));
-  const components = ranked(catalog.components, (c) =>
-    scoreComponent(c, query),
-  );
-  if (clusters.length || components.length) {
-    const best = clusters[0]?.score ?? 0;
-    return {
-      matched: true,
-      // A second table is only worth reading when it matches nearly as well.
-      clusters: clusters
-        .filter((r) => r.score * 2 >= best)
-        .slice(0, MAX_CLUSTERS)
-        .map((r) => r.item),
-      components: components
-        .map((r) => r.item)
-        .sort((a, b) => Number(!!a.deprecated) - Number(!!b.deprecated))
-        .slice(0, MAX_COMPONENTS),
-    };
-  }
-  const near = ranked(catalog.clusters, (t) =>
-    Math.max(
-      0,
-      ...query.flatMap((q) =>
-        words(t.words.join(" ")).map((w) => sharedPrefix(q, w)),
-      ),
-    ),
-  );
+  const clusters = ranked(catalog.clusters, (t) => scoreCluster(t, query), 1);
+  const components = ranked(
+    catalog.components,
+    (c) => scoreComponent(c, query),
+    COMPONENT_FLOOR,
+  ).sort((a, b) => Number(!!a.item.deprecated) - Number(!!b.item.deprecated));
+  const best = clusters[0]?.score ?? 0;
+  const lead =
+    (components[0]?.score ?? 0) > best
+      ? "components"
+      : clusters.length
+        ? "clusters"
+        : null;
   return {
-    matched: false,
-    clusters: near.slice(0, MAX_CLUSTERS).map((r) => r.item),
-    components: /** @type {Component[]} */ ([]),
+    matched: lead !== null,
+    lead,
+    // A second table is only worth reading when it matches nearly as well.
+    clusters: clusters
+      .filter((r) => r.score * 2 >= best)
+      .slice(0, MAX_CLUSTERS)
+      .map((r) => r.item),
+    components: components.slice(0, MAX_COMPONENTS).map((r) => r.item),
+    titles: clusters.length ? [] : catalog.clusters.map((t) => t.title),
   };
 }
 
@@ -284,32 +303,39 @@ const headLines = (c) => [
   ...(c.deprecated ? [`Deprecated, use instead: ${c.deprecated}`] : []),
 ];
 
-/** @param {ReturnType<typeof choose>} found @param {Catalog} catalog @param {string} text */
-function chooseLines(found, catalog, text) {
-  const out = found.matched ? [] : [`No component matched "${text}".`, ""];
-  if (!found.matched && !found.clusters.length)
-    out.push(
-      "The decision tables there are:",
-      ...catalog.clusters.map((t) => `  - ${t.title}: ${t.job}`),
-      "",
-    );
-  else if (!found.matched)
-    out.push("The decision tables with the nearest words:", "");
-  out.push(...found.clusters.flatMap(clusterLines));
-  if (found.components.length)
-    out.push(
-      "## Components",
-      ...found.components.flatMap((c) => [
-        ...headLines(c),
-        ...section("Use when", c.useWhen.slice(0, 2)),
-        ...section("Not for", c.notFor.slice(0, 2)),
-        "",
-      ]),
-    );
-  out.push(
+/** @param {ReturnType<typeof choose>} found @param {string} text */
+function chooseLines(found, text) {
+  const tables = found.clusters.flatMap(clusterLines);
+  const components = found.components.length
+    ? [
+        "## Components",
+        ...found.components.flatMap((c) => [
+          ...headLines(c),
+          ...section("Use when", c.useWhen.slice(0, 2)),
+          ...section("Not for", c.notFor.slice(0, 2)),
+          "",
+        ]),
+      ]
+    : [];
+  const none = `No ${found.matched ? "" : "component and no "}decision table matches "${text}". Ask again in the words of a table's title, if one is meant:`;
+  return [
+    ...(found.lead === "components"
+      ? [
+          ...components,
+          ...(tables.length
+            ? [
+                "Related tables: the components above match the words better. Where one of them has a row, the table says when it is the right one.",
+                "",
+                ...tables,
+              ]
+            : []),
+        ]
+      : [...tables, ...components]),
+    ...(found.titles.length
+      ? [none, ...found.titles.map((t) => `  - ${t}`), ""]
+      : []),
     "Next: aurora-skills component <Name>. Nothing fits? Read the table first; then 'When the library falls short' in the skill aurora-building-screens.",
-  );
-  return out;
+  ];
 }
 
 /** The rows of each table that lead to a component, with their numbers. */
@@ -350,9 +376,46 @@ const cardLines = (c, clusters) => [
 
 // ── the commands ────────────────────────────────────────────────────────────
 
+/** The lists each entry must have: the commands read them without asking. */
+const LISTS = {
+  components: ["useWhen", "notFor", "instead", "ask", "alsoCalled"],
+  clusters: ["words", "questions", "rows"],
+};
+/** The texts each entry must have. */
+const TEXTS = {
+  components: ["name", "entry", "status"],
+  clusters: ["id", "title", "job"],
+};
+
+/**
+ * The first thing a parsed `catalog.json` lacks, in words; undefined when it
+ * has all the commands read.
+ * @param {any} data
+ */
+function catalogProblem(data) {
+  for (const part of /** @type {const} */ (["components", "clusters"])) {
+    if (!Array.isArray(data?.[part])) return `it has no "${part}" list`;
+    for (const [i, entry] of data[part].entries()) {
+      const text = TEXTS[part].find((key) => typeof entry?.[key] !== "string");
+      if (text) return `${part}[${i}] has no "${text}"`;
+      const list = LISTS[part].find((key) => !Array.isArray(entry[key]));
+      if (list) return `${part}[${i}] has no "${list}" list`;
+    }
+  }
+  for (const t of data.clusters) {
+    const row = t.rows.findIndex(
+      (/** @type {any} */ r) =>
+        typeof r?.use !== "string" || !r.when || typeof r.when !== "object",
+    );
+    if (row >= 0) return `row ${row + 1} of "${t.id}" has no "use" or "when"`;
+  }
+  return undefined;
+}
+
 /**
  * The catalogue of the Aurora the app installed, else of the package the
- * script is in; null without one.
+ * script is in; null without one. Throws, with the file's name, on one that
+ * is no catalogue.
  * @param {string} cwd
  * @param {string} here the folder of this script
  * @returns {Catalog | null}
@@ -362,7 +425,18 @@ function readCatalog(cwd, here) {
     join(cwd, "node_modules", "@aurora", "svelte", "catalog.json"),
     resolve(here, "..", "..", "..", "catalog.json"),
   ].find((f) => existsSync(f));
-  return file ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (!file) return null;
+  let data;
+  try {
+    data = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    // The parser quotes the file, line breaks included.
+    const why = /** @type {Error} */ (e).message.replace(/\s+/g, " ");
+    throw new Error(`cannot read ${file}: ${why}`, { cause: e });
+  }
+  const problem = catalogProblem(data);
+  if (problem) throw new Error(`${file} is not a catalogue: ${problem}`);
+  return data;
 }
 
 /**
@@ -395,7 +469,15 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
     console.error(`aurora-skills ${command}: ${why}\n\n${USAGE}`);
     return 2;
   }
-  const catalog = readCatalog(cwd, here);
+  let catalog;
+  try {
+    catalog = readCatalog(cwd, here);
+  } catch (e) {
+    console.error(
+      `aurora-skills ${command}: ${/** @type {Error} */ (e).message}`,
+    );
+    return 2;
+  }
   if (!catalog) {
     console.error(
       `aurora-skills ${command}: this Aurora version has no catalog.json; read kit.json instead`,
@@ -407,7 +489,7 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
     console.log(
       json
         ? JSON.stringify({ query: text, ...found }, null, 2)
-        : chooseLines(found, catalog, text).join("\n"),
+        : chooseLines(found, text).join("\n"),
     );
     return 0;
   }

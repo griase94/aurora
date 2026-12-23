@@ -13,6 +13,7 @@ vi.hoisted(() => {
 });
 import {
   catalogIndex,
+  inCatalogue,
   readTables,
   tableProblems,
   type DecisionTable,
@@ -48,6 +49,12 @@ const COMPONENTS = [
         required: false,
         values: ["sm", "md"],
         deprecatedValues: { tiny: "sm" },
+      },
+      {
+        name: "weight",
+        type: "string",
+        required: false,
+        description: "Deprecated: use `size`.",
       },
     ],
   }),
@@ -93,15 +100,27 @@ describe("the real tables", () => {
 
   it("have no problem", () => {
     expect(tables.length).toBeGreaterThan(0);
+    expect(tableProblems(tables, real.filter(inCatalogue)).sort()).toEqual(
+      Object.keys(KNOWN).sort(),
+    );
+  });
+
+  it("refuse a row that leads to a pattern page, which nobody can import", () => {
+    const rows = [row({}, "ListPage")];
     expect(
-      tableProblems(tables, real.filter(isPublicComponent)).sort(),
-    ).toEqual(Object.keys(KNOWN).sort());
+      tableProblems([table(rows, { questions: [] })], real.filter(inCatalogue)),
+    ).toEqual(["fruit row 1 (ListPage): ListPage is not in the index"]);
   });
 
   it("go into the catalogue with the components a consumer can import", () => {
     const catalog = catalogIndex(real, tables);
     expect(catalog.clusters).toEqual(tables);
     expect(catalog.components.filter((c) => !c.entry)).toEqual([]);
+    // A pattern is a public page, not a part to import.
+    expect(real.filter(isPublicComponent).map((c) => c.name)).toContain(
+      "ListPage",
+    );
+    expect(catalog.components.map((c) => c.name)).not.toContain("ListPage");
     const tabs = catalog.components.find((c) => c.name === "Tabs");
     expect(tabs).toMatchObject({
       entry: "@aurora/svelte/tabs",
@@ -134,7 +153,8 @@ describe("tableProblems", () => {
   });
 
   it.each([
-    [{ weight: "heavy" }, 'Apple has no prop "weight"'],
+    [{ taste: "sweet" }, 'Apple has no prop "taste"'],
+    [{ weight: "heavy" }, 'the prop "weight" is deprecated'],
     [{ size: "xl" }, 'size="xl" is not one of sm, md'],
     [{ size: "tiny" }, 'size="tiny" is deprecated, use "sm"'],
   ])("a prop the component does not take: %j", (props, message) => {
@@ -144,6 +164,65 @@ describe("tableProblems", () => {
         ...SOUND.slice(1),
       ]),
     ).toEqual([`fruit row 1 (Apple): ${message}`]);
+  });
+
+  it("a deprecated prop or value in a note, but no other code in it", () => {
+    const noted = (note: string) =>
+      problems([
+        row({ colour: "red", count: { max: 5 } }, "Apple", { note }),
+        ...SOUND.slice(1),
+      ]);
+    expect(noted('`size="tiny"`, and `weight` or `weight="heavy"`.')).toEqual([
+      'fruit row 1 (Apple): in the note, size="tiny" is deprecated, use "sm"',
+      'fruit row 1 (Apple): in the note, the prop "weight" is deprecated',
+      'fruit row 1 (Apple): in the note, the prop "weight" is deprecated',
+    ]);
+    expect(
+      noted('`size`, `size="sm"`, `peelApple`, `tiny`, `Pear` or weight.'),
+    ).toEqual([]);
+  });
+
+  it("a prop a component's own source marks deprecated", () => {
+    const rows = [row({}, "ConfirmDialog", { note: "Not `typedConfirm`." })];
+    expect(
+      tableProblems(
+        [table(rows, { questions: [] })],
+        real.filter(isPublicComponent),
+      ),
+    ).toEqual([
+      'fruit row 1 (ConfirmDialog): in the note, the prop "typedConfirm" is deprecated',
+    ]);
+  });
+
+  it.each([
+    { maximum: 5 },
+    { max: 5, maximum: 5 },
+    {},
+    { max: 2.5 },
+    { max: "5" },
+    { min: 6, max: 5 },
+  ])("a count's range that is none: %j", (range) => {
+    expect(
+      problems([
+        row({
+          colour: "red",
+          count: range as unknown as TableRow["when"][string],
+        }),
+        ...SOUND,
+      ]),
+    ).toEqual([
+      `fruit row 1 (Apple): "count" takes min, max or both, whole numbers with min <= max, not ${JSON.stringify(range)}`,
+    ]);
+  });
+
+  it("a question id or a table id that comes twice", () => {
+    const { questions } = table(SOUND);
+    expect(
+      problems(SOUND, { questions: [...questions, questions[0]!] }),
+    ).toEqual(['fruit: the question "colour" is defined more than once']);
+    expect(tableProblems([table(SOUND), table(SOUND)], COMPONENTS)).toEqual([
+      "fruit: more than one table has this id",
+    ]);
   });
 
   it.each<[TableRow["when"], string]>([
