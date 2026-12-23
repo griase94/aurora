@@ -114,6 +114,12 @@
         min-width: 0 !important;
         margin-block-start: 0.1875rem;
       }
+      /* A pill whose mark is a drawing has its baseline at the drawing's foot:
+       * two pills on one line would stand 3px apart. */
+      [data-slot="entity-row-trail"]
+        > :is([data-slot="status-pill"], [data-slot="badge"]) {
+        align-self: center;
+      }
       /* The amount: the trail's last child by convention. A standing is no
        * sum of the row and stays on the facts' line, and so does a pill or a
        * badge in a row that has a status and no amount. */

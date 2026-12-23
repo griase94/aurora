@@ -336,6 +336,7 @@ test("other trails: pills stay together, a lone status is no sum, a head is no a
       expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
       expect(Math.abs(parts[1]!.right - edge)).toBeLessThan(1);
       expect(parts[1]!.left - parts[0]!.right).toBeLessThan(13);
+      expect(Math.abs(parts[1]!.top - parts[0]!.top)).toBeLessThan(1);
     } else {
       expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
     }
