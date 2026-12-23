@@ -1,11 +1,25 @@
 /**
- * The rule of the styles check, on modules made up for it: which entries are
- * worth a build, and which missing sheet is a loss. The builds themselves run
- * in the `pack` job, on the packed package.
+ * The styles check, on modules made up for it: which entries are worth a
+ * build, which apps it is built for, and which missing sheet is a loss. The
+ * last tests build a small package that has the fault, and one that has not.
+ * Aurora's own package is built in the `pack` job.
  */
-import { describe, expect, it } from "vitest";
 import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  appsOf,
+  appSource,
   atRisk,
+  checkStyles,
   lostSheets,
   moduleGraph,
   readModule,
@@ -52,13 +66,81 @@ describe("readModule", () => {
     expect([...read.lazy]).toEqual(["/p/later.js"]);
   });
 
-  it("reads a component's scripts and not its markup", () => {
+  it("reads a component's scripts and not its markup or its comments", () => {
     const read = readModule(
-      `<script module>\n  import "./x.css";\n</script>\n<script lang="ts">\n  import { cn } from "../cn.js";\n</script>\n<pre>\nimport "./sample.css";\n</pre>`,
+      [
+        '<!-- <script>import "./example.css";</script> -->',
+        '<script module>\n  import "./x.css";\n</script>',
+        '<script lang="ts" generics="T extends Row<string>">',
+        '  import { cn } from "../cn.js";',
+        "  let { rows }: { rows: T[] } = $props();",
+        "</script>",
+        '<pre>\nimport "./sample.css";\n</pre>',
+      ].join("\n"),
       "/p/ui/X.svelte",
     );
     expect([...read.sheets]).toEqual(["/p/ui/x.css"]);
     expect([...read.uses]).toEqual(["/p/cn.js"]);
+  });
+
+  it("is not misled by a string that looks like a comment", () => {
+    const read = readModule(
+      'const images = "image/*";\nconst later = () => import("./later.js");\nconst all = "*/*";',
+      "/p/index.js",
+    );
+    expect([...read.lazy]).toEqual(["/p/later.js"]);
+  });
+});
+
+describe("the two apps of an entry", () => {
+  const files = {
+    "/p/index.js": [
+      'import Root from "./Root.svelte";',
+      'import { SIZES } from "./sizes.js";',
+      "export { Root, Root as Dialog, SIZES, own as mine };",
+      'export { default as Title, headingLevel } from "./Title.svelte";',
+      'export * from "./more/index.js";',
+      'export * as parts from "./parts.js";',
+      'export { tv } from "elsewhere";',
+      "export const GAP = 4;",
+      "export function open() {}",
+      "const own = 1;",
+    ].join("\n"),
+    "/p/Root.svelte": "<div></div>",
+    "/p/Title.svelte": "<h2></h2>",
+    "/p/sizes.js": 'export const SIZES = ["sm"];',
+    "/p/more/index.js":
+      'export { default as More } from "./More.svelte";\nexport const MANY = 9;\nexport default MANY;',
+    "/p/more/More.svelte": "<p></p>",
+    "/p/parts.js": "export const part = 1;",
+  };
+
+  it("takes the components apart from the rest, through every hand", () => {
+    const [components, rest] = appsOf(graphOf(files), "/p/index.js");
+    expect(components!.names).toEqual(["Root", "Dialog", "Title", "More"]);
+    expect(rest!.names).toEqual([
+      "SIZES",
+      "mine",
+      "headingLevel",
+      "parts",
+      "GAP",
+      "open",
+      "MANY",
+    ]);
+    // Another package's name is not this package's to check.
+    expect([...rest!.from].sort()).toEqual([
+      "/p/Title.svelte",
+      "/p/index.js",
+      "/p/more/index.js",
+      "/p/parts.js",
+      "/p/sizes.js",
+    ]);
+  });
+
+  it("asks for names and never for the entry as one object", () => {
+    expect(appSource("pkg/x", ["Root", "default"])).toBe(
+      'import { Root as _0, default as _1 } from "pkg/x";\nglobalThis.used = [_0, _1];\n',
+    );
   });
 });
 
@@ -154,4 +236,77 @@ describe("the styles check", () => {
       lostSheets(graph, new Set(["/p/X.svelte"]), new Set(["/p/x.css"])),
     ).toEqual([]);
   });
+});
+
+describe("an app's build", () => {
+  const made: string[] = [];
+  afterEach(() => {
+    for (const dir of made.splice(0))
+      rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** An app with one package installed in it, and Svelte beside it. */
+  async function check(files: Record<string, string>) {
+    const app = realpathSync(mkdtempSync(join(tmpdir(), "aurora-styles-")));
+    made.push(app);
+    const dir = join(app, "node_modules", "leaf");
+    const all = {
+      "package.json": JSON.stringify({
+        name: "leaf",
+        version: "1.0.0",
+        type: "module",
+        sideEffects: ["**/*.css"],
+        exports: { ".": { svelte: "./index.js", default: "./index.js" } },
+      }),
+      "x.css": ".x { color: red; }",
+      ...files,
+    };
+    for (const [file, source] of Object.entries(all)) {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), source);
+    }
+    symlinkSync(
+      realpathSync(resolve(import.meta.dirname, "../node_modules/svelte")),
+      join(app, "node_modules", "svelte"),
+      "dir",
+    );
+    return checkStyles({
+      app,
+      dir,
+      entries: new Map([["leaf", join(dir, "index.js")]]),
+    });
+  }
+
+  it("loses the sheet only the entry imports, although the entry has a constant of its own", async () => {
+    const { problems, built } = await check({
+      "index.js":
+        'import "./x.css";\nexport { default as X } from "./X.svelte";\nexport const SIZES = ["sm", "md"];',
+      "X.svelte": '<div class="x"></div>',
+    });
+    expect(built).toBe(2);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^x\.css is missing .* X\.svelte.*leaf\)$/);
+  }, 60_000);
+
+  it("keeps a sheet that comes with a function the component calls", async () => {
+    const { problems, built } = await check({
+      "index.js": 'export { default as X } from "./X.svelte";',
+      "X.svelte":
+        '<script>\n  import { flash } from "./flash.js";\n</script>\n<button class="x" onclick={(e) => flash(e.currentTarget)}>x</button>',
+      "flash.js":
+        'import "./x.css";\nexport function flash(node) {\n  node.dataset.flash = String(Date.now());\n}',
+    });
+    expect(built).toBe(1);
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  it("names the entry that does not build, and goes on", async () => {
+    const { problems } = await check({
+      "index.js":
+        'import "./x.css";\nexport { default as X } from "./X.svelte";',
+      "X.svelte": '<script>\n  import "not-there";\n</script>\n<div></div>',
+    });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^leaf: an app that imports X does not build/);
+  }, 60_000);
 });

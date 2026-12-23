@@ -13,74 +13,164 @@
  * imported by a plain module; a sheet a component imports itself cannot get
  * lost. A sheet missing from the output counts only where the build kept
  * something that needs it, so a part the app never uses may go with its sheet.
+ *
+ * An entry is built twice: once for an app that imports its components by
+ * name, once for one that imports the rest. Together they would hide the
+ * fault, because one constant of the entry's own keeps the entry, and so does
+ * using the whole entry as an object.
+ *
+ * Svelte's compiler is this repository's and its runtime the newest the
+ * package's peer range allows, as in an app that updates one before the other.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { parseAst } from "vite";
 
 /**
- * What one module of a package imports from its own package, as absolute paths.
+ * Where an export comes from: a module, or another package by its specifier,
+ * and the name it has there. `default` is a component's own, `*` the module
+ * as one object.
+ * @typedef {{ file: string, name: string }} Source
+ */
+
+/**
+ * What one module of a package imports from its own package, as absolute
+ * paths, and what it exports.
  * @typedef {object} Module
  * @property {Set<string>} sheets stylesheets imported for their effect
  * @property {Set<string>} effects modules imported for their effect
  * @property {Set<string>} uses modules a value is imported or handed on from
  * @property {Set<string>} lazy modules imported on demand
+ * @property {Map<string, Source | null>} names each export by its name; null
+ *   where it is declared here
+ * @property {string[]} all modules handed on with `export *`
  */
 
 const COMPONENT = /\.svelte$/;
 
 /**
- * The relative imports of a module's source. In a component only its scripts
- * are read; an import of types alone is none.
+ * The code of a component's scripts. A comment is skipped whole, an example
+ * in it included, and a quoted attribute may hold a `>` (`generics`).
+ * @param {string} source
+ */
+function scriptsOf(source) {
+  return [
+    ...source.matchAll(
+      /<!--[\s\S]*?-->|<script\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/script>/g,
+    ),
+  ]
+    .map((m) => m[1] ?? "")
+    .join("\n");
+}
+
+/** @typedef {{ type: string, [key: string]: any }} Node a node of the syntax tree */
+
+/** The name of an import or export, which may be written as a string. */
+const nameOf = (/** @type {Node} */ node) =>
+  /** @type {string} */ (node["name"] ?? node["value"]);
+
+/**
+ * The imports and exports of a module's source. In a component only its
+ * scripts are read; an import of types alone is none.
  * @param {string} source
  * @param {string} file its absolute path
  * @returns {Module}
  */
 export function readModule(source, file) {
-  const script = COMPONENT.test(file)
-    ? [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-        .map((m) => m[1])
-        .join("\n")
-    : source;
-  const code = script
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+  const code = COMPONENT.test(file) ? scriptsOf(source) : source;
+  const program = /** @type {Node} */ (
+    /** @type {unknown} */ (parseAst(code, { lang: "ts" }, file))
+  );
   /** @type {Module} */
   const out = {
     sheets: new Set(),
     effects: new Set(),
     uses: new Set(),
     lazy: new Set(),
+    names: new Map(),
+    all: [],
   };
-  const at = (/** @type {string} */ spec) =>
-    spec.startsWith("./") || spec.startsWith("../")
+  const at = (/** @type {Node | null | undefined} */ from) => {
+    const spec = from?.["value"];
+    return typeof spec === "string" && /^\.\.?\//.test(spec)
       ? resolve(dirname(file), spec.replace(/\?.*$/, ""))
       : null;
-  for (const m of code.matchAll(/(?:^|[;\n])\s*import\s*["']([^"']+)["']/g)) {
-    const path = at(/** @type {string} */ (m[1]));
-    if (path) (path.endsWith(".css") ? out.sheets : out.effects).add(path);
+  };
+  /** @type {Map<string, Source>} what an imported name stands for */
+  const locals = new Map();
+
+  // Imports first: one may stand below the export that hands it on.
+  const isImport = (/** @type {Node} */ n) => n.type === "ImportDeclaration";
+  const body = /** @type {Node[]} */ (program["body"]);
+  for (const node of [
+    ...body.filter(isImport),
+    ...body.filter((n) => !isImport(n)),
+  ]) {
+    const path = at(node["source"]);
+    const origin = path ?? String(node["source"]?.value);
+    if (isImport(node)) {
+      if (node["importKind"] === "type") continue;
+      const listed = /** @type {Node[]} */ (node["specifiers"]);
+      if (!listed.length) {
+        if (path) (path.endsWith(".css") ? out.sheets : out.effects).add(path);
+        continue;
+      }
+      const values = listed.filter((s) => s["importKind"] !== "type");
+      if (path && values.length) out.uses.add(path);
+      for (const s of values)
+        locals.set(nameOf(s["local"]), {
+          file: origin,
+          name:
+            s.type === "ImportSpecifier"
+              ? nameOf(s["imported"])
+              : s.type === "ImportDefaultSpecifier"
+                ? "default"
+                : "*",
+        });
+    } else if (node.type === "ExportAllDeclaration") {
+      if (node["exportKind"] === "type") continue;
+      if (path) out.uses.add(path);
+      if (node["exported"])
+        out.names.set(nameOf(node["exported"]), { file: origin, name: "*" });
+      else if (path) out.all.push(path);
+    } else if (node.type === "ExportNamedDeclaration") {
+      if (node["exportKind"] === "type") continue;
+      const values = /** @type {Node[]} */ (node["specifiers"]).filter(
+        (s) => s["exportKind"] !== "type",
+      );
+      if (path && values.length) out.uses.add(path);
+      for (const s of values)
+        out.names.set(
+          nameOf(s["exported"]),
+          node["source"]
+            ? { file: origin, name: nameOf(s["local"]) }
+            : (locals.get(nameOf(s["local"])) ?? null),
+        );
+      const declared = node["declaration"];
+      if (declared?.id) out.names.set(nameOf(declared.id), null);
+      for (const d of declared?.declarations ?? [])
+        if (d.id.type === "Identifier") out.names.set(nameOf(d.id), null);
+    } else if (node.type === "ExportDefaultDeclaration") {
+      const what = node["declaration"];
+      out.names.set(
+        "default",
+        what.type === "Identifier" ? (locals.get(what.name) ?? null) : null,
+      );
+    }
   }
-  for (const m of code.matchAll(
-    /(?:^|[;\n}])\s*(?:import|export)\s+([\w*${}\s,]*?)\s*from\s*["']([^"']+)["']/g,
-  )) {
-    const names = /** @type {string} */ (m[1]).trim();
-    if (/^type\b(?!\s*,)/.test(names)) continue;
-    const listed = /^\{([\s\S]*)\}$/.exec(names)?.[1];
-    if (
-      listed !== undefined &&
-      listed
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean)
-        .every((name) => /^type\s/.test(name))
-    )
-      continue;
-    const path = at(/** @type {string} */ (m[2]));
-    if (path) out.uses.add(path);
-  }
-  for (const m of code.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) {
-    const path = at(/** @type {string} */ (m[1]));
-    if (path) out.lazy.add(path);
-  }
+
+  /** @param {unknown} node */
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") return;
+    const n = /** @type {Node} */ (node);
+    if (n.type === "ImportExpression") {
+      const path = at(n["source"]);
+      if (path) out.lazy.add(path);
+    }
+    Object.values(n).forEach(walk);
+  };
+  walk(body);
   return out;
 }
 
@@ -105,6 +195,67 @@ export function moduleGraph(entry, read) {
     todo.push(...module.effects, ...module.uses, ...module.lazy);
   }
   return graph;
+}
+
+/**
+ * The module an export is declared in, through every module that hands it on;
+ * null when it comes from another package.
+ * @param {Map<string, Module>} graph
+ * @param {Source} source
+ * @param {Set<string>} [seen]
+ * @returns {Source | null}
+ */
+function originOf(graph, { file, name }, seen = new Set()) {
+  const module = graph.get(file);
+  if (!module || seen.has(file)) return null;
+  if (COMPONENT.test(file) || name === "*") return { file, name };
+  seen.add(file);
+  if (module.names.has(name)) {
+    const from = module.names.get(name);
+    return from ? originOf(graph, from, seen) : { file, name };
+  }
+  for (const other of module.all) {
+    const found = originOf(graph, { file: other, name }, seen);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * What an app can import from an entry by name, as the two apps it is built
+ * for: its components, and the rest with the modules that declare it.
+ * @param {Map<string, Module>} graph
+ * @param {string} entry
+ * @returns {{ names: string[], from: Set<string> }[]}
+ */
+export function appsOf(graph, entry) {
+  /** @type {Set<string>} */
+  const names = new Set();
+  const collect = (
+    /** @type {string} */ file,
+    /** @type {Set<string>} */ seen,
+  ) => {
+    const module = graph.get(file);
+    if (!module || seen.has(file)) return;
+    seen.add(file);
+    for (const name of module.names.keys())
+      if (file === entry || name !== "default") names.add(name);
+    for (const other of module.all) collect(other, seen);
+  };
+  collect(entry, new Set());
+  const components = { names: /** @type {string[]} */ ([]), from: new Set() };
+  const rest = { names: /** @type {string[]} */ ([]), from: new Set() };
+  for (const name of names) {
+    const origin = originOf(graph, { file: entry, name });
+    if (!origin) continue;
+    if (COMPONENT.test(origin.file) && origin.name === "default")
+      components.names.push(name);
+    else {
+      rest.names.push(name);
+      rest.from.add(origin.file);
+    }
+  }
+  return [components, rest].filter((app) => app.names.length);
 }
 
 /**
@@ -142,7 +293,8 @@ export function atRisk(graph) {
  * module that brings the sheet, a component that module hands on, or a module
  * that uses a value of it (a class name, which a bundler may inline).
  * @param {Map<string, Module>} graph
- * @param {Set<string>} kept the modules with code in the output
+ * @param {Set<string>} kept the modules with code in the output, and those
+ *   whose own values the app asked for
  * @param {Set<string>} present the sheets in the output
  * @returns {{ sheet: string, from: string, needs: string }[]}
  */
@@ -165,7 +317,18 @@ export function lostSheets(graph, kept, present) {
 }
 
 /**
- * Builds one app per entry at risk and reports what arrives without its sheet.
+ * The app that imports these names of an entry, each a value of its own.
+ * @param {string} spec
+ * @param {string[]} names
+ */
+export function appSource(spec, names) {
+  const listed = names.map((name, i) => `${name} as _${i}`).join(", ");
+  return `import { ${listed} } from ${JSON.stringify(spec)};\nglobalThis.used = [${names.map((_, i) => `_${i}`).join(", ")}];\n`;
+}
+
+/**
+ * Builds the apps of every entry at risk and reports what arrives without its
+ * sheet, each lost sheet once.
  * @param {{ app: string, dir: string, entries: Map<string, string> }} pkg the
  *   project it is installed in, the installed package, and each specifier
  *   with the file it resolves to
@@ -176,23 +339,27 @@ export async function checkStyles({ app, dir, entries }) {
     existsSync(file) ? readFileSync(file, "utf8") : null;
   const name = (/** @type {string} */ file) =>
     relative(dir, file).split(sep).join("/");
+  // An entry that is a component itself brings what it imports.
   const risky = [...entries]
     .filter(([, file]) => /\.m?js$/.test(file))
-    .map(([spec, file]) => ({ spec, graph: moduleGraph(file, read) }))
+    .map(([spec, file]) => ({ spec, file, graph: moduleGraph(file, read) }))
     .filter(({ graph }) => atRisk(graph));
   if (!risky.length) return { problems: [], built: 0 };
 
   const { build } = await import("vite");
   const { svelte } = await import("@sveltejs/vite-plugin-svelte");
   /** @type {string[]} */
-  const problems = [];
+  const failed = [];
+  /** @type {Map<string, { text: string, specs: Set<string> }>} */
+  const lost = new Map();
   const input = join(app, "styles-entry.js");
-  for (const { spec, graph } of risky) {
-    // The namespace as a value: the app uses every export of the entry.
-    writeFileSync(
-      input,
-      `import * as entry from ${JSON.stringify(spec)};\nglobalThis.entry = entry;\n`,
-    );
+
+  /**
+   * One build: the modules with code in it, and the sheets.
+   * @param {string} source
+   */
+  const run = async (source) => {
+    writeFileSync(input, source);
     const result = await build({
       root: app,
       configFile: false,
@@ -221,13 +388,12 @@ export async function checkStyles({ app, dir, entries }) {
         rollupOptions: { input, external: [/^\$(?:app|env)\//] },
       },
     });
-    const output = (Array.isArray(result) ? result : [result]).flatMap((r) =>
-      "output" in r ? r.output : [],
-    );
     /** @type {Set<string>} */
     const kept = new Set();
     let css = "";
-    for (const file of output) {
+    for (const file of (Array.isArray(result) ? result : [result]).flatMap(
+      (r) => ("output" in r ? r.output : []),
+    )) {
       if (file.type === "asset") {
         if (file.fileName.endsWith(".css")) css += String(file.source);
         continue;
@@ -241,11 +407,39 @@ export async function checkStyles({ app, dir, entries }) {
         join(dir, /** @type {string} */ (m[1])),
       ),
     );
-    for (const { sheet, from, needs } of lostSheets(graph, kept, present))
-      problems.push(
-        `${spec}: a build of it has ${name(needs)} but not ${name(sheet)}, which ${name(from)} imports; import it in the component`,
-      );
-  }
+    return { kept, present };
+  };
+
+  let built = 0;
+  for (const { spec, file, graph } of risky)
+    for (const { names, from } of appsOf(graph, file)) {
+      built += 1;
+      try {
+        const { kept, present } = await run(appSource(spec, names));
+        for (const one of from) kept.add(one);
+        for (const l of lostSheets(graph, kept, present)) {
+          const key = `${l.sheet}\n${l.from}`;
+          const known = lost.get(key) ?? {
+            text: `${name(l.sheet)} is missing from an app that has ${name(l.needs)}: ${name(l.from)} imports it and is left out. Import it in the component`,
+            specs: new Set(),
+          };
+          known.specs.add(spec);
+          lost.set(key, known);
+        }
+      } catch (e) {
+        failed.push(
+          `${spec}: an app that imports ${names.join(", ")} does not build: ${/** @type {Error} */ (e).message}`,
+        );
+      }
+    }
   rmSync(input, { force: true });
-  return { problems, built: risky.length };
+  return {
+    problems: [
+      ...failed,
+      ...[...lost.values()].map(
+        ({ text, specs }) => `${text} (seen in ${[...specs].join(", ")})`,
+      ),
+    ],
+    built,
+  };
 }
