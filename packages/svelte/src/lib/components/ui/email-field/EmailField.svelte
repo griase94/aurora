@@ -178,9 +178,10 @@
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<EmailParts>) => void;
 		/**
-		 * A stored address wears the quiet check at rest (default). Off: the
-		 * check waits for the person's own edit, so an edit dialog does not
-		 * confirm a value nobody looked at (SmartField `seededCheck`).
+		 * A stored address wears the quiet check at rest (default). Off, for a
+		 * form that edits a stored record: neither the check nor a question
+		 * (an unknown ending, a likely typo) until the person edits the address
+		 * (SmartField `seededCheck`).
 		 */
 		seededCheck?: boolean;
 		/** Called when focus leaves the field. */

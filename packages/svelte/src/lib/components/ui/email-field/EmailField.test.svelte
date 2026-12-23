@@ -14,7 +14,8 @@
 		autocompleteToken = 'username',
 		rememberedLook,
 		tldAnswer,
-		asciiTone
+		asciiTone,
+		seededCheck
 	}: {
 		initial?: string;
 		remembered?: string[];
@@ -23,6 +24,7 @@
 		rememberedLook?: 'lead' | 'address';
 		tldAnswer?: 'leave' | 'confirm';
 		asciiTone?: 'now' | 'leave';
+		seededCheck?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -53,6 +55,7 @@
 				{rememberedLook}
 				{tldAnswer}
 				{asciiTone}
+				{seededCheck}
 				{asciiOnly}
 				{autocompleteToken}
 				required

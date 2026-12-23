@@ -273,8 +273,10 @@
 		statusAt?: 'edge' | 'inside' | 'badge';
 		/**
 		 * A value the field was handed (a prefill, a stored value) wears the
-		 * quiet check at rest. Off: the check waits for the person's own edit
-		 * (`seededCheck` off). An autofill is the person's and keeps it.
+		 * quiet check at rest. Off: the field says nothing about it, neither
+		 * the check nor a question on an unusual value, until the person edits
+		 * it. A value that cannot be sent is still a problem. An autofill is
+		 * the person's.
 		 */
 		seededCheck?: boolean;
 		/** Completion drawn right after the text; `→` / End accept it (fine pointers). */
@@ -1086,12 +1088,21 @@
 		}, 150);
 		return () => clearTimeout(t);
 	});
+	/**
+	 * A stored value nobody has edited that is only unusual (an ending the field
+	 * does not know, a likely typo): with `seededCheck` off it is not asked about.
+	 */
+	const storedUnasked = $derived(
+		!seededCheck && result.verdict === 'unusual' && tstate.lastSource === 'prefill'
+	);
 	// A shown problem with no sentence of its own but a suggestion (`max@gma`
 	// -> „max@gmail.com") is explained by its chip: the chip shows (rank 3).
 	const chipVisible = $derived(
 		!readonly &&
 			!!suggestion &&
-			(suggestionWhen === 'now' || view.suggest || forceSuggest || (!!view.problem && !ownProblem))
+			(forceSuggest ||
+				(!storedUnasked &&
+					(suggestionWhen === 'now' || view.suggest || (!!view.problem && !ownProblem))))
 	);
 	// A problem explained only by its chip („max@gma" → „max@gmail.com?") only
 	// ASKS until a submit is blocked by it: the quiet „?", no amber edge and no
@@ -1165,7 +1176,7 @@
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
-				disabled || resolving
+				disabled || resolving || storedUnasked
 					? null
 					: view.status === 'check' || (result.verdict === 'unusual' && view.suggest)
 						? result.confirmation
@@ -1187,7 +1198,7 @@
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
-				disabled || resolving
+				disabled || resolving || storedUnasked
 					? null
 					: view.status === 'check' || (result.verdict === 'unusual' && view.suggest)
 						? result.confirmation
@@ -1482,8 +1493,8 @@
 						  // No ring over an empty field: it starts with the first character.
 						  (view.status === 'ring' && raw === '' && !persistentRing)
 					? 'none'
-					: view.status === 'check' && seededQuiet
-						? // A stored value: nothing to confirm until the person edits it.
+					: storedUnasked || (view.status === 'check' && seededQuiet)
+						? // A stored value: nothing to confirm or ask until the person edits it.
 							'none'
 					: view.status === 'check' && (serverShown || invalid)
 						? // The server (or the group) said no: never a green check beside a

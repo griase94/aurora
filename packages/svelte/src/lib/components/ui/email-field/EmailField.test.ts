@@ -555,6 +555,55 @@ describe("EmailField", () => {
     expect(out("posted")).toBe("max@gmial.com");
   });
 
+  it.each([
+    ["an unknown ending", "julia@web.zzq"],
+    ["a likely typo", "max@gmial.com"],
+  ])("a stored address with %s is asked about at rest, and never holds the first save", async (_, stored) => {
+    const { container } = render(Harness, { props: { autocompleteToken: "email", initial: stored } });
+    await flush();
+    expect(chips(container).length).toBeGreaterThan(0);
+    submit();
+    await flush();
+    expect(out("posted")).toBe(stored);
+  });
+
+  it.each([
+    ["an unknown ending", "julia@web.zzq"],
+    ["a likely typo", "max@gmial.com"],
+  ])("`seededCheck` off: a stored address with %s is not asked about until the person edits it", async (_, stored) => {
+    const { container } = render(Harness, {
+      props: { autocompleteToken: "email", initial: stored, seededCheck: false },
+    });
+    const status = () => container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
+    await flush();
+    expect(chips(container)).toHaveLength(0);
+    expect(line(container).textContent).toContain("Die Adresse, mit der du im Verein bist.");
+    expect(status()).toBe("none");
+    // Passing through the field is no edit.
+    field().focus();
+    await flush();
+    await leave();
+    expect(chips(container)).toHaveLength(0);
+    submit();
+    await flush();
+    expect(out("posted")).toBe(stored);
+    // The person's own value is asked about, the same one typed again too.
+    pasteNative("");
+    typeNative(stored);
+    await leave();
+    expect(chips(container).length).toBeGreaterThan(0);
+  });
+
+  it("`seededCheck` off: a stored address that cannot be sent is still a problem", async () => {
+    const { container } = render(Harness, {
+      props: { autocompleteToken: "email", initial: "max@verein", seededCheck: false },
+    });
+    submit();
+    await flush();
+    expect(out("posted")).toBe("");
+    expect(line(container).textContent).toContain("Da fehlt noch die Endung");
+  });
+
   it("binds (and the formdata listener posts) the domain in its ASCII form", () => {
     render(Harness, { props: { autocompleteToken: "email" } });
     typeNative("max@müller.de");
