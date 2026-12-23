@@ -90,6 +90,10 @@ function inspect(vw: number): string[] {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       if (!n.textContent?.trim()) continue;
+      // A visually hidden word is clipped to a 1px box: its glyphs reach
+      // further but nobody sees them, and the pins pass over it too (pin-dom.ts).
+      const box = n.parentElement!.getBoundingClientRect();
+      if (box.width === 1 && box.height === 1) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects())
