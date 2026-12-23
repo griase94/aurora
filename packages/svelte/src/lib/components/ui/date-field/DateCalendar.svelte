@@ -190,8 +190,8 @@
 	 */
 	function edgeAnchor(date: DateValue): string | null {
 		const column = weekdayIndex(date);
-		if (column <= 1) return 'left-0';
-		if (column >= 5) return 'right-0';
+		if (column <= 1) return 'start-0';
+		if (column >= 5) return 'end-0';
 		return null;
 	}
 
@@ -335,10 +335,10 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-hairline bg-card text-ink-700 transition-colors enabled:hover:bg-secondary focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-(--au-button-edge,var(--au-field-edge)) bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
-							<ChevronLeftIcon class="size-4" />
+							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
 						</button>
 					{/snippet}
 				</Calendar.PrevButton>
@@ -369,11 +369,11 @@
 						data-testid="date-calendar-month"
 						class={cn(
 							controlH,
-							'w-full min-w-0 appearance-none rounded-control border border-hairline bg-card pr-6 pl-2 text-body font-bold text-ink-900 focus-visible:focus-ring'
+							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 right-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
 						aria-hidden="true"
 					/>
 				</span>
@@ -384,11 +384,11 @@
 						data-testid="date-calendar-year"
 						class={cn(
 							controlH,
-							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-hairline bg-card pr-6 pl-2 text-body font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 right-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
 						aria-hidden="true"
 					/>
 				</span>
@@ -407,10 +407,10 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-hairline bg-card text-ink-700 transition-colors enabled:hover:bg-secondary focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-(--au-button-edge,var(--au-field-edge)) bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
-							<ChevronRightIcon class="size-4" />
+							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />
 						</button>
 					{/snippet}
 				</Calendar.NextButton>
@@ -443,7 +443,7 @@
 											aria-hidden={month.value.month !== date.month ? 'true' : undefined}
 											tabindex={month.value.month !== date.month ? -1 : undefined}
 											class={cn(
-												'grid h-[var(--cal-cell)] w-full place-items-center rounded-control font-semibold tabular-nums transition-colors',
+												'grid h-[var(--cal-cell)] w-full place-items-center rounded-control font-semibold tabular-nums transition-colors duration-(--dur-fast)',
 												'border-[1.5px] border-transparent',
 												'bg-transparent text-ink-900',
 												gridFontClass,
@@ -477,7 +477,7 @@
 													// Two lines rather than one long strip: `nowrap` ran a full
 													// sentence off the board in the last columns and off the
 													// viewport at the right edge.
-													'pointer-events-none absolute top-full z-20 hidden w-max max-w-[200px] translate-y-1 rounded-control bg-ink-900 px-2.5 py-1.5 text-meta leading-snug font-semibold text-background shadow-[var(--shadow-card-edge-lift)]',
+													'pointer-events-none absolute top-full z-20 hidden w-max max-w-[200px] translate-y-1 rounded-inner bg-ink-900 px-2.5 py-1.5 text-meta leading-snug font-semibold text-background shadow-elev-3',
 													// hover / focus-VISIBLE only. `focus-within` held it open
 													// after a click, so hovering a second day showed two.
 													'[@media(pointer:fine)]:group-hover:block [@media(pointer:fine)]:group-focus-visible:block',
@@ -535,7 +535,7 @@
 				data-testid="date-calendar-clear"
 				class={cn(
 					controlH,
-					'flex items-center rounded-full border border-hairline bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+					'flex items-center rounded-full border border-(--au-button-edge,var(--au-field-edge)) bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
 				)}
 			>
 				{messages.clearDate}
