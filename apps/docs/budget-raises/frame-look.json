@@ -1,9 +1,9 @@
 {
   "why": "The frame's named looks (mark, frame, centre action) and the page's title in the bar.",
   "entries": {
-    "app-shell": 3779,
-    "bottom-nav": 1916,
+    "app-shell": 4061,
+    "bottom-nav": 2090,
     "page-header": 619,
-    "side-nav": 1030
+    "side-nav": 1103
   }
 }
