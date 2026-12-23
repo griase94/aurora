@@ -31,3 +31,142 @@
   - Keep the tighter one: `tightGroups` on both.
 - New: `numberSteppers` on `AuroraRoot` names where the step buttons of every `NumberField` stand.
 - Check: the longest form of the app at 390 and 1440 px, once with an error in it.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "field-group",
+        "fieldset",
+        "tokens"
+      ],
+      "look": "changed",
+      "was": "The fields of a form stood 32px apart, frame to next label, and two sections 64px.",
+      "now": "They stand 16px apart on a phone and 20px from 768px on; sections follow with 40px and 48px.",
+      "why": "A form was much longer than what it asks, on a phone most of all.",
+      "keep": {
+        "css": [
+          ":where(:root, [data-aurora-brand], [data-theme]):where(:not([data-aurora-density=\"compact\"], [data-aurora-density] *)), :where([data-aurora-density]:not([data-aurora-density=\"compact\"])) { --au-form-row-gap: 2rem; }",
+          "[data-slot=\"fieldset\"][data-variant=\"section\"] + [data-slot=\"fieldset\"][data-variant=\"section\"][data-variant] { margin-block-start: 2rem; }",
+          ":is([data-slot=\"fieldset\"], .form-rows):not(:is([data-slot=\"fieldset\"], .form-rows) *):has(+ [data-slot=\"fieldset\"]) > [data-line=\"empty\"][data-line]:last-child { padding-block-end: 0; }"
+        ]
+      },
+      "design": [
+        "forms",
+        "fields"
+      ]
+    },
+    {
+      "components": [
+        "field-group",
+        "fieldset"
+      ],
+      "look": "changed",
+      "was": "A CheckboxRow in a form kept its padding beside the gap, and what followed a group of them stood 16px away.",
+      "now": "The padding lies in the gap, so the box stands at the pitch of the fields, and what follows a group stands a full pitch away.",
+      "keep": {
+        "css": [
+          ":is([data-slot=\"fieldset\"], .form-rows) > [data-slot=\"checkbox-row\"][data-slot] { margin-block: 0; }",
+          ":is([data-slot=\"fieldset\"], .form-rows) > [data-slot=\"fieldset\"][data-variant=\"group\"][data-variant]:not(:has([data-slot=\"field-label\"], [data-slot=\"field-group\"])) + :not([data-slot=\"checkbox-row\"], [data-slot=\"fieldset-line\"], [data-slot=\"field\"]:not(:has([data-slot=\"field-label\"]))) { margin-block-start: 0; }"
+        ]
+      },
+      "design": [
+        "forms",
+        "fields"
+      ]
+    },
+    {
+      "components": [
+        "field-group",
+        "postcode-city"
+      ],
+      "look": "changed",
+      "was": "At a pitch under 32px (a compact form, say) a smart field kept a second empty row below 360px, and a PostcodeCity kept 6px more under itself than the other fields.",
+      "now": "Every field of a form stands at the same distance from the next one.",
+      "keep": {
+        "none": "defect",
+        "why": "The one pitch of a form did not hold there."
+      },
+      "design": [
+        "forms"
+      ]
+    },
+    {
+      "components": [
+        "postcode-city"
+      ],
+      "look": "changed",
+      "was": "In a column too narrow for one row, the postcode and the city stood 12px apart.",
+      "now": "They stand 16px apart, as two fields do.",
+      "keep": {
+        "css": "[data-slot=\"postcode-city\"][data-narrow][data-narrow][data-narrow] > .pc-half + .pc-half { margin-top: 0.75rem; }"
+      },
+      "design": [
+        "forms"
+      ]
+    },
+    {
+      "components": [
+        "date-field"
+      ],
+      "look": "changed",
+      "was": "The quick picks of a DateField stood in the row under its frame.",
+      "now": "From 768px on they stand in the frame while it is empty, where they fit; on a phone they stay under it.",
+      "keep": {
+        "prop": {
+          "component": "AuroraRoot",
+          "name": "dateQuickAt",
+          "value": "line"
+        }
+      },
+      "design": [
+        "fields"
+      ]
+    },
+    {
+      "components": [
+        "iban-field"
+      ],
+      "look": "changed",
+      "was": "The groups of an IBAN in an IbanField stood a little closer than a word space.",
+      "now": "A plain word space stands between them.",
+      "keep": {
+        "prop": {
+          "component": "IbanField",
+          "name": "tightGroups",
+          "value": "{true}"
+        }
+      },
+      "design": [
+        "fields",
+        "type"
+      ]
+    },
+    {
+      "components": [
+        "iban-field"
+      ],
+      "look": "changed",
+      "was": "The groups of an IBAN in an IbanText stood a little closer than a word space.",
+      "now": "A plain word space stands between them.",
+      "keep": {
+        "css": ".iban-text[data-slot=\"iban-text\"][data-slot] { word-spacing: -0.12em; }"
+      },
+      "design": [
+        "type"
+      ]
+    },
+    {
+      "components": [
+        "_shared",
+        "aurora-root",
+        "number-field",
+        "smart-field"
+      ],
+      "look": "same",
+      "why": "The context and the root pass on two more defaults, a NumberField reads one of them, and the row of quick picks takes its 28px from the stylesheet."
+    }
+  ]
+}
+```
