@@ -10,23 +10,15 @@
 {
   "changes": [
     {
-      "components": [
-        "_shared",
-        "entity-row",
-        "list-toolbar",
-        "stat-card"
-      ],
+      "components": ["_shared", "entity-row", "list-toolbar", "stat-card"],
       "look": "changed",
       "was": "Outside a page frame a list head, a list and a strip of figures grew with the window: at 3440 px a name and its amount stood more than 3000 px apart.",
-      "now": "Outside a page frame they stop at 1200 px, at the start edge. Inside a PageShell and below about 1250 px of window nothing changes.",
+      "now": "Outside a page frame they stop at 1200 px, at the start edge; a list head with a docked rail stops at 1680 px. Inside a PageShell and below about 1250 px of window nothing changes.",
       "keep": {
         "css": ":root { --au-list-max-width: none; }"
       },
       "story": "components-data-display-listhead--wide-window",
-      "design": [
-        "lists",
-        "layout"
-      ]
+      "design": ["lists", "layout"]
     }
   ]
 }
