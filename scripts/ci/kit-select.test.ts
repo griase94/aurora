@@ -24,6 +24,7 @@ const every = Array.from({ length: KIT_SHARDS }, (_, i) => i + 1);
 describe("kitSelection", () => {
   it("runs nothing for a change outside the kit's inputs", () => {
     expect(select(["README.md", "scripts/release.mjs"])).toEqual({
+      lane: "full",
       kit: "none",
       specs: [],
       shards: [1],
@@ -44,6 +45,7 @@ describe("kitSelection", () => {
       "scripts/ci/kit-select.mjs",
     ])
       expect(select([file]), file).toEqual({
+        lane: "full",
         kit: "full",
         specs: [],
         shards: every,
@@ -66,6 +68,7 @@ describe("kitSelection", () => {
         "README.md",
       ]),
     ).toEqual({
+      lane: "full",
       kit: "specs",
       specs: [
         "apps/docs/tests/kit/anatomy.spec.ts",
@@ -97,6 +100,7 @@ describe("kitSelection", () => {
 
   it("runs only the Atlas for a change to its own tests", () => {
     expect(select(["apps/docs/tests/atlas/sweep.spec.ts"])).toEqual({
+      lane: "full",
       kit: "none",
       specs: [],
       shards: [1],
@@ -113,8 +117,44 @@ describe("kitSelection", () => {
     });
   });
 
+  it("runs no browser job for a draft, whatever the diff", () => {
+    expect(
+      kitSelection({
+        files: ["packages/svelte/src/lib/index.ts", "apps/docs/src/x.ts"],
+        draft: true,
+        exists,
+      }),
+    ).toEqual({
+      lane: "draft",
+      kit: "none",
+      specs: [],
+      shards: [1],
+      atlas: false,
+      site: false,
+    });
+  });
+
+  it(`runs everything for a draft with the ${FORCE_LABEL} label`, () => {
+    expect(
+      kitSelection({
+        files: ["README.md"],
+        labels: [FORCE_LABEL],
+        draft: true,
+        exists,
+      }),
+    ).toEqual({
+      lane: "full",
+      kit: "full",
+      specs: [],
+      shards: every,
+      atlas: true,
+      site: true,
+    });
+  });
+
   it(`runs everything with the ${FORCE_LABEL} label`, () => {
     expect(select(["README.md"], ["aurora:skip", FORCE_LABEL])).toEqual({
+      lane: "full",
       kit: "full",
       specs: [],
       shards: every,
@@ -129,6 +169,7 @@ describe("kitSelection", () => {
       "apps/docs/tests/kit/visual.spec.ts-snapshots/a--b-Light-390-chromium-linux.png",
     ])
       expect(select([file]), file).toEqual({
+        lane: "full",
         kit: "full",
         specs: [],
         shards: every,
@@ -144,6 +185,7 @@ describe("kitSelection", () => {
       "vitest.config.ts",
     ])
       expect(select([file]), file).toEqual({
+        lane: "full",
         kit: "none",
         specs: [],
         shards: [1],
@@ -172,6 +214,7 @@ describe("main", () => {
     expect(r.code).toBe(0);
     expect(r.out).toBe(
       [
+        "lane=full",
         "kit=specs",
         'kit_specs=["apps/docs/tests/kit/links.spec.ts"]',
         "kit_shards=[1]",
@@ -181,6 +224,17 @@ describe("main", () => {
         "",
       ].join("\n"),
     );
+  });
+
+  it("reads DRAFT: only the exact string true is a draft", () => {
+    const files = "packages/svelte/src/lib/index.ts\n";
+    expect(run({ CHANGED_FILES: files, DRAFT: "true" }).out).toContain(
+      "lane=draft\nkit=none\n",
+    );
+    expect(run({ CHANGED_FILES: files, DRAFT: "false" }).out).toContain(
+      "lane=full\nkit=full\n",
+    );
+    expect(run({ CHANGED_FILES: files, DRAFT: "" }).out).toContain("kit=full");
   });
 
   it("exits non-zero and prints no output for LABELS that are not an array of strings", () => {
@@ -253,6 +307,76 @@ describe("ci.yml uses the selection fail-closed", () => {
     const needs = (ci.jobs["ci-ok"] as unknown as { needs: string[] }).needs;
     for (const job of needs)
       expect(run, job).toMatch(new RegExp(`^\\s*expect ${job} `, "m"));
+  });
+
+  it("a draft lane reports as ci-draft, never as ci-ok", () => {
+    expect((ci.jobs["ci-ok"] as unknown as { name: string }).name).toBe(
+      "${{ needs.changes.outputs.lane == 'draft' && 'ci-draft' || 'ci-ok' }}",
+    );
+    expect(
+      (ci.jobs["changes"] as unknown as { outputs: Record<string, string> })
+        .outputs["lane"],
+    ).toBe("${{ steps.kit.outputs.lane }}");
+    expect(selectStep.env?.["DRAFT"]).toBe(
+      "${{ github.event.pull_request.draft }}",
+    );
+  });
+
+  // The last job's own shell, fed the results and the selection of a run.
+  describe("the ci-ok step's shell", () => {
+    const jq = spawnSync("jq", ["--version"]).status === 0;
+    const needs = (ci.jobs["ci-ok"] as unknown as { needs: string[] }).needs;
+    const ok = (env: Record<string, string>, skipped: string[]) =>
+      spawnSync("bash", ["-e", "-c", okStep.run!], {
+        env: {
+          ...process.env,
+          NEEDS: JSON.stringify(
+            Object.fromEntries(
+              needs.map((job) => [
+                job,
+                { result: skipped.includes(job) ? "skipped" : "success" },
+              ]),
+            ),
+          ),
+          PACKAGES: "true",
+          EXAMPLES: "false",
+          FOUNDATIONS: "false",
+          TOOLING: "false",
+          RELEASE: "false",
+          SVELTEKIT: "false",
+          LANE: "full",
+          KIT: "full",
+          ATLAS: "true",
+          SITE: "true",
+          ...env,
+        },
+        encoding: "utf8",
+      });
+    const browser = ["kit", "atlas", "site"];
+    const none = { KIT: "none", ATLAS: "false", SITE: "false" };
+
+    it.skipIf(!jq)("passes a full run and says nothing about drafts", () => {
+      const r = ok({}, []);
+      expect(r.status, r.stdout).toBe(0);
+      expect(r.stdout).not.toContain("ci-draft");
+    });
+
+    it.skipIf(!jq)("passes a draft lane and names what did not run", () => {
+      const r = ok({ ...none, LANE: "draft" }, browser);
+      expect(r.status, r.stdout).toBe(0);
+      expect(r.stdout).toContain("title=ci-draft");
+    });
+
+    it.skipIf(!jq)(
+      "fails a skipped browser job the selection asked for",
+      () => {
+        expect(ok({}, ["kit"]).status).toBe(1);
+      },
+    );
+
+    it.skipIf(!jq)("fails a selection without a lane", () => {
+      expect(ok({ ...none, LANE: "" }, browser).status).toBe(1);
+    });
   });
 
   // The step's own shell lines, run as GitHub runs them (bash -e), with a
