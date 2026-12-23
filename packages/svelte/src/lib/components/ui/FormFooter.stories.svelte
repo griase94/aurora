@@ -108,14 +108,18 @@
 		     server errors show a form that really is complete. -->
 		<FieldGroup label="Betrag" for={id}>
 			{#snippet children({ describedBy })}
-				<Input
-					{id}
-					class="w-full tabular-nums sm:w-40"
-					inputmode="decimal"
-					value={missing.includes("Betrag") ? "" : "12,50 €"}
-					aria-describedby={describedBy}
-					data-missing={missing.includes("Betrag") ? "true" : undefined}
-				/>
+				<!-- Both fields fill a narrow form, by the form's own width, so a 390px
+				     frame on a wide page shows what a phone shows. -->
+				<div class="@container">
+					<Input
+						{id}
+						class="w-full tabular-nums @md:w-40"
+						inputmode="decimal"
+						value={missing.includes("Betrag") ? "" : "12,50 €"}
+						aria-describedby={describedBy}
+						data-missing={missing.includes("Betrag") ? "true" : undefined}
+					/>
+				</div>
 			{/snippet}
 		</FieldGroup>
 		<!-- The second named gap is a real field too, so every name in
@@ -124,17 +128,19 @@
 			{#snippet children({ describedBy })}
 				<!-- The width goes on a wrapper: Select's class reaches the inner
 				     <select>, while its chevron sits in Select's own full-width box. -->
-				<div class="w-full sm:w-64">
-					<Select
-						id="{id}-kategorie"
-						value={missing.includes("Kategorie") ? "" : "buero"}
-						aria-describedby={describedBy}
-						data-missing={missing.includes("Kategorie") ? "true" : undefined}
-					>
-						<option value="" disabled>Kategorie wählen</option>
-						<option value="buero">Bürobedarf</option>
-						<option value="reise">Reisekosten</option>
-					</Select>
+				<div class="@container">
+					<div class="w-full @md:w-64">
+						<Select
+							id="{id}-kategorie"
+							value={missing.includes("Kategorie") ? "" : "buero"}
+							aria-describedby={describedBy}
+							data-missing={missing.includes("Kategorie") ? "true" : undefined}
+						>
+							<option value="" disabled>Kategorie wählen</option>
+							<option value="buero">Bürobedarf</option>
+							<option value="reise">Reisekosten</option>
+						</Select>
+					</div>
 				</div>
 			{/snippet}
 		</FieldGroup>
