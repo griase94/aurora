@@ -180,8 +180,11 @@
 
   /* ── header, body, footer: one inline padding ────────────────────────
      Header 24px above, 16px below; the body starts with no padding of its
-     own and spaces its groups 20px apart. */
+     own and spaces its groups 20px apart. The header is a layer of its own,
+     so a field that passes never covers its line. */
   [data-slot="sheet-content"] [data-slot="sheet-header"] {
+    position: relative;
+    z-index: 1;
     padding: 1.5rem var(--sheet-pad) 1rem;
     transition: box-shadow var(--dur-fast) var(--ease-out);
   }
@@ -228,6 +231,22 @@
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
     background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+  }
+
+  /* ── the X: its centre on the title's first line, its edge on the
+     content's ───────────────────────────────────────────────────────────
+     CLOSE_PLACEMENT counts from a surface that pads 20px. A sheet starts its
+     title 24px down, the top side below its own inset, and pads 24px at the
+     sides unless it is docked. */
+  [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
+    inset-block-start: 0.25rem;
+    inset-inline: 0 0.25rem;
+  }
+  [data-slot="sheet-content"][data-side="top"] [data-slot="sheet-close-anchor"] {
+    inset-block-start: calc(max(env(safe-area-inset-top), 1rem) + 0.25rem);
+  }
+  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-close-anchor"] {
+    inset-inline: 0;
   }
 
   /* ── grabber: bottom side only, the drag zone across the top ────────────

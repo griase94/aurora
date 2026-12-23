@@ -11,6 +11,10 @@
  *   by layout and passes on main too);
  * - the keyboard: at 390 with the visual viewport shrunk as a software
  *   keyboard shrinks it, the docked footer lies inside the visual viewport;
+ * - edges: a Body that scrolls reaches the header's and the footer's line,
+ *   with no strip of nothing where a field ends too early;
+ * - the X: its centre lies on the centre of the title's first line, in the
+ *   Dialog and on every side of the Sheet;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away.
@@ -21,6 +25,8 @@ import { storyUrl } from "./_helpers/story-url";
 const LONG_FORM = "components-overlays-dialog--long-form";
 const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
+const SHEET_LONG_FORM = "components-overlays-sheet--long-form";
+const SHEET_SIDES = "components-overlays-sheet--states";
 const SURFACE = '[data-slot="dialog-content"]';
 const FIELDS = 9;
 
@@ -125,6 +131,76 @@ test.describe("Dialog focus not obscured", () => {
           `${id} starts inside the scroll region`,
         ).toBeGreaterThanOrEqual(body.y - 0.5);
       }
+    });
+  }
+});
+
+test.describe("Overlay edges", () => {
+  for (const [part, story] of [
+    ["dialog", LONG_FORM],
+    ["sheet", SHEET_LONG_FORM],
+  ] as const) {
+    for (const width of [390, 1440]) {
+      test(`the ${part}'s Body reaches the header and the footer at ${width}`, async ({
+        page,
+      }) => {
+        await open(page, storyUrl(story), width, 900);
+        const box = async (slot: string) =>
+          (await page.locator(`[data-slot="${part}-${slot}"]`).boundingBox())!;
+        const [header, body, footer] = await Promise.all([
+          box("header"),
+          box("body"),
+          box("footer"),
+        ]);
+        expect(Math.abs(header.y + header.height - body.y)).toBeLessThanOrEqual(
+          0.5,
+        );
+        expect(Math.abs(body.y + body.height - footer.y)).toBeLessThanOrEqual(
+          0.5,
+        );
+      });
+    }
+  }
+
+  /** Per open surface: its side, and how far the X's centre lies from the centre of the title's first line. */
+  const offLine = (page: Page, part: "dialog" | "sheet") =>
+    page.locator(`[data-slot="${part}-content"]`).evaluateAll((surfaces, p) => {
+      return surfaces.map((surface) => {
+        const range = document.createRange();
+        range.selectNodeContents(
+          surface.querySelector(`[data-slot="${p}-title"]`)!,
+        );
+        const line = range.getClientRects()[0]!;
+        const x = surface
+          .querySelector(`[data-slot="${p}-close-anchor"] button`)!
+          .getBoundingClientRect();
+        return {
+          side: surface.getAttribute("data-side"),
+          off: Math.abs(x.y + x.height / 2 - (line.y + line.height / 2)),
+        };
+      });
+    }, part);
+
+  for (const width of [390, 1440]) {
+    test(`the X sits on the title's line at ${width}, on every side of a sheet`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(LONG_FORM), width, 900);
+      await expect(page.locator(SURFACE)).toBeVisible();
+      for (const { off } of await offLine(page, "dialog"))
+        expect(off, "dialog").toBeLessThanOrEqual(1);
+
+      await open(page, storyUrl(SHEET_SIDES), width, 900);
+      await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(4);
+      const sheets = await offLine(page, "sheet");
+      expect(sheets.map((s) => s.side).sort()).toEqual([
+        "bottom",
+        "end",
+        "start",
+        "top",
+      ]);
+      for (const { side, off } of sheets)
+        expect(off, `sheet ${side}`).toBeLessThanOrEqual(1);
     });
   }
 });

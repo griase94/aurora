@@ -118,8 +118,11 @@
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
 
-  /* ── header: the hairline while a Body scrolls under it ───────────────── */
+  /* ── header: the hairline while a Body scrolls under it ─────────────────
+     A layer of its own, so a field that passes never covers the line. */
   [data-slot="dialog-content"] [data-slot="dialog-header"] {
+    position: relative;
+    z-index: 1;
     transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   [data-slot="dialog-content"] [data-slot="dialog-header"][data-scrolled] {

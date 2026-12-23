@@ -69,7 +69,9 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
 	class={cn(
-		"-mx-(--dialog-pad) min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--dialog-pad) flex flex-col gap-4",
+		// It takes the gap to the header and the footer into its own padding, so
+		// content scrolls right up to their lines and is never cut short of them.
+		"-mx-(--dialog-pad) -my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-py-4 px-(--dialog-pad) py-4 flex flex-col gap-4",
 		// Short viewport: the whole surface scrolls as one, the Body with it.
 		"in-[[data-slot=dialog-content][data-short]]:flex-none in-[[data-slot=dialog-content][data-short]]:min-h-auto in-[[data-slot=dialog-content][data-short]]:overflow-visible",
 		className

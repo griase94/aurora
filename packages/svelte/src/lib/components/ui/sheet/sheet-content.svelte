@@ -521,7 +521,7 @@ and returns focus to the trigger.
 					     inline-end corner on the title line. -->
 					<div
 						data-slot="sheet-close-anchor"
-						class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0"
+						class="pointer-events-none absolute z-20 h-0"
 					>
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
