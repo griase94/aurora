@@ -229,8 +229,8 @@ and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
 The table of axes is `LOOK_AXES` (`packages/tokens/src/lib/tokens/types.ts`):
-attribute, presets, default, and the preset `prefers-contrast: more` takes. A
-knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
+attribute, presets, default, and, where it has one, the preset
+`prefers-contrast: more` takes. A knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
 the scopes; it also restates, on every scope of an axis, the roles that read
 its knobs and their old names, because a formula resolves on the element that
 declares it.

@@ -120,11 +120,11 @@ export const foundationsMergeExtension: ConfigExtension<
       ],
       "outline-style": ["focus-ring"],
       // A later `[background-image:…]` replaces an earlier `bg-*` image
-      // utility: both write one property, and Tailwind emits the arbitrary
-      // property first, so without this the earlier utility would paint. One
-      // direction only. The other order is Tailwind's: `bg-none` and
-      // `bg-(image:…)` come after the arbitrary property and win, a gradient
-      // utility (`bg-linear-*`) comes before it and loses.
+      // utility: both write one property. Tailwind emits `bg-none`,
+      // `bg-(image:…)` and `bg-[…]` after the arbitrary property, so without
+      // this the earlier one would paint; `bg-linear-*` it emits before, so
+      // there the rule only drops a class that has no effect. One direction
+      // only: the other order is left to Tailwind's.
       "arbitrary..background-image": ["bg-image"],
     },
   },
