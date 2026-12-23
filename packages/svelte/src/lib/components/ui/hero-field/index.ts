@@ -18,6 +18,9 @@ import HeroPair, {
   type HeroPairLayout,
 } from "./HeroPair.svelte";
 
+// The family, for `useMessages`: the words `signCaptionText` takes.
+export { signCaptionMessages } from "./messages.js";
+
 export {
   AmountField,
   HERO_PHONE_SUMS,

@@ -91,8 +91,9 @@ While `missing` is not empty the submit is gated: it stays focusable, its descri
 
 With no `layout`, a `sticky` footer is `inline`: two stacked buttons pinned over a phone take too
 much of it. Any other footer is `stack`. In `inline` the reason sits above the buttons on a narrow
-footer; labels too long for one line wrap the submit onto its own line below the secondary, and a
-label longer than the line wraps inside its button.
+footer. Labels too long for one line put the secondary and the submit on a line each, both full
+width, and a label longer than the line wraps inside its button. While `submitting` the row keeps
+its resting layout: a longer busy label wraps inside the submit.
 
 The footer never disables the secondary: `submitting` and the gate act on the submit only, so Cancel stays usable while a request runs. The DOM order is always secondary, submit, reason, so Tab follows the wide reading order; `stack` moves the submit above the secondary with CSS `order` on a phone only, where the sequence differs from Tab by design (the submit stays the thumb's first target). `stack-reverse` is the only layout where the visual and the reading order match at every width, and screen readers swipe in DOM order.
 

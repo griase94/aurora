@@ -87,11 +87,21 @@ sets the kind in bold.
 ```
 
 A screen that shows the sign another way (a coloured header, a switch beside the field) still owes
-a screen reader the sentence: pass `signCaptionText` as the hint, visually hidden. It takes the
-`signCaption` family in effect as its second argument; the default is English.
+a screen reader the sentence: pass `signCaptionText` as the hint, visually hidden. Give it the
+`signCaption` family in effect as its second argument; without one the sentence is English.
 
 ```svelte
-{#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe")}</span>{/snippet}
+<script lang="ts">
+  import { useMessages } from "@aurora/svelte/context";
+  import { signCaptionMessages, signCaptionText } from "@aurora/svelte/hero-field";
+
+  const words = useMessages(signCaptionMessages);
+</script>
+
+<FieldGroup label="Amount" for="amount">
+  {#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe", words)}</span>{/snippet}
+  <!-- the AmountField, with aria-describedby={describedBy} -->
+</FieldGroup>
 ```
 
 <Canvas of={Stories.SignCaptions} sourceState="none" withToolbar={false} />

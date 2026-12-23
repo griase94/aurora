@@ -176,14 +176,27 @@
 			>
 				<div
 					data-slot="form-footer-secondary"
-					class={cn('flex max-w-full gap-2', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
+					class={cn(
+						'flex max-w-full gap-2',
+						// Alone on its line it fills it; beside the submit the 999 there
+						// leaves it next to nothing to grow by.
+						layout === 'inline'
+							? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
+							: 'flex-col items-stretch @md:flex-row',
+						layout === 'stack' && 'order-3 @md:order-none'
+					)}
 				>
 					{@render secondary()}
 				</div>
-				<!-- `grow`, not `flex-1`: with a basis of 0 long words would break
-				     inside the button before the row wraps. -->
+				<!-- At rest the basis is the label, so the row wraps before a word
+				     breaks. Busy, the basis is 0 and the Button's locked width stands
+				     in: the longer busy label wraps inside it, the row stays put. -->
 				{@render submitButton(
-					layout === 'inline' ? 'grow @md:grow-0' : layout === 'stack' ? 'order-1 @md:order-none' : undefined
+					layout === 'inline'
+						? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
+						: layout === 'stack'
+							? 'order-1 @md:order-none'
+							: undefined
 				)}
 				{@render reason(
 					cn(
