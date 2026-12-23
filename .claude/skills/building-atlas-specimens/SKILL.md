@@ -103,9 +103,11 @@ same scroll, unthrottled, and compare the frames over 50 ms. No script in this r
 these runs yet: the first pull request that makes a performance claim adds one under
 `apps/docs/scripts/`. This repository's lab targets: no long task over 100 ms on the wall (a
 long task starts at 50 ms) and CLS at most 0.1 (a Core Web Vitals threshold, which Google
-defines on field data at the 75th percentile). A pull request that
-outgrows an Atlas budget adds `apps/docs/budget-raises/<slug>.json` with the reason (that
-folder's README has the format) and leaves the base number alone.
+defines on field data at the 75th percentile). A new specimen needs no
+raise file: Atlas's single file and CSS share are a baseline in `apps/docs/site-budgets.json`
+plus 10 % room (and 25 KB per specimen past the baseline's count), and
+`check-atlas-budgets.mjs` prints the room left. When your change uses the room up, record the
+value the failing line prints as the new baseline and give the reason in the pull request.
 
 ## Check your work
 

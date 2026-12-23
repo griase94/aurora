@@ -40,9 +40,14 @@
 //                     SphereBadge): the narrowed scan once dropped 85 of them (HP-6).
 //   caching           check-site.ts holds the headers; not repeated here.
 //
-// Budgets are raw bytes of the built files (what the browser parses), measured
-// on the build named in each line's date, plus about 5 % headroom. Re-anchor the
-// way check-atlas-budgets does: measured value, date and reason, here.
+// Budgets are raw bytes of the built files (what the browser parses). The
+// preview entry and the largest page chunk grow with every story and page and
+// protect only the docs site: each is its baseline in apps/docs/site-budgets.json
+// plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
+// the room up records a new baseline, measured on its own build (the failing
+// line prints the value), with its reason in the pull request. The other
+// budgets are fixed numbers with more room; one that comes within the room
+// moves to the baselines file the same way. Every line prints the room left.
 // Exits 1 with one line per budget it breaks. A missing build is an error.
 // Usage: node apps/docs/scripts/check-handbook-budgets.mjs [site-dir]
 //        node apps/docs/scripts/check-handbook-budgets.mjs --handbook <storybook-static>
@@ -50,9 +55,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
+import {
+  grown,
+  readBaselines,
+  rebaselineHint,
+  roomNote,
+} from "./site-budgets.mjs";
 
 const KB = 1000;
 const HERE = dirname(fileURLToPath(import.meta.url));
+const SITE = readBaselines(join(HERE, "../../..")).handbook;
 const ARGS = process.argv.slice(2);
 const ALONE = ARGS[0] === "--handbook";
 const HB = ALONE
@@ -62,16 +74,18 @@ const HB = ALONE
       "handbook",
     );
 
-// Anchored 13.11.2026 on the review-round build (see the PR). The preview CSS was
+// The fixed numbers were anchored on the review-round build that added them. The preview CSS was
 // first anchored at 332 KB on a build whose Tailwind scan had lost 85 product
 // utilities (HP-6); with the product folders back it measures 412 KB (main: 455 KB).
 const BUDGET = {
   managerCss: 20 * KB,
   previewCss: 432 * KB,
-  previewJs: 960 * KB,
-  pageChunk: 600 * KB,
+  previewJs: grown(SITE.previewJs.bytes),
+  pageChunk: grown(SITE.pageChunk.bytes),
   dataChunk: 140 * KB,
 };
+/** The budgets with a baseline, by their BUDGET key. */
+const BASELINED = { previewJs: SITE.previewJs, pageChunk: SITE.pageChunk };
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -98,11 +112,22 @@ const biggest = (list) =>
   list.reduce((a, b) => (size(b) > size(a) ? b : a), list[0]);
 
 const fail = [];
-const line = (name, f, budget) => {
+/** One budget line; `key` names a BUDGET entry. */
+const line = (name, f, key) => {
   const bytes = size(f);
-  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${(budget / KB).toFixed(0)} KB (${rel(f)})`;
-  if (bytes > budget) fail.push(text);
-  else console.log(`✓ ${text}`);
+  const budget = BUDGET[key];
+  const base = BASELINED[key];
+  const detail = base
+    ? ` = baseline ${(base.bytes / KB).toFixed(1)} KB + 10 %`
+    : "";
+  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${Number((budget / KB).toFixed(1))} KB${detail} (${rel(f)}); ${roomNote(bytes, budget, base?.bytes)}`;
+  if (bytes <= budget) console.log(`✓ ${text}`);
+  else if (base)
+    fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
+  else
+    fail.push(
+      `${text}; a fixed budget: give it a baseline at this build's measure (apps/docs/site-budgets.json and the SHAPE in site-budgets.mjs), and say why in the pull request`,
+    );
 };
 
 // With the Inter faces out of the manager there is no manager CSS file at all
@@ -115,14 +140,13 @@ if (!previewCss.length || !previewJs.length)
     "the preview CSS or JS file is missing: the filename patterns no longer match the build",
   );
 else {
-  if (managerCss.length)
-    line("manager CSS", biggest(managerCss), BUDGET.managerCss);
+  if (managerCss.length) line("manager CSS", biggest(managerCss), "managerCss");
   else
     console.log(
       "✓ manager CSS: none (no render-blocking stylesheet in the manager head)",
     );
-  line("preview CSS", biggest(previewCss), BUDGET.previewCss);
-  line("preview entry JS", biggest(previewJs), BUDGET.previewJs);
+  line("preview CSS", biggest(previewCss), "previewCss");
+  line("preview entry JS", biggest(previewJs), "previewJs");
 }
 
 for (const f of managerCss)
@@ -135,8 +159,7 @@ const scripts = pick(/^\/assets\/[^/]+\.js$/).filter(
   (f) => !/^\/assets\/axe-/.test(rel(f)),
 );
 const chunks = scripts.filter((f) => !/^\/assets\/iframe-/.test(rel(f)));
-if (chunks.length)
-  line("largest page chunk JS", biggest(chunks), BUDGET.pageChunk);
+if (chunks.length) line("largest page chunk JS", biggest(chunks), "pageChunk");
 
 // kit-components.json's rows carry these keys together; the Handbook reads none of them.
 const ATLAS_RECORD = ["lineage:", "statusReason:", "whenNot:", "hasLocalTest:"];

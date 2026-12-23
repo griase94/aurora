@@ -4,109 +4,44 @@
 //   storybook-static/showcase-single/  (`pnpm kit:showcase:single`)
 //
 //   initial JS   ≤ 250 KB gzip   the entry script and its modulepreloads
-//   CSS share    ≤ 23.1 KB gzip   every stylesheet index.html links, minus
-//                                the kit's own sheet (@aurora/svelte/css with
-//                                its fonts and Tailwind, compiled here as an
-//                                app of the kit compiles it)
+//   CSS share    ≤ baseline + 10 %, gzip: every stylesheet index.html links,
+//                minus the kit's own sheet (@aurora/svelte/css with its fonts
+//                and Tailwind, compiled here as an app of the kit compiles it)
+//   single file  Atlas's share ≤ baseline + 10 % + 25 KB per specimen past
+//                the baseline's count (below)
+//   frame entry  JS ≤ 70 KB in at most 16 files, CSS ≤ 68 KB (below)
 //
-// A pull request that grows Atlas's own share past a budget adds a raise
-// file, apps/docs/budget-raises/<slug>.json with an `atlas` part (`js`,
-// `cssShare`, `singleShare`; scripts/budget-raises.mjs), instead of editing
-// the numbers here: each budget below is its base plus the raises, printed
-// as `base + raises (slugs)`. The numbers here are re-anchored only when the
-// raises are folded in, a pull request of its own; the history below records
-// those re-anchors.
+// The two shares grow with every specimen and page, and they protect only
+// the docs site: each is its baseline in apps/docs/site-budgets.json plus a
+// fixed room (site-budgets.mjs holds the rule), so a pull request that adds
+// pages or specimens needs no raise file. Every line prints the room left. A
+// change that uses the room up records a new baseline, measured on its own
+// build (the failing line prints the value), with its reason in the pull
+// request. The fixed budgets have more room than that; one that comes within
+// it moves to the baselines file the same way. Raise files' `atlas` parts
+// (apps/docs/budget-raises/) are not counted any more; the check lists any
+// that remain.
 //
-// CSS measures Atlas's own share since 30.10: the
-// total was 65.9 KB, of which the app's sheet, which Atlas carries
-// whole, was 51.6 KB and Atlas's chrome, utilities and proposals
-// 14.3 KB. A kit PR that grows the app's CSS no longer turns this job red;
-// only Atlas's own growth does. The total is printed beside it.
-// Re-anchor the same way: measured value, date and reason, in this comment.
-//   single file  Atlas's share ≤ 3200 KB + 25 KB per specimen past 67
-//                (the file minus the inlined Inter faces, which are the
-//                kit's fonts, and minus the inlined change history, which
-//                is git data; the 3 MB total budget is printed beside it)
+// What the shares measure. The CSS share is Atlas's own: the sheet it
+// carries whole (the kit's, compiled as an app compiles it) is taken out, so a
+// kit change that grows the kit's CSS does not count against Atlas; the total
+// and the kit's part are printed beside it. The share is the difference of two
+// gzipped sheets and moves by a few tenths with either.
 //
-// The single-file guard measures Atlas's own share since 30.10: the
-// total was 3019.6 KB of 3000 (95 specimens, fonts 371 KB), and a kit PR that
-// adds a component with its specimen would turn the job red without touching
-// Atlas. Each new specimen brings its allowance; a growth past it is
-// Atlas's own, and the line says so. The allowance, measured on the
-// 30.10 build: a specimen's own chunk plus the code only it reaches is
-// 3.7 KB at the median, 5.1 KB at p75 and 21.6 KB at most (94 specimens);
-// the component's own code lands in shared chunks. 25 KB covers the largest
-// specimen with its component; an earlier "30 to 60 KB" was an estimate.
+// The single file's share is the file minus the inlined Inter faces (the
+// kit's fonts) and minus the inlined change history (kit-changelog entries,
+// git data: a full clone inlines up to 8 per folder, a shallow clone such as
+// CI's none). The 3 MB total budget and the history are printed beside it.
+// Each specimen past the baseline's count brings an allowance, so a kit change
+// that adds a component with its specimen stays within budget; growth past it
+// is Atlas's own. The allowance, measured on 94 specimens: a specimen's own
+// chunk plus the code only it reaches is 3.7 KB at the median, 5.1 KB at p75
+// and 21.6 KB at most; the component's own code lands in shared chunks. 25 KB
+// covers the largest specimen with its component. A specimen whose field
+// carries an engine of its own (a registry, domain lists) measures about 40 KB.
 //
-// Re-anchored 30.10: 2971.5 KB with 97 specimens, after merging
-// main's list query layer (app#483, app#484: the shared matcher, QueryRow and its
-// facets) and DetailHero, which the share carries as kit code; the anchor
-// was 2666 KB with 95. The rule from here: the measured share plus 5 %
-// headroom (3120 KB), dated, with its reason, in this comment.
-//
-// Re-anchored 31.10 (merge stage): 3447.2 KB with 102 specimens, after
-// merging main's smart inputs (app#539: SmartField, EmailField, IbanField,
-// MoneyField, PostcodeCity). Their five specimens are each about 40 KB, over
-// the 25 KB allowance, because each carries its field's own engine (the IBAN
-// registry, the e-mail domain lists, the sum parser), and the kit facts grew
-// with the five pages. Measured share plus 5 % headroom: 3620 KB.
-//
-// Re-anchored 09.11 (app#659, the workspace move): 3609.3 KB on main, 3648.4 KB
-// after the kit moved to packages/svelte, with the same 102 specimens and the
-// same code. The kit facts the file inlines name 1846 repo paths, each now 16
-// bytes longer (`packages/svelte/` in front): 29.5 KB. The other 9.3 KB is
-// the move commit at the top of 62 change histories, which its squash
-// merge's `Kit-History: skip` trailer drops. No headroom added: 3650 KB.
-//
-// Re-anchored 09.11 (Aurora Atlas rename, app#862): main measured 3654.9 KB and
-// CSS 18.4 KB with the old name before this PR touched it, so the 3650 and
-// 18 anchors had been overtaken by the repo-layout commits after app#659 (the
-// docs-app move app#859 alone is +2.1 KB: the css-hash and path strings of 788
-// moved files; the rest sits in the commits between). No specimen was added.
-// The shorter package import lines in the usage snippets (app#862) took 3.5 KB
-// back: 3651.4 KB and CSS 18.4 KB measured on this PR's head.
-// Measured plus under 1 %: 3660 KB, CSS 18.5 KB.
-//
-// Re-anchored 13.11 (stage runtime): 3662.5 KB and CSS 19.7 KB measured,
-// where main measured 3651.4 KB and 18.4 KB. What the stage gained: a frame
-// entry with its typed message protocol and host (frame/), route prefetch
-// (pages/prefetch.ts), the wall's paced work queue, the device frame and the
-// skeleton, the zoom control, and the layout classes that keep a frame at true
-// size (stage/layout.ts: container-query variants, which is most of the CSS).
-// Measured plus under 1 %: 3680 KB, CSS 20 KB.
-//
-// Re-anchored 22.11 (Atlas styles itself from the kit's CSS entry, not an
-// app's src/app.css): the share is now measured against the kit's own sheet,
-// not the reference app's (about 52 KB). Utilities Atlas shares with the app
-// but not with the kit's package used to hide in the app's sheet; they are
-// Atlas's own now. Measured in a tree that holds the kit alone, with Tailwind
-// resolved from apps/docs: total 59.6 KB, kit 37.6 KB, share 22.0 KB, with no
-// Atlas code changed. CSS 22.5 KB: the share is the difference of two
-// compiled sheets and moves by a few tenths with either, so it keeps 2 %.
-// Raised with the AppShell and BottomNav specimens, whose utilities are
-// Atlas's own: share measured 22.9 KB on top of the Sheet, plus about 1 %: 23.1 KB.
-// The single file's share dropped with the switch (its inlined sheet is the
-// kit's now): 3215.8 KB measured with the full git history (a shallow clone
-// carries none and measures about 3010 KB). Measured plus under 1 %: 3245 KB.
-// The specimen count reads packages/ only: 67 specimens, the new anchor, so a
-// new specimen adds its allowance again.
-//
-// Re-anchored 22.11: the share leaves out the change history
-// the file inlines (kit-changelog entries, up to 8 per folder). It is git
-// data, not Atlas code: a full-history run measured 3215.8 KB and then
-// 3230.3 KB within one round with no Atlas change, while a shallow clone
-// (CI) inlines none. Measured on this head: 3230.5 KB with 58.4 KB of history
-// (325 entries), so 3172.1 KB without it. Measured plus under 1 %: 3200 KB.
-// The history is printed beside the share.
-//
-// CSS 22.6 KB (16.12, pinned regions): the kit grew (chrome-pinned and the
-// pinned fades in its CSS entry) and the share, a difference of two gzipped
-// sheets, moved with it: 22.519 KB measured with no Atlas code changed (total
-// 61.387 KB, kit 38.868 KB). Measured plus under 1 %: 22.6 KB.
-//
-// CSS 22.8 KB (16.12, the Sheet): the Sheet specimen and the overlay
-// surfaces' chrome moved the two sheets again: 22.701 KB measured (total
-// 60.727 KB, kit 38.026 KB). Measured plus under 1 %: 22.8 KB.
+// Earlier anchors of these numbers, with their reasons, are in this file's git
+// history.
 //
 // Frame entry (13.11): a stage frame boots frame.html, not the
 // Atlas app, and the first 390 frame used to fetch 64 modulepreloads (about
@@ -125,6 +60,13 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { atlasRaises } from "../../../scripts/budget-raises.mjs";
 import { countSpecimens } from "./atlas-specimens.mjs";
+import {
+  BASELINE_PATH,
+  grown,
+  readBaselines,
+  rebaselineHint,
+  roomNote,
+} from "./site-budgets.mjs";
 
 const REPO = resolve(
   process.argv[2] ?? fileURLToPath(new URL("../../..", import.meta.url)),
@@ -137,30 +79,25 @@ const SINGLE = join(
 );
 const KB = 1000;
 const FRAME = { js: 70 * KB, files: 16, css: 68 * KB };
-const ANCHOR = { specimens: 67, share: 3200 * KB, perSpecimen: 25 * KB };
+const PER_SPECIMEN = 25 * KB;
 const SPEC_SINGLE = 3000 * KB;
+const SITE = readBaselines(REPO).atlas;
 
 // The kit's specimens, beside its components in packages/ (app#659), build
 // output left out (atlas-specimens.mjs says why).
 const count = countSpecimens(join(REPO, "packages"));
-const BASE = {
-  js: 250 * KB,
-  cssShare: 23.1 * KB,
-  single:
-    ANCHOR.share + Math.max(0, count - ANCHOR.specimens) * ANCHOR.perSpecimen,
-};
-// The raise files' `atlas` parts (one file per pull request).
-const RAISES = atlasRaises(join(REPO, "apps/docs/budget-raises"));
+const newSpecimens = Math.max(0, count - SITE.singleShare.specimens);
 const BUDGET = {
-  js: BASE.js + RAISES.js.bytes,
-  cssShare: BASE.cssShare + RAISES.cssShare.bytes,
-  single: BASE.single + RAISES.singleShare.bytes,
+  js: 250 * KB,
+  cssShare: grown(SITE.cssShare.bytes),
+  single: grown(SITE.singleShare.bytes) + newSpecimens * PER_SPECIMEN,
 };
-/** `base + raises (slugs)` for a budget with raises, "" without. */
-const raised = (base, raise) =>
-  raise.bytes
-    ? ` = ${Number((base / KB).toFixed(1))} KB + raises ${(raise.bytes / KB).toFixed(1)} KB (${raise.slugs.join(", ")})`
-    : "";
+/** How a budget with a baseline is made up, as printed after its number. */
+const fromBaseline = (bytes, specimens = 0) =>
+  ` = baseline ${(bytes / KB).toFixed(1)} KB + 10 %${specimens ? ` + ${specimens} specimen${specimens === 1 ? "" : "s"} × ${PER_SPECIMEN / KB} KB` : ""}`;
+// Raise files' `atlas` parts are not counted any more: listed, so the last
+// ones can be removed once the pull requests that carry them have landed.
+const IGNORED = atlasRaises(join(REPO, "apps/docs/budget-raises"));
 
 const fail = [];
 const index = join(MULTI, "index.html");
@@ -245,19 +182,18 @@ const singleTotal = statSync(SINGLE).size;
 const singleBytes = singleTotal - fontBytes - historyBytes;
 
 const rows = [
-  [
-    "initial JS (gzip)",
-    jsBytes,
-    BUDGET.js,
-    js.length,
-    raised(BASE.js, RAISES.js),
-  ],
+  ["initial JS (gzip)", jsBytes, BUDGET.js, js.length],
   [
     `CSS, Atlas's share (gzip; total ${(cssBytes / KB).toFixed(1)} KB, the kit's ${(kitCss / KB).toFixed(1)} KB)`,
     cssShare,
     BUDGET.cssShare,
     css.length,
-    raised(BASE.cssShare, RAISES.cssShare),
+    {
+      key: "atlas.cssShare",
+      baseline: SITE.cssShare.bytes,
+      detail: fromBaseline(SITE.cssShare.bytes),
+      measure: { bytes: cssShare },
+    },
   ],
   ...(frame
     ? [
@@ -280,7 +216,12 @@ const rows = [
     singleBytes,
     BUDGET.single,
     1,
-    raised(BASE.single, RAISES.singleShare),
+    {
+      key: "atlas.singleShare",
+      baseline: SITE.singleShare.bytes,
+      detail: fromBaseline(SITE.singleShare.bytes, newSpecimens),
+      measure: { bytes: singleBytes, specimens: count },
+    },
   ],
 ];
 if (!frame)
@@ -295,15 +236,26 @@ if (!js.length)
   fail.push(
     "index.html links no module script: the parser no longer matches the build",
   );
-for (const [name, bytes, budget, files, raise = ""] of rows) {
+for (const [name, bytes, budget, files, base] of rows) {
   // A budget prints as written: 22.5 KB, not "23 KB"; 3680 KB, not "3680.0".
   const of = Number((budget / KB).toFixed(1));
-  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB${raise} (${files} file${files === 1 ? "" : "s"})`;
-  if (bytes > budget) fail.push(line);
-  else console.log(`✓ ${line}`);
+  const room = roomNote(bytes, budget, base?.baseline);
+  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB${base?.detail ?? ""} (${files} file${files === 1 ? "" : "s"}); ${room}`;
+  if (bytes <= budget) console.log(`✓ ${line}`);
+  else if (base)
+    fail.push(`${line}; ${rebaselineHint(base.key, base.measure)}`);
+  else
+    fail.push(
+      `${line}; a fixed budget: give it a baseline at this build's measure (${BASELINE_PATH} and the SHAPE in site-budgets.mjs), and say why in the pull request`,
+    );
 }
 console.log(
   `· single file total: ${(singleTotal / KB).toFixed(1)} KB (fonts ${(fontBytes / KB).toFixed(1)} KB); the budget is ${(SPEC_SINGLE / KB).toFixed(0)} KB`,
 );
+const ignored = Object.entries(IGNORED).filter(([, r]) => r.bytes);
+if (ignored.length)
+  console.log(
+    `· not counted any more (room over the baseline replaces them), raise files' atlas parts: ${ignored.map(([k, r]) => `${k} ${(r.bytes / KB).toFixed(1)} KB (${r.slugs.join(", ")})`).join("; ")}`,
+  );
 for (const f of fail) console.error(`✗ over budget: ${f}`);
 process.exit(fail.length ? 1 : 0);
