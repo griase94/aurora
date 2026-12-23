@@ -106,7 +106,7 @@
   [data-overlay-surface][data-nested-open] {
     scale: var(--au-overlay-behind-scale);
     filter: brightness(var(--au-overlay-behind-brightness));
-    transition-duration: var(--dur-fast);
+    transition-duration: var(--dur-base);
     transition-timing-function: var(--ease-out);
   }
 

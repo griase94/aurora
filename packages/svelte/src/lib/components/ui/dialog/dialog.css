@@ -74,8 +74,8 @@
     padding-bottom: max(var(--dialog-pad), env(safe-area-inset-bottom));
     border-radius: var(--overlay-radius-docked) var(--overlay-radius-docked) 0 0;
     /* A 24px bleed of the surface's ground below its edge (a shadow, so it
-       adds nothing to the scroll area): the spring's 1 % past rest never
-       uncovers the screen edge. */
+       adds nothing to the scroll area): a drag's settle never uncovers the
+       screen edge. */
     box-shadow: var(--elev-4), 0 1.5rem 0 var(--popover);
   }
   [data-slot="dialog-content"][data-presentation="docked"]:has([data-slot="dialog-footer"]) {

@@ -157,7 +157,7 @@ section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. Icons
 `--dur-instant` 90, `--dur-fast` 150, `--dur-base` 240, `--dur-slow` 320,
 `--dur-overlay` 380 (the spring's settle time); `--ease-out`,
 `--ease-out-expo`, `--ease-exit`, and one spring (`springCss(SPRING_SHEET)`,
-about 1 % past rest). Overlays sit on rungs: anchored popovers enter on
+critically damped: no bounce). Overlays sit on rungs: anchored popovers enter on
 `--dur-fast` and leave on `--dur-instant`, modal surfaces close on
 `--dur-fast`. The opt-in overshoot variant (owner decision, 29.09) stays on `--dur-slow`
 with an inline detector waiver; the bottom sheet no longer uses it.

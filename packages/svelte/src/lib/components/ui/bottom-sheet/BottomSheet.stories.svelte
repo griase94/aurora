@@ -77,7 +77,7 @@
 		"history": [
 			{
 				"date": "2026-10-26",
-				"ruling": "A 24 px bleed of the sheet's own ground below its edge, so the spring's 1 % past rest never uncovers the screen; the grabber is an opaque ink-300 mark; the overshoot variant is gone.",
+				"ruling": "A 24 px bleed of the sheet's own ground below its edge, so a released drag never uncovers the screen; the grabber is an opaque ink-300 mark; the overshoot variant is gone.",
 				"ref": "BottomSheet.svelte"
 			}
 		]

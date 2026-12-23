@@ -1390,8 +1390,8 @@ export const STRINGS = {
     de: "Sheet rein, Sheet raus",
   },
   "motion.sheets.p1": {
-    en: "Every dialog and sheet arrives on the house spring: --ease-spring over --dur-overlay, about 1 % past rest and settled by 380 ms. It leaves on --ease-exit over --dur-fast, 150 ms that start slow and end at full speed. The overshoot variant is retired; the spring is the one arrival.",
-    de: "Jeder Dialog und jedes Sheet kommt auf der Hausfeder an: --ease-spring über --dur-overlay, etwa 1 % über das Ziel und bei 380 ms in Ruhe. Es geht mit --ease-exit über --dur-fast, 150 ms, die langsam beginnen und mit voller Geschwindigkeit enden. Die Überschwing-Variante ist abgeschafft; die Feder ist der eine Auftritt.",
+    en: "Every dialog and sheet arrives on the house spring: --ease-spring over --dur-overlay, settled by 380 ms without a bounce. It leaves on --ease-exit over --dur-fast, 150 ms that start slow and end at full speed. The overshoot variant is retired; the spring is the one arrival.",
+    de: "Jeder Dialog und jedes Sheet kommt auf der Hausfeder an: --ease-spring über --dur-overlay, bei 380 ms in Ruhe und ohne Nachfedern. Es geht mit --ease-exit über --dur-fast, 150 ms, die langsam beginnen und mit voller Geschwindigkeit enden. Die Überschwing-Variante ist abgeschafft; die Feder ist der eine Auftritt.",
   },
   "motion.sheets.p2": {
     en: "Both run as transitions, so a close during the open turns around from wherever the sheet is, and is faster in proportion to the way left. Under reduced motion the sheet fades instead of travelling, over the same durations. These sheets are the kit's own overlay-motion classes; the dots on the plot are measured from them as they move.",
