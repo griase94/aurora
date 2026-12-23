@@ -224,6 +224,18 @@
       "default": "Pages of 25 with \"show more\" beside them, which keeps what is picked. Drop appendMore for pages alone."
     },
     {
+      "id": "status-in-rows",
+      "question": "Which statuses ask for someone, and which are settled? In the list only the first keep their colour.",
+      "default": "Approved and Paid are settled: a neutral pill that keeps its mark. New, Checking and Returned keep their tone. Set `settled` in CLAIM_STATUS.",
+      "options": ["Settled statuses quiet", "Every status in its tone"]
+    },
+    {
+      "id": "saved-views",
+      "question": "Do people come back with the same question often enough to save it as a view?",
+      "default": "No saved views. With them, hand the query `customViews`, `onSaveView` and `onDeleteView`: they stand as tabs above the query row.",
+      "options": ["None", "Saved views as tabs"]
+    },
+    {
       "id": "phone-facts",
       "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them.",
       "default": "All of them: purpose, reference, person, date, status and amount."

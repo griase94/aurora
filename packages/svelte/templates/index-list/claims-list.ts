@@ -33,15 +33,24 @@ export type Claim = {
   missingProof?: boolean;
 };
 
-/** One word and one tone per status, for the pill and the quick filter. */
+/**
+ * One word and one tone per status, for the pill and the quick filter.
+ * `settled`: nobody has to act on it any more. In a list such a status is
+ * quiet (a neutral pill that keeps the mark it earned), so the rows that wait
+ * for someone are the ones with colour.
+ */
 export const CLAIM_STATUS: Record<
   Claim["status"],
-  { label: string; tone: NonNullable<StatusPillProps["tone"]> }
+  {
+    label: string;
+    tone: NonNullable<StatusPillProps["tone"]>;
+    settled?: boolean;
+  }
 > = {
   new: { label: "New", tone: "info" },
   checking: { label: "Checking", tone: "open" },
-  approved: { label: "Approved", tone: "success" },
-  paid: { label: "Paid", tone: "neutral" },
+  approved: { label: "Approved", tone: "success", settled: true },
+  paid: { label: "Paid", tone: "neutral", settled: true },
   returned: { label: "Returned", tone: "warn" },
 };
 

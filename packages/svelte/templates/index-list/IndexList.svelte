@@ -300,7 +300,8 @@
 							{#if claim.missingProof}<StatusPill tone="warn">No receipt</StatusPill>{/if}
 						{/snippet}
 						{#snippet trailing()}
-							<StatusPill tone={CLAIM_STATUS[claim.status].tone}>{CLAIM_STATUS[claim.status].label}</StatusPill>
+							{@const state = CLAIM_STATUS[claim.status]}
+							<StatusPill tone={state.settled ? "neutral" : state.tone} markTone={state.tone}>{state.label}</StatusPill>
 							<Money valueInCents={claim.amountCents} />
 						{/snippet}
 					</EntityRow>
