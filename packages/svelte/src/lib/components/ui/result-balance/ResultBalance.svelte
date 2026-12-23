@@ -88,7 +88,7 @@
 			<HeadIcon />
 		</span>
 		<div class="min-w-0">
-			<h2 class="text-lead font-semibold text-ink-900">{title}</h2>
+			<h2 class="break-words text-lead font-semibold text-ink-900">{title}</h2>
 			{#if subtitle}
 				<p class="mt-0.5 break-words text-pretty text-meta text-ink-500" data-testid="{testId}-subtitle">
 					{subtitle}
@@ -113,7 +113,7 @@
 					>
 						<row.icon />
 					</span>
-					<dt class="min-w-0 text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
+					<dt class="min-w-0 break-words text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
 					<dd
 						class="text-end text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
 					>

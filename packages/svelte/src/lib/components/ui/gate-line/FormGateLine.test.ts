@@ -13,8 +13,6 @@ afterEach(() => cleanup());
 const line = () => document.querySelector<HTMLElement>('[data-slot="form-gate-line"]')!;
 const gapButtons = () =>
   [...document.querySelectorAll<HTMLButtonElement>('[data-slot="form-gate-gap"]')];
-const gapNames = () =>
-  gapButtons().map((b) => b.querySelector("[data-gap-name]")!.textContent);
 
 // The chip grammar is GateReason's chip: the field corner (--field-radius,
 // else --radius-lg), the meta type role and the warn tone's own tint, edge
@@ -130,14 +128,16 @@ describe("FormGateLine — chip grammar", () => {
 describe("FormGateLine — count mode", () => {
   const onjump = () => {};
 
-  it("a long name can wrap, and its comma stays inside the same button", () => {
+  it("a long name can wrap; the button says the name, the mark is read after it", () => {
     const long = "A very long field name that does not fit a narrow screen";
     render(FormGateLine, { props: { gaps: [long, "B"], onjump } });
     const button = gapButtons()[0]!;
     expect(button.parentElement!.className).not.toContain("nowrap");
     expect(button.className).toContain("[overflow-wrap:anywhere]");
-    expect(button.textContent).toBe(`${long},`);
-    expect(button.getAttribute("aria-label")).toBe(long);
+    expect(button.textContent).toBe(long);
+    expect(button.hasAttribute("aria-label")).toBe(false);
+    expect(button.querySelector("[data-gap-name]")!.getAttribute("data-tail")).toBe(",");
+    expect(button.nextElementSibling!.className).toContain("sr-only");
   });
 
   it("renders the count and one button per gap, in order (core default: English)", () => {
@@ -146,7 +146,7 @@ describe("FormGateLine — count mode", () => {
     expect(
       document.querySelector('[data-slot="form-gate-count"]')!.textContent,
     ).toBe("3 still open");
-    expect(gapNames()).toEqual(["Kund:in", "Betrag", "Datum"]);
+    expect(gapButtons().map((b) => b.textContent)).toEqual(["Kund:in", "Betrag", "Datum"]);
     for (const b of gapButtons()) expect(b.getAttribute("type")).toBe("button");
   });
 
@@ -160,14 +160,12 @@ describe("FormGateLine — count mode", () => {
     expect(word.closest('[aria-hidden="true"]')).toBeNull();
     for (const t of document.querySelectorAll('[data-slot="form-gate-tail"]'))
       expect(t.closest('[aria-hidden="true"]')).toBeNull();
-    expect(gapNames()).toEqual(["Kund:in", "Betrag", "Datum"]);
+    expect(gapButtons().map((b) => b.textContent)).toEqual(["Kund:in", "Betrag", "Datum"]);
   });
 
   it("core list form: commas only, each comma glued to the name before it", () => {
     render(FormGateLine, { props: { gaps: ["A", "B", "C"], onjump } });
-    const tails = gapButtons().map(
-      (b) => b.querySelector('[data-slot="form-gate-tail"]')?.textContent ?? "",
-    );
+    const tails = gapButtons().map((b) => b.nextElementSibling?.textContent ?? "");
     expect(tails).toEqual([",", ",", ""]);
     expect(document.querySelector('[data-slot="form-gate-divider"]')!.textContent).toBe("·");
   });

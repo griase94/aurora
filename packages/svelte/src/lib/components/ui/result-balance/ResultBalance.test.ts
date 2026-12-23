@@ -16,5 +16,7 @@ describe("ResultBalance", () => {
     expect(p.textContent!.trim()).toBe(subtitle);
     expect(p.className).toContain("break-words");
     expect(p.className).not.toMatch(/truncate|ellipsis|line-clamp|nowrap/);
+    expect(screen.getByText("Done").className).toContain("break-words");
+    expect(screen.getByText("Rows").className).toContain("break-words");
   });
 });
