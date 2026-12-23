@@ -28,7 +28,7 @@
         "css": [
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { --date-quick-target: 2.75rem; --date-quick-room: 0px; flex-wrap: wrap; overflow: visible; margin-block: 0; }",
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button { min-width: 0; }",
-          ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 2rem; padding-inline: 0.75rem; border: 1px solid var(--au-edge-hairline); background: var(--au-surface); color: var(--au-ink-2); font-size: 0.8125rem; font-weight: 600; }",
+          ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 2rem; padding-inline: 0.75rem; border: 1px solid var(--au-edge-hairline); background: var(--au-surface); color: var(--au-ink-2); font-size: 0.8125rem; line-height: 1.45; font-weight: 600; }",
           "@media (hover: hover) { .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"][aria-label] > button[type=\"button\"]:enabled:hover > .date-quick-cap { background: var(--au-surface-sunken); color: var(--au-ink-1); } }",
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button:disabled > span { background: var(--au-surface-sunken); color: var(--au-ink-3); }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 2.625rem 0.5rem; }",
