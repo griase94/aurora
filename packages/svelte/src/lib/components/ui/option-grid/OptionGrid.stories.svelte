@@ -164,7 +164,7 @@
 		<StatesRow
 			states={["ruhe", "fokus"]}
 			rule="`has-[:checked]:border-primary has-[:checked]:bg-primary/5`: the card reacts to its own radio, not to a state in JavaScript."
-			ruleSource="OptionGrid.svelte:99"
+			ruleSource="OptionGrid.svelte:101"
 		>
 			{#snippet specimen(state)}
 				<!-- The radio inside the card is visually hidden and the card
