@@ -118,7 +118,7 @@
 
 <!--
 	The box is 20px (md) on a 44px hit area under a coarse pointer
-	(`hit-area`), its edge `--control-border` (>= 3:1) at `--au-mark-weight`
+	(`hit-area`), its edge `--control-border` (>= 3:1) at `--au-edges-mark-width`
 	(1.5px, the radio's too: at 2px an optional checkbox was the darkest mark
 	of its form), and checked is the pink fill with a white tick (`--primary`
 	is #d6116f, >= 4.5:1 under white). Read-only dashes the edge, as on the radio.
@@ -185,7 +185,7 @@
 		     colours take the red away, so invalid keeps a shape there: a double
 		     edge (dashed is read-only; an input keeps its in-field icon). -->
 		<span
-			class="hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-mark-weight,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
+			class="hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
 				? filled
 					? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
 					: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'

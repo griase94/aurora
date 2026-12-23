@@ -75,6 +75,7 @@ the server HTML is already wired.
 		warnFieldOnce,
 		type FieldControlAttrs,
 	} from "./context.svelte.js";
+	import "../field-group/form-rhythm.css";
 	import "./field.css";
 
 	let {
@@ -250,6 +251,7 @@ the server HTML is already wired.
 <div
 	bind:this={ref}
 	data-slot="field"
+	data-line={descriptionShown || errorShown ? "text" : "empty"}
 	data-orientation={resolvedOrientation}
 	data-width={width ?? "full"}
 	data-invalid={invalid ? "" : undefined}

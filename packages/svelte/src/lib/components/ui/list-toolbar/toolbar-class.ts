@@ -25,14 +25,12 @@
  *
  * TOOLBAR_CONTROL is the row's TYPED control (the Topbar search, the list
  * search, SearchMode, the FilterBar fields), so it wears the field edge
- * exactly like FIELD_CLASS: `border-field-edge` (>= 3:1 at rest, WCAG 1.4.11;
- * the old hairline was 1.13:1 Tag / 1.31:1 Nacht), one step darker under a
- * pointer unless the field is disabled or invalid, and the `focus-ring`
- * outline. TOOLBAR_BUTTON wears the same edge at half strength: on the
- * card the hairline (6% ink) vanished, so „Filter" read as a borderless white
- * tile beside an outlined search and outlined chips, three dialects in one
- * row. Half the field edge is visibly a control's outline, and still a step
- * quieter than a field, so a button does not read as something to type in.
+ * exactly like FIELD_CLASS: `border-field-edge` (as firm as
+ * data-aurora-edges says; >= 3:1 at rest, WCAG 1.4.11, only at `strong`), one
+ * step darker under a pointer unless the field is disabled or invalid, and the
+ * `focus-ring` outline. TOOLBAR_BUTTON wears the button edge,
+ * `border-button-edge`, at full strength: a button and a field in one row draw
+ * one outline.
  *
  * It deliberately sets NO display utility. Callers hide a control with
  * `max-md:hidden`, and a bare `hidden` would lose to an unprefixed
@@ -56,7 +54,7 @@ export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} text-base sm:pointer-fine:te
  * `Button size="md"` (h-11 md:h-10 rounded-control), which matches this scale
  * exactly. Never rebuild that geometry as a chain.
  */
-export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium hover:bg-secondary ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-[color-mix(in_oklab,var(--field-edge)_50%,transparent)] focus-visible:focus-ring`;
+export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium hover:bg-secondary ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
 
 /**
  * header-action: where a list's ONE primary action

@@ -29,6 +29,8 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { FormRhythm } from "../field-group/form-rhythm.js";
 
 export type AuroraDir = "ltr" | "rtl";
 export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
@@ -112,6 +114,17 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * Where the quick picks of every DateField that names no `quickAt` stand:
+   * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
+   * default (`line`).
+   */
+  readonly dateQuickAt: DateQuickAt | undefined;
+  /**
+   * The pitch of every form that names none: `tight`, `regular` or `roomy`.
+   * Unset, it follows the density (`compact` is tight, every other regular).
+   */
+  readonly formRhythm: FormRhythm | undefined;
+  /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
    * platform or user agent, the outermost provider reads the browser once
@@ -176,6 +189,22 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * Where the quick picks of every DateField below that names no `quickAt`
+   * stand: `line` (the row under the frame), `inside` (in the frame while it
+   * is empty), `label` (the end of the label's row) or `calendar` (only in
+   * the calendar). Default: unset, so each DateField uses `line`.
+   */
+  dateQuickAt?: DateQuickAt;
+  /**
+   * The pitch of the forms below, from a field's frame to the next label:
+   * `tight` (16 px) or `snug` (20 px), where a sentence moves the form,
+   * `regular` (32 px, a one-line sentence fits) or `roomy` (40 px).
+   * AuroraRoot stamps it; an app that calls
+   * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
+   * the density decides (`compact` is tight, every other regular).
+   */
+  formRhythm?: FormRhythm;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -296,6 +325,8 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
+    formRhythm: input.formRhythm ?? base?.formRhythm,
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -373,6 +404,12 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get dateQuickAt() {
+    return this.#r.dateQuickAt;
+  }
+  get formRhythm() {
+    return this.#r.formRhythm;
   }
   get platform() {
     return this.#r.platform;

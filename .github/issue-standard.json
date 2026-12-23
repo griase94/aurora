@@ -64,7 +64,7 @@
       "judgement": [
         "It reproduces on the newest release from the steps given",
         "No open issue reports the same defect",
-        "The page or the charter says the expected behaviour; otherwise it is a change",
+        "The page or the charter says the expected behaviour, or the page itself is wrong or silent about what the component does (a defect of the docs); otherwise it is a change",
         "The environment (browser, width, input) is given where the defect depends on it"
       ]
     },

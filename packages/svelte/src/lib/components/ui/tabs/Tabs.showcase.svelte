@@ -28,7 +28,7 @@
     keywords: ["tablist", "sections", "reiter", "navigation", "lens"],
     stage: { mode: "inline", width: "wide" },
     controls: {
-      // "pill" is an alias of segmented (removed in the next major version): one look, shown once.
+      // "pill" is a deprecated alias of segmented: one look, shown once.
       variant: { type: "select", options: ["underline", "segmented"], default: "underline" },
       active: { type: "select", options: TABS.map((t) => t.id), optionLabels: Object.fromEntries(TABS.map((t) => [t.id, t.label])), default: "uebersicht" },
     },
@@ -51,7 +51,7 @@
         good: goodPanel,
         bad: badPanel,
         goodWhy: { en: "Render the panel the tab points at: id = tabPanelId(id), aria-labelledby = tabId(id).", de: "Das Panel rendern, auf das der Tab zeigt: id = tabPanelId(id), aria-labelledby = tabId(id)." },
-        badWhy: { en: "Without the panel, aria-controls points at nothing.", de: "Ohne Panel zeigt aria-controls ins Leere." },
+        badWhy: { en: "Without the panel, the active tab points at nothing.", de: "Ohne Panel zeigt der aktive Tab ins Leere." },
       },
     ],
     a11y: {
@@ -72,20 +72,18 @@
       <div class="w-full min-w-0 {CARD_SURFACE} p-4">
         <Tabs aria-label="Mitglied" variant={a.variant as never} value={v} onValueChange={set} tabs={TABS} />
         {@render panel(v, v)}
-        <!-- Every tab's aria-controls names a panel: the others wait hidden. -->
-        {#each TABS.filter((tb) => tb.id !== v) as tb (tb.id)}<div role="tabpanel" id={tabPanelId(tb.id)} aria-labelledby={tabId(tb.id)} hidden></div>{/each}
       </div>
     {/snippet}
   </Stateful>
 {/snippet}
-<!-- A matrix cell draws the tab list only; its panels exist, hidden, so
-     every tab's aria-controls names a real panel (axe aria-valid-attr-value
-     failed on the list alone). Ids carry the
-     state, because each row is drawn once per state. -->
+<!-- A matrix cell draws the tab list only; the active tab's panel exists,
+     hidden, so its aria-controls names a real element. Ids carry the state,
+     because each row is drawn once per state. -->
 {#snippet cell(v: string, st?: string)}
   {@const tabs = TABS.slice(0, 3).map((t) => ({ ...t, id: `${t.id}-m${v}-${st ?? "rest"}` }))}
-  <Tabs aria-label="Mitglied" variant={v as never} value={`beitraege-m${v}-${st ?? "rest"}`} {tabs} />
-  {#each tabs as tb (tb.id)}<div role="tabpanel" id={tabPanelId(tb.id)} aria-labelledby={tabId(tb.id)} hidden></div>{/each}
+  {@const active = `beitraege-m${v}-${st ?? "rest"}`}
+  <Tabs aria-label="Mitglied" variant={v as never} value={active} {tabs} />
+  <div role="tabpanel" id={tabPanelId(active)} aria-labelledby={tabId(active)} hidden></div>
 {/snippet}
 {#snippet segmented()}
   <Stateful initial="monat">
@@ -102,7 +100,7 @@
             { id: "jahr", label: "Jahr" },
           ]}
         />
-        {#each ["monat", "quartal", "jahr"] as id (id)}<div role="tabpanel" id={tabPanelId(id)} aria-labelledby={tabId(id)} hidden={id !== v}></div>{/each}
+        <div role="tabpanel" id={tabPanelId(v)} aria-labelledby={tabId(v)}></div>
       </div>
     {/snippet}
   </Stateful>
@@ -126,6 +124,5 @@
   <div class="w-full min-w-0 {CARD_SURFACE} p-4">
     <Tabs aria-label="Mitglied" value="uebersicht-tile" tabs={tabs} />
     {@render panel("uebersicht-tile", "uebersicht")}
-    {#each tabs.slice(1) as tb (tb.id)}<div role="tabpanel" id={tabPanelId(tb.id)} aria-labelledby={tabId(tb.id)} hidden></div>{/each}
   </div>
 {/snippet}

@@ -103,6 +103,12 @@
 				</div>
 				<figcaption class="text-meta text-ink-500"><code>vertical</code></figcaption>
 			</figure>
+			<figure class="m-0 flex flex-col gap-2">
+				<div class="flex h-10 items-center gap-3 text-body text-ink-900">
+					Bold<Separator orientation="vertical" class="my-2.5" />Link
+				</div>
+				<figcaption class="text-meta text-ink-500"><code>vertical</code> in a 40 px toolbar, <code>class="my-2.5"</code></figcaption>
+			</figure>
 		</div>
 	{/snippet}
 </Story>

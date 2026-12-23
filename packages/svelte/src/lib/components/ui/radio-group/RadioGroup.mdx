@@ -42,7 +42,18 @@ shows the reason as its description.
 
 - A long list of answers → Select
 - A searchable list → Combobox
-- Two or three views of the same content → SegmentedControl
+- Two or three views of the same content → Tabs with `variant="segmented"`
+
+**Ask first**
+
+- Does an answer need a sentence to be understood? Then give the items a `description`, and
+  `layout="cards"` where the choice carries the page.
+- Can an answer be out of reach for now? Then disable it with a reason instead of hiding it.
+- Is there a safe default? Then set `value`; without one, `required` asks for an answer.
+
+**Also called**
+
+- radio buttons, single choice, option list, choice cards
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -59,8 +70,8 @@ item span the whole row, such as a catch-all "Other".
 ## 05 States
 
 The chosen radio is a filled disc with a light dot, the language of the filled
-Checkbox; the empty circle's edge is 1.5 px, the checkbox's too
-(`--au-mark-weight` on any ancestor). Required shows nothing until submit; then the browser and the form's
+Checkbox; the empty circle's edge is 1.5 px, the checkbox's too, and 2 px under
+`data-aurora-edges="strong"`. Required shows nothing until submit; then the browser and the form's
 summary say "Choose one option". Invalid marks the empty indicators and the card
 edges and shows the error under the group. Read-only keeps the answer at full
 strength, draws the other indicators dashed, and stays one tab stop.
