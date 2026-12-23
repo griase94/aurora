@@ -7,7 +7,7 @@
  * What every pinned surface owes (opaque, no blur) is in pinned-regions.spec.ts.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { apart, column } from "./_helpers/pixels";
+import { apart, column, rows } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 const GRADIENT = "foundations-pinned-regions--gradient";
@@ -49,17 +49,12 @@ for (const [width, height] of [
       const head = (await bar(page, "head").boundingBox())!;
       const foot = (await bar(page, "foot").boundingBox())!;
       // Clear of the title at the start and of the button at the end.
-      const across = [0.35, 0.45, 0.55].map(
-        (part) => head.x + head.width * part,
-      );
-      const look = async () => {
-        const seen = [];
-        for (const x of across) {
-          seen.push(await column(page, x, head.y, head.height + 28));
-          seen.push(await column(page, x, foot.y - 28, foot.height + 28));
-        }
-        return seen;
-      };
+      const x = head.x + head.width * 0.35;
+      const across = Math.round(head.width * 0.2);
+      const look = async () => [
+        await rows(page, x, head.y, across, head.height + 28),
+        await rows(page, x, foot.y - 28, across, foot.height + 28),
+      ];
       const withBars = await look();
       await hide(page, "[data-bar]");
       const bare = await look();
@@ -91,10 +86,11 @@ test("on a phone a bar further in says how far, down and across, and is the page
   const head = (await bar(page, "head").boundingBox())!;
   const foot = (await bar(page, "foot").boundingBox())!;
   expect([head.x, head.y]).toEqual([80, 200]);
-  const x = head.x + head.width * 0.5;
+  const x = head.x + head.width * 0.45;
+  const across = Math.round(head.width * 0.1);
   const look = async () => [
-    await column(page, x, head.y, head.height + 28),
-    await column(page, x, foot.y - 28, foot.height + 28),
+    await rows(page, x, head.y, across, head.height + 28),
+    await rows(page, x, foot.y - 28, across, foot.height + 28),
   ];
   const withBars = await look();
   await hide(page, "[data-bar]");
