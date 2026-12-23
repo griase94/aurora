@@ -83,11 +83,17 @@ While `missing` is not empty the submit is gated: it stays focusable, its descri
 
 `secondary` is a snippet rendered before the submit. From about 28rem of footer width the reason takes the start edge and the secondary and the submit sit on one line at the end edge, secondary first. Below that `layout` decides:
 
-| `layout`          | Narrow footer (phone)                                           | Wider                          |
-| ----------------- | --------------------------------------------------------------- | ------------------------------ |
-| `stack` (default) | both full width, submit on top with its reason, secondary below | secondary, submit, end-aligned |
-| `stack-reverse`   | both full width, secondary on top, submit and reason below      | the same                       |
-| `inline`          | secondary and submit side by side at every width, reason above  | the same                       |
+| `layout`        | Narrow footer (phone)                                           | Wider                          |
+| --------------- | --------------------------------------------------------------- | ------------------------------ |
+| `stack`         | both full width, submit on top with its reason, secondary below | secondary, submit, end-aligned |
+| `stack-reverse` | both full width, secondary on top, submit and reason below      | the same                       |
+| `inline`        | side by side, the submit taking the rest of the line            | secondary, submit, end-aligned |
+
+With no `layout`, a `sticky` footer is `inline`: two stacked buttons pinned over a phone take too
+much of it. Any other footer is `stack`. In `inline` the reason sits above the buttons on a narrow
+footer. Labels too long for one line put the secondary and the submit on a line each, both full
+width, and a label longer than the line wraps inside its button. While `submitting` the row keeps
+its resting layout: a longer busy label wraps inside the submit.
 
 The footer never disables the secondary: `submitting` and the gate act on the submit only, so Cancel stays usable while a request runs. The DOM order is always secondary, submit, reason, so Tab follows the wide reading order; `stack` moves the submit above the secondary with CSS `order` on a phone only, where the sequence differs from Tab by design (the submit stays the thumb's first target). `stack-reverse` is the only layout where the visual and the reading order match at every width, and screen readers swipe in DOM order.
 
@@ -118,7 +124,7 @@ The gap line is `aria-live="polite"` and the gated submit's description; an erro
 
 ## 10 API
 
-`missing`, `nonFieldError` (`severity`, `message`), `submitLabel` (default: the `form` family's `submit`, "Save" in English), `submitting`, `sticky`, `secondary` (a snippet before the submit), `layout` (`stack` | `stack-reverse` | `inline`, only with `secondary`). `STICKY_FOOTER` is the class for a footer of your own, always together with `use:stickyFooter` (same module): the class pins it, the action lifts it onto the iOS keyboard, lets the form dissolve into it only while the form continues under it (it lies flat while it rests in the flow), keeps a field reached with Tab out from under it (WCAG 2.4.11), and sits it on the phone's tab bar where the shell pads its scroller by more than the bar (`--sticky-overhang`). Inside a fixed shell of your own, mark the scroll region `data-scroll-region`.
+`missing`, `nonFieldError` (`severity`, `message`), `submitLabel` (default: the `form` family's `submit`, "Save" in English), `submitting`, `sticky`, `secondary` (a snippet before the submit), `layout` (`stack` | `stack-reverse` | `inline`; default `inline` when `sticky`, else `stack`; only with `secondary`). `STICKY_FOOTER` is the class for a footer of your own, always together with `use:stickyFooter` (same module): the class pins it, the action lifts it onto the iOS keyboard, lets the form dissolve into it only while the form continues under it (it lies flat while it rests in the flow), keeps a field reached with Tab out from under it (WCAG 2.4.11), and sits it on the phone's tab bar where the shell pads its scroller by more than the bar (`--sticky-overhang`). Inside a fixed shell of your own, mark the scroll region `data-scroll-region`.
 
 `stickyFooter` expects the footer inside its scroller, and decides where the stuck footer sits by what covers the scroller's bottom edge. With a fixed bottom bar there (a tab bar), the scroller's bottom padding is room for that bar: the footer comes down onto the bar's top edge and its background closes the gap above the bar, so no content shows between the two (`--sticky-overhang`, the padding the bar does not cover, which the footer adds to its own bottom padding). Without a bar, the padding is your own spacing: the stuck footer sits flush on the scroller's bottom edge at its own height (`--sticky-bottom`), with no empty band under its buttons and no content scrolling below it; at the end of the form it rests in the flow, above that spacing. A footer that is a flex sibling after the scroller needs neither. The bar is found by hit-testing the scroller's bottom edge, again when the scroller resizes and at the first scroll: a bar with `pointer-events: none`, or one taller than half the scroller, is not found, and the footer then sits behind it. `sticky-footer-adoption.test.ts` fails a footer that takes the class alone.
 
