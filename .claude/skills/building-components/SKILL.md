@@ -136,8 +136,8 @@ With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g 
 `<Title>` is the story title (`Components/Actions/Button`), `<docs-id-prefix>` its id form
 (`components-actions-button`). Green is every command exiting 0; a filter that matches
 nothing fails with "No tests found", and `-g` is a regular expression (escape `( ) . +`).
-Then open the Handbook page and the Atlas specimen at 390 and 1440 px, Light and Dark, and
-use the component with the keyboard only.
+Then open the Handbook page and the Atlas specimen at 390 and 1440 px, a page-level part also
+at 3440 px, Light and Dark, and use the component with the keyboard only.
 
 ## Sources
 

@@ -43,7 +43,7 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 
 | When | then | Source |
 | --- | --- | --- |
-| the row is narrower than 30rem | one phone anatomy: the name wraps, and the meta stands under it (its facts wrap whole). `phoneLayout` places status and amount, always at the right edge. `compact` (the default): beside the name and the meta, the amount over the status; as `regular` in a row under 20rem, or under 22rem with both `leading` and `actions`. `regular`: on a line of their own under the meta. Below 48rem the leading tile stands on the name's first line, so a tall row never floats it between lines | `rows-selection.css`, `row-phone.css` |
+| the row is narrower than 30rem | one phone anatomy: the name wraps, and the meta stands under it (its facts wrap whole). `phoneLayout` places status and amount, always at the right edge. `compact` (the default): the amount beside the name, the status on the meta's line, or under it where it does not fit; as `regular` in a row under 20rem. `regular`: both on a line of their own under the meta. Below 48rem the leading tile stands on the name's first line, so a tall row never floats it between lines | `rows-selection.css`, `row-phone.css` |
 | the row is 30 to 48rem wide | avatar · name over meta · money column on the right edge · a fixed 44px action column | `rows-selection.css` |
 | the row is 48rem or wider | one 52px band: avatar · name · meta · status and amount · action. Inside a list the LIST sizes the columns from what its rows hold (`row-fit.ts`): the name column is the width that leaves the fewest rows on two lines (never narrower than the longest word), the meta starts right after it and takes the rest, so every row starts its meta on one edge. A row whose facts do not fit wraps them inside the meta column and keeps its cells on the first line; where more than a third of the rows would, the list keeps its rows stacked (`data-row-band="off"`). No fact is ever cut. A lone row (no list) has a fixed meta track (`--row-meta-track`, default `clamp(11rem, 26%, 22rem)`) and a 10rem name floor. Between 30 and 48rem a one-line band would leave the name about 150px, so the row stays stacked there | `rows-selection.css`, `row-fit.ts` |
 | `href` is set | the WHOLE row becomes the link: a stretched `<a>` beneath everything, `z-0` | `EntityRow.svelte` |
@@ -68,12 +68,26 @@ the browser, under the name in every row once one does not fit its line. A
 `min-w-*` that lines status and amount up as columns from 30rem does not apply
 in a compact phone row.
 
-`compact` is made for a status of one or two short words. A longer one wraps
-inside its pill at 8rem and takes room from the name: shorten the word, or set
-`regular` on that list. Set `regular` too where only some rows of a list have
-actions beside a leading mark: on a 360px phone those rows alone would keep the
-regular layout. Pass the status and the amount as two elements; a
-wrapper around both keeps its own arrangement.
+In a `compact` row a status keeps one line in its pill and takes no room from
+the name. The name wraps between words; a word that does not fit beside the
+amount sends the amount to the next line, and only a word longer than the row is
+broken or, where the page's `lang` allows it, hyphenated. Once one row of a list
+has actions, its other rows keep that column free, so all amounts end on one
+edge. A list none of whose rows has actions keeps nothing free.
+Lists that stand as one, a list per month, share the edge inside a box with
+`data-row-fit-host`. Most rows are
+shorter than in `regular`. One whose name needs another line for the amount, and
+whose status needs its own, is about 20px taller; a long name in a row without
+actions gives way to the free column too, and can take two. Pass the status and the amount as two elements, the amount last; a
+wrapper around both stands beside the name as one part.
+
+The line of the name is for the row's own sum. A record without one, a customer
+who has something open or has paid everything, says so with
+`trailingKind="standing"`: the standing then takes the status's place and the
+name has its line alone. A `StatusPill` or `Badge` as the last part is never
+taken for a sum: a row with a status and no amount needs no word for it.
+
+<Canvas of={Stories.PhoneStanding} sourceState="none" withToolbar={false} />
 
 An app's own row on the row grid follows the same setting:
 
@@ -81,9 +95,25 @@ An app's own row on the row grid follows the same setting:
 const phoneLayout = useEntityRowPhoneLayout();
 
 <div data-slot="entity-row-grid" data-phone-layout={phoneLayout()}>
+	<!-- the leading mark -->
+	<div data-slot="entity-row-body">
+		<!-- title, meta and trail, in this order -->
+	</div>
+	<!-- the action -->
+</div>
 ```
 
+The body is what `compact` lays out; without it the row stays `regular`.
+
 <Canvas of={Stories.PhoneLayout} sourceState="none" withToolbar={false} />
+
+The same with content of real length, in German and in English:
+
+<Canvas of={Stories.PhoneRealLengths} sourceState="none" withToolbar={false} />
+
+And in a list without actions, whose amounts end at the row's own edge:
+
+<Canvas of={Stories.PhoneNoMenus} sourceState="none" withToolbar={false} />
 
 ## 05 States
 

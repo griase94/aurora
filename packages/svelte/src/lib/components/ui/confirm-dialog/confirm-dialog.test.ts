@@ -51,6 +51,18 @@ describe("ConfirmDialog", () => {
     await waitFor(() => expect(surface()).toBeNull());
   });
 
+  it("gives the way back a button's look beside a warning's tinted act, and bare text beside a filled one", () => {
+    const look = () => screen.getByRole("button", { name: "Cancel" }).getAttribute("data-variant");
+    open({ onConfirm: vi.fn(), severity: "warn" });
+    expect(look()).toBe("secondary");
+    cleanup();
+    open({ onConfirm: vi.fn() });
+    expect(look()).toBe("ghost");
+    cleanup();
+    open({ onConfirm: vi.fn(), severity: "warn", confirmVariant: "success" });
+    expect(look()).toBe("ghost");
+  });
+
   it("waits for a promise: pending, refusing every way out and a second press, then closed", async () => {
     const work = deferred();
     const onConfirm = vi.fn(() => work.promise);
