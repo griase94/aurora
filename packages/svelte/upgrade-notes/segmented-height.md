@@ -6,7 +6,7 @@
 - Keep the previous look of a single switch in a line: `size="row"` on the control, or the row scope (`CONTROL_ROW_SCOPE`, `data-control-scope="row"`) on the bar around it. Tabs have no size: use the row scope.
 - Keep the previous look in a whole app: set the hooks as the block below does (`--segment-h`, `--segment-track-h`, `--segment-track-radius`, `--segment-radius`, `--segment-px`, `--segment-text`).
 - Deprecated spellings: `variant="lens"`, `variant="gate"` and `variant="field"` follow `md` and grow (`GateLine` uses `gate`). `variant="field"` was the flat 44 px of a field; where it stands on one line with an input, say `size="field"`. `variant="icons"` does not move: it is `row` with `iconOnly`. `size="sm"` and `size="field"` are unchanged.
-- In a `ListHead`, what the `sort` snippet draws on the desktop row is now inside a row scope, so a control at its default size takes the row height there.
+- In a `ListHead`, what the `sort` snippet draws on the desktop row, and a `lens` that shares the row, are now inside a row scope, so a control at its default size takes the row height there. A `lens` on a line of its own (`lensFrom="own"`) stands alone. FilterChips do not change.
 - Three more roles change the chosen segment: `--segment-on-ink`, `--segment-on-weight` and `--segment-chip-edge`. Unset, it looks as before. An app that already sets `--segment-chip-edge` now sees that edge.
 - Find: `grep -rnE '<SegmentedControl|<GateLine|segmented' src`.
 - Decide/Do: where a switch stands in a line of the app's own making, beside buttons, a search or chips, set `size="row"` or put the row scope on the bar. Leave a switch above a list or in a form row of its own as it is. Codemods: none.
@@ -34,10 +34,13 @@
     {
       "components": ["list-toolbar"],
       "look": "changed",
-      "was": "A control the sort snippet of a ListHead drew at its default size was 44 px high.",
+      "was": "A Button or field the sort or lens snippet of a ListHead drew at its default size was 44 px high.",
       "now": "It takes the row height, 40 px with a mouse.",
       "keep": {
-        "css": "[data-slot=\"toolbar-sort\"] { --au-control-h-md: 2.75rem; }"
+        "css": [
+          ":is([data-slot=\"toolbar-sort\"], [data-slot=\"toolbar-lens\"]) { --au-control-h-md: 2.75rem; }",
+          "@media (max-width: 47.99rem) { [data-slot=\"toolbar-lens\"] { --au-control-h-row: 2.75rem; } }"
+        ]
       },
       "design": ["lists"]
     },

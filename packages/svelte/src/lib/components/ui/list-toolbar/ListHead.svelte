@@ -1298,8 +1298,8 @@
 						     keeps its width (`md:shrink-0`) beside the search, but on a
 						     line of its own (large text) it never runs past the edge.
 						     Below md the chip row bleeds to the screen edge on purpose
-						     (`-mr-4`), so it is not clamped there. -->
-						<div class="flex min-w-0 md:[&>*]:max-w-full">{@render lens()}</div>
+						     (`-mr-4`), unclamped. A row scope: it shares this line. -->
+						<div class="flex min-w-0 md:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
 					{/if}
 					{#if filter}{@render filter('row')}{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
