@@ -1,7 +1,7 @@
 <!--
 	A Fieldset with every kind of field that keeps its place in the form rhythm
 	in its own way: plain in a Field, smart, smart and disabled, a pair with one
-	shared line, the mask date, a list of checkboxes, a part of the form with a
+	shared line, the mask date, a group of checkboxes, a part of the form with a
 	rhythm of its own. Demo only, not exported.
 -->
 <script lang="ts">
@@ -58,11 +58,14 @@
 				/>
 			{/snippet}
 		</FieldGroup>
-		{#each ['Montag', 'Mittwoch'] as day (day)}
-			<Field.Root name="days">
-				<Checkbox value={day}>{day}</Checkbox>
-			</Field.Root>
-		{/each}
+		<Fieldset.Root variant="group">
+			<Fieldset.Legend>Training am</Fieldset.Legend>
+			{#each ['Montag', 'Mittwoch'] as day (day)}
+				<Field.Root name="days">
+					<Checkbox value={day}>{day}</Checkbox>
+				</Field.Root>
+			{/each}
+		</Fieldset.Root>
 		<div class="flex items-end gap-2" data-testid="field-and-button" {...formRhythmAttrs('tight')}>
 			<Field.Root class="min-w-0 flex-1">
 				<Field.Label>Einladung an</Field.Label>

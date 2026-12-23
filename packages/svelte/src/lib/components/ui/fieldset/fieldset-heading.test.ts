@@ -38,6 +38,19 @@ describe("Fieldset: the heading of a section", () => {
     expect(heading.tagName).toBe("H2");
   });
 
+  it("marks an invalid section once: at its message, else at its heading", async () => {
+    const icon = '[data-slot="fieldset-invalid-icon"]';
+    const silent = await section({ root: { invalid: true } });
+    expect(silent.heading.querySelector(icon)).not.toBeNull();
+    cleanup();
+    const said = await section({ root: { error: "The street is missing." } });
+    expect(said.root.hasAttribute("data-invalid")).toBe(true);
+    expect(said.heading.querySelector(icon)).toBeNull();
+    expect(
+      said.root.querySelectorAll('[data-slot="fieldset-error"] svg'),
+    ).toHaveLength(1);
+  });
+
   it("stays one on a page that shares a Dialog's Root with its trigger", async () => {
     const { root, heading } = await section({ over: "beside" });
     expect(root.dataset.heading).toBe("title");

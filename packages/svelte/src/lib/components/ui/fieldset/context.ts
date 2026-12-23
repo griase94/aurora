@@ -19,6 +19,8 @@ export interface FieldsetContext extends FieldsetState {
   /** How a section's heading looks. */
   readonly heading: "title" | "caps" | "lead";
   readonly invalid: boolean;
+  /** The line shows an error, with an icon of its own. */
+  readonly saysError: boolean;
   /** The group's own line (description and error): the Legend renders it after itself, else the Root after its children. */
   readonly line: Snippet;
   /** A Legend says it is there (it renders the line); call during its initialisation. */

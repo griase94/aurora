@@ -138,6 +138,9 @@ inside; its description and error sit under the Legend and describe the group.
 		get invalid() {
 			return invalid;
 		},
+		get saysError() {
+			return errorShown;
+		},
 		line,
 		legend() {
 			untrack(() => (hasLegend = true));

@@ -10,4 +10,6 @@
   `heading="title"` too, or it stays in capitals.
 - Do: a test or a style that looks for the `h2` in a dialog names `h3`, or sets
   `headingLevel={2}`.
+- A section with an `error` text shows one icon, at the sentence; the one before its heading stays
+  for a section that is only marked `invalid`.
 - Check: a dialog with two headed groups, on a phone.

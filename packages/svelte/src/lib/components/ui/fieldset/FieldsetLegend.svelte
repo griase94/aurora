@@ -39,7 +39,7 @@ navigation finds every section of a long form. The fieldset's description and er
 			this={`h${fieldset?.headingLevel ?? 2}`}
 			data-slot="fieldset-heading"
 			class="flex items-start gap-2 text-balance"
-			>{#if fieldset?.invalid}<CircleAlertIcon
+			>{#if fieldset?.invalid && !fieldset.saysError}<CircleAlertIcon
 					data-slot="fieldset-invalid-icon"
 					class="mt-[0.2em] size-3.5 flex-none text-severity-critical-accent"
 					aria-hidden="true"
