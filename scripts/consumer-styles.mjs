@@ -17,7 +17,9 @@
  * An entry is built twice: once for an app that imports its components by
  * name, once for one that imports the rest. Together they would hide the
  * fault, because one constant of the entry's own keeps the entry, and so does
- * using the whole entry as an object.
+ * using the whole entry as an object. Where a second module brings the same
+ * sheet, one component could cover for another, so there every component gets
+ * an app of its own.
  *
  * Svelte's compiler is this repository's and its runtime the newest the
  * package's peer range allows, as in an app that updates one before the other.
@@ -40,6 +42,10 @@ import { parseAst } from "vite";
  * @property {Set<string>} sheets stylesheets imported for their effect
  * @property {Set<string>} effects modules imported for their effect
  * @property {Set<string>} uses modules a value is imported or handed on from
+ * @property {Map<string, Set<string>>} takes the names a value is imported by,
+ *   per module; `*` for the module as one object
+ * @property {Map<string, string>} constants each exported constant that is one
+ *   plain text, such as a class name, which a bundler may write into its users
  * @property {Set<string>} lazy modules imported on demand
  * @property {Map<string, Source | null>} names each export by its name; null
  *   where it is declared here
@@ -86,6 +92,8 @@ export function readModule(source, file) {
     sheets: new Set(),
     effects: new Set(),
     uses: new Set(),
+    takes: new Map(),
+    constants: new Map(),
     lazy: new Set(),
     names: new Map(),
     all: [],
@@ -117,16 +125,17 @@ export function readModule(source, file) {
       }
       const values = listed.filter((s) => s["importKind"] !== "type");
       if (path && values.length) out.uses.add(path);
-      for (const s of values)
-        locals.set(nameOf(s["local"]), {
-          file: origin,
-          name:
-            s.type === "ImportSpecifier"
-              ? nameOf(s["imported"])
-              : s.type === "ImportDefaultSpecifier"
-                ? "default"
-                : "*",
-        });
+      for (const s of values) {
+        const name =
+          s.type === "ImportSpecifier"
+            ? nameOf(s["imported"])
+            : s.type === "ImportDefaultSpecifier"
+              ? "default"
+              : "*";
+        locals.set(nameOf(s["local"]), { file: origin, name });
+        if (path)
+          out.takes.set(path, (out.takes.get(path) ?? new Set()).add(name));
+      }
     } else if (node.type === "ExportAllDeclaration") {
       if (node["exportKind"] === "type") continue;
       if (path) out.uses.add(path);
@@ -148,8 +157,12 @@ export function readModule(source, file) {
         );
       const declared = node["declaration"];
       if (declared?.id) out.names.set(nameOf(declared.id), null);
-      for (const d of declared?.declarations ?? [])
-        if (d.id.type === "Identifier") out.names.set(nameOf(d.id), null);
+      for (const d of declared?.declarations ?? []) {
+        if (d.id.type !== "Identifier") continue;
+        out.names.set(nameOf(d.id), null);
+        if (declared.kind === "const" && typeof d.init?.value === "string")
+          out.constants.set(nameOf(d.id), d.init.value);
+      }
     } else if (node.type === "ExportDefaultDeclaration") {
       const what = node["declaration"];
       out.names.set(
@@ -222,15 +235,15 @@ function originOf(graph, { file, name }, seen = new Set()) {
 }
 
 /**
- * What an app can import from an entry by name, as the two apps it is built
- * for: its components, and the rest with the plain modules that declare it.
+ * What a module exports by name, each with the module that declares it, or
+ * null where another package does.
  * @param {Map<string, Module>} graph
  * @param {string} entry
- * @returns {{ names: string[], from: Set<string> }[]}
+ * @returns {Map<string, Source | null>}
  */
-export function appsOf(graph, entry) {
-  /** @type {Set<string>} */
-  const names = new Set();
+function exportsOf(graph, entry) {
+  /** @type {Map<string, Source | null>} */
+  const found = new Map();
   const collect = (
     /** @type {string} */ file,
     /** @type {Set<string>} */ seen,
@@ -239,23 +252,66 @@ export function appsOf(graph, entry) {
     if (!module || seen.has(file)) return;
     seen.add(file);
     for (const name of module.names.keys())
-      if (file === entry || name !== "default") names.add(name);
+      if ((file === entry || name !== "default") && !found.has(name))
+        found.set(name, originOf(graph, { file: entry, name }));
     for (const other of module.all) collect(other, seen);
   };
   collect(entry, new Set());
-  const components = { names: /** @type {string[]} */ ([]), from: new Set() };
+  return found;
+}
+
+/** @param {Source | null} source */
+const isComponent = (source) =>
+  !!source && COMPONENT.test(source.file) && source.name === "default";
+
+/**
+ * Whether one component of an entry could cover for another: a sheet that a
+ * plain module imports is imported by a second module too.
+ * @param {Map<string, Module>} graph
+ */
+function covered(graph) {
+  /** @type {Map<string, { by: number, plain: boolean }>} */
+  const sheets = new Map();
+  for (const [file, module] of graph)
+    for (const sheet of module.sheets) {
+      const known = sheets.get(sheet) ?? { by: 0, plain: false };
+      sheets.set(sheet, {
+        by: known.by + 1,
+        plain: known.plain || !COMPONENT.test(file),
+      });
+    }
+  return [...sheets.values()].some(({ by, plain }) => by > 1 && plain);
+}
+
+/**
+ * What an app can import from an entry by name, as the apps it is built for:
+ * its components, together or one by one (`covered`), and the rest with the
+ * plain modules that declare it.
+ * @param {Map<string, Module>} graph
+ * @param {string} entry
+ * @returns {{ names: string[], from: Set<string> }[]}
+ */
+export function appsOf(graph, entry) {
+  /** @type {Map<string, string>} each component by its file, under one name */
+  const components = new Map();
   const rest = { names: /** @type {string[]} */ ([]), from: new Set() };
-  for (const name of names) {
-    const origin = originOf(graph, { file: entry, name });
+  for (const [name, origin] of exportsOf(graph, entry)) {
     if (!origin) continue;
-    if (COMPONENT.test(origin.file) && origin.name === "default")
-      components.names.push(name);
-    else {
+    if (isComponent(origin)) {
+      if (!components.has(origin.file)) components.set(origin.file, name);
+    } else {
       rest.names.push(name);
       if (!COMPONENT.test(origin.file)) rest.from.add(origin.file);
     }
   }
-  return [components, rest].filter((app) => app.names.length);
+  const names = [...components.values()];
+  return [
+    ...(covered(graph) ? names.map((name) => [name]) : [names]).map((some) => ({
+      names: some,
+      from: new Set(),
+    })),
+    rest,
+  ].filter((app) => app.names.length);
 }
 
 /**
@@ -291,10 +347,10 @@ export function atRisk(graph) {
 /**
  * The sheets missing from a build that kept something they belong to: the
  * module that brings the sheet, a component that module hands on, or a module
- * that uses a value of it (a class name, which a bundler may inline).
+ * whose code holds a constant of it (a class name a bundler wrote into it).
  * @param {Map<string, Module>} graph
- * @param {Set<string>} kept the modules with code in the output, and those
- *   whose own values the app asked for
+ * @param {Map<string, string>} kept the modules in the output with their code,
+ *   and those whose own values the app asked for
  * @param {Set<string>} present the sheets in the output
  * @returns {{ sheet: string, from: string, needs: string }[]}
  */
@@ -304,12 +360,22 @@ export function lostSheets(graph, kept, present) {
   for (const [file, module] of graph) {
     const missing = [...broughtBy(graph, file)].filter((s) => !present.has(s));
     if (!missing.length) continue;
+    const holdsConstant = (
+      /** @type {string} */ user,
+      /** @type {Module} */ m,
+    ) => {
+      const taken = m.takes.get(file);
+      return [...module.constants].some(
+        ([name, value]) =>
+          (taken?.has(name) || taken?.has("*")) &&
+          kept.get(user)?.includes(value),
+      );
+    };
     const needs = kept.has(file)
       ? file
-      : ([...module.uses].find((u) => COMPONENT.test(u) && kept.has(u)) ??
-        [...graph].find(
-          ([user, m]) => kept.has(user) && m.uses.has(file),
-        )?.[0]);
+      : ([...exportsOf(graph, file).values()].find(
+          (origin) => isComponent(origin) && kept.has(origin?.file ?? ""),
+        )?.file ?? [...graph].find(([user, m]) => holdsConstant(user, m))?.[0]);
     if (needs)
       for (const sheet of missing) lost.push({ sheet, from: file, needs });
   }
@@ -355,7 +421,7 @@ export async function checkStyles({ app, dir, entries }) {
   const input = join(app, "styles-entry.js");
 
   /**
-   * One build: the modules with code in it, and the sheets.
+   * One build: the modules in it with their code, and the sheets.
    * @param {string} source
    */
   const run = async (source) => {
@@ -388,8 +454,8 @@ export async function checkStyles({ app, dir, entries }) {
         rollupOptions: { input, external: [/^\$(?:app|env)\//] },
       },
     });
-    /** @type {Set<string>} */
-    const kept = new Set();
+    /** @type {Map<string, string>} */
+    const kept = new Map();
     let css = "";
     for (const file of (Array.isArray(result) ? result : [result]).flatMap(
       (r) => ("output" in r ? r.output : []),
@@ -406,7 +472,7 @@ export async function checkStyles({ app, dir, entries }) {
           module.renderedLength > 0 &&
           (!COMPONENT.test(path) || module.renderedExports.includes("default"))
         )
-          kept.add(path);
+          kept.set(path, module.code ?? "");
       }
     }
     const present = new Set(
@@ -423,7 +489,7 @@ export async function checkStyles({ app, dir, entries }) {
       built += 1;
       try {
         const { kept, present } = await run(appSource(spec, names));
-        for (const one of from) kept.add(one);
+        for (const one of from) if (!kept.has(one)) kept.set(one, "");
         for (const l of lostSheets(graph, kept, present)) {
           const key = `${l.sheet}\n${l.from}`;
           const known = lost.get(key) ?? {

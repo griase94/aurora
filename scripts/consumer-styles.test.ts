@@ -117,7 +117,7 @@ describe("the two apps of an entry", () => {
 
   it("takes the components apart from the rest, through every hand", () => {
     const [components, rest] = appsOf(graphOf(files), "/p/index.js");
-    expect(components!.names).toEqual(["Root", "Dialog", "Title", "More"]);
+    expect(components!.names).toEqual(["Root", "Title", "More"]);
     expect(rest!.names).toEqual([
       "SIZES",
       "mine",
@@ -135,6 +135,21 @@ describe("the two apps of an entry", () => {
       "/p/parts.js",
       "/p/sizes.js",
     ]);
+  });
+
+  it("gives every component an app of its own where one could cover for another", () => {
+    const pair = {
+      "/p/index.js":
+        'import "./x.css";\nexport { default as Line } from "./Line.svelte";\nexport { default as Group } from "./Group.svelte";\nexport const GAP = 4;',
+      "/p/Line.svelte": COMPONENT,
+      "/p/Group.svelte": COMPONENT,
+    };
+    const names = (files: Record<string, string>) =>
+      appsOf(graphOf(files), "/p/index.js").map((app) => app.names);
+    expect(names(pair)).toEqual([["Line", "Group"], ["GAP"]]);
+    expect(names({ ...pair, "/p/Group.svelte": COMPONENT_WITH_SHEET })).toEqual(
+      [["Line"], ["Group"], ["GAP"]],
+    );
   });
 
   it("asks for names and never for the entry as one object", () => {
@@ -165,10 +180,17 @@ describe("the styles check", () => {
     ).toBe(true);
   });
 
-  const loses = (files: Record<string, string>, kept: string[]) =>
-    lostSheets(graphOf(files), new Set(kept), new Set()).map(
-      ({ sheet, needs }) => [sheet, needs],
-    );
+  /** What a build loses that kept these modules, each with its code there. */
+  const loses = (
+    files: Record<string, string>,
+    kept: string[],
+    code: Record<string, string> = {},
+  ) =>
+    lostSheets(
+      graphOf(files),
+      new Map(kept.map((file) => [file, code[file] ?? ""])),
+      new Set(),
+    ).map(({ sheet, needs }) => [sheet, needs]);
 
   it.each([
     [
@@ -206,8 +228,48 @@ describe("the styles check", () => {
           "/p/motion.js": 'import "./motion.css";\nexport const FADE = "fade";',
         },
         ["/p/X.svelte"],
+        { "/p/X.svelte": '$.template(`<div class="fade"></div>`)' },
       ),
     ).toEqual([["/p/motion.css", "/p/X.svelte"]]);
+  });
+
+  it("finds the loss behind a second barrel", () => {
+    expect(
+      loses(
+        {
+          "/p/index.js": 'import "./x.css";\nexport * from "./parts.js";',
+          "/p/parts.js": 'export { default as X } from "./X.svelte";',
+          "/p/X.svelte": COMPONENT,
+        },
+        ["/p/X.svelte"],
+      ),
+    ).toEqual([["/p/x.css", "/p/X.svelte"]]);
+  });
+
+  it("asks for no sheet of a function that a kept module no longer calls", () => {
+    expect(
+      loses(
+        {
+          "/p/index.js": 'export { default as X } from "./X.svelte";',
+          "/p/X.svelte":
+            '<script>\n  import { a } from "./util.js";\n</script>\n<div>{a()}</div>',
+          "/p/util.js":
+            'import { flash } from "./flash.js";\nexport const a = () => 1;\nexport const b = () => flash();',
+          "/p/flash.js": 'import "./flash.css";\nexport function flash() {}',
+        },
+        ["/p/X.svelte", "/p/util.js"],
+        { "/p/util.js": "const a = () => 1;" },
+      ),
+    ).toEqual([]);
+  });
+
+  it("follows a module imported on demand", () => {
+    const graph = graphOf({
+      "/p/index.js": 'export const load = () => import("./later.js");',
+      "/p/later.js": 'import "./x.css";\nexport const later = 1;',
+    });
+    expect([...graph.keys()]).toEqual(["/p/index.js", "/p/later.js"]);
+    expect(atRisk(graph)).toBe(true);
   });
 
   it("lets a sheet go with the part nobody uses", () => {
@@ -233,7 +295,7 @@ describe("the styles check", () => {
       "/p/X.svelte": COMPONENT,
     });
     expect(
-      lostSheets(graph, new Set(["/p/X.svelte"]), new Set(["/p/x.css"])),
+      lostSheets(graph, new Map([["/p/X.svelte", ""]]), new Set(["/p/x.css"])),
     ).toEqual([]);
   });
 });
@@ -246,7 +308,10 @@ describe("an app's build", () => {
   });
 
   /** An app with one package installed in it, and Svelte beside it. */
-  async function check(files: Record<string, string>) {
+  async function check(
+    files: Record<string, string>,
+    entries: Record<string, string> = { leaf: "index.js" },
+  ) {
     const app = realpathSync(mkdtempSync(join(tmpdir(), "aurora-styles-")));
     made.push(app);
     const dir = join(app, "node_modules", "leaf");
@@ -256,7 +321,7 @@ describe("an app's build", () => {
         version: "1.0.0",
         type: "module",
         sideEffects: ["**/*.css"],
-        exports: { ".": { svelte: "./index.js", default: "./index.js" } },
+        exports: { ".": "./index.js", "./*": "./*.js" },
       }),
       "x.css": ".x { color: red; }",
       ...files,
@@ -273,7 +338,9 @@ describe("an app's build", () => {
     return checkStyles({
       app,
       dir,
-      entries: new Map([["leaf", join(dir, "index.js")]]),
+      entries: new Map(
+        Object.entries(entries).map(([spec, file]) => [spec, join(dir, file)]),
+      ),
     });
   }
 
@@ -286,6 +353,19 @@ describe("an app's build", () => {
     expect(built).toBe(2);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/^x\.css is missing .* X\.svelte.*leaf\)$/);
+  }, 60_000);
+
+  it("is not misled by a second component that brings the same sheet", async () => {
+    const { problems, built } = await check({
+      "index.js":
+        'import "./x.css";\nexport { default as Line } from "./Line.svelte";\nexport { default as Group } from "./Group.svelte";',
+      "Line.svelte": '<div class="x">line</div>',
+      "Group.svelte":
+        '<script>\n  import "./x.css";\n</script>\n<div class="x">group</div>',
+    });
+    expect(built).toBe(2);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^x\.css is missing .* Line\.svelte/);
   }, 60_000);
 
   it("keeps a sheet that comes with a function the component calls", async () => {
@@ -313,12 +393,21 @@ describe("an app's build", () => {
   }, 60_000);
 
   it("names the entry that does not build, and goes on", async () => {
-    const { problems } = await check({
-      "index.js":
-        'import "./x.css";\nexport { default as X } from "./X.svelte";',
-      "X.svelte": '<script>\n  import "not-there";\n</script>\n<div></div>',
-    });
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toMatch(/^leaf: an app that imports X does not build/);
+    const { problems } = await check(
+      {
+        "bad.js":
+          'import "./x.css";\nexport { default as Bad } from "./Bad.svelte";',
+        "Bad.svelte": '<script>\n  import "not-there";\n</script>\n<div></div>',
+        "index.js":
+          'import "./x.css";\nexport { default as X } from "./X.svelte";',
+        "X.svelte": '<div class="x"></div>',
+      },
+      { "leaf/bad": "bad.js", leaf: "index.js" },
+    );
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toMatch(
+      /^leaf\/bad: an app that imports Bad does not build/,
+    );
+    expect(problems[1]).toMatch(/^x\.css is missing .* X\.svelte/);
   }, 60_000);
 });
