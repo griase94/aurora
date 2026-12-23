@@ -22,4 +22,10 @@ describe("overlay.css", () => {
     expect(css).not.toMatch(/\[data-overlay-surface\][^{]*\{[^}]*--_ov-refuse-dir:/);
     expect(css).not.toMatch(/\[dir="rtl"\]\s+\[data-overlay-surface\]/);
   });
+
+  it("steps a parent back over --dur-base, but not while the parent closes itself", () => {
+    const rule = /\[data-overlay-surface\]\[data-nested-open\]:not\(:where\(\[data-closed\], \[data-state="closed"\]\)\) \{([^}]*)\}/.exec(css)?.[1];
+    expect(rule).toMatch(/scale: var\(--au-overlay-behind-scale\);/);
+    expect(rule).toMatch(/transition-duration: var\(--dur-base\);/);
+  });
 });
