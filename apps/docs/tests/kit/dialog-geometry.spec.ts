@@ -238,7 +238,7 @@ test.describe("Overlay edges", () => {
     const STATUS_BAR = 59;
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setSafeAreaInsetsOverride", {
-      insets: { top: STATUS_BAR, topMax: STATUS_BAR },
+      insets: { top: STATUS_BAR, bottom: 34, left: 0, right: 0 },
     });
     for (const [part, story, pick] of [
       ["dialog", PRESENTATIONS, '[data-presentation="fullscreen"]'],
