@@ -72,7 +72,7 @@
   {scroll}
   {brand}
   {account}
-  class="[--au-selection-bar-dock-inset-start:var(--au-app-shell-inset-start,0px)] [--selection-dock-bottom:var(--tabbar-h,0px)]"
+  class="[--au-app-shell-brand-width:11rem] [--au-selection-bar-dock-inset-start:var(--au-app-shell-inset-start,0px)] [--selection-dock-bottom:var(--tabbar-h,0px)]"
 >
   {#if page}
     {@render children()}
