@@ -65,6 +65,7 @@
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
+			"--au-app-shell-bar-surface",
 			"--au-app-shell-bar-min",
 			"--au-app-shell-brand-width",
 			"--au-app-shell-command-width",
@@ -115,9 +116,18 @@
 		{ value: "ink", note: "A neutral surface; the colour is in the icon alone." },
 		{ value: "bar", note: "No surface: a short line at the edge." },
 	] as const;
+	const FRAMES = [
+		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
+		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it." },
+		{ value: "sheet", note: "The page is a sheet on the app's ground. On a phone it is blend." },
+	] as const;
 	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
 	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
 	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
+	/** The same screens a little way down the page, where the bars meet running content. */
+	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
+	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
+	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/AppShell",
@@ -130,8 +140,9 @@
 			sidebarFrom: { control: "text" },
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
+			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", frame: "blend" } as never,
 	});
 </script>
 
@@ -255,6 +266,7 @@
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
 				navMark={a.navMark as never}
+				frame={a.frame as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -285,6 +297,8 @@
 		page={a.page as "list" | "record"}
 		brand={a.brand as "aurora" | "green"}
 		theme={String(theme)}
+		scrolled={a.scrolled === true}
+		pinned={a.pinned === true}
 		{look}
 	/>
 {/snippet}
@@ -304,6 +318,28 @@
 			arg="navMark"
 			options={NAV_MARKS}
 			screens={[PHONE, TABLET, DESKTOP]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+		/>
+	{/snippet}
+</Story>
+
+<!-- Main scrolls in all three, so the sheet stands still and the values differ in the frame alone. -->
+<Story name="Frame" exportName="Frame" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { frame: a.frame as never, scroll: "main" })}
+	{/snippet}
+</Story>
+
+<Story name="Frame compared" exportName="FrameCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="frame"
+			options={FRAMES}
+			screens={[DESKTOP, DESKTOP_SCROLLED, PHONE_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
 		/>

@@ -10,6 +10,8 @@
 	export type AppShellNavigation = "auto" | "sidebar" | "drawer" | "top";
 	/** The form the navigation has right now (`data-navigation`). */
 	export type AppShellMode = NavMode;
+	/** How the bars meet the page (`data-frame`). */
+	export type AppShellFrame = "blend" | "tone" | "sheet";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -59,6 +61,8 @@
 		railLabels?: "always" | "touch" | "never";
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
+		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
+		frame?: AppShellFrame;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -154,6 +158,7 @@
 		topbarAlign = "column",
 		railLabels = "always",
 		navMark = "tint",
+		frame = "blend",
 		messages,
 		banner,
 		notice,
@@ -208,6 +213,11 @@
 	$effect(() => {
 		if (DEV && sidebarAt === "xl" && sidebarFrom !== "xl")
 			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
+	});
+
+	$effect(() => {
+		if (DEV && frame === "sheet" && !mainScrolls)
+			console.warn('AppShell: frame="sheet" needs scroll="main"; with a scrolling document the frame stays "blend".');
 	});
 
 	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
@@ -610,6 +620,7 @@
 	data-measured={width !== null ? "" : undefined}
 	data-rail-labels={labels}
 	data-nav-mark={navMark}
+	data-frame={frame}
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}

@@ -950,7 +950,7 @@
 			block-size: 0.5rem;
 			padding: 0;
 			background: var(--_badge-mark);
-			box-shadow: 0 0 0 2px var(--au-app-shell-nav-surface, var(--au-surface-raised));
+			box-shadow: 0 0 0 2px var(--_shell-panel, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
 		}
 
 		/* ── Rail ── */

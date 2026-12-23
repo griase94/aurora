@@ -252,7 +252,8 @@
 
 	@layer aurora.components {
 		.bottom-nav {
-			--_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
+			/* A shell hands in the fill of its bars (--_shell-bar). */
+			--_surface: var(--_shell-bar, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
 			/* At rest a cell is quieter than a row of the sidebar: every one of them stands beside the current one. */
 			--_ink: var(--au-app-shell-nav-ink-muted, var(--au-app-shell-nav-ink, var(--au-ink-3)));
 			--_ink-strong: var(--au-app-shell-nav-ink, var(--au-ink-1));

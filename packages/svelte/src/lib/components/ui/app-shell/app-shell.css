@@ -17,6 +17,8 @@
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
      --au-app-shell-bar-min (the list width, 75rem): the narrowest column the top bar follows
      --au-app-shell-nav-edge                --au-app-shell-ground
+     --au-app-shell-bar-surface             --au-app-shell-main-surface
+       (frame sets the defaults of the surfaces above; a fade needs a flat colour)
      --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem): the home link in the top bar and the panel
@@ -87,7 +89,10 @@
     --_top-h: var(--au-app-shell-topbar-height, 3.5rem);
     --_rail-w: var(--au-app-shell-rail-width, 4rem);
     --_side-w: var(--au-app-shell-sidebar-width, 15rem);
+    /* The panel's fill, and the fill of the two bars (frame): by default the bars are the page's own ground. */
     --_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
+    --_ground: var(--au-app-shell-ground, var(--au-surface));
+    --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
     --_edge: var(--au-app-shell-nav-edge, var(--au-edge-hairline));
     --_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
     --_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
@@ -104,8 +109,14 @@
     --_gutter: 1rem;
     container: app-shell / inline-size;
     min-block-size: 100dvh;
-    background: var(--au-app-shell-ground, var(--au-surface));
+    background: var(--_ground);
     color: var(--au-ink-1);
+  }
+
+  /* frame="tone": the bars and the panel are one frame around a page a step off them. */
+  [data-slot="app-shell"][data-frame="tone"] {
+    --_ground: var(--au-app-shell-ground, color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)));
+    --_bar: var(--au-app-shell-bar-surface, var(--_surface));
   }
 
   /* The top links wear the mark the side and bottom navigation wear (navMark). */
@@ -226,12 +237,16 @@
     position: sticky;
     inset-block-start: var(--_banner-h, 0px);
     z-index: var(--_z-sticky);
-    background: var(--_surface);
+    background: var(--_bar);
     padding-block-start: var(--_safe-top);
   }
 
-  /* The shell's fades dissolve into the bars' own fill; bars of the page keep theirs. */
-  :is([data-slot="app-shell-topbar"], [data-slot="app-shell-bottom-bar"], [data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
+  /* The shell's fades dissolve into their host's own fill; bars of the page keep theirs. */
+  :is([data-slot="app-shell-topbar"], [data-slot="app-shell-bottom-bar"]) {
+    --au-pinned-fill: var(--_bar);
+  }
+
+  :is([data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
     --au-pinned-fill: var(--_surface);
   }
 
@@ -630,6 +645,8 @@
     inset-inline: 0;
     inset-block-end: 0;
     z-index: var(--_z-bar);
+    /* BottomNav's own fill (it reads this first). */
+    --_shell-bar: var(--_bar);
     transition: translate var(--dur-fast) var(--ease-out);
   }
 
@@ -652,6 +669,13 @@
      opaque: the bar's fade would wash over its buttons. */
   [data-slot="app-shell"]:has([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"]) [data-slot="app-shell-bottom-bar"] {
     --au-pinned-fade-shown: 0;
+  }
+
+  /* What rests on the bottom bar wears its fill: no step between the two. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer]) {
+      --au-pinned-fill: var(--_bar);
+    }
   }
 
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"] {
@@ -948,6 +972,21 @@
     }
   }
 
+  /* frame="tone": the panel's edge starts under the bar, so nothing parts the two. */
+  [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+    border-inline-end-color: transparent;
+  }
+
+  [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"]::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(var(--_top-h) + var(--_safe-top)) 0;
+    inset-inline-end: 0;
+    inline-size: 1px;
+    background: var(--_edge);
+    pointer-events: none;
+  }
+
   /* The rail: everything on one centre line, the items' width from the panel. */
   [data-slot="app-shell"][data-navigation="rail"] [data-slot="app-shell-nav-panel"] {
     --_panel-pad: 0.25rem;
@@ -1177,6 +1216,53 @@
     align-self: stretch;
   }
 
+  /* ── frame="sheet": the page is a sheet of paper on the app's ground ──
+     It needs main as the scroller: the sheet stands still and its content moves
+     inside it. With a scrolling document, and on a phone, the frame is `blend`.
+     The shell cannot match its own query, so the frame carries the values. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] > [data-slot="app-shell-frame"] {
+      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there. */
+      --_ground: var(--au-app-shell-ground, light-dark(var(--au-surface-sunken), var(--au-surface)));
+      --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
+      --_sheet: var(--au-app-shell-main-surface, var(--au-surface-raised));
+      --_sheet-gap: 0.5rem;
+      --_sheet-lead: 0px;
+      background: var(--_ground);
+    }
+
+    /* Without a panel beside it the sheet keeps clear of the start as well. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-model="top"], [data-model="drawer"]) > [data-slot="app-shell-frame"] {
+      --_sheet-lead: var(--_sheet-gap);
+    }
+
+    /* A docked panel lies on the ground; an open drawer keeps a surface of its own. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+      --_surface: var(--_bar);
+      --_shell-panel: var(--_bar);
+      --_neutral-mark: light-dark(var(--au-surface-raised), var(--au-surface-sunken));
+      border-inline-end-color: var(--au-app-shell-nav-edge, transparent);
+    }
+
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-column"] {
+      --_page-view: 100dvh - var(--au-app-shell-inset-top, 0px) - var(--_sheet-gap);
+    }
+
+    /* The bar is as wide as the sheet, so its controls keep the page's edges. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
+      --au-pinned-fill: var(--_sheet);
+      padding-inline: var(--_sheet-lead) var(--_sheet-gap);
+    }
+
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] {
+      margin-inline: var(--_sheet-lead) var(--_sheet-gap);
+      margin-block-end: var(--_sheet-gap);
+      border-radius: var(--au-radius-stage);
+      background: var(--_sheet);
+      box-shadow: var(--au-elev-0);
+    }
+  }
+
   @media (forced-colors: active) {
     [data-slot="app-shell"] [data-slot="app-shell-nav-panel"] {
       border-inline: 0 solid CanvasText;
@@ -1200,6 +1286,21 @@
     /* Forced colours drop the fills that part the bars from the page: an edge. */
     [data-slot="app-shell-topbar"] {
       border-block-end: 1px solid CanvasText;
+    }
+
+    /* The sheet has an edge all round instead; the panel's own line would double it. */
+    @container app-shell (min-width: 40rem) {
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] {
+        border: 1px solid CanvasText;
+      }
+
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
+        border-block-end: 0;
+      }
+
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+        border-inline-end-width: 0;
+      }
     }
 
     [data-slot="app-shell-top-list"] a[data-current] {
@@ -1243,8 +1344,23 @@
 
     [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"] {
       block-size: auto;
+      margin: 0 !important;
       padding: 0;
       overflow: visible;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+  }
+}
+
+/* The fade is a utility (pinned-fade-below), so what the sheet changes on it comes after the utilities:
+   it lies on the sheet alone and follows its corners. */
+@layer aurora-states {
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"]::after {
+      inset-inline: var(--_sheet-lead) var(--_sheet-gap);
+      border-start-start-radius: var(--au-radius-stage);
+      border-start-end-radius: var(--au-radius-stage);
     }
   }
 }

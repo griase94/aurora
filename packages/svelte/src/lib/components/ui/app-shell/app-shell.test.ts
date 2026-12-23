@@ -80,6 +80,19 @@ describe("AppShell on the server", () => {
     expect(html({ navigation: "top" })).toMatch(/data-slot="app-shell-top-label" data-label="Schedule"/);
   });
 
+  it("stamps how the bars meet the page, blend by default", () => {
+    expect(attr(html(), "data-frame")).toBe("blend");
+    expect(attr(html({ frame: "tone" }), "data-frame")).toBe("tone");
+    expect(attr(html({ frame: "sheet", scroll: "main" }), "data-frame")).toBe("sheet");
+  });
+
+  it("shapes a sheet only where main scrolls, never in a scrolling document", () => {
+    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const rules = css.match(/\[data-frame="sheet"\](\[data-scroll="main"\])?/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.every((rule) => rule.endsWith('[data-scroll="main"]'))).toBe(true);
+  });
+
   it("names the home link by the brand, so its visible word is in the name", () => {
     expect(appShellMessagesEn.home({ name: "Northside Repairs" })).toBe("Northside Repairs, home");
     expect(html()).toMatch(/data-slot="app-shell-home"[^>]*aria-label="Home"/);
