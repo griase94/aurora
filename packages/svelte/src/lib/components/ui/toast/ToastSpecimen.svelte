@@ -13,7 +13,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { cn } from "../../../utils.js";
-	import Toaster, { TOAST_FACE, TOAST_GAP, type ToasterPosition, type ToastFace } from "./Toaster.svelte";
+	import { TOAST_FACE, type ToastFace } from "./face.js";
+	import Toaster, { TOAST_GAP, type ToasterPosition } from "./Toaster.svelte";
 	import { toast, toastFacts } from "./toast.js";
 
 	let {
@@ -22,6 +23,7 @@
 		dir = "ltr",
 		iconSize,
 		iconAlign,
+		panelSize,
 		class: className,
 	}: {
 		face?: ToastFace;
@@ -33,6 +35,8 @@
 		iconSize?: string;
 		/** `--au-toast-icon-align`, to compare variants. */
 		iconAlign?: "center" | "start";
+		/** `--au-toast-panel-size`, to compare variants. */
+		panelSize?: string;
 		class?: string;
 	} = $props();
 
@@ -74,7 +78,11 @@
 		() => toast.info("The export is running", { ...KEEP, id: IDS[1], description: "You get an email when it is ready." }),
 		() => toast.success("Payment booked", { ...KEEP, id: IDS[2], description: toastFacts("INV-0042", "69.00") }),
 		() => toast.warn("Receipt missing", { ...KEEP, id: IDS[3], description: "Without a receipt the expense cannot be paid out." }),
-		() => toast.critical("The IBAN is missing", { ...KEEP, id: IDS[4], description: "Add it to the member, then the payout works." }),
+		() => toast.critical("The IBAN is missing", {
+				id: IDS[4],
+				description: "Add it to the member, then the payout works.",
+				action: { label: "Open member", onAction: () => {} },
+			}),
 		() =>
 			toast("Expense deleted", {
 				id: IDS[5],
@@ -114,6 +122,7 @@
 	style:min-height={fit ? `${fit}px` : undefined}
 	style:--au-toast-icon-size={iconSize}
 	style:--au-toast-icon-align={iconAlign}
+	style:--au-toast-panel-size={panelSize}
 	class={cn(
 		"relative isolate h-[36rem] w-full overflow-hidden rounded-surface border border-hairline bg-background [transform:translateZ(0)]",
 		className,
