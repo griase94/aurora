@@ -14,6 +14,7 @@
 		size,
 		touchTarget,
 		variant,
+		side,
 		dir
 	}: {
 		open?: boolean;
@@ -25,13 +26,14 @@
 		size?: ToggletipProps['size'];
 		touchTarget?: ToggletipProps['touchTarget'];
 		variant?: ToggletipProps['variant'];
+		side?: ToggletipProps['side'];
 		dir?: 'ltr' | 'rtl';
 	} = $props();
 </script>
 
 <button type="button" data-testid="before">Before</button>
 {#snippet tip()}
-	<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} {variant} data-testid="root">
+	<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} {variant} {side} data-testid="root">
 		The hourly rate excludes tax.
 		{#if link}<a href="#rates">Read how rates work</a>{/if}
 		{#if extra}<button type="button">Extra</button>{/if}

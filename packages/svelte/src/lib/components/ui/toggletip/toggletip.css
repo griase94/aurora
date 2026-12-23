@@ -233,18 +233,18 @@
   [data-slot="toggletip-pointer"] path:last-child {
     display: none;
   }
-  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
     [data-slot="toggletip-pointer"]::before {
     clip-path: path(
       "M4 0H18V1C14.6 1 13.9 4.2 12.5 8.7C11.8 10.3 10.2 10.3 9.5 8.7C8.1 4.2 7.4 1 4 1Z"
     );
   }
-  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
     [data-slot="toggletip-pointer"]
     path {
     display: none;
   }
-  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
     [data-slot="toggletip-pointer"]
     path:last-child {
     display: inline;

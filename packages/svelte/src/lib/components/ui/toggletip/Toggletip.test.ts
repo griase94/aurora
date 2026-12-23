@@ -197,13 +197,17 @@ describe("Toggletip", () => {
     expect(rule).toContain("pointer-events: none;");
   });
 
-  it("keeps the tip's foot on the straight edge beside one line of text", () => {
-    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
-    const side = css.slice(css.indexOf('[data-side="left"], [data-side="right"]'));
-    const foot = /clip-path: path\(\s*"M(\d+) 0H(\d+)/.exec(side)!;
+  it("keeps the tip's foot on the straight edge beside one line of text", async () => {
+    render(Host, { props: { side: "end" } });
+    await open();
+    const tip = bubble()!.querySelector<HTMLElement>('[data-slot="toggletip-pointer"]')!;
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const feet = [...css.matchAll(/([^{}]+)::before\s*\{[^}]*clip-path: path\(\s*"M(\d+) 0H(\d+)/g)];
+    // The last rule that matches the rendered tip is the one it wears.
+    const [, , from, to] = feet.filter(([, selector]) => tip.matches(selector.trim())).at(-1)!;
     // One line: 18 of text and 12 of padding above and below, less two corners of 14.
-    expect(Number(foot[2]) - Number(foot[1])).toBeLessThanOrEqual(18 + 2 * 12 - 2 * 14);
-    expect(Number(foot[1]) + Number(foot[2])).toBe(22);
+    expect(Number(to) - Number(from)).toBeLessThanOrEqual(18 + 2 * 12 - 2 * 14);
+    expect(Number(from) + Number(to)).toBe(22);
   });
 
   it("draws the circle apart from the button's box, so an open box of 44px stays a circle of 20", () => {
