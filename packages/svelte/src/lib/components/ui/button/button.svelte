@@ -81,7 +81,7 @@
 			OFF,
 		"ghost-critical": "text-severity-critical-text " + TONED_HOVER + TONED_PRESS + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
-			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
+			"text-severity-critical-text underline-offset-4 hover:underline active:underline data-pressed:underline disabled:not-aria-busy:text-ink-500",
 	} as const;
 	// The deprecated `fill` variant is a primary with the old `--button-fill` knob as its fill:
 	// the Button and buttonVariants both add the `btn-fill` class (button.css).

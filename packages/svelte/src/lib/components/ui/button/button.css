@@ -142,7 +142,8 @@
    A press never costs contrast: critical and success step towards black, and
    a look whose label is its tone takes the step its label still reads on at
    4.5:1, from rest and from hover (none where that step would not show; its
-   press is its hover look). aurora-contrast-pairs.ts holds the numbers.
+   press is its hover look). A link has no ground to tint: its press is its
+   underline. aurora-contrast-pairs.ts holds the numbers.
    An app sets `--button-press-mix` for another step.
    A popup trigger tints too: it must not move, and colour moves nothing.
    What is inactive never tints, nor does a running done or charge moment,
@@ -161,7 +162,7 @@
   [data-button-size][data-look="ghost-critical"] {
     --_press-mix: 8%;
   }
-  [data-button-size]:is([data-look="warn-subtle"], [data-look="link"]) {
+  [data-button-size]:is([data-look="warn-subtle"], [data-look="link"], [data-look="link-critical"]) {
     --_press-mix: 0%;
   }
   [data-button-size]:not([data-look="primary"]):is(:active, [data-pressed]):not(

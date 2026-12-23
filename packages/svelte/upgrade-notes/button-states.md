@@ -3,7 +3,7 @@
 - Before, only `ghost` + `critical` changed colour while held, and the shrink was all a
   touch screen showed. Now every look but the primary tints while held, a popup trigger
   too. A press never costs contrast: `critical` and `success` step darker, two critical
-  looks take a weaker step, and `warn` and the neutral `link` press as they hover.
+  looks take a weaker step, and `warn` and `link` press as they hover.
   `--button-press-mix` sets another step.
 - Small IconButtons and CloseButtons shrink a little more. A DrillLink or QuietAction
   darkens its label one step and nudges its chevron.

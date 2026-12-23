@@ -98,6 +98,7 @@ export const PRESS_MIX: Record<string, number> = {
   "ghost-critical": 8,
   "warn-subtle": 0,
   link: 0,
+  "link-critical": 0,
 };
 
 /** The measured APCA ratchet of each pressed pair, [light, Nacht]. */
