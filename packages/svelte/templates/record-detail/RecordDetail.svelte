@@ -182,7 +182,7 @@
 	const waits = $derived(claim?.status === "new" || claim?.status === "checking");
 	const decides = $derived(waits && !refusal?.stale);
 
-	let returnOpen = $state(untrack(() => returning));
+	let returnOpen = $state(untrack(() => !form?.stale && (returning || form?.reason !== undefined)));
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
 
@@ -194,12 +194,23 @@
 		if (!claim) return;
 		const other = asking !== undefined && asking !== claim.reference;
 		asking = claim.reference;
+		// A claim that arrived ends the reader's try: the next failure is a first one again.
+		retried = false;
 		if (!decides) returnOpen = false;
 		if (waits && !other) return;
 		returnOpen = false;
 		reason = "";
 		reasonMissing = false;
 	});
+
+	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
+	let acted = false;
+	function send(handler?: (event: SubmitEvent) => void) {
+		return (event: SubmitEvent) => {
+			acted = true;
+			handler?.(event);
+		};
+	}
 
 	function sendBack(event: SubmitEvent) {
 		// One decision at a time.
@@ -213,22 +224,32 @@
 			document.getElementById(reasonId)?.focus();
 			return;
 		}
+		acted = true;
 		onreturn?.(event);
 	}
 
-	// A failure that follows the reader's own try is spoken; one that is there when the page arrives is not.
+	// A failure that follows the reader's own try is spoken. One that is there when the page arrives is not, and
+	// neither is the one the reader has just pressed "Try again" on: that one is known, the next one is news.
 	let retried = $state(false);
+	let tried = $state.raw<object | null | undefined>(null);
+	const speaks = $derived(retried && problem !== tried);
+	$effect(() => {
+		// A load in between takes the old failure off the screen: whatever stands there afterwards is news.
+		if (loading) tried = null;
+	});
 	// Without a handler of the app's: the page's own address, fetched afresh, without the mark a form action
 	// left in its query. Not a reload, which after a refused post would offer to send that post again.
 	function again() {
+		acted = true;
 		retried = true;
+		tried = problem;
 		if (onretry) {
 			onretry();
 			return;
 		}
 		const kept = [...new URLSearchParams(location.search)].filter(([key]) => !key.startsWith("/"));
 		const query = new URLSearchParams(kept).toString();
-		location.assign(location.pathname + (query ? `?${query}` : ""));
+		location.assign(location.origin + location.pathname + (query ? `?${query}` : ""));
 	}
 
 	let head = $state<HTMLElement>();
@@ -239,16 +260,30 @@
 		if (loading || !claim) return;
 		const was = shown;
 		shown = { reference: claim.reference, status: claim.status, refusal, asked: returnOpen };
+		// The reader's own act changed the page and its button went with the old state: the head, where the new state
+		// stands, takes the focus. A change nobody here caused leaves the focus, and the scroll, where the reader has them.
+		const settle = () => {
+			if (acted && (!document.activeElement || document.activeElement === document.body)) head?.focus();
+			acted = false;
+		};
 		// A dialog that was open hands its focus back itself.
-		if (!was || was.reference !== shown.reference || was.asked) return;
+		if (was?.asked) {
+			acted = false;
+			return;
+		}
+		// The first claim on the page, or another one: the reader's own only after "Try again".
+		if (!was || was.reference !== shown.reference) {
+			settle();
+			return;
+		}
 		const refused = shown.refusal !== null && shown.refusal !== was.refusal;
-		if (was.status !== shown.status || (refused && shown.refusal?.stale)) {
-			// The pressed button went with the state it belonged to: the reader is taken to the head, where the new
-			// state stands. A change nobody here caused leaves the focus where the reader has it.
-			if (!document.activeElement || document.activeElement === document.body) head?.focus();
+		if (was.status !== shown.status || (refused && shown.refusal?.stale) || (was.refusal?.stale && !shown.refusal)) {
+			// Decided, refused as stale, or loaded again after that.
+			settle();
 		} else if (refused) {
 			// A refusal that leaves the buttons in place only has to be seen.
 			notice?.scrollIntoView({ block: "nearest" });
+			acted = false;
 		}
 	});
 </script>
@@ -284,7 +319,7 @@
 		<div class="flex flex-col gap-stack-loose">
 			{@render back()}
 			<!-- Words only, as for a claim that is not there: the drawing belongs to a first use, and both are dead ends. -->
-			<EmptyState character="words" headingLevel={1} live={retried} title={problem.title} description={problem.description}>
+			<EmptyState character="words" headingLevel={1} live={speaks} title={problem.title} description={problem.description}>
 				{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
 			</EmptyState>
 		</div>
@@ -348,7 +383,7 @@
 							subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
 						>
 							{#snippet actions()}
-								<form method="POST" action={formActions.reopen} onsubmit={onreopen}>
+								<form method="POST" action={formActions.reopen} onsubmit={send(onreopen)}>
 									<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
 								</form>
 							{/snippet}
@@ -415,7 +450,7 @@
 						<!-- Two equal halves on a phone and beside the record; a closing row at their own width in between. -->
 						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @4xl:grid">
 							<Button variant="secondary" disabled={pending !== null} onclick={() => (returnOpen = true)}>Return claim</Button>
-							<form method="POST" action={formActions.approve} onsubmit={onapprove} class="grid">
+							<form method="POST" action={formActions.approve} onsubmit={send(onapprove)} class="grid">
 								<Button type="submit" pending={pending === "approve"}>Approve</Button>
 							</form>
 						</div>
@@ -427,7 +462,7 @@
 
 		<Dialog.Root bind:open={returnOpen}>
 			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
-			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false}>
+			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={() => head ?? null}>
 				<Dialog.Header>
 					<Dialog.Title>Return this claim?</Dialog.Title>
 					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>

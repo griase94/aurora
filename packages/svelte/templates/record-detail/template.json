@@ -36,6 +36,10 @@
       "change": "The record's name and its one figure. A record without a figure keeps the title alone."
     },
     {
+      "place": "The head as a whole, and the page's gutter and width",
+      "change": "The screen composes its own head from DrillLink, IdChip, StatusPill and Money and leaves gutter and width to the app's page container: it was built before the page frame shipped and has not been tried on it. In an app that uses `PageShell` and `PageHeader`, hand them the way back, the title and the line of facts, and keep a handle on the heading: the screen moves the focus to it after a decision."
+    },
+    {
       "place": "The fact rows (`expense`, `payee`) and the three sections",
       "change": "The app's sections and rows. A value that is long free text gets `block: true`; an IBAN goes through `formatIban`."
     },
@@ -107,7 +111,7 @@
     {
       "prop": "problem",
       "type": "{ title: string; description: string } | null",
-      "meaning": "The load failed; the notice offers to try again."
+      "meaning": "The load failed; the screen says so in words and offers to try again. The failure the page arrives with is not spoken to a screen reader, one that follows the reader's own retry is. For that, hand in a new object for each failed load (a `load`'s answer is one) or show `loading` in between: the same object again, with nothing in between, is the same failure to the screen."
     },
     {
       "prop": "form",
@@ -122,7 +126,7 @@
     {
       "prop": "returning",
       "type": "boolean",
-      "meaning": "The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said inside it, not behind it. A refusal that carries `reason` is taken as a return's also without this, so an enhanced post that keeps the dialog open needs only `form`."
+      "meaning": "The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said inside it, not behind it. A refusal that carries `reason` is taken as a return's also without this, on a page that arrives with it as on one that stays mounted, so an app needs only `form`. A refusal marked `stale` never opens the dialog."
     },
     {
       "prop": "listHref",
@@ -259,10 +263,6 @@
       "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
       "standIn": "The receipt is an EntityRow that links to the file, with its name and size.",
       "issue": "https://github.com/griase94/aurora/issues/85"
-    },
-    {
-      "what": "The page head (back, title, facts, figure) and the page's gutter and width belong to the page frame, which is not released yet.",
-      "standIn": "The head is composed in the template from DrillLink, IdChip, StatusPill and Money; the app's page container gives the gutter."
     },
     {
       "what": "StickyActionBar's reserve stands right after the bar, so a bar that moves beside the head on wide pages has to be last in the page.",
