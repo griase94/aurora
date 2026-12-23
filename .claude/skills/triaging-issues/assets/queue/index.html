@@ -8,12 +8,6 @@
       name="claude:search"
       content="The triage queue of the Aurora design system: every open issue with its kind, size, readiness and what triage proposes, grouped into tranches. The maintainer adjusts sizes and decisions, picks what to start, defers or declines, and copies one sentence for the agent. A board of cards with a pinned order bar, light and dark."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <style>
       :root {
         /* Cool paper, ink, three roles (go, hold, warn). Layout: the flow of the queue as one bar on top,
@@ -33,10 +27,11 @@
         --warn-soft: #fbebd3;
         --bad: #b3261e;
         --bad-soft: #fbe4e1;
+        /* fonts of the machine only: the page loads nothing from anywhere */
         --fd:
-          "Schibsted Grotesk", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-        --fb:
-          "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+          "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui,
+          sans-serif;
+        --fb: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         --fm:
           ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
         --r: 14px;
