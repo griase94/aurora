@@ -40,7 +40,7 @@
       "was": "The English sentence for an empty required field was \"Fill this in.\".",
       "now": "It is \"We still need this.\".",
       "keep": {
-        "manual": "In an app with English messages set the message `required` of the smart fields to \"Fill this in.\"."
+        "manual": "In an app with English messages set `required` to \"Fill this in.\" where the app sets its messages: in its message pack for every field, or in the `messages` of one smart field."
       },
       "design": ["forms"]
     },

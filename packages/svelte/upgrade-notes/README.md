@@ -70,7 +70,8 @@ names.
   so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on
   `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
   lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
-  person does). `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
+  person does). A `--au-*` hook an app may have set further out, on `:root` say, goes into the
+  value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`). `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
   upgrade announces it as a difference nobody can turn back.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
