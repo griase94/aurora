@@ -150,7 +150,37 @@ describe("Toggletip", () => {
 
   it("keeps its glyph's size inside a field that sizes the icons in its slots", () => {
     render(Host);
-    expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 12px; height: 12px/);
+    expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 14px; height: 14px/);
+  });
+
+  it("wears a ring unless a look is named", () => {
+    render(Host);
+    expect(trigger().getAttribute("data-variant")).toBe("outline");
+    cleanup();
+    render(Host, { props: { variant: "tint" } });
+    expect(trigger().getAttribute("data-variant")).toBe("tint");
+  });
+
+  it("opens above the mark, with a tip that lets a tap through and stays out of the spoken message", async () => {
+    render(Host);
+    await open();
+    expect(bubble()!.getAttribute("data-side")).toBe("top");
+    const tip = bubble()!.querySelector<HTMLElement>('[data-slot="toggletip-pointer"]')!;
+    expect(tip.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    await waitFor(() => expect(status().textContent).toBe(MESSAGE));
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rule = css.slice(css.indexOf('[data-slot="toggletip-pointer"] {')).split("}")[0];
+    expect(rule).toContain("pointer-events: none;");
+  });
+
+  it("draws the circle apart from the button's box, so an open box of 44px stays a circle of 20", () => {
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rules = css.split("}").map((r) => r.trim());
+    const painted = rules.filter(
+      (r) => /background(?:-color)?:(?! none)/.test(r) && r.includes('"toggletip-trigger"'),
+    );
+    expect(painted.length).toBeGreaterThan(2);
+    for (const rule of painted) expect(rule.split("{")[0]).toContain("::before");
   });
 
   it("grows the tap target to the shared hit floor token", () => {

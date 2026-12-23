@@ -17,7 +17,7 @@ import * as Stories from "./Toggletip.stories.svelte";
 
 ## 01 Overview
 
-An explanation behind an info button, for touch and keyboard alike. A press or
+An explanation behind an info mark, for touch and keyboard alike. A press or
 tap opens it, a second press, Esc or a press outside closes it, and focus stays
 on the button. It holds text and at most one link. Anything with controls is a
 Popover.
@@ -68,8 +68,26 @@ Popover.
 
 ## 04 Variants
 
-The bubble opens below the button by default; `side` and `align` move it, and
-`start` and `end` follow the writing direction.
+`variant` names the mark's look. All three carry the same glyph, bubble and target.
+
+| `variant` | The mark at rest | For |
+| --- | --- | --- |
+| `outline` (default) | a ring at 3:1 on the card, ink glyph | labels and headings, several on one screen |
+| `tint` | the brand's tint and ink | one or two marks a person should notice |
+| `solid` | a filled grey disc | a busy or toned ground, where a ring gets lost |
+
+<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+
+Keep one look per app. A look of your own takes the hooks: `--au-toggletip-mark`,
+`--au-toggletip-mark-ink` and `--au-toggletip-mark-edge` for the mark at rest,
+`--au-toggletip-surface` and `--au-toggletip-ink` for the bubble. Set them on `:root`: the
+bubble is in a portal, so a wrapper around the mark does not reach it.
+
+<Canvas of={Stories.OwnColours} sourceState="none" withToolbar={false} />
+
+The bubble opens above the mark, so the field under a label stays in sight, and below where
+there is no room above. Its tip stands on the mark. `side` and `align` move it, and `start`
+and `end` follow the writing direction.
 
 <Canvas of={Stories.WithLink} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
@@ -143,7 +161,7 @@ motion the bubble fades and does not scale.
 
 ## 10 API
 
-`Toggletip` takes its message as children, `size`, `touchTarget`, `side`, `align`, `open` and
+`Toggletip` takes its message as children, `variant`, `size`, `touchTarget`, `side`, `align`, `open` and
 `onOpenChange`, an `aria-label` for the button, `messages` and a `child` snippet
 for a trigger of your own.
 

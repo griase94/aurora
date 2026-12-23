@@ -11,7 +11,8 @@
 		label,
 		messages,
 		size,
-		touchTarget
+		touchTarget,
+		variant
 	}: {
 		open?: boolean;
 		link?: boolean;
@@ -21,11 +22,12 @@
 		messages?: ToggletipProps['messages'];
 		size?: ToggletipProps['size'];
 		touchTarget?: ToggletipProps['touchTarget'];
+		variant?: ToggletipProps['variant'];
 	} = $props();
 </script>
 
 <button type="button" data-testid="before">Before</button>
-<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} data-testid="root">
+<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} {variant} data-testid="root">
 	The hourly rate excludes tax.
 	{#if link}<a href="#rates">Read how rates work</a>{/if}
 	{#if extra}<button type="button">Extra</button>{/if}

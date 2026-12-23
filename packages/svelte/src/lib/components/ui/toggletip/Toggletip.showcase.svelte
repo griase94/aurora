@@ -15,14 +15,15 @@
     stage: { mode: "frame", height: 260 },
     controls: {
       size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
-      side: { type: "select", options: ["top", "bottom", "start", "end"], default: "bottom" },
+      variant: { type: "select", options: ["outline", "tint", "solid"], default: "outline" },
+      side: { type: "select", options: ["top", "bottom", "start", "end"], default: "top" },
       align: { type: "select", options: ["start", "center", "end"], default: "start" },
       touchTarget: { type: "select", options: ["overlay", "box"], default: "overlay" },
     },
     playground,
     tile,
     code: (a) =>
-      `<Toggletip aria-label="About the hourly rate"${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["side"] && a["side"] !== "bottom" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "start" ? ` align="${a["align"]}"` : ""}${a["touchTarget"] === "box" ? ' touchTarget="box"' : ""}>\n  The rate excludes tax and travel.\n</Toggletip>`,
+      `<Toggletip aria-label="About the hourly rate"${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["variant"] && a["variant"] !== "outline" ? ` variant="${a["variant"]}"` : ""}${a["side"] && a["side"] !== "top" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "start" ? ` align="${a["align"]}"` : ""}${a["touchTarget"] === "box" ? ' touchTarget="box"' : ""}>\n  The rate excludes tax and travel.\n</Toggletip>`,
     rules: [
       {
         good: ruleDo,
@@ -45,21 +46,21 @@
 </script>
 
 {#snippet playground(a: Args)}
-  <div class="flex min-h-40 items-start gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
+  <div class="flex min-h-40 items-center gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
     Hourly rate
-    <Toggletip aria-label="About the hourly rate" size={a.size as never} side={a.side as never} align={a.align as never} touchTarget={a.touchTarget as never}>
+    <Toggletip aria-label="About the hourly rate" size={a.size as never} variant={a.variant as never} side={a.side as never} align={a.align as never} touchTarget={a.touchTarget as never}>
       The rate excludes tax and travel.
     </Toggletip>
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="flex min-h-28 w-56 items-start gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
+  <div class="flex min-h-28 w-56 items-end gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
     Hourly rate
     <Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>The rate excludes tax and travel.</Toggletip>
   </div>
 {/snippet}
 {#snippet ruleDo()}
-  <span class="flex min-h-24 items-start gap-2 text-body text-ink-900">
+  <span class="flex min-h-24 items-end gap-2 text-body text-ink-900">
     Hourly rate
     <Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>The rate excludes tax and travel.</Toggletip>
   </span>

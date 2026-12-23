@@ -104,6 +104,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [98, 73],
   }),
   (m) => ({
+    name: "ink-700 on secondary",
+    fg: px("--ink-700", m),
+    bg: px("--secondary", m),
+    role: "body",
+    lcPin: [91, 72],
+  }),
+  (m) => ({
     name: "ink-500 on card",
     fg: px("--ink-500", m),
     bg: px("--card", m),
@@ -726,14 +733,22 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "body",
     lcPin: [105, 97],
   }),
-  // The toggletip trigger's glyph is its graphical object (WCAG 1.4.11): on
-  // its sunken disc at rest, the card surface on the ink-1 fill when open.
+  // The toggletip mark's glyph is its graphical object (WCAG 1.4.11): on the
+  // card inside its ring, on the solid disc, the card surface on ink-1 when open.
+  // The tint look is the primary tint with its own ink, measured there.
   (m) => ({
-    name: "toggletip glyph on its disc (rest)",
-    fg: px("--au-ink-2", m),
-    bg: px("--au-surface-sunken", m),
+    name: "toggletip glyph in its ring (rest)",
+    fg: px("--au-ink-1", m),
+    bg: px("--au-surface-raised", m),
     role: "ui",
-    lcPin: [91, 72],
+    lcPin: [105, 98],
+  }),
+  (m) => ({
+    name: "toggletip glyph on the solid disc (rest)",
+    fg: px("--au-surface-raised", m),
+    bg: px("--au-ink-3", m),
+    role: "ui",
+    lcPin: [82, 48],
   }),
   (m) => ({
     name: "toggletip glyph on its fill (open)",

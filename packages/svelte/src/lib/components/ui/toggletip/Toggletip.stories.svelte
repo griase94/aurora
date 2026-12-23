@@ -13,6 +13,7 @@
 	const SIDES = ["top", "bottom", "start", "end"] as const;
 	const ALIGNS = ["start", "center", "end"] as const;
 	const TOUCH_TARGETS = ["overlay", "box"] as const;
+	const VARIANTS = ["outline", "tint", "solid"] as const;
 
 	const kit: KitParameters = {
 		importLine: 'import { Toggletip } from "@aurora/svelte/toggletip";',
@@ -22,9 +23,10 @@
 		lineage: "bits-ui",
 		source: "packages/svelte/src/lib/components/ui/toggletip/Toggletip.svelte",
 		anatomy: [
-			{ n: 1, label: "Info button", selector: '[data-slot="toggletip-trigger"]' },
+			{ n: 1, label: "Info mark", selector: '[data-slot="toggletip-trigger"]' },
 			{ n: 2, label: "Bubble", selector: '[data-slot="toggletip-content"]' },
-			{ n: 3, label: "Status region", selector: '[data-slot="toggletip-status"]' },
+			{ n: 3, label: "Tip", selector: '[data-slot="toggletip-pointer"]' },
+			{ n: 4, label: "Status region", selector: '[data-slot="toggletip-status"]' },
 		],
 		keymap: [
 			{ keys: "Enter / Space", effect: "Opens and closes the bubble; focus stays on the button.", provenBy: "Keyboard" },
@@ -37,7 +39,17 @@
 			{ size: "lg", classes: "24 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
 			{ size: "xl", classes: "32 px circle", guard: "Toggletip.test.ts" },
 		],
-		tokens: ["--au-toggletip-size", "--au-toggletip-touch-box", "--au-overlay-layer", "--au-elev-3"],
+		tokens: [
+			"--au-toggletip-size",
+			"--au-toggletip-touch-box",
+			"--au-toggletip-mark",
+			"--au-toggletip-mark-ink",
+			"--au-toggletip-mark-edge",
+			"--au-toggletip-surface",
+			"--au-toggletip-ink",
+			"--au-overlay-layer",
+			"--au-elev-3",
+		],
 		related: ["Components/Overlays/Tooltip", "Components/Overlays/Popover"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/toggletip/Toggletip.test.ts",
@@ -57,21 +69,22 @@
 			side: { control: "inline-radio", options: [...SIDES] },
 			align: { control: "inline-radio", options: [...ALIGNS] },
 			touchTarget: { control: "inline-radio", options: [...TOUCH_TARGETS] },
+			variant: { control: "inline-radio", options: [...VARIANTS] },
 		},
-		args: { size: "md", side: "bottom", align: "start", "aria-label": "About the hourly rate" },
+		args: { size: "md", side: "top", align: "start", variant: "outline", "aria-label": "About the hourly rate" },
 	});
 </script>
 
 <!-- A bubble pinned open: a function binding that always reads true and refuses every change. -->
-{#snippet pinned(side: "top" | "bottom" | "start" | "end" = "bottom", size: "sm" | "md" | "lg" | "xl" = "md")}
-	<Toggletip {side} {size} aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+{#snippet pinned(variant: "outline" | "tint" | "solid" = "outline")}
+	<Toggletip {variant} aria-label="About the hourly rate" bind:open={() => true, () => {}}>
 		The rate excludes tax and travel.
 	</Toggletip>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="flex min-h-40 items-start gap-2 text-body text-ink-900">
+		<div class="flex min-h-40 items-center gap-2 text-body text-ink-900">
 			Hourly rate
 			<Toggletip {...args}>The rate excludes tax and travel.</Toggletip>
 		</div>
@@ -82,7 +95,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+				<div class="flex min-h-28 items-end gap-2 text-body text-ink-900">
 					Hourly rate {@render pinned()}
 				</div>
 			{/snippet}
@@ -94,7 +107,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+				<div class="flex min-h-28 items-end gap-2 text-body text-ink-900">
 					Hourly rate {@render pinned()}
 				</div>
 			{/snippet}
@@ -109,7 +122,7 @@
 			badWhy="A toggletip with controls is a popover in disguise: focus never enters it."
 		>
 			{#snippet good()}
-				<div class="flex min-h-28 items-start gap-2 text-body text-ink-900">Hourly rate {@render pinned()}</div>
+				<div class="flex min-h-28 items-end gap-2 text-body text-ink-900">Hourly rate {@render pinned()}</div>
 			{/snippet}
 			{#snippet bad()}
 				<span class="text-body text-ink-700">A currency menu and a Save button inside the bubble</span>
@@ -120,7 +133,7 @@
 
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex min-h-28 flex-wrap items-start gap-12 text-body text-ink-900">
+		<div class="flex min-h-32 flex-wrap items-end gap-12 text-body text-ink-900">
 			<figure class="m-0 flex flex-col items-start gap-2">
 				<Toggletip aria-label="About the hourly rate">The rate excludes tax and travel.</Toggletip>
 				<figcaption class="text-meta text-ink-500">closed</figcaption>
@@ -146,6 +159,57 @@
 	{/snippet}
 </Story>
 
+<!-- The three looks of the mark in a form, where it has to be found at a glance:
+     closed, open, and inside a field. -->
+<Story name="Looks" exportName="Looks" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-8 text-body text-ink-900">
+			{#each VARIANTS as variant (variant)}
+				<section class="grid w-[20rem] max-w-full gap-4">
+					<h3 class="m-0 text-meta font-medium text-ink-500"><code>variant="{variant}"</code></h3>
+					{@render hours(`hours-look-${variant}`)}
+					<div class="grid gap-1.5">
+						<div class="flex items-center gap-1.5">
+							<label class="font-medium" for="rate-look-{variant}">Hourly rate</label>
+							{@render pinned(variant)}
+						</div>
+						<Input id="rate-look-{variant}" value="85.00" />
+					</div>
+					<div class="grid gap-1.5">
+						<div class="flex items-center gap-1.5">
+							<label class="font-medium" for="allowance-{variant}">Tax-free allowance</label>
+							<Toggletip {variant} aria-label="About the allowance">Counts once per calendar year.</Toggletip>
+						</div>
+						<Input id="allowance-{variant}" value="3,300.00">
+							{#snippet trailing()}
+								<Toggletip {variant} aria-label="About this amount">Taken over from last year.</Toggletip>
+							{/snippet}
+						</Input>
+					</div>
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A look of your own, by the hooks: here the bubble in ink. The bubble is in a portal, so an app sets them on `:root`. -->
+<Story name="Own colours" exportName="OwnColours" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex min-h-28 items-end gap-2 text-body text-ink-900">
+			Hourly rate
+			<Toggletip
+				aria-label="About the hourly rate"
+				bind:open={() => true, () => {}}
+				contentProps={{
+					style: "--au-toggletip-surface: var(--au-ink-1); --au-toggletip-ink: var(--au-surface-raised)",
+				}}
+			>
+				The rate excludes tax and travel.
+			</Toggletip>
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The three ways to a comfortable target, in the form they matter for. Their
      boxes differ under a coarse pointer only; "Show the target" draws it at any.
      A field under its label lies over the target's lower edge: a tap on the
@@ -161,19 +225,19 @@
 			{#each TOUCH_TARGETS as touchTarget (touchTarget)}
 				<section class="grid gap-4">
 					<h3 class="m-0 text-meta font-medium text-ink-500"><code>touchTarget="{touchTarget}"</code></h3>
-					{@render rate(`rate-${touchTarget}`, touchTarget)}
 					{@render hours(`hours-${touchTarget}`)}
+					{@render rate(`rate-${touchTarget}`, touchTarget)}
 				</section>
 			{/each}
 			<section class="grid gap-4">
 				<h3 class="m-0 text-meta font-medium text-ink-500">In the field's <code>trailing</code> slot</h3>
+				{@render hours("hours-trailing")}
 				<div class="grid gap-1.5">
 					<label class="font-medium" for="rate-trailing">Hourly rate</label>
 					<Input id="rate-trailing" value="85.00">
 						{#snippet trailing()}{@render about()}{/snippet}
 					</Input>
 				</div>
-				{@render hours("hours-trailing")}
 			</section>
 		</div>
 	{/snippet}
@@ -201,7 +265,7 @@
 <Story name="With a link" exportName="WithLink" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- Text and at most one link; Tab from the button goes into the link. -->
-		<div class="flex min-h-32 items-start gap-2 text-body text-ink-900">
+		<div class="flex min-h-32 items-end gap-2 text-body text-ink-900">
 			Hourly rate
 			<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
 				The rate excludes tax and travel. <a href="#rates">How rates are set</a>
@@ -255,7 +319,7 @@
 <Story name="Narrow" exportName="Narrow" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- Anchored at every width: the bubble is at most the screen minus its gutters. -->
-		<div data-fit-part="narrow" class="flex min-h-40 w-[320px] max-w-full items-start gap-2 text-body text-ink-900" style="container-type: inline-size">
+		<div data-fit-part="narrow" class="flex min-h-40 w-[320px] max-w-full items-end gap-2 text-body text-ink-900" style="container-type: inline-size">
 			Hourly rate
 			<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
 				The rate excludes tax and travel, and it is set once a year for every contract in the account.
