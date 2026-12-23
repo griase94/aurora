@@ -52,6 +52,17 @@ Components/DateField.
   with `inputmode="decimal"` reads as one field among many.
 - A fixed Betrag to show: that is a Money figure, not a field.
 
+**Ask first**
+
+- Is money going out or coming in? Then `type` sets the colour and `sign` the mark.
+- Is there a highest amount? Then `max`.
+- Does a gate line under the form say what is missing? Then `onverdict` tells it whether the
+  amount is empty or wrong.
+
+**Also called**
+
+- amount input, price field, currency input, big number
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

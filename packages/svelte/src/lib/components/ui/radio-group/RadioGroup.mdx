@@ -44,6 +44,17 @@ shows the reason as its description.
 - A searchable list → Combobox
 - Two or three views of the same content → SegmentedControl
 
+**Ask first**
+
+- Does an answer need a sentence to be understood? Then give the items a `description`, and
+  `layout="cards"` where the choice carries the page.
+- Can an answer be out of reach for now? Then disable it with a reason instead of hiding it.
+- Is there a safe default? Then set `value`; without one, `required` asks for an answer.
+
+**Also called**
+
+- radio buttons, single choice, option list, choice cards
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

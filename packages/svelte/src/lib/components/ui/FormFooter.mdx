@@ -61,6 +61,18 @@ The footer and its live „Fehlt noch“ line, announced politely and linked to 
 - Gaps as jump links → FormGateLine.
 - A page commit above the tab bar → StickyActionBar.
 
+**Ask first**
+
+- Can the form be incomplete when someone reaches the end? Then `missing` names the gaps and
+  jumps to the first.
+- Is the form longer than a phone? Then `sticky`.
+- Did the server refuse the whole form and not one field? Then `nonFieldError`.
+- Is there a second way out, such as Cancel? Then `secondary`.
+
+**Also called**
+
+- submit bar, form actions, save button, send button, required fields left
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour

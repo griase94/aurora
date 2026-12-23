@@ -50,6 +50,18 @@ The PLZ is a SmartField.
 - A country outside DE, AT and CH: without a table the row is two plain fields (Offline story),
   so use a plain address block there.
 
+**Ask first**
+
+- Does the form hold two addresses? Then `autocompleteSection` keeps the browser from filling
+  both alike.
+- Can people live outside the default country? Then `country`, which sets the format and the
+  lookup.
+- Does the app have its own list of towns? Then `resolvePostcode`.
+
+**Also called**
+
+- zip code, postal code, ZIP and city, address field, town
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

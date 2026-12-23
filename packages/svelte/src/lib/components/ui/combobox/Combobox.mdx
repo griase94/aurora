@@ -47,6 +47,17 @@ single and multiple share one shape) with `onValueChange`, and `open` with
   choice that needs a word per option) show them without a tap.
 - Several filters on a list: FilterChips.
 
+**Ask first**
+
+- May someone choose more than one? Then `multiple`; the list stays open between picks.
+- Does it stand in a form that is submitted? Then `name` for the values it sends.
+- Can the search find nothing? Then `emptyText` says what to try, in the words of the list.
+
+**Also called**
+
+- autocomplete, typeahead, searchable select, search field with suggestions, multi-select,
+  picker
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

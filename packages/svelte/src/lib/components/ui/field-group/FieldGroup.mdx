@@ -73,6 +73,19 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 - Option group → `ui/option-grid` or `ui/segmented-control`.
 - Just a caption, nothing else → `ui/label`.
 
+**Ask first**
+
+- May the field stay empty? Then `optional`: the label says so, and required fields need no
+  mark.
+- Does the person need to know something before they type? Then `hint`; what went wrong goes
+  in `error`.
+- Can the server refuse the same value twice? Then `errorKey`, so the second answer shows
+  again.
+
+**Also called**
+
+- form group, form control, form item, labelled input, field wrapper
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

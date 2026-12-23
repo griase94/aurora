@@ -42,6 +42,18 @@ both, from the root's props, so it is in the server HTML.
 
 - One control → Field
 
+**Ask first**
+
+- Do the controls answer one question? Then `variant="group"`; a headed part of a longer form
+  is `variant="section"`.
+- Is the whole part locked while something is sent? Then `disabled` on the Fieldset, not on
+  every field.
+- Where does its heading stand in the page's outline? Then `headingLevel`.
+
+**Also called**
+
+- form section, form group, legend, grouped fields
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

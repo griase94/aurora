@@ -45,6 +45,16 @@ the switch is off.
 - One of several named options → RadioGroup
 - Two or three views of the same content → SegmentedControl
 
+**Ask first**
+
+- Does the change reach the server at once? Then `pending` while it is on its way.
+- Is it a row of a settings page? Then `layout="row"`, with a `description` of what changes.
+- Is on or off hard to tell from the label? Then `stateLabel`.
+
+**Also called**
+
+- toggle, on/off, setting, preference
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

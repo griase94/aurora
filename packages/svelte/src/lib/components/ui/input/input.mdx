@@ -63,6 +63,17 @@ phone too), and a narrower field is the caller's choice, through Input's
 - Multi-line → `ui/textarea`.
 - Long list to search through → `ui/combobox`.
 
+**Ask first**
+
+- How much text is expected? Then `width`: a postcode's field is not as wide as a street's.
+- Does the value have a unit or a fixed start? Then `trailing` or `leading`.
+- Is it a search? Then `clearable` and `clearOnEscape`.
+- Is the value checked while someone waits? Then `pending`; `invalid` once the answer is in.
+
+**Also called**
+
+- text field, text input, textbox, search field, password field, number input
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

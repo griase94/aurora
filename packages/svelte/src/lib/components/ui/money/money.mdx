@@ -70,6 +70,16 @@ and breaks the column that `tabular-nums` exists for.
 - A total with a breakdown → the app's own money strip (a pattern, not an Aurora component).
 - Entering an amount → `ui/hero-field/AmountField`, which hands back cents.
 
+**Ask first**
+
+- Does the direction matter to the reader? Then `kind` colours it and `forceSign` writes the
+  plus.
+- Is the currency another one than the app's? Then `currency` and, for its notation, `locale`.
+
+**Also called**
+
+- price, amount, currency, formatted number, balance
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

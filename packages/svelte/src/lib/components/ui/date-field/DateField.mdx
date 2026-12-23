@@ -89,6 +89,19 @@ The three smart parts, on a field caught mid-date:
 - `ui/hero-field`'s DateField in new code. It is a deprecated shim that renders
   this component with `size="hero"`, removed in the next major version.
 
+**Ask first**
+
+- Is the day nearly always today or yesterday? Then `quick` offers them.
+- Are there days nobody may choose? Then `min` and `max`, with `minError` and `maxError` in
+  the words of the rule.
+- Is it a birthday or a due date? Then `plausible="past"` or `"future"`, so a day far off is
+  not called unusual.
+- Does it stand beside a hero amount? Then `size="hero"`; in a toolbar `size="row"`.
+
+**Also called**
+
+- date picker, calendar, date input, day picker, due date, birthday
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
