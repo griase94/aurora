@@ -116,7 +116,7 @@ check what belongs here.
 16 px on the phone so iOS does not zoom into the page on focus
 (`field-class/index.ts:109`).
 
-Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--field-edge` (at least 3:1 against the card); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
+Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--au-field-edge`; how firm it is follows `data-aurora-edges`, and only `strong` reaches 3:1 against the card (the default rests below it: the label, the value or placeholder, hover and focus tell the field too); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
 
 <KitKnownGaps />
 
