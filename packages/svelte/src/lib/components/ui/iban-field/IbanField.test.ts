@@ -438,8 +438,13 @@ describe("IbanField", () => {
     await settle();
     expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
     expect(spoken).toEqual([]);
+    field().select();
+    paste(DE);
+    await settle();
+    field().select();
     paste(DEMO_IBANS.unknownBank);
     await settle();
+    expect(out("value")).toBe(DEMO_IBANS.unknownBank);
     screen.getByTestId("elsewhere").focus();
     await settle();
     await settle();

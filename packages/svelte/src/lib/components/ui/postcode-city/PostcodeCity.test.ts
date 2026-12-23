@@ -399,6 +399,14 @@ describe("PostcodeCity", () => {
       render(Harness, {
         props: { resolvePostcode: fixtureResolver, initialPostcode, initialCity, seededCheck: false },
       });
+    /** The person clears the PLZ and types another one. */
+    const retypePlz = (code: string) => {
+      plz().focus();
+      plz().setSelectionRange(5, 5);
+      for (let i = 0; i < 5; i++) backspacePlz();
+      expect(plz().value).toBe("");
+      typePlz(code);
+    };
 
     it("with an unknown PLZ says nothing until the PLZ is edited", async () => {
       stored("99999", "Neuhausen");
@@ -411,8 +419,7 @@ describe("PostcodeCity", () => {
       typeOrt("Neuhausen am Rhein");
       await settle();
       expect(liveLine()).toBe("");
-      backspacePlz();
-      typePlz("9");
+      retypePlz("99999");
       await settle();
       expect(cell("postcode").textContent).toContain("Die PLZ kennen wir (noch) nicht");
     });
@@ -434,8 +441,7 @@ describe("PostcodeCity", () => {
       stored("23730", "Hamburg");
       await settle();
       expect(liveLine()).toBe("");
-      for (let i = 0; i < 5; i++) backspacePlz();
-      typePlz("80331");
+      retypePlz("80331");
       await settle();
       expect(chips()).toEqual(["München"]);
     });
