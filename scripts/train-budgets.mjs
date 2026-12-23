@@ -17,7 +17,7 @@
  * 3 within budget but a ref was left out, 2 the run itself failed.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmdirSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -158,11 +158,39 @@ export function summary(r) {
 // ---------------------------------------------------------------------------
 // git and pnpm
 
-/** NODE_ENV unset: the measuring steps must not depend on the caller's. */
+const IDENTITY = /^GIT_(AUTHOR|COMMITTER)_(NAME|EMAIL|DATE)$/;
+
+/**
+ * NODE_ENV unset: the measuring steps must not depend on the caller's. No
+ * `GIT_*` but the identity: an inherited GIT_DIR or GIT_WORK_TREE (from a
+ * hook, say) would aim git at the caller's checkout.
+ */
 function childEnv() {
   const env = { ...process.env };
   delete env.NODE_ENV;
+  for (const key of Object.keys(env))
+    if (key.startsWith("GIT_") && !IDENTITY.test(key)) delete env[key];
   return env;
+}
+
+/** @type {string | null} the signal this run received */
+let interrupted = null;
+
+/** Records a signal instead of dying of it, so the worktree is removed. */
+export function watchSignals() {
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+    process.on(signal, () => {
+      interrupted = signal;
+    });
+}
+
+/**
+ * Between two steps: lets a signal that arrived during a synchronous child
+ * reach its handler, then throws.
+ */
+export async function checkpoint() {
+  await new Promise((done) => setTimeout(done, 10));
+  if (interrupted) throw new Error(`interrupted by ${interrupted}`);
 }
 
 /**
@@ -171,7 +199,7 @@ function childEnv() {
  * @param {string[]} args
  * @param {{ show?: boolean }} [o] show: the output goes to stderr as it comes
  */
-function run(cwd, cmd, args, { show = false } = {}) {
+export function run(cwd, cmd, args, { show = false } = {}) {
   const r = spawnSync(cmd, args, {
     cwd,
     env: childEnv(),
@@ -181,6 +209,9 @@ function run(cwd, cmd, args, { show = false } = {}) {
   });
   if (r.error) throw r.error;
   if (r.signal) throw new Error(`${cmd} ${args[0]}: stopped by ${r.signal}`);
+  // 128 + n is a child that passed signal n on; 128 itself is git's "fatal".
+  if (r.status !== null && r.status > 128)
+    throw new Error(`${cmd} ${args[0]}: interrupted (exit ${r.status})`);
   return {
     status: r.status ?? 1,
     stdout: r.stdout ?? "",
@@ -204,7 +235,7 @@ function must(
 }
 
 /** The commit a ref names in the caller's clone. */
-function commit(/** @type {string} */ ref) {
+function commit(/** @type {string} */ ref, /** @type {boolean} */ fetched) {
   const r = run(REPO, "git", [
     "rev-parse",
     "--verify",
@@ -213,20 +244,31 @@ function commit(/** @type {string} */ ref) {
     `${ref}^{commit}`,
   ]);
   if (r.status !== 0)
-    throw new Error(`unknown ref ${ref} (--fetch updates the clone)`);
+    throw new Error(
+      `unknown ref ${ref}${fetched ? "" : " (--fetch updates the clone)"}`,
+    );
   return r.stdout.trim();
 }
 
 /**
- * Merges one commit; a merge that fails is aborted.
+ * Merges one commit; a merge that conflicts is aborted and returned, one that
+ * fails for another reason throws.
  * @returns {Conflict | null}
  */
-function merge(
+export function merge(
   /** @type {string} */ tree,
   /** @type {string} */ ref,
   /** @type {string} */ sha,
 ) {
   const r = run(tree, "git", [
+    // The merge commit is thrown away: it needs no real identity, and no
+    // hook of the caller's clone is to run for it.
+    "-c",
+    "user.name=train-budgets",
+    "-c",
+    "user.email=train-budgets@invalid",
+    "-c",
+    "core.hooksPath=/dev/null",
     "-c",
     "rerere.enabled=false",
     "merge",
@@ -241,17 +283,22 @@ function merge(
     .split("\n")
     .filter(Boolean);
   run(tree, "git", ["merge", "--abort"]);
-  return { ref, files, detail: (r.stderr || r.stdout).trim() };
+  const detail = (r.stderr || r.stdout).trim();
+  if (!files.length)
+    throw new Error(`merging ${ref} failed (exit ${r.status})\n${detail}`);
+  return { ref, files, detail };
 }
 
 /** Atlas's two builds and its budget script. */
-function measureAtlas(/** @type {string} */ tree) {
+async function measureAtlas(/** @type {string} */ tree) {
   for (const script of ["kit:showcase:build", "kit:showcase:single"]) {
     const r = run(tree, "pnpm", [script], { show: true });
+    await checkpoint();
     if (r.status !== 0)
       return { ok: false, lines: [`pnpm ${script}: exit ${r.status}`] };
   }
   const r = run(tree, "pnpm", ["kit:showcase:budgets"]);
+  await checkpoint();
   const lines = `${r.stdout}\n${r.stderr}`
     .split("\n")
     .filter((l) => /^[✓✗·]/.test(l));
@@ -262,41 +309,57 @@ function measureAtlas(/** @type {string} */ tree) {
 }
 
 /** Removes the worktree this run made, build output and all. */
-function remove(
+export function remove(
   /** @type {string} */ dir,
   /** @type {string} */ tree,
   /** @type {boolean} */ added,
+  /** @type {string} */ repo = REPO,
 ) {
-  if (added) {
-    const args = ["worktree", "remove", tree];
-    if (run(REPO, "git", args).status !== 0) {
-      // A build may rewrite tracked files; they are this run's own.
-      run(tree, "git", ["checkout", "--quiet", "--", "."]);
-      run(tree, "git", ["clean", "--quiet", "-fd"]);
-      const r = run(REPO, "git", args);
-      if (r.status !== 0) {
-        console.error(`train-budgets: ${tree} stays: ${r.stderr.trim()}`);
-        return;
-      }
+  if (!added) {
+    // `worktree add` may have stopped half way: files and an entry.
+    rmSync(dir, { recursive: true, force: true });
+    run(repo, "git", ["worktree", "prune"]);
+    return;
+  }
+  const args = ["worktree", "remove", tree];
+  if (run(repo, "git", args).status !== 0) {
+    // A build may rewrite tracked files; they are this run's own.
+    run(tree, "git", ["checkout", "--quiet", "--", "."]);
+    run(tree, "git", ["clean", "--quiet", "-fd"]);
+    const r = run(repo, "git", args);
+    if (r.status !== 0) {
+      console.error(`train-budgets: ${tree} stays: ${r.stderr.trim()}`);
+      return;
     }
   }
   rmdirSync(dir);
 }
 
+/** The remote `--base` names, `origin` for a local ref. */
+function fetchRemote(/** @type {string} */ base) {
+  const name = base.split("/")[0] ?? "";
+  return must(REPO, "git", ["remote"]).split("\n").includes(name)
+    ? name
+    : "origin";
+}
+
 /**
  * @param {Options} o
- * @returns {Result}
+ * @returns {Promise<Result>}
  */
-function measure(o) {
-  if (o.fetch) must(REPO, "git", ["fetch", "--quiet", "origin"]);
-  const base = commit(o.base);
-  const heads = o.refs.map((ref) => ({ ref, sha: commit(ref) }));
+async function measure(o) {
+  // Entries of a run that was killed before it could clean up.
+  run(REPO, "git", ["worktree", "prune"]);
+  if (o.fetch) must(REPO, "git", ["fetch", "--quiet", fetchRemote(o.base)]);
+  const base = commit(o.base, o.fetch);
+  const heads = o.refs.map((ref) => ({ ref, sha: commit(ref, o.fetch) }));
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "train-budgets-")));
   const tree = join(dir, "tree");
   let added = false;
   try {
     must(REPO, "git", ["worktree", "add", "--quiet", "--detach", tree, base]);
     added = true;
+    await checkpoint();
     /** @type {string[]} */
     const merged = [];
     /** @type {Conflict[]} */
@@ -305,19 +368,30 @@ function measure(o) {
       const conflict = merge(tree, ref, sha);
       if (conflict) conflicts.push(conflict);
       else merged.push(ref);
+      await checkpoint();
     }
-    must(tree, "pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], {
-      show: true,
-    });
+    const install = run(
+      tree,
+      "pnpm",
+      ["install", "--frozen-lockfile", "--prefer-offline"],
+      { show: true },
+    );
+    if (install.status !== 0)
+      throw new Error(
+        `pnpm install: exit ${install.status}${merged.length ? "\nIf the lockfile is out of date: the merged heads' lockfile does not match: merge main into the heads." : ""}`,
+      );
+    await checkpoint();
     const check = run(tree, process.execPath, [
       "scripts/kit-entry-size.mjs",
       "--check",
     ]);
+    await checkpoint();
     const rows = parseRows(check.stdout);
     if (!rows.length)
       throw new Error(
         `kit-entry-size printed no row (exit ${check.status})\n${check.stderr.trim()}`,
       );
+    const atlas = o.atlas ? await measureAtlas(tree) : null;
     return {
       base: `${o.base} (${base.slice(0, 8)})`,
       merged,
@@ -325,15 +399,23 @@ function measure(o) {
       rows,
       checkStatus: check.status,
       checkErrors: check.stderr,
-      atlas: o.atlas ? measureAtlas(tree) : null,
+      atlas,
     };
   } finally {
     if (o.keep && added) console.log(`worktree kept: ${tree}`);
-    else remove(dir, tree, added);
+    else
+      try {
+        remove(dir, tree, added);
+      } catch (e) {
+        // Reported, not thrown: it would hide what failed before it.
+        console.error(
+          `train-budgets: ${dir} not removed: ${/** @type {Error} */ (e).message}`,
+        );
+      }
   }
 }
 
-function main() {
+async function main() {
   /** @type {Options} */
   let o;
   try {
@@ -343,11 +425,9 @@ function main() {
     console.error(USAGE);
     process.exit(2);
   }
-  // A Ctrl-C stops the child, which throws; the worktree is still removed.
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
-    process.on(signal, () => {});
+  watchSignals();
   try {
-    const result = measure(o);
+    const result = await measure(o);
     console.log(summary(result));
     process.exitCode = exitCode(result);
   } catch (e) {
@@ -360,4 +440,4 @@ if (
   process.argv[1] &&
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 )
-  main();
+  await main();

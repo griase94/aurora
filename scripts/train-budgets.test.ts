@@ -1,9 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   exitCode,
+  merge,
   parseArgs,
   parseRows,
   pickRows,
+  remove,
+  run,
   summary,
 } from "./train-budgets.mjs";
 
@@ -119,5 +134,152 @@ describe("summary and exit code", () => {
     expect(summary(r)).toContain(
       "NOT MERGED, not measured: b: conflicts in x.ts, y.ts",
     );
+  });
+});
+
+// git on a throwaway repository; no pnpm, no build.
+describe("git steps", () => {
+  const saved = { ...process.env };
+  let root = "";
+  let repo = "";
+  let dir = "";
+  let tree = "";
+
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@invalid", ...args],
+      { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ).trim();
+
+  const commitFile = (name: string, text: string) => {
+    writeFileSync(join(repo, name), text);
+    git(repo, "add", name);
+    git(repo, "commit", "-q", "-m", name);
+  };
+
+  /** A branch off main that writes one file; its commit. */
+  const branch = (name: string, file: string, text: string) => {
+    git(repo, "checkout", "-q", "-b", name, "main");
+    commitFile(file, text);
+    const sha = git(repo, "rev-parse", "HEAD");
+    git(repo, "checkout", "-q", "main");
+    return sha;
+  };
+
+  const addWorktree = () =>
+    git(repo, "worktree", "add", "-q", "--detach", tree, "main");
+  const worktrees = () =>
+    git(repo, "worktree", "list", "--porcelain").match(/^worktree /gm)?.length;
+
+  beforeEach(() => {
+    for (const key of Object.keys(process.env))
+      if (key.startsWith("GIT_") || key === "EMAIL") delete process.env[key];
+    root = realpathSync(mkdtempSync(join(tmpdir(), "train-budgets-test-")));
+    repo = join(root, "repo");
+    dir = join(root, "run");
+    tree = join(dir, "tree");
+    mkdirSync(repo);
+    mkdirSync(dir);
+    // A home without an identity, and git may not guess one.
+    writeFileSync(join(root, ".gitconfig"), "[user]\nuseConfigOnly = true\n");
+    Object.assign(process.env, {
+      HOME: root,
+      XDG_CONFIG_HOME: root,
+      GIT_CONFIG_GLOBAL: join(root, ".gitconfig"),
+      GIT_CONFIG_NOSYSTEM: "1",
+    });
+    git(repo, "init", "-q", "-b", "main");
+    commitFile("a.txt", "base\n");
+  });
+
+  afterEach(() => {
+    for (const key of Object.keys(process.env))
+      if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("merges a clean head without any git identity", () => {
+    const sha = branch("x", "b.txt", "x\n");
+    addWorktree();
+    expect(merge(tree, "x", sha)).toBeNull();
+    expect(existsSync(join(tree, "b.txt"))).toBe(true);
+  });
+
+  it("reports a conflict, aborts it and leaves the tree clean", () => {
+    const x = branch("x", "a.txt", "x\n");
+    const y = branch("y", "a.txt", "y\n");
+    addWorktree();
+    expect(merge(tree, "x", x)).toBeNull();
+    expect(merge(tree, "y", y)).toMatchObject({ ref: "y", files: ["a.txt"] });
+    expect(git(tree, "status", "--porcelain")).toBe("");
+    expect(readFileSync(join(tree, "a.txt"), "utf8")).toBe("x\n");
+  });
+
+  it("throws for a merge that fails without a conflict", () => {
+    git(repo, "checkout", "-q", "--orphan", "unrelated");
+    commitFile("c.txt", "c\n");
+    const sha = git(repo, "rev-parse", "HEAD");
+    git(repo, "checkout", "-q", "main");
+    addWorktree();
+    expect(() => merge(tree, "unrelated", sha)).toThrow(/unrelated/);
+  });
+
+  it("merges in its own tree whatever GIT_DIR it inherits", () => {
+    const sha = branch("x", "b.txt", "x\n");
+    addWorktree();
+    const head = git(repo, "rev-parse", "HEAD");
+    process.env.GIT_DIR = join(repo, ".git");
+    process.env.GIT_WORK_TREE = repo;
+    expect(merge(tree, "x", sha)).toBeNull();
+    delete process.env.GIT_DIR;
+    delete process.env.GIT_WORK_TREE;
+    expect(git(repo, "rev-parse", "HEAD")).toBe(head);
+    expect(existsSync(join(tree, "b.txt"))).toBe(true);
+  });
+
+  it("removes the worktree with what a build left in it", () => {
+    addWorktree();
+    writeFileSync(join(tree, "a.txt"), "rewritten\n");
+    writeFileSync(join(tree, "out.txt"), "built\n");
+    remove(dir, tree, true, repo);
+    expect(existsSync(dir)).toBe(false);
+    expect(worktrees()).toBe(1);
+  });
+
+  it("removes what a half-done worktree add left", () => {
+    addWorktree();
+    remove(dir, tree, false, repo);
+    expect(existsSync(dir)).toBe(false);
+    expect(worktrees()).toBe(1);
+  });
+});
+
+describe("interruption", () => {
+  it("throws for a child that exits with a signal's code, not for git's 128", () => {
+    expect(() => run(tmpdir(), "sh", ["-c", "exit 130"])).toThrow(
+      /interrupted/,
+    );
+    expect(run(tmpdir(), "sh", ["-c", "exit 128"]).status).toBe(128);
+  });
+
+  // In a process of its own: the test sends it a real signal.
+  it("notices a signal that arrived during a synchronous child", () => {
+    const script = new URL("./train-budgets.mjs", import.meta.url).href;
+    const r = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `import { spawnSync } from "node:child_process";
+         import { checkpoint, watchSignals } from ${JSON.stringify(script)};
+         watchSignals();
+         spawnSync("sh", ["-c", "kill -TERM $PPID; sleep 0.2"]);
+         await checkpoint().catch((e) => console.log(e.message));`,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(r.stdout.trim()).toBe("interrupted by SIGTERM");
   });
 });
