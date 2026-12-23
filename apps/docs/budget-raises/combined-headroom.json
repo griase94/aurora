@@ -1,9 +1,9 @@
 {
-  "why": "Several reviewed changes each grow the shared context, the class merger and the message packs by a few bytes within their own budgets; together they leave these entries within 1.5 % of the limit, and the gzip on a Linux runner comes out about 0.7 % larger than on a Mac. Each entry gets 2 % over its size with all of them in.",
+  "why": "Several reviewed changes each grow the shared context, the class merger and the message packs by a few bytes within their own budgets; merged together they leave these entries within 1.5 % of the limit or over it. Each entry gets 2 % over its size with those changes in; brand-mark gets only what the combination adds (6070 B measured). Temporary: remove this file when the base budgets are measured again.",
   "entries": {
     "aurora-root": 60,
     "bottom-sheet": 424,
-    "brand-mark": 131,
+    "brand-mark": 60,
     "confirm-dialog": 259,
     "context": 65,
     "copy-field": 38,
