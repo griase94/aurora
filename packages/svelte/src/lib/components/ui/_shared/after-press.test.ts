@@ -39,6 +39,27 @@ describe("afterPress", () => {
     expect(change).toHaveBeenCalledOnce();
   });
 
+  it("a field that loses focus to the press does not end it", async () => {
+    const change = vi.fn();
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    fire("pointerdown");
+    field.blur();
+    afterPress(change);
+    await later();
+    expect(change).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  it("a page that loses focus ends the press", async () => {
+    const change = vi.fn();
+    fire("pointerdown");
+    afterPress(change);
+    window.dispatchEvent(new Event("blur"));
+    await later();
+    expect(change).toHaveBeenCalledOnce();
+  });
+
   it("the second button is no press: its menu swallows the release", () => {
     const change = vi.fn();
     document.dispatchEvent(new MouseEvent("pointerdown", { button: 2 }));

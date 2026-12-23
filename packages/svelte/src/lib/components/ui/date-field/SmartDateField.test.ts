@@ -764,14 +764,19 @@ describe("SmartDateField: chips, charge, bounds and binding", () => {
     expect(screen.getByTestId("bound").textContent).toBe("2026-09-15");
   });
 
-  it("the word chip asks its question, and the quick chip saying the same steps back", async () => {
+  it("the word chip asks its question in the quick picks' place, and taking it marks the pick", async () => {
     const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"] } } });
     type("ges");
     await leave();
     expect(line(container).textContent).toContain("Meintest du");
-    expect(screen.queryByRole("button", { name: "Gestern" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Heute" })).toBeTruthy();
+    expect(container.querySelector("[data-slot=date-field-quick]")).toBeNull();
     expect(spoken.join(" ")).toContain("Meintest du gestern?");
+    line(container).querySelector<HTMLElement>("[data-smart-chip]")!.click();
+    flushSync();
+    await leave();
+    expect(input().value).toBe("29.09.2026");
+    expect(screen.getByRole("button", { name: "Gestern", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Heute", pressed: false })).toBeTruthy();
   });
 
   it("the choices stay one row: no lone „?“ wrapping on its own", async () => {
@@ -792,13 +797,12 @@ const _sameShape: _DateHasVariants = {} as _IbanHasVariants;
 void _sameShape;
 
 describe("SmartDateField: quick chips after the line", () => {
-  it("inside a FieldGroup the quick chips follow the line in the DOM, so Tab goes line chip → Heute → Gestern", async () => {
+  it("inside a FieldGroup the quick chips follow the line in the DOM, so Tab goes field → Heute → Gestern", () => {
     const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"], max: "2026-09-30" } } });
-    type("15");
-    await leave();
-    const chip = line(container).querySelector("[data-smart-chip]")!;
     const heute = screen.getByRole("button", { name: "Heute" });
-    expect(chip.compareDocumentPosition(heute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const gestern = screen.getByRole("button", { name: "Gestern" });
+    expect(line(container).compareDocumentPosition(heute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heute.compareDocumentPosition(gestern) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(heute.closest('[data-slot="field-after"]')).not.toBeNull();
   });
 });
@@ -906,14 +910,18 @@ describe("SmartDateField: where the quick picks stand", () => {
   });
 
   it("a problem on leave opens the row after the line only once the press is over", async () => {
-    const { container } = render(Harness, { props: { hint: "", field: { quick: ["today"] } } });
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: ["today"] } },
+    });
     await settle();
     const after = () => container.querySelector("[data-slot=field-after]");
-    type("99.");
+    // Only the leave names a word it cannot read: nothing opened while typing.
+    type("blub");
+    expect(after()).toBeNull();
     document.dispatchEvent(new Event("pointerdown"));
     input().blur();
     await settle();
-    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("99.");
+    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("‚blub‘ verstehen wir nicht");
     expect(after()).toBeNull();
     document.dispatchEvent(new Event("pointerup"));
     await settle();
@@ -965,6 +973,7 @@ describe("SmartDateField: where the quick picks stand", () => {
     flushSync();
     await settle();
     expect(row(container)).not.toBeNull();
+    input().select();
     type("14.09.2026");
     flushSync();
     await settle();

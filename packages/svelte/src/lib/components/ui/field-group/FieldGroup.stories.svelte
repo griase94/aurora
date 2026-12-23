@@ -58,7 +58,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:353." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:404." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},

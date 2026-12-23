@@ -76,34 +76,66 @@ test.describe("on a phone, under a finger", () => {
   });
 });
 
-test("the keyboard's focus ring is whole: the scrolling row leaves it room", async ({
-  page,
-}) => {
-  await open(page, FORM);
-  const cap = row(page).locator("button > span").first();
-  await date(page).locator('[data-slot="smart-input"]').focus();
-  // The calendar's button, then the first pick.
-  for (
-    let i = 0;
-    i < 4 &&
-    !(await cap.evaluate((el) => el.parentElement === document.activeElement));
-    i++
-  )
-    await page.keyboard.press("Tab");
-  const ring = await cap.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return cs.outlineStyle === "none"
-      ? 0
-      : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+/** How far the row's first cap stands inside whatever would cut its ring. */
+const ringRoom = (cap: ReturnType<typeof row>) =>
+  cap.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const room = { top: Infinity, bottom: Infinity, left: Infinity };
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const cs = getComputedStyle(up);
+      if (up === document.body) break;
+      const b = up.getBoundingClientRect();
+      if (cs.overflowY !== "visible") {
+        room.top = Math.min(room.top, r.top - b.top);
+        room.bottom = Math.min(room.bottom, b.bottom - r.bottom);
+      }
+      if (cs.overflowX !== "visible")
+        room.left = Math.min(room.left, r.left - b.left);
+    }
+    return room;
   });
-  expect(ring).toBeGreaterThan(0);
-  const [clip, chip] = [await box(row(page)), await box(cap)];
-  expect(chip.y - clip.y).toBeGreaterThanOrEqual(ring);
-  expect(clip.y + clip.height - (chip.y + chip.height)).toBeGreaterThanOrEqual(
-    ring,
-  );
-  expect(chip.x - clip.x).toBeGreaterThanOrEqual(ring);
-});
+
+/** The empty field of a placement's card in the placements story. */
+const card = (page: Page, at: string) =>
+  page
+    .locator('[data-slot="field-group"]')
+    .nth({ line: 0, inside: 2, label: 4 }[at]!);
+
+// In the placements story, where each has its room: in the form's narrow date
+// column `inside` and `label` would both have given way to the line.
+for (const quickAt of ["line", "inside", "label"])
+  test(`${quickAt}: the keyboard's focus ring is whole, no scroller cuts it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await open(page, PLACEMENTS);
+    const field = card(page, quickAt);
+    const picks = field.locator(`[data-look="${quickAt}"]`);
+    await expect(picks).toBeVisible();
+    const cap = picks.locator("button > span").first();
+    await field.locator('[data-slot="smart-input"]').focus();
+    // The calendar's button, then the first pick; the label's row comes before.
+    for (
+      let i = 0;
+      i < 4 &&
+      !(await cap.evaluate(
+        (el) => el.parentElement === document.activeElement,
+      ));
+      i++
+    )
+      await page.keyboard.press(quickAt === "label" ? "Shift+Tab" : "Tab");
+    const ring = await cap.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return cs.outlineStyle === "none"
+        ? 0
+        : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+    });
+    expect(ring).toBeGreaterThan(0);
+    const room = await ringRoom(cap);
+    expect(room.top).toBeGreaterThanOrEqual(ring);
+    expect(room.bottom).toBeGreaterThanOrEqual(ring);
+    expect(room.left).toBeGreaterThanOrEqual(ring);
+  });
 
 test("typing and clearing moves nothing below the field", async ({ page }) => {
   await open(page, FORM);
@@ -117,12 +149,27 @@ test("typing and clearing moves nothing below the field", async ({ page }) => {
   expect((await box(next(page))).y).toBeCloseTo(before, 0);
 });
 
-test.describe("placements that need room", () => {
-  const card = (page: Page, at: string) =>
-    page
-      .locator('[data-slot="field-group"]')
-      .nth({ line: 0, inside: 2, label: 4 }[at]!);
+test("a problem named by the press that leaves the field moves nothing until the release", async ({
+  page,
+}) => {
+  await open(page, FORM);
+  const input = date(page).locator('[data-slot="smart-input"]');
+  await input.click();
+  await input.pressSequentially("blub");
+  const before = (await box(next(page))).y;
+  const target = await box(next(page).locator("input"));
+  await page.mouse.move(target.x + 20, target.y + target.height / 2);
+  await page.mouse.down();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await page.waitForTimeout(250);
+  expect((await box(next(page))).y).toBeCloseTo(before, 0);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await box(next(page))).y)
+    .toBeGreaterThan(before + 10);
+});
 
+test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({
     page,
   }) => {
