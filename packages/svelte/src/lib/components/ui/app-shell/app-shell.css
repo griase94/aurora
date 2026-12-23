@@ -113,9 +113,10 @@
     color: var(--au-ink-1);
   }
 
-  /* frame="tone": the bars and the panel are one frame around a page a step off them. */
+  /* frame="tone": the bars and the panel are one frame around a page a step off them.
+     In Dark a step towards the sunken surface would meet the raised bars: the page's own ground lies under them. */
   [data-slot="app-shell"][data-frame="tone"] {
-    --_ground: var(--au-app-shell-ground, color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)));
+    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)), var(--au-surface)));
     --_bar: var(--au-app-shell-bar-surface, var(--_surface));
   }
 
