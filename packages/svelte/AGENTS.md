@@ -73,7 +73,7 @@ for Aurora (the entry scans the package itself):
 ```
 
 plus `data-theme="aurora"` on the root element (`class="dark"` beside it
-for Nacht). Aurora comes BEFORE Tailwind: its first line fixes the cascade
+for Dark). Aurora comes BEFORE Tailwind: its first line fixes the cascade
 layers, and a layer keeps the place of its first mention, so after
 Tailwind's own statement every `aurora.*` layer would land behind
 `utilities`. A brand of the app's own sets token values under
@@ -87,7 +87,7 @@ Tailwind's own statement every `aurora.*` layer would land behind
 - `@aurora/svelte/<family>/<file>.css`: a family's own stylesheet; its
   component imports it, so an app never does.
 
-The three fixtures in the app repository's `examples/` (SvelteKit, plain
+The three fixtures in Aurora's repository under `examples/` (SvelteKit, plain
 Vite, a hostile legacy app) are the working references.
 
 ## Skills
@@ -103,6 +103,10 @@ the app's `.claude/skills/`; run it after every version bump and commit the fold
   the app, drafts a neutral issue and shows it to a person, who files it. Nothing about an
   app is ever posted to this package's public repository by an agent.
 
+When one of these skills sent you wrong or left out what you needed, write one line into
+the app's `.aurora/skill-notes.md` (the skill, the Aurora version, what it said, what was
+right). The next upgrade shows those lines to a person, and they reach the library as issues.
+
 ## The agent index
 
 - `catalog.json`: for choosing. Every component with when to use it, when not, what
@@ -114,5 +118,5 @@ the app's `.claude/skills/`; run it after every version bump and commit the fold
   and when to use it.
 - `llms.txt`: the same as a short list, with the "choose a component" table.
 
-All three are generated from the sources by the Handbuch's `kit:gen`; links in
-them point into the Handbuch.
+All three are generated from the sources by the Handbook's `kit:gen`; links in
+them point into the Handbook.

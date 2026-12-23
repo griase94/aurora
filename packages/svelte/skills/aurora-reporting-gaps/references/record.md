@@ -112,8 +112,9 @@ gap. For `defect` and `skill` an entry needs only `what`.
 `{ n, name, role, optional, layout, children }`; `layout: "row"` lays children side by side),
 `states` (`{ name, shows }`), `api` (`{ code, props: [{ name, type, default, does }] }`),
 `accessibility` (lines), `responsive`, `content`, `decisions`
-(`{ question, options: [{ key, what, why, recommended }] }`), `size` (`s`, `m`, `l`),
-`upgrade` (`{ breaking, notes }`).
+(`{ question, options: [{ key, what, why, recommended }] }`; `key` is `a`, `b`, `c` in order,
+because triage reads the options by those letters; `why` on every option, since each must be
+one a good designer could defend), `size` (`s`, `m`, `l`), `upgrade` (`{ breaking, notes }`).
 
 ### change (something that exists should do more or differ)
 
@@ -154,7 +155,9 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 | `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL             |
 | `kept-private` | `gap keep`              | the person decided it stays in the app                        |
 
-`gap status` shows each filed record with its issue's state. A closed issue is not yet a
-release: read the release notes (`aurora-skills notes <from> <to>`), move to the version that
-carries the change, remove the workaround, then delete the record's folder. The issue keeps
-the history.
+`gap status` shows each filed record with its issue's state and what that asks of the app: a
+question that waits for an answer, closed as done, or closed without a change (declined, or a
+duplicate of another issue). A closed issue is not yet a release: read the release notes
+(`aurora-skills notes <from> <to>`), move to the version that carries the change, remove the
+workaround, then delete the record's folder. The issue keeps the history. What to do with a
+declined gap or a duplicate is step 9 of `aurora-upgrading`.

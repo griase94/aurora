@@ -79,9 +79,10 @@ list what was not looked at; never report a rendered check as passed from readin
 For every finding decide: **app** (the screen uses the library wrongly, or builds what the
 library has) or **library** (the component cannot do it, does it wrong, or looks off by its
 own default). The test: would another app that uses the component as its card says hit the
-same thing? A library cause is never patched silently in the screen. It becomes one gap
-record per cause, through the skill `aurora-reporting-gaps`, and the screen gets one marked
-workaround.
+same thing? A library cause is never patched silently in the screen. In a review it is a
+line under "Gap candidates" and nothing more; whoever acts on the report takes each one
+through the skill `aurora-reporting-gaps`, which decides whether it is a gap and gives the
+screen its one marked workaround. "Review and fix" does that right after the report.
 
 ## The report
 

@@ -292,15 +292,18 @@ const render = {
   decisions: (/** @type {any} */ p) =>
     p.decisions
       .map((/** @type {any} */ d, /** @type {number} */ i) => {
-        const options = d.options.map((/** @type {any} */ o) =>
-          join2([
+        // every option carries its defence: triage judges whether each one
+        // could be defended, and the builder writes the sentence for each
+        const options = d.options.map((/** @type {any} */ o) => {
+          const why = String(o.why ?? "").trim();
+          return join2([
             `${o.key.trim()})`,
             o.what.trim(),
             o.recommended
-              ? `(recommended${o.why.trim() ? `: ${o.why.trim()}` : ""})`
-              : "",
-          ]),
-        );
+              ? `(recommended${why ? `: ${why}` : ""})`
+              : why && `(${why})`,
+          ]);
+        });
         return `${i + 1}. ${hang(join2([d.question.trim(), ...options]), 3)}`;
       })
       .join("\n"),
@@ -694,6 +697,9 @@ export function emptyRecord(
   };
 }
 
+/** The keys of a decision's options, in order: what triage can read. */
+const OPTION_KEYS = "abcdefgh";
+
 /** Required fields that are empty, down to the entries of a list. */
 function completenessProblems(/** @type {any} */ record) {
   const p = record.public;
@@ -727,6 +733,14 @@ function completenessProblems(/** @type {any} */ record) {
       d.options.forEach((/** @type {any} */ o, /** @type {number} */ j) => {
         for (const f of ["key", "what"])
           need(`decisions[${i}].options[${j}].${f}`, o[f]);
+        // triage reads options as "a) … b) …", in order, and nothing else
+        const letter = OPTION_KEYS[j];
+        if (filled(o.key) && o.key !== letter)
+          out.push(
+            letter
+              ? `public.decisions[${i}].options[${j}].key: must be "${letter}" (options are lettered a, b, c in order)`
+              : `public.decisions[${i}].options[${j}]: at most ${OPTION_KEYS.length} options to a decision`,
+          );
       });
     },
   );
@@ -2255,15 +2269,16 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       "view",
       at.url,
       "--json",
-      "state,closedAt,labels",
+      "state,stateReason,closedAt,labels",
     ]);
     if (seen.status !== 0) return row;
     try {
-      const { state, closedAt, labels } = JSON.parse(seen.stdout);
+      const { state, stateReason, closedAt, labels } = JSON.parse(seen.stdout);
       return {
         ...row,
         issue: {
           state: String(state).toLowerCase(),
+          reason: String(stateReason ?? "").toLowerCase(),
           closedAt: closedAt ?? null,
           labels: (labels ?? []).map((/** @type {any} */ l) => l.name),
         },
@@ -2283,9 +2298,25 @@ function status(/** @type {Call} */ { cwd, io, options }) {
         .filter(Boolean)
         .join("  "),
     );
-    if (issue?.state === "closed")
+    // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
+    if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
-        "  closed: read the releases since with aurora-skills notes <from> <to>",
+        `  a question waits on the issue: answer it in reply.md, show it; the person runs gap file ${r.slug} --reply reply.md`,
+      );
+    else if (issue?.state === "closed" && issue.reason === "completed")
+      console.log(
+        "  closed as done: find the release with aurora-skills notes <from> <to>, move to it, remove the workaround",
+      );
+    else if (
+      issue?.state === "closed" &&
+      ["not_planned", "duplicate"].includes(issue.reason)
+    )
+      console.log(
+        "  closed without a change (declined, or a duplicate): read the triage comment on the issue; a duplicate names the issue to follow, a declined gap stays the app's own code",
+      );
+    else if (issue?.state === "closed")
+      console.log(
+        "  closed: read the triage comment on the issue; if it shipped, find the release with aurora-skills notes <from> <to>",
       );
   }
   if (!rows.length) console.log("no gaps recorded");

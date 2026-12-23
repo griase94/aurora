@@ -277,6 +277,18 @@ describe("gap new and gap check", () => {
     },
   );
 
+  it("holds a decision's options to the letters triage reads, in order", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => (r.public.decisions[0].options[1].key = "B"));
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain(
+      'public.decisions[0].options[1].key: must be "b" (options are lettered a, b, c in order)',
+    );
+    edit(root, (r) => (r.public.decisions[0].options[1].key = "b"));
+    expect(await run(root, ["check", SLUG]), said()).toBe(0);
+  });
+
   it("refuses an existing slug, a bad slug, and a missing repository", async () => {
     const root = app();
     await draft(root);
@@ -452,7 +464,7 @@ describe("the draft and the issue forms", () => {
     expect(body).toContain("| open | the panel \\| the chevron |");
     expect(body).toContain("```svelte\n<Disclosure.Root />\n```");
     expect(body).toContain(
-      "1. Where does the chevron sit? a) at the end (recommended: calm) b) before the title",
+      "1. Where does the chevron sit? a) at the end (recommended: calm) b) before the title (like a tree)",
     );
     // The demo's own backticks cannot close its fence.
     expect(body).toContain(`\`\`\`\`html\n${demo}\n\`\`\`\``);
@@ -1163,6 +1175,26 @@ describe("gap file", () => {
     ).toBe(0);
     expect(said()).toContain(`${SLUG}  request  filed  ${URL_7}  closed`);
     expect(said()).toContain("aurora-skills notes");
+    output = [];
+    const seen = (issue: Json) => ({
+      status: 0,
+      stdout: JSON.stringify({ closedAt: null, labels: [], ...issue }),
+    });
+    const declined = seen({ state: "CLOSED", stateReason: "NOT_PLANNED" });
+    await run(root, ["status"], terminal("", { run: () => declined }).io);
+    expect(said()).toContain("closed without a change");
+    output = [];
+    const done = seen({ state: "CLOSED", stateReason: "COMPLETED" });
+    await run(root, ["status"], terminal("", { run: () => done }).io);
+    expect(said()).toContain("closed as done");
+    expect(said()).toContain("aurora-skills notes");
+    output = [];
+    const asked = seen({
+      state: "OPEN",
+      labels: [{ name: "state:needs-info" }],
+    });
+    await run(root, ["status"], terminal("", { run: () => asked }).io);
+    expect(said()).toContain(`gap file ${SLUG} --reply reply.md`);
     output = [];
     const down = { status: 1, stdout: "" };
     expect(

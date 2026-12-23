@@ -33,8 +33,9 @@ Decide before you write anything; most "gaps" are a component used against its p
    `package.json` pins; latest: `gh release list -R <owner>/aurora --limit 1`). An open or
    closed issue: `gh issue list -R <owner>/aurora --state all --search "<component> <two
 words>"` (`<owner>/aurora` is the `repository` of
-   `node_modules/@aurora/svelte/package.json`). Found: name its URL in the workaround
-   comment and stop here.
+   `node_modules/@aurora/svelte/package.json`). Found, you stop here: a note is this gap
+   already (add what you learned to it); a release that carries it is a bump
+   (`aurora-upgrading`); an issue goes into the workaround comment by its URL.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
 4. **Name the kind.**
@@ -102,8 +103,10 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
      Nobody there to ask (an unattended run): stop after step 7 with the local page and
      list its path in your hand-back.
 9. **Close the loop.** After filing, put the issue's URL into the workaround comment and
-   commit `.aurora/`. A question on the issue is answered the same way: write `reply.md`
-   in the record's folder, show it, and the person runs `gap file <slug> --reply reply.md`.
+   commit `.aurora/`. `gap status` says when a question waits on the issue. It is answered
+   the same way: write `reply.md` in the record's folder, show it, and the person runs
+   `gap file <slug> --reply reply.md`. What a closed issue asks of the app (shipped,
+   declined, a duplicate) is step 9 of `aurora-upgrading`.
 
 ## If this skill misled you
 

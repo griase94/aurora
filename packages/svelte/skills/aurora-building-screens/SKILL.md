@@ -26,7 +26,8 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    Aurora's docs site, not in the package.
 3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
-   utilities in the app, and reported upstream (see "When the library falls short").
+   utilities in the app; whether the library should have it is decided under "When the
+   library falls short".
 4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
@@ -64,17 +65,21 @@ Three rules hold everywhere:
 ## When the library falls short
 
 A missing variant, a wrong default or a library bug is fixed in Aurora, not patched around in
-many places:
+many places. Load the skill `aurora-reporting-gaps` before you write the workaround:
 
-1. Build the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site.
-2. Mark it with one comment:
-   `aurora-workaround: <what>; gap <slug> or the issue's address; remove when it ships`.
-   The upgrade skill (`aurora-upgrading`) greps for that word on every bump.
-3. Report it with the skill `aurora-reporting-gaps`: it keeps the app's context in the app,
-   drafts the issue in general words and shows it to the person, who files it. The same
-   skill decides first whether it is a gap at all; most are a component used against its
-   card. Nothing about the app is ever posted by you.
+1. It decides first whether this is a gap at all. Most are a component used against its
+   card, and a composition only this app needs is the app's own component.
+2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
+   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site, under the one
+   comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
+   word on every bump.
+3. It keeps the app's context in the app, drafts the issue in general words and shows it
+   to the person, who files it. Nothing about the app is ever posted by you.
+
+## If this skill misled you
+
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
+out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
 
 ## Check your work
 
