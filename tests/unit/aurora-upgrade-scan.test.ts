@@ -607,15 +607,53 @@ describe("the pictures", () => {
       });
     const { code, text } = await run(
       both(
-        { elements: [root, ground("a"), part("photo", 40)] },
+        { elements: [root, ground("a"), part("photo", 40, { tag: "img" })] },
         {
-          elements: [root, ground("b"), part("photo", 40)],
+          elements: [root, ground("b"), part("photo", 40, { tag: "img" })],
           paint: [[12, 42, 9, 9, 0xff]],
         },
       ),
     );
     expect(code).toBe(1);
     expect(text).toContain('"photo (9 x 9 px');
+  });
+
+  it("book a line that shows through to the element that drew it", async () => {
+    const frame = (borderTopColor: string) =>
+      part("frame", 5, {
+        slots: ["field"],
+        style: { borderTopColor, borderTopWidth: "1px" },
+      });
+    const input = part("input", 5, { parent: 1 });
+    const line: Paint = [10, 5, 40, 1, 0xff];
+    const quiet = await run(
+      both(
+        { elements: [root, frame("a"), input] },
+        { elements: [root, frame("b"), input], paint: [line] },
+      ),
+    );
+    expect(quiet.code).toBe(0);
+    const loud = await run(
+      both(
+        { elements: [root, frame("a"), input] },
+        {
+          elements: [root, frame("b"), input],
+          paint: [line, [20, 14, 5, 3, 0xff]],
+        },
+      ),
+    );
+    expect(loud.code).toBe(1);
+    expect(loud.text).toContain('"input (5 x 3 px');
+  });
+
+  it("forgive a step of colour nobody sees", async () => {
+    const elements = [root, part("a", 5)];
+    const of = (rgb: number) => ({
+      elements,
+      paint: [[12, 7, 9, 9, rgb]] as Paint[],
+    });
+    expect((await run(both(of(0x808080), of(0x828482)))).code).toBe(0);
+    expect((await run(both(of(0x808080), of(0x808880)))).code).toBe(1);
   });
 
   it("give what a scroller cuts off to what lies there", async () => {
