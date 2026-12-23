@@ -15,7 +15,7 @@
 	export type AppShellFrame = "blend" | "tone" | "sheet";
 
 	/** When the top bar shows the page's title. */
-	export type AppShellBarTitle = "scrolled" | "never" | "always";
+	export type AppShellTitleInBar = "scrolled" | "never" | "always";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -70,7 +70,7 @@
 		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page pins an action of its own, every look wears the tint. */
 		actionLook?: BottomNavActionLook;
 		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
-		barTitle?: AppShellBarTitle;
+		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -169,7 +169,7 @@
 		navMark = "tint",
 		frame = "blend",
 		actionLook = "raised",
-		barTitle = "scrolled",
+		titleInBar = "scrolled",
 		messages,
 		banner,
 		notice,
@@ -509,8 +509,9 @@
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
-		// The centre action comes and goes with its snippet: measure again then.
+		// The centre action comes and goes with its snippet, and stands higher or lower with its look: measure again then.
 		void action;
+		void actionLook;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
 		window.addEventListener("resize", measure);
@@ -540,23 +541,31 @@
 
 	const insetTop = $derived(bannerH + (short && scroll === "document" ? 0 : topH));
 
-	/* ── The page's title in the top bar (barTitle) ── */
-	const barTitled = $derived(barTitle !== "never" && navigation !== "top");
+	/* ── The page's title in the top bar (titleInBar) ── */
+	const barTitled = $derived(titleInBar !== "never" && navigation !== "top");
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
-	const titleShown = $derived(barTitled && pageTitle !== "" && (barTitle === "always" || headingUnder));
+	const titleShown = $derived(barTitled && pageTitle !== "" && (titleInBar === "always" || headingUnder));
+	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
+	const titleWaits = $derived(barTitled && titleInBar !== "always");
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
 		if (el !== watched) headingUnder = false;
 		watched = el;
-		if (!el || !ref || !barTitled || barTitle === "always") return;
+		if (!el || !ref || !titleWaits) return;
 		// Main starts under the bar; a scrolling document runs beneath it.
 		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
 	});
+	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
+	let homeHeld = $state(false);
+	/** When the window itself loses focus the link stays the active element, and gets its focus back later. */
+	function onLeadFocusOut(e: FocusEvent) {
+		homeHeld = document.activeElement === e.target;
+	}
 	function scrollToTop() {
 		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -764,11 +773,10 @@
 					{/if}
 					{#if barTitled}
 						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. -->
-						<div data-slot="app-shell-lead">
-							{@render homeLink(topState, titleShown)}
+						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
+							{@render homeLink(topState, titleShown && !homeHeld)}
 							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
 							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
-							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 							<div
 								data-slot="app-shell-title"
 								data-title={pageTitle}

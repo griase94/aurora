@@ -101,6 +101,7 @@
 	bind:this={ref}
 	data-slot="page-header"
 	data-actions-layout={actionsLayout}
+	data-heading-level={headingLevel}
 	class={cn("page-header", className)}
 	{...rest}
 >
@@ -167,9 +168,9 @@
 			container: page-header / inline-size;
 		}
 
-		/* The page's rhythm: a wider page (PageShell, or the app shell's column) leaves more air under its header. */
+		/* The page's rhythm: a wider page (PageShell, or the app shell's column) leaves more air under its header. A pane's header keeps the smaller gap. */
 		@container page-frame (min-width: 48rem) {
-			.page-header {
+			.page-header[data-heading-level="1"] {
 				margin-block-end: var(--au-page-header-gap, 2rem);
 			}
 		}

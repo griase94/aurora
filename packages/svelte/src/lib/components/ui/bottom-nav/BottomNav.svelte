@@ -494,10 +494,10 @@
 			--_action-above: 1rem;
 			--_action-stroke: 2;
 		}
-		/* One lit thing per view: while the page pins an action of its own, every look wears
-		   the tint. Only the colours change, so nothing moves. */
+		/* One lit thing per view: while the page in main pins an action of its own, every look wears
+		   the tint. Only the colours change, so nothing moves. A closed dock stays in the page, without data-open. */
 		[data-action-look="tint"] [data-slot="bottom-nav-action"],
-		:global([data-slot="app-shell"]:has([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"])) [data-slot="bottom-nav-action"] {
+		:global([data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open]))) [data-slot="bottom-nav-action"] {
 			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
 			--_action-fill-hover: var(--au-bottom-nav-action-fill, var(--au-primary-tint-hover));
 			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));

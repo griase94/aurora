@@ -1,6 +1,6 @@
 export {
   default as AppShell,
-  type AppShellBarTitle,
+  type AppShellTitleInBar,
   type AppShellFrame,
   type AppShellMode,
   type AppShellNavigation,

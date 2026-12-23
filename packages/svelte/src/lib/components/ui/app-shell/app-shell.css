@@ -121,7 +121,7 @@
 
   /* The top links wear the mark the side and bottom navigation wear (navMark). */
   [data-slot="app-shell"][data-nav-mark="ink"] {
-    --_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, var(--au-surface-sunken)));
+    --_active: var(--au-app-shell-nav-active-fill, var(--au-surface-sunken));
     --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
   }
 
@@ -361,7 +361,7 @@
     outline-offset: 2px;
   }
 
-  /* The bar's start: the brand and the page's title (barTitle) in one cell, so
+  /* The bar's start: the brand and the page's title (titleInBar) in one cell, so
      the one gives way to the other and nothing beside them moves. It takes the
      free room of the bar; the home link in it stays as wide as the brand. */
   [data-slot="app-shell-lead"] {
@@ -384,6 +384,16 @@
   [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"] {
     opacity: 0;
     transition-duration: var(--dur-instant);
+  }
+
+  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. */
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:focus-visible {
+    opacity: 1;
+  }
+
+  [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:focus-visible ~ [data-slot="app-shell-title"][data-shown] {
+    opacity: 0;
+    pointer-events: none;
   }
 
   [data-slot="app-shell-title"] {
@@ -731,7 +741,7 @@
 
   /* An action bar, a form footer or a selection dock resting on the bar is
      opaque: the bar's fade would wash over its buttons. */
-  [data-slot="app-shell"]:has([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"]) [data-slot="app-shell-bottom-bar"] {
+  [data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open])) [data-slot="app-shell-bottom-bar"] {
     --au-pinned-fade-shown: 0;
   }
 
@@ -740,6 +750,15 @@
     [data-slot="app-shell"][data-bottom] [data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer]) {
       --au-pinned-fill: var(--_bar);
     }
+
+    [data-slot="app-shell"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
+      --au-pinned-fill: var(--selection-bar-bg, var(--_bar));
+    }
+  }
+
+  /* A list's head stuck under the top bar goes on from it, or from the sheet it lies on. */
+  [data-slot="app-shell-main"] [data-slot="list-head-bar"] {
+    --au-pinned-fill: var(--_sheet, var(--_bar));
   }
 
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"] {
@@ -1297,8 +1316,9 @@
      The shell cannot match its own query, so the frame carries the values. */
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] > [data-slot="app-shell-frame"] {
-      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there. */
-      --_ground: var(--au-app-shell-ground, light-dark(var(--au-surface-sunken), var(--au-surface)));
+      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there.
+         An app's own navigation surface goes on around the sheet. */
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), var(--au-surface))));
       --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
       --_sheet: var(--au-app-shell-main-surface, var(--au-surface-raised));
       --_sheet-gap: 0.5rem;
@@ -1317,6 +1337,11 @@
       --_shell-panel: var(--_bar);
       --_neutral-mark: light-dark(var(--au-surface-raised), var(--au-surface-sunken));
       border-inline-end-color: var(--au-app-shell-nav-edge, transparent);
+    }
+
+    /* The top links lie on the ground too: their neutral mark takes the panel's. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"][data-nav-mark="ink"] [data-slot="app-shell-top-nav"] {
+      --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-raised), var(--au-surface-sunken)));
     }
 
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-column"] {

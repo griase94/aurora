@@ -222,7 +222,7 @@ describe("AppShell in the browser", () => {
       flushSync();
       expect(title()!.dataset.title).toBe("Job 1042");
       expect(title()!.hasAttribute("data-shown")).toBe(true);
-      expect(watches).toHaveLength(before);
+      expect(watches.length).toBe(before);
       // The next page comes before the last one leaves: its title counts, from its own top.
       await rerender({ nextTitle: "Schedule" });
       flushSync();
@@ -231,7 +231,7 @@ describe("AppShell in the browser", () => {
       await rerender({ title: undefined });
       flushSync();
       expect(title()!.dataset.title).toBe("Schedule");
-      expect(live()).toHaveLength(1);
+      expect(live().length).toBe(1);
     });
 
     it("watches main where main scrolls, and nothing for always and never", async () => {
@@ -239,18 +239,18 @@ describe("AppShell in the browser", () => {
       await tick();
       expect(live()[0]!.options.root).toBe(document.querySelector("main"));
       expect(live()[0]!.options.rootMargin).toBe("0px 0px 0px 0px");
-      await rerender({ barTitle: "always" });
+      await rerender({ titleInBar: "always" });
       flushSync();
       expect(live()).toHaveLength(0);
       expect(title()!.hasAttribute("data-shown")).toBe(true);
-      await rerender({ barTitle: "never" });
+      await rerender({ titleInBar: "never" });
       flushSync();
       expect(title()).toBeNull();
       expect(home().hasAttribute("inert")).toBe(false);
     });
 
     it("stays away from the links of the top model", async () => {
-      render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", navigation: "top", barTitle: "always" } });
+      render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", navigation: "top", titleInBar: "always" } });
       await tick();
       expect(title()).toBeNull();
     });

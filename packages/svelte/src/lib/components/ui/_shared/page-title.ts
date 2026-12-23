@@ -60,7 +60,8 @@ export function handPageTitle(): HandPageTitle | undefined {
 
 /**
  * Reports whether the whole of `el` has gone under the top edge of its scroller
- * (null: the page), `inset` px of which a bar covers.
+ * (null: the page), `inset` px of which a bar covers. A heading that is not
+ * drawn, or does not lie in the scroller, never counts as gone under.
  */
 export function watchUnder(
   el: HTMLElement,
@@ -68,6 +69,11 @@ export function watchUnder(
   inset: number,
   report: (under: boolean) => void,
 ): () => void {
+  // A heading beside the scroller never goes under its edge.
+  if (scroller && !scroller.contains(el)) {
+    report(false);
+    return () => {};
+  }
   if (typeof IntersectionObserver === "undefined") return () => {};
   const observer = new IntersectionObserver(
     (entries) => {
@@ -75,7 +81,9 @@ export function watchUnder(
       const last = entries.at(-1);
       if (!last) return;
       const top = last.rootBounds?.top ?? inset;
-      report(!last.isIntersecting && last.boundingClientRect.bottom <= top + 1);
+      const box = last.boundingClientRect;
+      // Without a height it is not drawn, and reports an empty box at the window's top.
+      report(!last.isIntersecting && box.height > 0 && box.bottom <= top + 1);
     },
     // The document, not the default root: inside a frame that would be the outermost window.
     {
