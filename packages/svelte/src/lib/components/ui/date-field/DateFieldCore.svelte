@@ -22,7 +22,7 @@
 	import { flushSync, untrack } from 'svelte';
 	import { cn } from '../../../utils.js';
 	import { FIELD_CLASS } from '../field-class/index.js';
-	import { FIELD_WIDTHS, type FieldWidth } from '../_shared/control-size.js';
+	import { fieldWidthKnob, type FieldWidth } from '../_shared/control-size.js';
 	import {
 		HERO_WRAP,
 		HERO_WRAP_ERROR,
@@ -542,7 +542,7 @@
 				'relative max-w-[var(--au-field-width,none)]',
 				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
 			]}
-			style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
+			style:--au-field-width={fieldWidthKnob(width)}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
 		>

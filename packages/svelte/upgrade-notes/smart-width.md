@@ -17,6 +17,10 @@
   - Find: `grep -rn "au-field-width" src`.
   - Do: nothing for most forms. Where a town has to keep its width, raise the knob on that
     `PostcodeCity` by 8.125rem.
+- A named `width`, on `Input`, `Textarea` and `Field.Root` too, now caps a field only where its
+  column is more than a quarter wider (for `md`, 20rem: from 25rem on). In a narrower column, a
+  phone's, the field fills it and ends with its neighbours; it used to end up to 80 px short.
+  - Keep an exact width there: `style="--au-field-width: 20rem"` in place of `width="md"`.
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.

@@ -64,7 +64,7 @@ the server HTML is already wired.
 	import { onDestroy, untrack } from "svelte";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
-	import { FIELD_WIDTHS } from "../_shared/control-size.js";
+	import { fieldWidthKnob } from "../_shared/control-size.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import {
 		errorState,
@@ -227,8 +227,9 @@ the server HTML is already wired.
 	});
 
 	const summaryOwned = $derived(formHasSummary(ref));
+	const knob = $derived(fieldWidthKnob(width));
 	const style = $derived(
-		[width && width !== "full" && `--au-field-width: ${FIELD_WIDTHS[width]}`, rest.style]
+		[knob && `--au-field-width: ${knob}`, rest.style]
 			.filter(Boolean)
 			.join("; ") || undefined,
 	);

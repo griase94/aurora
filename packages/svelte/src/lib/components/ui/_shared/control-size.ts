@@ -74,6 +74,20 @@ export const FIELD_WIDTHS: Readonly<Record<FieldWidth, string>> =
   });
 
 /**
+ * What a field's `width` writes into `--au-field-width`; nothing for `full`.
+ * The width caps the field only where the column is more than a quarter wider:
+ * a 20rem field in a phone's 22rem column would end a few pixels short of its
+ * neighbours, which reads as a mistake, so there it fills the column. The
+ * second term is the switch: huge while the column is narrower than that,
+ * below zero from there on.
+ */
+export function fieldWidthKnob(width: FieldWidth | undefined): string | undefined {
+  if (!width || width === "full") return undefined;
+  const own = FIELD_WIDTHS[width];
+  return `max(${own}, (1.25 * ${own} - 100%) * 9999)`;
+}
+
+/**
  * The row scope: spread on a toolbar, bulk bar, filter bar, list head, pager
  * or row-action cell. Inside it, a control at the default size `md` takes
  * the row height. The rule lives in the generated token CSS

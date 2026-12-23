@@ -916,7 +916,8 @@
 		if (!line) return;
 		// A frame narrower than its column (`width`, `--au-field-width`): the line
 		// keeps the column, so its end is not the figure's. The sum starts with the frame.
-		const narrowed = !!input && !!getComputedStyle(input).getPropertyValue('--au-field-width').trim();
+		const frame = input?.closest('[data-slot="smart-shell"]')?.getBoundingClientRect().width ?? 0;
+		const narrowed = line.getBoundingClientRect().width - frame > 1;
 		if (place && !narrowed) line.setAttribute('data-money-sum-place', place);
 		else line.removeAttribute('data-money-sum-place');
 		return () => line.removeAttribute('data-money-sum-place');

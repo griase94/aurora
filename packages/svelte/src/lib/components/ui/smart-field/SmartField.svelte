@@ -423,7 +423,7 @@
 	import { announce } from '../../../a11y/announce.js';
 	import { refuse as refuseAction, createRefusalMemory } from '../../../motion/refuse.js';
 	import { FIELD_SHELL_CLASS } from '../field-class/index.js';
-	import { FIELD_WIDTHS } from '../_shared/control-size.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { registerChargeSource } from '../button/charge-source.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { getFieldLineHost, restContent, restPlace, type FieldLineContent } from '../field-group/field-line.js';
@@ -1948,7 +1948,7 @@
 	data-disabled={disabled || undefined}
 	data-fitted={fitPx === null ? undefined : ''}
 	style:font-size={fitPx === null ? undefined : `${fitPx}px`}
-	style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onpointerdown={handleShellPointer}
 >
 	{#if lead}

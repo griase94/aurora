@@ -62,6 +62,30 @@ for (const by of ["prop", "knob"])
       .toBeLessThanOrEqual(1);
   });
 
+test("a preset gives way to a column hardly wider than itself", async ({
+  page,
+}) => {
+  await open(page, WIDTHS);
+  const form = page.locator('[data-widths="prop"]');
+  /** Each frame's width against the column's, px, at a column of `width`. */
+  const short = (width: number) =>
+    form.evaluate((root, w) => {
+      (root as HTMLElement).style.width = `${w}px`;
+      const pair = root.querySelector('[data-slot="postcode-city"]')!;
+      const end = root.getBoundingClientRect().right;
+      return [
+        ...[
+          ...root.querySelectorAll(
+            '[data-slot="input"], [data-slot="smart-shell"]',
+          ),
+        ].filter((el) => !pair.contains(el)),
+        pair.querySelector('[data-slot="postcode-city-town-input"]')!,
+      ].map((el) => end - el.getBoundingClientRect().right);
+    }, width);
+  for (const s of await short(358)) expect(s).toBeLessThanOrEqual(1);
+  for (const s of await short(544)) expect(s).toBeGreaterThan(200);
+});
+
 for (const by of ["prop", "knob"])
   test(`a message keeps the column under a narrowed frame, by the ${by}`, async ({
     page,

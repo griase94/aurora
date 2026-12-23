@@ -131,7 +131,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import { cn } from '../../../utils.js';
-	import { FIELD_WIDTHS } from '../_shared/control-size.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { FieldGroup } from '../field-group/index.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { registerChargeSource } from '../button/index.js';
@@ -826,7 +826,7 @@
 <div
 	class={cn('pc', className)}
 	style:--pc-digits={postcodeLength(country)}
-	style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	data-slot="postcode-city"
 	data-narrow={narrow || undefined}
 	data-country={country}

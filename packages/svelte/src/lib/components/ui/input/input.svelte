@@ -125,7 +125,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	import Lock from "@lucide/svelte/icons/lock";
 	import X from "@lucide/svelte/icons/x";
 	import { cn } from "../../../utils.js";
-	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { joinField } from "../field/join.js";
 
@@ -241,7 +241,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
 	hidden={hidden ?? frameProps?.hidden}
-	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onmousedown={handleFrameDown}
 >
 	{#if Icon || leading}

@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import type { Component } from "svelte";
+import { fieldWidthKnob } from "../_shared/control-size.js";
 import { DateField } from "../date-field/index.js";
 import { EmailField } from "../email-field/index.js";
 import { IbanField } from "../iban-field/index.js";
@@ -53,7 +54,7 @@ describe.each(FIELDS)("%s", (_name, field, props, frame) => {
   };
 
   it("width sets the knob on the frame", () => {
-    expect(knob("md")).toBe("20rem");
+    expect(knob("md")).toBe(fieldWidthKnob("md"));
   });
 
   it.each(["full", undefined])("%s sets none", (width) => {
