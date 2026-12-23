@@ -10,6 +10,7 @@
 		missing?: (string | FormGap)[];
 		nonFieldError?: { severity: 'warn' | 'critical'; message: string };
 	} = $props();
+	let ref = $state<HTMLDivElement | null>(null);
 </script>
 
 <form>
@@ -17,5 +18,6 @@
 	<div data-testid="gap-group"><input data-testid="gap-in-group" /></div>
 	<details><summary>Mehr</summary><input id="items[0].note" data-testid="gap-folded" /></details>
 	<input id="gap-off" disabled />
-	<FormFooter {missing} {nonFieldError} submitLabel="Speichern" {...rest} />
+	<FormFooter {missing} {nonFieldError} submitLabel="Speichern" {...rest} bind:ref />
+	<output data-testid="gap-ref">{ref?.dataset['slot']}</output>
 </form>

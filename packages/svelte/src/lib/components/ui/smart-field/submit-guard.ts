@@ -29,7 +29,7 @@
  *
  * A gated submit never sends, so no `submit` event reaches the guard. FormFooter
  * says `formrefuse` on the form instead, and the guard answers with `reveal()`.
- * The footer moves focus to the first gap; pressed with Enter from that gap,
+ * The footer moves focus to its first gap; pressed with Enter from that gap,
  * focus has nowhere to go, so its sentence is spoken, as after a blocked submit.
  */
 import { announce } from "../../../a11y/announce.js";
@@ -76,9 +76,10 @@ export interface SmartGuardGap {
 }
 
 /**
- * What a guarded press came to: `blocked` by its gaps (a press on a gated
- * FormFooter too), held once for a suggestion, or `passed`. `lapsed` is no
- * press: an edit lifted the hold.
+ * What a guarded press came to: `blocked` by its gaps, held once for a
+ * suggestion, or `passed`. `lapsed` is no press: an edit lifted the hold.
+ * A press on a gated FormFooter is `blocked` too, even when `gaps()` is empty
+ * by then: the footer reads its list again and, with nothing left in it, sends.
  */
 export type SmartGuardOutcome = "blocked" | "soft-stopped" | "passed" | "lapsed";
 
@@ -321,16 +322,17 @@ export function smartSubmitGuard(
 
   const onRefuse = () => {
     reveal();
-    const first = openGaps()[0];
-    const stays = first?.el === form.ownerDocument.activeElement;
+    const at = form.ownerDocument.activeElement;
     notify("blocked");
-    // Enter pressed in the first gap: focus stays, so nothing would be read. Asked
-    // once the page has answered: a summary it shows says the refusal itself.
-    if (stays)
-      queueMicrotask(() => {
-        if (!form.querySelector('[data-slot="error-summary"]'))
-          announce(first!.gap.message, { from: first!.el });
-      });
+    // Enter pressed in the gap the footer leads to: focus stays, so nothing would be
+    // read. Asked once the press is over, since the footer has a list of its own; a
+    // summary on the page says the refusal itself.
+    queueMicrotask(() => {
+      if (form.ownerDocument.activeElement !== at) return;
+      const here = openGaps().find((g) => g.el === at);
+      if (here && !form.querySelector('[data-slot="error-summary"]'))
+        announce(here.gap.message, { from: here.el });
+    });
   };
 
   // The guard IS the validator: the browser's own bubble must never appear

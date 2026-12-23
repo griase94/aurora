@@ -79,14 +79,14 @@
 				date: "2026-09-15",
 				ruling:
 					"A gap never disables the CTA: a disabled button cannot explain itself, so the CTA waits in the tab order and a press with a gap open focuses the gap.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:185-187",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:200-202",
 			},
 			{
 				date: "2026-09-15",
 				pr: "app#291",
 				ruling:
 					"The gate was lifted out of EntryFormShell into one primitive, so the entry modal and the manual-import sheet cannot drift into two different-looking answers to the same question.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:223-225",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:238-240",
 			},
 			{
 				date: "2026-09-15",

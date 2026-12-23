@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import Demo from "./FormFooterGaps.demo.svelte";
 import Harness from "./FormFooter.test.svelte";
+import Fed from "./FormFooterFed.test.svelte";
 
 vi.mock("../../a11y/announce", () => ({ announce: () => {} }));
 afterEach(() => cleanup());
@@ -95,15 +96,12 @@ describe("FormFooter with targets", () => {
   );
 
   it("sends with this press when the list, read again at it, is empty", async () => {
-    const { container, rerender } = render(Harness, {
-      props: { missing: [{ label: "Betrag", target: "nowhere" }] },
-    });
-    const form = container.querySelector("form")!;
     const sent = vi.fn((e: SubmitEvent) => e.preventDefault());
-    form.addEventListener("submit", sent);
-    // As a page does that reads `gaps()` when the guard reports a press.
-    form.addEventListener("formrefuse", () => void rerender({ missing: [] }));
-    const button = screen.getByRole("button", { name: "Speichern" });
+    render(Fed, { props: { onsubmit: sent } });
+    await tick();
+    const button = screen.getByRole("button", { name: "Send" });
+    // Gated until the press: the page still counts one gap.
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await fireEvent.click(button);
     expect(sent).toHaveBeenCalledOnce();
     expect(sent.mock.calls[0]![0].submitter).toBe(button);
@@ -115,6 +113,7 @@ describe("FormFooter's element", () => {
     render(Harness, { props: { sticky, class: "mt-0 px-4", id: "foot", "aria-label": "Send" } });
     const footer = document.getElementById("foot")!;
     expect(footer.dataset["slot"]).toBe("form-footer");
+    expect(screen.getByTestId("gap-ref").textContent).toBe("form-footer");
     expect(footer.dataset["testid"]).toBe("form-footer");
     expect(footer.getAttribute("aria-label")).toBe("Send");
     expect(footer.classList).toContain("mt-0");

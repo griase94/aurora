@@ -40,7 +40,7 @@
 				date: "2026-10-26",
 				ruling:
 					"One gate grammar for every reason: the quiet meta line behind an hourglass ships; the amber chip is option B, one constant away.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:182-184",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:197-199",
 			},
 			{
 				date: "2026-09-01",
@@ -52,7 +52,7 @@
 				date: "2026-09-01",
 				ruling:
 					"Pulled out of EntryFormShell so the entry modal and the import sheet cannot drift into two different answers to the same question.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:223",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:238",
 			},
 		],
 		knownIssues: [],

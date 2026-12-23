@@ -11,6 +11,9 @@
   stand in the list twice.
 - `subscribe(cb)` hands `cb` what the press came to: `"blocked"`, `"soft-stopped"`, `"passed"`, or
   `"lapsed"` for an edit that lifted a hold. A list fed by it skips `"lapsed"`.
+- A press on a gated `FormFooter` whose `missing` turns out empty at the press (a list fed by the guard,
+  everything filled in since) now sends the form; before, that press was lost.
+- A native control named by its Field or by an `aria-label` alone has that name in `gaps()`.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
 - `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without

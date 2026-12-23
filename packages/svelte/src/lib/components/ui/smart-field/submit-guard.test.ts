@@ -276,23 +276,27 @@ describe("smartSubmitGuard", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("says the sentence of the first gap when the refused press came from it, unless a summary does", async () => {
+  it("says the sentence of the gap a refused press leaves the focus in, unless a summary does", async () => {
     const { form } = mixed();
     const first = document.getElementById("first")!;
-    const refuse = async () => {
+    /** A press from `from`; the footer moves focus to `to`. */
+    const refuse = async (from: HTMLElement, to: HTMLElement) => {
+      from.focus();
       announce.mockClear();
       form.dispatchEvent(new CustomEvent("formrefuse"));
+      to.focus();
       await Promise.resolve();
       return announce.mock.calls.map(([text]) => text);
     };
-    first.focus();
-    expect(await refuse()).toEqual(["Needed."]);
-    // From a later gap the focus moves to the first one, and is read there.
-    document.getElementById("a")!.focus();
-    expect(await refuse()).toEqual([]);
-    first.focus();
+    const second = document.getElementById("a")!;
+    expect(await refuse(first, first)).toEqual(["Needed."]);
+    // The footer's own list may start at a later gap than the guard's.
+    expect(await refuse(second, second)).toEqual(["problem a"]);
+    // Focus that moves is read where it lands.
+    expect(await refuse(second, first)).toEqual([]);
+    expect(await refuse(document.getElementById("fine")!, first)).toEqual([]);
     form.insertAdjacentHTML("afterbegin", '<div data-slot="error-summary"></div>');
-    expect(await refuse()).toEqual([]);
+    expect(await refuse(first, first)).toEqual([]);
   });
 
   it("calls a control without a label of its own as the field around it", () => {

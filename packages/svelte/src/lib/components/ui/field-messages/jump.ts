@@ -48,14 +48,15 @@ export function jumpTo(target: string): boolean {
   if (!el) return false;
   for (let box = el.closest("details"); box; box = box.parentElement?.closest("details") ?? null)
     box.open = true;
-  const before = document.activeElement;
-  (el.matches(CONTROL) ? el : (el.querySelector<HTMLElement>(CONTROL) ?? el)).focus({
-    preventScroll: true,
-  });
-  el.scrollIntoView({ block: "center", behavior: jumpScrollBehavior() });
+  const to = el.matches(CONTROL) ? el : (el.querySelector<HTMLElement>(CONTROL) ?? el);
   // A stand-in hands its focus on to the control it stands for, which lies outside it.
-  const now = document.activeElement;
-  return now !== before || el.contains(now);
+  let took = false;
+  const heard = () => void (took = true);
+  to.addEventListener("focus", heard);
+  to.focus({ preventScroll: true });
+  to.removeEventListener("focus", heard);
+  el.scrollIntoView({ block: "center", behavior: jumpScrollBehavior() });
+  return took || el.contains(document.activeElement);
 }
 
 /**

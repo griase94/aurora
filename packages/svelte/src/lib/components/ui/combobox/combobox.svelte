@@ -378,6 +378,7 @@
 			defaultValue={value[0] ?? ""}
 			class="sr-only"
 			aria-hidden="true"
+			aria-label={ariaLabel}
 			tabindex="-1"
 			autocomplete="off"
 			required={!value.length}
