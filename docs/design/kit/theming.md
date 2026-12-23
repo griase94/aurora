@@ -257,8 +257,8 @@ root, and `prefers-contrast: more` sets it for the person who asks.
 
 Fields read `--au-field-edge` and its hover and read-only steps; the secondary
 Button and the toolbar buttons read `--au-button-edge`, and so does the edge of
-a filter or toggle pill (`--au-pill-edge`). No component reads
-`--au-edges-mark-width` yet, nor `--au-edge-rule` and `--au-form-row-gap`.
+a filter or toggle pill (`--au-pill-edge`). Checkbox, RadioGroup, OptionGrid
+and the filter menus' check marks read `--au-edges-mark-width`.
 
 **Per app**, on the root; **per use**, on any part of it:
 

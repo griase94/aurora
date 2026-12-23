@@ -5,7 +5,7 @@
    Logical properties only.
 
    Knobs: --au-radio-on (the chosen colour, default --au-selected) and
-   --au-mark-weight (the edge of the empty circle, the checkbox's too). Everything
+   --au-edges-mark-width (the edge of the empty circle, the checkbox's too). Everything
    sits in aurora.components, so a utility on the host still wins. The layer
    order is declared first: this file is imported from JS and can reach the
    page before app.css. */
@@ -15,7 +15,7 @@
   [data-slot="radio-group"] {
     --au-radio-size: 1.25rem;
     --_on: var(--au-radio-on, var(--au-selected));
-    --_mark: var(--au-mark-weight, 1.5px);
+    --_mark: var(--au-edges-mark-width, 1.5px);
     container: radio-group / inline-size;
     min-inline-size: 0;
     margin: 0;

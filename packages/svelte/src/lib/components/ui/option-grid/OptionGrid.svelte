@@ -112,7 +112,7 @@
 				/>
 				<span
 					data-slot="option-radio"
-					class="grid size-5 shrink-0 place-items-center rounded-full border-[length:var(--au-mark-weight,1.5px)] border-control-border bg-card transition-colors duration-(--dur-fast) peer-checked:border-(--au-selected) peer-checked:[--option-dot:1] forced-colors:forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:peer-checked:border-[Highlight]"
+					class="grid size-5 shrink-0 place-items-center rounded-full border-[length:var(--au-edges-mark-width,1.5px)] border-control-border bg-card transition-colors duration-(--dur-fast) peer-checked:border-(--au-selected) peer-checked:[--option-dot:1] forced-colors:forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:peer-checked:border-[Highlight]"
 				>
 					<span
 						data-slot="option-dot"

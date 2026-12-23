@@ -165,7 +165,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="Unchecked: `border-control-border bg-card` at `--au-mark-weight` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a double edge when invalid."
+			rule="Unchecked: `border-control-border bg-card` at `--au-edges-mark-width` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a double edge when invalid."
 			ruleSource="Checkbox.svelte"
 		>
 			{#snippet specimen(state)}
@@ -189,16 +189,16 @@
 	{/snippet}
 </Story>
 
-<!-- One look for the three marks of a form, beside a field. The knob sets
-     `--au-mark-weight`, as an app does on any ancestor. -->
+<!-- One look for the three marks of a form, beside a field. The knob is the
+     look axis `edges`: it moves the field's edge and the marks' width. -->
 <Story
 	name="Marks in a form"
 	exportName="MarksInAForm"
-	argTypes={{ weight: { control: "inline-radio", options: ["1px", "1.5px", "2px"], description: "`--au-mark-weight`" } }}
-	args={{ weight: "1.5px" }}
+	argTypes={{ edges: { control: "inline-radio", options: ["quiet", "regular", "strong"], description: "`data-aurora-edges` on any part" } }}
+	args={{ edges: "regular" }}
 >
 	{#snippet template(args, ctx)}
-		<div class="flex w-96 max-w-full flex-col gap-8" style:--au-mark-weight={args.weight}>
+		<div class="flex w-96 max-w-full flex-col gap-8" data-aurora-edges={args.edges}>
 			<Field.Root>
 				<Field.Label>Email</Field.Label>
 				<Input value="alex@example.com" />

@@ -6,8 +6,9 @@
   edge.
 - Find: `grep -rn "<Checkbox" src` and look at the ones whose children are taller than a line
   (a card, a row of data). Where the middle is right: `labelClass="items-center"`.
-- Decide: `--au-mark-weight` on `:root` or any ancestor sets the weight. A standard-density
-  screen draws 1.5 px as one pixel; `2px` suits a kiosk or an old monitor.
+- Decide: `data-aurora-edges="strong"` on the root or any part keeps 2 px (it also draws the
+  fields' edges at full strength); `--au-edges-mark-width` in a `custom` scope sets another width.
+  A standard-density screen draws 1.5 px as one pixel.
 - Do: a Checkbox or CheckboxRow in a read-only Field can no longer be changed, and a CheckboxRow
   in a disabled Field is disabled. One that must stay active passes `readonly={false}` or
   `disabled={false}`. A read-only choice control no longer stops a form because it is required.
