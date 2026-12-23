@@ -66,5 +66,6 @@ describe("AuroraRoot in the browser", () => {
     expect(seen?.locale).toBe("de-DE");
     expect(seen?.hourCycle).toBe(24);
     expect(seen?.platform).toBe("apple");
+    expect(seen?.tabsVariant).toBe("soft");
   });
 });
