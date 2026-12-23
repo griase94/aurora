@@ -45,10 +45,9 @@ elements themselves, and `data-selected`, which only the chosen card carries.
 
 **Instead**
 
-- Switching views of the same data → `ui/tabs`, which sets
-  `role="tablist"`.
+- Switching views → `ui/tabs` with `variant="segmented"`.
 - Many options → `ui/select` or `ui/combobox`.
-- Multiple selection → `ui/checkbox`, or `ui/filter-chips` with `mode="multiple"` for a filter.
+- Multiple selection → `ui/checkbox`, or `FilterChips` with `mode="multiple"`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
