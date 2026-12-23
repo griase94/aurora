@@ -25,3 +25,6 @@ packages/tokens/snapshots/
 
 # Fixture apps of the shipped skills' eval cases: an app's own files, kept as written.
 packages/svelte/skills/*/evals/*/files/
+
+# A design tool's local cache.
+.impeccable/
