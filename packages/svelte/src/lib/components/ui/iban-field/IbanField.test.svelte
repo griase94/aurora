@@ -18,7 +18,8 @@
 		holderName,
 		verifyPayee,
 		timing,
-		initial = ''
+		initial = '',
+		seededCheck
 	}: {
 		countryMode?: 'ghost' | 'prefill';
 		countries?: readonly string[];
@@ -28,6 +29,7 @@
 		verifyPayee?: VerifyPayee;
 		timing?: Partial<TimingOptions>;
 		initial?: string;
+		seededCheck?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -56,6 +58,7 @@
 				{holderName}
 				{verifyPayee}
 				{timing}
+				{seededCheck}
 				required
 				{describedBy}
 				{invalid}

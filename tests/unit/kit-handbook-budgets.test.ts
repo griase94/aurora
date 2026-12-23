@@ -15,6 +15,11 @@ import {
   datasetOf,
   misplacedDatasets,
 } from "../../apps/docs/scripts/dataset-chunks";
+import {
+  grown,
+  HEADROOM,
+  readBaselines,
+} from "../../apps/docs/scripts/site-budgets.mjs";
 
 const SCRIPT = resolve("apps/docs/scripts/check-handbook-budgets.mjs");
 const TMP = fileTempRoot("hb-budgets");
@@ -117,6 +122,29 @@ describe("check-handbook-budgets", () => {
       }),
     );
     expect(r.out).toMatch(/Start-CCCCCCCC\.js \(Welcome\) pulls the changelog/);
+  });
+
+  // The preview entry is a baseline plus room (apps/docs/site-budgets.json):
+  // padded to sizes either side of that budget, read from the real file.
+  const previewJs = readBaselines(resolve(".")).handbook.previewJs.bytes;
+  const padded = (bytes: number) =>
+    `/*${"x".repeat(bytes - "var x=1;".length - 4)}*/`;
+
+  it("passes a preview entry that grew within the room over its baseline, and prints the room", () => {
+    const bytes = Math.round(previewJs * (1 + HEADROOM / 2));
+    const r = run(build({}, padded(bytes)));
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(
+      /✓ preview entry JS: [\d.]+ KB raw, .* = baseline [\d.]+ KB \+ 10 % .*; room [\d.]+ KB \(\d+ % of the budget\)/,
+    );
+  });
+
+  it("fails a preview entry past the room and prints the baseline to record", () => {
+    const bytes = grown(previewJs) + 1;
+    const r = run(build({}, padded(bytes)));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain(`"handbook.previewJs": {"bytes":${bytes}}`);
+    expect(r.out).toContain("apps/docs/site-budgets.json");
   });
 });
 

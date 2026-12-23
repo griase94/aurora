@@ -196,6 +196,7 @@ undo line. A problem the field found is red, the look of every other field.
 | A problem the field found, shown (leave, submit, a final verdict at rest) | Red, the same look as the server's word; amber with the icon in the line under A |
 | A question (a chip, an unusual value) | The quiet „?“ in the status slot, no edge colour, not `aria-invalid` |
 | A prefilled value that is incomplete | Nothing until the person leaves the field or submits; a final verdict (a failed checksum) shows at once |
+| A stored value that is only unusual, with `seededCheck` off | Nothing until the person edits it; it can be sent as it is |
 
 <Canvas of={Stories.StateMatrix} sourceState="none" withToolbar={false} />
 

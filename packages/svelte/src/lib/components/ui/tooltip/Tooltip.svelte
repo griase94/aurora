@@ -63,6 +63,10 @@
 	import { Kbd } from "../kbd/index.js";
 	import { hasTooltipProvider } from "./context.js";
 	import { keyShortcuts } from "./keyshortcuts.js";
+	// Here and not in index.ts: a build drops what a module only imports for
+	// its effect when it takes nothing but re-exports from that module.
+	import "../overlay/overlay.css";
+	import "./tooltip.css";
 
 	let {
 		ref = $bindable(null),

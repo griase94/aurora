@@ -53,11 +53,15 @@ the page needs to match it. It takes the same input as `provideAurora`:
 </AuroraRoot>
 ```
 
-The element gets `lang` and `dir` from the locale, `data-aurora-density`,
-`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The colour
-scheme is the token layer's: `mode` repaints surfaces and ink on an element
-that carries a brand, and an inner root restamps the brand it inherits. They are part of the server's HTML,
-so the first paint has the right words, direction and scheme. `class`, `ref`
+The element gets `lang` and `dir` from the locale and the brand's id as
+`data-aurora-brand`. It gets `data-aurora-density` and `data-aurora-mode` where
+this root or one above it names them; left out, the ones on `<html>` reach the
+content through the tokens (dialogs and sheets take the context's density, so name
+it here too). The colour scheme is the token layer's: `mode` repaints surfaces and
+ink on an element that carries a brand, and an inner root restamps the brand it
+inherits, so a root with a brand or a `data-theme` always carries a mode
+(`system` unless named). The attributes are part of the server's HTML, so the first paint has
+the right words, direction and scheme. `class`, `ref`
 and every other attribute pass through to that element. A nested `AuroraRoot`
 provides again and stamps its own subtree.
 
@@ -214,6 +218,9 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
+- **Tabs look.** `tabsVariant` is `underline` or `soft` and is the app-wide
+  look of every Tabs strip that names no `variant`; unset, a strip draws
+  `underline`. A nested provider inherits it, and a strip's own prop wins.
 - **Quick picks of a date.** `dateQuickAt` is `line`, `inside`, `label` or
   `calendar` and says where every DateField that names no `quickAt` stands its
   quick picks; unset, they stand in the `line` under the frame. A nested
@@ -267,5 +274,6 @@ words with `messages: { common: { retry: "Again" } }`.
   `markWidth`, `markHeight` for the square mark), so the space is reserved
   before the image loads. Colours belong to the theme.
 - **Mode and density.** The app names its colour mode (`light`, `dark`,
-  `system`); the toaster follows it. `density` is `comfortable` unless set;
-  no component reads it yet (density tokens are not shipped yet).
+  `system`); the toaster follows it. `density` is `comfortable` unless set and
+  sizes rows, controls and cards through the tokens (see Foundations/Size and
+  density).

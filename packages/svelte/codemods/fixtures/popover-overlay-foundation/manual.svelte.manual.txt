@@ -1,0 +1,5 @@
+line 8: Popover.Portal is deprecated: Popover.Content portals itself; drop the wrapper and set portal on Popover.Content by hand
+line 9: customAnchor is a selector string and anchor takes an element; look it up and pass anchor={element} by hand
+line 9: side may be `left` or `right`; use the logical `start` or `end` by hand
+line 13: portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand
+line 16: portalProps carries more than `to`; move it to portal={...} by hand
