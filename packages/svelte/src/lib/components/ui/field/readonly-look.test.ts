@@ -81,7 +81,7 @@ describe("read-only Combobox", () => {
     const own = [
       ...root.querySelector('[data-slot="combobox-trigger"]')!.classList,
     ];
-    for (const gone of ["border-field-edge", "bg-card"])
+    for (const gone of ["border-field-edge", "bg-(--au-field-ground)"])
       expect(own).not.toContain(gone);
     expect(own.filter((c) => c.endsWith("border-field-edge-hover"))).toEqual([
       "data-[state=open]:not-aria-invalid:border-field-edge-hover",

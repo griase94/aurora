@@ -107,35 +107,35 @@
 </Story>
 
 <!--
-	`disabledGround`: "recessed" (the shipped value, the page ground under the
-	card in Dark) or "well" (a lighter well), drawn by overriding the token from
-	the story only. The looks of a read-only field are on the Field page.
+	`disabledGround`: "fill" (the shipped value, the quiet fill) or "page" (the
+	page's ground, a hole in Dark), drawn by overriding the token from the story
+	only. The looks of a read-only field are on the Field page.
 -->
 <Story
 	name="States"
 	exportName="States"
 	tags={["!dev"]}
 	argTypes={{
-		disabledGround: { control: "inline-radio", options: ["recessed", "well"] },
+		disabledGround: { control: "inline-radio", options: ["fill", "page"] },
 	}}
-	args={{ disabledGround: "recessed" } as never}
+	args={{ disabledGround: "fill" } as never}
 >
 	{#snippet template(args)}
 		{@const knobs = args as unknown as { disabledGround?: string }}
 		<div
 			class="flex flex-col gap-6"
 			data-disabled-ground={knobs.disabledGround}
-			style:--au-field-disabled-ground={knobs.disabledGround === "well" ? "var(--au-surface-sunken)" : undefined}
+			style:--au-field-disabled-ground={knobs.disabledGround === "page" ? "var(--au-surface)" : undefined}
 		>
 		<!--
 			Every state with a typed value, inside the FieldGroup a form gives it,
 			so Invalid shows what the person meets: the red edge and the icon in
 			the field, the sentence under it. Read-only keeps the box and the ink,
-			with a quieter edge and a lock (a value to copy); Disabled is the well and ink-500.
+			with a quieter edge and a lock (a value to copy); Disabled is the quiet fill and ink-500.
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the box and the ink, with a quieter edge and a lock; disabled sits in the well with `ink-500` (`FIELD_SURFACE`)."
+			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the box and the ink, with a quieter edge and a lock; disabled is flat on the quiet fill with `ink-500` (`FIELD_SURFACE`)."
 			ruleSource="ui/field-class/index.ts, FIELD_SURFACE"
 		>
 			{#snippet specimen(state)}

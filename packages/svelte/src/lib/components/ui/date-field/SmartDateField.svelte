@@ -1484,7 +1484,7 @@
 	}
 
 	/* Compositions over the utilities of the parts this field hosts: the
-	   shell's own px-(--smart-pad-x) and bg-card (FIELD_SHELL_CLASS) and the
+	   shell's own px-(--smart-pad-x) and ground (FIELD_SHELL_CLASS) and the
 	   calendar trigger's min-w-11, w-11 and margins. Each needs a selector
 	   heavier than one class (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
@@ -1497,13 +1497,13 @@
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
 			background: var(--field-bg);
 		}
 		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
 				in srgb,
-				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
 		}

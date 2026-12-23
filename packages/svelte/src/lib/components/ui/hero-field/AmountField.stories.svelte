@@ -39,7 +39,7 @@
 		canon: [
 			{ size: "only", classes: "HERO_WRAP min-h-14 @container; value clamp(18px, 8cqi, 24px), tabular 700", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 		],
-		tokens: ["--field-edge", "--field-edge-hover", "--au-surface-raised", "--au-surface-hero", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
+		tokens: ["--field-edge", "--field-edge-hover", "--au-field-ground", "--au-field-hero-well", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
 		related: ["Components/Fields/DateField", "Components/Fields/FieldGroup", "Components/Fields/Input"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts",

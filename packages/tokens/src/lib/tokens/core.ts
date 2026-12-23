@@ -200,11 +200,28 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "read-only field edge: quieter than the field at rest in every edges preset, none without the box",
     { aliases: ["field-edge-readonly"] },
   ),
+  // White is the only ground a Light field needs: page, card and dialog are
+  // white too and the edge carries it. In Dark they are three steps, so the
+  // field lies one step below whichever it stands on: a layer, not a colour.
+  core(
+    "Fields",
+    "au-field-ground",
+    "var(--au-surface-raised)",
+    "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
+    { dark: "rgb(0 0 0 / 0.28)" },
+  ),
+  core(
+    "Fields",
+    "au-field-hero-well",
+    "var(--au-surface-hero)",
+    "ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark",
+    { dark: "var(--au-field-ground)" },
+  ),
   core(
     "Fields",
     "au-field-readonly-ground",
-    "color-mix(in srgb, var(--au-surface-raised) calc(var(--au-readonly-box) * 100%), transparent)",
-    "read-only field ground: the card of an editable field, none without the box",
+    "color-mix(in srgb, var(--au-field-ground) calc(var(--au-readonly-box) * 100%), transparent)",
+    "read-only field ground: the ground of an editable field, none without the box",
   ),
 
   // ── Look axes: the knobs a preset sets, per axis (LOOK_AXES) ──

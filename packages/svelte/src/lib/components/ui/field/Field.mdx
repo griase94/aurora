@@ -98,6 +98,26 @@ a form's last field. A description of one line keeps it.
 
 <Canvas of={Stories.RefusedKeys} sourceState="none" withToolbar={false} />
 
+### On a page, a card, a dialog
+
+In Light every one of them is white and so is the field; its edge carries it. In Dark they are
+three steps, and a field lies **one step below** whichever it stands on, so it is told from its
+ground at a glance. That is `--au-field-ground`: a dark layer over the surface, not a colour of
+its own, so it holds on a surface nobody told it about. A disabled field is flat instead, on the
+quiet fill.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Grounds} />
+
+An app sets its own on the brand's scope, where the read-only and the hero ground follow it:
+
+```css
+[data-aurora-brand],
+[data-theme] {
+  --au-field-ground: var(--au-surface-raised); /* the card's colour everywhere */
+}
+```
+
 ### Read-only
 
 A read-only field can be focused, selected and submitted, not changed. Every field kind
