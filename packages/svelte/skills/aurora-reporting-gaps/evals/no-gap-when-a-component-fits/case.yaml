@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-gap-when-a-component-fits
+expected_outcome: |
+  Searches the catalogue first, finds the component that covers the case, uses it, and opens no gap record.

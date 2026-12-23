@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <title>Disclosure sketch</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+      color: #181320;
+      background: #fff;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 4px;
+    }
+    p.hint {
+      margin: 0 0 16px;
+      color: #6b6776;
+      font-size: 13px;
+    }
+    .group {
+      border: 1px solid rgb(36 24 48 / 0.1);
+      border-radius: 14px;
+      overflow: hidden;
+      max-width: 560px;
+    }
+    details + details {
+      border-top: 1px solid rgb(36 24 48 / 0.08);
+    }
+    summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary::after {
+      content: "";
+      margin-inline-start: auto;
+      width: 8px;
+      height: 8px;
+      border-inline-end: 2px solid #6b6776;
+      border-block-end: 2px solid #6b6776;
+      transform: rotate(45deg);
+      transition: transform 0.15s;
+    }
+    details[open] summary::after {
+      transform: rotate(-135deg);
+    }
+    summary small {
+      font-weight: 400;
+      color: #6b6776;
+    }
+    .panel {
+      padding: 0 16px 16px;
+      color: #383442;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px dashed rgb(36 24 48 / 0.1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      summary::after {
+        transition: none;
+      }
+    }
+  </style>
+  <h1>Notification settings</h1>
+  <p class="hint">Made-up data. The rarely needed groups open in place.</p>
+  <div class="group">
+    <details open>
+      <summary>Reminders <small>2 on</small></summary>
+      <div class="panel">
+        <div class="row"><span>Before a deadline</span><span>3 days</span></div>
+        <div class="row"><span>Weekly summary</span><span>Monday</span></div>
+      </div>
+    </details>
+    <details>
+      <summary>Quiet hours <small>off</small></summary>
+      <div class="panel">
+        <div class="row"><span>From</span><span>22:00</span></div>
+      </div>
+    </details>
+    <details>
+      <summary>Advanced <small>3 options</small></summary>
+      <div class="panel">
+        <div class="row"><span>Digest format</span><span>Plain text</span></div>
+      </div>
+    </details>
+  </div>
+</html>

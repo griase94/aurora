@@ -39,7 +39,7 @@
 		],
 		canon: [
 			{ size: "field", classes: "FIELD_SHELL_CLASS: h-11 min-h-11 (flat 44, the field canon)", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
-			{ size: "row", classes: "FIELD_SHELL_CLASS + md:h-10 md:min-h-10 (the toolbar canon)", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
+			{ size: "row", classes: "FIELD_SHELL_CLASS at --au-control-h-row (the toolbar canon)", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 			{ size: "pair", classes: "smart-field.css [data-size=pair]: 56px, the field anatomy beside a Betrag", guard: "packages/svelte/src/lib/components/ui/smart-field/smart-field-tokens.test.ts" },
 			{ size: "hero (figure)", classes: "the Betrag's twin: calendar glyph leading in its 24px box, the date as a figure", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 		],

@@ -105,7 +105,8 @@
     },
     {
       "when": { "does": "value", "count": { "max": 6 }, "label": "sentence" },
-      "use": "OptionGrid",
+      "use": "RadioGroup",
+      "note": "`layout=\"cards\"`. Existing code may still use OptionGrid; new code does not.",
       "why": "Options that need a sentence each read as cards side by side; past six the grid becomes a wall."
     },
     {

@@ -64,18 +64,31 @@ the screens it touches, and the pull request says all of it.
    can do), not Aurora's implementation. A test that caught a real behaviour change stays
    and the app adapts, or the change goes into step 8.
 8. **A library defect: workaround with a note.** When the new version is wrong for the app
-   and the fix belongs in Aurora: put the smallest workaround in ONE named place (a constant,
-   helper or wrapper) with the comment
-   `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`, and
-   draft that issue in generic words (the public repository never names the app or its
-   data). Do not post it: show the draft to the person, who files it; until then the
-   comment says `issue pending` in the issue's place. On every later bump, run
-   `grep -rn "aurora-workaround" src` first and remove the ones the new version fixes.
-9. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
-   than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
-   build, the e2e specs of the screens the changes touch, the app's own extra lanes
-   (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
-10. **Write the pull request:** from and to versions; per release, what applied and what you
+   and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
+   checks that this is the library's to fix, gives the workaround its one named place and
+   its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
+   person, who files it. You never post it.
+9. **Close what the range closed.** List the open ends:
+   `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
+   for each filed gap what its issue asks of the app:
+   - _closed as done_, or a workaround whose change the notes from step 2 name (a note
+     carries the issue's number): move to that version, remove the workaround and the gap's
+     folder. Done before this range: the triage comment on the issue names the release.
+   - _closed as a duplicate_: the workaround comment takes the surviving issue's address
+     (the comment is what the next bump finds); the gap's folder goes.
+   - _declined_: the workaround is the app's own code now. Replace the `aurora-workaround`
+     comment with a plain one that says why the code exists, and delete the gap's folder;
+     the issue keeps the history.
+   - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the person sends it.
+
+   Then show the person the lines in `.aurora/skill-notes.md` (skills that misled since
+   the last bump): each one becomes a gap of kind `skill` or is deleted.
+
+10. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
+    than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
+    build, the e2e specs of the screens the changes touch, the app's own extra lanes
+    (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
+11. **Write the pull request:** from and to versions; per release, what applied and what you
     did; the codemods run and their manual notes handled; behaviour changes triaged with the
     decision per kind of site; workarounds added (with their removal condition) and removed;
     what you could not check.
@@ -93,6 +106,11 @@ Run `check-screen` on `src` once as well: a finding in a file the upgrade did no
 older than the upgrade; list it in the pull request instead of fixing it here.
 
 Green is every command exiting 0, plus the app's own type check, lint, unit and build.
+
+## If this skill misled you
+
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
+out, what was right. Step 9 of the next bump shows it to the person.
 
 ## Sources
 
