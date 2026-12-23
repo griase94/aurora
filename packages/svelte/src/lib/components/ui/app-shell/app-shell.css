@@ -1458,20 +1458,23 @@
       --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-raised), var(--au-surface-sunken)));
     }
 
+    /* The gap is the column's, so the page and the bar over it answer to one width: the sheet's. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-column"] {
       --_page-view: 100dvh - var(--au-app-shell-inset-top, 0px) - var(--_sheet-gap);
+      box-sizing: border-box;
+      padding-inline: var(--_sheet-lead) var(--_sheet-gap);
     }
 
-    /* The bar is as wide as the sheet, so its controls keep the page's edges. */
+    /* The bar's fill reaches the frame's edges, its row keeps the sheet's. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"] {
       --au-pinned-fill: var(--_sheet);
+      margin-inline: calc(-1 * var(--_sheet-lead)) calc(-1 * var(--_sheet-gap));
       padding-inline: var(--_sheet-lead) var(--_sheet-gap);
     }
 
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] {
       --_page-top: 1.5rem;
       --_page-top-wide: 2rem;
-      margin-inline: var(--_sheet-lead) var(--_sheet-gap);
       margin-block-end: var(--_sheet-gap);
       background: var(--_sheet);
       /* What the page pins at the lower edge has the sheet's colour. */
@@ -1655,6 +1658,7 @@
       display: block;
       block-size: auto;
       margin: 0;
+      padding: 0 !important;
     }
 
     [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"] {

@@ -1611,30 +1611,30 @@ for (const [name, id, theme, scroll] of [
   test(`${name}: the ground shows all round the sheet and outside its corners while the page runs under them`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 640 });
     await page.goto(storyUrl(id, theme), { waitUntil: "load" });
     await expect(shell(page)).toHaveAttribute("data-measured", "");
     await page.evaluate((inMain) => {
       const main = document.querySelector('[data-slot="app-shell-main"]')!;
-      (inMain ? main : document.scrollingElement!).scrollTop = 260;
+      (inMain ? main : document.scrollingElement!).scrollTop = 120;
     }, scroll === "main");
     const main = slot(page, "app-shell-main");
     await expect(main).toHaveAttribute("data-continues", "");
     const box = (await main.boundingBox())!;
     const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
     const [left, right] = [box.x, box.x + box.width];
-    const [top, bottom] = [bar.y + bar.height, 900 - 12];
+    const [top, bottom] = [bar.y + bar.height, 640 - 12];
     // The gap is beside the sheet's end and under it.
     const end = left < 12 + 1 ? left / 2 : right + 6;
-    const ground = await pixel(page, end, 450);
-    const sheet = await pixel(page, left + 6, 450);
+    const ground = await pixel(page, end, 320);
+    const sheet = await pixel(page, left + 6, 320);
     expect(apart([ground], [sheet])).toBeGreaterThan(3);
     for (const [x, y] of [
       // The middle of the gap below, and its two outer corners.
       [(left + right) / 2, bottom + 6],
-      [left + 1, 898],
-      [right - 2, 898],
-      [end, 898],
+      [left + 1, 638],
+      [right - 2, 638],
+      [end, 638],
       // Outside the sheet's four round corners.
       [left + 1, bottom - 2],
       [right - 2, bottom - 2],
@@ -1652,24 +1652,24 @@ test("forced colours: the sheet has a line all round and nothing shows in the ga
   page,
 }) => {
   await page.emulateMedia({ forcedColors: "active" });
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 640 });
   await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
   await expect(shell(page)).toHaveAttribute("data-measured", "");
-  await page.evaluate(() => window.scrollTo(0, 260));
+  await page.evaluate(() => window.scrollTo(0, 120));
   const box = (await slot(page, "app-shell-main").boundingBox())!;
   const gap = await page.screenshot({
-    clip: { x: box.x + 20, y: 889, width: box.width - 40, height: 10 },
+    clip: { x: box.x + 20, y: 629, width: box.width - 40, height: 10 },
   });
   const { channels } = await sharp(gap).removeAlpha().stats();
   expect(channels.map(({ min, max }) => max - min)).toEqual([0, 0, 0]);
-  const line = await column(page, box.x + box.width / 2, 884, 6);
+  const line = await column(page, box.x + box.width / 2, 624, 6);
   expect(apart([line[3]!], [line[5]!])).toBeGreaterThan(100);
 });
 
 test("the page dissolves before the sheet's lower edge, and not where it ends", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 640 });
   await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
   await expect(shell(page)).toHaveAttribute("data-measured", "");
   const main = slot(page, "app-shell-main");
@@ -1684,7 +1684,7 @@ test("the page dissolves before the sheet's lower edge, and not where it ends", 
   expect(await edge()).toBe("none");
   // The last of the page stands on the sheet, not under the gap.
   const last = (await slot(page, "page-shell").boundingBox())!;
-  expect(last.y + last.height).toBeLessThanOrEqual(888.5);
+  expect(last.y + last.height).toBeLessThanOrEqual(628.5);
 });
 
 test("what the page pins at the lower edge stands on the sheet, not on the ground", async ({

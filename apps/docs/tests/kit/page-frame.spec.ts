@@ -198,11 +198,13 @@ for (const width of [390, 768, 1280, 1920, 3440]) {
       await openAsItComes(page, IN_SHELL, width);
       if (dir === "rtl") await rightToLeft(page);
       const corners: number[] = [];
+      let room = 0;
       for (const kind of ["list", "form", "wide"]) {
         await setPage(page, { "data-width": kind });
         const main = (await page
           .locator('[data-slot="app-shell-main"]')
           .boundingBox())!;
+        room = main.width;
         const outer = dir === "rtl" ? main.x : main.x + main.width;
         const parts = async () => {
           const e = await edges(page);
@@ -222,10 +224,7 @@ for (const width of [390, 768, 1280, 1920, 3440]) {
           .toBeLessThanOrEqual(TOLERANCE);
         corners.push((await parts()).corner);
       }
-      expect(corners[0]).toBeCloseTo(
-        gutterFor(width >= 1280 ? 1024 : width),
-        0,
-      );
+      expect(corners[0]).toBeCloseTo(gutterFor(room), 0);
       expect(new Set(corners.map(Math.round)).size).toBe(1);
     });
   }
