@@ -12,3 +12,24 @@
   own value.
 - Check by eye: a form footer, a dialog with a cancel button and a toolbar, each in Light and
   Dark; with `raised` or `plastic`, a destructive confirm dialog too.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["button", "icon-button"],
+      "look": "changed",
+      "was": "A secondary button was an edge on the card's ground, with no shadow.",
+      "now": "A secondary button rests on a faint contact shadow.",
+      "keep": { "root": { "data-aurora-depth": "flat" } },
+      "story": "foundations-theming-and-brands--depth-side-by-side",
+      "design": ["buttons", "elevation"]
+    },
+    {
+      "components": ["tokens", "styles"],
+      "look": "same",
+      "why": "New roles and knobs that only the Button reads; the class merger learned one conflict."
+    }
+  ]
+}
+```
