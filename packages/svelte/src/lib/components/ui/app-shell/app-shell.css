@@ -1365,7 +1365,6 @@
     /* The bar is as wide as the sheet, so its controls keep the page's edges. */
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
       --au-pinned-fill: var(--_sheet);
-      --au-pinned-ground: var(--_sheet);
       padding-inline: var(--_sheet-lead) var(--_sheet-gap);
     }
 
@@ -1374,6 +1373,8 @@
       margin-block-end: var(--_sheet-gap);
       border-radius: var(--au-radius-stage);
       background: var(--_sheet);
+      /* A form footer on the sheet has the sheet's colour. */
+      --au-pinned-ground: var(--_sheet);
       box-shadow: var(--au-elev-0);
     }
   }
