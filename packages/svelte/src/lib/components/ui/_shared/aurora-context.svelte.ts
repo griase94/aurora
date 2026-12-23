@@ -28,6 +28,7 @@ import {
 } from "../../../locales/types.js";
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
+import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
@@ -116,6 +117,11 @@ export interface AuroraContext {
    * `marks`. Unset, a Switch draws its default (`check`).
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
+  /**
+   * Where the phone rows of every EntityList and EntityRow that names none put
+   * status and amount: `compact` or `regular`. Unset, they draw `compact`.
+   */
+  readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
   /**
    * The look of every Tabs strip that names none: `underline` or `soft`.
    * Unset, Tabs draws its default (`underline`).
@@ -209,6 +215,13 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * Where the phone rows (below 30rem) of every EntityList and EntityRow below
+   * that names no `phoneLayout` put status and amount: `compact` (beside the
+   * name and the meta) or `regular` (on a line of their own under the meta).
+   * Default: unset, so each draws `compact`.
+   */
+  entityRowPhoneLayout?: EntityRowPhoneLayout;
   /**
    * The look of every Tabs strip below that names no `variant`: `underline`
    * or `soft`. Default: unset, so each strip draws `underline`.
@@ -378,6 +391,8 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    entityRowPhoneLayout:
+      input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     formRhythm: input.formRhythm ?? base?.formRhythm,
@@ -461,6 +476,9 @@ class AuroraContextState implements AuroraContext {
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
   }
+  get entityRowPhoneLayout() {
+    return this.#r.entityRowPhoneLayout;
+  }
   get tabsVariant() {
     return this.#r.tabsVariant;
   }
@@ -490,6 +508,12 @@ class AuroraContextState implements AuroraContext {
   #hasProviderAbove() {
     return this.#base instanceof AuroraContextState && this.#base.isProvider;
   }
+  /** What this context or one it inherits from names for `key`; `undefined` where only the built-in default applies. */
+  named<K extends keyof AuroraContextInput>(key: K): AuroraContextInput[K] {
+    const own = withPatch(this.#input(), this.#patch)[key];
+    if (own !== undefined) return own;
+    return this.#base instanceof AuroraContextState ? this.#base.named(key) : undefined;
+  }
   /** Read the browser's platform once after mount, in the outermost provider only. */
   adoptDevicePlatform() {
     if (!this.#shared && !this.#hasProviderAbove()) this.#measured = devicePlatform();
@@ -518,6 +542,18 @@ class AuroraContextState implements AuroraContext {
  */
 export function adoptDevicePlatform(ctx: AuroraContext): void {
   if (ctx instanceof AuroraContextState) ctx.adoptDevicePlatform();
+}
+
+/**
+ * The value `ctx` or a provider above it names for `key`, or `undefined` where
+ * the field only shows the built-in default. AuroraRoot stamps a scope
+ * attribute from it, so an unnamed value never overrides the page's own.
+ */
+export function namedInput<K extends keyof AuroraContextInput>(
+  ctx: AuroraContext,
+  key: K,
+): AuroraContextInput[K] {
+  return ctx instanceof AuroraContextState ? ctx.named(key) : undefined;
 }
 
 /**

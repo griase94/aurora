@@ -103,6 +103,20 @@ describe("toastFace", () => {
   });
 });
 
+describe("entityRowPhoneLayout", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().entityRowPhoneLayout).toBeUndefined();
+    const outer = createAuroraContext({ entityRowPhoneLayout: "regular" });
+    expect(
+      createAuroraContext({ locale: "fr-FR" }, outer).entityRowPhoneLayout,
+    ).toBe("regular");
+    expect(
+      createAuroraContext({ entityRowPhoneLayout: "compact" }, outer)
+        .entityRowPhoneLayout,
+    ).toBe("compact");
+  });
+});
+
 describe("toastLifetimes", () => {
   it("is unset by default, takes the input and is inherited", () => {
     expect(createAuroraContext().toastLifetimes).toBeUndefined();
