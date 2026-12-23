@@ -121,9 +121,10 @@ inside it, so nothing below moves when a field speaks.
 A hint is there from the start, so it is part of the field: 6 px under the
 frame, and the container's whole gap to the next label, 16 px at every pitch
 (10 at `dense`).
-What takes its place later finds that room and moves nothing either. Below
-`roomy` a hint that comes and goes by itself moves the fields under it by 7 px:
-keep it set, and let an error or the field's own answer take its place.
+What takes its place later finds that room and moves nothing either. A hint
+that comes and goes by itself moves the fields under it, below `roomy`: keep it
+set, and let an error or the field's own answer take its place. A sentence that
+opens its own row keeps the same gap to the next label as a hint.
 
 | `formRhythm` | Frame to next label | What a sentence does |
 |---|---|---|
@@ -131,7 +132,7 @@ keep it set, and let an error or the field's own answer take its place.
 | `auto` in a `Dialog` or `Sheet` | 10 px, from 640 px on 16 px | as `dense` and `tight` |
 | `dense` | 10 px, the label 4 px over its control | opens its own row, the form moves |
 | `tight` | 16 px | opens its own row, the form moves; the default in a `compact` scope of a page |
-| `snug` | 20 px | moves the fields below by 12 px, up to one line |
+| `snug` | 20 px | moves the fields below by 19 px, up to one line |
 | `regular` | 32 px | fits, up to one line: for a form that must keep its height |
 | `roomy` | 40 px | fits, with room for a full row of chips |
 

@@ -1178,8 +1178,9 @@
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
 					// A half column takes the 24 px box back (the CSS below).
-					'date-figure-trigger size-6 min-w-11 items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
-				: 'date-trigger h-full w-11 focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
+					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
+				: // 44 px at any text size: one that grows with the text takes the year from the date.
+					'date-trigger h-full w-[min(2.75rem,44px)] focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
 		)}
 		onselect={takeDay}
 	/>
@@ -1472,7 +1473,7 @@
 
 	/* Compositions over the utilities of the parts this field hosts: the
 	   shell's own px-(--smart-pad-x) and bg-card (FIELD_SHELL_CLASS) and the
-	   calendar trigger's min-w-11, w-11 and margins. Each needs a selector
+	   calendar trigger's widths and margins. Each needs a selector
 	   heavier than one class (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
 		/* No padding: 8cqi counts the shell's content box, so an inset here
@@ -1505,15 +1506,15 @@
 				}
 			}
 		}
-		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px. */
+		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px, at any text size. */
 		@container (max-width: 11rem) {
 			[data-pair] :global(.date-shell .date-trigger) {
-				width: 2.25rem;
+				width: min(2.25rem, 36px);
 			}
 		}
 		@container (max-width: 9rem) {
 			[data-pair] :global(.date-shell .date-trigger) {
-				width: 2rem;
+				width: min(2rem, 32px);
 			}
 		}
 	}

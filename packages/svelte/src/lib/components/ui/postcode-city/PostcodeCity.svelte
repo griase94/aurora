@@ -1022,7 +1022,7 @@
 			/* What a sentence reaches into the form's gap (form-rhythm.css). The
 			   row says it, not the lines in it: a line that keeps no room reaches
 			   further than it is high, and its cell cannot be less than nothing. */
-			margin-bottom: calc(var(--_line-rest, 1rem) - var(--_form-gap, 1rem));
+			margin-bottom: max(var(--_line-opens, 0rem), var(--_line-rest, 1rem) - var(--_form-gap, 1rem));
 			min-width: 0;
 		}
 		/* Both halves silent, or one with a hint: as every smart field's line. */
