@@ -22,7 +22,20 @@ export function providePageAnchor(get: () => PageAnchor): void {
   setContext(KEY, get);
 }
 
-/** The anchor of the shell around this component, or undefined outside one. */
+/**
+ * The getter itself, for a component of the kit: take it while the component
+ * starts and call it in a `$derived`, so a shell that changes its anchor
+ * reaches the page.
+ */
+export function readPageAnchor(): () => PageAnchor | undefined {
+  return (getContext(KEY) as (() => PageAnchor) | undefined) ?? (() => undefined);
+}
+
+/**
+ * The anchor of the shell around this component at the moment of the call, or
+ * undefined outside one. It reads the context, so call it while a component
+ * starts; the value does not follow a later change.
+ */
 export function pageAnchor(): PageAnchor | undefined {
-  return (getContext(KEY) as (() => PageAnchor) | undefined)?.();
+  return readPageAnchor()();
 }

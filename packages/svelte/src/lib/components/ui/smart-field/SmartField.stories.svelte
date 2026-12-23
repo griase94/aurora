@@ -427,7 +427,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only on the quiet read-only edge, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
+			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only in the same box with a quiet edge and a lock, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
 			ruleSource="ui/field-class/index.ts"
 		>
 			{#snippet specimen(state)}

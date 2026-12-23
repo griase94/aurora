@@ -47,6 +47,42 @@ describe("Hero-Field-Familie", () => {
     expect(HERO_WRAP_ERROR).toContain("hover:not-has-[input:disabled]:border-severity-critical-accent");
   });
 
+  it("the ground: the app's colour, else the card's well, else the ground of every field, in all three shells", () => {
+    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
+    expect(HERO_WRAP).toContain(`bg-[${chain}]`);
+    const source = (path: string) =>
+      readFileSync(join(process.cwd(), "packages/svelte/src/lib", path), "utf8").replace(/\s+/g, "");
+    for (const file of ["money-field/MoneyField.svelte", "date-field/SmartDateField.svelte"])
+      expect(source(`components/ui/${file}`), file).toContain(`:${chain};`);
+  });
+
+  it("a card sets the well, a scope and a quiet fill take it back, in that order", () => {
+    const css = readFileSync(
+      join(process.cwd(), "packages/svelte/src/lib/styles/surfaces-chrome.css"),
+      "utf8",
+    ).replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
+      (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
+    );
+    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-surface-hero)", "initial"]);
+    const selectors = rules.map(([list]) => list.split(",").map((s) => s.trim()));
+    expect(selectors).toEqual([
+      ["[data-aurora-brand]", "[data-theme]"],
+      [
+        ".shadow-elev-1",
+        ".shadow-elev-2",
+        ".shadow-elev-3",
+        ".shadow-elev-4",
+        '[data-slot="dialog-content"]',
+        '[data-slot="sheet-content"]',
+        '[data-slot="popover-content"]',
+      ],
+      [".bg-muted", ".bg-accent", ".bg-secondary", ".bg-wash"],
+    ]);
+    // Declared nowhere, or a field could not tell that an app set it.
+    expect(css).not.toMatch(/--au-field-hero-surface\s*:/);
+  });
+
   it("The figure is sized from its field (container query), 18 to 24px", () => {
     expect(HERO_WRAP).toMatch(/(^| )@container( |$)/);
     expect(HERO_INPUT).toContain("text-[clamp(1.125rem,8cqi,1.5rem)]");
@@ -127,10 +163,10 @@ describe("Hero-Field-Familie", () => {
     expect(wrap.hasAttribute("data-hero-shell")).toBe(false);
     expect(input.className).not.toMatch(/(^| )font-bold( |$)/);
     // The field shell at the pair size, which smart-field.css holds at the
-    // hero shell's 56px (min-h-14).
+    // hero shell's 56px (3.5rem).
     const shell = wrap.querySelector('[data-slot="smart-shell"]');
     expect(shell?.getAttribute("data-size")).toBe("pair");
-    expect(HERO_WRAP).toMatch(/(^| )min-h-14( |$)/);
+    expect(HERO_WRAP).toContain("min-h-[calc(3.5rem*var(--field-box,1))]");
   });
 
   it("the mask engine's paired date keeps the same field grammar", () => {
@@ -140,7 +176,7 @@ describe("Hero-Field-Familie", () => {
     expect(wrap.hasAttribute("data-hero-shell")).toBe(false);
     expect(input.className).not.toMatch(/(^| )font-bold( |$)/);
     expect(input.className).not.toMatch(/(^| )text-right( |$)/);
-    expect(input.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-14", "min-h-14"]));
+    expect(input.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-14", "min-h-[calc(3.5rem*var(--field-box,1))]"]));
   });
 
   it("invariant: the mask engine's figure DateField keeps the HERO_WRAP anatomy MoneyField's hero was built on", () => {

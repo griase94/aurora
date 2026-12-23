@@ -1,8 +1,8 @@
 /**
  * Every docs page of the built Handbuch, all of its page checks on the loads
- * they can share (KIT_MECHANICS, app#742).
+ * they can share (the default mechanics, `_helpers/mechanics.ts`).
  *
- * Without the flag, three specs load each page on their own: docs-axe (Light
+ * With `KIT_MECHANICS=0`, three specs load each page on their own: docs-axe (Light
  * and Dark, in both projects), links (Light, desktop) and docs-390 (Light,
  * Dark and forced colours, at 390): eight loads of the same page. Their
  * checks only read the page, so they can share a load, and here they do, in

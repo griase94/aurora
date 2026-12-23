@@ -45,6 +45,7 @@
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { pageColumn } from "../_shared/page-column.js";
+	import { provideInsidePage } from "../_shared/page-nav.js";
 	import { pageShellMessages } from "./messages.js";
 	import "../_shared/page-column.css";
 
@@ -68,6 +69,7 @@
 	let toggleEl = $state<HTMLButtonElement | null>(null);
 	let navEl = $state<HTMLDivElement | null>(null);
 	const aurora = useAurora();
+	provideInsidePage();
 
 	/** A width that is not one of the names is the cap itself. */
 	const customWidth = $derived(width && !PAGE_WIDTHS.includes(width) ? width : undefined);

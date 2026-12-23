@@ -38,9 +38,9 @@ Chapter 05, Smart states, shows each of these moments as a still.
 ## 02 Anatomy
 
 - **Shell**: `FIELD_SHELL_CLASS`, FIELD_SURFACE's grammar on a wrapper: the field edge with
-  its hover step, the `focus-ring` outline while the input has focus, read-only on its quiet
-  edge (`--field-edge-readonly`), disabled in the well.
-- **Read-only** runs no engine: no status, no chip, no ghost and nothing in the line but the
+  its hover step, the `focus-ring` outline while the input has focus, read-only with a
+  quieter edge and a lock (or the value alone, `data-aurora-readonly`), disabled in the well.
+- **Read-only** runs no engine: no verdict (the status slot holds the lock), no chip, no ghost and nothing in the line but the
   server's word or a standalone field's hint. A press on it, its label or its shell lands
   nowhere (no caret, no focus ring); Tab still reaches it, so a screen reader announces it as
   read-only and the keyboard selects and copies the value, and a double-click selects the
@@ -139,7 +139,7 @@ Three sizes of one shell: `default` (44px, the form canon), `pair` (56px, each h
 the two-field row of a range) and `hero` (56px, one value, the value at `text-title`).
 A hero shows its value whole: on a narrow field or under 200 % text its type steps down with
 its lead, never under 1rem. Two heroes, on purpose: a figure (a Betrag in MoneyField, a
-date beside it) is AmountField's, bold and right-aligned on the amount surface, because it
+date beside it) is AmountField's, bold and right-aligned on the hero ground, because it
 is read as a number in a row of numbers; every other hero (a member number, an IBAN, an
 address) keeps the field's own regular type and only grows, because it is read as text.
 
