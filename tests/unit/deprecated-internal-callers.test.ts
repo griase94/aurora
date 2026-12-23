@@ -19,7 +19,7 @@ const LIB = join(REPO, "packages/svelte/src/lib");
 const KNOWN: Record<string, { owner: string; uses: string[] }> = {
   "components/ui/ConfirmDialog.svelte": {
     owner: "overlays",
-    uses: ["loading", 'size="cta"'],
+    uses: ['size="cta"'],
   },
   "components/ui/dialog/dialog-footer.svelte": {
     owner: "overlays",

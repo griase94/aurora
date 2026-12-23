@@ -282,7 +282,7 @@ test("a ConfirmDialog that overflows opens at its top at 320 and 200 % text", as
   await page.waitForSelector("#storybook-root > *");
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await page.evaluate(() => document.fonts.ready);
-  await page.getByRole("button", { name: "Beitrag stornieren…" }).click();
+  await page.getByRole("button", { name: "Delete invoice…" }).click();
   const dialog = page.getByTestId("confirm-dialog");
   await dialog.waitFor();
   await page.waitForFunction(() =>

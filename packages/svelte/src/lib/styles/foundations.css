@@ -25,7 +25,8 @@
      corners, so they are declared with the brand, not here. */
 
     /* ── Spacing roles ── */
-    --space-stack-tight: 0.5rem; /* 8: label to field, title to its meta */
+    --space-label: 0.375rem; /* 6: a label to its own control */
+    --space-stack-tight: 0.5rem; /* 8: title to its meta */
     --space-stack: 1rem; /* 16: between fields, between cards */
     --space-stack-loose: 1.5rem; /* 24: between groups inside a card */
     --space-section: 3rem; /* 48: between page sections */

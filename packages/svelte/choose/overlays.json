@@ -1,0 +1,113 @@
+{
+  "id": "overlays",
+  "title": "Putting something on top of the page",
+  "job": "Something appears above the page: a name, an explanation, a menu, a question, a task.",
+  "words": [
+    "modal",
+    "popup",
+    "dialog",
+    "drawer",
+    "sheet",
+    "menu",
+    "tooltip",
+    "hint",
+    "confirm",
+    "overlay",
+    "flyout",
+    "popover",
+    "delete",
+    "ask before",
+    "edit",
+    "create"
+  ],
+  "questions": [
+    {
+      "id": "what",
+      "ask": "What appears?",
+      "answers": {
+        "name": "the name of an icon-only control, or a quiet hint on a control that has a name",
+        "explain": "a short explanation of a term, a figure or a rule",
+        "controls": "a few controls next to the thing they belong to",
+        "actions": "the actions of one row, object or toolbar, behind a button",
+        "menu": "a handful of choices the person picks from to go on, on a phone",
+        "confirm": "a question before an act",
+        "task": "a task: create, edit, filter, look at details"
+      }
+    },
+    {
+      "id": "undo",
+      "ask": "Can the act be taken back afterwards?",
+      "answers": { "yes": "yes", "no": "no, it is final" }
+    },
+    {
+      "id": "place",
+      "ask": "Where does the act sit?",
+      "answers": {
+        "row": "inside a row whose content says what is affected",
+        "elsewhere": "anywhere else"
+      }
+    },
+    {
+      "id": "page",
+      "ask": "Does the person need the page behind it in view?",
+      "answers": {
+        "yes": "yes, they work beside it",
+        "no": "no, the page should wait"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "when": { "what": "name" },
+      "use": "Tooltip",
+      "why": "It never shows on touch, so it may only repeat what the control already says to assistive technology."
+    },
+    {
+      "when": { "what": "explain" },
+      "use": "Toggletip",
+      "why": "It opens on tap and on focus, so touch and keyboard users get the explanation too."
+    },
+    {
+      "when": { "what": "controls" },
+      "use": "Popover",
+      "why": "It stays anchored to its trigger and closes on a click elsewhere; too fragile for a form."
+    },
+    {
+      "when": { "what": "actions" },
+      "use": "DropdownMenu",
+      "why": "A menu needs neither a scrim nor a focus trap."
+    },
+    {
+      "when": { "what": "menu" },
+      "use": "BottomSheet",
+      "why": "Choices land under the thumb; a long form does not fit, the keyboard covers half of it."
+    },
+    {
+      "when": { "what": "confirm", "undo": "no" },
+      "use": "ConfirmDialog",
+      "note": "`consequence` says what is lost; `requireTyped` where a slip would be costly.",
+      "why": "An act that cannot be undone needs a sentence that has been read."
+    },
+    {
+      "when": { "what": "confirm", "undo": "yes", "place": "row" },
+      "use": "InlineConfirm",
+      "why": "A second tap in place for an act that is cheap to take back and annoying to trigger by accident; the row stays visible and says what is affected."
+    },
+    {
+      "when": { "what": "confirm", "undo": "yes" },
+      "use": "Toaster",
+      "note": "Do it and offer Undo with `undoToast`; ask nothing.",
+      "why": "Outside a row nothing holds a second tap in place, and a dialog before an act that can be taken back only teaches people to click through dialogs."
+    },
+    {
+      "when": { "what": "task", "page": "yes" },
+      "use": "Sheet",
+      "why": "The page stays in view beside the task: filters, the details of one record."
+    },
+    {
+      "when": { "what": "task" },
+      "use": "Dialog",
+      "why": "The page waits: focus is held, Esc closes, nothing behind can be reached."
+    }
+  ]
+}

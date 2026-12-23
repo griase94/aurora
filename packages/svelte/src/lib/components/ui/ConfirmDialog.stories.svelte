@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { fn, waitFor } from "storybook/test";
+	import { expect, fn, waitFor } from "storybook/test";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	import { Button } from "./button/index.js";
 	import { FactsTable } from "./facts-table/index.js";
@@ -35,7 +35,10 @@
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
 		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],
-		guards: ["packages/svelte/src/lib/components/ui/guardrails.test.ts"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/guardrails.test.ts",
+			"packages/svelte/src/lib/components/ui/confirm-dialog/confirm-dialog.test.ts",
+		],
 		knownIssues: [],
 		history: [
 			{
@@ -52,6 +55,16 @@
 		],
 	};
 
+	const later = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+	const REFUSED = "The invoice was paid a minute ago. Reload the page to see it.";
+	/** What the server answers when the act is confirmed. */
+	const ANSWERS: Record<string, () => void | Promise<void | { error: string }>> = {
+		"at once": () => {},
+		"works after 1.5 s": () => later(1500),
+		"refuses after 1.5 s": () => later(1500).then(() => ({ error: REFUSED })),
+		"never answers": () => later(1500).then(() => Promise.reject(new Error("The request failed"))),
+	};
+
 	const { Story } = defineMeta({
 		title: "Components/Overlays/ConfirmDialog",
 		component: ConfirmDialog,
@@ -63,6 +76,8 @@
 <script lang="ts">
 	let playgroundOpen = $state(false);
 	let keyboardOpen = $state(false);
+	let failureOpen = $state(false);
+	let attempts = 0;
 	let typed = $state("");
 </script>
 
@@ -79,16 +94,62 @@
 	/>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
-	{#snippet template()}
-		<Button variant="critical-subtle" onclick={() => (playgroundOpen = true)}>Beitrag stornieren…</Button>
+<Story
+	name="Playground"
+	exportName="Playground"
+	args={{ severity: "critical", answer: "works after 1.5 s" }}
+	argTypes={{
+		severity: { control: "inline-radio", options: ["critical", "warn"] },
+		answer: { control: "select", options: Object.keys(ANSWERS), name: "The server" },
+	}}
+>
+	{#snippet template(args)}
+		<Button variant="critical-subtle" onclick={() => (playgroundOpen = true)}>Delete invoice…</Button>
 		<ConfirmDialog
 			bind:open={playgroundOpen}
-			title="Beitrag stornieren?"
-			subtitle="Anna Huber · Buchungsjahr 2026"
-			consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
-			confirmLabel="Beitrag stornieren"
-			onConfirm={fn()}
+			severity={args.severity as "critical" | "warn"}
+			title="Delete invoice?"
+			subtitle="INV-0042 · Alma Stone"
+			consequence="The invoice and its file are gone for good. The number stays taken."
+			confirmLabel="Delete invoice"
+			onConfirm={ANSWERS[(args as unknown as { answer: string }).answer] ?? (() => {})}
+		/>
+	{/snippet}
+</Story>
+
+<!-- The first attempt is refused, the second works: the reason stays in the
+     dialog, focus stays on the act, and the next press clears it. -->
+<Story
+	name="Failure"
+	exportName="Failure"
+	play={async ({ canvas, userEvent, step }) => {
+		attempts = 0;
+		await userEvent.click(canvas.getByRole("button", { name: "Delete invoice…" }));
+		const act = await waitFor(() => {
+			const a = document.querySelector<HTMLElement>('[data-testid="confirm-dialog-confirm"]');
+			if (!a) throw new Error("ConfirmDialog did not open");
+			return a;
+		});
+		await step("the server refuses: the dialog says why", async () => {
+			await userEvent.click(act);
+			const reason = await waitFor(() => {
+				const r = document.querySelector<HTMLElement>('[data-testid="confirm-dialog-error"]');
+				if (!r) throw new Error("No reason shown");
+				return r;
+			});
+			await expect(reason).toHaveTextContent(REFUSED);
+			await expect(act).toHaveFocus();
+		});
+	}}
+>
+	{#snippet template()}
+		<Button variant="critical-subtle" onclick={() => (failureOpen = true)}>Delete invoice…</Button>
+		<ConfirmDialog
+			bind:open={failureOpen}
+			title="Delete invoice?"
+			consequence="The invoice and its file are gone for good. The number stays taken."
+			confirmLabel="Delete invoice"
+			onConfirm={() => later(300).then(() => (++attempts % 2 ? { error: REFUSED } : undefined))}
 		/>
 	{/snippet}
 </Story>

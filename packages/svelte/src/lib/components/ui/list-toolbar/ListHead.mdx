@@ -55,7 +55,7 @@ once here instead of once per route (`ListHead.svelte:294`).
 toolbar row; for them `PageHeader` is the half that is left
 (an application's page header).
 
-**Instead** — `PageHeader` for everything without a list. There is deliberately
+**Instead** — the app's own page header for everything without a list. There is deliberately
 no second back line here: every list this head owns is a top-level route
 (`ListHead.svelte:305`).
 
@@ -87,6 +87,7 @@ page — and where that stands in the source.
 | `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1311-1327` |
 | `view` has exactly two options | the phone shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:693-703` |
 | `actions` holds an entry with `inlineFrom: "never"` | it gets no inline node at all, not one with `display: none` | `ToolbarActions.svelte:22-37` |
+| an action with `href` has `download` (`true`, or the file name) | the link is the browser's: it downloads the file and the client router leaves it alone, inline, in the ⋯ menu and in the phone's sheet, which closes. Without it a route that serves a file is opened as a page. Browsers honour `download` for the page's own origin only: another origin has to answer with `Content-Disposition`, and the phone's sheet then stays open | `ToolbarActions.svelte`, `ToolbarOverflow.svelte` |
 | `rail` is set | the key-figure strip docks beside the list from 2240 px — one grid, not a wrapper the page must remember to add in the right order | `ListHead.svelte:256-261` |
 | `query` is set | the page hands in the layer's components with it (`parts: LIST_QUERY_PARTS` from `list-query/parts.js`), so ListHead imports none of them and a list without a query never loads the layer. Row 1 is the QueryRow: views, search, facets, sort, the quick row and the ResultLine; `search`, `lens`, `filter` and `state` are not rendered. Below md the search mode is the query's own field, with its suggestions and the live count. In a selection mode only line 1 gives way to the SelectionBar (from md, in the row's 44px line); the views, the quick row and the ResultLine stay. Below md the views, the line with „Filter“, the quick rows and the ResultLine step aside: the selection freezes its scope, and the phone's foot is never reached before them. The filter sheet's open state is a history entry (Back closes it). A quiet list keeps its view switch and tools, and still gets its bar | `ListHead.svelte:1158-1182` |
 | `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:375` |

@@ -26,6 +26,8 @@
  * 4. a package that declares the `aurora-skills` bin: `pnpm exec aurora-skills`
  *    installs the shipped agent skills into the project's .claude/skills
  *    without their evals, and `--check` is green right after.
+ * 5. a package that declares the `aurora-templates` bin: the first template it
+ *    lists is copied into the project and imports from `@aurora/svelte`.
  * A package with no entry besides `./package.json`, an entry that does not
  * resolve or resolves to a missing file, and a failing import each fail the
  * smoke.
@@ -445,6 +447,51 @@ function main() {
       } catch (e) {
         problems.push(
           `pnpm exec aurora-skills: ${/** @type {Error} */ (e).message}`,
+        );
+      }
+    }
+    const hasTemplates = manifests.some(
+      (m) =>
+        /** @type {{ bin?: Record<string, string> }} */ (m).bin?.[
+          "aurora-templates"
+        ],
+    );
+    if (
+      manifests.some((m) => parseName(m.name)?.name === "svelte") &&
+      !hasTemplates
+    )
+      problems.push("the svelte package declares no bin.aurora-templates");
+    if (hasTemplates) {
+      try {
+        // copy the first template; the copies keep the app's import name
+        const listed = execFileSync(
+          "pnpm",
+          ["exec", "aurora-templates", "list", "--json"],
+          { cwd: app, encoding: "utf8" },
+        );
+        const id = JSON.parse(listed)[0]?.id;
+        if (!id) throw new Error("no template shipped");
+        run(
+          "pnpm",
+          ["exec", "aurora-templates", "add", id, "--to", "screens"],
+          app,
+        );
+        for (const f of readdirSync(join(app, "screens"), {
+          recursive: true,
+          encoding: "utf8",
+        }))
+          if (
+            /\.(svelte|ts)$/.test(f) &&
+            /["']@[\w-]+\/aurora-svelte\//.test(
+              readFileSync(join(app, "screens", f), "utf8"),
+            )
+          )
+            problems.push(
+              `the copied ${f} does not import from @aurora/svelte`,
+            );
+      } catch (e) {
+        problems.push(
+          `pnpm exec aurora-templates: ${/** @type {Error} */ (e).message}`,
         );
       }
     }

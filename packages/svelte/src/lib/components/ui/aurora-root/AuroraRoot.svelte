@@ -35,6 +35,7 @@
 	import { cn } from "../../../utils.js";
 	import { provideAurora } from "../_shared/aurora-context.js";
 	import { namedInput } from "../_shared/aurora-context.svelte.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 
 	let {
 		ref = $bindable(null),
@@ -56,6 +57,8 @@
 		hourCycle,
 		durationStyle,
 		switchThumbGlyph,
+		dateQuickAt,
+		formRhythm,
 		platform,
 		userAgent,
 		portal,
@@ -79,6 +82,8 @@
 		hourCycle,
 		durationStyle,
 		switchThumbGlyph,
+		dateQuickAt,
+		formRhythm,
 		platform,
 		userAgent,
 		portal,
@@ -97,6 +102,7 @@
 	lang={aurora.locale}
 	dir={aurora.dir}
 	data-aurora-density={namedInput(aurora, "density")}
+	{...formRhythmAttrs(aurora.formRhythm)}
 	data-aurora-mode={stampedMode}
 	data-aurora-brand={brandId}
 	class={cn(className)}
