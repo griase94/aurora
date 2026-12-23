@@ -39,8 +39,8 @@
 		knownIssues: [
 			{
 				date: "2026-10-30",
-				what: "`class` lands on the <select>, while the chevron sits in a `relative w-full` wrapper: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select by its parent until the wrapper takes the width.",
-				where: "packages/svelte/src/lib/components/ui/select/select.svelte:34",
+				what: "`class` lands on the <select>, while the chevron sits in the wrapper around it: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select by its parent or with `--au-field-width`, which the wrapper follows.",
+				where: "packages/svelte/src/lib/components/ui/select/select.svelte:36",
 			},
 			{
 				date: "2026-09-15",
