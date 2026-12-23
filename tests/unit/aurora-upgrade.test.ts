@@ -461,10 +461,41 @@ describe("what a command cannot reach", () => {
       expect(go("done", id)).toBe(0);
     }
     expect(go("check")).toBe(0);
-    // An import nothing explains: every part may be there.
-    put("src/B.ts", 'import "@aurora/svelte/unheard-of";');
-    go("plan", "--from", "0.31.0");
-    expect(said()).toContain("Set it on kbd.");
+    const asksForKbd = () => {
+      go("plan", "--from", "0.31.0");
+      return said().includes("Set it on kbd.");
+    };
+    expect(asksForKbd()).toBe(false);
+    // Found in every form, and only spoken of in a comment.
+    for (const [text, asks] of [
+      ['// not "@aurora/svelte/kbd"', false],
+      ['import(/* @vite-ignore */ "@aurora/svelte/kbd");', true],
+      ['export * from /* x */ "@aurora/svelte/kbd";', true],
+      ["// from 'til then\nimport { Kbd } from '@aurora/svelte/kbd';", true],
+      ['import.meta.glob("/node_modules/@aurora/svelte/dist/**");', true],
+      ['import "@aurora/svelte/unheard-of";', true],
+      ['import "../package.json";', false],
+      ['import "../shared/row";', true],
+      ['import "$shared/row";', true],
+      ['import "node:fs";\nimport "$app/state";\nimport "./A.svelte";', false],
+    ] as const) {
+      put("src/B.ts", text);
+      expect([text, asksForKbd()]).toEqual([text, asks]);
+    }
+    put("src/B.ts", "");
+    put("src/B.test.ts", 'import { Kbd } from "@aurora/svelte/kbd";');
+    expect(asksForKbd()).toBe(false);
+    // A package of the app's own that draws Aurora, and one that does not.
+    put("src/B.ts", 'import { Row } from "@acme/ui";');
+    put("package.json", '{ "dependencies": { "@acme/ui": "workspace:*" } }');
+    const acme = "node_modules/@acme/ui/package.json";
+    put(acme, '{ "peerDependencies": { "@aurora/svelte": "*" } }');
+    expect(asksForKbd()).toBe(true);
+    put(acme, "{}");
+    expect(asksForKbd()).toBe(false);
+    // Nothing found at all: the folder may be the wrong one.
+    put("src/A.svelte", "<p>Hello</p>");
+    expect(asksForKbd()).toBe(true);
   });
 
   it("leaves out a hook the app sets itself, and says where", () => {

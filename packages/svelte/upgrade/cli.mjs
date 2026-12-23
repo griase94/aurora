@@ -547,10 +547,7 @@ function run(
   /** Whether the app may show a look, by itself or inside another part. @param {Look} l */
   const mayShow = (l) =>
     l.components.some(
-      (reached ??= reach(
-        pkg,
-        sources().map((s) => s.text),
-      )),
+      (reached ??= reach(pkg, { cwd, src, sources: sources() })),
     );
 
   /** The files that import a part of Aurora. @param {string[]} parts */

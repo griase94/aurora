@@ -4,12 +4,37 @@
  * the app. Read from the package's built files; where that is not possible,
  * the answer is "may be", never "no".
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { isBuiltin } from "node:module";
+import { dirname, join, relative, resolve as absolute, sep } from "node:path";
+import { ANYWHERE } from "./compare.mjs";
 
 const NAME = "@aurora/svelte";
 /** Every module a text names: static, side-effect and dynamic imports. */
-const IMPORT = /\b(?:from|import)\s*\(?\s*["'`]([^"'`]+)["'`]/g;
+const IMPORT = /\b(?:from|import)\s*\(?\s*["'`]([^"'`\s]+)["'`]/g;
+/** What SvelteKit and the bundler bring themselves. */
+const GIVEN = /^(\$app|\$env|\$lib|\$service-worker|virtual:|https?:)/;
+
+/** Files that draw no page of the app. */
+const ASIDE = /\.(test|spec|stories)\./;
+/** Imports that hold data. */
+const DATA = /\.(json|sql|txt|csv|md)(\?|$)/;
+
+/** A text without comments; what stands in a string stays. @param {string} text */
+const bare = (text) =>
+  text.replace(
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm,
+    (_, string) => string ?? " ",
+  );
+/** @param {string} text */
+const importsOf = (text) =>
+  [...bare(text).matchAll(IMPORT)].map(([, id = ""]) => id);
 
 const kebab = (/** @type {string} */ s) =>
   s.replace(/(?<=[a-z\d])(?=[A-Z])/g, "-").toLowerCase();
@@ -28,12 +53,73 @@ const namesOf = (/** @type {string} */ file) => {
 };
 
 /**
+ * Whether the app has code of its own outside the files that were read which
+ * may draw Aurora: a package in its workspace, an alias, a folder beside.
+ * @param {string} cwd
+ * @param {string} src
+ * @param {{ file: string, text: string }[]} sources
+ */
+function elsewhere(cwd, src, sources) {
+  const read = (/** @type {string} */ file) =>
+    isFile(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  const needs = (/** @type {any} */ json) =>
+    Object.keys({
+      ...json?.dependencies,
+      ...json?.devDependencies,
+      ...json?.peerDependencies,
+      ...json?.optionalDependencies,
+    });
+  const app = needs(read(join(cwd, "package.json")));
+  /** @type {Set<string>} */
+  const seen = new Set();
+  /** @param {string} from @param {string} name @returns {boolean} */
+  const draws = (from, name) => {
+    let dir = from;
+    while (!existsSync(join(dir, "node_modules", name, "package.json"))) {
+      if (dirname(dir) === dir) return true;
+      dir = dirname(dir);
+    }
+    const home = realpathSync(join(dir, "node_modules", name));
+    if (seen.has(home)) return false;
+    seen.add(home);
+    const json = read(join(home, "package.json"));
+    const wants = Object.keys({
+      ...json.dependencies,
+      ...json.peerDependencies,
+    });
+    if (wants.includes(NAME)) return true;
+    // A published package names what it needs; a linked one is app code too.
+    return (
+      !home.split(sep).includes("node_modules") &&
+      needs(json).some((n) => n === NAME || draws(home, n))
+    );
+  };
+  const root = absolute(cwd, src);
+  return sources.some(({ file, text }) =>
+    importsOf(text).some((id) => {
+      if (DATA.test(id)) return false;
+      if (id.startsWith("."))
+        return relative(root, join(cwd, dirname(file), id)).startsWith("..");
+      if (id === NAME || id.startsWith(`${NAME}/`)) return false;
+      if (GIVEN.test(id) || isBuiltin(id)) return false;
+      const name = id
+        .split("/")
+        .slice(0, id.startsWith("@") ? 2 : 1)
+        .join("/");
+      return !app.includes(name) || draws(cwd, name);
+    }),
+  );
+}
+
+/**
  * @param {string} pkg the installed package's folder
- * @param {string[]} texts the app's own source files
+ * @param {{ cwd: string, src: string, sources: { file: string, text: string }[] }} app
+ *   its own source files, by their path from `cwd`
  * @returns {(part: string) => boolean} whether the app may show a part, by its
  *   name in an upgrade note (`date-field`, `FilterChips`)
  */
-export function reach(pkg, texts) {
+export function reach(pkg, { cwd, src, sources: files }) {
+  const sources = files.filter((s) => !ASIDE.test(s.file));
   const maybe = () => true;
   const dist = join(pkg, "dist");
   if (!existsSync(dist)) return maybe;
@@ -62,20 +148,24 @@ export function reach(pkg, texts) {
 
   /** @type {string[]} */
   const next = [];
-  for (const text of texts)
-    for (const [, id = ""] of text.matchAll(IMPORT))
-      if (own(id)) {
-        const file = resolve(id);
-        if (!file || relative(dist, file).startsWith("..")) return maybe;
-        next.push(file);
-      }
+  for (const { text } of sources) {
+    const ids = importsOf(text).filter(own);
+    // Named in another way, such as a glob: nobody can tell what it loads.
+    if (bare(text).split(NAME).length - 1 > ids.length) return maybe;
+    for (const id of ids) {
+      const file = resolve(id);
+      if (!file || relative(dist, file).startsWith("..")) return maybe;
+      next.push(file);
+    }
+  }
+  if (!next.length || elsewhere(cwd, src, sources)) return maybe;
   /** @type {Set<string>} */
   const seen = new Set();
   for (let file = next.pop(); file; file = next.pop()) {
     if (seen.has(file) || !isFile(file)) continue;
     seen.add(file);
     if (!/\.(js|mjs|svelte)$/.test(file)) continue;
-    for (const [, id = ""] of readFileSync(file, "utf8").matchAll(IMPORT)) {
+    for (const id of importsOf(readFileSync(file, "utf8"))) {
       const to = own(id)
         ? resolve(id)
         : id.startsWith(".")
@@ -91,5 +181,8 @@ export function reach(pkg, texts) {
   const shown = new Set(
     [...seen].flatMap((file) => namesOf(relative(dist, file))),
   );
-  return (part) => !known.has(kebab(part)) || shown.has(kebab(part));
+  return (part) =>
+    ANYWHERE.includes(part) ||
+    !known.has(kebab(part)) ||
+    shown.has(kebab(part));
 }

@@ -55,7 +55,13 @@ const PLACE =
 const MOVED = /^(space|moved|css (margin|top|right|bottom|left))/;
 
 /** The parts of a note that are no component on a page. */
-const ANYWHERE = ["tokens", "styles", "_shared", "motion", "field-class"];
+export const ANYWHERE = [
+  "tokens",
+  "styles",
+  "_shared",
+  "motion",
+  "field-class",
+];
 
 const flat = (/** @type {string} */ s) =>
   s.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
