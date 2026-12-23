@@ -291,7 +291,7 @@
 		</div>
 	{:else}
 		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:justify-between">
-			<div class="flex max-w-[34rem] min-w-0 flex-col gap-section">
+			<div class="flex max-w-[34rem] min-w-0 flex-col gap-stack-loose @4xl:gap-section">
 				<header class="flex flex-col gap-stack-tight">
 					<h1 class="text-display font-semibold text-balance text-ink-900">Claim an expense</h1>
 					<p class="text-lead text-pretty text-ink-700">
@@ -299,7 +299,7 @@
 					</p>
 				</header>
 
-					<form bind:this={formEl} method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-section" onsubmit={submit}>
+					<form bind:this={formEl} method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-stack-loose" onsubmit={submit}>
 						{#if offline}
 							<Callout tone="warn" title="You are offline" subtitle="Keep filling in the form: nothing is lost while this page stays open. You can send it once you are back online.">
 								{#snippet icon()}<WifiOff />{/snippet}
@@ -333,19 +333,19 @@
 							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={receiptMissing} hint="A photo or a PDF, up to 10 MB." />
 						</Fieldset.Root>
 
-						<Fieldset.Root variant="section" description="So we know who to pay and where to reach you.">
+						<Fieldset.Root variant="section" description="Who we pay, and where the confirmation goes.">
 							<Fieldset.Legend>Your details</Fieldset.Legend>
 							<FieldGroup label={label("name")} for="claim-name" required error={errors.name} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<Input id="claim-name" name="name" required bind:value={name} autocomplete="name" aria-describedby={describedBy} aria-invalid={invalid} />
 								{/snippet}
 							</FieldGroup>
-							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form} hint="We send the confirmation here.">
+							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<EmailField id="claim-email" name="email" required bind:value={email} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
-							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form} hint="The account we pay the money into.">
+							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<IbanField id="claim-iban" name="iban" required bind:value={iban} {describedBy} {invalid} />
 								{/snippet}

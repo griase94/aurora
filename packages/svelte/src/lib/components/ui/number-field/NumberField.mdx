@@ -56,7 +56,8 @@ number and is never part of the value.
 `steppers` says where the buttons stand. `auto` puts the pair at the end for a
 mouse and one on each side for a finger, so a thumb never covers the number.
 `stacked` is the narrowest, for a dense form used with a mouse. With `none` the
-arrow keys still step.
+arrow keys still step. `numberSteppers` on `AuroraRoot` (or `provideAurora`)
+names one for the whole app; a field's own `steppers` wins.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -85,8 +86,8 @@ Set `min={0}` where a negative number makes no sense.
 the field invalid. A `step` is a grid: with 0.25, a typed 1.3 becomes 1.25.
 Leave `step` out where any fraction is allowed; the buttons then add one.
 
-Either way the reason is spoken, and a FieldGroup shows it in the line under
-the field. A Field has no such line: put the bounds in its description there.
+Either way the reason is spoken, and the FieldGroup or Field around it shows it in the
+line under the field.
 
 ### In a form that validates itself
 

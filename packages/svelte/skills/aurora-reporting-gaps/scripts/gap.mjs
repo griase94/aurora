@@ -1492,8 +1492,14 @@ function requireSlug(/** @type {string | undefined} */ slug) {
   return slug;
 }
 
+/** Writes a file only when its text changed: a look leaves the folder as it was. */
+function writeChanged(/** @type {string} */ file, /** @type {string} */ text) {
+  if (existsSync(file) && readFileSync(file, "utf8") === text) return;
+  writeFileSync(file, text);
+}
+
 function writeRecord(/** @type {string} */ dir, /** @type {any} */ record) {
-  writeFileSync(join(dir, "gap.json"), `${JSON.stringify(record, null, 2)}\n`);
+  writeChanged(join(dir, "gap.json"), `${JSON.stringify(record, null, 2)}\n`);
 }
 
 /**
@@ -1617,13 +1623,25 @@ function checkRecord(
   for (const s of readTerms(cwd).short)
     console.log(`warning: the private term "${s}" is too short and is skipped`);
   for (const f of failures(found.scrub.results)) console.log(`${slug}: ${f}`);
+  // The same result for the same draft keeps its time, so a second look
+  // changes no file. A changed draft, finding or number of terms is a new
+  // result. A term swapped for another is not seen here: the record keeps no
+  // terms, and `present` and `file` scrub afresh whatever it says.
+  const kept = found.record.scrub;
+  if (
+    kept?.at &&
+    found.record.hash === found.hash &&
+    JSON.stringify({ ...kept, at: found.scrub.at }) ===
+      JSON.stringify(found.scrub)
+  )
+    found.scrub.at = kept.at;
   Object.assign(found.record, {
     scrub: found.scrub,
     missing: found.missing,
     hash: found.hash,
   });
   writeRecord(found.dir, found.record);
-  writeFileSync(
+  writeChanged(
     join(found.dir, "issue.md"),
     `<!-- title: ${found.issue.title.replace(/-{2,}/g, "-")} -->\n\n${found.issue.body}`,
   );
@@ -1649,6 +1667,8 @@ const escapeHtml = (/** @type {string} */ s) =>
   s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const DATA_START = "window.AURORA_GAP = ";
+/** Where the page template loads its data; a built page holds the data there. */
+const DATA_TAG = '<script src="gap-data.js"></script>';
 /** The page's data as a script; no value in it can close the element. */
 export const gapDataScript = (/** @type {unknown} */ data) =>
   `${DATA_START}${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")};\n`;
@@ -1970,14 +1990,19 @@ function buildPage(
   }
 
   clearPage(out);
+  const script = gapDataScript(data);
   writeFileSync(
     join(out, "index.html"),
-    readFileSync(PAGE, "utf8").replace(
-      /<title>[^<]*<\/title>/,
-      () => `<title>${escapeHtml(data.summary.title)}</title>`,
-    ),
+    readFileSync(PAGE, "utf8")
+      .replace(
+        /<title>[^<]*<\/title>/,
+        () => `<title>${escapeHtml(data.summary.title)}</title>`,
+      )
+      // The page carries its data, so it also opens where only this one file
+      // is shown. The file beside it is the one these commands read.
+      .replace(DATA_TAG, () => `<script>\n${script}</script>`),
   );
-  writeFileSync(join(out, "gap-data.js"), gapDataScript(data));
+  writeFileSync(join(out, "gap-data.js"), script);
   if (demo) writeFileSync(join(out, DEMO), framedDemo(demo));
   for (const s of shots) {
     mkdirSync(dirname(join(out, s.file)), { recursive: true });
@@ -2514,15 +2539,28 @@ function status(/** @type {Call} */ { cwd, io, options }) {
   const slugs = (existsSync(root) ? readdirSync(root) : [])
     .filter((n) => existsSync(join(root, n, "gap.json")))
     .sort();
+  const installed = String(
+    readJson(join(cwd, PACKAGE, "package.json"))?.version ?? "",
+  );
   const rows = slugs.map((slug) => {
     const { record } = readRecord(cwd, slug);
     if (!record) return { slug, kind: "", status: "unreadable", url: "" };
     const at = issueAt(String(record.issue?.url ?? ""), record.target.repo);
+    const foundAt = String(record.aurora?.version ?? "");
     const row = {
       slug,
       kind: record.kind,
       status: record.status,
       url: at?.url ?? "",
+      // a gap not yet filed, found on another version than the app has now;
+      // a package read from a workspace says 0.0.0, which names no version
+      ...(["draft", "presented"].includes(record.status) &&
+      foundAt &&
+      installed &&
+      installed !== "0.0.0" &&
+      foundAt !== installed
+        ? { foundAt, installed }
+        : {}),
     };
     // the page the person's answer is about, while it still shows that text
     if (record.status === "presented" && record.presented?.hash)
@@ -2571,6 +2609,10 @@ function status(/** @type {Call} */ { cwd, io, options }) {
         r.page
           ? `  waits for the person's answer: ${r.page} shows the text ${r.text}`
           : `  waits for the person's answer, and its page is not here or shows another text: build it again with gap present ${r.slug}`,
+      );
+    if ("foundAt" in r)
+      console.log(
+        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
       );
     // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))

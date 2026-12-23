@@ -36,6 +36,11 @@ describe is newer than this skill: read its knobs from the stylesheet as that fi
 Work down this ladder and stop at the first rung that does it. Each rung further down costs
 the app more to keep, and takes more away from the people who pick their own settings.
 
+A setting is for an app that wants another look than the default. A default is the value
+that works untouched, on a phone, a desktop and a very wide window. An app that has to set
+something only to look right has found a default that does not: set it, mark it as a
+workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
+
 1. **A preset on the root**, for the whole app: a mode, a density, a preset of a look axis.
    "Calmer", "firmer", "quieter", "more contrast" name a look axis; "tighter" or "more on the
    screen" names density; "our colours" names a brand (rung 4).
@@ -116,7 +121,7 @@ without such a place, a one-line comment beside the attribute is the record.
 Each line has to hold before the change is done; hand back any you could not look at as
 "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390 and 1440 px.
+- **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px.
 - **More contrast.** With the system's "increase contrast" on (or emulated in the browser's
   rendering tools), outlines and text are at their firmest and nothing is lost.
 - **What the preset promises.** A quieter preset trades contrast for calm on purpose;

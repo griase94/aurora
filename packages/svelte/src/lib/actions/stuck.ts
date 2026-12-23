@@ -15,7 +15,8 @@
  * - `edge`: which edge the node sticks to: "top" (default) or "bottom".
  * - `offset`: where that edge sits, as px (number or "64px"). Defaults to the
  *   node's own computed `top` / `bottom`, which is the same number the sticky
- *   rule already declares, so it rarely needs saying.
+ *   rule already declares, so it rarely needs saying. Read again when the
+ *   window changes its size, because a frame's bars may come and go with it.
  * - `root`: the scroll container. Defaults to the nearest scrolling ancestor
  *   (an app shell's scroll pane), else the viewport.
  * - `onchange(stuck)`: fires once per change, never on an unchanged state.
@@ -85,6 +86,11 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
   let current = false;
   let observer: IntersectionObserver | null = null;
   let sentinel: HTMLElement | null = null;
+  /** Where the edge was when the observer started, px. */
+  let measured = 0;
+
+  const edgeOf = () => (opts.edge === "bottom" ? "bottom" : "top");
+  const offsetNow = () => px(opts.offset, getComputedStyle(node)[edgeOf()]);
 
   function set(next: boolean) {
     if (next === current) return;
@@ -100,7 +106,7 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
       typeof IntersectionObserver === "undefined"
     )
       return;
-    const edge = opts.edge === "bottom" ? "bottom" : "top";
+    const edge = edgeOf();
     sentinel = document.createElement("div");
     sentinel.setAttribute("data-stuck-sentinel", edge);
     sentinel.setAttribute("aria-hidden", "true");
@@ -108,11 +114,7 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
     if (edge === "top") node.before(sentinel);
     else node.after(sentinel);
 
-    const computed = getComputedStyle(node);
-    const offset = px(
-      opts.offset,
-      edge === "top" ? computed.top : computed.bottom,
-    );
+    const offset = (measured = offsetNow());
     const rootMargin =
       edge === "top" ? `${-offset}px 0px 0px 0px` : `0px 0px ${-offset}px 0px`;
     const root = opts.root === undefined ? scrollParent(node) : opts.root;
@@ -145,7 +147,15 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
     sentinel = null;
   }
 
+  /** A new observer reports at once, so the state follows without a scroll. */
+  function onresize() {
+    if (!observer || offsetNow() === measured) return;
+    stop();
+    start();
+  }
+
   start();
+  if (observer) window.addEventListener("resize", onresize);
 
   return {
     update(next: StuckOptions = {}) {
@@ -160,6 +170,8 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
       }
     },
     destroy() {
+      if (typeof window !== "undefined")
+        window.removeEventListener("resize", onresize);
       stop();
       node.removeAttribute("data-stuck");
     },
