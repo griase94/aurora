@@ -14,3 +14,40 @@
 - Do: mark that column's `Table.Head` with `data-control-scope="row"`, so loading rows do not
   grow when the data arrives. Otherwise nothing. For a denser table set `density="compact"` on it, or put the actions in a menu.
 - Check: a table with a button in every row, at 390 and at 1440.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "table"
+      ],
+      "look": "changed",
+      "was": "In a table with a button in every row, row and button had the same height, 40 px (44 under a finger), so the buttons of neighbouring rows touched.",
+      "now": "Such rows are 48 px high (52 under a finger), with 4 px clear above and below each control. Tables without controls keep their rows.",
+      "keep": {
+        "css": ":root, [data-aurora-density] { --au-table-control-gap: 0rem; } @media not (pointer: coarse) { [data-aurora-density=\"compact\"] { --au-table-control-gap: 0.25rem; } }"
+      },
+      "story": "components-data-display-table--row-controls",
+      "design": [
+        "lists"
+      ]
+    },
+    {
+      "components": [
+        "table"
+      ],
+      "look": "changed",
+      "was": "A kiosk table's rows fell from 64 to 40 px once they held a control.",
+      "now": "They keep their 64 px.",
+      "keep": {
+        "none": "defect",
+        "why": "The kiosk density promises 64 px rows and lost them with the first button."
+      },
+      "design": [
+        "lists"
+      ]
+    }
+  ]
+}
+```
