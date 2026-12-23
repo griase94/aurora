@@ -1737,6 +1737,62 @@ for (const [name, id, theme, scroll] of [
   });
 }
 
+test("Dark: a scrolled sheet keeps its line under the bar, over what runs past it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(AS_IT_COMES, "Dark"), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
+  const top = bar.y + bar.height;
+  const side = await pixel(page, main.x, 320);
+  const sheet = await pixel(page, main.x + 6, 320);
+  expect(apart([side], [sheet])).toBeGreaterThan(8);
+  for (const part of [0.1, 0.4, 0.6, 0.9])
+    expect(
+      apart([await pixel(page, main.x + main.width * part, top)], [side]),
+      `the line at ${part} of the width`,
+    ).toBeLessThanOrEqual(6);
+  // Short here; a phone has no edge under its bar and keeps the kit's length.
+  const length = () =>
+    slot(page, "app-shell-topbar").evaluate((el) =>
+      parseFloat(getComputedStyle(el, "::after").height),
+    );
+  expect(await length()).toBeLessThanOrEqual(12);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(length).toBeGreaterThanOrEqual(24);
+});
+
+test("tone: the page's round corner under the bar stays while the page runs past it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(`${storyUrl(FRAME, "Light")}&args=frame:tone`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const main = slot(page, "app-shell-main");
+  const box = (await main.boundingBox())!;
+  const outside = () => pixel(page, box.x + 2, box.y + 2);
+  const inside = () => pixel(page, box.x + 14, box.y + 14);
+  const rest = [await outside(), await inside()];
+  expect(apart([rest[0]!], [rest[1]!])).toBeGreaterThanOrEqual(3);
+  await main.evaluate((el) => (el.scrollTop = 120));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  await expect
+    .poll(async () => apart([await outside(), await inside()], rest))
+    .toBeLessThanOrEqual(1);
+});
+
 test("forced colours: the sheet has a line all round and nothing shows in the gap under it", async ({
   page,
 }) => {

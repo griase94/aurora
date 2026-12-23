@@ -1705,8 +1705,7 @@
   }
 }
 
-/* The fade lies on the sheet alone and follows its corners. It is a utility (pinned-fade-below), which
-   sets its own box, from the bar's top down: hence the `!important`. */
+/* What a utility class places itself (the bar's pinned-fade-below, an action bar's insets): hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
     /* A pinned action bar as well: on the sheet, beside the panel and clear of the ground. Its own classes keep
@@ -1721,11 +1720,29 @@
       border-end-end-radius: calc(var(--au-radius-stage) - 1px);
     }
 
+    /* Where the page has an edge of its own under the bar, content dissolves short of it and into the page's
+       colour: a long fade in the bar's would take the edge and its round corners with it. */
+    [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"] {
+      --au-pinned-fade: 0.625rem;
+    }
+
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"]::after {
-      inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
+      inset-inline: calc(var(--_sheet-lead) + 1px) calc(var(--_sheet-gap) + 1px) !important;
+      inset-block-start: calc(100% + 1px) !important;
+      border-start-start-radius: calc(var(--au-radius-stage) - 1px);
+      border-start-end-radius: calc(var(--au-radius-stage) - 1px);
+    }
+
+    [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"] {
+      --au-pinned-fill: var(--_ground);
+    }
+
+    [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"]::after {
       inset-block-start: 100% !important;
-      border-start-start-radius: var(--au-radius-stage);
-      border-start-end-radius: var(--au-radius-stage);
+    }
+
+    [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar"]::after {
+      border-start-start-radius: var(--au-app-shell-tone-corner, var(--au-radius-stage));
     }
   }
 }

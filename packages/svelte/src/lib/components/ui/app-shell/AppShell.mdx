@@ -291,7 +291,9 @@ after the kit's busy delay.
 
 Content dissolves under the top bar, the bottom bar and the panel's head and
 foot over `--au-pinned-fade` (24px), only while something runs beneath
-(`data-scrolled`). The bar's fade stands down while a list's own head is stuck
+(`data-scrolled`). On a sheet and
+in `tone` the page has an edge of its own under the top bar: there content dissolves
+over 10px, into the page's colour, so the edge and its round corners stay. The bar's fade stands down while a list's own head is stuck
 right under it, or while an action bar rests on the bottom bar. A sticky head of
 your own right under the top bar, such as a month row, says so with
 `data-pinned-under`; the `stuck` action tells when it is there:
