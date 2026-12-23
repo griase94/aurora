@@ -207,7 +207,6 @@
 			{value}
 			{form}
 			{name}
-			{required}
 			disabled={off}
 			aria-readonly={locked ? "true" : undefined}
 			aria-busy={pending ? "true" : undefined}
@@ -216,8 +215,9 @@
 			aria-describedby={describedBy}
 			{...fa}
 			readonly={undefined}
-			onclick={(e) => {
-				rest.onclick?.(e);
+			required={locked ? undefined : (field ? field.required : required) || undefined}
+			onclickcapture={(e) => {
+				rest.onclickcapture?.(e);
 				if (blocked()) e.preventDefault();
 			}}
 			onkeydown={(e) => {
