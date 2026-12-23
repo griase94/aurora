@@ -3,7 +3,8 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import TabsTest from "./tabs.test.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
-import Tabs, { tabId, tabPanelId } from "./Tabs.svelte";
+import Tabs from "./Tabs.svelte";
+import { tabId, tabPanelId } from "./tab-items.js";
 
 const BUTTON_TABS = [
   { id: "a", label: "Übersicht" },
@@ -176,10 +177,10 @@ describe("Tabs", () => {
       const { container } = render(TabsTest, {
         props: { tabs: BUTTON_TABS, active: "b", variant },
       });
-      const list = container.querySelector('[data-slot="tabs"]')!;
+      const list = container.querySelector('[data-slot="tabs-list"]')!;
       expect(list.getAttribute("data-variant")).toBe("segmented");
       expect(list.getAttribute("role")).toBe("tablist");
-      const frame = list.closest<HTMLElement>('[data-slot="tabs-track"]')!;
+      const frame = list.closest<HTMLElement>('[data-slot="tabs"]')!;
       expect(frame.className.split(/\s+/)).toContain("bg-(--segment-track)");
       const on = screen.getByRole("tab", { selected: true }).className.split(/\s+/);
       expect(on).toContain("text-(--segment-on-ink)");
@@ -214,7 +215,7 @@ describe("Tabs", () => {
     const { container } = render(TabsTest, {
       props: { tabs: BUTTON_TABS, active: "a" },
     });
-    const list = container.querySelector('[data-slot="tabs"]')!;
+    const list = container.querySelector('[data-slot="tabs-list"]')!;
     expect(list.className).toContain("scroll-x-quiet");
     expect(list.className).toContain("data-[overflow=end]:[mask-image:");
   });
@@ -267,8 +268,8 @@ describe("Tabs", () => {
     const { container } = render(TabsTest, {
       props: { tabs: BUTTON_TABS, active: "a", variant: "segmented" },
     });
-    const frame = container.querySelector<HTMLElement>('[data-slot="tabs-track"]')!;
-    const strip = container.querySelector<HTMLElement>('[data-slot="tabs"]')!;
+    const frame = container.querySelector<HTMLElement>('[data-slot="tabs"]')!;
+    const strip = container.querySelector<HTMLElement>('[data-slot="tabs-list"]')!;
     expect(frame.contains(strip)).toBe(true);
     expect(frame.className).toContain("border-(--segment-track-edge)");
     expect(frame.className).not.toContain("mask-image");
@@ -380,7 +381,7 @@ describe("Tabs scrolling", () => {
     const chevron = (side: string) =>
       container.querySelector<HTMLButtonElement>(`[data-slot="tabs-scroll"][data-side="${side}"]`)!;
     return {
-      strip: container.querySelector<HTMLElement>('[data-slot="tabs"]')!,
+      strip: container.querySelector<HTMLElement>('[data-slot="tabs-list"]')!,
       shown: () => ({ start: !chevron("start").hidden, end: !chevron("end").hidden }),
       end: chevron("end"),
     };
