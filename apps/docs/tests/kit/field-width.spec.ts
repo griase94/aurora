@@ -112,6 +112,34 @@ test("on a phone a named width gives way, a two-digit number's too", async ({
   expect((await hours(768)).frame).toBeCloseTo(96, 0);
 });
 
+test("on a phone a labelled number fills its column, one that stands alone does not", async ({
+  page,
+}) => {
+  const widths = async (story: string, width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, `components-fields-numberfield--${story}`);
+    return page.locator('[data-slot="number-field"]').evaluateAll((frames) =>
+      frames.map((frame) => {
+        // The story sets its fields side by side; a form gives each the row.
+        const column = frame.parentElement!;
+        column.style.width = "100%";
+        return (
+          column.getBoundingClientRect().width -
+          frame.getBoundingClientRect().width
+        );
+      }),
+    );
+  };
+  for (const short of await widths("kinds", 390))
+    expect(Math.abs(short)).toBeLessThan(1);
+  for (const [story, width] of [
+    ["kinds", 1440],
+    ["all-variants", 390],
+  ] as const)
+    for (const short of await widths(story, width))
+      expect(short, `${story} ${width}`).toBeGreaterThan(40);
+});
+
 for (const by of ["prop", "knob"])
   test(`a message keeps the column under a narrowed frame, by the ${by}`, async ({
     page,

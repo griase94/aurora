@@ -40,11 +40,17 @@
     --icon-stroke: 1.75;
   }
 
-  /* On a phone a named field width gives way (fieldWidthKnob): fields under
-     each other start and end on one line, a two-digit number too. */
+  /* On a phone a named field width gives way (fieldWidthKnob), and so does the
+     width a NumberField takes from its digits, as a field of its own: fields
+     under each other start and end on one line. A number without a label, or
+     beside a button, stays as wide as it needs. */
   @media (width < 48rem) {
     :root {
       --_field-fill: 100%;
+    }
+    :is([data-slot="field"], [data-slot="field-group"])
+      > [data-slot="number-field"] {
+      --_number-fill: 100%;
     }
   }
 

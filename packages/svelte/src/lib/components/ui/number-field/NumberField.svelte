@@ -50,7 +50,7 @@
 		invalid?: boolean;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
-		/** Caps the width by content type instead of the number's own width. */
+		/** Caps the width by content type instead of the number's own width. On a phone a field with a label fills its column either way. */
 		width?: FieldWidth;
 		/** Content before the number: an icon or a short label. Not focusable. */
 		leading?: Snippet;
@@ -672,7 +672,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		looks && ROOM[looks[0]],
 		looks && (looks[0] !== looks[1] || looks[1] === "trailing") && ROOM_COARSE[looks[1]],
 		signed && "pointer-coarse:[--_sign:2.25rem]",
-		!width && "w-(--_own) max-w-full",
+		!width && "w-(--_own) max-w-full min-w-(--_number-fill,0px)",
 		place,
 		className,
 	)}

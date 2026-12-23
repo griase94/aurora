@@ -24,6 +24,9 @@
     also right where the width around the field comes from its content: an `auto` grid track grows
     to the field's natural width, and in a wrapping flex row the field takes the whole row before
     it lets a button stand beside it.
+- A `NumberField` without a `width` was as wide as its digits on every screen. Under 768 px it now
+  fills the column when it stands directly in a `Field.Root` or a `FieldGroup`. Alone, or in a
+  wrapper beside a button, it keeps its own width.
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.
