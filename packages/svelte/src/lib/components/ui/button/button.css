@@ -134,6 +134,43 @@
   }
 }
 
+/* ── Press ──────────────────────────────────────────────────────────────
+   Every look but the primary (which has a press of its own) lays one step of
+   its label's colour over its ground while held, at every pointer: a hover
+   never reaches a touch screen. A pseudo-element, so the ground, a face, a
+   gradient and a shadow of a caller's stay as they are. What never presses
+   never tints: the same list as press-scale, plus a running done or charge
+   moment, which owns the ::before. `data-pressed` forces it for stills.
+   The 1px inset reaches over the border. */
+@layer aurora.components {
+  [data-button-size] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-button-size]:not([data-look="primary"]):is(:active, [data-pressed]):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-gate],
+      .btn-gated,
+      [aria-haspopup]:not([aria-haspopup="false"]),
+      [data-done],
+      [data-charge-pop]
+    ) {
+    position: relative;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: color-mix(
+        in oklch,
+        currentColor var(--au-state-press-mix),
+        transparent
+      );
+    }
+  }
+}
+
 /* ── Wrapped label with an icon ─────────────────────────────────────────
    Set by button.svelte only while an md or cta label runs onto a second
    line. A flex row would make the wrapped text one box as wide as the rest

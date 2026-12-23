@@ -32,6 +32,8 @@ import Button, {
   BUTTON_VARIANTS,
   resolveButtonVariant,
 } from "./button.svelte";
+import IconButton from "../icon-button/IconButton.svelte";
+import Download from "@lucide/svelte/icons/download";
 
 afterEach(() => cleanup());
 
@@ -566,5 +568,34 @@ describe("Button pending announcement", () => {
     announce.mockClear();
     await rerender(props);
     expect(announce).not.toHaveBeenCalled();
+  });
+});
+
+describe("Button press", () => {
+  const css = readFileSync(join(__dirname, "button.css"), "utf8");
+  const layer = /\[data-button-size\]:not\(\[data-look="primary"\]\):is\(:active, \[data-pressed\]\):not\(([^)]*\)[^)]*)\)/;
+
+  it("tints every look but the primary with one layer, and no look sets its own active ground", () => {
+    expect(css).toMatch(layer);
+    expect(css).toMatch(/currentColor var\(--au-state-press-mix\)/);
+    for (const variant of BUTTON_VARIANTS)
+      for (const tone of ["neutral", "critical", "warn", "success"] as const)
+        expect(buttonVariants({ variant, tone }), `${variant} ${tone}`).not.toMatch(/active:bg-\[color-mix/);
+  });
+
+  it("never tints what never presses", () => {
+    const excluded = layer.exec(css)![1]!;
+    for (const state of [":disabled", '[aria-disabled="true"]', "[data-gate]", "[aria-haspopup]", "[data-done]"])
+      expect(excluded).toContain(state);
+  });
+
+  it("presses a small IconButton deeper, a large one like a Button", () => {
+    const press = "[--press-scale:var(--press-scale-icon)]";
+    for (const [size, deeper] of [["sm", true], ["md", true], ["lg", false], ["xl", false]] as const) {
+      const { container } = render(IconButton, { props: { size, icon: Download, "aria-label": "Export" } });
+      expect(root(container).classList.contains(press), size).toBe(deeper);
+      cleanup();
+    }
+    expect(readFileSync(join(__dirname, "../../../styles/motion.css"), "utf8")).toMatch(/--press-scale-icon: 0\.96;/);
   });
 });

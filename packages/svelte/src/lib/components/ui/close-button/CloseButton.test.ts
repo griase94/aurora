@@ -1,7 +1,7 @@
 /**
  * CloseButton: the one dismiss affordance, measured at the merge.
  *
- * 32px drawn (`icon-sm`), 44px to the touch through the Button's
+ * 32px drawn (a square of its own), 44px to the touch through the Button's
  * `hit-area` under a coarse pointer, placed by CLOSE_PLACEMENT. The test pins
  * the rendered outcome of the class merge with a caller's placement classes.
  */
@@ -71,7 +71,7 @@ describe("ui/close-button — label and hit area", () => {
     expect(classes).toContain("hit-area");
     // The caller's placement is additive and wins over the hit area's relative.
     for (const c of CLOSE_PLACEMENT.split(" ")) expect(classes).toContain(c);
-    expect(container.querySelector("button")!.getAttribute("data-button-size")).toBe("icon-sm");
+    expect(container.querySelector("button")!.getAttribute("data-button-size")).toBe("sm");
   });
 
   it("carries exactly one accessible name", () => {
@@ -141,5 +141,16 @@ describe("ui/close-button — deprecated props still map", () => {
     expect(button.getAttribute("data-variant")).toBe("ghost");
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("CloseButton `variant` is deprecated"));
     warn.mockRestore();
+  });
+});
+
+describe("ui/close-button — the square", () => {
+  it.each(["sm", "md", "lg"] as const)("%s is its own square, with the icon press value", (size) => {
+    const { container } = render(CloseButton, { props: { size } });
+    const classes = renderedClasses(container).split(/\s+/);
+    expect(classes).toContain(closeSize(size).box);
+    expect(classes).toContain("p-0");
+    expect(classes).toContain("[--press-scale:var(--press-scale-icon)]");
+    expect(classes.filter((c) => /^(h-|px-|size-control)/.test(c))).toEqual([]);
   });
 });

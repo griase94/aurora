@@ -30,9 +30,8 @@
 		"active:[background-position:var(--c-duo-shift)_0] active:shadow-(--c-press) " +
 		"focus-visible:shadow-none aria-busy:[background-position:0%_0] " +
 		OFF;
-	const TONED_LAYER =
-		"hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix,8%),transparent)] " +
-		"active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)] ";
+	// A hover fill in the label's own hue. The press is button.css's, for every look but the primary.
+	const TONED_HOVER = "hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix),transparent)] ";
 	// The depth of the secondary, critical and success looks comes from their own roles, as strong
 	// as `data-aurora-depth` says; the primary is not on that axis. One shadow utility reads
 	// `--button-depth` and the states move that property, so a caller's own `shadow-…` replaces
@@ -75,7 +74,7 @@
 			"hover:[--button-depth:var(--au-button-success-elev-hover)] active:[--button-depth:var(--au-button-success-press)] " +
 			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
-		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
+		"ghost-critical": "text-severity-critical-text " + TONED_HOVER + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 	} as const;

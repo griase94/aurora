@@ -134,11 +134,13 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 <ButtonComponent
 	bind:ref
 	variant="ghost"
-	size="icon-sm"
+	size="sm"
 	data-close-size={size}
 	aria-label={label}
 	class={cn(
+		// The square is this component's: the Button's `sm` height and padding give way.
 		drawn.box,
+		"min-h-0 p-0 [--press-scale:var(--press-scale-icon)]",
 		// The touch target follows the shared floor token (44px by default).
 		"[--hit-min:var(--au-hit-min,44px)]",
 		// aria-disabled (its overlay is refusing): quiet glyph, no hover disc.

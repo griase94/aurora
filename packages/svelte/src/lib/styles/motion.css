@@ -171,8 +171,10 @@
     /* @deprecated alias of --dur-overlay */
     --dur-spring: var(--dur-overlay);
 
-    /* Press: how far a pressed control shrinks (press-scale). */
+    /* Press: how far a pressed control shrinks (press-scale). A small square
+     with one glyph shrinks a little more, or its press goes unseen. */
     --press-scale: 0.98;
+    --press-scale-icon: 0.96;
 
     /* ── The completion moment knobs ──────────────────────
      A Button in its `done` state, and a charged Button the moment it
