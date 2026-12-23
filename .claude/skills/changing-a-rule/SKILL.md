@@ -24,8 +24,8 @@ And the skills that carry it:
 
 - **For apps:** a screen rule goes into `packages/svelte/skills/aurora-building-screens/`
   (the rules table and its reference); a change that apps must react to on a bump gets an
-  entry in `packages/svelte/skills/aurora-upgrading/references/known-changes.md`, with what
-  to grep for and what to decide per site. When `check-screen` can see the break, add the
+  upgrade note `packages/svelte/upgrade-notes/<slug>.md` (never a version heading; the pack
+  places it under its release), with what to grep for and what to decide per site. When `check-screen` can see the break, add the
   heuristic and its test in `tests/unit/aurora-skills.test.ts`.
 - **For Aurora:** the skill under `.claude/skills/` that states the convention
   (`building-components` for component rules), in the same pull request.
