@@ -128,7 +128,7 @@
 	import { appShellMessages } from "./messages.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
 	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
-	import { KEYBOARD_SETTLE_MS } from "./timing.js";
+	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "../overlay/overlay.css";
 	import "../_shared/page-column.css";
 	import "./app-shell.css";
@@ -314,6 +314,21 @@
 		return () => trap.destroy();
 	});
 
+	/** An open drawer was closed just now: only then does the panel play its exit, not when a docked one gives way to a phone's width. */
+	let leaving = $state(false);
+	let wasOpen = false;
+	$effect.pre(() => {
+		const open = drawerOpen;
+		if (wasOpen && !open && untrack(() => drawerMode)) leaving = true;
+		else if (open) leaving = false;
+		wasOpen = open;
+	});
+	$effect(() => {
+		if (!leaving) return;
+		const timer = setTimeout(() => (leaving = false), DRAWER_EXIT_MS);
+		return () => clearTimeout(timer);
+	});
+
 	function onPanelKeydown(e: KeyboardEvent) {
 		if (e.key === "Escape" && drawerOpen && !e.defaultPrevented) {
 			e.preventDefault();
@@ -323,7 +338,8 @@
 	function onPanelClick(e: MouseEvent) {
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-		if ((e.target as Element).closest?.("a[href]")) setNavOpen(false);
+		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
@@ -478,12 +494,12 @@
 	/* ── A window too low for its bars (400 % zoom, a phone on its side, large text) ── */
 	/** The largest share of the window's height the bars may take, ListHead's own limit. */
 	const SHORT_SHARE = 0.4;
-	/** The bars' height at full size, and the window and text size it was read at. */
+	/** The bars' height at full size, and the window, the text size and the bars it was read with. */
 	let full = { height: 0, at: "" };
 	function standBack(again: () => void) {
-		const at = `${window.innerWidth} ${rootFont}`;
+		const at = `${window.innerWidth} ${rootFont} ${bannerH > 0} ${barH > 0}`;
 		if (short && at !== full.at) {
-			// Another width or text size: read the bars at full size again before deciding.
+			// Another width or text size, a band that came or left: read the bars at full size again before deciding.
 			short = false;
 			void tick().then(again);
 			return;
@@ -577,6 +593,7 @@
 	data-scroll={scroll}
 	data-bottom={barCapable ? "" : undefined}
 	data-drawer={drawerOpen ? "open" : "closed"}
+	data-drawer-leaving={leaving ? "" : undefined}
 	data-drawer-side={barShown ? "end" : "start"}
 	data-sidebar-from={sidebarAt}
 	data-sidebar-fits={sidebarFits ? "" : undefined}

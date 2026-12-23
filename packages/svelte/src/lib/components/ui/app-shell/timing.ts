@@ -11,6 +11,12 @@
 export const KEYBOARD_SETTLE_MS = 100;
 
 /**
+ * How long a closed drawer counts as leaving (`data-drawer-leaving`): longer
+ * than its exit (`--dur-fast`), which plays only in that time.
+ */
+export const DRAWER_EXIT_MS = 400;
+
+/**
  * With `scroll="main"`, how long back and forward wait for a page whose content
  * comes later to grow tall enough for the place it was left at.
  */

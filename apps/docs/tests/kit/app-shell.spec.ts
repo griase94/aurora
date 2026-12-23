@@ -1073,6 +1073,47 @@ test("first paint: the server's desktop markup fits a tablet's rail column", asy
   expect(wide.search).toBeCloseTo(44, 0);
 });
 
+test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  const shown = () => fade(page, "app-shell-topbar", "::after");
+  await expect.poll(shown).toBe("1");
+  await slot(page, "app-shell-main").evaluate((main) => {
+    const head = document.createElement("div");
+    head.id = "own-head";
+    head.setAttribute("data-pinned-under", "");
+    head.setAttribute("data-stuck", "");
+    main.prepend(head);
+  });
+  await expect.poll(shown).toBe("0");
+  await page.locator("#own-head").evaluate((el) => {
+    el.removeAttribute("data-stuck");
+    // A Table that scrolls in its own box says its head is stuck there.
+    el.setAttribute("data-scroll", "own");
+    el.setAttribute("data-head-stuck", "");
+  });
+  await expect.poll(shown).toBe("1");
+});
+
+test("the drawer model with a bottom bar has one way into the drawer at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  await expect(slot(page, "app-shell-menu-button")).toBeHidden();
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  await expect(shell(page)).toHaveAttribute("data-drawer", "open");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(slot(page, "app-shell-bottom-bar")).toBeHidden();
+  await expect(slot(page, "app-shell-menu-button")).toBeVisible();
+});
+
 test("with top links the home link has room for the wordmark", async ({
   page,
 }) => {
