@@ -46,7 +46,6 @@ import {
   KEEP_HEAD,
   addImport,
   bareCss,
-  hooksIn,
   between,
   compareVersions,
   keepCss,
@@ -187,7 +186,8 @@ function run(
   const known = new Set(all.map((l) => l.id));
 
   /**
-   * The hooks in the recipes that the app's own files set: its value stays.
+   * The hooks of the recipes that the app's own files set further out: its
+   * value stays, because nothing changed there for this app.
    * @param {Look[]} kept
    * @param {Todo[]} todo
    */
@@ -195,19 +195,29 @@ function run(
     /** @type {Set<string>} */
     const own = new Set();
     const asked = kept.flatMap((l) =>
-      l.keep?.css
-        ? hooksIn(l.keep.css).map((name) => ({ name, id: l.id }))
-        : [],
+      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
     );
-    if (!asked.length || !existsSync(at(src))) return own;
-    const files = walk(at(src))
-      .filter((f) => /\.(css|svelte|html)$/.test(f) && f !== at(keepPath))
+    if (!asked.length) return own;
+    const files = [
+      ...new Set([
+        ...[src, dirname(cssPath)]
+          .filter((d) => existsSync(at(d)))
+          .flatMap((d) => walk(at(d))),
+        ...[htmlPath].filter((f) => existsSync(at(f))).map(at),
+      ]),
+    ]
+      .filter(
+        (f) =>
+          /\.(css|svelte|html|ts|js)$/.test(f) &&
+          !/\.(test|spec)\.|\.d\.ts$/.test(f) &&
+          f !== at(keepPath),
+      )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
         text: readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
       }));
     for (const { name, id } of asked) {
-      const sets = new RegExp(`(?<![\\w-])${name}\\s*[:=]`);
+      const sets = new RegExp(`(?<![\\w-])${name}["']?\\s*[:=]`);
       const where = files.filter((f) => sets.test(f.text)).map((f) => f.file);
       if (!where.length) continue;
       own.add(name);

@@ -59,7 +59,8 @@
       "was": "The sidebar had a hairline in Dark too.",
       "now": "In Dark it has none, because it is lighter than the page.",
       "keep": {
-        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-edge: var(--au-edge-hairline); }"
+        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-edge: var(--au-edge-hairline); }",
+        "hooks": ["--au-app-shell-nav-edge"]
       },
       "design": ["edges", "navigation"]
     },
@@ -83,7 +84,11 @@
       "was": "The current item wore the tint and the ink of `--au-current-fill` and `--au-current-ink`.",
       "now": "It wears those of a selection, `--au-selected-tint` and `--au-selected-text`.",
       "keep": {
-        "css": ":is([data-slot=\"app-shell\"], [data-slot=\"side-nav\"]) { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }"
+        "css": ":is([data-slot=\"app-shell\"], [data-slot=\"side-nav\"]) { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }",
+        "hooks": [
+          "--au-app-shell-nav-active-fill",
+          "--au-app-shell-nav-active-ink"
+        ]
       },
       "design": ["navigation", "colour"]
     },
@@ -133,7 +138,7 @@
       "was": "The centre action of the bottom bar was a 58 px circle in the primary tint, 19 px above the bar.",
       "now": "It is a 56 px circle in the primary button's fill, 20 px above the bar.",
       "keep": {
-        "manual": "On `[data-slot=\"bottom-nav\"]` set `--au-bottom-nav-action-size: 3.625rem`, `--au-bottom-nav-action-lift: calc((56px - 3.625rem) / 2 + 3.625rem / 3)`, `--au-bottom-nav-action-fill: var(--au-primary-tint)` and `--au-bottom-nav-action-ink: var(--au-primary-on-tint)`. Only its icon stays at 24 px instead of 20."
+        "manual": "On `[data-slot=\"bottom-nav\"]` set `--au-bottom-nav-action-size: 3.625rem`, `--au-bottom-nav-action-lift: calc((56px - 3.625rem) / 2 + 3.625rem / 3)`, `--au-bottom-nav-action-fill: var(--au-primary-tint)`, `--au-bottom-nav-action-ink: var(--au-primary-on-tint)` and `--au-bottom-nav-action-elevation: inset 0 0 0 1px var(--au-primary-edge, transparent), 0 0 0 4px var(--_surface), 0 2px 6px -1px color-mix(in oklab, var(--au-ink-1) 22%, transparent), 0 6px 16px -6px color-mix(in oklab, var(--au-ink-1) 18%, transparent)`. Only its icon stays at 24 px instead of 20."
       },
       "design": ["navigation", "buttons"]
     },

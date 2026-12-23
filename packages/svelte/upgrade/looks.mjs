@@ -13,7 +13,7 @@
  */
 
 /**
- * @typedef {{ css?: string | string[], root?: Record<string, string>, prop?: { component: string, name: string, value: string, unless?: string[] }, manual?: string, none?: string, why?: string }} Keep
+ * @typedef {{ css?: string | string[], hooks?: string[], root?: Record<string, string>, prop?: { component: string, name: string, value: string, unless?: string[] }, manual?: string, none?: string, why?: string }} Keep
  * @typedef {{ components: string[], look: string, was?: string, now?: string, why?: string, keep?: Keep, story?: string, design?: string[] }} Change
  * @typedef {{ slug: string, title: string, version: string, body?: string, changes?: Change[], codemods?: string[], regenerate?: string[], silent?: boolean }} Entry
  * @typedef {Change & { id: string, title: string, version: string }} Look
@@ -144,42 +144,24 @@ function rules(css) {
   return out;
 }
 
-/** Rules that give the page its tokens: there the app's own sheet decides. */
-const ROOT = /:root|(^|[\s,(])html\b|\[data-(theme|aurora-brand)/;
-
 /**
- * The hooks (`--au-*`) a recipe sets on a component. One an app has set
- * further out would lose to it, although nothing changed for that app.
- * @param {string | string[]} css
- * @returns {string[]}
+ * A recipe without the hooks the app sets itself.
+ * @param {string} css
+ * @param {string[]} own
  */
-export const hooksIn = (css) => [
-  ...new Set(
-    [...cssText(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)]
-      .filter(([, selector = ""]) => !ROOT.test(selector))
-      .flatMap(([, , body = ""]) =>
-        [...body.matchAll(/(?:^|;)\s*(--au-[\w-]+)\s*:/g)].map((m) =>
-          String(m[1]),
-        ),
-      ),
-  ),
-];
-
-/** A recipe without the hooks the app sets itself. @param {string} css @param {ReadonlySet<string>} own */
 function withoutHooks(css, own) {
-  const less = css.replace(
-    /([^{}]*)\{([^{}]*)\}/g,
-    (all, /** @type {string} */ selector, /** @type {string} */ body) => {
-      if (ROOT.test(selector)) return all;
-      const lines = body.split(";").filter((d) => d.trim());
-      const left = lines.filter(
-        (d) => !own.has(String(d.split(":")[0]).trim()),
-      );
-      if (left.length === lines.length) return all;
-      return left.length ? `${selector}{${left.join(";")}; }` : "";
-    },
-  );
-  return less.replace(/[^{}]*\{\s*\}/g, "");
+  if (!own.length) return css;
+  return css
+    .replace(
+      /\{([^{}]*)\}/g,
+      (_, /** @type {string} */ body) =>
+        `{${body
+          .split(";")
+          .filter((d) => !own.includes(String(d.split(":")[0]).trim()))
+          .join(";")}}`,
+    )
+    .replace(/[^{};]*\{\s*\}/g, "")
+    .replace(/[^{};]*\{\s*\}/g, "");
 }
 
 const indent = (/** @type {string} */ s) => s.replace(/^(?=.)/gm, "  ");
@@ -200,7 +182,12 @@ export function keepCss(kept, own = new Set()) {
   const blocks = oldestFirst(kept)
     .reverse()
     .flatMap((l) => {
-      const css = l.keep?.css && withoutHooks(cssText(l.keep.css), own);
+      const css =
+        l.keep?.css &&
+        withoutHooks(
+          cssText(l.keep.css),
+          (l.keep.hooks ?? []).filter((h) => own.has(h)),
+        );
       return css?.trim() ? [{ ...l, css }] : [];
     })
     .map((l) =>

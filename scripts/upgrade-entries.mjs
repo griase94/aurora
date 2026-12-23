@@ -37,6 +37,7 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
 /**
  * @typedef {{
  *   css?: string | string[],
+ *   hooks?: string[],
  *   root?: Record<string, string>,
  *   prop?: { component: string, name: string, value: string, unless?: string[] },
  *   manual?: string,
@@ -215,6 +216,7 @@ function keepProblems(keep) {
   const out = [];
   const odd = unknownKeys(keep, [
     "css",
+    "hooks",
     "root",
     "prop",
     "manual",
@@ -242,6 +244,18 @@ function keepProblems(keep) {
         ? cssProblem([css].flat().join("\n"))
         : "it is a text or a list of texts";
     if (why) out.push(`keep.css: ${why}`);
+  }
+  if ("hooks" in keep) {
+    const css = [keep["css"] ?? ""].flat().join("\n");
+    const sets = (/** @type {string} */ hook) =>
+      css.split(/[{;]/).some((d) => d.split(":")[0]?.trim() === hook);
+    if (
+      !isList(keep["hooks"]) ||
+      !(/** @type {string[]} */ (keep["hooks"]).every(sets))
+    )
+      out.push(
+        "keep.hooks lists properties keep.css sets: those that stay out where an app sets them itself",
+      );
   }
   if (
     "root" in keep &&

@@ -555,7 +555,10 @@ async function shoot(values, setting) {
     );
   if (!work.length)
     throw new Wrong(`no picked surface is shown at --widths ${values.widths}`);
-  const names = config.surfaces.map((/** @type {any} */ s) => String(s.name));
+  // Compared without case: a disk may not tell `List` from `list`.
+  const names = config.surfaces.map((/** @type {any} */ s) =>
+    String(s.name).toLowerCase(),
+  );
   const bad =
     names.find((/** @type {string} */ n) => /[\\/:,]/.test(n)) ??
     names.find((/** @type {string} */ n, /** @type {number} */ i) =>

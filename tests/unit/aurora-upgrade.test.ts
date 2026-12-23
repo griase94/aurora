@@ -405,14 +405,14 @@ describe("what a command cannot reach", () => {
     const css = [
       ".bar { --au-bar: grey; --au-bar-ink: black; }",
       "@container (width < 40rem) { .dock { --au-bar: grey; } }",
-      ":root { --au-edge: red; }",
+      ".bar { --au-edge: red; }",
     ];
     const notes = [
       {
         slug: "bar",
         title: "Bars",
         version: "0.33.0",
-        changes: [look({ css })],
+        changes: [look({ css, hooks: ["--au-bar", "--au-bar-ink"] })],
       },
     ];
     put(
@@ -428,8 +428,12 @@ describe("what a command cannot reach", () => {
     expect(kept).not.toContain("@container");
     expect(runWith(notes, "done", "bar.1")).toBe(0);
     expect(runWith(notes, "check")).toBe(0);
-    // Without the app's own value the recipe is due again.
+    // Without the app's own value the recipe is due again; a class counts too.
     put("src/app.css", file("src/app.css").replace("--au-bar: navy;", ""));
+    put("src/bar.ts", 'export const bar = "[--au-bar:navy]";');
+    expect(runWith(notes, "apply")).toBe(1);
+    expect(said()).toContain("src/bar.ts sets --au-bar itself");
+    put("src/bar.ts", "");
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);
     expect(file("src/aurora-keep.css")).toContain("@container");
