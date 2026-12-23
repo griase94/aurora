@@ -249,7 +249,14 @@ const floats = (/** @type {Drawn} */ d) =>
 
 const AXES = /** @type {const} */ ([
   { start: "x", size: "w", cross: "y", span: "h", name: "width", room: "left" },
-  { start: "y", size: "h", cross: "x", span: "w", name: "height", room: "above" },
+  {
+    start: "y",
+    size: "h",
+    cross: "x",
+    span: "w",
+    name: "height",
+    room: "above",
+  },
 ]);
 
 /**
@@ -582,7 +589,9 @@ export const classify = (
     const of = (/** @type {string | null | undefined} */ component) =>
       component
         ? looks
-            .filter((l) => l.components.some((n) => flat(n) === flat(component)))
+            .filter((l) =>
+              l.components.some((n) => flat(n) === flat(component)),
+            )
             .map((l) => l.id)
         : [];
     const by = of(c.component);
@@ -878,9 +887,7 @@ export function pictureCauses(
   );
   const has = (/** @type {number} */ i, /** @type {RegExp} */ prop) =>
     found.some((c) => c.a === i && c.changes.some((d) => prop.test(d.prop)));
-  const through = new Set(
-    [...known].filter((i) => has(i, THROUGH)),
-  );
+  const through = new Set([...known].filter((i) => has(i, THROUGH)));
   // A corner that became rounder cuts what lies in it.
   const corners = [...known]
     .filter((i) => has(i, /^border.*Radius$/))

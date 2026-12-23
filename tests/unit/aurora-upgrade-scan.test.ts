@@ -160,9 +160,7 @@ describe("causes, in doubt", () => {
       row(),
       drawn("next", { y, parent: 0 }),
     ];
-    expect(found(two(60), two(72))).toEqual([
-      ["next", "space above: 6 -> 18"],
-    ]);
+    expect(found(two(60), two(72))).toEqual([["next", "space above: 6 -> 18"]]);
   });
 
   it("subtracts noise per element and property", () => {
@@ -279,9 +277,13 @@ describe("measure", () => {
       content: "none",
       getPropertyValue: () => "",
       ...Object.fromEntries(
-        ["borderTop", "borderRight", "borderBottom", "borderLeft", "outline"].map(
-          (l) => [`${l}Style`, "none"],
-        ),
+        [
+          "borderTop",
+          "borderRight",
+          "borderBottom",
+          "borderLeft",
+          "outline",
+        ].map((l) => [`${l}Style`, "none"]),
       ),
     };
     const element = (tag: string, style: object, before = {}, inner = "") => ({
@@ -311,10 +313,7 @@ describe("measure", () => {
       body: Object.assign(body, { querySelectorAll: () => [div, svg] }),
     };
     page["scrollY"] = 0;
-    page["getComputedStyle"] = (
-      e: typeof html,
-      pseudo?: string,
-    ): object =>
+    page["getComputedStyle"] = (e: typeof html, pseudo?: string): object =>
       pseudo === "::before" ? e.before : pseudo ? plain : e.css;
     try {
       const got = measure(FACTS);
@@ -554,7 +553,11 @@ describe("the pictures", () => {
     expect(quiet.code).toBe(0);
     expect(quiet.text).toContain("left out there");
     const loud = await run(
-      both({ elements }, { elements, paint: [clock, [12, 62, 5, 5, 1]] }, noise),
+      both(
+        { elements },
+        { elements, paint: [clock, [12, 62, 5, 5, 1]] },
+        noise,
+      ),
     );
     expect(loud.code).toBe(1);
     expect(loud.text).toContain('"b (5 x 5 px');
@@ -581,7 +584,9 @@ describe("compare", () => {
   });
 
   it("prints what the note says beside what was measured", async () => {
-    const { code, text } = await run(both(styled("field", "a"), styled("field", "b")));
+    const { code, text } = await run(
+      both(styled("field", "a"), styled("field", "b")),
+    );
     expect(code).toBe(0);
     expect(text).toMatch(
       /Announced: check[^\n]*\n {2}edges\.1 \(field\)\n {4}was: Grey\.\n {4}now: Blue\.\n {4}measured: field: color: a -> b/,
@@ -630,7 +635,9 @@ describe("compare", () => {
       spoil: (out) => rmSync(join(out, "after", `${PAGE}.png`)),
     });
     expect(gone.code).toBe(2);
-    expect(gone.text).toMatch(/\.png is missing: run .*--side after --only home\.$/);
+    expect(gone.text).toMatch(
+      /\.png is missing: run .*--side after --only home\.$/,
+    );
     expect((await run({})).code).toBe(2);
     expect((await run(ok, { argv: ["--what"] })).code).toBe(2);
   });
@@ -645,7 +652,10 @@ describe("shoot", () => {
   });
 
   /** An app folder and a browser that answers from a table. */
-  const app = (config: string | null, pages: Record<string, [number, string]>) => {
+  const app = (
+    config: string | null,
+    pages: Record<string, [number, string]>,
+  ) => {
     const cwd = join(temp, String(folders++));
     mkdirSync(join(cwd, ".aurora/scan/after"), { recursive: true });
     if (config !== null)
@@ -676,8 +686,23 @@ describe("shoot", () => {
     const lines: string[] = [];
     const shoot = (more: string[] = [], browser: object = { chromium }) =>
       main(
-        ["shoot", "--side", "after", "--widths", "390", "--schemes", "light", ...more],
-        { cwd, entries: [], version: "2.0.0", log: (l) => lines.push(l), ...browser },
+        [
+          "shoot",
+          "--side",
+          "after",
+          "--widths",
+          "390",
+          "--schemes",
+          "light",
+          ...more,
+        ],
+        {
+          cwd,
+          entries: [],
+          version: "2.0.0",
+          log: (l) => lines.push(l),
+          ...browser,
+        },
       );
     return { cwd, shoot, lines };
   };
@@ -717,12 +742,18 @@ export const surfaces = [
   });
 
   it("stops with one sentence on a config or a browser that is not there", async () => {
+    // Not the real lookup: pnpm's bin shims set NODE_PATH, and it finds this repository's own.
+    const absent = {
+      require: () => {
+        throw new Error("absent");
+      },
+    };
     const cases: [string | null, string[], object | undefined, string][] = [
       [null, [], undefined, "surfaces.mjs is missing"],
       ["export const = 1", [], undefined, "does not load"],
       ["export const surfaces = []", [], undefined, "sides.after"],
       [CONFIG, ["--only", "nope"], undefined, "matches no surface"],
-      [CONFIG, [], {}, "Playwright is not installed"],
+      [CONFIG, [], absent, "Playwright is not installed"],
     ];
     for (const [config, more, browser, says] of cases) {
       const { shoot, lines } = app(config, {});

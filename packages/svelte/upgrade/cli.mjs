@@ -252,7 +252,10 @@ function run(
     if (want.root.size || Object.keys(wrote).length) {
       let html = read(htmlPath, "--html");
       const before = html;
-      for (const name of new Set([...want.root.keys(), ...Object.keys(wrote)])) {
+      for (const name of new Set([
+        ...want.root.keys(),
+        ...Object.keys(wrote),
+      ])) {
         const tag = rootTag(html);
         if (!tag) throw new Error(`${htmlPath} has no <html> tag`);
         const has = tag.props.get(name);
@@ -311,10 +314,10 @@ function run(
       for (const key of keys) {
         const w = want.props.get(key);
         const old = before.get(key);
-        const { component, name } = /** @type {{ component: string, name: string }} */ (
-          w ?? old
-        );
-        const value = w && plainValue(attribute(name, w.value).slice(name.length + 1));
+        const { component, name } =
+          /** @type {{ component: string, name: string }} */ (w ?? old);
+        const value =
+          w && plainValue(attribute(name, w.value).slice(name.length + 1));
         const oldValue =
           old && plainValue(attribute(name, old.value).slice(name.length + 1));
         // The look the person hears about when the command stops here.
@@ -339,7 +342,13 @@ function run(
         const strangers = [];
         for (const file of files.keys()) {
           const { sites, unclear } = sitesOf(file, component);
-          if (w) todo.push(...unclear.map((text) => ({ id, text: `${text}. It needs ${attribute(name, w.value)}` })));
+          if (w)
+            todo.push(
+              ...unclear.map((text) => ({
+                id,
+                text: `${text}. It needs ${attribute(name, w.value)}`,
+              })),
+            );
           const text = /** @type {string} */ (files.get(file));
           /** @type {import("./sites.mjs").Edit[]} */
           const change = [];
@@ -354,7 +363,13 @@ function run(
           if (replace && unclear.some((u) => u.includes("cannot be read")))
             strangers.push(file);
           if (replace && same.length > mine) {
-            doubts.push({ id, file, component, name, value: String(old?.value) });
+            doubts.push({
+              id,
+              file,
+              component,
+              name,
+              value: String(old?.value),
+            });
             n = 0;
           } else if (replace)
             for (const s of same) {
@@ -432,7 +447,8 @@ function run(
     }
 
     // What a person has seen to is no work any more; the line may have moved.
-    const place = (/** @type {string} */ t) => t.replace(/ \(line [\d, ]+\)/, "");
+    const place = (/** @type {string} */ t) =>
+      t.replace(/ \(line [\d, ]+\)/, "");
     const own = Object.entries(paths).filter(
       ([k, v]) => v !== PATHS[/** @type {keyof typeof PATHS} */ (k)],
     );
@@ -473,7 +489,8 @@ function run(
     const some = new RegExp(names.join("|"));
     return walk(at(src))
       .filter(
-        (f) => /\.(svelte|ts|js)$/.test(f) && some.test(readFileSync(f, "utf8")),
+        (f) =>
+          /\.(svelte|ts|js)$/.test(f) && some.test(readFileSync(f, "utf8")),
       )
       .map((f) => relative(cwd, f).split(sep).join("/"));
   };
@@ -534,10 +551,13 @@ function run(
 
   /** @param {string[]} words */
   const named = (words) => {
-    if (!record) throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
+    if (!record)
+      throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
     const { looks } = record;
     if (!words.length)
-      throw new Error("name at least one id (aurora-upgrade offers lists them)");
+      throw new Error(
+        "name at least one id (aurora-upgrade offers lists them)",
+      );
     return words.map((word) => {
       const hits = matching(all, word).filter((l) => looks[l.id]);
       if (!hits.length) throw new Error(`the app has no look "${word}"`);
@@ -625,7 +645,8 @@ function run(
     case "offers": {
       const held = all.filter((l) => record?.looks[l.id]?.state === "kept");
       if (values["json"]) log(JSON.stringify(held, null, 2));
-      else if (!record) throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
+      else if (!record)
+        throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
       else if (!held.length) log("The app uses every new look.");
       else
         log(
@@ -648,14 +669,19 @@ function run(
     case "take":
     case "keep":
     case "done": {
-      const next = structuredClone(/** @type {Record_} */ (record ?? { looks: {} }));
+      const next = structuredClone(
+        /** @type {Record_} */ (record ?? { looks: {} }),
+      );
       // A look this version no longer knows: the person has seen to it.
       const gone =
-        command === "done" ? ids.filter((i) => next.looks[i] && !known.has(i)) : [];
+        command === "done"
+          ? ids.filter((i) => next.looks[i] && !known.has(i))
+          : [];
       for (const id of gone) delete next.looks[id];
-      const words = gone.length === ids.length && gone.length
-        ? []
-        : named(ids.filter((i) => !gone.includes(i)));
+      const words =
+        gone.length === ids.length && gone.length
+          ? []
+          : named(ids.filter((i) => !gone.includes(i)));
       const now = reconcile(structuredClone(next));
       /** @type {Set<string>} the notes of the looks taken */
       const asked = new Set();
@@ -730,7 +756,9 @@ function run(
       const strange = Object.keys(record.looks).filter((id) => !known.has(id));
       if (behind.length) log(`${behind.join("\n")}\n${APPLY}`);
       if (left.length)
-        log(`Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
+        log(
+          `Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`,
+        );
       for (const id of strange)
         log(
           `${id}: Aurora ${version} knows no such look. Look at what it kept, then: pnpm exec aurora-upgrade done ${id}`,

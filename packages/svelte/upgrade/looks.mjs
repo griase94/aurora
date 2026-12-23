@@ -166,9 +166,9 @@ export function keepCss(kept) {
         `/* ${l.id}: ${(l.was ?? "").replace(/\*\//g, "* /")} */`,
         "@layer aurora.components {",
         indent(
-          rules(
-            cssText(/** @type {string | string[]} */ (l.keep?.css)),
-          ).join("\n"),
+          rules(cssText(/** @type {string | string[]} */ (l.keep?.css))).join(
+            "\n",
+          ),
         ),
         "}",
       ].join("\n"),

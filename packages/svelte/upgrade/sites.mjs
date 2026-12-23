@@ -182,7 +182,8 @@ export function createSites(files, parse, packages = new Set()) {
     const name = inside ? String(parts[0]) : from.name;
     const rest = inside ? parts.slice(1) : parts;
     const { names, unknown } = originOf(from.source, name, file);
-    const full = (/** @type {string} */ n) => [n, ...rest].filter(Boolean).join(".");
+    const full = (/** @type {string} */ n) =>
+      [n, ...rest].filter(Boolean).join(".");
     if (names.some((n) => full(n) === component)) return true;
     return unknown && full(name) === component ? null : false;
   };
@@ -202,10 +203,13 @@ export function createSites(files, parse, packages = new Set()) {
         // The compiler drops a byte-order mark, which would move every index.
         // Only the markup and the imports are needed: a style in another
         // language would stop the parser.
-        text.replace(/^\uFEFF/, " ").replace(
-          /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
-          (_, open, css, close) => open + css.replace(/[^\r\n]/g, " ") + close,
-        ),
+        text
+          .replace(/^\uFEFF/, " ")
+          .replace(
+            /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
+            (_, open, css, close) =>
+              open + css.replace(/[^\r\n]/g, " ") + close,
+          ),
         { modern: true },
       );
     } catch (e) {
@@ -249,7 +253,11 @@ export function createSites(files, parse, packages = new Set()) {
                 a.type === "BindDirective"
                   ? "{bind}"
                   : plainValue(
-                      raw.startsWith("{") ? raw : at < 0 ? "{true}" : raw.slice(at + 1),
+                      raw.startsWith("{")
+                        ? raw
+                        : at < 0
+                          ? "{true}"
+                          : raw.slice(at + 1),
                     ),
             });
           }

@@ -23,7 +23,10 @@ import {
   looksOf,
   removeImport,
 } from "../../packages/svelte/upgrade/looks.mjs";
-import { createSites, plainValue } from "../../packages/svelte/upgrade/sites.mjs";
+import {
+  createSites,
+  plainValue,
+} from "../../packages/svelte/upgrade/sites.mjs";
 import { fileTempRoot } from "../_helpers/temp-root.js";
 
 const TMP = fileTempRoot("aurora-upgrade");
@@ -148,7 +151,9 @@ describe("aurora-upgrade", () => {
       "mark.2": { state: "open" },
       "mark.3": { state: "taken" },
     });
-    expect(record().props).toEqual([{ ...box, files: { "src/Page.svelte": 1 } }]);
+    expect(record().props).toEqual([
+      { ...box, files: { "src/Page.svelte": 1 } },
+    ]);
   });
 
   it("gives the app back as it was once every look is taken", () => {
@@ -207,7 +212,11 @@ describe("check is red, and apply puts it right, when a kept look is lost", () =
       /aurora-keep\.css is not what/,
     ],
     ["the root attribute", () => put("src/app.html", HTML), /app\.html lacks/],
-    ["a prop", () => put("src/Page.svelte", PAGE), /Page\.svelte:5 <Toggletip>/],
+    [
+      "a prop",
+      () => put("src/Page.svelte", PAGE),
+      /Page\.svelte:5 <Toggletip>/,
+    ],
     [
       "a prop on a new page",
       () => put("src/New.svelte", PAGE),
@@ -271,7 +280,9 @@ describe("what a command cannot reach", () => {
       ),
     );
     expect(run("check")).toBe(1);
-    expect(said()).toMatch(/mark\.1: src\/Spread\.svelte: 1 <Toggletip>.*\{\.\.\.props\}/);
+    expect(said()).toMatch(
+      /mark\.1: src\/Spread\.svelte: 1 <Toggletip>.*\{\.\.\.props\}/,
+    );
     expect(run("apply")).toBe(1);
     expect(run("apply")).toBe(1);
     expect(run("done", "mark.1")).toBe(0);
@@ -307,7 +318,7 @@ describe("what a command cannot reach", () => {
       "a comment with an apostrophe in a handler",
       'import { Toggletip } from "@aurora/svelte";',
       "<Toggletip onclick={() => {\n  // don't >\n}} />",
-      "<Toggletip touchTarget=\"box\" onclick={() => {\n  // don't >\n}} />",
+      '<Toggletip touchTarget="box" onclick={() => {\n  // don\'t >\n}} />',
     ],
   ];
   it.each(reached)("does not include %s", (_, imports, before, after) => {
@@ -488,7 +499,9 @@ describe("two versions that changed the same thing", () => {
     expect(file("src/Page.svelte")).toContain('<Toggletip touchTarget="first"');
     expect(file("src/app.html")).toContain('data-aurora-edges="first"');
     expect(runWith(notes, "take", "one", "three")).toBe(0);
-    expect(file("src/Page.svelte")).toContain('<Toggletip touchTarget="second"');
+    expect(file("src/Page.svelte")).toContain(
+      '<Toggletip touchTarget="second"',
+    );
     expect(file("src/app.html")).toContain('data-aurora-edges="second"');
     expect(runWith(notes, "check")).toBe(0);
     expect(runWith(notes, "take", "two", "four")).toBe(0);
@@ -578,9 +591,7 @@ describe("a run that fails", () => {
   it("names a missing file and its option, and remembers the option", () => {
     put("src/styles/main.css", CSS);
     put("src/app.css", "");
-    expect(
-      run("apply", "--from", "0.31.0", "--css", "src/none.css"),
-    ).toBe(2);
+    expect(run("apply", "--from", "0.31.0", "--css", "src/none.css")).toBe(2);
     expect(said()).toMatch(/no src\/none\.css.*--css/);
     run("apply", "--from", "0.31.0", "--css", "src/styles/main.css");
     run("done", "mark.2");
@@ -608,10 +619,10 @@ describe("a run that fails", () => {
 
 describe("createSites", () => {
   const sites = (text: string, component = "A", ...more: [string, string][]) =>
-    createSites(
-      new Map([["src/x.svelte", text], ...more]),
-      parse as never,
-    )("src/x.svelte", component);
+    createSites(new Map([["src/x.svelte", text], ...more]), parse as never)(
+      "src/x.svelte",
+      component,
+    );
   const from = (what: string, tag: string) =>
     `<script>import ${what};</script>${tag}`;
 
@@ -637,10 +648,8 @@ describe("createSites", () => {
       '{ Popover as P } from "@aurora/svelte"',
     ])
       expect(
-        sites(
-          from(what, "<Popover.Content /><P.Content />"),
-          "Popover.Content",
-        ).sites,
+        sites(from(what, "<Popover.Content /><P.Content />"), "Popover.Content")
+          .sites,
         what,
       ).toHaveLength(1);
   });
@@ -718,9 +727,9 @@ describe("the import, beside comments and on a shared line", () => {
     expect(addImport(out, k)).not.toBe(out);
   });
   it("leaves the import beside it", () => {
-    expect(removeImport('@import "./k.css"; @import "./b.css";\n', k)).toContain(
-      '@import "./b.css";',
-    );
+    expect(
+      removeImport('@import "./k.css"; @import "./b.css";\n', k),
+    ).toContain('@import "./b.css";');
   });
 });
 

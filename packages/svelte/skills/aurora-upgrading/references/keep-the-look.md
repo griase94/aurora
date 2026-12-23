@@ -8,16 +8,16 @@ looks as before, and each improvement is a small one of its own, with a picture.
 
 Run them in the app's folder, after the new version is pinned and the codemods have run.
 
-| Command | What it does |
-|---|---|
-| `plan --from <version>` | Reads only. Lists what cannot stay, what a person has to do, what `apply` keeps, the codemods and the notes to read. |
-| `apply --from <version>` | Puts the old look in place. `--from` is the version the app comes from; later runs read it from the record. |
-| `check` | Reads only. Exit 1 when a kept look is missing, something is left for a person, or the record is behind the installed version. It belongs in the app's CI. |
-| `offers` | The new looks the app holds back. |
-| `show <id>` | One of them, with its whole note. |
-| `take <id>` | Uses the new look and removes what kept the old one. |
-| `keep <id>` | Goes back to the old look. |
-| `done <id>` | You have done what was left for a person, or decided against it. |
+| Command                  | What it does                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan --from <version>`  | Reads only. Lists what cannot stay, what a person has to do, what `apply` keeps, the codemods and the notes to read.                                       |
+| `apply --from <version>` | Puts the old look in place. `--from` is the version the app comes from; later runs read it from the record.                                                |
+| `check`                  | Reads only. Exit 1 when a kept look is missing, something is left for a person, or the record is behind the installed version. It belongs in the app's CI. |
+| `offers`                 | The new looks the app holds back.                                                                                                                          |
+| `show <id>`              | One of them, with its whole note.                                                                                                                          |
+| `take <id>`              | Uses the new look and removes what kept the old one.                                                                                                       |
+| `keep <id>`              | Goes back to the old look.                                                                                                                                 |
+| `done <id>`              | You have done what was left for a person, or decided against it.                                                                                           |
 
 An id is `<note>.<n>`; the note's name alone means all of its changes.
 

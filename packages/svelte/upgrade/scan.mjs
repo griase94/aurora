@@ -249,7 +249,10 @@ export function measure(facts) {
   const drawing = (/** @type {Element} */ svg) => {
     const shapes = svg.innerHTML
       .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/\s(id|class|data-[\w-]+|aria-[\w-]+|(xlink:)?href)="[^"]*"/g, "")
+      .replace(
+        /\s(id|class|data-[\w-]+|aria-[\w-]+|(xlink:)?href)="[^"]*"/g,
+        "",
+      )
       .replace(/url\([^)]*\)/g, "");
     let sum = 5381;
     for (let i = 0; i < shapes.length; i++)
@@ -258,7 +261,14 @@ export function measure(facts) {
   };
   const REPLACED =
     /^(svg|img|canvas|video|iframe|object|embed|input|select|textarea|progress|meter)$/;
-  const BY_SCRIPT = ["top", "right", "bottom", "left", "transform", "translate"];
+  const BY_SCRIPT = [
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "transform",
+    "translate",
+  ];
   const tenth = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 
   /** @type {Map<Element, number>} */
@@ -304,7 +314,9 @@ export function measure(facts) {
     const style = [
       ...(sign ? read(c, facts.text) : []),
       ...read(c, facts.box),
-      ...(tag === "svg" ? [...read(c, facts.svg), ["drawing", drawing(el)]] : []),
+      ...(tag === "svg"
+        ? [...read(c, facts.svg), ["drawing", drawing(el)]]
+        : []),
     ];
     for (const pseudo of ["::before", "::after"]) {
       /** @type {any} */
@@ -402,7 +414,9 @@ function readKit() {
   const slots =
     folder &&
     readdirSync(folder, { recursive: true, encoding: "utf8" })
-      .filter((f) => /\.(svelte|js|ts)$/.test(f) && !/\.(test|stories)\./.test(f))
+      .filter(
+        (f) => /\.(svelte|js|ts)$/.test(f) && !/\.(test|stories)\./.test(f),
+      )
       .flatMap((f) =>
         [
           ...readFileSync(join(folder, f), "utf8").matchAll(
@@ -448,7 +462,7 @@ function pick(only, names) {
 }
 
 /**
- * @typedef {{ cwd: string, entries: import("./looks.mjs").Entry[], version: string, kit?: { components: string[], slots?: string[] }, chromium?: any, log: (line: string) => void }} Setting
+ * @typedef {{ cwd: string, entries: import("./looks.mjs").Entry[], version: string, kit?: { components: string[], slots?: string[] }, chromium?: any, require?: (name: string) => any, log: (line: string) => void }} Setting
  * @typedef {{ side?: string, again: boolean, config: string, out: string, only?: string, widths: string, schemes: string, jobs: string, from?: string, to?: string }} Values
  */
 
@@ -507,7 +521,7 @@ async function shoot(values, setting) {
 
   let { chromium } = setting;
   if (!chromium) {
-    const require = createRequire(join(cwd, "package.json"));
+    const require = setting.require ?? createRequire(join(cwd, "package.json"));
     for (const name of ["@playwright/test", "playwright"])
       try {
         chromium ??= require(name).chromium;
@@ -675,9 +689,7 @@ function compare(values, setting) {
     const data = readJson(file, `${again(side, page)}.`);
     if (typeof data.failed === "string") return data;
     if (!Array.isArray(data.elements) || !data.aurora)
-      throw new Wrong(
-        `${file} is from an older scan: ${again(side, page)}.`,
-      );
+      throw new Wrong(`${file} is from an older scan: ${again(side, page)}.`);
     return data;
   };
   const png = (/** @type {string} */ side, /** @type {string} */ page) => {
@@ -820,8 +832,7 @@ function compare(values, setting) {
       notes.push(`${page}: no picture below ${TALLEST} px, only measures`);
     for (const finding of classify(left, announced, shared))
       all.push({ page, finding });
-    for (const finding of classify(dropped, []))
-      noisy.push({ page, finding });
+    for (const finding of classify(dropped, [])) noisy.push({ page, finding });
   }
 
   const groups = grouped(all);
@@ -908,9 +919,13 @@ function compare(values, setting) {
       `Next: correct what is not wanted, then ${RUN} shoot --side after --only ${names.join(",")}`,
     );
   }
-  const ids = [...new Set([...known, ...maybe].flatMap((g) => [...g.by, ...g.possibly]))];
+  const ids = [
+    ...new Set([...known, ...maybe].flatMap((g) => [...g.by, ...g.possibly])),
+  ];
   if (ids.length)
-    log(`To keep an old look: pnpm exec aurora-upgrade keep <id> (${ids.join(", ")})`);
+    log(
+      `To keep an old look: pnpm exec aurora-upgrade keep <id> (${ids.join(", ")})`,
+    );
   return open.length || maybe.length || lost.length ? 1 : 0;
 }
 

@@ -101,7 +101,7 @@ the screens it touches, and the pull request says all of it.
     (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
 11. **Write the pull request:** from and to versions; per release, what applied and what you
     did; what looks different although nobody asked for it (`plan` lists it, with the reason);
-   the codemods run and their manual notes handled; behaviour changes triaged with the
+    the codemods run and their manual notes handled; behaviour changes triaged with the
     decision per kind of site; workarounds added (with their removal condition) and removed;
     what you could not check.
 
