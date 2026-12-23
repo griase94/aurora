@@ -2095,11 +2095,12 @@ Don't:
 ### R-PRESET-1: A range gets named values and a custom one
 
 Where more than one setting is right (how long a toast stays, how strong an
-edge is, which form a surface takes), the setting is neither a constant
+edge is, how much room a form's rows take), the setting is neither a constant
 inside the component nor a bare number in its API:
 
 - the prop takes a few named values, each with a stated meaning, and a
-  custom value in the behaviour's own unit where the names do not fit;
+  custom value where the names do not fit: in the behaviour's own unit where
+  the setting is a quantity;
 - one named value is the default, and the docs say why it is recommended;
 - an app sets its choice once, as a field of the Aurora context or a token,
   and a single use may still differ: the use wins over the app, the app over
@@ -2108,19 +2109,35 @@ inside the component nor a bare number in its API:
 A setting with one right answer (the focus outline, a touch target's
 minimum) stays a constant: a preset nobody should pick is not a choice.
 
+Where another rule closes a vocabulary (`size`, `tone`, `variant`, motion),
+that rule wins: the prop takes its names only, and a custom value there is a
+token or a custom property (R-THEME-1).
+
 Do:
 
 ```svelte
+<!-- +layout.svelte: the app says once what the names mean. -->
 <script lang="ts">
-  // One use: a named value, or its own.
-  const saved = () => toast.success("Saved", { duration: "long" });
-  const running = () => toast.info("Exporting", { duration: 20_000 });
+  import { AuroraRoot } from "@aurora/svelte/aurora-root";
+  import { Toaster } from "@aurora/svelte/toast";
+
+  let { children } = $props();
 </script>
 
-<!-- The app, once. -->
-<AuroraRoot toastLifetimes={{ short: 5000 }}>
+<AuroraRoot toastLifetimes={{ short: 10_000 }}>
+  <Toaster />
   {@render children()}
 </AuroraRoot>
+```
+
+```svelte
+<!-- One use: a named value, or one of its own. -->
+<script lang="ts">
+  import { toast } from "@aurora/svelte/toast";
+
+  const saved = () => toast.success("Saved", { duration: "long" });
+  const exporting = () => toast.info("Exporting", { duration: 20_000 });
+</script>
 ```
 
 Don't:
