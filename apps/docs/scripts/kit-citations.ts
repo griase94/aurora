@@ -616,14 +616,20 @@ export function writeLock(
     if (cited === undefined) throw new Error(`not a pin key: ${k}`);
     byPage.set(page, [...(byPage.get(page) ?? []), [cited, hash]]);
   }
+  // `a/b--c.mdx` and `a--b/c.mdx` would share a file: refuse before writing any.
+  const kept = new Map<string, string>();
+  for (const page of byPage.keys()) {
+    const name = pinFileName(page);
+    const other = kept.get(name);
+    if (other !== undefined)
+      throw new Error(`${page} and ${other} would share the pin file ${name}`);
+    kept.set(name, page);
+  }
   mkdirSync(dir, { recursive: true });
-  const kept = new Set<string>();
   for (const [page, pins] of byPage) {
     pins.sort(([a], [b]) => a.localeCompare(b));
-    const name = pinFileName(page);
-    const path = join(dir, name);
+    const path = join(dir, pinFileName(page));
     const text = `${JSON.stringify({ page, pins: Object.fromEntries(pins) }, null, 2)}\n`;
-    kept.add(name);
     if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
       writeFileSync(path, text);
     }

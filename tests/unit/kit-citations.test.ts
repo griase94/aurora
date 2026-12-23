@@ -136,6 +136,24 @@ describe("Handbuch citations", () => {
     }
   });
 
+  it("refuses two pages whose names would share one pin file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      expect(() =>
+        writeLock(
+          new Map([
+            ["a/b--c.mdx → x.ts:1", "h1"],
+            ["a--b/c.mdx → x.ts:2", "h2"],
+          ]),
+          dir,
+        ),
+      ).toThrow(/would share the pin file a--b--c\.mdx\.json/);
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("bites: a moved block is found where it went, an edited one is not", () => {
     const before = ["a", "b", "c", "d"];
     const after = ["new", "a", "b", "c", "d"];
