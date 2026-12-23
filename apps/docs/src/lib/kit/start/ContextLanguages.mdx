@@ -213,6 +213,9 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
+- **Tabs look.** `tabsVariant` is `underline` or `soft` and is the app-wide
+  look of every Tabs strip that names no `variant`; unset, a strip draws
+  `underline`. A nested provider inherits it, and a strip's own prop wins.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither

@@ -14,12 +14,17 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 ## 02 Anatomy
 
-A `tablist` with tabs. In the `underline` variant a frame sits around it and
-carries the continuous line; the active tab's rule is inset by 8 px a side, so
-it sits under the label and not flush with the tab's edges. Once the strip is
-measured, a single rule slides between the tabs instead. In forced colours the
-rule and the raised chip would vanish, so both take the system `Highlight`
-colour there (`forced-color-adjust: none`). On that fill the forced focus
+A `tablist` with tabs. In `underline` and `soft` a frame sits around it and
+carries the continuous hairline. The frame starts outside its column by one
+tab's padding, so the **first label** stands on the edge of the title above it,
+and the hairline starts there too. Give the strip a parent with at least that
+much padding, or one that does not clip.
+
+The active tab's mark is a rule as wide as its label (`underline`), a shape
+4 px inside the tab (`soft`) or the raised chip (`segmented`). Once the strip is
+measured, a single mark travels between the tabs instead. In forced colours all
+three would vanish, so the active tab keeps its own, in the system `Highlight`
+colour (`forced-color-adjust: none`). On the chip's fill the forced focus
 outline would be `CanvasText`, which can fall under 2:1 on `Highlight`, so the
 selected chip sets `--focus-forced: HighlightText`, the fill's own pair
 (`apps/docs/tests/kit/forced-colors.spec.ts`).
@@ -55,6 +60,7 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 - When people switch between contents that belong to one subject and stand in the same place: details, history, files.
 - For two to four short views inside a card, with `variant="segmented"`.
+- In a pinned header, with `line={false}`: no line may stand on the edge that content runs under.
 
 **No**
 
@@ -72,15 +78,24 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 ## 04 Variants
 
-Two. `underline` is a strip under a page title, one brand rule under the active
-label. `segmented` is the recessed track for a few views inside a card: the
-SegmentedControl track, as a tablist. Two views of the same data are Tabs
-`segmented`; `pill`, and SegmentedControl's `lens`, are deprecated spellings of
-it.
+| `variant` | The active tab wears | For |
+| --- | --- | --- |
+| `underline` (default) | a brand rule under its label | sections of a page, any number |
+| `soft` | a filled shape in the selection tint, its label semibold in the selection ink | the same strip, where "chosen" should look as it does in the navigation and the chips |
+| `segmented` | the raised chip on a recessed track | two to four short views inside a card |
 
-In both, the selection **slides**: the rule or the raised chip moves to
-the new tab on `translate` (`--dur-fast`, `--ease-out`), and swaps at once
-under reduced motion. A strip that is wider than its box scrolls inside itself
+`segmented` is the SegmentedControl track, as a tablist. Two views of the same
+data are Tabs `segmented`; `pill`, and SegmentedControl's `lens`, are deprecated
+spellings of it.
+
+An app picks the look of its page sections once, with the context's
+`tabsVariant` (`underline` or `soft`, on `AuroraRoot` or `provideAurora`); a
+strip's own `variant` wins. Use one of the two per app, not both.
+
+In all three, the mark **travels** to the new tab on `translate`
+(`--dur-base`, `--ease-out-expo`), while the ink changes on `--dur-fast`; under
+reduced motion it swaps at once. No tab changes its width: a label that turns
+semibold has its width reserved. A strip that is wider than its box scrolls inside itself
 and fades the edge it hides tabs behind, so a cut label always has a cue; the active tab glides into view when it changes, and a
 chevron's tab glides in the same way.
 
@@ -93,6 +108,14 @@ SegmentedControl page.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### Segmented: stretch or hug
+
+`layout="stretch"` (the default) shares the container's width among the tabs.
+`layout="hug"` keeps the track as wide as its labels: take it for two or three
+short labels in a wide card, where stretched segments leave the words far apart.
+
+<Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 The state that matters here is not a visual one: **button tabs and link tabs
@@ -101,13 +124,23 @@ behave differently on arrow keys.** Button tabs activate along the way
 move focus — otherwise you would navigate away five times on the way to the
 fourth tab.
 
+Under the pointer an inactive tab darkens its label and shows a neutral trace
+of the mark: a faint rule (`underline`) or a quiet fill (`soft`). A press
+answers on the tab itself, also under a finger: a fill in `underline`, a small
+shrink in `soft` and `segmented`.
+
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-`min-h-11 md:min-h-10` for underline tabs (`ITEM_BASE`), back to 44 under a coarse
-pointer at any width (`pointer-coarse:min-h-11`, a touch tablet); the segmented track is
-the SegmentedControl `md` well as a frame (44, 40 with a fine pointer) around a scrolling strip of `hit-area` chips.
+Every look is as tall as a control (`min-h-control-md`): 44 px, and in a row
+scope (`CONTROL_ROW_SCOPE`, a toolbar) 40 px under a mouse and 44 px under a
+finger. A short label is at least 44 px wide under a finger. The segmented track
+is a frame of that height around a scrolling strip of `hit-area` chips.
+
+Leave 8 px between a title and its strip, and 24 px between the strip and its
+panel, 16 px inside a card. The strip adds no margin of its own at the end or
+below. The strip works from 280 px of width.
 
 <KitCanon />
 
@@ -166,7 +199,8 @@ changes, not when the active tab is pressed again, and not when a controlled
 caller refuses the change. `active`, `ariaLabel` and `onSelect` are deprecated
 spellings of `value`, `aria-label` and `onValueChange`.
 
-Also exported: `tabId(id)` and `tabPanelId(id)`. The caller uses them on the
+Also exported: `TABS_VARIANT`, the look drawn where neither the strip nor the app
+names one, and `tabId(id)` and `tabPanelId(id)`. The caller uses them on the
 panel, so that `aria-controls` and `aria-labelledby` build the same id on both
 sides.
 
@@ -175,5 +209,10 @@ sides.
 ## 11 Tokens
 
 <KitTokens />
+
+Styling hooks: `[data-slot="tabs"]` is the tablist, with its look in
+`data-variant`; the frame around it is `tabs-underline`, `tabs-soft` or
+`tabs-track`; the travelling mark is `tab-indicator` (`segment-indicator` in
+`segmented`).
 
 <KitMaintainer />
