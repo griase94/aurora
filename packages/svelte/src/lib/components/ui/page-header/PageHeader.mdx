@@ -19,9 +19,10 @@ import * as Stories from "./PageHeader.stories.svelte";
 ## 01 Overview
 
 The top of a page: the way back or the trail, the title as the page's
-heading, the page's actions, a description, a line of facts and local tabs.
-The line with the title keeps 14rem; the actions move below it rather than
-squeezing it, and a status pill moves under a title too long to share its line.
+heading, a description, a line of facts, the page's actions and local tabs.
+Title, description and facts stay together. The actions stand beside them and
+move below all three rather than squeeze them under 14rem, and a status pill
+moves under a title too long to share its line.
 
 | You want to …                                   | Use                                           |
 | ----------------------------------------------- | --------------------------------------------- |
@@ -74,9 +75,10 @@ squeezing it, and a status pill moves under a title too long to share its line.
 
 ### Actions on a phone
 
-Below a 40rem header `actionsLayout="row"` stacks the actions full width under
-the title; `"icon"` keeps one icon button on the title line. Both are shown
-under States.
+Below a 30rem header `actionsLayout="row"` stacks the actions full width under
+the title and its facts; `"icon"` keeps one icon button on the title line. Both
+are shown under States. A wider header keeps the actions at its end, at their own
+width.
 
 ### A figure
 
@@ -98,8 +100,10 @@ title. Say what the number is for people who cannot see the page:
 
 ## 06 Sizes & canon
 
-Back line 13 px / 500 in `--au-ink-3`, 40 px tall (44 px under a coarse
-pointer), its chevron mirrored right to left. Title 24 px / 600, balanced,
+Back line 13 px / 500 in `--au-ink-3`, 32 px tall like a trail, so the title
+stands at one height under either (a coarse pointer gets a 44 px target in the
+same space). Its chevron stands on the title's edge and is mirrored right to
+left. Title 24 px / 600, balanced,
 long compounds hyphenated. Description 15 px in `--au-ink-2`, at most 65
 characters wide, then the meta line, each 4 px under the line before. Tabs 16 px
 under them, 24 px under the whole header.

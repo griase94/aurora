@@ -45,6 +45,18 @@ describe("PageHeader on the server", () => {
     expect(html({ title: "Job 1042" })).not.toContain("page-header-description");
   });
 
+  it("keeps what is said about the page together, before the actions", () => {
+    const out = html({
+      title: "Open jobs",
+      description: "What waits for a visit.",
+      meta: snip("<span>12 open</span>"),
+      actions: snip("<button>New job</button>"),
+    });
+    expect(out).toMatch(/page-header-text".*page-header-title".*page-header-description".*page-header-meta".*page-header-actions"/s);
+    expect(html({ actions: snip("<button>New job</button>") })).not.toContain("page-header-text");
+    expect(html({ description: "What waits for a visit." })).toContain("page-header-description");
+  });
+
   it("keeps the leading part beside the group of title and trailing part", () => {
     const out = html({ title: "Job 1042", leading: snip("<i>L</i>"), trailing: snip("<b>T</b>") });
     expect(out).toMatch(/<i>L<\/i><\/div>\s*<div class="title-group[^"]*">\s*<h1[^>]*>Job 1042<\/h1>\s*<div data-slot="page-header-trailing"/);

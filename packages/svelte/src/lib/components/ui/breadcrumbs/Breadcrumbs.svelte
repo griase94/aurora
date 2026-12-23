@@ -313,13 +313,14 @@
 
 		.back {
 			display: none;
-			min-block-size: 2.5rem;
 		}
 
 		.back :global(.back-chevron) {
 			flex: none;
 			inline-size: 1rem;
 			block-size: 1rem;
+			/* The icon's box is empty at its side: the drawn line stands on the title's edge. */
+			margin-inline-start: -0.3125rem;
 		}
 
 		@media (pointer: coarse) {
@@ -337,8 +338,10 @@
 				position: relative;
 			}
 
+			/* The target grows into the space around it, not the space itself. */
 			.back {
 				min-block-size: var(--au-hit-min);
+				margin-block: calc((2rem - var(--au-hit-min)) / 2);
 			}
 		}
 
