@@ -65,8 +65,7 @@
   "files": [
     {
       "path": "RecordDetail.svelte",
-      "role": "screen",
-      "to": "src/lib/screens/RecordDetail.svelte"
+      "role": "screen"
     },
     {
       "path": "fixtures.ts",
@@ -139,7 +138,8 @@
   "states": [
     {
       "id": "default",
-      "title": "Waiting for a decision"
+      "title": "Waiting for a decision",
+      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of a phone and stand beside the record from 56rem."
     },
     {
       "id": "returning",
@@ -148,7 +148,8 @@
     },
     {
       "id": "refused",
-      "title": "Decision refused"
+      "title": "Decision refused",
+      "note": "The server refused the decision because someone else was faster: the notice says so and how to see where the claim stands; nothing on the page pretends it went through."
     },
     {
       "id": "approved",
@@ -157,7 +158,8 @@
     },
     {
       "id": "returned",
-      "title": "Returned"
+      "title": "Returned",
+      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history, and there is no decision to take."
     },
     {
       "id": "paid",
@@ -166,19 +168,23 @@
     },
     {
       "id": "loading",
-      "title": "Loading"
+      "title": "Loading",
+      "note": "The record has not arrived: the head and the sections hold their room in outline."
     },
     {
       "id": "missing",
-      "title": "Not found"
+      "title": "Not found",
+      "note": "No claim with this reference: the page says so and leads back to the list."
     },
     {
       "id": "error",
-      "title": "Load failed"
+      "title": "Load failed",
+      "note": "The claim did not load: the reason, that nothing was changed, and one way to try again."
     },
     {
       "id": "long",
-      "title": "Long content"
+      "title": "Long content",
+      "note": "A purpose of two lines, a long note and a large amount: the head keeps the amount whole, and the text wraps inside its section."
     }
   ],
   "decisions": [
