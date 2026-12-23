@@ -1,0 +1,109 @@
+/**
+ * The heights of the segmented control, where only a layout can tell: a
+ * segment that stands alone is as tall as a button and the track grows round
+ * it, in a line the track is as tall as the control beside it, and under a
+ * finger the segment itself answers a 44px strip.
+ */
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const SIZES = "components-choice-segmentedcontrol--sizes";
+const VIEW_SWITCH = "components-choice-segmentedcontrol--view-switch";
+
+async function open(page: Page, story: string) {
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await page.locator('[data-indicator="ready"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const coarse = (page: Page) =>
+  page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+
+const height = async (part: Locator) =>
+  Math.round((await part.boundingBox())!.height);
+
+/** The heights of a track and of its first segment. */
+async function heights(track: Locator) {
+  return {
+    track: await height(track),
+    segment: await height(track.locator("[data-state]").first()),
+  };
+}
+
+const alone = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Ansicht, md" });
+const inRow = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Ansicht, row" });
+
+test.describe("with a mouse at 1440", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("md alone: segment 40 in a track of 50; row: a track of 40", async ({
+    page,
+  }) => {
+    await open(page, SIZES);
+    expect(await coarse(page)).toBe(false);
+    expect(await heights(alone(page))).toEqual({ track: 50, segment: 40 });
+    expect(await height(inRow(page))).toBe(40);
+  });
+
+  test("a view switch above a list: 40 in 50, as wide as its words", async ({
+    page,
+  }) => {
+    await open(page, VIEW_SWITCH);
+    const track = page.getByRole("tablist");
+    expect(await heights(track)).toEqual({ track: 50, segment: 40 });
+    const column = await page.locator("[data-view-switch]").boundingBox();
+    const box = await track.boundingBox();
+    expect(box!.width).toBeLessThan(column!.width / 2);
+  });
+});
+
+test.describe("under a finger at 390", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("md alone: segment 44 in a track of 54; row: a track of 44", async ({
+    page,
+  }) => {
+    await open(page, SIZES);
+    expect(await coarse(page)).toBe(true);
+    expect(await heights(alone(page))).toEqual({ track: 54, segment: 44 });
+    expect(await height(inRow(page))).toBe(44);
+  });
+
+  test("row: each segment itself is hit across a 44px strip", async ({
+    page,
+  }) => {
+    await open(page, SIZES);
+    const segments = inRow(page).getByRole("radio");
+    const count = await segments.count();
+    expect(count).toBe(2);
+    for (let i = 0; i < count; i++) {
+      const hit = await segments.nth(i).evaluate((segment) => {
+        segment.scrollIntoView({ block: "center" });
+        const box = segment.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        return [-21, 21].map((off) =>
+          segment.contains(document.elementFromPoint(x, y + off)),
+        );
+      });
+      expect(hit, `segment ${i}: above, below`).toEqual([true, true]);
+    }
+  });
+
+  test("a view switch above a list: 44 in 54, the full width", async ({
+    page,
+  }) => {
+    await open(page, VIEW_SWITCH);
+    const track = page.getByRole("tablist");
+    expect(await heights(track)).toEqual({ track: 54, segment: 44 });
+    const column = await page.locator("[data-view-switch]").boundingBox();
+    const box = await track.boundingBox();
+    expect(Math.abs(box!.width - column!.width)).toBeLessThan(1);
+  });
+});

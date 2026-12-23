@@ -75,6 +75,8 @@ The old `variant` prop still works as a deprecated alias until the next major
 version: `default` is `md`, `gate` and `field` are `md` + `stretch`, `icons` is
 `row` + `iconOnly`, and `lens` is `md` as a tablist. An explicit `size` wins.
 
+<Canvas of={Stories.ViewSwitch} sourceState="none" />
+
 The selected chip **slides** to its new place (`translate`, `--dur-fast`,
 `--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
 It is the card colour with `elev-1` on a recessed well (`--segment-track`), so

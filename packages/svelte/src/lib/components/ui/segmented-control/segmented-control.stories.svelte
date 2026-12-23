@@ -229,6 +229,16 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
+<!-- The deprecated spelling an app writes for a view switch above a list:
+     full width on a phone, hugging from sm. -->
+<Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
+	{#snippet template()}
+		<div data-view-switch class="w-full max-w-(--au-page-width-list)">
+			<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht über der Liste" options={ANSICHT} value="offen" />
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The six size hooks set back to the look of a segmented control that does
      not stand alone: a comparison picture, not a specimen. -->
 <Story name="The look before" exportName="TheLookBefore" tags={["!dev"]}>
