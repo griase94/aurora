@@ -373,9 +373,9 @@
 	/** The keyboard was seen open since the field took focus. */
 	let kbSeen = false;
 	/**
-	 * A pointer is down. The bar in or out of its row moves a footer pinned
-	 * above it, so it waits: what is pressed stays under the pointer until its
-	 * click has come.
+	 * A pointer is down. The bar moves a footer pinned above it as it comes
+	 * back, so its return waits: what is pressed stays under the pointer until
+	 * its click has come.
 	 */
 	let pressed = false;
 	function settleKeyboard() {
@@ -414,12 +414,14 @@
 		const onFocusIn = () => {
 			if (!settle) syncKeyboard();
 		};
-		const onPress = () => {
-			pressed = true;
+		// A second finger neither starts nor ends the press.
+		const onPress = (e: PointerEvent) => {
+			if (e.isPrimary !== false) pressed = true;
 		};
-		const onRelease = () => {
+		const onRelease = (e: PointerEvent | FocusEvent) => {
+			if ("isPrimary" in e && e.isPrimary === false) return;
 			pressed = false;
-			if (kbHidden) settleKeyboard();
+			settleKeyboard();
 		};
 		const vv = window.visualViewport;
 		vv?.addEventListener("resize", syncViewport);
@@ -428,6 +430,8 @@
 		document.addEventListener("pointerdown", onPress, true);
 		document.addEventListener("pointerup", onRelease, true);
 		document.addEventListener("pointercancel", onRelease, true);
+		// A blocking dialog or another window can swallow the release.
+		window.addEventListener("blur", onRelease);
 		return () => {
 			vv?.removeEventListener("resize", syncViewport);
 			document.removeEventListener("focusin", onFocusIn);
@@ -435,6 +439,7 @@
 			document.removeEventListener("pointerdown", onPress, true);
 			document.removeEventListener("pointerup", onRelease, true);
 			document.removeEventListener("pointercancel", onRelease, true);
+			window.removeEventListener("blur", onRelease);
 		};
 	});
 	$effect(() => () => clearTimeout(settle));
