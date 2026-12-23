@@ -111,13 +111,9 @@ A component pull request is done when every line holds:
 7. Reduced motion fades and nothing loops (R-MOTION-1); forced colours keep focus and
    state visible.
 8. The status stays Beta until the maintainer signs the look (R-LIFECYCLE-1).
-9. The pull request carries one release label (`aurora:patch` for a fix, `aurora:minor` for
-   a feature or any breaking change while 0.x) and its template's **Changelog** line says
-   what an app developer sees.
-10. `node scripts/ci/look-check.mjs` exits 0: every component whose look can have changed is in
-    the `aurora-entry` block of an upgrade note, with the way an app keeps the old look
-    (format: `packages/svelte/upgrade-notes/README.md`). Prefer a change a custom property can
-    turn back: a look made of utility classes leaves an app only a prop or work by hand.
+9. One release label (`aurora:patch` a fix, `aurora:minor` a feature or any break while 0.x), a
+   **Changelog** line in an app developer's words, and an `aurora-entry` in an upgrade note for
+   every look that can have changed (format: `packages/svelte/upgrade-notes/README.md`).
 
 ## Check your work
 
@@ -133,8 +129,7 @@ pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
 pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
-pnpm check && pnpm lint
-node scripts/ci/look-check.mjs                # after the commit: it reads commits, not files
+pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
 ```
 
 With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g "<docs-id-prefix>--" --workers=2`.
