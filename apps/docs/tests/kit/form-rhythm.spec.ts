@@ -191,14 +191,15 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
         `<div data-slot="sheet-content"><div data-aurora-density="touch">${form}</div></div>`,
         px,
       ],
-      // A rhythm the app names holds there, from the page's element too.
+      // A rhythm the app names holds there: the dialog carries it itself.
       [
         `<div data-slot="dialog-content" data-aurora-form-rhythm="snug">${form}</div>`,
         "1.25rem",
       ],
+      // Named on the page's element alone it ends at the dialog's own density.
       [
-        `<div data-aurora-form-rhythm="regular"><div data-slot="dialog-content">${form}</div></div>`,
-        "2rem",
+        `<div data-aurora-form-rhythm="regular"><div data-slot="dialog-content" data-aurora-density="comfortable">${form}</div></div>`,
+        px,
       ],
       [
         `<div data-slot="dialog-content" data-aurora-form-rhythm="regular"><div data-form data-slot="fieldset" data-app-form-rhythm="regular" data-aurora-density="compact"></div></div>`,
@@ -358,12 +359,18 @@ for (const width of [390, 1440]) {
     }) => {
       await open(page, "disabled:!false", KINDS);
       const row = page.getByTestId("field-and-button");
-      const ends = await row.evaluate((el) =>
-        ['[data-slot="input"]', "button"].map(
-          (s) => el.querySelector(s)!.getBoundingClientRect().bottom,
-        ),
-      );
-      expect(ends[0]).toBeCloseTo(ends[1]!, 0);
+      // At the form's own pitch, and at one closer than the row's `tight`.
+      for (const pitch of ["", "0.625rem"]) {
+        const ends = await row.evaluate((el, gap) => {
+          el.parentElement!.closest<HTMLElement>(
+            '[data-slot="fieldset"], .form-rows',
+          )!.style.setProperty("--au-form-row-gap", gap);
+          return ['[data-slot="input"]', "button"].map(
+            (s) => el.querySelector(s)!.getBoundingClientRect().bottom,
+          );
+        }, pitch);
+        expect(ends[0], pitch).toBeCloseTo(ends[1]!, 0);
+      }
     });
   });
 

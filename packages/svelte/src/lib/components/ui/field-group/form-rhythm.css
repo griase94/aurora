@@ -110,6 +110,13 @@
     --_rest-lift: -0.1875rem;
     --_chip-h: clamp(1.5rem, var(--_form-rows) - 0.625rem, 1.625rem);
   }
+  /* A part of a form at a close rhythm has no room of its own: a field there
+     ends with its frame, and so with the button beside it, whatever the form
+     around it gives. */
+  :is([data-slot="fieldset"], .form-rows)
+    :is([data-aurora-form-rhythm="tight"], [data-aurora-form-rhythm="dense"]):not([data-slot="fieldset"], .form-rows) {
+    --_form-rows: var(--_form-gap);
+  }
   /* The form's own, which a row with a rhythm of its own does not change (a
      Fieldset inside is a form again, and brings its own). */
   :is([data-slot="fieldset"], .form-rows) {
@@ -121,7 +128,7 @@
   }
   /* Set on the fields, never where `--_form-label` is made from it. */
   :is([data-slot="fieldset"], .form-rows)
-    :is([data-slot="field-group"], [data-slot="field"], [data-slot="postcode-city"]):not([data-aurora-form-rhythm]) {
+    :is([data-slot="field-group"], [data-slot="field"], [data-slot="postcode-city"]):not([data-aurora-form-rhythm], .form-rows) {
     --space-label: var(--_form-label);
   }
   /* The halves of a pair that shares one line: the line keeps the room. */
@@ -135,7 +142,7 @@
   }
   /* A smart field that says nothing ends where a plain one does. So does one
      whose quick picks may still go into the frame (below). */
-  [data-smart-line]:is([data-silent], :has(.date-quick[data-pending])) {
+  [data-smart-line]:not([data-hint]):is([data-silent], :has(.date-quick[data-pending])) {
     --_sentence-end: calc(
       min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
     );
