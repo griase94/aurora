@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushSync, hydrate, mount, tick, unmount } from "svelte";
+import { cleanup, render } from "@testing-library/svelte";
 import { join } from "node:path";
 import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Harness from "./FieldValue.test.svelte";
@@ -22,6 +23,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => server?.dispose());
 afterEach(() => {
+  cleanup();
   if (app) void unmount(app);
   app = undefined;
   target.innerHTML = "";
@@ -72,6 +74,12 @@ describe.each(KINDS)("%s: text typed before hydration", (kind) => {
     await settle();
     expect(field().value).toBe("");
     expect(bound()).toBe("");
+  });
+
+  it("is reported also when the caller's `ref` already holds an element", async () => {
+    const onValueChange = vi.fn();
+    await hydrated({ kind, initial: "", onValueChange, ref: document.createElement(kind) }, "Anna");
+    expect(onValueChange.mock.calls).toEqual([["Anna"]]);
   });
 
   it("reaches a caller that only listens with onValueChange, once", async () => {
@@ -133,6 +141,15 @@ describe.each(KINDS)("%s: a form reset", (kind) => {
     expect(onValueChange.mock.calls).toEqual([["Anna"]]);
   });
 
+  // "" guards the comparison with the starting text; null also that no "null" is written.
+  it.each([[""], [null]])("an empty defaultValue (%j) is no change on mount", async (defaultValue) => {
+    const onValueChange = vi.fn();
+    app = mount(Harness, { target, props: { kind, defaultValue, onValueChange } });
+    await settle();
+    expect(field().value).toBe("");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it("goes back to defaultValue, which does not count as a change on mount", async () => {
     const onValueChange = vi.fn();
     app = mount(Harness, { target, props: { kind, defaultValue: "Start", onValueChange } });
@@ -146,6 +163,27 @@ describe.each(KINDS)("%s: a form reset", (kind) => {
     await settle();
     expect(field().value).toBe("Start");
     expect(bound()).toBe("Start");
+  });
+});
+
+describe.each(KINDS)("%s: a default that is missing or goes away", (kind) => {
+  it.each([[null], [undefined]])("resets to empty once the default turns %j", async (gone) => {
+    const { container, rerender } = render(Harness, { props: { kind, defaultValue: "x" } });
+    const el = container.querySelector<Field>("input, textarea")!;
+    await rerender({ defaultValue: gone });
+    container.querySelector("form")!.reset();
+    await settle();
+    expect(el.defaultValue).toBe("");
+    expect(el.value).toBe("");
+  });
+
+  it.each([[null], [undefined]])("a defaultValue of %j keeps no server text for a reset", async (defaultValue) => {
+    await hydrated({ kind, initial: "Old", defaultValue });
+    expect(field().value).toBe("Old");
+    target.querySelector("form")!.reset();
+    await settle();
+    expect(field().value).toBe("");
+    expect(bound()).toBe("");
   });
 });
 
