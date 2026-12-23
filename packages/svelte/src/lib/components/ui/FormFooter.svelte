@@ -1,8 +1,9 @@
 <script lang="ts" module>
 	/**
-	 * The sticky action-bar chrome (I5/R5) — pinned to the bottom, hairline top
-	 * edge, opaque so the form scrolls UNDER it, and padded clear of the iOS home
-	 * indicator.
+	 * The sticky action-bar chrome (I5/R5): pinned to the bottom, opaque, and
+	 * padded clear of the iOS home indicator. While the form continues under it,
+	 * the content dissolves into the bar, as at StickyActionBar: no line, no
+	 * shadow, no blur.
 	 *
 	 * That last part is why this is a shared constant rather than three careful
 	 * copies: EntryFormShell remembered `env(safe-area-inset-bottom)`, InvoiceForm
@@ -14,8 +15,8 @@
 	 * Horizontal padding stays with the callsite: it has to line up with whatever
 	 * gutter the surrounding shell uses. The classes only pin the footer: a
 	 * footer of your own takes them TOGETHER with `use:stickyFooter`, which
-	 * lifts it onto the iOS keyboard, raises its edge onto --elev-3 only while
-	 * the form continues under it, and gives the scroller the clearance that
+	 * lifts it onto the iOS keyboard, shows the fade only while the form
+	 * continues under it, and gives the scroller the clearance that
 	 * keeps a field reached with Tab out from under it (WCAG 2.4.11), and
 	 * sits it on the tab bar where the shell's bottom padding is taller than
 	 * the bar (`--sticky-overhang`), or flush on the scroller's bottom edge
@@ -26,8 +27,7 @@
 	import { stickyFooter as pinnedFooter } from './sticky-action-bar/edges.js';
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
-		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 border-t border-transparent bg-background pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
-		'transition-[box-shadow,border-color] duration-(--dur-fast) ease-out data-scrolled:border-hairline data-scrolled:shadow-elev-3 ' +
+		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
 </script>
 
@@ -140,7 +140,7 @@
 		<div
 			role="alert"
 			data-severity={nonFieldError.severity}
-			class={'flex items-start gap-2 rounded-control border px-3 py-2 text-sm font-medium ' +
+			class={'flex items-start gap-2 rounded-surface border px-3 py-2 text-body font-medium ' +
 				(nonFieldError.severity === 'critical'
 					? 'border-severity-critical-edge bg-severity-critical-tint text-severity-critical-on-tint'
 					: 'border-severity-warn-edge bg-severity-warn-tint text-severity-warn-on-tint')}

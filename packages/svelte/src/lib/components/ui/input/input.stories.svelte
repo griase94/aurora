@@ -18,7 +18,7 @@
 		lineage: "kit-modified",
 		source: "packages/svelte/src/lib/components/ui/input/input.svelte",
 		// Pinned on the element, not on `[data-slot="input"]`: the slot is a prop
-		// default a caller may override (input.svelte:145), so the source holds no
+		// default a caller may override (input.svelte:151), so the source holds no
 		// literal `data-slot="input"` for the guard to check against.
 		anatomy: [{ n: 1, label: "Field: the one <input>, wearing FIELD_CLASS", selector: "input" }],
 		keymap: [],
@@ -35,7 +35,7 @@
 			{
 				date: "2026-09-15",
 				what: "No render test, and no guard reads the frame's states: control-height-canon.test.ts reads only the size table, and field-class.test.ts pins FIELD_CLASS, the constant. Rebuild FRAME (the disabled branch) and nothing turns red.",
-				where: "packages/svelte/src/lib/components/ui/input/input.svelte:84",
+				where: "packages/svelte/src/lib/components/ui/input/input.svelte:87",
 			},
 		],
 		history: [

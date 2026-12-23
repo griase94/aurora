@@ -31,16 +31,18 @@
 	const field = joinField(() => restProps);
 </script>
 
-<div class="relative w-full">
+<!-- The wrapper takes the field's width, so the chevron stays on the field
+     when `--au-field-width` narrows it. -->
+<div class="relative w-[min(100%,var(--au-field-width,100%))]">
 	<select
 		bind:this={ref}
 		data-slot={dataSlot}
 		class={cn(
 			"peer",
 			FIELD_CLASS,
-			"appearance-none pr-9 transition-colors",
+			"w-full appearance-none pe-9",
 			// Invalid: the alert icon sits just inside the chevron, never on it.
-			"aria-invalid:bg-position-[right_2.25rem_center] aria-invalid:pr-15",
+			"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-15",
 			// A required select still on its empty prompt („Kategorie wählen")
 			// has no answer yet, so the prompt reads in the placeholder ink, as
 			// an Input's or the Combobox's does (it rendered in full ink and looked answered). The open list keeps its ink. An optional
@@ -58,7 +60,7 @@
 	<!-- The one chevron: Lucide like every other icon, ink-500 at rest and
 	     ink-300 when the select is disabled. -->
 	<ChevronDown
-		class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
+		class="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
 		aria-hidden="true"
 		strokeWidth={1.75}
 	/>
