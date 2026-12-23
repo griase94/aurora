@@ -9,8 +9,8 @@ import { KitAgentLinks } from "$kit-blocks";
 Every Aurora component reads the same few facts from one place, AuroraContext:
 the locale, the currency, the time zone, the first day of the week, today, the
 router, the writing direction, the message packs, the brand's name and logo,
-the density, the colour mode, the clock (12 or 24 hours), the keyboard family
-and the overlay portal. An app provides them once at its root.
+the density, the colour mode, the clock (12 or 24 hours), the toast lifetimes,
+the keyboard family and the overlay portal. An app provides them once at its root.
 Without a provider Aurora speaks English, names no currency, counts today in
 the runtime's time zone and starts the week where the locale does.
 
@@ -174,7 +174,8 @@ Deutsch; their Playground speaks English.
 `provideAurora` returns the context it made; an event handler can also call
 its `update({ locale, messages })`. A patched value wins over the input until
 `update(null)` drops every patch, and patched `messages` layer over the
-input's packs (a tenant pack set at runtime keeps the language below it).
+input's packs (a tenant pack set at runtime keeps the language below it);
+patched `toastLifetimes` layer over the input's keys the same way.
 Call `update()` from an event, never while rendering on the server: the
 server keeps its first answer, so the client would hydrate other words. On
 the built-in default or a host fallback it does nothing and warns in
@@ -223,6 +224,15 @@ browser only.
   density decides: `compact` is tight, every other regular. AuroraRoot stamps
   it; with `provideAurora` alone, spread `formRhythmAttrs` on your root. A
   Fieldset names its own with `rhythm`.
+- **Toast lifetimes.** `toastLifetimes` is `{ short, long, tone }`: what the
+  two names mean in milliseconds (8000 and 12000 unless set), and a lifetime
+  (`off`, `short`, `long` or milliseconds) for each tone. A nested provider
+  merges key by key and tone by tone over the one above. The Toaster reads the
+  provider it stands in, for every toast of the page, so name it there. To offer
+  a reader more time, layer their setting over the app's from an event handler:
+  `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })`; it names
+  only what it changes, and a second `update({ toastLifetimes })` replaces the
+  first.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is
   drawn (⌘ or Ctrl). On the server it comes from the `userAgent` you pass in
   (the request's user agent header), and is `other` without one. When neither
@@ -233,7 +243,7 @@ browser only.
   overlays render into before they fall back to `document.body`. It is only
   the slot for now: overlays adopt it in a later release.
 
-All three take part in nesting and in `update()` like the other fields.
+All of them take part in nesting and in `update()` like the other fields.
 
 ## Common words
 

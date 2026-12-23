@@ -1271,7 +1271,7 @@
 		{seededCheck}
 		{timing}
 		data-testid={inputTestId}
-		class={cn(size === 'row' && variant === 'compact' && 'md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11', 'date-shell', className)}
+		class={cn(size === 'row' && variant === 'compact' && '[--au-control-h-md:var(--au-control-h-row)]', 'date-shell', className)}
 	/>
 
 	{#if wordsHint}<span id={formatHintId} class="sr-only">{m.formatHint}</span>{/if}

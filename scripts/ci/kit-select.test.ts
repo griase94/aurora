@@ -291,6 +291,14 @@ describe("ci.yml uses the selection fail-closed", () => {
     expect(written).toBeGreaterThan(selected);
   });
 
+  // `always()` also runs in a run cancelled as a whole (a twin run of the
+  // same head, or a run replaced by a new push), where every need reads
+  // "cancelled": it then reported a red ci-ok beside the real verdict.
+  it("ci-ok's condition is !cancelled(), not always()", () => {
+    const job = ci.jobs["ci-ok"] as unknown as { if?: string };
+    expect(job.if).toBe("${{ !cancelled() }}");
+  });
+
   it("ci-ok validates the selection and checks every job against it", () => {
     for (const [name, output] of [
       ["KIT", "kit"],

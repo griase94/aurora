@@ -419,7 +419,10 @@ describe("the composed-site smoke check", () => {
   it("reads markdown link targets and recognises a content hash", () => {
     expect(linkTargets("a [b](/x) and [c](/y?z=1)")).toEqual(["/x", "/y?z=1"]);
     expect(HASHED.test("assets/iframe-BpWpBSqV.js")).toBe(true);
+    // The bundler's number for a second chunk of one name stands after the hash.
+    expect(HASHED.test("assets/messages-zc5l4I4_2.js")).toBe(true);
     expect(HASHED.test("sb-manager/runtime.js")).toBe(false);
+    expect(HASHED.test("assets/inter-latin-ext.woff2")).toBe(false);
     // The one word of a hash's shape the build ships.
     expect(HASHED.test("assets/inter-cyrillic.woff2")).toBe(false);
     expect(HASHED.test("assets/inter-latin-DMRwpGxs.woff2")).toBe(true);

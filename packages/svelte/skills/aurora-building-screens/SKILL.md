@@ -1,7 +1,7 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -14,7 +14,16 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
-2. **Choose parts from the catalogue, not from memory.**
+2. **A whole new screen starts from a template when one fits.**
+   `pnpm exec aurora-templates list <key words>` prints the shipped screens that match, best
+   first, each with its "use when". Give two or three key words as separate arguments
+   (`list expense claim`): each is matched on its own, so a quoted sentence finds nothing
+   and a filler word finds everything. Exit 1 means none matched: go on with step 3. A hit
+   is a candidate, no more: a template fits when its "Use when" describes this screen and
+   no line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One
+   that fits is taken step by step as [templates.md](references/templates.md) says; one
+   that nearly fits is not bent into shape: build from parts.
+3. **Choose parts from the catalogue, not from memory.**
    `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
    decision table of the matching family and the nearest components with when to use them.
    Answer the table's questions and take the first row that fits; a question the task does
@@ -24,11 +33,11 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    `node_modules/@aurora/svelte/kit.json`, the exact types in
    `node_modules/@aurora/svelte/dist/**/*.d.ts`; the pages `kit.json` links to are on
    Aurora's docs site, not in the package.
-3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
+4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
    utilities in the app; whether the library should have it is decided under "When the
    library falls short".
-4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
+5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
    locale or currency inside a screen is a bug.
@@ -54,6 +63,8 @@ Three rules hold everywhere:
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
+  A screen that should look different (calmer, denser, another colour) changes a setting,
+  not a value: the skill `aurora-theming`.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
@@ -70,7 +81,7 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 1. It decides first whether this is a gap at all. Most are a component used against its
    card, and a composition only this app needs is the app's own component.
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site, under the one
+   (`NO_DRAG_DISMISS`), never copies at every call site, under the one
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
 3. It keeps the app's context in the app, drafts the issue in general words and shows it

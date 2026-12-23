@@ -69,6 +69,28 @@ describe("navMode", () => {
   });
 });
 
+describe("navMode with sidebarFrom", () => {
+  it("starts the sidebar at a preset or at a length in rem or px", () => {
+    expect(navMode(1023, { sidebarFrom: "lg" })).toBe("rail");
+    expect(navMode(1024, { sidebarFrom: "lg" })).toBe("sidebar");
+    expect(navMode(1199, { sidebarFrom: "xl" })).toBe("rail");
+    expect(navMode(1120, { sidebarFrom: "70rem" })).toBe("sidebar");
+    expect(navMode(1119, { sidebarFrom: "70rem" })).toBe("rail");
+    expect(navMode(1000, { sidebarFrom: "1000px" })).toBe("sidebar");
+    expect(navMode(1200, { sidebarFrom: "70rem", rootFontPx: 20 })).toBe(
+      "rail",
+    );
+    expect(navMode(1024, { sidebarFrom: "lg", sidebarCollapsed: true })).toBe(
+      "rail",
+    );
+  });
+
+  it("reads anything else as the default", () => {
+    expect(navMode(1199, { sidebarFrom: "wide" })).toBe("rail");
+    expect(navMode(1200, { sidebarFrom: "50%" })).toBe("sidebar");
+  });
+});
+
 describe("NAV_WIDTHS", () => {
   it("lists every width with its pixel equivalent at 16px", () => {
     for (const key of Object.keys(NAV_WIDTHS) as (keyof typeof NAV_WIDTHS)[])

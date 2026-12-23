@@ -38,7 +38,7 @@
 			{ keys: "Escape, Arrow left (right in RTL)", effect: "Closes the flyout and returns focus to its rail item.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "expanded", classes: "rows --au-row-h (40 px, 44 coarse), children --au-option-h (36 px, 44 coarse)", guard: "side-nav.test.ts" },
+			{ size: "expanded", classes: "rows --au-row-h (40 px, 44 coarse), children --au-app-shell-nav-subitem-height (--au-option-h: 36 px, 44 coarse)", guard: "side-nav.test.ts" },
 			{ size: "rail", classes: "4rem wide, 6rem with labels; items --au-hit-min (44 px)", guard: "side-nav.spec.ts" },
 		],
 		tokens: [
@@ -49,7 +49,9 @@
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-rail-width",
+			"--au-app-shell-nav-surface",
 		],
 		related: ["Components/Status & identity/BrandMark"],
 		guards: [
