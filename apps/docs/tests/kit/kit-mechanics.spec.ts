@@ -390,38 +390,79 @@ test.describe("kit mechanics", () => {
     });
   }
 
-  // A part that is not there yet has no animation to see: a bar that shows
-  // after 300 ms of waiting, a dot after 400 ms, a part loaded when it is
-  // first needed. axe has to find it on the page.
+  /** Open A, watched, and wait until Storybook's own start-up is over. */
+  async function openStill(page: Page): Promise<void> {
+    await watchSettle(page);
+    await page.goto(storyUrl(A!.id, "Light"), { waitUntil: "load" });
+    await rendered(page);
+    await expect
+      .poll(() => finishWebAnimations(page, true), { timeout: 20_000 })
+      .toEqual({ needed: false, late: false, why: null });
+  }
+
   const append = `(() => {
     const el = document.createElement("p");
     el.id = "kit-late";
     el.textContent = "here now";
     document.querySelector("#storybook-root").appendChild(el);
   })()`;
-  for (const [name, why, act] of [
-    ["a timer adds after 300 ms", "timer", `setTimeout(() => ${append}, 300)`],
-    ["a timer adds after 900 ms", "timer", `setTimeout(() => ${append}, 900)`],
-    [
-      "waits for a request",
-      "request",
-      `fetch("/kit-late").then(() => ${append})`,
-    ],
+  const request = `fetch("/kit-late").then(() => ${append})`;
+  /** Run `act` right after the probe's look number `n`: each look asks for the animations. */
+  const afterLook = (n: number, act: string) => `(() => {
+    let looks = 0;
+    document.getAnimations = () => {
+      looks += 1;
+      if (looks === ${n}) queueMicrotask(() => { ${act}; });
+      return [];
+    };
+  })()`;
+
+  // A part that is not there yet has no animation to see: a bar that shows
+  // after 300 ms of waiting, a dot after 400 ms, a part loaded when it is
+  // first needed. axe has to find it on the page.
+  for (const [name, act] of [
+    ["a timer adds after 300 ms", `setTimeout(() => ${append}, 300)`],
+    ["a timer adds after 900 ms", `setTimeout(() => ${append}, 900)`],
+    ["waits for a request", request],
+    ["asks for a request after the first look", afterLook(1, request)],
   ] as const) {
     test(`settle on need waits for a part that ${name}`, async ({ page }) => {
       await page.route("**/kit-late", async (route) => {
         await new Promise((done) => setTimeout(done, 250));
         await route.fulfill({ body: "ok" });
       });
-      await watchSettle(page);
-      await page.goto(storyUrl(A!.id, "Light"), { waitUntil: "load" });
-      await rendered(page);
+      await openStill(page);
       await page.evaluate(`void ${act}`);
-      const settle = await finishWebAnimations(page, true);
-      expect(settle).toMatchObject({ needed: true, why });
+      await finishWebAnimations(page, true);
       expect(await page.locator("#kit-late").count()).toBe(1);
     });
   }
+
+  test("settle on need takes the full window when the story changed between the two looks", async ({
+    page,
+  }) => {
+    await openStill(page);
+    await page.evaluate(afterLook(1, append));
+    expect(await finishWebAnimations(page, true)).toMatchObject({
+      needed: true,
+      why: "change",
+    });
+  });
+
+  // What the comparison of the two ways relies on: the older way probes too,
+  // runs its full window whatever the probe said, and reports a story that
+  // was called still and changed all the same.
+  test("the full window reports a change after the probe called the story still", async ({
+    page,
+  }) => {
+    await openStill(page);
+    await page.evaluate(afterLook(4, append));
+    expect(await finishWebAnimations(page, false, true)).toEqual({
+      needed: false,
+      late: true,
+      why: null,
+    });
+  });
 
   test("settle on need takes the full window in a document it did not watch", async ({
     page,
@@ -437,12 +478,31 @@ test.describe("kit mechanics", () => {
   test("settle on need skips the quiet window when nothing moves", async ({
     page,
   }) => {
-    await watchSettle(page);
-    await page.goto(storyUrl(A!.id, "Light"), { waitUntil: "load" });
+    await openStill(page);
+  });
+
+  // Storybook sets a 100 ms and a 5 s timer of its own at the end of every
+  // render, and a story can leave one behind. If those counted, no story
+  // would ever be still.
+  test("settle on need does not wait for Storybook's timers or the last story's", async ({
+    page,
+  }) => {
+    const nav = new StoryNavigator(page);
+    await nav.show(A!.id, A!.importPath, "Light", "fresh");
     await rendered(page);
-    // Storybook's own start-up may still be settling at the first call.
+    await page.evaluate(
+      `for (let ms = 200; ms < 20_000; ms += 200) setTimeout(() => {}, ms)`,
+    );
+    expect(await finishWebAnimations(page, true)).toMatchObject({
+      why: "timer",
+    });
+    expect(await nav.show(B!.id, B!.importPath, "Light", "fresh")).toBe(
+      "channel",
+    );
+    await rendered(page);
+    // The last story's timers go on for twice as long as this waits.
     await expect
-      .poll(() => finishWebAnimations(page, true))
+      .poll(() => finishWebAnimations(page, true), { timeout: 10_000 })
       .toEqual({ needed: false, late: false, why: null });
   });
 });

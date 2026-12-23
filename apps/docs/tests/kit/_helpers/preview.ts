@@ -51,7 +51,9 @@
  *
  * What a switch cannot reset is module state: a store, a cache or an id
  * counter a story's module keeps between renders. Scoping a document to one
- * stories file bounds that to the file's own stories, and the A/B ledger
+ * stories file bounds that to the file's own stories. A timer a module started
+ * under an earlier story counts as that story's, so settle on need does not
+ * wait for it (`settle.ts`). The A/B ledger
  * (`ab-ledger.ts`) comparing the two mechanics is the proof that no current story depends on it.
  */
 import type { Page } from "@playwright/test";
