@@ -42,6 +42,16 @@ for (const drawn of [false, true]) {
       await expect(mark).toHaveAttribute("aria-expanded", "false");
     }
 
+    // Open, the bubble starts below the target and covers no part of it.
+    await page.touchscreen.tap(x, y);
+    const bubble = page.locator('[data-slot="toggletip-content"]');
+    await expect(bubble).toHaveCount(1);
+    await expect
+      .poll(async () => (await bubble.boundingBox())!.y - y)
+      .toBeGreaterThanOrEqual(21.5);
+    await page.touchscreen.tap(x, y);
+    await expect(bubble).toHaveCount(0);
+
     // The field right under the label keeps every point of its own.
     const field = page.locator("#rate-overlay");
     const frame = (await field.boundingBox())!;

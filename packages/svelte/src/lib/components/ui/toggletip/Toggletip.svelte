@@ -121,6 +121,17 @@
 
 	let triggerEl = $state<HTMLElement | null>(null);
 	let contentEl = $state<HTMLElement | null>(null);
+	const GAP = 6;
+	/**
+	 * How far the bubble stands from the mark: 6px, or as far as the target
+	 * around the mark reaches, so the open bubble never covers a part of the
+	 * button that closes it.
+	 */
+	const gap = $derived.by(() => {
+		if (!open || !triggerEl || !globalThis.matchMedia?.("(any-pointer: coarse)")?.matches) return GAP;
+		const target = parseFloat(getComputedStyle(triggerEl, "::after").height);
+		return Math.max(GAP, (target - triggerEl.offsetHeight) / 2 || 0);
+	});
 	/** What the status region says: the message, one frame after opening; empty while closed. */
 	let status = $state("");
 	/** A link in the bubble is reachable by Tab from the trigger, so the bubble cannot be hidden from readers. */
@@ -215,7 +226,7 @@
 			<Primitive.Content
 				side={physicalSide}
 				{align}
-				sideOffset={6}
+				sideOffset={gap}
 				collisionPadding={8}
 				trapFocus={false}
 				interactOutsideBehavior={framed ? "ignore" : "close"}
