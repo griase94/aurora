@@ -519,7 +519,9 @@ function cmdPlan(args) {
     packagesChanged: args.includes("--assume-packages-unchanged")
       ? false
       : args.includes("--dry-run") || packagesChangedSince(last, head),
-    headAfterLast: isAfter(last, head),
+    // A dry run plans as if head were after the latest release: one published
+    // while a pull request's run waited must not fail that run.
+    headAfterLast: args.includes("--dry-run") || isAfter(last, head),
     allow1: args.includes("--allow-1.0"),
     level: flag(args, "--level") || undefined,
   });

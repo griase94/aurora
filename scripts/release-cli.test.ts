@@ -99,6 +99,10 @@ describe("release.mjs plan on a real history", () => {
     expect(planAt(sha["C"] ?? "", "--dry-run", ...level)).toContain(
       "release=true",
     );
+    // Also from a head that a release published meanwhile left behind.
+    expect(planAt(sha["A"] ?? "", "--dry-run", ...level)).toContain(
+      "version=0.0.3",
+    );
     const out = planAt(sha["C"] ?? "", "--assume-packages-unchanged", ...level);
     expect(out).toContain("release=false");
     expect(out).toContain("nothing under packages/ changed since v0.0.2");
