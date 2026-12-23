@@ -21,7 +21,7 @@
     playground,
     tile,
     code: (a) =>
-      `<Separator${a["orientation"] === "vertical" ? ' orientation="vertical"' : ""}${a["inset"] && a["inset"] !== "none" ? ` inset="${a["inset"]}"` : ""}${a["decorative"] === false ? " decorative={false}" : ""}${a["label"] ? `>${a["label"]}</Separator>` : " />"}`,
+      `<Separator${a["orientation"] === "vertical" ? ' orientation="vertical"' : ""}${a["orientation"] !== "vertical" && a["inset"] && a["inset"] !== "none" ? ` inset="${a["inset"]}"` : ""}${a["decorative"] === false ? " decorative={false}" : ""}${a["label"] && a["orientation"] !== "vertical" ? `>${a["label"]}</Separator>` : " />"}`,
     rules: [
       {
         good: ruleDo,
