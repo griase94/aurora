@@ -88,8 +88,8 @@
 {/snippet}
 
 {#if show === 'form'}
-	<div class="@container flex w-full max-w-xl flex-col gap-2 {CARD_SURFACE} p-4 sm:p-5">
-		<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-3 @min-[25rem]:grid-cols-[minmax(0,1fr)_13rem]">
+	<div class="form-rows @container flex w-full max-w-xl flex-col {CARD_SURFACE} p-4 sm:p-5">
+		<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-3 gap-y-4 @min-[25rem]:grid-cols-[minmax(0,1fr)_13rem]">
 			<FieldGroup label="Betrag" for="{uid}-amount">
 				{#snippet children({ describedBy, invalid })}
 					<MoneyField id="{uid}-amount" name="amount" {size} cents={null} {describedBy} {invalid} />
