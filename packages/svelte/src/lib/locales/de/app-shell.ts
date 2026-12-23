@@ -6,11 +6,10 @@ export const appShellMessagesDe: AppShellMessages = {
   skipToNav: "Zur Navigation springen",
   nav: "Hauptnavigation",
   drawer: "Navigationsmenü",
-  home: "Startseite",
+  home: ({ name }) => (name ? `${name}, Startseite` : "Startseite"),
   bar: "Schnellzugriff",
   menu: "Navigation öffnen",
   closeMenu: "Navigation schließen",
-  collapseSidebar: "Seitenleiste einklappen",
-  expandSidebar: "Seitenleiste ausklappen",
+  sidebar: "Seitenleiste",
   loading: "Seite wird geladen",
 };

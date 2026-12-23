@@ -1,0 +1,342 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "index-list",
+  "title": "Index list",
+  "purpose": "Staff find records in a long list by search, filter and sort, open one, or settle several at once.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "A signed-in person works through many records of one kind: claims, members, orders, requests.",
+    "The list is long enough to need search, filters and a sort, and a link to it has to keep them.",
+    "Several records can be settled with one action: approve, archive, assign."
+  ],
+  "keywords": [
+    "list",
+    "index",
+    "overview",
+    "search",
+    "filter",
+    "sort",
+    "bulk action",
+    "selection",
+    "pagination",
+    "records"
+  ],
+  "adapt": [
+    {
+      "place": "claims-list.ts: the row type, CLAIMS_LIST and the field getter",
+      "change": "The app's record, what the list searches, its filters, sorts, page size and the noun. A list that filters in a database sets `mode: \"server\"`."
+    },
+    {
+      "place": "CLAIM_STATUS in claims-list.ts",
+      "change": "One word and one tone per state; the quick filter and the row's pill read them."
+    },
+    {
+      "place": "The EntityRow in IndexList.svelte: title, meta and trailing",
+      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure."
+    },
+    {
+      "place": "ApproveBar.svelte and `onapprove`",
+      "change": "The app's bulk action, what it says about the picked rows and what it warns of, and in the screen's `approve` the words for its two outcomes. A list without one leaves `onapprove` out and drops the bar."
+    },
+    {
+      "place": "The title, the head's primary action and the first-use empty state",
+      "change": "The list's name, the one thing people start from here, and what the page says before the first record exists."
+    },
+    {
+      "place": "The app shell around the page",
+      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, let the toast region clear the dock, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))` (the dock's height already holds the tab bar it stands on)."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "A money statement with an opening balance, a running balance and period totals.",
+      "instead": "ledger"
+    },
+    {
+      "case": "Fewer than ten records that need no search, a section of a larger page.",
+      "instead": "EntityList with EntityRow, without the query row"
+    },
+    {
+      "case": "Rows people compare column by column, with many figures each.",
+      "instead": "Table (@aurora/svelte/table)"
+    }
+  ],
+  "files": [
+    {
+      "path": "IndexList.svelte",
+      "role": "screen"
+    },
+    {
+      "path": "ApproveBar.svelte",
+      "role": "part"
+    },
+    {
+      "path": "claims-list.ts",
+      "role": "module"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/button",
+    "@aurora/svelte/checkbox",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/id-chip",
+    "@aurora/svelte/list-query",
+    "@aurora/svelte/list-toolbar",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/query",
+    "@aurora/svelte/selection-bar",
+    "@aurora/svelte/status-pill",
+    "@aurora/svelte/toast"
+  ],
+  "data": [
+    {
+      "prop": "query",
+      "type": "ListQueryController<Claim>",
+      "required": true,
+      "meaning": "The live list query: createListQuery(CLAIMS_LIST, page.url, data.result, { navigate, ctx }), and compute for a client list. The route calls query.update after each navigation and query.destroy when it leaves."
+    },
+    {
+      "prop": "status",
+      "type": "\"ok\" | \"loading\" | \"error\" | \"offline\"",
+      "meaning": "What the last load said: loading before the first answer, error or offline when it failed. Default ok."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void | Promise<void>",
+      "meaning": "Loads again after a failure. While the promise it returns is open, the retry shows it is busy."
+    },
+    {
+      "prop": "people",
+      "type": "readonly FacetOption[]",
+      "meaning": "Everyone who handed in a claim, for the person filter: claimantOptions(names, locale). Fewer than two leave the filter out. Hand them over with the first paint where the route can: the filter takes its place when they arrive."
+    },
+    {
+      "prop": "newHref",
+      "type": "string",
+      "required": true,
+      "meaning": "Where a new claim starts: the one primary action of the screen."
+    },
+    {
+      "prop": "detailHref",
+      "type": "(claim: Claim) => string",
+      "required": true,
+      "meaning": "The record a row opens. Every row is a real link."
+    },
+    {
+      "prop": "onapprove",
+      "type": "(ids: string[]) => Promise<void | boolean>",
+      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the screen says so until the next try. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
+    },
+    {
+      "prop": "approving",
+      "type": "boolean",
+      "meaning": "An approval that was started elsewhere is on its way, one that began before this screen was mounted again, say. The commit shows it, the boxes and the exit wait, and a press does nothing. It never stands in for the promise onapprove returns, which the screen tracks itself."
+    },
+    {
+      "prop": "picked",
+      "type": "readonly string[]",
+      "meaning": "Ids already picked when the screen opens. An empty array opens the selection with none, left out the list opens for reading. Ids that are not on screen once the rows are in are dropped."
+    },
+    {
+      "prop": "onexport",
+      "type": "() => void",
+      "meaning": "Exports what the filters show. Left out, there is no export."
+    },
+    {
+      "prop": "today",
+      "type": "string",
+      "meaning": "Today as an ISO day in the organisation's time zone, for relative date ranges and dates typed without a year. Hand createListQuery the same context: claimsContext(today)."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "All claims",
+      "note": "The whole list, newest first; the line under the title says how many claims there are and what is waiting."
+    },
+    {
+      "id": "selecting",
+      "title": "Picking claims to approve",
+      "note": "Three claims are picked, one of them without a receipt, which the bar says before the commit. The claim that was sent back cannot be ticked."
+    },
+    {
+      "id": "approving",
+      "title": "Approval on its way",
+      "note": "The commit shows it is busy; the boxes and the exit wait, and a second press does nothing."
+    },
+    {
+      "id": "approve-failed",
+      "title": "Approval refused",
+      "note": "Press the commit: the answer is no. The selection stays as it was and a notice that stays says so. Press again: this time it goes through, and the notice goes with the try."
+    },
+    {
+      "id": "filtered",
+      "title": "Searched and filtered",
+      "note": "A search inside one status: the matches are marked in the rows, each status says how many it holds, and the count line offers the way back."
+    },
+    {
+      "id": "none",
+      "title": "Nothing matches",
+      "note": "The search finds nothing; the answer offers the way back."
+    },
+    {
+      "id": "empty",
+      "title": "First use",
+      "note": "No claim was ever handed in: no search and no filters, one action."
+    },
+    {
+      "id": "loading",
+      "title": "First load",
+      "note": "Nothing has arrived yet: the head is in place and rows in outline hold the list's room."
+    },
+    {
+      "id": "error",
+      "title": "Reload failed",
+      "note": "The last loaded claims stay under the notice; trying again brings the list up to date."
+    },
+    {
+      "id": "failed",
+      "title": "First load failed",
+      "note": "There is no earlier list to show, so the reason and the retry stand in its place, without search, filters or a picture. The retry is the one lit action; \"New claim\" waits until there is a list."
+    },
+    {
+      "id": "offline",
+      "title": "First load, offline",
+      "note": "The same place says that the device is offline, and when trying again makes sense."
+    },
+    {
+      "id": "long",
+      "title": "Long names and amounts",
+      "note": "A purpose that runs over several lines, long names and a seven-figure amount: a row grows, and its amount stays whole on one line."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "filtering",
+      "question": "Does the browser filter rows that are all loaded, or does the server answer each question?",
+      "default": "The browser (mode client). Set mode server in claims-list.ts for any list that grows without a limit.",
+      "options": ["client", "server"]
+    },
+    {
+      "id": "quick-filter",
+      "question": "Which one filter do people reach for every time? It stands open as chips; the others wait behind triggers.",
+      "default": "The status."
+    },
+    {
+      "id": "bulk-action",
+      "question": "What is done to several records at once, to which of them, and is it ever done at all?",
+      "default": "Approve, for claims that are new or being checked. Leave onapprove out and nothing can be picked."
+    },
+    {
+      "id": "bulk-scope",
+      "question": "Does \"all\" reach records that are not on screen? For an approval the answer decides whether money is released for claims nobody saw.",
+      "default": "No. Only claims on screen can be ticked, and the box says \"on this page\" when the list goes on; \"show more\" brings the rest into reach. An action that is safe unseen (archive, tag) can hand its route a flag for everything the filters match and count it from the status filter's numbers.",
+      "options": ["Rows on screen", "Everything the filters match"]
+    },
+    {
+      "id": "bulk-exceptions",
+      "question": "What about a picked record should the person know before the commit, because it would change their mind?",
+      "default": "A claim without a receipt. It can be approved, and the bar counts such claims beside the sum. To keep them out of a bulk approval, test for it in isWaiting."
+    },
+    {
+      "id": "primary-on-phone",
+      "question": "On a phone, does the head's one action get a full-width row of its own, or stand as a square beside the title?",
+      "default": "A square. This is a queue people work through: creating a claim is the rare act, and a row above the filters would outrank the list. A list people mostly add to takes primaryPlacement \"row\".",
+      "options": ["square", "row"]
+    },
+    {
+      "id": "paging",
+      "question": "Do people page through the list, or let it grow with \"show more\"?",
+      "default": "Pages of 25 with \"show more\" beside them. \"Show more\" keeps what is ticked; a page link, a sort or a filter drops every tick whose claim leaves the screen. Drop appendMore for pages alone."
+    },
+    {
+      "id": "status-in-rows",
+      "question": "Which statuses ask for someone, and which are settled? In the list only the first keep their colour.",
+      "default": "Approved and Paid are settled: a neutral pill that keeps its mark. New, Checking and Returned keep their tone. Set `settled` in CLAIM_STATUS.",
+      "options": ["Settled statuses quiet", "Every status in its tone"]
+    },
+    {
+      "id": "saved-views",
+      "question": "Do people come back with the same question often enough to save it as a view?",
+      "default": "No saved views. With them, hand the query `customViews`, `onSaveView` and `onDeleteView`: they stand as tabs above the query row.",
+      "options": ["None", "Saved views as tabs"]
+    },
+    {
+      "id": "phone-facts",
+      "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them.",
+      "default": "All of them, in the order people look a claim up by: purpose, then person and date, the reference last; status and amount on the right."
+    },
+    {
+      "id": "empty-action",
+      "question": "What does someone do when the list is still empty: create the first record, import some, or invite people who will?",
+      "default": "The same action as the head's, New claim, which then stands in the empty state alone."
+    },
+    {
+      "id": "size",
+      "question": "How long does the list get? The query row is always shown in full; a list that may stay short grows into it.",
+      "default": "Always shown (tier facets). Remove tier to let the number of records decide."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
+      "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."
+    },
+    {
+      "what": "On a phone ListHead's selection head and the docked SelectionBar both show the exit and the count; neither can leave its own out.",
+      "standIn": "Both stay; only the select-all box is shown once, in the head."
+    },
+    {
+      "what": "ListHead prints a selection's sumCents in its phone head in fixed German euros, not in the context's locale and currency.",
+      "standIn": "The sum is kept out of sumCents and printed by the docked bar alone."
+    },
+    {
+      "what": "EntityRow has no selection mode: a tap on the row does not toggle it, and a selected row is not marked.",
+      "standIn": "A Checkbox in leading, lifted over the row; while picking, the row is no link."
+    },
+    {
+      "what": "The result line shows the definition's sum only in a form that is not the shipped one.",
+      "standIn": "The waiting total stands under the title while nothing narrows the list, and the selection bar sums what is picked."
+    },
+    {
+      "what": "The app shell does not hand the selection dock its tab bar height and sidebar width: on a phone the dock's button lies under the tab bar.",
+      "standIn": "The app sets the two custom properties the dock reads on the shell (see `adapt`)."
+    },
+    {
+      "what": "A toast and the docked SelectionBar share the bottom edge: the bar publishes its height for other chrome, and the toast region does not read it, so a notice covers the commit.",
+      "standIn": "The app lets `--au-toast-inset` clear the dock once, in its root stylesheet (see `adapt`)."
+    },
+    {
+      "what": "SelectionBar has no place for what the person should know before the commit; its count line is cut when it gets long, and on a phone `extra` takes a line of its own even where it would fit beside the count.",
+      "standIn": "The count of claims without a receipt stands as a pill in `extra`. On a phone the docked bar is one line taller while such a claim is ticked."
+    },
+    {
+      "what": "ListHead mounts its selection bar when picking starts and unmounts it when it ends, and moves focus at neither moment: after Select, and after an approval, the keyboard's place is the page's start.",
+      "standIn": "None."
+    },
+    {
+      "what": "While claims are picked the rows are no links, and ListContinuation lands on a link or a button after \"show more\": the keyboard's place is lost there too.",
+      "standIn": "None."
+    },
+    {
+      "what": "SelectionBar's select-all cannot be disabled.",
+      "standIn": "While an approval is on its way the dock's box steps aside and comes back with the answer; the phone head's box, which can be disabled, is."
+    },
+    {
+      "what": "SortButton reports a key and no direction, so each sort is offered in the one direction its definition names. It cannot be switched off either: while the first claims load, search and the head's actions wait and the sort does not.",
+      "standIn": "Not done here. The options could carry key and direction in one value and the screen split it for setSort(key, dir). A queue that is worked oldest first sets dir asc on the Submitted sort."
+    },
+    {
+      "what": "EmptyState has no variant for a load that failed: its quiet glyph hangs on a deprecated prop.",
+      "standIn": "The words character: a title, one sentence and the retry, no picture."
+    }
+  ]
+}

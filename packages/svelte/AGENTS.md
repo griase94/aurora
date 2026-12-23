@@ -73,7 +73,7 @@ for Aurora (the entry scans the package itself):
 ```
 
 plus `data-theme="aurora"` on the root element (`class="dark"` beside it
-for Nacht). Aurora comes BEFORE Tailwind: its first line fixes the cascade
+for Dark). Aurora comes BEFORE Tailwind: its first line fixes the cascade
 layers, and a layer keeps the place of its first mention, so after
 Tailwind's own statement every `aurora.*` layer would land behind
 `utilities`. A brand of the app's own sets token values under
@@ -87,23 +87,35 @@ Tailwind's own statement every `aurora.*` layer would land behind
 - `@aurora/svelte/<family>/<file>.css`: a family's own stylesheet; its
   component imports it, so an app never does.
 
-The three fixtures in the app repository's `examples/` (SvelteKit, plain
+The three fixtures in Aurora's repository under `examples/` (SvelteKit, plain
 Vite, a hostile legacy app) are the working references.
 
 ## Skills
 
-This package ships agent skills in `skills/`: `aurora-building-screens` (the screen
-rules: layout, pinned regions, forms, toasts, dialogs, lists, the phone and desktop check)
-and `aurora-upgrading` (moving the app to a new version). `pnpm exec aurora-skills` copies
-them into the app's `.claude/skills/`; run it after every version bump and commit the folder.
-Building or changing a screen: load `aurora-building-screens` first.
+This package ships agent skills in `skills/`, and `pnpm exec aurora-skills` copies them into
+the app's `.claude/skills/`; run it after every version bump and commit the folder.
+
+- `aurora-building-screens`: the screen rules (layout, pinned regions, forms, toasts, dialogs,
+  lists, the phone and desktop check). Load it first when you build or change a screen.
+- `aurora-reviewing-screens`: a review of a screen, with findings by file, line and rule.
+- `aurora-theming`: how the app or one part of it looks. Mode, density, the look axes with
+  their presets, and a brand; never a restyled component.
+- `aurora-upgrading`: moving the app to a new version.
+- `aurora-reporting-gaps`: when the library lacks something. It keeps the app's context in
+  the app, drafts a neutral issue and shows it to a person, who files it. Nothing about an
+  app is ever posted to this package's public repository by an agent.
+
+When one of these skills sent you wrong or left out what you needed, write one line into
+the app's `.aurora/skill-notes.md` (the skill, the Aurora version, what it said, what was
+right). The next upgrade shows those lines to a person, and they reach the library as issues.
 
 ## Screen templates
 
 This package ships whole screens as source in `templates/`. Before building a screen, run
 `pnpm exec aurora-templates list` and start from the template whose "use when" fits:
 `aurora-templates show <id>` explains it, `aurora-templates add <id> --to <dir>` copies it into the
-app. The copy is the app's own from then on.
+app. The copy is the app's own from then on. What to do with the copy, step by step, is
+in the skill `aurora-building-screens` (its reference `templates.md`).
 
 ## The agent index
 
@@ -116,5 +128,5 @@ app. The copy is the app's own from then on.
   and when to use it.
 - `llms.txt`: the same as a short list, with the "choose a component" table.
 
-All three are generated from the sources by the Handbuch's `kit:gen`; links in
-them point into the Handbuch.
+All three are generated from the sources by the Handbook's `kit:gen`; links in
+them point into the Handbook.

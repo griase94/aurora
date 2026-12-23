@@ -23,11 +23,42 @@
 
 ## Navigation and shell
 
-Aurora ships the navigation model (`@aurora/svelte/nav`: `NavItem`, `matchNav`,
-`splitBottomNav`, `navMode`, `NAV_THRESHOLDS`, breadcrumbs), not a finished app shell.
-The app builds its shell on that model so active states, the bottom bar's split and the
-breakpoints agree with the library. The header stays on every width; on a phone the
-primary navigation is a bottom bar plus a sheet for the rest.
+Aurora ships the frame of an app: `AppShell` (`@aurora/svelte/app-shell`, beta) takes one
+navigation tree and draws it as a bottom bar or drawer on a phone, a rail on a tablet and a
+sidebar on a desktop; `SideNav`, `BottomNav` and `BrandMark` are its parts for an app that
+composes its own. The tree is the navigation model (`@aurora/svelte/nav`: `NavItem`,
+`matchNav`, `splitBottomNav`, `navMode`, `NAV_THRESHOLDS`, breadcrumbs). A shell the app
+built before these existed keeps working on that model; a new app starts from `AppShell`
+(`pnpm exec aurora-skills component AppShell`). The header stays on every width; on a
+phone the primary navigation is a bottom bar plus a sheet for the rest.
+
+## The page's frame
+
+Inside the shell, a page that reads as a column stands in one `PageShell` and opens with one
+`PageHeader`. The two give every page the same column, gutter and top, so a screen writes
+neither a max-width nor a title row of its own.
+
+- **`PageShell`** (`@aurora/svelte/page-shell`) is the column. It caps the width, centres
+  it and owns the gutter: `width="list"` for a table or a list, `"form"` for one column of
+  fields, `"wide"` for two panes, `"full"` for a dashboard with its own grid, or a CSS
+  length. One per page, and no padding around it: the column lines up with the shell's top
+  bar only when the gutter is PageShell's alone. A section navigation and a side pane are
+  its `nav` and `aside` snippets; they stand beside the content when there is room and
+  stack with it when there is not. A public page without a shell takes it too. A full-bleed
+  page (a map, a board) leaves it out, and so does anything inside a dialog or a sheet.
+- **`PageHeader`** (`@aurora/svelte/page-header`) is the top of the page: `title` (the
+  page's `h1`), a `description`, one primary action in the `actions` snippet with the rest
+  in a menu, local `tabs` that carry an `href`. A page one level down gets
+  `back={{ href, label }}`, where the label names the parent ("Jobs"), not the act. The head
+  of a list with search and filters is the list's own head ([lists.md](lists.md)), not this.
+- **`Breadcrumbs`** (`@aurora/svelte/breadcrumbs`, or PageHeader's `breadcrumbs`) are for
+  a page three or more levels deep; one level down, the back link says the same in less
+  room. Build the trail from the navigation tree and append the page itself when the
+  navigation does not list it: `[...navTrailToBreadcrumbs(matchNav(nav, url)), { label }]`.
+  Under a narrow header the trail becomes a back link to the parent by itself.
+
+`pnpm exec aurora-skills component PageShell` (and `PageHeader`, `Breadcrumbs`) prints each
+card with what it is not for.
 
 ## Direction
 
