@@ -1,0 +1,143 @@
+# The gap record
+
+One gap is one folder in the app, `.aurora/gaps/<slug>/`. `gap.json` is the whole record; every
+other file is made from it.
+
+```
+.aurora/
+  .gitignore            written by `gap new`: shots and built pages stay out of git
+  private-terms.txt     words that must never leave the app, one per line
+  skill-notes.md        notes on skills that misled (see the skill's last step)
+  gaps/<slug>/
+    gap.json            status, the app's context, the draft
+    demo.html           optional: a neutral sketch, HTML and CSS only
+    shots/              renderings of the app's own screen (git-ignored)
+    issue.md            written by `gap check`: the exact text that would be filed
+    presentation/       written by `gap present`: the page for the person (git-ignored)
+```
+
+## gap.json
+
+`gap new <slug> --kind <kind>` writes this file with every field of the kind, empty. Fill it;
+never add a field of your own (`gap check` refuses unknown fields, so a typo cannot hide a
+section).
+
+```jsonc
+{
+  "schema": 1,
+  "slug": "disclosure-in-place",
+  "kind": "request", // request | change | defect | refinement | skill
+  "status": "draft", // set by the commands, never by hand
+  "lang": "en", // the person's language: the page's chrome and `summary` use it
+  "target": { "repo": "<owner>/aurora" }, // read from the installed package
+  "aurora": { "version": "0.31.0" },
+
+  // For the person, in their language. Shown on the page, never posted.
+  "summary": {
+    "title": "…", // at most 80 characters: the gap, not the fix
+    "oneLine": "…", // at most 220 characters: what is missing and what apps do instead
+  },
+
+  // The app's context. Never leaves the app; the hosted page leaves it out.
+  "private": {
+    "screen": "…", // which screen, in the app's own words
+    "asked": "…", // what the person asked for
+    "files": ["src/…"],
+    "workaround": { "what": "…", "where": "src/lib/…:12" },
+    "shots": [
+      {
+        "file": "shots/phone.png",
+        "width": 390,
+        "theme": "light",
+        "caption": "…",
+      },
+    ],
+  },
+
+  // The draft. English, general words, made-up data. This is what would be public.
+  "public": {
+    /* the fields of the kind, below */
+  },
+
+  // One sentence on what a stranger could tell from issue.md about where it came from.
+  // Written by `gap read <slug> "<sentence>"`, at most 240 characters, together with
+  // `strangerReadHash` (the draft it was read against). Never write either by hand: an
+  // edit of the draft afterwards makes `gap present` ask for the read again.
+  "strangerRead": "",
+}
+```
+
+## The draft, by kind
+
+A field marked **required** must be filled before the draft can be presented. The others
+become "triage will ask for" on the page when empty: fill what you know, leave the rest
+empty instead of inventing it.
+
+### Shared by the kinds
+
+| Field        | Becomes the section | Write                                                                                                |
+| ------------ | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `title`      | the issue title     | `<Component or family>: <what is missing or wrong>`, at most 90 characters                           |
+| `component`  | (title, labels)     | the component or family the gap belongs to, as the library names it                                  |
+| `useCase`    | Use case            | **required.** Who needs to do what, on which kind of screen, how often. The task, not the solution   |
+| `tried`      | What was tried      | **required.** One entry per existing component or composition: `component`, `what`, `verdict`, `why` |
+| `acceptance` | Acceptance checks   | lines that can be checked: a test, a story, a rendering (not for `skill`)                            |
+| `demo`       | Demo                | `"demo.html"` when the folder has one (not for `defect` and `skill`)                                 |
+
+`verdict` is one of `lacks` (the right component, missing a part or prop), `bends` (it could be
+forced, by overriding classes, copying markup or wrapping behaviour), `wrong-job` (its page says
+it is for something else). A component that covers the case has no entry here: then there is no
+gap. For `defect` and `skill` an entry needs only `what`.
+
+### request (a component, part or capability that does not exist)
+
+`layer` (**required**: `core`, `brand`, `product`, or `unsure`), `anatomy` (**required**: parts as
+`{ n, name, role, optional, layout, children }`; `layout: "row"` lays children side by side),
+`states` (`{ name, shows }`), `api` (`{ code, props: [{ name, type, default, does }] }`),
+`accessibility` (lines), `responsive`, `content`, `decisions`
+(`{ question, options: [{ key, what, why, recommended }] }`), `size` (`s`, `m`, `l`),
+`upgrade` (`{ breaking, notes }`).
+
+### change (something that exists should do more or differ)
+
+`breaking` (**required**: `no`, `default`, `name`, `unsure`), then `api` (for a component:
+the prop or part as it would be written), `anatomy`, `states`, `accessibility`,
+`responsive`, `content`, `decisions`, `size`, `upgrade`.
+
+### defect (it does not work as its page or the charter says)
+
+`version` (**required**), `component` (**required**), `useCase` holds what happens and what
+was expected, `tried` holds the steps (`what`) and the smallest snippet, `defectKind`
+(**required**: `behaviour`, `accessibility`, `layout`, `visual`, `types`, `docs`), `environment`.
+
+### refinement (it works but looks or feels off)
+
+`componentState` (**required**: the story, state or variant where it shows), `decisions`
+(**required**: the alternatives, each one a good designer could defend, one recommended),
+`reach` (**required**: `preset`, `default`, `token`, `unsure`), `accessibility`.
+
+### skill (an Aurora skill misled an agent or lacked something)
+
+`skill` (**required**: name and version), `useCase` (the task, in general words), `tried`
+(one entry: what the skill said, quoted, and what the agent did), `right` (**required**: what
+turned out correct and how you know), `fix`.
+
+## Length limits
+
+`gap check` enforces them, because the page is read at a glance: `summary.title` 80,
+`summary.oneLine` 220, `public.title` 90, a `tried[].why` 240, a `states[].shows` 160, a
+decision option's `what` 120. Longer thoughts belong in `useCase` or the API sketch.
+
+## Status
+
+| Status         | Set by                  | Means                                                          |
+| -------------- | ----------------------- | -------------------------------------------------------------- |
+| `draft`        | `gap new`               | being written                                                  |
+| `presented`    | `gap present`           | the page exists for exactly this text; any earlier yes is void |
+| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL              |
+| `kept-private` | `gap keep`              | the person decided it stays in the app                         |
+
+`gap status` shows each filed record with its issue's state. A closed issue is not yet a
+release: read the release notes (`aurora-skills notes <from> <to>`), move to the version that
+carries the change, remove the workaround, then delete the record's folder. The issue keeps
+the history.

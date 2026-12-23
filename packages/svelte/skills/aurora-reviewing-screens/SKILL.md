@@ -1,0 +1,116 @@
+---
+name: aurora-reviewing-screens
+description: >-
+  Reviews an app screen built with the Aurora design system (@aurora/svelte) and reports findings with file and line, the rule, a severity, and whether the cause is the app's or the library's: hand-rolled parts the catalogue has, components used against their card, the screen rules (layout, pinned regions, forms, toasts, dialogs, lists, empty states), tokens and direction, and the rendered look at five widths in Light and Dark. Use when asked to review, audit or sign off a screen, a page or a pull request in an app that uses @aurora/svelte, to say whether a screen is "on Aurora" or "polished", or before handing over a screen you built yourself.
+---
+
+# Reviewing a screen
+
+A review answers three questions, in this order: is the screen made of the right parts, are
+they used the way the library means them, and does it hold when rendered. It ends in a report.
+Fix nothing while you review, unless the task says "review and fix": a fix changes the thing
+under review, and the second half of the screen then gets a tired reviewer.
+
+The rules themselves live in `aurora-building-screens`; this skill is how to hold a screen
+against them.
+
+## 1. Scope
+
+The files of the change (`git diff --name-only <base>...HEAD`) or of the screen: its route
+folder and what it imports from the app. Read from the task or the pull request what a person
+does on this screen; every later judgement ("is this the main action?") depends on it.
+
+## 2. Parts
+
+Go through the screen part by part: every control, list, message and overlay.
+
+- **Hand-rolled?** Markup with its own classes where a component would stand:
+  `pnpm exec aurora-skills choose "<what the part does>"`. A component fits: a finding, with
+  the component. Nothing fits after you read the decision table it prints: no finding against
+  the screen; a gap candidate (step 5).
+- **The right one?** `pnpm exec aurora-skills component <Name>`: hold the use against "not
+  for" and against the rows of its decision table. A component doing a job its card rules out
+  is a finding; quote the line.
+- **Bent?** Classes that fight the component (a colour, height or radius forced over it), a
+  copy of its markup, a wrapper that changes what it does. A finding; when the reason is a
+  real shortfall of the component, also a gap candidate.
+- **Workarounds.** Every `aurora-workaround` comment names a gap or an issue; one whose fix
+  the installed version already ships is a finding.
+
+## 3. Rules
+
+```sh
+pnpm exec aurora-skills check-screen <files>
+pnpm exec aurora-codemods --rule logical-direction --check <files>
+```
+
+Every `error` is a finding. Every `review` line needs your judgement: right as it is (say
+why), or a finding. Then take the rule table in `aurora-building-screens` and, for each rule
+this screen touches, read its reference and hold the screen against it. The three rules that
+hold everywhere (tokens, the app's words, logical direction) are checked on every file.
+
+## 4. Rendered
+
+Open the screen in a browser at 320, 390, 768, 1024 and 1440 px, Light and Dark, and go
+through the list under "Check your work" in `aurora-building-screens` (sideways scroll, pinned
+bars to the end and back, keyboard only, every state once). A review adds what a checklist
+cannot:
+
+- **One main action.** What the eye lands on first is what the person came to do; a second
+  loud element competes with it.
+- **Calm.** No border inside a border, even spacing between like things, nothing cut off or
+  floating in an empty field.
+- **The phone is its own layout**, not the desktop squeezed: the main action in reach, nothing
+  that works by hover only.
+- **One voice.** One language, the app's wording, no placeholder text left.
+
+Without a browser the review covers the code only. Say so in the report's second line, and
+list what was not looked at; never report a rendered check as passed from reading markup.
+
+## 5. Whose is it?
+
+For every finding decide: **app** (the screen uses the library wrongly, or builds what the
+library has) or **library** (the component cannot do it, does it wrong, or looks off by its
+own default). The test: would another app that uses the component as its card says hit the
+same thing? A library cause is never patched silently in the screen. It becomes one gap
+record per cause, through the skill `aurora-reporting-gaps`, and the screen gets one marked
+workaround.
+
+## The report
+
+```text
+Verdict: ready | ready after fixes | not ready
+Looked at: <widths and themes> | code only
+Findings, most severe first:
+  <severity>  <file>:<line>  <what is wrong, and for whom it fails>  [<rule or card line>]  app | library
+Found outside the change: <older findings in files the change did not touch>
+Gap candidates: <one line per cause>
+Not looked at: <what the review could not cover>
+```
+
+- **blocker**: a person cannot finish the task or loses input; a control without a name, a
+  keyboard trap, content under a pinned bar; an `error` of `check-screen`.
+- **major**: a wrong or hand-rolled part, a bent component, a screen rule visibly broken.
+- **minor**: polish, a stale workaround, a `review` line you would change.
+
+A blocker means "not ready"; majors only, "ready after fixes". A finding you cannot tie to a
+rule, a card line or a concrete failure for a person is an opinion: leave it out or mark it
+as one.
+
+## If this skill misled you
+
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
+out, what was right. Only when something went wrong.
+
+## Check your work
+
+- Every finding has a file and line, what fails for whom, its source and `app` or `library`.
+- The two commands ran on the reviewed files; their exit codes are in the report.
+- The verdict follows from the most severe finding, and "Looked at" says what you really saw.
+
+## Sources
+
+- The screen rules and their references: the skill `aurora-building-screens`.
+- The API charter, `node_modules/@aurora/svelte/CHARTER.md`.
+- Focus not obscured: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum
+- Target size: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced

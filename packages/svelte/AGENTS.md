@@ -92,11 +92,16 @@ Vite, a hostile legacy app) are the working references.
 
 ## Skills
 
-This package ships agent skills in `skills/`: `aurora-building-screens` (the screen
-rules: layout, pinned regions, forms, toasts, dialogs, lists, the phone and desktop check)
-and `aurora-upgrading` (moving the app to a new version). `pnpm exec aurora-skills` copies
-them into the app's `.claude/skills/`; run it after every version bump and commit the folder.
-Building or changing a screen: load `aurora-building-screens` first.
+This package ships agent skills in `skills/`, and `pnpm exec aurora-skills` copies them into
+the app's `.claude/skills/`; run it after every version bump and commit the folder.
+
+- `aurora-building-screens`: the screen rules (layout, pinned regions, forms, toasts, dialogs,
+  lists, the phone and desktop check). Load it first when you build or change a screen.
+- `aurora-reviewing-screens`: a review of a screen, with findings by file, line and rule.
+- `aurora-upgrading`: moving the app to a new version.
+- `aurora-reporting-gaps`: when the library lacks something. It keeps the app's context in
+  the app, drafts a neutral issue and shows it to a person, who files it. Nothing about an
+  app is ever posted to this package's public repository by an agent.
 
 ## The agent index
 

@@ -1,7 +1,7 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds and reviews app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building, changing or reviewing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte, or when asked whether a screen is "done", "polished" or "on Aurora".
+  Builds app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -69,13 +69,12 @@ many places:
 1. Build the smallest workaround in ONE place: a named constant, helper or wrapper
    (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site.
 2. Mark it with one comment:
-   `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`.
-   Until the person has filed the issue, write `issue pending` in its place and put the
-   address in afterwards. The upgrade skill (`aurora-upgrading`) greps for that word on
-   every bump.
-3. Draft the Aurora issue in generic words: the component, the case, the expected behaviour.
-   Aurora's repository is public; no app names, data or screenshots of real records. Do not
-   post it: show the draft to the person, who files it.
+   `aurora-workaround: <what>; gap <slug> or the issue's address; remove when it ships`.
+   The upgrade skill (`aurora-upgrading`) greps for that word on every bump.
+3. Report it with the skill `aurora-reporting-gaps`: it keeps the app's context in the app,
+   drafts the issue in general words and shows it to the person, who files it. The same
+   skill decides first whether it is a gap at all; most are a component used against its
+   card. Nothing about the app is ever posted by you.
 
 ## Check your work
 
