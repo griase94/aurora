@@ -21,3 +21,41 @@
   does not apply in a compact row.
 - Check by eye at 390 px: lists with long names, a status of more than two short words, an
   avatar and a kebab in one row. Screenshots and tests that pin phone row heights change.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "On a phone, status and amount had a line of their own under the facts.",
+      "now": "The amount stands beside the name, the status at the end of the facts' line or under it.",
+      "keep": {
+        "prop": {
+          "component": "EntityRow",
+          "name": "phoneLayout",
+          "value": "regular"
+        }
+      },
+      "story": "components-data-display-entityrow--phone-real-lengths",
+      "design": ["lists"]
+    },
+    {
+      "components": ["skeleton"],
+      "look": "changed",
+      "was": "A placeholder row on a phone had its amount on a line of its own.",
+      "now": "It stands as the rows do, its amount beside the name.",
+      "keep": {
+        "manual": "Set entityRowPhoneLayout=\"regular\" on AuroraRoot; the placeholder rows follow it."
+      },
+      "story": "components-data-display-entitylist--states",
+      "design": ["lists"]
+    },
+    {
+      "components": ["styles"],
+      "look": "same",
+      "why": "The row's stylesheets hold the compact layout named above; rows from 30rem and the regular layout look as before."
+    }
+  ]
+}
+```
