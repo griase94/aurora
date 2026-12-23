@@ -29,7 +29,8 @@
  *    style or loaded a chunk's CSS lazily leaves one behind; a module preload,
  *    which runs and styles nothing, is not counted), the same `<body>`
  *    children (a portal its teardown did not remove; bits-ui's live-region
- *    announcer is allowed while it is empty), the same attributes on
+ *    announcer is allowed while it is empty) with the same attributes (an
+ *    `aria-hidden` an overlay left on the story root), the same attributes on
  *    `<html>` (the theme's `dark` class aside: the theme is checked separately)
  *    and `<body>` (Storybook's own `sb-*` layout classes aside: they belong to
  *    the next story's layout), and focus back on the body.
@@ -54,6 +55,7 @@
  * (`ab-ledger.ts`) comparing the two mechanics is the proof that no current story depends on it.
  */
 import type { Page } from "@playwright/test";
+import { watchSettle } from "./settle";
 import { storyUrl, type KitThemeGlobal } from "./story-url";
 
 /** Browser storage a story starts with: `[key, value]` pairs in order. */
@@ -182,9 +184,19 @@ export const NAV_INIT_SCRIPT = `(() => {
     writeStorage(state);
   }
 
+  // A body child that stays (the story root above all) keeps its attributes
+  // too: an "aria-hidden" or "inert" a story's overlay left on it would hide
+  // the next story from axe. Storybook shows and hides its own two roots with
+  // "hidden", which belongs to the next story's view.
+  const childAttrs = (el) => JSON.stringify(attrs(el, (n, v) =>
+    n === "hidden" && CHROME.includes(el.id) ? null
+    : n === "class" ? classesWithout(v, () => false)
+    : n === "style" ? v.trim() || null : v));
+
   const snapshot = () => ({
     head: [...document.head.children].filter((el) => !ours(el)),
     body: [...document.body.children],
+    children: new Map([...document.body.children].map((el) => [el, childAttrs(el)])),
     html: JSON.stringify(htmlAttrs()),
     bodyAttrs: JSON.stringify(bodyAttrs()),
   });
@@ -202,6 +214,9 @@ export const NAV_INIT_SCRIPT = `(() => {
     const addedBody = body.filter((el) => !base.body.includes(el) && !CHROME.includes(el.id) && !idleAnnouncer(el));
     if (addedBody.length > 0) reasons.push("body kept " + addedBody.map((el) => el.outerHTML.slice(0, 160)).join(", "));
     if (base.body.some((el) => !body.includes(el))) reasons.push("body lost a node");
+    for (const [el, was] of base.children) {
+      if (body.includes(el) && childAttrs(el) !== was) reasons.push("body child " + (el.id ? "#" + el.id : "<" + el.tagName.toLowerCase() + ">") + " attributes " + childAttrs(el) + " vs " + was);
+    }
     if (JSON.stringify(htmlAttrs()) !== base.html) reasons.push("<html> attributes " + JSON.stringify(htmlAttrs()) + " vs " + base.html);
     if (JSON.stringify(bodyAttrs()) !== base.bodyAttrs) reasons.push("<body> attributes " + JSON.stringify(bodyAttrs()) + " vs " + base.bodyAttrs);
     const active = document.activeElement;
@@ -347,6 +362,7 @@ export class StoryNavigator {
     storage: StartingStorage,
   ): Promise<void> {
     if (!this.installed) {
+      await watchSettle(this.page);
       await this.page.addInitScript({ content: NAV_INIT_SCRIPT });
       this.installed = true;
     }

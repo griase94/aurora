@@ -58,9 +58,13 @@ import {
   type StartingStorage,
   type StorageState,
 } from "./_helpers/preview";
-import { record } from "./_helpers/ab-ledger";
+import { record, RECORDING } from "./_helpers/ab-ledger";
 import { fileFailures } from "./_helpers/file-verdict";
-import { finishWebAnimations } from "./_helpers/settle";
+import {
+  finishWebAnimations,
+  watchSettle,
+  type Settle,
+} from "./_helpers/settle";
 
 const STATIC_DIR = process.env["KIT_STATIC_DIR"] ?? "storybook-static";
 const SHOT_DIR = "test-results/kit/shots";
@@ -291,6 +295,7 @@ async function openStoryOnce(
   openedBy?: OpenedBy,
 ): Promise<boolean> {
   if (openedBy === undefined) {
+    if (RECORDING) await watchSettle(page);
     await page.goto(storyUrl(id, themeGlobal), { waitUntil: "load" });
   }
   // Portaled content counts here too, for the reason given at the assertion
@@ -555,7 +560,7 @@ type StoryScan = {
   dontDeclared: string[];
   dontFired: string[];
   /** What the settle step saw (finishWebAnimations), for the ledger. */
-  settle: { needed: boolean; late: boolean };
+  settle: Settle;
 };
 
 async function scanStory(page: Page, onNeed = false): Promise<StoryScan> {
