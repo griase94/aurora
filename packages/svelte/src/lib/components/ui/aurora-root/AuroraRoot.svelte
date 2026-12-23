@@ -18,11 +18,15 @@
 	/**
 	 * AuroraRoot: the app's one root. It provides the context (the same input
 	 * as `provideAurora`) and stamps what the page needs to match it on its own
-	 * element: `lang` and `dir` from the locale, `data-aurora-density`,
-	 * `data-aurora-mode` and the brand's id as `data-aurora-brand`. The
-	 * colour scheme itself is the token layer's: `mode` repaints surfaces and
-	 * ink on an element that carries a brand, and an inner root restamps the
-	 * brand it inherits, so name `mode` where a brand is in effect.
+	 * element: `lang` and `dir` from the locale, the brand's id as
+	 * `data-aurora-brand`, and `data-aurora-density` and `data-aurora-mode`
+	 * where this root or a provider above names them. Unnamed, density and mode
+	 * stay off the element, so the ones on `<html>` reach the content.
+	 *
+	 * The colour scheme itself is the token layer's: `mode` repaints surfaces
+	 * and ink on an element that carries a brand. Such an element starts its
+	 * colours anew, so a root with a brand or a `data-theme` always stamps a mode
+	 * (`system` unless named): name `mode` beside it.
 	 *
 	 * The attributes are in the server's HTML, so the first paint has the right
 	 * words, direction, scheme and density. A nested AuroraRoot provides again
@@ -30,6 +34,7 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { provideAurora } from "../_shared/aurora-context.js";
+	import { namedInput } from "../_shared/aurora-context.svelte.js";
 	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 
 	let {
@@ -89,6 +94,12 @@
 		userAgent,
 		portal,
 	}));
+
+	const brandId = $derived(aurora.brand?.id);
+	// A brand or theme scope restates its colours for its own mode, so it cannot inherit one.
+	const stampedMode = $derived(
+		brandId || rest["data-theme"] ? aurora.mode : namedInput(aurora, "mode"),
+	);
 </script>
 
 <div
@@ -96,10 +107,10 @@
 	data-slot="aurora-root"
 	lang={aurora.locale}
 	dir={aurora.dir}
-	data-aurora-density={aurora.density}
+	data-aurora-density={namedInput(aurora, "density")}
 	{...formRhythmAttrs(aurora.formRhythm)}
-	data-aurora-mode={aurora.mode}
-	data-aurora-brand={aurora.brand?.id}
+	data-aurora-mode={stampedMode}
+	data-aurora-brand={brandId}
 	class={cn(className)}
 	{...rest}
 >
