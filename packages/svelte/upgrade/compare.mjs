@@ -318,8 +318,12 @@ function follows(prop, was, is, d, n) {
   const size = /width|left|right/.test(side) ? "w" : "h";
   const grew = n[size] - d[size];
   if (Math.abs(grew) <= 0.1) return false;
+  // A mark as long as its element grows with it; a thin one that got thicker
+  // by as much does not.
+  const long = !/width|height/.test(side) || parseFloat(was) >= d[size] / 2;
   return (
-    near(grew) || near(grew / 2) || near((parseFloat(was) * grew) / d[size])
+    (long && (near(grew) || near(grew / 2))) ||
+    near((parseFloat(was) * grew) / d[size])
   );
 }
 
@@ -1005,8 +1009,8 @@ function lineOf(d) {
  * Which changed element each pixel may show through what lies over it: the
  * whole of one whose ground, opacity or the like changed, the lines of one
  * whose border did, and what lies around it too when a shadow or an outline
- * did. An opaque box over it hides it again. What lies around element `k` is
- * `-2 - k`: there it lies over other things.
+ * did. An opaque box over it hides it again. Where a line or a shadow of
+ * element `k` lies over other things, the value is `-2 - k`.
  * @param {Drawn[]} list
  * @param {Region[]} regions
  * @param {Picture} pic
@@ -1084,7 +1088,9 @@ function changedUnder(list, regions, { width, height }, scroll, changed) {
       const up = corner - deep - 0.5;
       return up >= r ? Infinity : corner - Math.sqrt(r * r - up * up) + 1;
     };
-    fill(box, at(windows, i), i, (y) => {
+    // A line that fills its box, such as a wide inset shadow, lies over all.
+    const all = how !== "whole" && line * 2 >= Math.min(d.w, d.h);
+    fill(box, at(windows, i), all ? -2 - i : i, (y) => {
       if (how === "whole" || y < box.y0 + line || y >= box.y1 - line)
         return null;
       const x = Math.ceil(inner(y));
@@ -1342,7 +1348,7 @@ export function pictureCauses(
   const underA = under(before, (c) => c.a);
   const underB = under(after, (c) => c.b);
   const keyA = (/** @type {number} */ k) => at(before.list, k).key;
-  const back = new Map(to.map((j, i) => [j, i]));
+  const back = new Map(to.flatMap((j, i) => (j < 0 ? [] : [[j, i]])));
   const skip = (
     /** @type {number} */ i,
     /** @type {number} */ x,
@@ -1365,7 +1371,7 @@ export function pictureCauses(
     ) {
       const n = underB[(y + dy) * width + x + dx] ?? -1;
       around = n < -1;
-      k = back.get(around ? -2 - n : n) ?? -1;
+      k = n === -1 ? -1 : (back.get(around ? -2 - n : n) ?? -1);
     }
     if (k < 0) return false;
     if (k !== i && (around || has(k, THROUGH)) && !known.has(i))

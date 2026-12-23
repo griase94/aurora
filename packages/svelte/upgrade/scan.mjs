@@ -73,7 +73,8 @@ import { looksOf, parseVersion } from "./looks.mjs";
 /**
  * One page's file. `view` is the window's height, `scroll` how far the page
  * was scrolled, `cut` that the picture ends before the page does.
- * @typedef {{ aurora: Shot, view: number, scroll: number, cut: boolean, elements: Drawn[] }} Taken
+ * `facts` names what this scan could measure.
+ * @typedef {{ aurora: Shot, view: number, scroll: number, cut: boolean, elements: Drawn[], facts?: string[] }} Taken
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -106,7 +107,9 @@ The config, .aurora/surfaces.mjs, lists the app's pages:
   // signed-in role's storage state; settle(page) to wait for a launch screen.
 
 A colour that differs by less than two percent is not reported: nobody sees it,
-and something that moves over a gradient changes by as much.`;
+and something that moves over a gradient changes by as much. Nor is the smoothed
+edge of a letter or a curve that gets lighter or darker by less than a third of
+its contrast.`;
 /** The tallest picture. */
 const TALLEST = 8000;
 
@@ -215,10 +218,44 @@ export const FACTS = {
   },
 };
 
+/** What only `::before` and `::after` have: their box is no element's. */
+const MARK = ["width", "height", "top", "right", "bottom", "left"];
+
+/** Every fact by the name an element's style has it under. */
+export const KNOWN = Object.entries(FACTS)
+  .flatMap(([of, facts]) =>
+    Object.keys(facts).map((p) => (of === "css" ? `css ${p}` : p)),
+  )
+  .concat(MARK.map((p) => `:: ${p}`));
+
+/**
+ * Elements without the facts that another scan's page does not have: `before`
+ * is taken with the old package, `after` with the new one, and a fact only
+ * one of them measures is no change.
+ * @param {Drawn[]} elements
+ * @param {string[] | undefined} mine what the scan that took them measures
+ * @param {string[] | undefined} other
+ */
+function onlyShared(elements, mine, other) {
+  if (!mine || !other) return elements;
+  const alone = new Set(mine.filter((f) => !other.includes(f)));
+  if (!alone.size) return elements;
+  const nameOf = (/** @type {string} */ p) => {
+    const mark = /^::\w+ (.+)$/.exec(p)?.[1];
+    return mark && MARK.includes(mark) ? `:: ${mark}` : (mark ?? p);
+  };
+  return elements.map((d) => ({
+    ...d,
+    style: Object.fromEntries(
+      Object.entries(d.style).filter(([p]) => !alone.has(nameOf(p))),
+    ),
+  }));
+}
+
 /**
  * Runs in the page: every visible element, `<html>` and `<body>` included, in
  * document order.
- * @param {typeof FACTS} facts
+ * @param {typeof FACTS & { mark?: string[] }} facts
  */
 export function measure(facts) {
   /**
@@ -344,7 +381,7 @@ export function measure(facts) {
         ...(writes ? read(s, facts.text) : []),
         ...read(s, facts.box),
         // Its box has no element: this is all that tells a mark got thicker.
-        ...["width", "height", "top", "right", "bottom", "left"].flatMap((p) =>
+        ...(facts.mark ?? []).flatMap((p) =>
           /px$/.test(s[p] ?? "") ? [[p, s[p]]] : [],
         ),
       ])
@@ -707,7 +744,10 @@ async function shoot(values, setting) {
           await page.waitForTimeout(250);
           // A page may send a visitor away only once its script runs.
           if (!s.prepare) rightPage();
-          const elements = await page.evaluate(measure, FACTS);
+          const elements = await page.evaluate(measure, {
+            ...FACTS,
+            mark: MARK,
+          });
           const scroll = s.viewport ? await page.evaluate(() => scrollY) : 0;
           await page.screenshot({
             path: join(to, `${id}.png`),
@@ -719,7 +759,14 @@ async function shoot(values, setting) {
             caret: "hide",
           });
           /** @type {Taken} */
-          const taken = { aurora, view, scroll, cut, elements };
+          const taken = {
+            aurora,
+            view,
+            scroll,
+            cut,
+            elements,
+            facts: KNOWN,
+          };
           writeFileSync(join(to, `${id}.json`), JSON.stringify(taken));
         } catch (e) {
           failed.push(`${id}: ${firstLine(e)}`);
@@ -835,8 +882,8 @@ function compare(values, setting) {
   let sameVersion = null;
   let compared = 0;
   for (const page of pages) {
-    const a = load("before", page);
-    const b = load("after", page);
+    let a = load("before", page);
+    let b = load("after", page);
     if ("failed" in a || "failed" in b) {
       for (const [side, t] of /** @type {const} */ ([
         ["before", a],
@@ -849,6 +896,9 @@ function compare(values, setting) {
       continue;
     }
     compared++;
+    const facts = { a: a.facts, b: b.facts };
+    a = { ...a, elements: onlyShared(a.elements, facts.a, facts.b) };
+    b = { ...b, elements: onlyShared(b.elements, facts.b, facts.a) };
     const before = versioned(a.aurora, values.from, "--from");
     const after = versioned(b.aurora, values.to, "--to");
     if (before.version === after.version) sameVersion = before.version;

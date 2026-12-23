@@ -24,6 +24,7 @@ import {
 } from "../../packages/svelte/upgrade/compare.mjs";
 import {
   FACTS,
+  KNOWN,
   main,
   measure,
   pageProblem,
@@ -149,6 +150,10 @@ describe("causes", () => {
     expect(
       found(tab(100, line), tab(140, { ...line, width: "140px" })).join(),
     ).not.toContain("::after");
+    const side = { width: "2px", height: "20px" };
+    expect(
+      found(tab(100, side), tab(101, { ...side, width: "3px" })).join(),
+    ).toContain("::after width");
   });
 
   it("does not take what is inside a popover as what holds it", () => {
@@ -546,7 +551,12 @@ const TOKENS = {
   ],
 };
 
-type Side = { elements?: object[]; paint?: Paint[]; failed?: string };
+type Side = {
+  elements?: object[];
+  paint?: Paint[];
+  failed?: string;
+  facts?: string[];
+};
 /** Writes the pages of a scan and compares them. */
 async function run(
   sides: Record<string, Record<string, Side>>,
@@ -556,9 +566,10 @@ async function run(
   const out = join(cwd, ".aurora/scan");
   for (const [side, pages] of Object.entries(sides)) {
     mkdirSync(join(out, side), { recursive: true });
-    for (const [page, { elements = [], paint = [], failed }] of Object.entries(
-      pages,
-    )) {
+    for (const [
+      page,
+      { elements = [], paint = [], failed, facts },
+    ] of Object.entries(pages)) {
       const aurora = { version: side === "after" ? "2.0.0" : "1.0.0" };
       writeFileSync(
         join(out, side, `${page}.json`),
@@ -571,6 +582,7 @@ async function run(
                 scroll: 0,
                 cut: false,
                 elements,
+                facts,
               },
         ),
       );
@@ -780,6 +792,49 @@ describe("the pictures", () => {
         [...areas, [20, 20, 30, 1, 0xb0b0b0]],
       ),
     ).toBe(0);
+  });
+
+  it("still see the rest of a page something is gone from", async () => {
+    const a = part("a", 5);
+    const dot: Paint = [15, 8, 12, 12, 0];
+    const { text } = await run(
+      both(
+        { elements: [root, a, part("p", 60)] },
+        { elements: [root, a], paint: [dot] },
+      ),
+    );
+    expect(text).toContain("is gone");
+    expect(text).toContain('"a (12 x 12 px');
+  });
+
+  it("leave out a fact only one of the two scans measured", async () => {
+    const mark = { "::after height": "2px", "::after content": '""' };
+    const one = (style: object) => [root, part("a", 5, { style })];
+    const before = { elements: one({ "::after content": '""' }) };
+    const facts = KNOWN.filter((f) => !f.startsWith("::"));
+    const after = { elements: one(mark), facts: KNOWN };
+    expect((await run(both({ ...before, facts }, after))).code).toBe(0);
+    expect((await run(both({ ...before, facts: KNOWN }, after))).code).toBe(1);
+  });
+
+  it("name a wide inset shadow over what stands inside", async () => {
+    const box = (color: string) =>
+      part("box", 5, {
+        h: 40,
+        slots: ["field"],
+        style: { boxShadow: `${color} 0px 0px 0px 90px inset` },
+      });
+    const icon = part("icon", 15, { parent: 1, x: 20, w: 16, h: 16 });
+    const { text } = await run(
+      both(
+        { elements: [root, box("rgb(1, 1, 1)"), icon] },
+        {
+          elements: [root, box("rgb(9, 9, 9)"), icon],
+          paint: [[20, 15, 16, 16, 0]],
+        },
+      ),
+    );
+    expect(text).toContain('inside "box"');
   });
 
   it("see what stands inside a round line, and name a shadow over a neighbour", async () => {
