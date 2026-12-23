@@ -132,7 +132,9 @@
 		 */
 		statusAt?: DateStatusAt;
 		/**
-		 * A stored value wears the quiet check at rest (default `DATE_SEEDED_CHECK`).
+		 * A stored value wears the quiet check at rest, and one outside
+		 * `plausible` is asked about (default `DATE_SEEDED_CHECK`). Off: the field
+		 * says neither until the person edits the date.
 		 * @studio
 		 */
 		seededCheck?: boolean;
@@ -1045,7 +1047,8 @@
 		// Full only once the field itself has bloomed (its check, or the „?"
 		// of an unusual value): the action completes once, with the field,
 		// never at every intermediate reading (`15.03.`, `15.03.20`, `mo`).
-		const bloomed = s.status === 'check' || s.status === 'q';
+		// A stored date the field says nothing about is done as it stands.
+		const bloomed = s.status === 'check' || s.status === 'q' || !!s.stored;
 		const counted = Number.isNaN(s.progress) ? 0 : Math.min(0.9, s.progress);
 		if (s.verdict === 'valid') return bloomed ? 1 : counted;
 		if (s.verdict === 'unusual') {

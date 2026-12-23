@@ -170,7 +170,8 @@
 		 * A stored IBAN nobody has edited in this visit wears the check and
 		 * „Passt." (default). Off: no check and no verdict until the person
 		 * edits it; the hint (why the field is there) stays under it, as it
-		 * does for a read-only IBAN. An edit dialog or a settings page.
+		 * does for a read-only IBAN. An edit dialog or a settings page. What the
+		 * bank answers about the holder (`verifyPayee`) is news and still shows.
 		 */
 		seededCheck?: boolean;
 		/** Bindable: the input element. */
@@ -1127,7 +1128,7 @@
 	statusAt={keyShown ? 'inside' : 'edge'}
 	lead={leadIcon}
 	{lineRows}
-	chargeOf={(st) => ibanCharge(st, doubtCharge)}
+	chargeOf={(st) => (st.stored && st.verdict === 'unusual' ? 1 : ibanCharge(st, doubtCharge))}
 	{fieldCharge}
 	{refusal}
 	{problemLook}

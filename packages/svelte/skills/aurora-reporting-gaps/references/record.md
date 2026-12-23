@@ -152,8 +152,16 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 | -------------- | ----------------------- | ------------------------------------------------------------- |
 | `draft`        | `gap new`               | being written                                                 |
 | `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
-| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL             |
+| `filed`        | `gap file`, `gap filed` | filed on the person's yes or by them; `issue` holds the URL   |
 | `kept-private` | `gap keep`              | the person decided it stays in the app                        |
+
+`gap present` writes `presented`: the hash of the text the page shows, the time, and where
+the page was built. `gap file --approved '<words>' --shown <hash>` files only while that hash
+is the draft's, and writes `approval` before it posts: the person's words as quoted, the
+time, and the hash of the text they covered. An answer goes the same way, tied to the hash
+of the answer's own text, and adds an entry to `replies` (`posted` says whether GitHub took
+it). `gap keep` removes an `approval`. All of this stays in the app: no page and no issue
+carries it.
 
 `gap status` shows each filed record with its issue's state and what that asks of the app: a
 question that waits for an answer, closed as done, or closed without a change (declined, or a

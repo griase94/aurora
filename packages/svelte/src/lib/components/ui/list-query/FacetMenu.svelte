@@ -132,6 +132,7 @@
 	     1440 for four short labels. Drilling grows it
 	     leftwards, inside the column. -->
 	<Popover.Content
+		presentation="anchored"
 		role="dialog"
 		aria-label={current ? current.label : label.replace(/^\+\s*/, '')}
 		trapFocus={false}
