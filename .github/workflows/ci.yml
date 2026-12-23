@@ -1,6 +1,10 @@
 # Pull request checks. `ci-ok` is the one required check: green means the
 # `changes` job's selection was complete and every job it selected passed (a
-# job is skipped only where the selection says it is not needed).
+# job is skipped only where the selection says it is not needed). A run that
+# left the browser jobs out because the pull request is a draft reports as
+# `ci-draft` instead, so it never adds a green `ci-ok` to its commit. A run
+# cancelled before the selection finished reports a red `ci-ok`; the run that
+# replaced it reports the real one.
 #
 # Public-repo safety: `pull_request` only (never `pull_request_target`), a
 # read-only token, no secrets, every action pinned by commit SHA, and pull
@@ -9,12 +13,24 @@
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
 # (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
-# adding it re-runs this workflow.
+# adding it re-runs this workflow. A draft runs none of the three unless it
+# carries `ci:full`; marking it ready re-runs this workflow with those the
+# diff reaches. They are most of the shared runner pool's time, and a draft is
+# still being pushed to.
 name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types:
+      [
+        opened,
+        synchronize,
+        reopened,
+        labeled,
+        unlabeled,
+        ready_for_review,
+        converted_to_draft,
+      ]
 
 permissions:
   contents: read
@@ -42,6 +58,7 @@ jobs:
       workflows: ${{ steps.diff.outputs.workflows }}
       release: ${{ steps.diff.outputs.release }}
       sveltekit: ${{ steps.diff.outputs.sveltekit }}
+      lane: ${{ steps.kit.outputs.lane }}
       kit: ${{ steps.kit.outputs.kit }}
       kit_specs: ${{ steps.kit.outputs.kit_specs }}
       kit_shards: ${{ steps.kit.outputs.kit_shards }}
@@ -69,7 +86,7 @@ jobs:
             echo "foundations=$(touches '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$')"
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
-            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
           } | tee -a "$GITHUB_OUTPUT"
       - name: What the kit, Atlas and site jobs run
@@ -78,6 +95,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         # Fails closed: a failing `git diff` or selector fails this step, and
         # the outputs are written only after the selector exited 0 (ci-ok
         # also refuses missing or malformed outputs).
@@ -298,6 +316,18 @@ jobs:
         # shard checks it.
         if: strategy.job-index == 0
         run: pnpm kit:handbook:check
+      - name: Keep the built Handbook
+        # For looking at the pull request's stories without a local build:
+        # download it and serve the folder with any static file server. Built
+        # from the merge commit, named by the pull request's head.
+        if: strategy.job-index == 0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: handbook-${{ github.event.pull_request.head.sha }}
+          path: apps/docs/storybook-static/
+          retention-days: 3
+          if-no-files-found: warn
       - name: Kit specs
         env:
           KIT_MODE: ${{ needs.changes.outputs.kit }}
@@ -425,8 +455,13 @@ jobs:
         working-directory: apps/docs
         run: pnpm site:atlas
 
+  # Reports as `ci-ok`, or as `ci-draft` when the selection was the draft lane.
+  # The name comes from the selector's own output, not from the event, so the
+  # two cannot disagree. A re-run of an old draft run replays its draft event
+  # and stays `ci-draft`, whatever the pull request is by then. Without a
+  # selection the name is `ci-ok` and the step below fails.
   ci-ok:
-    name: ci-ok
+    name: ${{ needs.changes.outputs.lane == 'draft' && 'ci-draft' || 'ci-ok' }}
     if: always()
     needs:
       [
@@ -456,6 +491,7 @@ jobs:
           TOOLING: ${{ needs.changes.outputs.tooling }}
           RELEASE: ${{ needs.changes.outputs.release }}
           SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
+          LANE: ${{ needs.changes.outputs.lane }}
           KIT: ${{ needs.changes.outputs.kit }}
           ATLAS: ${{ needs.changes.outputs.atlas }}
           SITE: ${{ needs.changes.outputs.site }}
@@ -474,6 +510,11 @@ jobs:
           case "$KIT" in
             none | specs | full) ;;
             *) err "the changes output kit is '$KIT', not none, specs or full" ;;
+          esac
+          case "$LANE" in
+            full) ;;
+            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: mark the pull request ready, or add the label ci:full" ;;
+            *) err "the changes output lane is '$LANE', not draft or full" ;;
           esac
           # expect <job> <selected: true|false>
           expect() {

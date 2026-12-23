@@ -31,10 +31,9 @@ the screens it touches, and the pull request says all of it.
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
 3. **Read the known changes before you pin.** The installed skills describe your current
-   version; the list of traps for every version is in the repository at the newest
-   release's tag (`<latest>` from step 1; the file first shipped in 0.24.0, so read it from
-   that tag or a later one even when your target is older):
-   `gh api "repos/<owner>/aurora/contents/packages/svelte/skills/aurora-upgrading/references/known-changes.md?ref=v<latest>" -q .content | base64 -d`.
+   version; the list of traps for every version ships in the newest release's tarball
+   (`<latest>` from step 1), so read it from there even when your target is older:
+   `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
 4. **Pin and re-install the skills.** `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
@@ -68,9 +67,10 @@ the screens it touches, and the pull request says all of it.
    and the fix belongs in Aurora: put the smallest workaround in ONE named place (a constant,
    helper or wrapper) with the comment
    `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`, and
-   open that issue in generic words (the public repository never names the app or its
-   data). On every later bump, run `grep -rn "aurora-workaround" src` first and remove the
-   ones the new version fixes.
+   draft that issue in generic words (the public repository never names the app or its
+   data). Do not post it: show the draft to the person, who files it; until then the
+   comment says `issue pending` in the issue's place. On every later bump, run
+   `grep -rn "aurora-workaround" src` first and remove the ones the new version fixes.
 9. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
    than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
    build, the e2e specs of the screens the changes touch, the app's own extra lanes

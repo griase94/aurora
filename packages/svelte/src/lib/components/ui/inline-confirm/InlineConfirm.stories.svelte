@@ -22,7 +22,7 @@
 		anatomy: [],
 		keymap: [
 			{ keys: "Esc", effect: "Disarms without passing the key on to a dialog around it.", provenBy: "Keyboard" },
-			{ keys: "Enter / Space", effect: "Presses the button like a click: the first press arms, the second confirms.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space", effect: "Presses the button like a click: the first press arms, the second confirms. A held Enter counts once.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{
