@@ -12,7 +12,10 @@
    hold it in place.
 
    Hooks, read with fallbacks:
-     --au-app-shell-topbar-height (3.5rem)  --au-app-shell-sidebar-width (15rem)
+     --au-app-shell-topbar-height (3.5rem; over a sheet a 44px control and its gap twice)
+     --au-app-shell-sidebar-width (15rem)
+     --au-app-shell-sheet-gap (0.75rem): the ground beside and under the page of frame="sheet"
+     --au-app-shell-tone-corner (the stage's radius): the page's upper corner in frame="tone"
      --au-app-shell-rail-width (4rem; 6rem with labels)
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
      --au-app-shell-bar-min (the list width, 75rem): the narrowest column the top bar follows
@@ -76,6 +79,12 @@
 
   html:has([data-slot="app-shell"][data-scroll="document"]) {
     scrollbar-gutter: stable;
+  }
+
+  /* The window beside the frame is the app's ground too: the empty gutter of a short page, and what shows when
+     the page is pulled past its end. */
+  html:has([data-slot="app-shell"][data-canvas]) {
+    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), var(--au-surface))));
   }
 
   /* The open drawer locks the document; the stable gutter keeps it still. */
@@ -373,7 +382,8 @@
     align-items: center;
     /* As wide as a brand may be, not as the bar: the free room beside it is no link. */
     --_home-w: var(--_brand-w);
-    flex: 0 1 var(--_home-w);
+    flex: 1 1 var(--_brand-w);
+    max-inline-size: var(--_home-w);
     min-inline-size: min(6rem, var(--_brand-w));
     min-block-size: var(--au-hit-min);
     border-radius: var(--au-radius-control);
@@ -381,7 +391,7 @@
     text-decoration: none;
   }
 
-  /* A brand that is written out needs more room than a logo. */
+  /* A brand that is written out takes more room than a logo where the row has it. */
   [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-home"]:has([data-slot="brand-mark-name"]) {
     --_home-w: var(--au-app-shell-brand-width, 14rem);
   }
@@ -1429,9 +1439,9 @@
       /* In Dark half a step up, so a card on the sheet still stands out. */
       --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));
       /* One measure all round: beside and under the sheet, and over and under a 44px control in the bar. */
-      --_sheet-gap: 0.75rem;
+      --_sheet-gap: var(--au-app-shell-sheet-gap, 0.75rem);
       --_sheet-lead: 0px;
-      --_top-h: var(--au-app-shell-topbar-height, 4.25rem);
+      --_top-h: var(--au-app-shell-topbar-height, calc(2.75rem + 2 * var(--_sheet-gap)));
       background: var(--_ground);
     }
 
@@ -1546,7 +1556,7 @@
     /* An open selection stands on the sheet, not across the ground around it. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
       --au-pinned-fill: var(--_sheet);
-      inset-inline-end: var(--_sheet-gap);
+      inset-inline: calc(var(--au-selection-bar-dock-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap);
       inset-block-end: var(--_sheet-gap);
       border-end-start-radius: var(--au-radius-stage);
       border-end-end-radius: var(--au-radius-stage);
@@ -1562,7 +1572,7 @@
       inline-size: var(--au-radius-stage);
       block-size: var(--au-radius-stage);
       margin-block-end: calc(-1 * var(--au-radius-stage));
-      border-start-start-radius: var(--au-radius-stage);
+      border-start-start-radius: var(--au-app-shell-tone-corner, var(--au-radius-stage));
       box-shadow: 0 0 0 var(--au-radius-stage) var(--au-app-shell-bar-surface, var(--_surface));
       clip-path: inset(0);
       pointer-events: none;
@@ -1670,7 +1680,9 @@
       box-shadow: none !important;
     }
 
-    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"]:is(::before, ::after) {
+    /* Two selectors: a pseudo-element inside :is() matches nothing. */
+    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"]::before,
+    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"]::after {
       content: none !important;
     }
   }
@@ -1680,17 +1692,16 @@
    sets its own box, from the bar's top down: hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
-    /* A pinned action bar as well: on the sheet, beside the panel and clear of the ground. */
-    [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-keyboard]) {
+    /* A pinned action bar as well: on the sheet, beside the panel and clear of the ground. Its own classes keep
+       it clear of a sidebar by a padding (that width, 1px and the gutter): here it starts beside the panel, so the
+       width goes and the gutter stays. Until the shell has measured itself nobody knows the panel's width. */
+    [data-slot="app-shell"][data-measured][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-keyboard]) {
+      --sidebar-w: -1px;
+      --sidebar-w-collapsed: -1px;
       inset-inline: calc(var(--au-app-shell-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap) !important;
       inset-block-end: var(--_sheet-gap) !important;
       border-end-start-radius: var(--au-radius-stage);
       border-end-end-radius: var(--au-radius-stage);
-    }
-
-    /* It keeps clear of the panel by where it starts, not by a padding. */
-    [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-desktop="static"]) {
-      padding-inline-start: 1rem !important;
     }
 
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"]::after {

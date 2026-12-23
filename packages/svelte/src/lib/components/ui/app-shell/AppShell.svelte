@@ -226,6 +226,8 @@
 	let mainSb = $state(0);
 	/** The ground under the sheet (frame="sheet"), 0 where main goes down to the window's edge. */
 	let footGap = $state(0);
+	/** The shell is the page, not a box on one: then the window around it wears its ground (data-canvas). */
+	let fillsWindow = $state(false);
 	let kbHidden = $state(false);
 	/** The bars would take more than SHORT_SHARE of the window: they step back. */
 	let short = $state(false);
@@ -545,6 +547,7 @@
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			mainSb = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
 			footGap = mainEl ? parseFloat(getComputedStyle(mainEl).marginBlockEnd) || 0 : 0;
+			fillsWindow = width >= document.documentElement.clientWidth - 1;
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
@@ -708,6 +711,7 @@
 	data-rail-labels={labels}
 	data-nav-mark={navMark}
 	data-frame={frame}
+	data-canvas={frame === "sheet" && scroll === "document" && fillsWindow && width !== null && width >= 40 * rootFont ? "" : undefined}
 	data-topbar-align={barAlign}
 	data-page-anchor={anchor}
 	{...rest}

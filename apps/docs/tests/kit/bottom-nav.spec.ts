@@ -132,12 +132,25 @@ test("the tint's icon stands on the line of the icons beside it, in the middle o
     return [box.x + box.width / 2, box.y + box.height / 2] as const;
   };
   const button = '[data-slot="bottom-nav-action"] > button';
-  const [bx, by] = await middle(button);
-  const [ix, iy] = await middle(`${button} svg`);
-  const [, neighbour] = await middle('[data-slot="bottom-nav-row"] a svg');
-  expect(Math.abs(ix - bx)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(iy - by)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(iy - neighbour)).toBeLessThanOrEqual(0.5);
+  const onTheLine = async (what: string) => {
+    const [bx, by] = await middle(button);
+    const [ix, iy] = await middle(`${button} svg`);
+    const [, neighbour] = await middle('[data-slot="bottom-nav-row"] a svg');
+    expect(Math.abs(ix - bx), what).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(iy - by), what).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(iy - neighbour), what).toBeLessThanOrEqual(0.5);
+  };
+  await onTheLine("as it comes");
+  await frame.evaluate((el) =>
+    el.style.setProperty("--au-bottom-nav-height", "4.5rem"),
+  );
+  await onTheLine("in a taller bar");
+  // Under 19rem every label leaves and the icons stand in the middle of the row.
+  await frame.evaluate((el) => {
+    el.style.removeProperty("--au-bottom-nav-height");
+    el.style.width = "290px";
+  });
+  await onTheLine("without labels");
 });
 
 test("a hairline parts the bar from the page, and --au-bottom-nav-edge takes it away", async ({

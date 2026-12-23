@@ -199,6 +199,7 @@ for (const width of [390, 768, 1280, 1920, 3440]) {
       if (dir === "rtl") await rightToLeft(page);
       const corners: number[] = [];
       let room = 0;
+      let listStart = 0;
       for (const kind of ["list", "form", "wide"]) {
         await setPage(page, { "data-width": kind });
         const main = (await page
@@ -214,15 +215,19 @@ for (const width of [390, 768, 1280, 1920, 3440]) {
               : (["start", "end"] as const);
           return {
             // A form is narrower than the bar's floor: there the bar keeps a list's start.
-            start:
-              kind === "form" ? 0 : Math.abs(e.bar[start] - e.column[start]),
+            start: Math.abs(
+              e.bar[start] - (kind === "form" ? listStart : e.column[start]),
+            ),
+            at: e.bar[start],
             corner: Math.abs(outer - e.bar[end]),
           };
         };
         await expect
           .poll(async () => (await parts()).start)
           .toBeLessThanOrEqual(TOLERANCE);
-        corners.push((await parts()).corner);
+        const { at, corner } = await parts();
+        if (kind === "list") listStart = at;
+        corners.push(corner);
       }
       expect(corners[0]).toBeCloseTo(gutterFor(room), 0);
       expect(new Set(corners.map(Math.round)).size).toBe(1);

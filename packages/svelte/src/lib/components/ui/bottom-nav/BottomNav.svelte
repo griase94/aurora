@@ -307,7 +307,7 @@
 			min-block-size: 56px;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
-			background: linear-gradient(var(--au-bottom-nav-edge, var(--_nav-line, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
+			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
 		}
 
 		/* ── A cell: icon over label, its width from the grid, never from the label ── */
@@ -500,8 +500,9 @@
 		}
 		[data-action-look="tint"] [data-slot="bottom-nav-action"] {
 			--_action-size: var(--au-bottom-nav-action-size, 3.25rem);
-			/* Its icon stands on the line of the icons beside it, 20px under the bar's upper edge. */
-			--_action-above: calc(var(--_action-block) / 2 - 1.25rem);
+			/* Its icon stands on the line of the icons beside it: half the row, less what the label under them takes. */
+			--_action-label: 0.5rem;
+			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2 + var(--_action-label));
 			--_action-stroke: 2;
 		}
 		/* One lit thing per view: while the page in main has a primary button or pins an action of its own,
@@ -529,6 +530,9 @@
 				clip-path: inset(50%);
 				white-space: nowrap;
 				border: 0;
+			}
+			[data-action-look="tint"] [data-slot="bottom-nav-action"] {
+				--_action-label: 0rem;
 			}
 		}
 

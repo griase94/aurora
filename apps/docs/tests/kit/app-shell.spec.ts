@@ -389,6 +389,34 @@ test("the top bar follows an app's own page frame by --page-max and --page-pad",
     .toBeLessThanOrEqual(0.5);
 });
 
+test("a page without a PageShell that names only --page-max keeps the bar over its middle at 3440 px", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 3440);
+  const row = page.locator('[data-slot="app-shell-topbar-row"]');
+  const start = await row.evaluate((el) => {
+    document
+      .querySelector("[data-page-shell]")!
+      .removeAttribute("data-page-shell");
+    const root = document.documentElement.style;
+    root.setProperty("--page-max", "1300px");
+    root.setProperty("--page-pad", "20px");
+    return (el.getBoundingClientRect().width - 1300) / 2 + 20;
+  });
+  const off = async () =>
+    parseFloat(
+      await row.evaluate((el) => getComputedStyle(el).paddingInlineStart),
+    );
+  await expect
+    .poll(async () => Math.abs((await off()) - start))
+    .toBeLessThanOrEqual(0.5);
+  // A frame of its own that stands near the navigation says how near.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--au-page-gutter-max", "8rem"),
+  );
+  await expect.poll(off).toBeCloseTo(148, 0);
+});
+
 test("scroll=main: the top inset is 0 inside main and stays on html", async ({
   page,
 }) => {
@@ -747,6 +775,29 @@ test("the home link is as wide as the brand, not as the free room beside it", as
     .toBeCloseTo(160, 0);
 });
 
+test("a written name never costs the phone's bar a second row, and has more room where the row has it", async ({
+  page,
+}) => {
+  // No title in the bar: the home link stands in the row itself.
+  await openLook(page, BAR_TITLE, "titleInBar:never");
+  const home = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]',
+  );
+  await home.evaluate((el) => {
+    const name = document.createElement("span");
+    name.dataset["slot"] = "brand-mark-name";
+    name.textContent = "Kundendienstplattform";
+    el.append(name);
+  });
+  expect(
+    (await slot(page, "app-shell-topbar").boundingBox())!.height,
+  ).toBeCloseTo(56, 0);
+  await page.setViewportSize({ width: 620, height: 800 });
+  await expect
+    .poll(async () => (await home.boundingBox())!.width)
+    .toBeCloseTo(224, 0);
+});
+
 test("the search stands at the end beside the actions, and its width is a hook", async ({
   page,
 }) => {
@@ -951,6 +1002,27 @@ test("print: only the page is left, with scroll=main at its full length", async 
   expect(main.content).toBeLessThanOrEqual(Math.ceil(main.height));
   expect(main.x).toBe(0);
 });
+
+for (const frame of ["sheet", "tone"]) {
+  test(`print: nothing of frame="${frame}" stays on the paper`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, 1280);
+    await shell(page).evaluate(
+      (el, name) => el.setAttribute("data-frame", name),
+      frame,
+    );
+    const drawn = () =>
+      slot(page, "app-shell-main").evaluate((el) =>
+        ["::before", "::after"].map(
+          (part) => getComputedStyle(el, part).content,
+        ),
+      );
+    expect(await drawn()).toContain('""');
+    await page.emulateMedia({ media: "print" });
+    expect(await drawn()).toEqual(["none", "none"]);
+  });
+}
 
 test("scroll=main: a new page starts at its top", async ({ page }) => {
   await open(page, SCROLL_MAIN, 1280);
@@ -1321,6 +1393,22 @@ test("the centre action gives way to a primary button in main, not to the one in
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
 });
 
+test("no line stays under what rests on the bottom bar, not an app's own either", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 390);
+  await page.addStyleTag({
+    content: ":root { --au-bottom-nav-edge: rgb(255, 0, 0); }",
+  });
+  const line = () =>
+    slot(page, "bottom-nav-row").evaluate(
+      (el) => getComputedStyle(el).backgroundImage,
+    );
+  expect(await line()).not.toContain("rgb(255, 0, 0)");
+  await slot(page, "selection-exit").click();
+  await expect.poll(line).toContain("rgb(255, 0, 0)");
+});
+
 const painted = (page: Page, name: string) =>
   slot(page, name).evaluate((el) => getComputedStyle(el).backgroundColor);
 
@@ -1666,6 +1754,53 @@ test("forced colours: the sheet has a line all round and nothing shows in the ga
   expect(apart([line[3]!], [line[5]!])).toBeGreaterThan(100);
 });
 
+test("a pinned action bar starts beside the panel with one gutter, whatever it turns into on a desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${storyUrl(CENTRE_ACTION)}&args=page:record;pinned:!true`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const bar = slot(page, "sticky-action-bar");
+  // As `desktop="static"` with a later `staticFrom` renders it: still pinned at this width.
+  await bar.evaluate((el) => {
+    el.dataset["desktop"] = "static";
+    el.classList.remove("md:hidden", "md:static");
+    el.style.position = "fixed";
+    el.style.paddingInlineStart = "calc(var(--sidebar-w, 15rem) + 1px + 1rem)";
+  });
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const box = (await bar.boundingBox())!;
+  expect(box.x).toBeCloseTo(main.x, 0);
+  expect(box.x + box.width).toBeCloseTo(main.x + main.width, 0);
+  expect(
+    await bar.evaluate((el) => getComputedStyle(el).paddingInlineStart),
+  ).toBe("16px");
+});
+
+test("the window around the frame is its ground, and a shell in a box leaves the page's own", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const canvas = () =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
+  const ground = () =>
+    slot(page, "app-shell-frame").evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  expect(await canvas()).toBe(await ground());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  await shell(page).evaluate((el) => (el.style.width = "900px"));
+  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+});
+
 test("the page dissolves before the sheet's lower edge, and not where it ends", async ({
   page,
 }) => {
@@ -1696,6 +1831,14 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   expect(dock.x).toBeCloseTo(main.x, 0);
   expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
   expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // Nothing docked at the start: there the sheet has its gap too.
+  await shell(page).evaluate((el) => {
+    el.setAttribute("data-model", "top");
+    el.style.setProperty("--au-selection-bar-dock-inset-start", "0px");
+  });
+  await expect
+    .poll(async () => (await slot(page, "selection-dock").boundingBox())!.x)
+    .toBeCloseTo(12, 0);
   // A form footer reads this name for its own distance.
   const distance = await slot(page, "app-shell-main").evaluate((el) => {
     const footer = document.createElement("div");
@@ -1835,11 +1978,9 @@ for (const scroll of ["document", "main"] as const) {
     const colour = (name: string) =>
       page.locator(name).evaluate((el) => getComputedStyle(el).backgroundColor);
     // On a sheet the line is the sheet's own top.
-    const main = page.locator('[data-slot="app-shell-main"]');
     expect(await colour("[data-takes-bar]")).toBe(
       await colour('[data-slot="app-shell-main"]'),
     );
-    await expect(main).toBeVisible();
     // Without one, two bars that touch have one colour.
     await shell(page).evaluate((el) => el.setAttribute("data-frame", "blend"));
     await expect

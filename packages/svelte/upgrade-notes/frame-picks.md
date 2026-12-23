@@ -3,7 +3,9 @@
 - `AppShell` has new defaults. From a 40rem shell the page is a sheet with round corners on the app's ground, with a scrolling page as well; its top bar is 4.25rem high. On a phone the centre action wears the brand tint and its icon stands on the line of the others. In a very wide window the page stands near the navigation, a list with key figures docks them beside its rows from 2240 px, and the search and the account stand in the frame's corner.
 - Do, to keep the former look: `<AppShell frame="blend" actionLook="raised" pageAnchor="centred" topbarAlign="column">`. Each value stands for itself. With `navigation="top"` the last two are the defaults already.
 - The bottom bar has a hairline at its upper edge. Do: `--au-bottom-nav-edge: transparent` takes it away.
-- A page frame of your own that carries `data-page-shell` stays centred, and the bar's start stays over it. If yours stands near the navigation, or you set `pageAnchor="anchored"` for it, do: name the cap it uses on `:root`, `--au-page-gutter-max: 8rem`.
+- A page frame of your own, without `PageShell`, stays centred, and the bar's start stays over it. If yours stands near the navigation, or you set `pageAnchor="anchored"` for it, do: name the cap it keeps on `:root`, `--au-page-gutter-max: 8rem`.
+- What you pin to the window's lower edge yourself would lie under the sheet's edge. Do: `bottom: var(--au-app-shell-inset-bottom, 0px)` and the layer `--au-sticky-layer`.
+- Already on one of these values? `frame="sheet"` has 12 px of ground instead of 8, a bar of 4.25rem instead of 3.5rem and a soft lower edge; `frame="tone"` has a round corner beside the navigation; `actionLook="tint"` stands 6 px above the bar instead of 16. Do, to keep them: `--au-app-shell-sheet-gap: 0.5rem` with `--au-app-shell-topbar-height: 3.5rem`, `--au-app-shell-tone-corner: 0px`, `--au-bottom-nav-action-lift: 18px`.
 - `BrandMark`: a name of one long word is no longer broken inside the word; it has up to 14rem beside a navigation and ends in dots only where even that is too little. `--au-app-shell-brand-width` still sets the width.
 - `--au-app-shell-inset-bottom` includes the ground under the sheet, so toasts and docks stand clear of it. `frame="sheet"` no longer needs `scroll="main"`.
 - Find: `grep -rnE "<AppShell|<BottomNav|app-shell-topbar-height|page-gutter-max" src`.
@@ -98,6 +100,39 @@
       },
       "story": "components-page-frames-appshell--centre-action",
       "design": ["navigation", "edges"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "With `frame=\"sheet\"` the ground around the page was 8 px wide and the top bar 3.5rem high.",
+      "now": "The ground is 12 px wide and the bar 4.25rem high, so the search in it has the same room.",
+      "keep": {
+        "css": ":root { --au-app-shell-sheet-gap: 0.5rem; --au-app-shell-topbar-height: 3.5rem; }"
+      },
+      "story": "components-page-frames-appshell--frame",
+      "design": ["navigation", "layout"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "With `frame=\"tone\"` the page met the bar and the navigation in a square corner.",
+      "now": "That corner is round.",
+      "keep": {
+        "css": ":root { --au-app-shell-tone-corner: 0px; }"
+      },
+      "story": "components-page-frames-appshell--frame",
+      "design": ["navigation", "edges"]
+    },
+    {
+      "components": ["bottom-nav"],
+      "look": "changed",
+      "was": "With `actionLook=\"tint\"` the centre action stood 16 px above the bar.",
+      "now": "It stands 6 px above it, its icon on the line of the other icons.",
+      "keep": {
+        "css": ":root { --au-bottom-nav-action-lift: 18px; }"
+      },
+      "story": "components-page-frames-appshell--centre-action",
+      "design": ["navigation", "buttons"]
     },
     {
       "components": ["brand-mark"],
