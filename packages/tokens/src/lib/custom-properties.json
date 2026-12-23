@@ -139,6 +139,9 @@
     "--au-edges-mark-width": {
       "source": "core.css"
     },
+    "--au-edges-pill": {
+      "source": "core.css"
+    },
     "--au-edges-readonly": {
       "source": "core.css"
     },

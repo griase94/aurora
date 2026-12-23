@@ -60,15 +60,17 @@ screen that offers the choice builds its options from it.
 its value or placeholder, and its hover and focus states. An app that must meet WCAG 1.4.11
 by the outline alone sets `strong` on its root.
 
-| Knob                    | What it is                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `--au-edges-rest`       | the share of the brand's strong field edge a field rests on                   |
-| `--au-edges-hover`      | the share of the strong hover edge under a pointer                            |
-| `--au-edges-readonly`   | the share of the strong read-only edge                                        |
-| `--au-edges-action`     | the share a neutral outline button and a pill rest on: keep it at the field's |
-| `--au-edges-mark-width` | the edge width of a checkbox or radio mark; no component reads it yet         |
+| Knob                    | What it is                                                                |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `--au-edges-rest`       | the share of the brand's strong field edge a field rests on               |
+| `--au-edges-hover`      | the share of the strong hover edge under a pointer                        |
+| `--au-edges-readonly`   | the share of the strong read-only edge                                    |
+| `--au-edges-action`     | the share a neutral outline button rests on: keep it at the field's       |
+| `--au-edges-pill`       | the share a filter or toggle pill rests on: its edge is all that draws it |
+| `--au-edges-mark-width` | the edge width of a checkbox or radio mark; no component reads it yet     |
 
 - Fields, the secondary button, toolbar buttons and filter or toggle pills follow the axis.
+  Under `quiet` a pill keeps a visible edge, at least 1.5:1 on the card and the page grounds.
 - **Marks do not.** The outline of a checkbox, a radio or a switch is the control itself,
   so it keeps 3:1 in every preset.
 - `data-field-style="crisp"` and `"flat"` are the older way and deprecated: they reach
@@ -82,6 +84,7 @@ by the outline alone sets `strong` on its root.
   --au-edges-rest: 35%;
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
-  --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
+  --au-edges-action: 35%; /* the buttons beside the fields: the same line */
+  --au-edges-pill: 48%; /* the pills: their edge is all that draws them */
 }
 ```

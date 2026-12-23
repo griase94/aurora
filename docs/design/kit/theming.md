@@ -256,12 +256,19 @@ root, and `prefers-contrast: more` sets it for the person who asks.
 | `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
 | `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
 | `--au-edges-action` | 20% | 44% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): as firm as the field beside it |
+| `--au-edges-pill` | 48% | 44% | 100% | the share of `--au-field-edge-strong` a filter or toggle pill rests on (`--au-pill-edge`) |
 | `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
 
 Fields read `--au-field-edge` and its hover and read-only steps; the secondary
-Button and the toolbar buttons read `--au-button-edge`, and so does the edge of
-a filter or toggle pill (`--au-pill-edge`). Checkbox, RadioGroup, OptionGrid
+Button and the toolbar buttons read `--au-button-edge`, a filter or toggle pill
+`--au-pill-edge`. Checkbox, RadioGroup, OptionGrid
 and the filter menus' check marks read `--au-edges-mark-width`.
+
+**A pill keeps a floor.** A resting pill has no fill contrast and no shadow:
+its edge is all that makes it a shape. So `quiet` does not fade it: the edge
+stays at 1.5:1 or more on the card, the page and the wash, in both modes. The
+wash in Dark needs the most, which is why that share is a little above
+`regular`'s.
 
 **Per app**, on the root; **per use**, on any part of it:
 
@@ -283,7 +290,8 @@ number, never a `var()`.
   --au-edges-rest: 35%;
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
-  --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
+  --au-edges-action: 35%; /* the buttons beside the fields: the same line */
+  --au-edges-pill: 48%; /* the pills: their edge is all that draws them */
 }
 ```
 
@@ -310,7 +318,8 @@ The old names are deprecated. A hand-written brand that sets one of them runs
 `pnpm exec aurora-codemods --rule field-edge-slots --write src`. Pinning is no
 way to keep a look: with the rest edge alone pinned, the hover edge is still a
 share of the default brand's and can come out lighter than the pinned one. The
-secondary Button, the toolbar buttons and the pills read `--au-button-edge`, a
+secondary Button and the toolbar buttons read `--au-button-edge`, the pills
+`--au-pill-edge`, both a
 share of `--au-field-edge-strong`, so a pinned field edge reaches them only
 where that slot holds the brand's value: in a brand from `renderBrandCss` or
 `applyBrand`, which fill it from the old name. It does not in a hand-written

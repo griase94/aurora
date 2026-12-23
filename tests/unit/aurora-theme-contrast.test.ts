@@ -50,6 +50,7 @@ import {
   wcag,
 } from "./helpers/color";
 import { brandTokenMaps } from "../../packages/tokens/src/lib/brand/contract.js";
+import { TOKENS } from "../../packages/tokens/src/lib/tokens/index.js";
 import {
   flatten,
   resolveColor,
@@ -160,14 +161,20 @@ describe("the pill — edge, counter and brand fill", () => {
    *                   belongs beside the two above: the counter's polarity
    *                   flip is one decision with the fill.
    *
-   * The edge is resolved from the token list at the default preset of the
-   * edges axis, never repeated here: a quieter default reddens this guard.
+   * The edge is resolved from the token list at a preset of the edges axis,
+   * never repeated here: a quieter preset reddens this guard.
    */
-  const edgeOn = (ground: string, dark: boolean): string => {
+  const edgeOn = (
+    ground: string,
+    dark: boolean,
+    preset: "quiet" | "regular",
+  ): string => {
     const mode = dark ? "dark" : "light";
+    const share = TOKENS.find((t) => t.name === "au-edges-pill")!.look!
+      .presets as Readonly<Record<string, string>>;
     const edge = resolveColor(
       "var(--au-pill-edge)",
-      brandTokenMaps()[mode],
+      { ...brandTokenMaps()[mode], "--au-edges-pill": share[preset]! },
       mode,
     );
     return flatten(edge, resolveColor(ground, {}, mode));
@@ -176,28 +183,35 @@ describe("the pill — edge, counter and brand fill", () => {
   const fillStops = (tokens: Tokens): string[] =>
     [...tokens["--pill-fill-on"]!.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
 
-  it("the edge is the edge of a neutral button, in both themes", () => {
-    // A pill, a button and a field in one toolbar row draw one outline.
+  it("the edge is a share of the strong field edge, in both themes", () => {
+    // A pill, a button and a field in one toolbar row draw one ink; the
+    // pill's share is its own, so that quiet edges keep a floor under it.
     for (const [mode, tokens] of MODES)
-      expect(tokens["--pill-edge"], mode).toBe("var(--au-button-edge)");
+      expect(tokens["--pill-edge"], mode).toBe(
+        "color-mix(in srgb, var(--au-field-edge-strong) var(--au-edges-pill), transparent)",
+      );
   });
 
-  it("the edge is visible against the card AND against the wash", () => {
+  it.each([
+    ["quiet", 1.5],
+    ["regular", 1.4],
+  ] as const)("the edge is visible on every ground at %s", (preset, floor) => {
     // A floor, not a decoration: the inactive pill is card-white on the wash
     // (1.10–1.13:1), so this line is its ONLY boundary.
     for (const [mode, tokens, dark] of MODES) {
       const grounds: Array<[string, string]> = [
         ["card", px("--card", tokens)],
+        ["page", px("--background", tokens)],
         ...washStops(tokens).map(
           (s, i) => [`wash stop ${i + 1}`, s] as [string, string],
         ),
       ];
       for (const [what, ground] of grounds) {
-        const r = Number(wcag(edgeOn(ground, dark), ground).toFixed(2));
+        const r = Number(wcag(edgeOn(ground, dark, preset), ground).toFixed(2));
         expect(
           r,
           `${mode}: the edge on the ${what} (${ground}) measures ${r}:1`,
-        ).toBeGreaterThanOrEqual(1.4);
+        ).toBeGreaterThanOrEqual(floor);
       }
     }
   });

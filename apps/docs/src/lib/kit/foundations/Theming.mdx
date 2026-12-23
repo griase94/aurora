@@ -158,6 +158,10 @@ out keeps the value of the scope around it, or the default's:
 
 - **More contrast.** Under `prefers-contrast: more` every scope takes
   `strong`, a custom one too.
+- **A pill keeps a floor.** The edge is all that makes a resting filter or
+  toggle pill a shape, so it has a knob of its own, `--au-edges-pill`: the
+  button's edge at `regular` and `strong`, and at least 1.5:1 on the card, the
+  page and the wash under `quiet`.
 - **Checkbox, radio and switch are not on the axis.** Their outline is the
   control, so `--au-control-edge` keeps 3:1 in every preset.
 - **A brand that sets the role pins it.** `--au-field-edge`, `-hover` and
@@ -165,8 +169,8 @@ out keeps the value of the scope around it, or the default's:
   sets one keeps that exact edge on its own scope, whatever
   `data-aurora-edges` says there. Rename the slots with
   `pnpm exec aurora-codemods --rule field-edge-slots --write src`. The
-  secondary Button, the toolbar buttons and the pills read
-  `--au-button-edge`, a share of `--au-field-edge-strong`: a pinned edge
+  secondary Button and the toolbar buttons read `--au-button-edge`, the pills
+  `--au-pill-edge`, both a share of `--au-field-edge-strong`: a pinned edge
   reaches them only where that slot holds the brand's value. `renderBrandCss`
   and `applyBrand` see to that; a hand-written stylesheet with only the old
   name, or one generated before the rename, does not. Where it reaches them

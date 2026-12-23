@@ -96,6 +96,7 @@ contrast no longer gets it there.
     --au-edges-rest: 35%;
     --au-edges-hover: 45%;
     --au-edges-action: 35%; /* the buttons beside the fields: the same line */
+    --au-edges-pill: 48%; /* the pills: their edge is all that draws them */
   }
   ```
 
