@@ -145,9 +145,8 @@ describe("SmartDateField: words become a day", () => {
     type("15.09.2026");
     expect(line(container).textContent).toContain("Dienstag, 15. September 2026");
     await leave();
-    await settle();
-    flushSync();
-    expect(line(container).textContent).not.toContain("September");
+    // The echo fades out first: wait for its end, not for a time.
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("September"));
     expect(line(container).textContent).toContain("Das Datum auf dem Kassenzettel.");
   });
 
