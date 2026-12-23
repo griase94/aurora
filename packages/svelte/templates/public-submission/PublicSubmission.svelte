@@ -42,8 +42,6 @@
 				values: ClaimValues;
 				proofName: string;
 		  };
-
-	export type { ChosenFile } from "./ProofField.svelte";
 </script>
 
 <script lang="ts">
@@ -246,7 +244,7 @@
 			<header class="flex flex-col gap-stack">
 				<CircleCheck class="size-10 text-severity-success" aria-hidden="true" />
 				<div class="flex flex-col gap-stack-tight">
-					<h1 bind:this={arrival} tabindex="-1" class="text-display font-semibold text-balance text-ink-900 outline-none">We have your claim</h1>
+					<h1 bind:this={arrival} tabindex="-1" class="text-display font-semibold text-balance text-ink-900">We have your claim</h1>
 					<p class="text-lead text-pretty text-ink-700">
 						Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to {received.values.email}.
 					</p>

@@ -115,7 +115,7 @@
     {
       "prop": "proof",
       "type": "ChosenFile | null",
-      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal."
+      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte."
     },
     {
       "prop": "submitting",

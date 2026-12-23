@@ -32,13 +32,15 @@
   const note = $derived(room > 0 && asked !== "390" && drawn.w !== SCREENS[asked].w ? t("tpl.vp.fellback", { asked, w: drawn.w }) : "");
 
   /** From 136rem phone and desktop stand side by side, as on Compose; below it the Width control picks one. */
-  let both = $state(false);
+  // Read before the first render: a frame drawn alone and then again beside its twin would load twice,
+  // and the first load, cut off, counts as a failed request.
+  const wide = typeof matchMedia === "function" ? matchMedia("(min-width: 136rem)") : null;
+  let both = $state(wide?.matches ?? false);
   $effect(() => {
-    const mq = matchMedia("(min-width: 136rem)");
-    const on = () => (both = mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    if (!wide) return;
+    const on = () => (both = wide.matches);
+    wide.addEventListener("change", on);
+    return () => wide.removeEventListener("change", on);
   });
 
   const route = $derived(`/t/${m.id}?state=${shownState.id}&density=${density}`);
