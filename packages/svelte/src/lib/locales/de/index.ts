@@ -32,6 +32,7 @@ import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
 import { moneyMessagesDe } from "./money.js";
+import { numberMessagesDe } from "./number.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
@@ -61,6 +62,7 @@ export { ibanMessagesDe } from "./iban.js";
 export { kbdMessagesDe } from "./kbd.js";
 export { listMessagesDe } from "./list.js";
 export { moneyMessagesDe } from "./money.js";
+export { numberMessagesDe } from "./number.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
@@ -96,6 +98,7 @@ export const de: CompletePack = {
   kbd: kbdMessagesDe,
   list: listMessagesDe,
   money: moneyMessagesDe,
+  number: numberMessagesDe,
   overlay: overlayMessagesDe,
   pagination: paginationMessagesDe,
   picker: pickerMessagesDe,

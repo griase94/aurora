@@ -30,6 +30,7 @@ import type { IbanMessages } from "../components/ui/iban-field/iban-messages.js"
 import type { KbdMessages } from "../components/ui/kbd/messages.js";
 import type { ListMessages } from "../components/ui/list-query/messages.js";
 import type { MoneyMessages } from "../components/ui/money-field/money-messages.js";
+import type { NumberMessages } from "../components/ui/number-field/messages.js";
 import type { OverlayMessages } from "../components/ui/close-button/messages.js";
 import type { PaginationMessages } from "../components/ui/pagination/messages.js";
 import type { PickerMessages } from "../components/ui/combobox/messages.js";
@@ -65,6 +66,7 @@ export interface AuroraMessages {
   kbd: KbdMessages;
   list: ListMessages;
   money: MoneyMessages;
+  number: NumberMessages;
   overlay: OverlayMessages;
   pagination: PaginationMessages;
   picker: PickerMessages;
