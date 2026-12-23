@@ -2,7 +2,9 @@
 	import type { DialogTriggerProps } from "../dialog/dialog-trigger.svelte";
 
 	/** The button that opens the popover; `child` renders your own element. */
-	export type PopoverTriggerProps = DialogTriggerProps & {
+	export type PopoverTriggerProps = Omit<DialogTriggerProps, "ref"> & {
+		/** The trigger's element: a button, or what `child` renders. */
+		ref?: HTMLElement | null;
 		/** A mouse resting on the trigger opens it too; default `false`. */
 		openOnHover?: boolean;
 		/** With `openOnHover`: the wait before it opens, in ms; default 700. */

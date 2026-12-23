@@ -307,7 +307,7 @@
 			// Disabled is the quiet ink, never opacity: the glyph stays
 			// legible as "this field had a calendar" without a second fade on
 			// top of the field's own disabled well.
-			'bg-transparent transition-colors disabled:cursor-not-allowed disabled:text-ink-300 enabled:hover:text-ink-900',
+			'bg-transparent transition-colors duration-(--dur-fast) disabled:cursor-not-allowed disabled:text-ink-300 enabled:hover:text-ink-900',
 			variant === 'bare'
 				? 'focus-visible:focus-ring'
 				: variant === 'hero'
@@ -317,7 +317,7 @@
 				// calendar matters most — on a mouse, hover already advertises it.
 				// hit-area: a row-size field is shorter than 44px; under a finger the
 				// target still is 44 × 44 (44 × 24 on touch).
-				'hit-area absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-control focus-visible:focus-ring',
+				'hit-area absolute inset-y-0 end-0 grid w-11 place-items-center rounded-e-control focus-visible:focus-ring',
 				coarseGlyph ? 'text-ink-700' : 'text-ink-500',
 			className
 		)
