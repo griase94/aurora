@@ -2,7 +2,7 @@
    The pitch is the way from a field's frame to the next label. The fields'
    container gives `stack` (1rem) of it, the field keeps the rest under its
    frame, and the one line it can say stands in there. A sentence is
-   0.375rem of gap and one text row (1.05rem): at the regular pitch that is
+   `label` (0.375rem) of gap and one text row (1.05rem): at the regular pitch that is
    0.425rem more than the field keeps, so it reaches into the container's gap
    by that much and stops 9 px before the next label.
 
@@ -63,6 +63,10 @@
   .form-rows {
     gap: var(--space-stack, 1rem);
   }
+  /* The form's own, which a row with a rhythm of its own does not change. */
+  :is([data-slot="fieldset"], .form-rows) {
+    --_form-pitch: var(--au-form-row-gap, 2rem);
+  }
   /* The halves of a pair that shares one line: the line keeps the room. */
   [data-slot="postcode-city"] > [data-slot="field-group"] {
     --_form-rows: 1rem;
@@ -82,13 +86,13 @@
       [data-line="text"],
       :has([data-slot="date-field-error"])
     ):not(:has([data-smart-line])) {
-    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.425rem);
+    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
   }
   /* A smart field's line keeps its room by itself and reaches as far. Not with
      a resting row (quick picks): chips are things to press, and they keep the
      whole gap to the next label. */
   [data-smart-line]:not([data-roomy], :has(~ [data-slot="field-after"])) {
-    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.425rem);
+    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
   }
   /* Disabled or read-only it reserves nothing, but its row of the form stays. */
   [data-smart-line]:not([data-reserve]) {
@@ -120,6 +124,6 @@
   :is([data-slot="fieldset"], .form-rows)
     > :is([data-slot="checkbox-row"], [data-slot="field"]:not(:has([data-slot="field-label"])))
     + :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"]:not(:has([data-slot="field-label"]))) {
-    margin-block-start: max(0px, calc(var(--_form-rows) - 1rem));
+    margin-block-start: max(0px, calc(var(--_form-pitch) - 1rem));
   }
 }

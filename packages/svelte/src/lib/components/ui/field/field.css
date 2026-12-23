@@ -22,7 +22,7 @@
       [label] minmax(0, var(--au-field-label-width, clamp(8rem, 30%, 14rem)))
       [control] minmax(0, 1fr);
     column-gap: 1rem;
-    row-gap: 0.375rem;
+    row-gap: var(--space-label, 0.375rem);
     min-inline-size: 0;
   }
   [data-slot="field"] > * {

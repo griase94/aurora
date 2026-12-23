@@ -149,6 +149,9 @@ for (const width of [390, 1440]) {
           .locator('[data-slot="field"]:has([data-slot="checkbox"])')
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
         expect(list[1]!.top - list[0]!.bottom).toBeCloseTo(16, 0);
+        // What follows the list keeps the form's pitch, a tight row too.
+        const row = await page.getByTestId("field-and-button").boundingBox();
+        expect(row!.y - list[1]!.bottom).toBeCloseTo(32, 0);
       });
 
     test("the server's first tag and a late message move nothing", async ({
