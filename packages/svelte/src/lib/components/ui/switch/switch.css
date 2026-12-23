@@ -110,7 +110,7 @@
     padding-inline: calc((var(--au-switch-h) - var(--au-switch-thumb)) / 2);
     border-radius: 999px;
     background: var(--secondary);
-    box-shadow: inset 0 0 0 1px var(--control-border);
+    box-shadow: inset 0 0 0 1px var(--au-control-edge);
     transition:
       background-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
@@ -206,11 +206,14 @@
     }
   }
 
-  /* Hover and press: an editable, idle switch only. */
+  /* Hover and press: an editable, idle switch only. Invalid keeps its red. */
   [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):hover
     [data-slot="switch-track"][data-state="unchecked"] {
     background: color-mix(in oklab, var(--secondary), var(--au-state-hover));
-    box-shadow: inset 0 0 0 1px var(--ink-500);
+  }
+  [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending], [data-invalid]):hover
+    [data-slot="switch-track"][data-state="unchecked"] {
+    box-shadow: inset 0 0 0 1px var(--au-ink-3);
   }
   [data-slot="switch"]:not([data-disabled], [data-readonly], [data-pending]):hover
     [data-slot="switch-track"][data-state="checked"] {
@@ -225,15 +228,22 @@
     translate: calc((var(--au-switch-w) - var(--au-switch-h) - 0.25rem) * var(--au-switch-dir)) 0;
   }
   [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
 
   /* Read-only: full strength, a dashed edge tells it from an editable one. */
   [data-slot="switch"][data-readonly] [data-slot="switch-track"] {
     box-shadow: none;
-    outline: 1px dashed var(--control-border);
-    outline-offset: -1px;
+  }
+  /* The dash is drawn inside the track: its outline is the focus ring's. */
+  [data-slot="switch"][data-readonly] [data-slot="switch-track"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--au-control-edge);
+    border-radius: inherit;
+    pointer-events: none;
   }
   [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"] {
     box-shadow: inset 0 0 0 1px var(--color-severity-critical-accent);
@@ -241,7 +251,7 @@
   /* Disabled: never opacity; a hairline well, a quiet thumb. */
   [data-slot="switch"][data-disabled] [data-slot="switch-track"] {
     background: var(--secondary);
-    box-shadow: inset 0 0 0 1px var(--hairline);
+    box-shadow: inset 0 0 0 1px var(--au-edge-hairline);
   }
   [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
     background: var(--ink-300);
@@ -280,11 +290,6 @@
   @media (forced-colors: active) {
     [data-slot="switch-track"] {
       forced-color-adjust: none;
-      background: Canvas;
-      box-shadow: inset 0 0 0 1px CanvasText;
-    }
-    [data-slot="switch-track"][data-state="checked"] {
-      background: Highlight;
     }
     [data-slot="switch-thumb"] {
       background: CanvasText;
@@ -293,11 +298,16 @@
     [data-slot="switch-track"][data-state="checked"] [data-slot="switch-thumb"] {
       background: HighlightText;
     }
-    [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"] {
-      outline: 1px dashed CanvasText;
+    [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px dashed CanvasText;
+      border-radius: inherit;
+      pointer-events: none;
     }
-    [data-slot="switch"][data-disabled] [data-slot="switch-track"] {
-      box-shadow: inset 0 0 0 1px GrayText;
+    [data-slot="switch"][data-readonly] [data-slot="switch-track"]::after {
+      border-color: CanvasText;
     }
     [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
       background: GrayText;
@@ -320,7 +330,26 @@
   }
 }
 
+/* Forced colours, in the last layer: the state rules above are more specific,
+   and none of them may paint a page colour over the system pair. */
 @layer aurora-states {
+  @media (forced-colors: active) {
+    [data-slot="switch-track"] {
+      background: Canvas;
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+    [data-slot="switch-track"][data-state="checked"] {
+      background: Highlight;
+    }
+    [data-invalid] [data-slot="switch-track"][data-state="unchecked"],
+    [data-readonly] [data-slot="switch-track"] {
+      box-shadow: none;
+    }
+    [data-disabled] [data-slot="switch-track"] {
+      background: Canvas;
+      box-shadow: inset 0 0 0 1px GrayText;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="switch-thumb"] {
       transition: background-color var(--dur-fast) var(--ease-out);

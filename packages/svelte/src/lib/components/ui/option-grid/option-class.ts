@@ -12,4 +12,4 @@
  * string must cost a string, not a component.
  */
 export const OPTION_CLASS =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-hairline bg-card px-3 py-2 transition-colors";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-field-edge bg-card px-3 py-2 transition-colors duration-(--dur-fast)";

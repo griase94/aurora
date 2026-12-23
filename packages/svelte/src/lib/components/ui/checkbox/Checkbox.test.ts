@@ -52,6 +52,23 @@ describe("Checkbox", () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it("read-only shows its state, refuses the toggle and stays focusable", async () => {
+    const onchange = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(Checkbox, {
+      props: { checked: true, readonly: true, label: "x", onchange, onCheckedChange },
+    });
+    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(box.getAttribute("aria-readonly")).toBe("true");
+    // The native attribute does nothing on a checkbox and must not pretend to.
+    expect(box.hasAttribute("readonly")).toBe(false);
+    expect(box.disabled).toBe(false);
+    await fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(onchange).not.toHaveBeenCalled();
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
   it("forwards data-testid to the underlying input", () => {
     render(Checkbox, {
       props: { label: "x", "data-testid": "member-row-select" },

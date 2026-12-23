@@ -9,6 +9,7 @@
 		| 'children'
 		| 'checked'
 		| 'disabled'
+		| 'readonly'
 		| 'size'
 		| 'type'
 		| 'name'
@@ -25,6 +26,8 @@
 		/** Fires with the new state after a toggle. */
 		onCheckedChange?: (checked: boolean) => void;
 		disabled?: boolean;
+		/** Shows the state, cannot be changed, stays focusable and is submitted. */
+		readonly?: boolean;
 		/** The visible label, rendered as text. Use `children` for richer content. */
 		label?: string;
 		/** A second line under the label; it describes the box for screen readers. */
@@ -65,7 +68,7 @@
 		checked = $bindable(false),
 		indeterminate = false,
 		onCheckedChange,
-		disabled = false,
+		disabled,
 		label,
 		description,
 		name,
@@ -109,17 +112,16 @@
 		aria-labelledby={labelledby}
 		aria-describedby={describedby}
 		labelClass={cn(
-			'flex w-full gap-3 py-2',
-			description ? 'items-start' : 'items-center',
+			'flex w-full flex-wrap content-center gap-3 py-2 text-lead',
 			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
 		)}
 		contentClass="flex min-w-0 flex-1 flex-col"
 	>
-		<span id={labelId} data-slot="checkbox-row-label" class={cn('text-sm', disabled ? 'text-ink-500' : 'text-ink-900')}>
+		<span id={labelId} data-slot="checkbox-row-label" class="text-ink-900 group-data-disabled/checkbox:text-ink-500">
 			{#if children}{@render children()}{:else}{label}{/if}
 		</span>
 		{#if description}
-			<span id={descriptionId} data-slot="checkbox-row-description" class="text-xs text-ink-500">
+			<span id={descriptionId} data-slot="checkbox-row-description" class="text-meta text-ink-500">
 				{description}
 			</span>
 		{/if}

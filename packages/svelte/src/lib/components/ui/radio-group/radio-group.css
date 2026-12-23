@@ -4,7 +4,8 @@
    Columns answer to the group's own width (a container), never the viewport.
    Logical properties only.
 
-   Knobs: --au-radio-on (the chosen colour, default --au-selected). Everything
+   Knobs: --au-radio-on (the chosen colour, default --au-selected) and
+   --au-mark-weight (the edge of the empty circle, the checkbox's too). Everything
    sits in aurora.components, so a utility on the host still wins. The layer
    order is declared first: this file is imported from JS and can reach the
    page before app.css. */
@@ -14,6 +15,7 @@
   [data-slot="radio-group"] {
     --au-radio-size: 1.25rem;
     --_on: var(--au-radio-on, var(--au-selected));
+    --_mark: var(--au-mark-weight, 1.5px);
     container: radio-group / inline-size;
     min-inline-size: 0;
     margin: 0;
@@ -33,8 +35,10 @@
   [data-slot="radio-group-legend"] {
     padding: 0;
     margin-block-end: 0.375rem;
+    font-size: var(--text-body, 0.8125rem);
+    line-height: var(--text-body--line-height, 1.45);
     font-weight: 500;
-    color: var(--ink-700);
+    color: var(--au-ink-2);
   }
   [data-slot="radio-group-description"],
   [data-slot="radio-group-item-description"] {
@@ -69,7 +73,18 @@
     align-items: flex-start;
     gap: 0.75rem;
     min-block-size: 2rem;
+    /* The size of a field's value, as on the switch. */
+    font-size: var(--text-lead, 0.9375rem);
+    line-height: var(--text-lead--line-height, 1.45);
     cursor: pointer;
+  }
+  [data-slot="radio-group"][data-size="sm"] [data-slot="radio-group-item"] {
+    font-size: var(--text-body, 0.8125rem);
+    line-height: var(--text-body--line-height, 1.45);
+  }
+  [data-slot="radio-group"][data-size="xl"] [data-slot="radio-group-item"] {
+    font-size: var(--text-title-s, 1.125rem);
+    line-height: var(--text-title-s--line-height, 1.35);
   }
   @media (pointer: coarse), (any-pointer: coarse) {
     [data-layout="list"] [data-slot="radio-group-item"] {
@@ -111,17 +126,19 @@
     inline-size: var(--au-radio-size);
     block-size: var(--au-radio-size);
     margin-block-start: max(0px, calc((1lh - var(--au-radio-size)) / 2));
+    box-sizing: border-box;
+    border: var(--_mark) solid var(--au-control-edge);
     border-radius: 999px;
     background: var(--card);
-    box-shadow: inset 0 0 0 2px var(--control-border);
     transition:
       background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
+      border-color var(--dur-fast) var(--ease-out);
   }
+  /* The dot: 40 % of the whole circle, whatever its edge takes. */
   [data-slot="radio-group-indicator"]::after {
     content: "";
-    inline-size: 40%;
-    block-size: 40%;
+    inline-size: calc(var(--au-radio-size) * 0.4);
+    block-size: calc(var(--au-radio-size) * 0.4);
     border-radius: 999px;
     background: var(--au-on-selected);
     scale: 0.5;
@@ -131,50 +148,53 @@
       opacity var(--dur-fast) var(--ease-out);
   }
   [data-state="checked"] > [data-slot="radio-group-indicator"] {
+    border-color: var(--_on);
     background: var(--_on);
-    box-shadow: none;
   }
   [data-state="checked"] > [data-slot="radio-group-indicator"]::after {
     scale: 1;
     opacity: 1;
   }
-  [data-slot="radio-group"]:not([data-readonly]) [data-slot="radio-group-item"]:not([data-disabled]):hover
+  /* Hover: an editable, unanswered circle. Invalid keeps its red. */
+  [data-slot="radio-group"]:not([data-readonly], [data-invalid])
+    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover
     > [data-slot="radio-group-indicator"] {
-    box-shadow: inset 0 0 0 2px var(--ink-500);
+    border-color: var(--au-ink-3);
   }
   [data-slot="radio-group"]:not([data-readonly])
     [data-slot="radio-group-item"][data-state="checked"]:not([data-disabled]):hover
     > [data-slot="radio-group-indicator"] {
+    border-color: var(--au-radio-on, var(--au-selected-hover));
     background: var(--au-radio-on, var(--au-selected-hover));
-    box-shadow: none;
   }
   /* The ring look: a ring and a dot in the chosen colour on the card. */
   [data-indicator="ring"] [data-state="checked"] > [data-slot="radio-group-indicator"] {
+    border-width: 2px;
+    border-color: var(--_on);
     background: var(--card);
-    box-shadow: inset 0 0 0 2px var(--_on);
   }
   [data-indicator="ring"] [data-slot="radio-group-indicator"]::after {
     background: var(--_on);
-    inline-size: 50%;
-    block-size: 50%;
+    inline-size: calc(var(--au-radio-size) * 0.5);
+    block-size: calc(var(--au-radio-size) * 0.5);
   }
   [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
+  /* Read-only: the edge itself is dashed, so the outline stays the focus ring's. */
   [data-slot="radio-group"][data-readonly] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
-    box-shadow: none;
-    outline: 2px dashed var(--control-border);
-    outline-offset: -2px;
+    border-style: dashed;
   }
   [data-slot="radio-group"][data-invalid] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
-    box-shadow: inset 0 0 0 2px var(--color-severity-critical-accent);
+    border-color: var(--color-severity-critical-accent);
   }
   [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
+    border-color: var(--au-edge-hairline);
     background: var(--secondary);
-    box-shadow: inset 0 0 0 1px var(--hairline);
   }
   [data-slot="radio-group-item"][data-disabled][data-state="checked"] > [data-slot="radio-group-indicator"] {
+    border-color: var(--ink-300);
     background: var(--ink-300);
   }
 
@@ -204,7 +224,7 @@
     padding: 0.75rem 0.875rem;
     border-radius: var(--radius-control, 0.625rem);
     background: var(--card);
-    box-shadow: inset 0 0 0 1px var(--field-edge);
+    box-shadow: inset 0 0 0 1px var(--au-field-edge);
     transition:
       background-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
@@ -218,9 +238,15 @@
   [data-layout="cards"] [data-slot="radio-group-label"] {
     font-weight: 600;
   }
-  [data-layout="cards"]:not([data-readonly]) [data-slot="radio-group-item"]:not([data-disabled]):hover {
+  /* Hover: only a card one could still choose. The chosen one keeps its tint
+     and edge under the pointer, an invalid one its red. */
+  [data-layout="cards"]:not([data-readonly])
+    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover {
     background: color-mix(in oklab, var(--card), var(--au-state-hover));
-    box-shadow: inset 0 0 0 1px var(--field-edge-hover);
+  }
+  [data-layout="cards"]:not([data-readonly], [data-invalid])
+    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover {
+    box-shadow: inset 0 0 0 1px var(--au-field-edge-hover);
   }
   [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
     background: var(--au-selected-tint);
@@ -228,7 +254,7 @@
     box-shadow: inset 0 0 0 2px var(--au-radio-on, var(--au-selected-edge));
   }
   [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
   [data-layout="cards"] [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
@@ -245,29 +271,25 @@
   @media (forced-colors: active) {
     [data-slot="radio-group-indicator"] {
       forced-color-adjust: none;
-      background: Canvas;
-      box-shadow: inset 0 0 0 2px CanvasText;
-    }
-    [data-state="checked"] > [data-slot="radio-group-indicator"],
-    [data-indicator="ring"] [data-state="checked"] > [data-slot="radio-group-indicator"] {
-      background: Highlight;
-      box-shadow: none;
     }
     [data-slot="radio-group-indicator"]::after,
     [data-indicator="ring"] [data-slot="radio-group-indicator"]::after {
       background: HighlightText;
     }
-    [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
-      box-shadow: inset 0 0 0 2px GrayText;
-    }
     [data-slot="radio-group"][data-invalid] [data-state="unchecked"] > [data-slot="radio-group-indicator"] {
-      outline: 2px dashed CanvasText;
+      border-style: dashed;
     }
+    /* A shadow is not drawn here: the card's edge is a border, its padding gives the pixel back. */
     [data-layout="cards"] [data-slot="radio-group-item"] {
-      box-shadow: inset 0 0 0 1px CanvasText;
+      border: 1px solid CanvasText;
+      padding: calc(0.75rem - 1px) calc(0.875rem - 1px);
     }
     [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
-      box-shadow: inset 0 0 0 2px Highlight;
+      border: 2px solid Highlight;
+      padding: calc(0.75rem - 2px) calc(0.875rem - 2px);
+    }
+    [data-layout="cards"] [data-slot="radio-group-item"][data-disabled] {
+      border-color: GrayText;
     }
     [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"],
     [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
@@ -276,7 +298,25 @@
   }
 }
 
+/* Forced colours, in the last layer: the state rules above are more specific,
+   and none of them may paint a page colour over the system pair. */
 @layer aurora-states {
+  @media (forced-colors: active) {
+    [data-slot="radio-group-indicator"] {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    [data-state="checked"] > [data-slot="radio-group-indicator"] {
+      border-color: Highlight;
+      background: Highlight;
+    }
+    [data-disabled] > [data-slot="radio-group-indicator"] {
+      border-color: GrayText;
+    }
+    [data-disabled][data-state="checked"] > [data-slot="radio-group-indicator"] {
+      background: GrayText;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="radio-group-indicator"]::after {
       scale: 1;

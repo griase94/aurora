@@ -1,6 +1,10 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { Checkbox, CheckboxRow } from "./index.js";
+	import * as Field from "../field/index.js";
+	import { Input } from "../input/index.js";
+	import { RadioGroup } from "../radio-group/index.js";
+	import { Switch } from "../switch/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
@@ -168,8 +172,8 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
-			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
-			ruleSource="Checkbox.svelte:162-171"
+			rule="Unchecked: `border-control-border bg-card` at `--au-mark-weight` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
+			ruleSource="Checkbox.svelte"
 		>
 			{#snippet specimen(state)}
 				{#if state === "ungueltig" || state === "fokus-ungueltig"}
@@ -189,6 +193,46 @@
 				{/if}
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<!-- One look for the three marks of a form, beside a field. The knob sets
+     `--au-mark-weight`, as an app does on any ancestor. -->
+<Story
+	name="Marks in a form"
+	exportName="MarksInAForm"
+	argTypes={{ weight: { control: "inline-radio", options: ["1px", "1.5px", "2px"], description: "`--au-mark-weight`" } }}
+	args={{ weight: "1.5px" }}
+>
+	{#snippet template(args, ctx)}
+		<div class="flex w-96 max-w-full flex-col gap-8" style:--au-mark-weight={args.weight}>
+			<Field.Root>
+				<Field.Label>Email</Field.Label>
+				<Input value="alex@example.com" />
+			</Field.Root>
+			<div class="flex flex-col">
+				<CheckboxRow label="Send me the monthly newsletter" />
+				<CheckboxRow
+					checked
+					label="I have read the statutes and agree that my membership renews every year until I cancel it"
+				/>
+				<CheckboxRow label="Reminders" description="One email, three days before a payment is due." />
+				<CheckboxRow readonly label="Read-only, off" />
+				<CheckboxRow readonly checked label="Read-only, on" />
+				<CheckboxRow disabled label="Disabled" />
+				<CheckboxRow invalid label="Invalid: an answer is needed" />
+			</div>
+			<RadioGroup
+				label="Membership"
+				items={[
+					{ value: "monthly", label: "Monthly" },
+					{ value: "yearly", label: "Yearly, paid in advance by direct debit from the account on file" },
+				]}
+				value="monthly"
+				name="{ctx.id}-plan"
+			/>
+			<Switch checked>Show my name in the member list</Switch>
+		</div>
 	{/snippet}
 </Story>
 

@@ -29,7 +29,7 @@
 	 * data is Tabs `variant="segmented"` — different question, different
 	 * semantics (tablist).
 	 *
-	 * The selected dot hangs off the LABEL (`group/option` + `has-[:checked]`),
+	 * The selected dot hangs off the LABEL (`has-[:checked]`),
 	 * not off the input's `peer`: `peer-*` only reaches the input's siblings,
 	 * and the dot is nested inside the ring, so a `peer-*` rule draws a checked radio as
 	 * an empty pink ring that read like focus.
@@ -91,13 +91,15 @@
 				data-selected={value === option.value ? '' : undefined}
 				class={[
 					OPTION_CLASS,
-					'group/option hover:bg-secondary has-[:checked]:border-primary has-[:checked]:bg-brand-tint',
+					// The chosen card keeps its tint and edge under the pointer.
+					'not-has-[:checked]:hover:border-field-edge-hover not-has-[:checked]:hover:bg-secondary',
+					'has-[:checked]:border-(--au-selected-edge) has-[:checked]:bg-(--au-selected-tint)',
 					// Forced colours: the system frames every option alike, so the
 					// chosen one takes a Highlight edge (the dot below is its cue).
 					'forced-colors:has-[:checked]:border-[Highlight]',
 					// The label draws the focus: the radio inside is visually hidden.
 					'has-[:focus-visible]:focus-ring',
-					option.full && 'sm:col-span-2'
+					option.full && columns === 2 && 'sm:col-span-2'
 				]}
 			>
 				<input
@@ -110,11 +112,11 @@
 				/>
 				<span
 					data-slot="option-radio"
-					class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-control-border bg-card transition-colors duration-(--dur-fast) peer-checked:border-primary peer-checked:[--option-dot:1] forced-colors:forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:peer-checked:border-[Highlight]"
+					class="grid size-5 shrink-0 place-items-center rounded-full border-[length:var(--au-mark-weight,1.5px)] border-control-border bg-card transition-colors duration-(--dur-fast) peer-checked:border-(--au-selected) peer-checked:[--option-dot:1] forced-colors:forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:peer-checked:border-[Highlight]"
 				>
 					<span
 						data-slot="option-dot"
-						class="size-2.5 rounded-full bg-primary [opacity:var(--option-dot,0)] transition-opacity duration-(--dur-fast) forced-colors:bg-[Highlight]"
+						class="size-2.5 rounded-full bg-(--au-selected) [opacity:var(--option-dot,0)] transition-opacity duration-(--dur-fast) forced-colors:bg-[Highlight]"
 					></span>
 				</span>
 				{#if option.sub}
@@ -127,7 +129,7 @@
 				{/if}
 			</label>
 			{#if branch && value === option.value}
-				<div class={['border-l-2 border-hairline pl-3.5', columns === 2 && 'sm:col-span-2']} data-slot="option-branch">
+				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'sm:col-span-2']} data-slot="option-branch">
 					{@render branch(option.value)}
 				</div>
 			{/if}

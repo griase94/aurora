@@ -14,9 +14,10 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 ## 02 Anatomy
 
-A three-column grid per row: the mark, the body, an optional fix link (the
-`ck-item` row in `Checklist.svelte`). On a phone (below `sm`) the fix link
-drops under the body, so the label and its reason keep the row's width. A satisfied row is a bare check in the
+Two columns per row: the mark, then the body with an optional fix link (the
+`ck-item` row in `Checklist.svelte`). Where the link does not fit beside at
+least 14rem of text, it drops under the body, so the label and its reason keep
+the row's width. A satisfied row is a bare check in the
 success ink with its label in `ink-500`; a missing one is the critical tone's
 own glyph (the octagon, `toneIcon`) on its tint with the label in the critical
 text ink. Rows are
@@ -82,19 +83,16 @@ fix link, not the grid, so the guard column says so.
 
 ## 07 Accessibility
 
-**Sets** no role. The list is text with icons, and the icons are
-`aria-hidden` (lines 47 and 49): the message lives in the label, not in the
-glyph. That matters: without the text, "satisfied or not" would be readable
-from the disc's colour alone.
+**Sets** a list, so a screen reader says how many rows there are. The icons are
+`aria-hidden`; a hidden word in front of each label (`done`, `missing`) says the
+verdict, so it never rests on the disc's colour alone.
 
 **Expects** the `label` to name the gap already. „Anschrift der Spenderin
 fehlt“ works when read aloud; „Anschrift“ with a red circle next to it does not.
-The component itself adds no text for the verdict, so a label that names only
-the requirement leaves the verdict to colour and icon. The one caller in the app
-does exactly that (see Known gaps).
 
-The fix link is a real `<a>` with its own focus ring (2 px `--ring`, 2 px
-offset, lines 131-135) and an appended „›“ that is purely visual.
+The fix link is a real `<a>` with the focus ring and an appended „›“ that is
+purely visual. Its row's label describes it, so three links that all say
+„Eintragen“ still say what they fill in.
 
 **The server stays the source of truth.** This list is the honest preview of a
 gate that exists independently: the issue is refused on the server when details
@@ -123,11 +121,10 @@ are missing. The list saves the failed attempt; it does not replace it
 
 `items: ChecklistRow[]`, nothing else apart from `class` and `data-testid`
 (default `"checklist"`). A row is `{ ok, label, sub?, fixHref?, fixLabel? }`
-(`ChecklistRow`). Rows are keyed by `label`, so two rows must not
-share one.
+(`ChecklistRow`). Rows are keyed by their place.
 
 The fix link appears only when the row is **both** not satisfied and given a
-`fixHref` (line 56).
+`fixHref`.
 
 <KitProps of={Stories.Playground} />
 
