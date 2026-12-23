@@ -107,7 +107,10 @@ by the outline alone sets `strong` on its root.
 - **The primary button is not on the axis.** It keeps its depth in every preset, because it
   is the one action a screen is built around; only a primary that is given a fill of its own
   has none. A brand can flatten it with `FLAT_PRIMARY` from `@aurora/tokens/tokens`; do that
-  only when the app was asked for a flat look as a whole.
+  only when the app was asked for a flat look as a whole, and set `data-aurora-depth="flat"`
+  with it: under the default a secondary button would have a shadow and the primary none.
+- `raised` looks like `soft` until a critical or success button is on the screen. `plastic`
+  suits forms and panels, not a list toolbar, whose own buttons stay outlines.
 - The tinted, ghost and link looks have no depth in any preset. Toolbar buttons, fields and
   surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
