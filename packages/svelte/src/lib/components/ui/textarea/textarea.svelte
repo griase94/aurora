@@ -32,7 +32,7 @@
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
 		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
-		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:border-field-edge-hover",
+		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
 		"data-readonly:not-data-invalid:border-transparent data-readonly:not-data-invalid:bg-transparent",
@@ -43,10 +43,10 @@
 	].join(" ");
 
 	const SIZE: Record<ControlSize, string> = {
-		sm: "text-body pointer-coarse:text-base [--ta-px:0.625rem] rounded-lg",
+		sm: "text-body pointer-coarse:text-base [--ta-px:0.625rem] rounded-control",
 		md: "text-base pointer-fine:text-lead [--ta-px:0.75rem]",
-		lg: "text-[1.0625rem] [--ta-px:1rem] rounded-xl",
-		xl: "text-xl [--ta-px:1.25rem] rounded-2xl",
+		lg: "text-[1.0625rem] [--ta-px:1rem] rounded-surface",
+		xl: "text-xl [--ta-px:1.25rem] rounded-surface",
 	};
 
 	const INNER = [
@@ -70,7 +70,7 @@ The multi-line field: a frame (`data-slot="textarea"`, `class`, `style`, `hidden
 with a sentence, without blocking typing. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import Lock from "@lucide/svelte/icons/lock";
 	import { cn } from "../../../utils.js";
@@ -144,18 +144,29 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		return () => clearTimeout(t);
 	});
 
+	// While hydrating, Svelte clears the server's text for a later form reset only where no
+	// `defaultValue` is named at all, so the key stays out while the caller names none. A default
+	// that is empty or went away is "": Svelte would write it as the word "null".
+	let hadDefault = false;
+	const nativeDefault = $derived.by(() => {
+		if (restProps.defaultValue != null) hadDefault = true;
+		return hadDefault || "defaultValue" in restProps ? { defaultValue: restProps.defaultValue ?? "" } : {};
+	});
+
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
+	// The text the field starts with; anything else in it on mount was put there by a person.
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
+	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {
 		value = next;
-		if (!ref) wroteEarly = true;
+		// Not `!ref`: a caller may bind a `ref` that already holds an element.
+		if (!mounted) wroteEarly = true;
 	}
 	onMount(() => {
-		if (!wroteEarly || !ref) return;
-		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
-		const given = restProps.defaultValue;
-		if (given == null || ref.value !== String(given).replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
+		mounted = true;
+		if (wroteEarly && ref && ref.value !== started.replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
 	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) {
@@ -195,6 +206,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		{...restProps}
+		{...nativeDefault}
 		{...field?.attrs}
 	></textarea>
 	{#if inv || ro}

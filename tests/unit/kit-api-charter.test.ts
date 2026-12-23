@@ -643,8 +643,6 @@ describe("C-DENSITY-1: control heights come from the size tokens", () => {
     // Only delete lines: a component that moves onto the tokens leaves the
     // list here and in kit-api.ts; never add one.
     expect([...DENSITY_PENDING].sort()).toEqual([
-      "combobox/combobox.svelte",
-      "copy-field/CopyField.svelte",
       "dropdown-menu/dropdown-menu-radio-item.svelte",
       "field-messages/ErrorSummary.svelte",
       "list-query/FacetMenu.svelte",

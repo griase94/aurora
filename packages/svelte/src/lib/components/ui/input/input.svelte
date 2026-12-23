@@ -78,7 +78,7 @@
 		"group/input relative flex items-center gap-2 w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
 		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		// State order: invalid beats hover; read-only and disabled promise no hover; never on touch.
-		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:border-field-edge-hover",
+		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[input:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[input:user-invalid]:border-severity-critical-accent",
 		// Read-only: no edge and no ground, the value at the editable inset; a lock in the status slot.
@@ -91,10 +91,10 @@
 
 	/** Height, type, padding and radius per size (the shared size table). */
 	const SIZE: Record<ControlSize, string> = {
-		sm: "min-h-control-sm px-2.5 rounded-lg text-body pointer-coarse:text-base [&_svg]:size-4",
+		sm: "min-h-control-sm px-2.5 rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
 		md: "min-h-control-md px-3 text-base pointer-fine:text-lead [&_svg]:size-4",
-		lg: "min-h-control-lg px-4 rounded-xl text-[1.0625rem] [&_svg]:size-5",
-		xl: "min-h-control-xl px-5 rounded-2xl text-xl [&_svg]:size-6",
+		lg: "min-h-control-lg px-4 rounded-surface text-[1.0625rem] [&_svg]:size-5",
+		xl: "min-h-control-xl px-5 rounded-surface text-xl [&_svg]:size-6",
 	};
 
 	/** The native input: transparent, inheriting the frame's type; `w-full` keeps it compressible (no 20ch floor in a grid track). */
@@ -119,7 +119,7 @@ states, an optional leading icon or prefix, a status mark (pending, invalid, rea
 button and a trailing unit or action. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 	import Lock from "@lucide/svelte/icons/lock";
@@ -169,20 +169,31 @@ button and a trailing unit or action. Joins the nearest Field.
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
+	// While hydrating, Svelte clears the server's text for a later form reset only where no
+	// `defaultValue` is named at all, so the key stays out while the caller names none. A default
+	// that is empty or went away is "": Svelte would write it as the word "null".
+	let hadDefault = false;
+	const nativeDefault = $derived.by(() => {
+		if (restProps.defaultValue != null) hadDefault = true;
+		return hadDefault || "defaultValue" in restProps ? { defaultValue: restProps.defaultValue ?? "" } : {};
+	});
+
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// For a number it hands over a number, or null for an empty field, and never rewrites a
 	// half-typed "0.0".
+	// The text the field starts with; anything else in it on mount was put there by a person.
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
+	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {
 		value = next;
-		if (!ref) wroteEarly = true;
+		// Not `!ref`: a caller may bind a `ref` that already holds an element.
+		if (!mounted) wroteEarly = true;
 	}
 	onMount(() => {
-		if (!wroteEarly || !ref) return;
-		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
-		const given = restProps.defaultValue;
-		if (given == null || ref.value !== String(given)) onValueChange?.(ref.value);
+		mounted = true;
+		if (wroteEarly && ref && ref.value !== started) onValueChange?.(ref.value);
 	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
@@ -252,6 +263,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		oninput={handleInput}
 		onkeydown={handleKeydown}
 		{...restProps}
+		{...nativeDefault}
 		{...field?.attrs}
 	/>
 	{#if showClear}
