@@ -176,6 +176,16 @@ describe("a rule that is not judged", () => {
     expect(read.partial("--x")).toContain("2");
   });
 
+  it("expands what it compares, so that a referenced value moves it", () => {
+    const css = (y: number) =>
+      `:root { --x: var(--y); --y: ${y}; --z: var(--y) }
+      @supports (color: red) { :root { --x: 0; --z: var(--y) } }
+      :root { --loop: var(--loop) } @supports (color: red) { :root { --loop: var(--loop) } }`;
+    for (const name of ["--x", "--z"])
+      expect(of(css(1)).partial(name)).not.toBe(of(css(2)).partial(name));
+    expect(of(css(1)).partial("--loop")).toContain("var(--loop)");
+  });
+
   it("never applies a container query to the root", () => {
     expect(
       of(":root { --x: 1 } @container (width > 1px) { :root { --x: 2 } }")(
@@ -790,6 +800,65 @@ spacing:
     );
     expect(run("check")).toBe(1);
     expect(said()).toContain("the map has describes, and the document no");
+  });
+
+  it("leaves lists and block text under a byHand key alone", () => {
+    const hand = [
+      "  list:",
+      "    - one",
+      "    - name: two",
+      "      more: x",
+      "  flush:",
+      "  - three",
+      "  long: >",
+      "    some text",
+      "",
+      "    # still text",
+      "  kept: |-",
+      "    key: value",
+    ].join("\n");
+    swap("DESIGN.md", "spacing:\n", `spacing:\n${hand}\n`);
+    edit((map) => {
+      (map.blocks.tokens as unknown as { byHand: string[] }).byHand.push(
+        "spacing.list",
+        "spacing.flush",
+        "spacing.long",
+        "spacing.kept",
+      );
+    });
+    expect(run("check"), said()).toBe(0);
+    const before = get("DESIGN.md");
+    expect(run("write")).toBe(0);
+    expect(get("DESIGN.md")).toBe(before);
+  });
+
+  it("does not understand a list or block text under another key", () => {
+    swap(
+      "DESIGN.md",
+      "spacing:\n",
+      "spacing:\n  list:\n    - one\n  long: >\n    some text\n",
+    );
+    expect(run("write")).toBe(1);
+    expect(said()).toContain('line "- one" is not understood');
+    expect(said()).toContain('line "some text" is not understood');
+    expect(get("DESIGN.md")).toContain("  long: >\n    some text\n");
+  });
+
+  it.each([{}, { blocks: {}, sections: {} }])(
+    "fails for a map with nothing in it: %o",
+    (map) => {
+      put("design/design-context.json", JSON.stringify(map));
+      expect(run("check")).toBe(2);
+      expect(said()).toContain("neither blocks nor sections");
+    },
+  );
+
+  it("reads an unquoted # as YAML does: a comment, and no value", () => {
+    swap("DESIGN.md", 'ink: "#111111"', "ink: #111111");
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("colors.ink (--ink)");
+    expect(run("write")).toBe(0);
+    expect(get("DESIGN.md")).toBe(DOC);
   });
 
   it("says what it cannot use", () => {

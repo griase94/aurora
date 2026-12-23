@@ -830,10 +830,26 @@ export function resolver({ css, root, dark, width = 390, coarse = false }) {
       const doubts = unjudged.get(name);
       if (doubts) {
         if (!lenient) throw new Unknown(name, doubts[0]?.condition);
-        return [
-          declared.get(name),
-          ...doubts.map((d) => `${d.condition} ${d.value}`),
-        ].join(" | ");
+        if (open.has(name)) throw new Invalid(name);
+        open.add(name);
+        // Expanded, so that what a part refers to shows in a comparison.
+        const part = (/** @type {string} */ value) => {
+          try {
+            return expand(value);
+          } catch (e) {
+            if (e instanceof Invalid || e instanceof Unknown) return value;
+            throw e;
+          }
+        };
+        try {
+          const usual = declared.get(name);
+          return [
+            usual === undefined ? "" : part(usual),
+            ...doubts.map((d) => `${d.condition} ${part(d.value)}`),
+          ].join(" | ");
+        } finally {
+          open.delete(name);
+        }
       }
       // A registered property is never unset: it has its initial value.
       const initial = registered.get(name);

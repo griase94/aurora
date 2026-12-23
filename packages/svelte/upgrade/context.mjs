@@ -35,7 +35,7 @@
  *   { "token": "--x", "width": 640 }   the value on a screen this wide, in px
  * or it stands in the block's `byHand`, a list of paths in which `*` is any
  * part of one level (`typography.*.fontWeight`, `spacing.gutter-*`); such a
- * key is left alone. A key with neither, a `byHand` path or a source without a
+ * key is left alone, with the list or block text under it. A key with neither, a `byHand` path or a source without a
  * key, a line of a block that does not parse and a token that is not there are
  * errors, and so is whatever the map has that this file does not know.
  *
@@ -285,6 +285,8 @@ function checkMap(map) {
       throw new Error(`${where} has an unknown key "${other}"`);
   };
   only(map, MAP_KEYS, "the map");
+  if (![map.blocks, map.sections].some((o) => Object.keys(o ?? {}).length))
+    throw new Error("the map has neither blocks nor sections");
   for (const [name, block] of Object.entries(map.blocks ?? {})) {
     only(block, BLOCK_KEYS, `the map's block ${name}`);
     if (![undefined, "light", "dark"].includes(block.mode))
@@ -374,12 +376,42 @@ function frontmatter(text, block, values) {
   const lines = text.split("\n");
   /** @type {string[]} */
   const problems = [];
-  /** @type {{ line: number, indent: string, key: string, raw: string, note: string, path: string[] }[]} */
+  const { byHand = [], colors, typography } = block;
+  const isHand = (/** @type {string[]} */ p) =>
+    byHand.some((pattern) => names(pattern, p));
+  /**
+   * `end`: the last line that is the key's. `held`: a list or block text is.
+   * `empty`: nothing but a comment where a value would be.
+   * @type {{ line: number, end: number, indent: string, key: string, raw: string, note: string, path: string[], held?: boolean, empty?: boolean }[]}
+   */
   const entries = [];
   /** @type {string[]} */
   const path = [];
+  /** The list or block text the lines are in. @type {{ of: typeof entries[number], indent: number, list: boolean } | null} */
+  let under = null;
   lines.forEach((line, at) => {
-    if (/^\s*(#|$)/.test(line)) return;
+    const depth = line.length - line.trimStart().length;
+    const item = /^ *-( |$)/.test(line);
+    const comment = /^\s*(#|$)/.test(line);
+    const before = entries.at(-1);
+    if (item && !under && before && !before.raw)
+      if (depth >= before.indent.length)
+        under = { of: before, indent: depth, list: true };
+    if (
+      under &&
+      (!line.trim() ||
+        depth > under.indent ||
+        (under.list && item && depth === under.indent))
+    ) {
+      if (!line.trim() || (under.list && comment)) return;
+      under.of.held = true;
+      under.of.end = at;
+      if (!isHand(under.of.path))
+        problems.push(`line "${line.trim()}" is not understood`);
+      return;
+    }
+    if (comment) return;
+    under = null;
     const m = /^( *)("[^"]*"|'[^']*'|[\w.-]+):(?: +(.*?))? *$/.exec(line);
     const indent = String(m?.[1]);
     if (!m || indent.length % 2 || indent.length / 2 > path.length) {
@@ -388,20 +420,36 @@ function frontmatter(text, block, values) {
     }
     // A value, and the comment somebody wrote behind it.
     const rest = m[3] ?? "";
-    const cell = /^#(\s|$)/.test(rest)
-      ? ["", "", ` ${rest}`]
+    // YAML reads `a: #fff` as a key without a value.
+    const cell = rest.startsWith("#")
+      ? ["", "", /^#(\s|$)/.test(rest) ? ` ${rest}` : ""]
       : /^("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|.*?)(\s+#.*)?$/.exec(rest);
     path.length = indent.length / 2;
     path.push(unquote(String(m[2])));
     entries.push({
       line: at,
+      end: at,
+      empty: rest.startsWith("#"),
       indent,
       key: String(m[2]),
       raw: cell?.[1] ?? "",
       note: cell?.[2] ?? "",
       path: [...path],
     });
+    if (/^[|>][-+\d]*$/.test(String(cell?.[1])))
+      under = {
+        of: /** @type {typeof entries[number]} */ (entries.at(-1)),
+        indent: indent.length,
+        list: false,
+      };
   });
+  // A key with keys under it is no empty value.
+  entries.forEach((e, i) => {
+    const next = entries[i + 1]?.indent.length ?? 0;
+    e.empty &&= !e.held && e.path.length > 1 && next <= e.indent.length;
+  });
+  const valued = (/** @type {typeof entries[number]} */ e) =>
+    e.raw !== "" || e.held || e.empty;
 
   /** @type {Difference[]} */
   const differences = [];
@@ -411,10 +459,7 @@ function frontmatter(text, block, values) {
   const removed = new Set();
   /** @type {Map<number, string[]>} */
   const added = new Map();
-  const { byHand = [], colors, typography } = block;
   const base = block.mode === "dark";
-  const isHand = (/** @type {string[]} */ p) =>
-    byHand.some((pattern) => names(pattern, p));
   const has = (/** @type {string[]} */ p) =>
     entries.some((e) => e.path.join("\n") === p.join("\n"));
 
@@ -511,15 +556,15 @@ function frontmatter(text, block, values) {
    */
   const add = (after, where, token, now) => {
     differences.push({ name: `${where.join(".")} (${token})`, was: null, now });
-    added.set(after.line, [
-      ...(added.get(after.line) ?? []),
+    added.set(after.end, [
+      ...(added.get(after.end) ?? []),
       `${after.indent}${where.at(-1)}: ${quote(now)}`,
     ]);
   };
   const tokenOf = (/** @type {ReturnType<typeof sourceOf>} */ s) =>
     s && "token" in s ? s.token : "";
 
-  for (const e of entries.filter((x) => x.raw !== "")) {
+  for (const e of entries.filter(valued)) {
     const [area = "", key = "", field] = e.path;
     const name = e.path.join(".");
     const group =
@@ -537,6 +582,11 @@ function frontmatter(text, block, values) {
         (group.own?.[key] ?? (ABOUT.includes(key) ? undefined : group[key]))
       )
         problems.push(`${name}: the map has it in byHand and names a source`);
+      continue;
+    }
+    // Its lines are named above; its own line stays as it is.
+    if (e.held) {
+      if (e.raw) problems.push(`${name}: block text, and byHand not this key`);
       continue;
     }
     const isDark = area === "colors" && pairs && key.startsWith("dark-");
@@ -638,7 +688,7 @@ function frontmatter(text, block, values) {
   }
 
   for (const pattern of byHand)
-    if (!entries.some((e) => e.raw !== "" && names(pattern, e.path)))
+    if (!entries.some((e) => valued(e) && names(pattern, e.path)))
       problems.push(
         `${pattern}: byHand names it, and the block has no such key`,
       );
