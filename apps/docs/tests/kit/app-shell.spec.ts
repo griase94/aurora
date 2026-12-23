@@ -1318,6 +1318,27 @@ test("frame=blend in Dark: a stuck list head and the phone's dock continue the b
   );
 });
 
+/** The contrast of an element's text on its own flat fill, both as painted. */
+const textContrast = (el: Element) => {
+  const context = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true })!;
+  const luminance = (colour: string) => {
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((c) =>
+      c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const style = getComputedStyle(el);
+  const [low, high] = [
+    luminance(style.color),
+    luminance(style.backgroundColor),
+  ].sort((a, b) => a - b);
+  return (high! + 0.05) / (low! + 0.05);
+};
+
 test("a colour named for the navigation stays out of what the page pins", async ({
   page,
 }) => {
@@ -1365,12 +1386,29 @@ test("a colour named for the navigation stays out of what the page pins", async 
         "rgb(0, 0, 90)",
       );
       expect(await fills(), at).toEqual(before);
+      for (const bar of await page.locator("[data-probe]").all())
+        expect(await bar.evaluate(textContrast), at).toBeGreaterThan(4.5);
       if (width > 390) continue;
       // A fill named for the bars reaches what rests on them.
       await name("--au-app-shell-bar-surface", "rgb(250 240 230)");
       for (const fill of await fills())
         expect(fill, at).toContain("rgb(250, 240, 230)");
     }
+  // The two bars of the kit that rest on the phone's bottom bar.
+  const DARK_NAV = () =>
+    document
+      .querySelector<HTMLElement>('[data-slot="app-shell"]')!
+      .style.setProperty("--au-app-shell-nav-surface", "rgb(0 0 90)");
+  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "sticky-action-bar").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
+  await open(page, SELECTION_DOCK, 390);
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "selection-dock").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
 });
 
 test("frame=tone sets the bars off from the page in Light and in Dark", async ({
