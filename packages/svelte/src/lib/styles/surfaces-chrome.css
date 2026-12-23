@@ -180,7 +180,9 @@
  * edge and does without what a fixed background costs while the page scrolls,
  * and iOS (the callout property tells it) lays a fixed background on the
  * document. There `--au-pinned-offset` says how far from the window's edge the
- * bar pins, for one that stands above or below another bar. */
+ * bar pins, for one that stands above or below another bar, and
+ * `--au-pinned-offset-x` how far from its left edge the bar starts, for one
+ * beside a rail. */
 @utility chrome-pinned {
   /* Sorted like a colour: an app's own `bg-*` class still wins. */
   --tw-sort: background-color;
@@ -188,7 +190,7 @@
     --au-pinned-fill,
     var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
   );
-  background-position: 0
+  background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
     var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
   background-size: 100vw 100dvh;
   -webkit-backdrop-filter: none;
@@ -219,7 +221,7 @@
       --au-pinned-fill,
       var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
     );
-    background-position: 0
+    background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
     box-shadow:
@@ -260,7 +262,7 @@
       --au-pinned-fill,
       var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
     );
-    background-position: 0
+    background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
     box-shadow:

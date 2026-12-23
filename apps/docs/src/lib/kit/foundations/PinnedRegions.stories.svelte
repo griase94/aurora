@@ -6,11 +6,11 @@
 
 	const { Story } = defineMeta({ title: "Foundations/Pinned regions" });
 
-	const VISITS = Array.from({ length: 24 }, (_, i) => ({ id: 1041 + i, what: "Boiler service", where: `Mill Road ${i + 2}` }));
+	const VISITS = Array.from({ length: 40 }, (_, i) => ({ id: 1041 + i, what: "Boiler service", where: `Mill Road ${i + 2}` }));
 	const MONTHS = [
 		{ name: "October", visits: VISITS.slice(0, 8) },
 		{ name: "September", visits: VISITS.slice(8, 16) },
-		{ name: "August", visits: VISITS.slice(16) },
+		{ name: "August", visits: VISITS.slice(16, 24) },
 	];
 </script>
 
@@ -29,7 +29,7 @@
 			<div use:stuck class="sticky top-0 z-10 flex min-h-14 items-center px-4 chrome-pinned pinned-fade-below">
 				<h3 class="m-0 text-title-s font-semibold text-ink-900">Visits</h3>
 			</div>
-			{@render rows(VISITS)}
+			{@render rows(VISITS.slice(0, 24))}
 			<div use:scrollEdge class="sticky bottom-0 z-10 flex justify-end px-4 py-2 chrome-pinned pinned-fade-above">
 				<Button>Plan a visit</Button>
 			</div>

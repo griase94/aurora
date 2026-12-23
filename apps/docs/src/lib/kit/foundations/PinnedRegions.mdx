@@ -38,12 +38,13 @@ there are three utility classes.
 
 A bar has the colour of what it stands on, so at rest it cannot be seen.
 
-| Variable             | Who sets it                       | What it holds                                                     |
-| -------------------- | --------------------------------- | ----------------------------------------------------------------- |
-| `--au-pinned-fill`   | the bar, or the page for its bars | a colour or a gradient; it wins                                   |
-| `--au-pinned-ground` | a surface, for the bars in it     | its colour; Dialog, Sheet and Popover set it                      |
-| `--au-pinned-lift`   | a surface, beside its ground      | the light its level adds in Dark, such as `var(--elev-4-surface)` |
-| `--au-pinned-offset` | a bar next to another bar         | how far from the window's edge it pins; read for a gradient only  |
+| Variable               | Who sets it                       | What it holds                                                           |
+| ---------------------- | --------------------------------- | ----------------------------------------------------------------------- |
+| `--au-pinned-fill`     | the bar, or the page for its bars | a colour or a gradient; it wins                                         |
+| `--au-pinned-ground`   | a surface, for the bars in it     | its colour; Dialog, Sheet and Popover set it                            |
+| `--au-pinned-lift`     | a surface, beside its ground      | the light its level adds in Dark, such as `var(--elev-4-surface)`       |
+| `--au-pinned-offset`   | a bar next to another bar         | how far from the window's edge it pins; read for a gradient only        |
+| `--au-pinned-offset-x` | a bar beside a rail               | how far from the window's left edge it starts; read for a gradient only |
 
 Without any of them a bar is `--au-surface-raised`. Whatever you name has to be
 opaque.
@@ -56,8 +57,7 @@ in the app frame the frame. Name a fill on such a bar itself.
 ### On a page with a gradient
 
 Name the page's gradient as the fill. It is laid out on the window and not on
-the bar, so the bar and its fade show the part of the page they cover, wherever
-the bar starts.
+the bar, so the bar and its fade show the part of the page they cover.
 
 <Canvas of={Stories.Gradient} sourceState="none" withToolbar={false} />
 
@@ -65,9 +65,11 @@ the bar starts.
 <main class="[--au-pinned-fill:var(--au-shell-ground)]">…</main>
 ```
 
-On a phone, and on an iPad, a bar takes the gradient from the window's edge it
-pins to. One that pins further in says how far, such as a head under a bar of
-3.5rem:
+From a width of 48rem this holds wherever the bar starts. Below it, and on an
+iPad at any width, a bar takes the gradient from the window's edge it pins to
+and from the window's left edge. One that stands further in says how far: a
+head under a bar of 3.5rem as below, and a bar beside a rail of 5rem with
+`--au-pinned-offset-x: 5rem`.
 
 ```svelte
 <div use:stuck data-pinned-under class="sticky top-14 [--au-pinned-offset:3.5rem] chrome-pinned pinned-fade-below">…</div>

@@ -70,7 +70,7 @@ for (const [width, height] of [
   }
 }
 
-test("on a phone a bar further in says how far, and is the page's gradient there", async ({
+test("on a phone a bar further in says how far, down and across, and is the page's gradient there", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -79,14 +79,18 @@ test("on a phone a bar further in says how far, and is the page's gradient there
   await bar(page, "head").evaluate((el) => {
     el.style.top = "200px";
     el.style.setProperty("--au-pinned-offset", "200px");
+    el.style.marginLeft = "80px";
+    el.style.setProperty("--au-pinned-offset-x", "80px");
   });
   await bar(page, "foot").evaluate((el) => {
     el.style.bottom = "200px";
     el.style.setProperty("--au-pinned-offset", "200px");
+    el.style.marginLeft = "80px";
+    el.style.setProperty("--au-pinned-offset-x", "80px");
   });
   const head = (await bar(page, "head").boundingBox())!;
   const foot = (await bar(page, "foot").boundingBox())!;
-  expect(head.y).toBe(200);
+  expect([head.x, head.y]).toEqual([80, 200]);
   const x = head.x + head.width * 0.5;
   const look = async () => [
     await column(page, x, head.y, head.height + 28),

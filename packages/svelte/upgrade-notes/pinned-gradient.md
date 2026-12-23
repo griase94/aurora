@@ -1,6 +1,6 @@
 # A pinned bar on a page with a gradient takes the gradient
 
-- `--au-pinned-fill` may be a gradient. It is laid out on the window, so a `chrome-pinned` bar and its fade show the part of the page they cover. A colour looks as before. On a phone and on an iPad a bar that does not pin to the window's edge names its distance in `--au-pinned-offset`.
+- `--au-pinned-fill` may be a gradient. It is laid out on the window, so a `chrome-pinned` bar and its fade show the part of the page they cover. A colour looks as before. On a phone and on an iPad a bar that does not pin to the window's edge names its distance in `--au-pinned-offset`, and one beside a rail the rail's width in `--au-pinned-offset-x`.
 - A fill set on a page no longer reaches the column head of `EntityList`: it lies on the list's card and keeps the card's colour. Set it on the head to change it.
 - A bar's fade stands down by itself while a head marked `data-pinned-under` is stuck right under it.
 - Find: `grep -rnE "au-pinned-(fill|fade-shown)|chrome-pinned|pinned-fade" src`.
