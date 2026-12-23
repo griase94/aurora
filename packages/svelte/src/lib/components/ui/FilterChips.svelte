@@ -378,7 +378,7 @@
 	const rowClass = $derived(
 		[
 			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
-			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} max-sm:scroll-ps-1 max-sm:overscroll-x-contain` : CHIP_ROW_BLEED) : '',
+			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
 			allowFive && 'max-sm:[&>*]:snap-start'
 		]
