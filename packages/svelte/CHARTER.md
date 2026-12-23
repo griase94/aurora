@@ -83,6 +83,7 @@ rules.
 	import { tick } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { choiceListMessages } from "./messages.js";
 
 	let {
@@ -144,9 +145,14 @@ rules.
 	$effect(() => {
 		const owner = input?.form;
 		if (!owner) return;
-		const reset = () => (value = initial);
-		owner.addEventListener("reset", reset);
-		return () => owner.removeEventListener("reset", reset);
+		// After the browser's own reset; what the caller wrote meanwhile stays.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+			},
+		);
 	});
 </script>
 
@@ -1327,9 +1333,12 @@ stand-in:
   the visible control. A segmented field (a time, a date and time) is such
   a control too: its stand-in carries the ISO value and `required`, `min`
   and `max`;
-- either way, the component restores its initial value on the form's
-  `reset` event, and dispatches a bubbling `input` and `change` from the
-  stand-in when the user commits a value, so form-level listeners see it.
+- either way, the component restores its initial value when the form is
+  reset, and dispatches a bubbling `input` and `change` from the stand-in
+  when the user commits a value, so form-level listeners see it. It writes
+  that value in a timer (`_shared/form-reset.ts`), never in the `reset`
+  listener or a microtask: after a click on a reset button both run before
+  the browser's own part, which then empties the control again.
 
 A multiple selection renders one stand-in per value (`name` repeated). While
 nothing is selected and the control is `required`, it renders one empty
