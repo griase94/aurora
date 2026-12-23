@@ -1447,7 +1447,7 @@
 
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-readonly]) {
-    --field-edge-readonly: var(--au-field-edge-readonly);
+    --field-edge-readonly: var(--au-field-edge-readonly); /* old */
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions
