@@ -230,8 +230,10 @@ test("in the notch of a phone the column and the bars step in together", async (
       '[data-slot="app-shell"]{--au-app-shell-safe-start:44px !important;--au-app-shell-safe-end:30px !important}',
   });
   const { column } = await expectAligned(page);
-  expect(column.start).toBe(44);
-  expect(column.end).toBe(360);
+  // Against the shell, not the window: the story's canvas has a padding.
+  const shell = (await page.locator('[data-slot="app-shell"]').boundingBox())!;
+  expect(column.start - shell.x).toBeCloseTo(44, 0);
+  expect(shell.x + shell.width - column.end).toBeCloseTo(30, 0);
 });
 
 for (const [viewport, id] of [
@@ -463,6 +465,10 @@ test("a local nav taller than the window scrolls by itself", async ({
 test("the wheel over a short local nav scrolls the page", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 400 });
   await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+  // The story's last frame: without room below it the page can already stand at its end.
+  await page.evaluate(() => {
+    document.body.style.paddingBlockEnd = "100vh";
+  });
   await page
     .getByTestId("nav-columns")
     .locator('[data-slot="page-shell-nav-area"]')
