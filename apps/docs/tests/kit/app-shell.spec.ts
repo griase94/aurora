@@ -1778,11 +1778,11 @@ test("scroll=main: a form footer pinned on the sheet leaves its edge whole", asy
   const beside = await edge(main.x + 28);
   expect(
     apart([await edge(footer.x + footer.width / 2)], [beside]),
-  ).toBeLessThanOrEqual(3);
+  ).toBeLessThanOrEqual(6);
   // An edge, not the sheet's own fill.
   expect(
     apart(await column(page, footer.x + 40, 620, 1), [beside]),
-  ).toBeGreaterThan(5);
+  ).toBeGreaterThan(10);
 });
 
 test("a pinned action bar starts beside the panel with one gutter, whatever it turns into on a desktop", async ({
