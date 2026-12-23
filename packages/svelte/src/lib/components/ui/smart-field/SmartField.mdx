@@ -144,6 +144,11 @@ date beside it) is AmountField's, bold and right-aligned on the hero ground, bec
 is read as a number in a row of numbers; every other hero (a member number, an IBAN, an
 address) keeps the field's own regular type and only grows, because it is read as text.
 
+`width` caps the frame by how much belongs in it: `xs` 6rem, `sm` 10rem, `md` 20rem, `lg` 28rem,
+`full` the column (the default). `--au-field-width` on the field or on an ancestor sets any other
+width. A preset gives way on a phone, and to a column less than a quarter wider: the frame fills it. Label, hint
+and messages keep the column.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 ### Decided defaults

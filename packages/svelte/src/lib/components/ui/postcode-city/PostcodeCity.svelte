@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		FieldCharge,
 		RefusalMode,
@@ -89,6 +90,12 @@
 		 * the PLZ or the Ort. For an edit dialog, as its other stored values.
 		 */
 		seededCheck?: boolean;
+		/**
+		 * Caps the width of the pair by its content type; default `full` (the
+		 * column's width). The postcode stays as wide as its digits, the town takes
+		 * what is left and at least 9rem; the lines under them keep the column.
+		 */
+		width?: FieldWidth;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: PostcodeCityState) => void;
 		class?: string;
@@ -126,6 +133,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import { cn } from '../../../utils.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { FieldGroup } from '../field-group/index.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { registerChargeSource } from '../button/index.js';
@@ -192,6 +200,7 @@
 		messages,
 		fieldMessages,
 		seededCheck = true,
+		width,
 		onstate,
 		class: className,
 		'data-testid': testId,
@@ -844,6 +853,7 @@
 <div
 	class={cn('pc', className)}
 	style:--pc-digits={postcodeLength(country)}
+	style:--au-field-width={fieldWidthKnob(width)}
 	data-slot="postcode-city"
 	data-narrow={narrow || undefined}
 	data-country={country}
@@ -985,17 +995,44 @@
 			   counts the digits. */
 			--pc-plz-w: calc(5 * 0.8rem + 3.375rem);
 			display: grid;
-			grid-template-columns: var(--pc-plz-w) minmax(0, 1fr);
-			column-gap: 0.75rem;
+			/* `--au-field-width` caps the pair, never under a town of 9rem beside the
+			   postcode, and that floor fills a column hardly wider too (see
+			   fieldWidthKnob). Read here, in the tracks, because the knob may hold a
+			   percentage: here 100% is the pair's own width. The last track is what
+			   the pair leaves, for the lines. */
+			--_pc-gap: 0.75rem;
+			--_pc-beside: calc(var(--pc-plz-w) + var(--_pc-gap));
+			--_pc-least: calc(var(--_pc-beside) + 9rem);
+			--_pc-pair: max(
+				var(--au-field-width, 100%),
+				var(--_pc-least),
+				(1.25 * var(--_pc-least) - 100%) * 9999
+			);
+			grid-template-columns:
+				var(--_pc-beside)
+				minmax(0, calc(var(--_pc-pair) - var(--_pc-beside)))
+				minmax(0, 1fr);
 			align-items: start;
 		}
-		.pc :global(.pc-half) {
+		/* Each half fills its track: frame, list and flash. */
+		.pc > :global(.pc-half) {
 			min-width: 0;
+			--au-field-width: initial;
+		}
+		/* The gap is in the postcode's track: a gap of the grid would also stand
+		   before the last track, where the pair fills its column. */
+		.pc:not([data-narrow]) > :global(.pc-half:first-child) {
+			margin-inline-end: var(--_pc-gap);
 		}
 		/* Enlarged text in a narrow column: one column, the Ort under the PLZ,
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
-			grid-template-columns: minmax(0, 1fr);
+			/* Stacked, each frame has the whole width. */
+			--_pc-least: 9rem;
+			grid-template-columns: minmax(0, var(--_pc-pair)) minmax(0, 1fr);
+		}
+		.pc[data-narrow] > :global(.pc-half) {
+			grid-column: 1;
 		}
 		/* A margin, not a row gap: a gap would stand above the line as well,
 		   and a grid row cannot give it back. */
@@ -1003,8 +1040,9 @@
 			margin-top: var(--_form-gap, var(--space-stack, 1rem));
 		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
-		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
-			grid-column: 1;
+		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot {
+			grid-column: 1 / -1;
+			padding-inline-end: 0;
 		}
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 2;
@@ -1048,7 +1086,7 @@
 			pointer-events: none;
 		}
 		.pc-line-slot[data-align='city'] {
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Both halves have a problem: each sentence stands under its own half, in
 		   its own column, on the same row, so the Ort's never reads as the PLZ's
@@ -1056,10 +1094,11 @@
 		   long sentence wraps inside its column. */
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='postcode'] {
 			grid-column: 1;
+			padding-inline-end: var(--_pc-gap);
 		}
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 1;
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Behind the PLZ's voice: not seen, not tabbable, still the Ort's
 		   description (aria-describedby reads hidden content). */

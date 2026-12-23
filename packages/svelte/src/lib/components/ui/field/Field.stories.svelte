@@ -14,6 +14,7 @@
 	import { NumberField } from "../number-field/index.js";
 	import { PostcodeCity } from "../postcode-city/index.js";
 	import { refusal } from "../smart-field/index.js";
+	import type { FieldWidth } from "../_shared/control-size.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -77,6 +78,52 @@
 		<Field.Label>Purpose</Field.Label>
 		<Input placeholder="Membership fee 2026" />
 	</Field.Root>
+{/snippet}
+
+<!-- One field of each kind; without `width` the knob on an ancestor decides. -->
+{#snippet kinds(id: string, width?: FieldWidth)}
+	<FieldGroup label="Name" for="{id}-name">
+		{#snippet children({ describedBy, invalid })}
+			<Input id="{id}-name" value="Ada Example" {width} aria-describedby={describedBy} aria-invalid={invalid} />
+		{/snippet}
+	</FieldGroup>
+	{#each ["smart", "mask"] as const as engine (engine)}
+		<FieldGroup label={engine === "smart" ? "Date" : "Date, mask engine"} for="{id}-date-{engine}">
+			{#snippet children({ describedBy, invalid })}
+				<DateField
+					id="{id}-date-{engine}"
+					name="date-{engine}"
+					label="Date"
+					{engine}
+					value="2026-10-14"
+					today="2026-10-14"
+					{width}
+					aria-describedby={describedBy}
+					aria-invalid={invalid}
+				/>
+			{/snippet}
+		</FieldGroup>
+	{/each}
+	<FieldGroup label="Amount" for="{id}-amount">
+		{#snippet children({ describedBy, invalid })}
+			<MoneyField id="{id}-amount" name="amount" cents={2460} currency="EUR" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<FieldGroup
+		label="Email"
+		for="{id}-email"
+		error="Another account uses this address. Choose a different one, or sign in with it."
+	>
+		{#snippet children({ describedBy, invalid })}
+			<EmailField id="{id}-email" name="email" value="ada@example.org" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<FieldGroup label="IBAN" for="{id}-iban">
+		{#snippet children({ describedBy, invalid })}
+			<IbanField id="{id}-iban" value="DE89370400440532013000" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<PostcodeCity idPrefix="{id}-place" postcode="80331" city="München" {width} />
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
@@ -297,6 +344,31 @@
 					<Input />
 				</Field.Root>
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Smart field widths" exportName="SmartFieldWidths" tags={["!dev"]} globals={{ locale: "en" }}>
+	{#snippet template(_args, ctx)}
+		<div class="flex max-w-full flex-col gap-10">
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="prop">
+				<figcaption class="text-meta text-ink-500">width="md" on each field</figcaption>
+				{@render kinds(`${ctx.id}-prop`, "md")}
+			</figure>
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="knob" style="--au-field-width: 20rem">
+				<figcaption class="text-meta text-ink-500">--au-field-width: 20rem on the group</figcaption>
+				{@render kinds(`${ctx.id}-knob`)}
+			</figure>
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="least">
+				<figcaption class="text-meta text-ink-500">width="xs": an IBAN keeps its groups whole</figcaption>
+				{#each ["default", "hero"] as const as size (size)}
+					<FieldGroup label={size === "hero" ? "IBAN, hero" : "IBAN"} for="{ctx.id}-least-{size}">
+						{#snippet children({ describedBy, invalid })}
+							<IbanField id="{ctx.id}-least-{size}" name="iban-{size}" value="DE89370400440532013000" {size} width="xs" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+				{/each}
+			</figure>
 		</div>
 	{/snippet}
 </Story>

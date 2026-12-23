@@ -938,3 +938,20 @@ describe("what it says and posts", () => {
     expect(f.up().getAttribute("aria-disabled")).toBe("true");
   });
 });
+
+describe("its width", () => {
+  /** The two classes foundations.css asks for before it fills a phone's column. */
+  const OWN = ["w-(--_own)", "max-w-full"];
+  const own = (props: object) => {
+    const { frame } = setup({ inField: true, ...props });
+    cleanup();
+    return OWN.map((name) => frame.classList.contains(name));
+  };
+
+  it("is the number's own, unless a class or `width` names another", () => {
+    expect(own({})).toEqual([true, true]);
+    expect(own({ class: "w-24" })).toEqual([false, true]);
+    expect(own({ class: "max-w-32" })).toEqual([true, false]);
+    expect(own({ class: "mt-2" })).toEqual([true, true]);
+  });
+});

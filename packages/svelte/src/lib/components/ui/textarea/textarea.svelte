@@ -80,7 +80,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import FieldLock from "../_shared/FieldLock.svelte";
-	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { textareaMessagesEn } from "./messages.js";
@@ -203,7 +203,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
 	hidden={hidden ?? frameProps?.hidden}
-	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onmousedown={handleFrameDown}
 >
 	<textarea

@@ -21,6 +21,7 @@
 -->
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { DateDirection } from '../../../engines/date/calendar.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import type {
@@ -85,6 +86,8 @@
 		 * with a Betrag (compact only; DateField's `size="hero"` default).
 		 */
 		size?: 'field' | 'row' | 'pair';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero`: the Betrag's figure twin (hero-field-class.ts): the calendar
 		 * glyph leading, the date a bold right-aligned figure (DateField's
@@ -231,6 +234,7 @@
 		openAt,
 		label,
 		size = 'field',
+		width,
 		variant = 'compact',
 		direction,
 		phrases = true,
@@ -407,22 +411,26 @@
 	 * a frame after a resize (`--hero-figure-size`), so the rule measured the
 	 * old size: going from a 140 to a 150 px row it read 13 px, kept the status
 	 * inside and the 15 px date clipped by 8 px. The text's own box
-	 * changes width with the size, so watching it catches every step.
+	 * changes width with the size, so watching it catches every step. The frame's
+	 * own width counts too: `width` narrows it while the line keeps the column.
 	 */
 	$effect(() => {
 		const el = input;
 		if (!el || typeof ResizeObserver === 'undefined') return;
 		if (!((size === 'pair' && variant === 'compact') || variant === 'hero')) return;
-		const sizer = el.closest('[data-slot="smart-shell"]')?.querySelector('.smart-sizer');
-		if (!sizer) return;
-		let last = getComputedStyle(el).fontSize;
+		const shell = el.closest('[data-slot="smart-shell"]');
+		const sizer = shell?.querySelector('.smart-sizer');
+		if (!shell || !sizer) return;
+		const read = () => `${getComputedStyle(el).fontSize} ${shell.clientWidth}`;
+		let last = read();
 		const ro = new ResizeObserver(() => {
-			const now = getComputedStyle(el).fontSize;
+			const now = read();
 			if (now === last) return;
 			last = now;
 			metricsTick++;
 		});
 		ro.observe(sizer);
+		ro.observe(shell);
 		return () => ro.disconnect();
 	});
 	const statusAt = $derived<DateStatusAt>(
@@ -445,8 +453,10 @@
 	 * compact pair's trail, a 200 px figure was told it fitted and clipped
 	 * „30.11.2026" by 15 px.
 	 */
-	function pairNeedsBadge(width: number): boolean {
+	function pairNeedsBadge(lineRoom: number): boolean {
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
+		// The frame is as wide as the line, or narrower (`width`).
+		const width = Math.min(lineRoom, shell?.getBoundingClientRect().width || lineRoom);
 		if (!input || !shell || typeof document === 'undefined') return width < PAIR_BADGE_BELOW_PX;
 		measureCtx ??= document.createElement('canvas').getContext('2d');
 		if (!measureCtx) return width < PAIR_BADGE_BELOW_PX;
@@ -1283,6 +1293,7 @@
 		{hint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}
+		{width}
 		fit={false}
 		{inputmode}
 		enterkeyhint="done"

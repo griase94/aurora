@@ -29,8 +29,18 @@
     grid-column: label / -1;
     min-inline-size: 0;
   }
-  /* With `width`, only the control narrows: label and line keep the cell. */
-  [data-slot="field"] > :not([data-slot="field-label"], [data-slot="field-line"]) {
+  /* With `width`, only the control narrows: label and line keep the cell. A
+     field that brings its own frame reads the knob there: an IBAN has a floor,
+     and a date's or an address's messages keep the cell too. */
+  [data-slot="field"]
+    > :not(
+      [data-slot="field-label"],
+      [data-slot="field-line"],
+      [data-slot="smart-shell"],
+      [data-slot="date-field-root"],
+      [data-slot="date-field"],
+      [data-slot="postcode-city"]
+    ) {
     max-inline-size: var(--au-field-width, 100%);
   }
   [data-slot="field-label"] {

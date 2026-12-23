@@ -76,9 +76,25 @@ Fieldset that sets it gives every label in the section one edge.
 <Canvas of={Stories.Orientation} sourceState="none" withToolbar={false} />
 
 `width` narrows only the control, by content type: `xs` 6rem, `sm` 10rem, `md`
-20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width.
+20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width. A preset
+is for a wide screen: under 768px every field fills its column, and from there on
+a preset caps the control only where the column is at least a quarter wider. For
+an exact width on every screen set `--au-field-width` yourself.
 
 <Canvas of={Stories.WidthPresets} sourceState="none" withToolbar={false} />
+
+The smart fields take the same `width`, and read `--au-field-width` from an
+ancestor as Input does. The label, the hint and the messages keep the column.
+Which preset fits:
+
+- `sm`: a date, an amount.
+- `md`: an email address, an IBAN, a postcode with its town.
+- `lg`: an IBAN with an icon before the number, or with more than 22 characters.
+
+An IBAN never gets narrower than its groups need, unless the column is. For a
+postcode with its town the width is that of the pair.
+
+<Canvas of={Stories.SmartFieldWidths} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
