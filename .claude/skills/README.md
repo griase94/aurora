@@ -52,7 +52,8 @@ their own match a task against each skill's `description`; any other agent reads
   plugin, and the cases need this repository's tree, not the empty workspace an eval run
   starts in. Until they are, use them by hand: when a rule changes, give a fresh agent the
   prompt in this repository with and without the skill, and hold both answers against the
-  graders.
+  graders. A record of a skill that misled an agent is reproduced with the skill as it is
+  (`maintaining-skills`).
 
 ## When a skill misleads
 

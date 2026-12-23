@@ -30,7 +30,9 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 
 1. **Restate it** in four parts: the task, the line of the skill that was followed (quote it),
    what the agent did, what would have been right. A record that cannot be restated lacks
-   information: draft the question for the issue and go on with the next record.
+   information: draft the question for the issue and go on with the next record. Hold the
+   quote against the skill as it stands: when the skill already says what the record calls
+   right, say since when (`git log -S`), and expect step 2 to show no mistake.
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
    case. Give a fresh agent the prompt and the skill as it is. Wrong outcome: reproduced. Right
@@ -57,7 +59,10 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 ## One pull request per run
 
 - The body lists each record: the issue, where the mistake started, what changed, and one line
-  each for the cold run before and after. `Closes #<number>` per record.
+  each for the cold run before and after. `Closes #<number>` per record; a record that came
+  without an issue is named by where it came from.
+- A run in which no record reproduced opens no pull request: the drafted comments are its
+  result.
 - Label `aurora:skip` when only `.claude/skills/` changed; `aurora:patch` when anything under
   `packages/` changed, with a `## Changelog` line for app developers ("the skill
   `<name>` now says …").

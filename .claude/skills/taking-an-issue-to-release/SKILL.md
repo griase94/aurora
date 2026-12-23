@@ -33,8 +33,11 @@ conversation. The brief is what triage printed for it (`node scripts/triage.mjs 
 in the checkout that holds the queue): goal, what exists and falls short, the sections of the
 issue, what was decided, the acceptance checks, what is still open. You were handed no brief
 and this checkout has no `.triage/`: read the issue with its triage comment
-(`gh issue view <number> --comments`) and write those parts out yourself before station 2. An
-issue without a triage verdict goes to `triaging-issues` first.
+(`gh issue view <number> --comments`) and write those parts out yourself before station 2. A
+brief you were handed carries the verdict; an issue with neither a brief nor a triage comment
+goes to `triaging-issues` first. Where the brief and the repository disagree (the brief says
+nothing breaks, the component's page names callers that rely on it), that is a decision for
+the maintainer: put it first in the pull request.
 
 **Proof:** the brief, with every line under "Still open" either answered by the maintainer or
 carried as a decision into station 4. A brief with a missing section you cannot fill from the
@@ -85,7 +88,9 @@ The page's chapter "When to use" is the catalogue apps choose from: **Yes**, **N
 **Instead** (situation → component), and for a new component also **Ask first** (what to ask a
 person before choosing it) and **Also called** (the words people use for it).
 `tests/unit/kit-catalog.test.ts` fails on a block it cannot read and on a target that does not
-exist.
+exist. Pages cite source lines, and an edit to a component moves them: `pnpm kit:citations`
+names what moved or went (`--fix` writes moved ranges, `--pin <page:line>` drops the entry of
+a citation you removed).
 
 **Proof:** the page and the specimen open at 390 and 1440 px, Light and Dark; the catalogue
 test is green.
@@ -95,7 +100,9 @@ test is green.
 Whatever an app must do or will see goes into `## Changelog` in the words of an app developer:
 what changed, what to do, the codemod when the change is mechanical (a rule under
 `packages/svelte/codemods/rules/`). A new public entry gets its budget file under
-`apps/docs/kit-entry-budgets/`. `release` holds the label rules and deprecation form.
+`apps/docs/kit-entry-budgets/`. `release` holds the label rules and deprecation form. A fix
+that changes what an existing call does in some app is breaking, whatever its size: the
+breaking label, and the way out in the Changelog.
 
 **Proof:** the Changelog reads as an instruction without the diff beside it; `Visible in apps:`
 and `Codemods:` are filled.
