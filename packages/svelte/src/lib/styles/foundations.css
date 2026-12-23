@@ -43,13 +43,15 @@
   /* On a phone a named field width gives way (fieldWidthKnob), and so does the
      width a NumberField takes from its digits, as a field of its own: fields
      under each other start and end on one line. A number without a label, or
-     beside a button, stays as wide as it needs. */
+     beside a button, stays as wide as it needs. The two classes say the width
+     is still the number's own: a width class of the caller replaces one of
+     them (`cn`), and then it wins here as well. */
   @media (width < 48rem) {
     :root {
       --_field-fill: 100%;
     }
     :is([data-slot="field"], [data-slot="field-group"])
-      > [data-slot="number-field"] {
+      > [data-slot="number-field"][class~="w-(--_own)"][class~="max-w-full"] {
       --_number-fill: 100%;
     }
   }

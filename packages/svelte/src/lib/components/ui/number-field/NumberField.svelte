@@ -672,6 +672,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		looks && ROOM[looks[0]],
 		looks && (looks[0] !== looks[1] || looks[1] === "trailing") && ROOM_COARSE[looks[1]],
 		signed && "pointer-coarse:[--_sign:2.25rem]",
+		// foundations.css asks for the first two by name before it fills a phone's column.
 		!width && "w-(--_own) max-w-full min-w-(--_number-fill,0px)",
 		place,
 		className,
