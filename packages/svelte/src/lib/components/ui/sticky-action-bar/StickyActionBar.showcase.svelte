@@ -45,8 +45,9 @@
   </StickyActionBar>
 {/snippet}
 {#snippet playground(a: Args)}
-  <!-- A query container: the `@…rem` values of staticFrom read this width. -->
-  <div class="@container min-h-[44rem] bg-background px-4 pt-6 pb-32 text-ink-900">
+  <!-- A query container: the `@…rem` values of staticFrom read this width. It
+       has no width of its own, so it takes the frame's. -->
+  <div class="@container min-h-[44rem] w-full bg-background px-4 pt-6 pb-32 text-ink-900">
     <p class="text-meta font-semibold text-ink-500">{RECHNUNG.nummer}</p>
     <h1 class="mt-1 text-title font-semibold">{RECHNUNG.titel}</h1>
     <p class="mt-2 text-body text-ink-700">Offen seit {RECHNUNG.offenSeit}, fällig am {RECHNUNG.faellig}.</p>

@@ -260,6 +260,32 @@ test("a page frame is a phone's height, not a runaway: StickyActionBar and ListH
   }
 });
 
+test("StickyActionBar's page is as wide as its frame: the query container around the bar does not collapse", async ({
+  page,
+}) => {
+  await openStage(page, "/c/sticky-action-bar?vp=390");
+  await expect(readyFrames(page)).toHaveCount(1, { timeout: 15_000 });
+  const handle = await page
+    .locator("[data-stage-canvas] iframe")
+    .first()
+    .elementHandle();
+  const frame = (await handle!.contentFrame())!;
+  // A query container has no width of its own: in the stage's centring row it
+  // needs one, or the page stands as a column one letter wide.
+  const widths = await frame.evaluate(() => ({
+    page: Math.round(
+      document.querySelector("h1")!.parentElement!.getBoundingClientRect()
+        .width,
+    ),
+    bar: Math.round(
+      document
+        .querySelector("[data-slot=sticky-action-bar]")!
+        .getBoundingClientRect().width,
+    ),
+  }));
+  expect(widths).toEqual({ page: 390, bar: 390 });
+});
+
 test("the boot skeleton paints in both themes and with reduced motion", async ({
   page,
 }) => {
