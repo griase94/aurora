@@ -49,8 +49,8 @@ polite region if it is still up after 400 ms, so a quick load stays silent.
 **Instead**
 
 - Nothing at all exists → `ui/empty-state`.
-- The load failed → `layout/ErrorScreen` for a page, a `ui/callout` in place
-  for a part of one.
+- The load failed → the app's own error page (a pattern, not an Aurora component)
+  for a page, a `ui/callout` in place for a part of one.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
