@@ -162,11 +162,19 @@ politely, and never disables the button.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Every look in every state:
+
+<Canvas of={Stories.StatesByEmphasis} sourceState="none" withToolbar={false} />
+
 ### Press and the completion moment
 
-One press for every variant: the Button shrinks to `--press-scale` (0.98) while
-held, in on `--dur-instant`, and only when motion is welcome. A gated or
-disabled button never presses. One completion moment: the drawn check. The two knobs `--done-moment` and
+Every variant answers a press, at every pointer. The Button shrinks to
+`--press-scale` (0.98) while held, in on `--dur-instant`, and only when motion is
+welcome. The primary also drops to its pressed shade; every other look takes one
+step of its label's colour over its ground (`--au-state-press-mix`), which stays
+under reduced motion. A small IconButton (`sm`, `md`) and CloseButton shrink to
+`--press-scale-icon` (0.96). A gated, disabled, busy or popup-trigger button
+never presses. One completion moment: the drawn check. The two knobs `--done-moment` and
 `--done-moment-mark` in `motion.css` add a host gesture if B (Dawn bloom) or C
 (Cloud puff) is picked. A charge that reaches full plays the same knobs, so the
 pick changes every completion in the app. Reduced motion keeps the cross-fade
@@ -176,7 +184,7 @@ and draws the check instantly.
 
 ## 06 Sizes & canon
 
-Padding steps 12, 16 and 20 px; one control radius. `md` is `cta` plus the
+Padding steps 12, 16 and 20 px; `sm` and `md` take the control radius, `lg` and\n`xl` the surface radius. `md` is `cta` plus the
 `md` step and the 16 px padding step, nothing else, and the canon test holds
 that. `sm` and `icon-sm` draw 32 px and grow their hit area to 44 px under a
 coarse pointer. `sm` sets the rows' 13 px body type at medium weight, one step

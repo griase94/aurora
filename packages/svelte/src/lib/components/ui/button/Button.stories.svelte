@@ -288,6 +288,33 @@
 	{/snippet}
 </Story>
 
+<!-- Every look in every state, on one sheet: what a look does under a pointer,
+     the keyboard and a finger, and while it cannot act. The wrapper forces the
+     utilities' states; `data-pressed` forces the press layer. -->
+<Story name="States by emphasis" exportName="StatesByEmphasis">
+	{#snippet template()}
+		{@const looks = BUTTON_VARIANTS.flatMap((v) =>
+			BUTTON_TONES.filter((t) => resolveButtonLook(v, t).tone === t).map((t) => (t === "neutral" ? v : `${v} ${t}`)),
+		)}
+		{@const forced = { Hover: "hover", Focus: "focus-visible", Pressed: "active" } as Record<string, string>}
+		<VariantMatrix variants={looks} sizes={["Rest", "Hover", "Focus", "Pressed", "Disabled", "Gated", "Busy"]}>
+			{#snippet cell(look, state)}
+				{@const [variant, tone] = look.split(" ")}
+				<div data-force-state={forced[state]}>
+					<Button
+						variant={variant as never}
+						tone={tone as never}
+						disabled={state === "Disabled"}
+						gated={state === "Gated"}
+						pending={state === "Busy"}
+						data-pressed={state === "Pressed" ? "" : undefined}>Buchen</Button
+					>
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
 <!--
 	Owner question: what `size="lg"` means. `lgMeaning`: "step-52" (shipped: lg
 	is the 52px step, one height across Input and Button) or "alias-md" (lg
@@ -327,7 +354,7 @@
 	{#snippet template()}
 		<div class="flex flex-col gap-4">
 			<DoneDemo label="Beitrag buchen" doneLabel="Gebucht" />
-			<DoneDemo label="Auslage freigeben" doneLabel="Freigegeben" variant="success" async />
+			<DoneDemo label="Auslage freigeben" doneLabel="Freigegeben" variant="secondary" async />
 			<DoneDemo label="Speichern" doneLabel="Gespeichert" variant="secondary" />
 		</div>
 	{/snippet}
@@ -366,7 +393,7 @@
 	{#snippet template()}
 		<div class="flex flex-wrap gap-3">
 			<Button>Beitrag buchen</Button>
-			<Button variant="success" gated>Als bezahlt markieren</Button>
+			<Button variant="secondary" gated>Als bezahlt markieren</Button>
 		</div>
 	{/snippet}
 </Story>
@@ -382,7 +409,7 @@
 			{#snippet specimen()}
 				<div class="flex flex-wrap items-end gap-3">
 					<Button size="cta">Beitrag buchen</Button>
-					<Button><Plus />Neue Ausgabe</Button>
+					<Button variant="secondary"><Plus />Neue Ausgabe</Button>
 					<Button variant="secondary">Exportieren</Button>
 				</div>
 			{/snippet}
