@@ -331,7 +331,7 @@
       "standIn": "While an approval is on its way the dock's box steps aside and comes back with the answer; the phone head's box, which can be disabled, is."
     },
     {
-      "what": "SortButton reports a key and no direction, so each sort is offered in the one direction its definition names.",
+      "what": "SortButton reports a key and no direction, so each sort is offered in the one direction its definition names. It cannot be switched off either: while the first claims load, search and the head's actions wait and the sort does not.",
       "standIn": "Not done here. The options could carry key and direction in one value and the screen split it for setSort(key, dir). A queue that is worked oldest first sets dir asc on the Submitted sort."
     },
     {

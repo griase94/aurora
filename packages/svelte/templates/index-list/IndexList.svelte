@@ -158,7 +158,11 @@
 				// A claim that left the screen leaves the selection: a page link, a sort or a
 				// filter can do that, "show more" never does. Before the rows are in (a first
 				// load on its way, or one that failed) there is nothing to compare the picks with.
-				if (!loading && !failed && !next.pending) ids = chosen.map((claim) => claim.id);
+				if (loading || failed || next.pending) return;
+				const kept = chosen.map((claim) => claim.id);
+				// A refusal's notice says the selection is still here: not once a pick is gone.
+				if (kept.length < ids.length) retract();
+				ids = kept;
 			}),
 		),
 	);
