@@ -165,6 +165,10 @@
     {#await templateView(templateId) then { Frame: TemplateFrame, template }}
       <TemplateFrame {template} state={ui.query["state"]} density={ui.query["density"]} edges={ui.query["edges"]} depth={ui.query["depth"]} />
       <Shown />
+    {:catch}
+      <!-- An id no template has: say so, and still report the frame as shown. -->
+      <p class="p-6 text-body text-ink-500" lang="en">No template with this id.</p>
+      <Shown />
     {/await}
   {/if}
   {#if !overlayFrame && ui.query["xray"] === "1"}

@@ -48,13 +48,15 @@ The manifest's shape is `template.schema.json`.
   utilities. Where a part does not fit, the part is fixed in the library; the template records
   the gap in `gaps` until then.
 - **Every state is designed.** Loading, empty, filtered to nothing, failed, long content: each
-  state in the manifest has fixture props and is checked at 320, 390, 768 and 1440 px.
+  state in the manifest has fixture props, and the Atlas shows each at 390, 768 and 1280 px.
+  Look at every one, at 320 px too, before you open the pull request: no test does that for you.
 - **The screen is honest about data.** Props carry everything it shows. `undefined` means still
   loading, an empty array means none.
 - **Sample data is made up, and plainly so.** One fabricated organisation across all templates,
   English copy, nothing from a real system.
-- **It passes the checks an app's screen passes:** the screen check and the logical-direction
-  check that ship with the skills.
+- **It passes the check an app's screen passes:** the screen check that ships with the skills
+  runs over every template file in `tests/unit/aurora-templates.test.ts`, beside the rules above
+  that a test can hold (the manifest, the imports, the entries, a fixture per state, no `<style>`).
 
 ## Adding one
 

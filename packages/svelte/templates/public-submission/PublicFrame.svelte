@@ -33,10 +33,12 @@
 		{@render children()}
 	</main>
 	<footer class="mx-auto w-full max-w-5xl px-gutter pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-		<ul class="flex flex-wrap gap-x-6 gap-y-2 text-meta text-ink-500">
-			{#each links as link (link.href)}
-				<li><a class="underline-offset-2 hover:text-ink-900 hover:underline" href={link.href}>{link.label}</a></li>
-			{/each}
-		</ul>
+		<nav aria-label="Legal">
+			<ul class="flex flex-wrap gap-x-6 gap-y-2 text-meta text-ink-500">
+				{#each links as link (link.href)}
+					<li><a class="underline-offset-2 hover:text-ink-900 hover:underline" href={link.href}>{link.label}</a></li>
+				{/each}
+			</ul>
+		</nav>
 	</footer>
 </div>

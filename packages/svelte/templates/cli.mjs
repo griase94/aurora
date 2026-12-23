@@ -441,7 +441,15 @@ function add(options, cwd, root, name) {
   try {
     for (const c of copies) {
       mkdirSync(dirname(c.to), { recursive: true });
-      writeFileSync(c.to, c.text, { flag: "wx" });
+      try {
+        writeFileSync(c.to, c.text, { flag: "wx" });
+      } catch (e) {
+        // A write that failed half way leaves a cut-off file of ours behind; a
+        // file that was already there (EEXIST) is someone else's and stays.
+        if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EEXIST")
+          written.push(c.to);
+        throw e;
+      }
       written.push(c.to);
     }
   } catch (e) {

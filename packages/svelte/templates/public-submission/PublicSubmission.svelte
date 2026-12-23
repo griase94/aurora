@@ -89,7 +89,11 @@
 		form?: ClaimResult | null;
 		/** Values to start from: a draft kept on the device, a link that prefills. */
 		values?: Partial<ClaimValues>;
-		/** A receipt the form already holds (an enhanced form keeps it across a refusal). */
+		/**
+		 * A receipt the form already holds. Only for an enhanced form that kept the
+		 * page, and with it the file input: after a full-page post the input is
+		 * empty, and the receipt has to be chosen again.
+		 */
 		proof?: ChosenFile | null;
 		/** A post is on its way. */
 		submitting?: boolean;
@@ -123,52 +127,49 @@
 	let consent = $state(false);
 	let chosen = $state<ChosenFile | null>(untrack(() => proof));
 
-	/** Every field in the form's order: its control's id, its label, and what to say when it is left empty. */
-	const FIELDS: { key: ClaimField; id: string; label: string; missing: string }[] = [
-		{ key: "what", id: "claim-what", label: "What you paid for", missing: "Say what you paid for." },
-		{ key: "amountCents", id: "claim-amount", label: "Amount", missing: "Enter the amount on the receipt." },
-		{ key: "date", id: "claim-date", label: "Date paid", missing: "Enter the date you paid." },
-		{ key: "proof", id: "claim-proof", label: "Receipt", missing: "Add the receipt." },
-		{ key: "name", id: "claim-name", label: "Full name", missing: "Enter your full name." },
-		{ key: "email", id: "claim-email", label: "Email", missing: "Enter your email address." },
-		{ key: "iban", id: "claim-iban", label: "IBAN", missing: "Enter the IBAN of your account." },
-		{ key: "consent", id: "claim-consent", label: "Confirmation", missing: "Confirm that you paid this yourself." },
+	/** Every field in the form's order: its control's id and its label. */
+	const FIELDS: { key: ClaimField; id: string; label: string }[] = [
+		{ key: "what", id: "claim-what", label: "What you paid for" },
+		{ key: "amountCents", id: "claim-amount", label: "Amount" },
+		{ key: "date", id: "claim-date", label: "Date paid" },
+		{ key: "proof", id: "claim-proof", label: "Receipt" },
+		{ key: "name", id: "claim-name", label: "Full name" },
+		{ key: "email", id: "claim-email", label: "Email" },
+		{ key: "iban", id: "claim-iban", label: "IBAN" },
+		{ key: "consent", id: "claim-consent", label: "Confirmation" },
 	];
 	const label = (key: ClaimField) => FIELDS.find((f) => f.key === key)!.label;
 
-	const empty = $derived<Record<ClaimField, boolean>>({
-		what: !what.trim(),
-		amountCents: amountCents === null,
-		date: !date,
-		proof: !chosen,
-		name: !name.trim(),
-		email: !email.trim(),
-		iban: !iban.trim(),
-		consent: !consent,
-	});
-
-	// The submit is ready from the start. Pressed with something missing, the
-	// form answers the way the server would: a summary on top, and each empty
-	// field says what it needs until it is filled.
-	let asked = $state.raw<readonly ClaimField[]>([]);
-	let attempt = $state(0);
+	// The submit is ready from the start. A press with something missing is
+	// answered by the fields: the smart fields' submit guard stops it, every
+	// required field that is empty or malformed says so in its own line, and
+	// focus moves to the first. `submit` below runs only once they all pass,
+	// and judges what is left: the confirmation, and the connection.
+	let consentAsked = $state(false);
+	let heldOffline = $state(false);
 	const errors = $derived<Partial<Record<ClaimField, string>>>({
 		...refused?.errors,
-		...Object.fromEntries(FIELDS.filter((f) => asked.includes(f.key) && empty[f.key]).map((f) => [f.key, f.missing])),
+		...(consentAsked && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
 	});
 
 	function submit(event: SubmitEvent) {
-		const gaps = FIELDS.filter((f) => empty[f.key]);
-		if (gaps.length) {
+		if (!consent) {
 			event.preventDefault();
-			asked = gaps.map((f) => f.key);
-			attempt += 1;
+			consentAsked = true;
+			document.getElementById("claim-consent")?.focus();
+			return;
+		}
+		if (offline) {
+			event.preventDefault();
+			heldOffline = true;
 			return;
 		}
 		onsubmit?.(event);
 	}
+
+	// The summary is the server's answer: it lists what a refused post names.
 	const summary = $derived(
-		FIELDS.filter((f) => errors[f.key]).map((f) => ({ key: f.key, label: f.label, message: errors[f.key]!, target: f.id })),
+		FIELDS.filter((f) => refused?.errors[f.key]).map((f) => ({ key: f.key, label: f.label, message: refused!.errors[f.key]!, target: f.id })),
 	);
 
 	let announcer: CopyAnnouncer | undefined = $state();
@@ -220,9 +221,9 @@
 					</p>
 				</div>
 				<div class="flex flex-col gap-stack-tight">
-					<p class="text-meta text-ink-500" id="claim-reference-label">Your reference</p>
+					<p class="text-meta text-ink-500">Your reference</p>
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-						<p class="text-figure-s font-semibold text-id text-ink-900" aria-labelledby="claim-reference-label">{received.reference}</p>
+						<p class="text-figure-s font-semibold text-id text-ink-900">{received.reference}</p>
 						<CopyField display="icon" label="Reference" value={received.reference} field="reference" onCopied={(text) => announcer?.announce(text)} />
 					</div>
 				</div>
@@ -264,50 +265,50 @@
 				{:else}
 					<form method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-section" onsubmit={submit}>
 						{#if offline}
-							<Callout tone="warn" title="You are offline" subtitle="Keep filling in the form. What you enter stays on this device, and you can send it once you are back online.">
+							<Callout tone="warn" title="You are offline" subtitle="Keep filling in the form: nothing is lost while this page stays open. You can send it once you are back online.">
 								{#snippet icon()}<WifiOff />{/snippet}
 							</Callout>
 						{/if}
-						{#if summary.length}
-							<!-- Mounted anew for each refused attempt, so it takes focus each time. -->
-							{#key attempt}<ErrorSummary items={summary} focusOnMount />{/key}
-						{/if}
+						<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
+						<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
 
 						<!-- Section fieldsets keep their own distance from each other inside a `stack` column. -->
 						<div class="flex flex-col gap-stack">
 						<Fieldset.Root variant="section">
 							<Fieldset.Legend>The expense</Fieldset.Legend>
-							<Field.Root for="claim-what" name="what" required error={errors.what}>
-								<Field.Label>What did you pay for?</Field.Label>
-								<Input bind:value={what} placeholder="Paint for the open day" autocomplete="off" />
-							</Field.Root>
+							<FieldGroup label="What did you pay for?" for="claim-what" required error={errors.what} errorKey={form}>
+								{#snippet children({ describedBy, invalid })}
+									<Input id="claim-what" name="what" required bind:value={what} placeholder="Paint for the open day" autocomplete="off" aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
 							<HeroPair class="gap-y-4">
-								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} hint="The total on the receipt.">
+								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
 										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />
 									{/snippet}
 								</FieldGroup>
-								<FieldGroup label={label("date")} for="claim-date" required error={errors.date}>
+								<FieldGroup label={label("date")} for="claim-date" required error={errors.date} errorKey={form}>
 									{#snippet children({ describedBy, invalid })}
 										<DateField id="claim-date" name="date" size="hero" required bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
-							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={errors.proof} hint="A photo or a PDF, up to 10 MB." />
+							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={errors.proof} errorKey={form} hint="A photo or a PDF, up to 10 MB." />
 						</Fieldset.Root>
 
 						<Fieldset.Root variant="section" description="So we know who to pay and where to reach you.">
 							<Fieldset.Legend>Your details</Fieldset.Legend>
-							<Field.Root for="claim-name" name="name" required error={errors.name}>
-								<Field.Label>{label("name")}</Field.Label>
-								<Input bind:value={name} autocomplete="name" />
-							</Field.Root>
-							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} hint="We send the confirmation here.">
+							<FieldGroup label={label("name")} for="claim-name" required error={errors.name} errorKey={form}>
+								{#snippet children({ describedBy, invalid })}
+									<Input id="claim-name" name="name" required bind:value={name} autocomplete="name" aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form} hint="We send the confirmation here.">
 								{#snippet children({ describedBy, invalid })}
 									<EmailField id="claim-email" name="email" required bind:value={email} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
-							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} hint="The account we pay the money into.">
+							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form} hint="The account we pay the money into.">
 								{#snippet children({ describedBy, invalid })}
 									<IbanField id="claim-iban" name="iban" required bind:value={iban} {describedBy} {invalid} />
 								{/snippet}
@@ -318,7 +319,8 @@
 						<div>
 						<div class="flex flex-col gap-stack">
 							<Field.Root for="claim-consent" error={errors.consent}>
-								<CheckboxRow id="claim-consent" name="consent" required bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
+								<!-- Not `required` on the input: the guard would stop the press without a visible sentence here. `submit` judges it. -->
+								<CheckboxRow id="claim-consent" name="consent" bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
 							</Field.Root>
 							<p class="text-meta text-pretty text-ink-500">
 								We use these details only to handle this claim. <a class="font-medium text-ink-700 underline underline-offset-2" href={privacyHref}>Privacy notice</a>
@@ -327,7 +329,11 @@
 							<FormFooter
 								{submitting}
 								submitLabel="Send claim"
-								nonFieldError={refused?.message ? { severity: "critical", message: refused.message } : undefined}
+								nonFieldError={refused?.message
+									? { severity: "critical", message: refused.message }
+									: offline && heldOffline
+										? { severity: "warn", message: "You are offline. Send the claim once you are back online." }
+										: undefined}
 							/>
 						</div>
 					</form>

@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { IconButton } from "@aurora/svelte/icon-button";
@@ -25,6 +25,7 @@
 		label,
 		hint,
 		error,
+		errorKey,
 		required = false,
 		accept = "image/*,application/pdf",
 		maxBytes = 10 * 1024 * 1024,
@@ -33,7 +34,7 @@
 		removeLabel = "Remove",
 		tooLarge = "This file is too large. Choose one under 10 MB.",
 	}: {
-		/** The id of the field's control (the picker button, or the remove button once a file is chosen); the label points at it. */
+		/** The id of the field: on the picker button, or on the file's line once one is chosen. An error summary jumps to it. */
 		id: string;
 		/** Form name of the file input. */
 		name?: string;
@@ -41,6 +42,8 @@
 		hint?: string;
 		/** The server's message about the file. */
 		error?: string;
+		/** The identity of the answer that carries `error`: a new answer shows the same sentence again. */
+		errorKey?: unknown;
 		required?: boolean;
 		/** What the picker offers, as the `accept` attribute. */
 		accept?: string;
@@ -56,9 +59,15 @@
 
 	let input: HTMLInputElement | undefined = $state();
 	let refused = $state("");
-	// The server's message stands until the person chooses again.
-	let answered = $state(untrack(() => error));
-	const shown = $derived(refused || (error && error === answered ? error : ""));
+	// The server's word is about the old file: it steps back once another is
+	// chosen, and returns with the next answer.
+	let dismissed = $state<string | undefined>(undefined);
+	$effect(() => {
+		void error;
+		void errorKey;
+		untrack(() => (dismissed = undefined));
+	});
+	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined));
 
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -68,11 +77,12 @@
 	function release() {
 		if (chosen?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(chosen.previewUrl);
 	}
+	onDestroy(release);
 
 	function onchange() {
 		const file = input?.files?.[0];
 		if (!file) return;
-		answered = undefined;
+		dismissed = error;
 		if (file.size > maxBytes) {
 			refused = tooLarge;
 			if (input) input.value = "";
@@ -99,9 +109,26 @@
 
 <FieldGroup {label} for={id} {required} {hint} error={shown || undefined}>
 	{#snippet children({ describedBy, invalid })}
-		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} />
+		<!--
+			The input posts the file and carries `required`, so a form's submit guard
+			judges it with the other fields and its sentence lands in this group's
+			line. It is never a tab stop: focus sent to it goes on to the button.
+		-->
+		<input
+			bind:this={input}
+			type="file"
+			{name}
+			{accept}
+			required={required && !chosen}
+			class="sr-only"
+			tabindex="-1"
+			aria-hidden="true"
+			{onchange}
+			onfocus={() => document.getElementById(id)?.focus()}
+		/>
 		{#if chosen}
-			<div class="flex items-center gap-3 p-2 ps-3 {WELL_SURFACE}">
+			<!-- The id sits on the line, not on the remove button: a click on the field's label must not remove the file. -->
+			<div {id} tabindex="-1" role="group" aria-label={label} aria-describedby={describedBy} class="flex items-center gap-3 p-2 ps-3 {WELL_SURFACE}">
 				{#if chosen.previewUrl}
 					<img src={chosen.previewUrl} alt="" class="size-10 shrink-0 rounded-inner object-cover" />
 				{:else}
@@ -111,11 +138,12 @@
 					<p class="truncate text-body font-medium text-ink-900" title={chosen.name}>{chosen.name}</p>
 					<p class="text-meta text-ink-500">{size(chosen.size)}</p>
 				</div>
-				<IconButton {id} icon={X} size="sm" aria-label="{removeLabel} {chosen.name}" aria-describedby={describedBy} onclick={remove} />
+				<IconButton icon={X} size="sm" aria-label="{removeLabel} {chosen.name}" onclick={remove} />
 			</div>
 		{:else}
 			<div>
-				<Button {id} variant="secondary" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
+				<!-- Named by its own words: the field's label alone would name it "Receipt". -->
+				<Button {id} variant="secondary" aria-label="{label}: {chooseLabel}" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
 					<Paperclip aria-hidden="true" />{chooseLabel}
 				</Button>
 			</div>

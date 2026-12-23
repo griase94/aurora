@@ -24,7 +24,7 @@
   "adapt": [
     {
       "place": "FIELDS in PublicSubmission.svelte, and the two fieldsets in the markup",
-      "change": "The app's own fields, in its order, each with its label and the sentence shown when it is left empty. Keep amount and date as the pair when the item has both."
+      "change": "The app's own fields, in its order, each with its label; a required plain input sits in a field group, so a press with it empty says so in its line. Keep amount and date as the pair when the item has both."
     },
     {
       "place": "ClaimValues and ClaimResult in the module script",
@@ -46,11 +46,11 @@
   "notFor": [
     {
       "case": "A signed-in person creates or edits a record with many fields.",
-      "instead": "form-sectioned"
+      "instead": "A sectioned form inside the app shell; no template for it yet."
     },
     {
       "case": "The task needs several screens with a review at the end.",
-      "instead": "multi-step"
+      "instead": "A flow of several steps; no template for it yet."
     }
   ],
   "files": [
@@ -126,7 +126,7 @@
     {
       "prop": "offline",
       "type": "boolean",
-      "meaning": "The device is offline: the form stays usable and says that sending waits."
+      "meaning": "The device is offline: the form stays usable, and a press says that sending waits. The screen stores nothing; keep a draft yourself if the page may close."
     },
     {
       "prop": "closed",
@@ -163,7 +163,7 @@
     {
       "id": "default",
       "title": "Empty form",
-      "note": "Press the button with fields empty to see the summary and the sentence on each empty field."
+      "note": "Press the button with fields empty: each required field says what it needs, and focus moves to the first."
     },
     {
       "id": "filled",
@@ -172,7 +172,7 @@
     {
       "id": "refused",
       "title": "Refused by the server",
-      "note": "The summary takes focus; every value is still there."
+      "note": "The server refused the post: the summary lists what it named and takes focus; every value is still there."
     },
     {
       "id": "submitting",
@@ -223,7 +223,7 @@
     {
       "id": "empty-fields",
       "question": "When does the form say what is missing?",
-      "default": "On the first press of the button: a summary on top and a sentence on each empty field. The button is never disabled or pale on arrival.",
+      "default": "On the first press of the button: every empty or malformed field says so in its own line and focus moves to the first. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
       "options": [
         "On the first press",
         "The footer names what is missing from the start"
@@ -255,7 +255,11 @@
     },
     {
       "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take.",
-      "standIn": "The template leaves the footer's list unused and answers a press with the error summary and field messages."
+      "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
+    },
+    {
+      "what": "A required checkbox that the submit guard stops shows no sentence: the guard's message reaches a field group's line, and a checkbox row has no such line.",
+      "standIn": "The confirmation is not `required` on its input; the screen judges it on submit and hands the field its error."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
