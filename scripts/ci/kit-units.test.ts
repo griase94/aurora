@@ -1,0 +1,308 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  importGraph,
+  importsOf,
+  kitSelector,
+  kitUnits,
+  type KitUnits,
+} from "./kit-units.mjs";
+
+const UI = "packages/svelte/src/lib/components/ui";
+const KIT = "apps/docs/src/lib/kit";
+const SPECS = "apps/docs/tests/kit";
+
+const stories = (title: string, imports: string[], count = 1) =>
+  `<script module>\n${imports.map((i) => `\timport X from "${i}";`).join("\n")}\n` +
+  `\tconst { Story } = defineMeta({ title: "${title}" });\n</script>\n` +
+  '<Story name="A" />\n'.repeat(count);
+
+/** A small library: Leaf stands alone, Box shows Leaf, Root is on every page. */
+const TREE: Record<string, string> = {
+  "packages/svelte/package.json": JSON.stringify({
+    exports: {
+      "./leaf": { svelte: `./src/lib/components/ui/leaf/index.ts` },
+      "./locales/*": { svelte: "./src/lib/locales/*/index.ts" },
+      "./css": "./src/lib/styles/all.css",
+    },
+  }),
+  [`${UI}/leaf/Leaf.svelte`]: `<script>\n\timport { words } from "./messages.js";\n\timport "./leaf.css";\n</script>`,
+  [`${UI}/leaf/leaf.css`]: ".leaf {}",
+  [`${UI}/leaf/messages.ts`]: `export const words = {};`,
+  [`${UI}/leaf/types.ts`]: `export type Leaf = string;`,
+  [`${UI}/leaf/index.ts`]: `import type { Leaf } from "./types.js";\nexport { default as Leaf } from "./Leaf.svelte";`,
+  [`${UI}/leaf/leaf.test.ts`]: `import { Leaf } from "./index.js";`,
+  [`${UI}/leaf/Leaf.showcase.svelte`]: `<script>import Leaf from "./Leaf.svelte";</script>`,
+  [`${UI}/leaf/Leaf.stories.svelte`]: stories("Components/Leaf", [
+    "./Leaf.svelte",
+  ]),
+  [`${UI}/leaf/Leaf.mdx`]: `import * as Stories from "./Leaf.stories.svelte";\nimport { KitHeader } from "$kit-blocks";\n\n<Meta of={Stories} />`,
+  [`${UI}/box/Box.svelte`]: `<script>\n\timport { Leaf } from "../leaf/index.js";\n</script>`,
+  [`${UI}/box/Box.stories.svelte`]: stories(
+    "Components/Box",
+    ["./Box.svelte"],
+    3,
+  ),
+  [`${UI}/lone/Lone.svelte`]: "<p>nobody loads this</p>",
+  [`${UI}/root/Root.svelte`]: `<script>\n\timport en from "../../../locales/en/index.js";\n</script>`,
+  "packages/svelte/src/lib/locales/en/index.ts": `export { words } from "../../components/ui/leaf/messages.js";`,
+  "packages/svelte/src/lib/locales/de/index.ts": `export const de = {};`,
+  "packages/svelte/src/lib/styles/all.css": `@import "./rows.css";`,
+  "packages/svelte/src/lib/styles/rows.css": "tr {}",
+  "apps/docs/.storybook/preview.ts": `import "./preview.css";\nimport Root from "../../../packages/svelte/src/lib/components/ui/root/Root.svelte";`,
+  "apps/docs/.storybook/preview.css": `@import "@aurora/svelte/css";`,
+  "apps/docs/.storybook/blocks/index.ts": `export const KitHeader = 1;`,
+  [`${KIT}/slug.ts`]: "export const kebab = 1;",
+  [`${KIT}/handbuch/generated.ts`]: `export { status } from "./data/status";`,
+  [`${KIT}/handbuch/data/status.ts`]: `export const status = [];`,
+  [`${KIT}/workshop/Board.svelte`]: `<script>\n\timport { status } from "../handbuch/generated";\n</script>`,
+  [`${KIT}/workshop/Board.stories.svelte`]: stories("Workshop/Board", [
+    "./Board.svelte",
+  ]),
+  [`${KIT}/start/German.stories.svelte`]: stories("Start/German", [
+    "@aurora/svelte/locales/de",
+  ]),
+  [`${SPECS}/axe-stories.spec.ts`]: `read("index.json");`,
+  [`${SPECS}/box.spec.ts`]: `open("components-box--a");`,
+  [`${SPECS}/leaf.spec.ts`]: `open("components-leaf--a");`,
+  [`${SPECS}/fit/sweep.spec.ts`]: `import { x } from "./sweep";`,
+  [`${SPECS}/fit/sweep.ts`]: "export const x = 1;",
+  "apps/docs/examples/leaf.svelte": "<Leaf />",
+};
+const tree = (extra: Record<string, string> = {}) => {
+  const all = { ...TREE, ...extra };
+  return {
+    files: Object.keys(all),
+    read: (f: string) => all[f] ?? "",
+  };
+};
+const units = (changed: string[], extra?: Record<string, string>) =>
+  kitUnits({ ...tree(extra), changed });
+const picked = (u: KitUnits) => (u.mode === "units" ? u.titles : u.reason);
+
+describe("importsOf", () => {
+  it("tells loading from type-only, and reads neither comments nor text", () => {
+    const src = [
+      `import a from "./a.js";`,
+      `import type { B } from "./b.js";`,
+      `import "./c.css";`,
+      `export * from "./d.js";`,
+      `import {\n  e,\n  f,\n} from "./e.js";`,
+      `const g = () => import("./g.js");`,
+      `// import no from "./no.js";`,
+      `/** import no from "./no.js"; */`,
+      "const text = `Write import x from './no.js' in your app`;",
+    ].join("\n");
+    expect(importsOf("x.ts", src)).toEqual({
+      loads: ["./a.js", "./c.css", "./d.js", "./e.js", "./g.js"],
+      types: ["./b.js"],
+    });
+  });
+
+  it("reads CSS imports", () => {
+    expect(
+      importsOf("x.css", `/* @import "./no.css"; */\n@import url("./a.css");`),
+    ).toEqual({ loads: ["./a.css"], types: [] });
+  });
+});
+
+describe("kitUnits", () => {
+  it("selects the pages that load a changed file, however far away", () => {
+    for (const file of ["Leaf.svelte", "leaf.css", "index.ts"])
+      expect(picked(units([`${UI}/leaf/${file}`])), file).toEqual([
+        "Components/Box",
+        ...(file === "index.ts" ? [] : ["Components/Leaf"]),
+        "Workshop/Board",
+      ]);
+    expect(picked(units([`${UI}/box/Box.svelte`]))).toEqual([
+      "Components/Box",
+      "Workshop/Board",
+    ]);
+  });
+
+  it("measures the share in stories, not in pages", () => {
+    const u = units([`${UI}/box/Box.svelte`]);
+    // Box has three of the six stories, the board one.
+    expect(u.mode === "units" && u.share).toBeCloseTo(4 / 6);
+  });
+
+  it("takes a component's words to its own pages, not through the catalogue", () => {
+    expect(picked(units([`${UI}/leaf/messages.ts`]))).toEqual([
+      "Components/Box",
+      "Components/Leaf",
+      "Workshop/Board",
+    ]);
+  });
+
+  it("selects the pages of a language whose catalogue changed", () => {
+    expect(
+      picked(units(["packages/svelte/src/lib/locales/de/index.ts"])),
+    ).toEqual(["Start/German", "Workshop/Board"]);
+  });
+
+  it("selects an MDX page's title from the stories it documents", () => {
+    expect(picked(units([`${UI}/leaf/Leaf.mdx`]))).toEqual([
+      "Components/Leaf",
+      "Workshop/Board",
+    ]);
+  });
+
+  it("selects the page an example is named after", () => {
+    expect(picked(units(["apps/docs/examples/leaf.svelte"]))).toEqual([
+      "Components/Leaf",
+      "Workshop/Board",
+    ]);
+    expect(
+      units(["apps/docs/examples/gone.svelte"], {
+        "apps/docs/examples/gone.svelte": "",
+      }),
+    ).toEqual({ mode: "full", reason: "no page shows the example gone" });
+  });
+
+  it("runs a spec that changed, names a selected story or names none", () => {
+    const u = units([`${UI}/box/Box.svelte`]);
+    // axe-stories makes a test per story: the titles narrow it, not this list.
+    expect(u.mode === "units" && u.specs).toEqual([
+      `${SPECS}/box.spec.ts`,
+      `${SPECS}/fit/sweep.spec.ts`,
+    ]);
+    const changed = units([
+      `${SPECS}/leaf.spec.ts`,
+      `${UI}/box/Box.stories.svelte`,
+    ]);
+    expect(changed.mode === "units" && changed.specs).toContain(
+      `${SPECS}/leaf.spec.ts`,
+    );
+  });
+
+  it("selects nothing for files the Handbook does not read", () => {
+    const files = [
+      `${UI}/leaf/leaf.test.ts`,
+      `${UI}/leaf/Leaf.showcase.svelte`,
+      "packages/svelte/upgrade-notes/leaf.md",
+      "packages/svelte/skills/README.md",
+      "apps/docs/kit-entry-budgets/leaf.json",
+    ];
+    const u = units(
+      files,
+      Object.fromEntries(files.map((f) => [f, TREE[f] ?? ""])),
+    );
+    expect(u).toMatchObject({ mode: "units", titles: [], specs: [] });
+  });
+
+  it("takes only the library's own pages for a file of types or generated input", () => {
+    for (const file of [
+      `${UI}/leaf/types.ts`,
+      "apps/docs/kit-api.exceptions.json",
+    ])
+      expect(
+        picked(units([file], { [file]: TREE[file] ?? "{}" })),
+        file,
+      ).toEqual(["Workshop/Board"]);
+  });
+
+  describe("is a full run when it cannot tell", () => {
+    const token = "packages/tokens/src/lib/theme.css";
+    it.each([
+      [
+        "a file on every page",
+        `${UI}/root/Root.svelte`,
+        "is loaded on every page",
+      ],
+      [
+        "a global style",
+        "packages/svelte/src/lib/styles/rows.css",
+        "is loaded on every page",
+      ],
+      ["a token", token, "is outside the import graph"],
+      [
+        "a deleted or moved file",
+        `${UI}/leaf/Old.svelte`,
+        "was deleted or moved",
+      ],
+      [
+        "a component no page loads",
+        `${UI}/lone/Lone.svelte`,
+        "reaches no page and no spec",
+      ],
+    ])("%s", (_, file, reason) => {
+      const extra = file === token ? { [token]: "" } : undefined;
+      expect(units([`${UI}/box/Box.svelte`, file], extra)).toEqual({
+        mode: "full",
+        reason: `${file} ${reason}`,
+      });
+    });
+
+    it("an import that does not resolve, wherever it is", () => {
+      const u = units([`${UI}/box/Box.svelte`], {
+        [`${UI}/lone/Lone.svelte`]: `<script>\n\timport "./missing.js";\n</script>`,
+      });
+      expect(u).toEqual({
+        mode: "full",
+        reason: `an import does not resolve: ${UI}/lone/Lone.svelte imports ./missing.js`,
+      });
+    });
+
+    it("a page whose title it cannot read", () => {
+      const file = `${UI}/lone/Lone.stories.svelte`;
+      expect(
+        units([`${UI}/box/Box.svelte`], { [file]: "<Story />" }),
+      ).toMatchObject({
+        mode: "full",
+        reason: `${file} declares no title the selection can read`,
+      });
+    });
+  });
+});
+
+// The rules above only hold on the real sources while the graph can read them.
+describe("the graph of this repository", () => {
+  const REPO = fileURLToPath(new URL("../..", import.meta.url));
+  const files = execFileSync("git", ["ls-files", "-z"], {
+    cwd: REPO,
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+  })
+    .split("\0")
+    .filter(Boolean);
+  const read = (f: string) => readFileSync(join(REPO, f), "utf8");
+  const select = kitSelector({ files, read });
+
+  it("resolves every import", () => {
+    expect(importGraph({ files, read }).unresolved).toEqual([]);
+  });
+
+  it("knows which pages read data about the whole library", () => {
+    const u = select(["apps/docs/kit-api.exceptions.json"]);
+    expect(picked(u)).toEqual(
+      expect.arrayContaining(["Workshop/Status board", "Workshop/Changelog"]),
+    );
+  });
+
+  it("finds a page for every example", () => {
+    const examples = files.filter((f) =>
+      /^apps\/docs\/examples\/[^/]+\.svelte$/.test(f),
+    );
+    expect(examples.length).toBeGreaterThan(0);
+    for (const f of examples) expect(select([f]).mode, f).toBe("units");
+  });
+
+  it("narrows a leaf, keeps most pages for Button, and all for a token or the root", () => {
+    const leaf = select([`${UI}/separator/Separator.svelte`]);
+    const button = select([`${UI}/button/button.svelte`]);
+    if (leaf.mode !== "units" || button.mode !== "units")
+      throw new Error(`${leaf.reason}; ${button.reason}`);
+    expect(leaf.titles).toContain("Components/Data display/Separator");
+    expect(leaf.share).toBeLessThan(0.2);
+    expect(button.share).toBeGreaterThan(0.4);
+    for (const f of [
+      `${UI}/aurora-root/AuroraRoot.svelte`,
+      "packages/svelte/src/lib/styles/form-fields.css",
+      files.find((f) => /^packages\/tokens\/src\/.+\.css$/.test(f))!,
+    ])
+      expect(select([f]).mode, f).toBe("full");
+  });
+});
