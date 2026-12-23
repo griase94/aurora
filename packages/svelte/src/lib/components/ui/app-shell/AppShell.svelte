@@ -2,7 +2,8 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -10,6 +11,11 @@
 	export type AppShellNavigation = "auto" | "sidebar" | "drawer" | "top";
 	/** The form the navigation has right now (`data-navigation`). */
 	export type AppShellMode = NavMode;
+	/** How the bars meet the page (`data-frame`). */
+	export type AppShellFrame = "blend" | "tone" | "sheet";
+
+	/** When the top bar shows the page's title. */
+	export type AppShellTitleInBar = "scrolled" | "never" | "always";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -57,6 +63,14 @@
 		topbarAlign?: "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
+		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
+		navMark?: NavMark;
+		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
+		frame?: AppShellFrame;
+		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page has a primary button or pins an action of its own, every look wears the tint. */
+		actionLook?: BottomNavActionVariant;
+		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -118,6 +132,7 @@
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
 	import { providePageColumn } from "../_shared/page-column.js";
+	import { providePageTitle, watchUnder, type PageHeading } from "../_shared/page-title.js";
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
@@ -151,6 +166,10 @@
 		pageAnchor = "centred",
 		topbarAlign = "column",
 		railLabels = "always",
+		navMark = "tint",
+		frame = "blend",
+		actionLook = "raised",
+		titleInBar = "scrolled",
 		messages,
 		banner,
 		notice,
@@ -176,6 +195,9 @@
 	/** The page's custom width, for the bars that line up with it. */
 	let pageWidth = $state<string | undefined>();
 	providePageColumn((width) => (pageWidth = width));
+	/** The page's own heading, for its title in the top bar. */
+	let heading = $state.raw<PageHeading | null>(null);
+	providePageTitle((next) => (heading = next));
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -205,6 +227,11 @@
 	$effect(() => {
 		if (DEV && sidebarAt === "xl" && sidebarFrom !== "xl")
 			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
+	});
+
+	$effect(() => {
+		if (DEV && frame === "sheet" && !mainScrolls)
+			console.warn('AppShell: frame="sheet" needs scroll="main"; with a scrolling document the frame stays "blend".');
 	});
 
 	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
@@ -482,8 +509,9 @@
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
-		// The centre action comes and goes with its snippet: measure again then.
+		// The centre action comes and goes with its snippet, and stands higher or lower with its look: measure again then.
 		void action;
+		void actionLook;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
 		window.addEventListener("resize", measure);
@@ -512,6 +540,38 @@
 	}
 
 	const insetTop = $derived(bannerH + (short && scroll === "document" ? 0 : topH));
+
+	/* ── The page's title in the top bar (titleInBar) ── */
+	const barTitled = $derived(titleInBar !== "never" && navigation !== "top");
+	const pageTitle = $derived(heading?.title ?? "");
+	/** Derived, so new words for the same heading do not start the watch again. */
+	const headingEl = $derived(heading?.el ?? null);
+	/** The heading has gone under the bar. */
+	let headingUnder = $state(false);
+	const titleShown = $derived(barTitled && pageTitle !== "" && (titleInBar === "always" || headingUnder));
+	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
+	const titleWaits = $derived(barTitled && titleInBar !== "always");
+	let watched: HTMLElement | null = null;
+	$effect(() => {
+		const el = headingEl;
+		if (el !== watched) headingUnder = false;
+		watched = el;
+		if (!el || !ref || !titleWaits) return;
+		// Main starts under the bar; a scrolling document runs beneath it.
+		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
+	});
+	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
+	let homeHeld = $state(false);
+	/** When the window itself loses focus the link stays the active element, and gets its focus back later. */
+	function onLeadFocusOut(e: FocusEvent) {
+		homeHeld = document.activeElement === e.target;
+	}
+	function scrollToTop() {
+		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+	}
+
 	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
 	const insetStart = $derived(docked ? panelW : 0);
 	// The shell tokens fixed chrome outside the shell reads (StickyActionBar): in either scroll mode.
@@ -543,9 +603,9 @@
 	{#if action}{@render action(navState)}{/if}
 {/snippet}
 
-{#snippet homeLink(state: AppShellSlotState)}
+{#snippet homeLink(state: AppShellSlotState, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-	<a data-slot="app-shell-home" href={home} aria-label={t.home({ name: aurora.brand?.name })}>
+	<a data-slot="app-shell-home" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
 		{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -562,7 +622,7 @@
 		target={it.external ? "_blank" : undefined}
 		rel={it.external ? "noopener noreferrer" : undefined}
 	>
-		{it.label}
+		<span data-slot="app-shell-top-label" data-label={it.label}><span>{it.label}</span></span>
 		{#if badge}
 			<span data-slot="app-shell-top-badge" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
 			<span class="sr-only"> {linkWords.badge({ count: badge.count, meaning: badge.label })}</span>
@@ -606,6 +666,8 @@
 	data-short={short ? "" : undefined}
 	data-measured={width !== null ? "" : undefined}
 	data-rail-labels={labels}
+	data-nav-mark={navMark}
+	data-frame={frame}
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}
@@ -665,7 +727,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"
@@ -709,7 +771,23 @@
 							<Menu aria-hidden="true" />
 						</button>
 					{/if}
-					{@render homeLink(topState)}
+					{#if barTitled}
+						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. -->
+						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
+							{@render homeLink(topState, titleShown && !homeHeld)}
+							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
+							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
+							<div
+								data-slot="app-shell-title"
+								data-title={pageTitle}
+								data-shown={titleShown ? "" : undefined}
+								aria-hidden="true"
+								onclick={scrollToTop}
+							></div>
+						</div>
+					{:else}
+						{@render homeLink(topState)}
+					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}
 					{/if}
@@ -762,6 +840,8 @@
 					{items}
 					{bottomItems}
 					url={page}
+					{navMark}
+					{actionLook}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
 					moreControls={navId}
