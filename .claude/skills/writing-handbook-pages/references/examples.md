@@ -70,9 +70,11 @@ without source; the data chapter is a block; the link is a relative `?path=` to 
 
 `kit:gen` reads this chapter into `kit.json` and the "Choose a component" table, so its shape is
 fixed: up to five blocks, each a bold line followed by bullets. `tests/unit/kit-catalog.test.ts`
-fails on a bold line that is not one of the five, on a table inside a block, and on an
-**Instead** target written as a component (a path or a backticked name) that the index does not
-have. Prose, tables and anything else go under a `###` heading after the blocks.
+fails on a bold line that is not one of the five, on a table or a paragraph inside a block, on
+text before the first block, on a component page without the chapter, and on an **Instead** target
+written as a component (a path or a backticked name) that the index does not have. Prose, tables
+and anything else go under a `###` heading after the blocks. Pages in the test's `KNOWN` map still
+carry older prose; do not copy their shape.
 
 ```mdx
 ## 03 When to use
