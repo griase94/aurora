@@ -39,7 +39,7 @@
 		],
 		canon: [{ size: "only", classes: "OPTION_CLASS — min-h-11 at every width (no md step), grid-cols-1 sm:grid-cols-2", guard: "tests/unit/control-height-canon.test.ts" }],
 		tokens: ["--hairline", "--card", "--secondary", "--primary", "--control-border", "--ink-700", "--ring"],
-		related: ["Components/Choice/SegmentedControl", "Components/Fields/Select", "Components/Choice/Checkbox", "Components/Choice/TogglePill"],
+		related: ["Components/Choice/RadioGroup", "Components/Fields/Select", "Components/Choice/Checkbox", "Components/Choice/FilterChips"],
 		guards: ["packages/svelte/src/lib/components/ui/option-grid/option-grid.test.ts", "tests/unit/control-height-canon.test.ts"],
 		knownIssues: [],
 		history: [

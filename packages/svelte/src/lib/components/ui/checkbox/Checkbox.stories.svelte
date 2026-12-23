@@ -44,7 +44,7 @@
 			{ size: "md", classes: "size-5, tick size-3.5", guard: "—" },
 		],
 		tokens: ["--control-border", "--card", "--primary", "--primary-foreground", "--ring"],
-		related: ["Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
+		related: ["Components/Choice/RadioGroup", "Components/Choice/FilterChips", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts",
 			"packages/svelte/src/lib/components/ui/checkbox/CheckboxRow.test.ts",
