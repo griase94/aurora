@@ -26,7 +26,7 @@
 		 * shows it in a tooltip.
 		 */
 		railLabels?: SideNavRailLabels;
-		/** How the current item is marked: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. */
+		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
 		/** The ids of the groups the user opened. A group that holds the current item is open as well. */
 		openGroups?: string[];
@@ -55,6 +55,7 @@
 	import { cn } from "../../../utils.js";
 	import { matchNav, navCurrentAttr, rollupBadge } from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { insidePage } from "../_shared/page-nav.js";
 	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { Tooltip } from "../tooltip/index.js";
@@ -69,7 +70,7 @@
 		url,
 		layout = "expanded",
 		railLabels = "always",
-		navMark = "tint",
+		navMark: navMarkProp,
 		openGroups = $bindable([]),
 		onOpenGroupsChange,
 		messages,
@@ -80,6 +81,8 @@
 	const uid = $props.id();
 	const t = useMessages(sideNavMessages, () => messages);
 	const aurora = useAurora();
+	const inPage = insidePage();
+	const navMark = $derived(navMarkProp ?? (inPage ? "ink" : "tint"));
 
 	const rail = $derived(layout === "rail");
 	/** The rail hides its labels from a mouse: a tooltip names each link. */
@@ -624,7 +627,7 @@
 		}
 		/* A shell whose ground is the sunken surface itself hands in --_neutral-mark. */
 		.side-nav[data-nav-mark="ink"] {
-			--_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, var(--au-surface-sunken)));
+			--_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%))));
 			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
 			--_active-icon: var(--_mark);
 		}
@@ -1120,7 +1123,7 @@
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
 			background: transparent;
-			color: var(--_ink-strong);
+			color: var(--_active-ink);
 			font-weight: 500;
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {

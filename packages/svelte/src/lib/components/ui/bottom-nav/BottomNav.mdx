@@ -74,9 +74,9 @@ The hooks win over every look and make a form of your own:
 
 It stays exactly centred, its hit area is never under 44 px, and a raised one is
 lifted, never clipped: nothing of it reaches into the safe area below the row.
-There is one lit button per view: while the page in an app shell pins an action
-of its own (a `StickyActionBar`, a sticky form footer, a selection dock), every
-look wears the tint without moving. Inside an app shell the bottom inset
+There is one lit button per view: while the page in an app shell has a primary
+Button of its own, or pins an action (a `StickyActionBar`, a sticky form footer,
+a selection dock), every look wears the tint without moving. Inside an app shell the bottom inset
 (`--au-app-shell-inset-bottom`) includes the part that stands above the bar, so
 the page's last line is never under the button.
 
@@ -125,7 +125,7 @@ left over. The bar pads itself by the bottom safe area.
 ### The mark of the current cell
 
 `navMark` is the choice SideNav and AppShell offer too, so a phone and a desktop
-show the same sign: `tint` (default) and `ink` stand on a 56 by 32 px pill
+show the same sign: `tint` (default) and `ink` stand on a 48 by 32 px pill
 behind the icon, `bar` is a 24 by 3 px line on the bar's top edge that slides
 between the cells. The values and the hooks for a mark of your own are listed on
 the SideNav page.

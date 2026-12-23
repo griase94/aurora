@@ -93,12 +93,13 @@ under a coarse pointer.
 ### The mark of the current item
 
 `navMark` is one choice for every layout; BottomNav and AppShell take the same
-prop.
+prop. Inside a PageShell the default is `ink`: the page's own navigation stays
+quieter than the app's, so two current places never wear the same mark.
 
 | `navMark`          | Surface                 | Label              | Icon                | Line                              |
 | ------------------ | ----------------------- | ------------------ | ------------------- | --------------------------------- |
 | `tint` (default)   | `--au-selected-tint`    | `--au-selected-text` | as the label        | none                              |
-| `ink`              | `--au-surface-sunken`   | `--au-ink-1`       | `--au-current-indicator` | none                         |
+| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-current-indicator` | none                         |
 | `bar`              | none                    | `--au-ink-1`       | as the label        | 3 by 20 px at the start edge, `--au-current-indicator` |
 
 For a mark of your own set the hooks over any of the three:

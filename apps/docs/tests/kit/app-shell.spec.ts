@@ -1230,6 +1230,28 @@ test("the centre action gives way to a sticky action bar in main", async ({
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
 });
 
+test("the centre action gives way to a primary button in main, not to the one in a closed dock", async ({
+  page,
+}) => {
+  await openLook(page, CENTRE_ACTION, "page:list");
+  await expect(centreAction(page)).toHaveCSS("background-image", LIT);
+  /** Adds a primary button to main, in a closed selection dock or on the page itself. */
+  const add = (inDock: boolean) =>
+    slot(page, "app-shell-main").evaluate((main, dock) => {
+      const button = document.createElement("button");
+      button.dataset["slot"] = "button";
+      button.dataset["variant"] = "primary";
+      const around = document.createElement("div");
+      if (dock) around.dataset["slot"] = "selection-dock";
+      around.append(button);
+      main.append(around);
+    }, inDock);
+  await add(true);
+  await expect(centreAction(page)).toHaveCSS("background-image", LIT);
+  await add(false);
+  await expect(centreAction(page)).toHaveCSS("background-image", "none");
+});
+
 const painted = (page: Page, name: string) =>
   slot(page, name).evaluate((el) => getComputedStyle(el).backgroundColor);
 

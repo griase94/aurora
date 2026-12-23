@@ -287,13 +287,16 @@
 			container: bottom-nav / inline-size;
 		}
 		.bottom-nav[data-nav-mark="ink"] {
-			--_active: var(--au-app-shell-nav-active-fill, var(--au-surface-sunken));
+			--_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
 			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
 			--_active-icon: var(--_mark);
 		}
 		.bottom-nav[data-nav-mark="bar"] {
 			--_active: var(--au-app-shell-nav-active-fill, transparent);
 			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
+		}
+		.bottom-nav[data-nav-mark="bar"] [data-slot="bottom-nav-badge"] {
+			--_badge-ground: var(--_surface);
 		}
 
 		[data-slot="bottom-nav-row"] {
@@ -331,13 +334,14 @@
 			outline-offset: -2px;
 		}
 
-		/* The icon stands in a 56 by 32 px pill, the rail's own: it wears the hover, the press and the current fill. */
+		/* The icon stands in a 48 by 32 px pill that wears the hover, the press and the current fill: narrower
+		   than the round action beside it, so the two do not read as a pair. */
 		[data-slot="bottom-nav-icon"] {
 			position: relative;
 			display: inline-grid;
 			flex: none;
 			place-items: center;
-			inline-size: min(3.5rem, 100%);
+			inline-size: min(3rem, 100%);
 			block-size: 2rem;
 			border-radius: var(--_radius);
 			transition: background-color var(--dur-fast) var(--ease-out);
@@ -384,6 +388,8 @@
 		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
 			background: var(--_active);
 			color: var(--_active-icon);
+			/* The badge is cut out of the pill, not out of the bar. */
+			--_badge-ground: var(--_active);
 		}
 		[data-slot="bottom-nav-cell"][data-current]:active > [data-slot="bottom-nav-icon"] {
 			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
@@ -422,9 +428,9 @@
 		/* ── Badges: a count pill on the icon's top end corner, a dot on More ── */
 		[data-slot="bottom-nav-badge"] {
 			position: absolute;
-			/* From the icon's own edge (22 px wide, centred): 6 px over it, and its ring stays inside the pill. */
-			inset-block-start: 0.125rem;
-			inset-inline-start: calc(50% + 0.3125rem);
+			/* Over the icon's corner (22 px wide, centred) by 3 px, so the icon can still be read. */
+			inset-block-start: -0.125rem;
+			inset-inline-start: calc(50% + 0.5rem);
 			display: inline-grid;
 			place-items: center;
 			box-sizing: border-box;
@@ -434,7 +440,7 @@
 			border-radius: 9999px;
 			background: var(--_badge-tint);
 			color: var(--_badge-ink);
-			box-shadow: 0 0 0 2px var(--_surface);
+			box-shadow: 0 0 0 2px var(--_badge-ground, var(--_surface));
 			font-size: 0.6875rem;
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
@@ -494,10 +500,11 @@
 			--_action-above: 1rem;
 			--_action-stroke: 2;
 		}
-		/* One lit thing per view: while the page in main pins an action of its own, every look wears
-		   the tint. Only the colours change, so nothing moves. A closed dock stays in the page, without data-open. */
+		/* One lit thing per view: while the page in main has a primary button or pins an action of its own,
+		   every look wears the tint. Only the colours change, so nothing moves. A closed dock stays in the
+		   page, without data-open: neither it nor the button in it counts. */
 		[data-action-look="tint"] [data-slot="bottom-nav-action"],
-		:global([data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open]))) [data-slot="bottom-nav-action"] {
+		:global([data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="button"][data-variant="primary"]:not([data-slot="selection-dock"] *), [data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open]))) [data-slot="bottom-nav-action"] {
 			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
 			--_action-fill-hover: var(--au-bottom-nav-action-fill, var(--au-primary-tint-hover));
 			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));

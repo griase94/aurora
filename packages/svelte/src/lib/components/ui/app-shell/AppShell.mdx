@@ -159,15 +159,17 @@ and the links of `navigation="top"`.
 <Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
 
 No value draws a line or a shadow between a bar and the page: content dissolves
-under the bar. The bar's surface is therefore a flat colour, not a gradient.
+under the bar. The panel has a hairline only where it has the page's own tone,
+in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
 `sheet` needs `scroll="main"`, because the sheet stands still while its content
 moves; with a scrolling document and below a 40rem shell it is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
-There is one lit button per view. While the page pins an action of its own (a
-`StickyActionBar`, a sticky form footer, a selection dock), the centre action
-wears the tint in every look and keeps its place.
+There is one lit button per view. While the page has a primary Button of its
+own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
+dock), the centre action wears the tint in every look and keeps its place. The
+full light is for pages that leave their one act to the bar.
 
 <Canvas of={Stories.CentreActionCompared} sourceState="none" withToolbar={false} />
 
