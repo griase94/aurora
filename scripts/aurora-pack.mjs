@@ -13,7 +13,8 @@
  *     its API charter, CHARTER.md, which is tracked in the package):
  *     kit.json, llms.txt and catalog.json (what `aurora-skills choose` reads)
  *     from kit:gen, always generated fresh in the public mode (KIT_PUBLIC=1)
- *     into a scratch folder;
+ *     into a scratch folder, llms.txt without the docs site's own links
+ *     (`packagedIndex`);
  *  3. `pnpm pack` writes the tarball: pnpm swaps in `publishConfig.exports`,
  *     so the tarball's `exports` name `dist` while the repo's name `src`
  *     (scripts/aurora-package.mjs);
@@ -33,6 +34,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -333,6 +335,32 @@ function attw(tgz, stylesheets) {
     );
 }
 
+const PACKAGE_INTRO =
+  '> Aurora is a design system for Svelte 5 (Tailwind CSS 4, bits-ui, Lucide). This is the index of the version installed here: every component with its status, its purpose and its import line. `pnpm exec aurora-skills choose "<what the person does>"` finds the right one, `pnpm exec aurora-skills component <Name>` prints its props, the values they take and an example. `CHARTER.md` beside this file holds the rules every component\'s API follows.';
+
+/**
+ * `llms.txt` as the package carries it. kit:gen writes the file for the docs
+ * site, where every line links to a page beside it; in `node_modules` those
+ * links lead nowhere. So the lines that are only a link to a page go, a
+ * component keeps its name without the link, and the first paragraph names
+ * the commands that print what the pages would.
+ * @param {string} text
+ */
+export const packagedIndex = (text) =>
+  text
+    .split("\n")
+    .filter((l) => !/^- \[[^\]]+\]\(\/(?:p\/|llms-full\.txt)/.test(l))
+    .map((l) =>
+      l.startsWith("> Aurora ")
+        ? PACKAGE_INTRO
+        : l
+            .replace(/ \[docs\]\(\/[^)]*\)/g, "")
+            .replace(/\[([^\]]+)\]\(\/[^)]*\)/g, "$1"),
+    )
+    .join("\n")
+    // A group whose lines are all gone keeps no heading.
+    .replace(/^## .+\n+(?=## )/gm, "");
+
 /**
  * The agent index a tarball carries (kit.json, llms.txt, catalog.json). Always
  * generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
@@ -351,7 +379,10 @@ function agentIndex(scratch) {
     KIT_GEN_OUT: scratch,
     KIT_APP_ROOT: "",
   });
-  return join(scratch, "public");
+  const dir = join(scratch, "public");
+  const llms = join(dir, "llms.txt");
+  writeFileSync(llms, packagedIndex(readFileSync(llms, "utf8")));
+  return dir;
 }
 
 /**

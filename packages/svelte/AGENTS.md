@@ -128,7 +128,7 @@ in the skill `aurora-building-screens` (its reference `templates.md`).
   prop with the values it takes, and an example.
 - `kit.json`: what `component` reads the import, the props and the example from. Large:
   ask the command, not the file.
-- `llms.txt`: the same as a short list, with the "choose a component" table.
+- `llms.txt`: how to install and set up, and every component in one line with its import.
 
-All three are generated from the sources by the Handbook's `kit:gen`; links in
-them point into the Handbook.
+All three are generated from the sources by the Handbook's `kit:gen`; pages that
+`kit.json` and `catalog.json` name are on the docs site, not in this package.

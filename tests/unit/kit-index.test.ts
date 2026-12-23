@@ -37,6 +37,7 @@ import {
   stripRefs,
   whenToUse,
 } from "../../apps/docs/scripts/kit-index";
+import { packagedIndex } from "../../scripts/aurora-pack.mjs";
 import { waitForKitGen } from "./helpers/ensure-kit-gen";
 import { itApp } from "./helpers/scan-roots";
 
@@ -194,6 +195,26 @@ describe("kit index", () => {
     expect(composed).toContain("[Aurora Atlas](/)");
     expect(composed).toContain("[Aurora Handbook](/handbook/)");
     expect(composed).toContain("(/handbook/c/");
+  });
+
+  it("the package's llms.txt keeps every component and no link to a page of the site", () => {
+    const site = llmsTxt(components, "", { publicBuild: true });
+    const text = packagedIndex(site);
+    expect(site).toContain("](/c/");
+    expect(text).not.toMatch(/\]\(\/|\bc\/<name>|llms-full/);
+    expect(text).toContain("aurora-skills component <Name>");
+    expect(text).not.toMatch(/^## .+\n+## /m);
+    // One line per component, with the import it had.
+    const lines = text.split("\n");
+    for (const c of components.filter((x) =>
+      site.includes(`- [${x.name}](/c/`),
+    )) {
+      const line = lines.find((l) => l.startsWith(`- ${c.name} (`));
+      expect(line, c.name).toBeDefined();
+      if (c.importLine) expect(line).toContain(c.importLine);
+    }
+    // Links that leave the site stay.
+    expect(text).toContain("](https://");
   });
 
   it("Choose a component resolves every row to a page", () => {
