@@ -12,6 +12,7 @@
  * ground, its corners and its soft lower edge with either scroller.
  */
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -1646,6 +1647,24 @@ for (const [name, id, theme, scroll] of [
       ).toBeLessThanOrEqual(4);
   });
 }
+
+test("forced colours: the sheet has a line all round and nothing shows in the gap under it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => window.scrollTo(0, 260));
+  const box = (await slot(page, "app-shell-main").boundingBox())!;
+  const gap = await page.screenshot({
+    clip: { x: box.x + 20, y: 889, width: box.width - 40, height: 10 },
+  });
+  const { channels } = await sharp(gap).removeAlpha().stats();
+  expect(channels.map(({ min, max }) => max - min)).toEqual([0, 0, 0]);
+  const line = await column(page, box.x + box.width / 2, 884, 6);
+  expect(apart([line[3]!], [line[5]!])).toBeGreaterThan(100);
+});
 
 test("the page dissolves before the sheet's lower edge, and not where it ends", async ({
   page,

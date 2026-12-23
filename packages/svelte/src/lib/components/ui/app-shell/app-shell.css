@@ -1599,6 +1599,11 @@
         border: 1px solid CanvasText;
       }
 
+      /* Shadows go too: an outline covers what runs under the gap. */
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="document"] [data-slot="app-shell-main"]::before {
+        outline: calc(var(--au-radius-stage) + 2 * var(--_sheet-gap)) solid Canvas;
+      }
+
       [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"]::after,
       [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-main"]::before {
         content: none;
