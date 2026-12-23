@@ -4,7 +4,9 @@
  * own code, scripts/kit-entry-size.mjs) in its own file under
  * apps/docs/kit-entry-budgets/, and stays under it. A new entry without a file
  * fails here; so does a file whose entry is gone. One file per entry, so pull
- * requests that add entries never touch the same file.
+ * requests that add entries never touch the same file. A raise is a file of
+ * its own under apps/docs/budget-raises/ (scripts/budget-raises.mjs), so
+ * pull requests that grow the same entry do not touch the same line either.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
@@ -15,9 +17,16 @@ import {
   budgetName,
   budgetProblems,
   measureEntries,
+  raiseFor,
   readBudgets,
   seedBytes,
 } from "../../scripts/kit-entry-size.mjs";
+import {
+  atlasRaises,
+  parseRaise,
+  readRaises,
+  sumRaises,
+} from "../../scripts/budget-raises.mjs";
 
 const TMP = fileTempRoot("entry-budgets");
 
@@ -76,10 +85,134 @@ describe("budgetProblems", () => {
   });
 });
 
+describe("the raise files", () => {
+  const raise = (o: unknown, name = "grow-dialog.json") =>
+    parseRaise(JSON.stringify(o), name);
+
+  it("read a reason with entries, Atlas or both", () => {
+    expect(
+      raise({ why: "Drag handle.", entries: { dialog: 40 }, atlas: { js: 9 } }),
+    ).toEqual({
+      raise: {
+        slug: "grow-dialog",
+        why: "Drag handle.",
+        entries: { dialog: 40 },
+        atlas: { js: 9 },
+      },
+      problems: [],
+    });
+  });
+
+  it("fail an unknown key, a missing reason, no budget and a bad number", () => {
+    const problems = (o: unknown) => raise(o).problems.join("\n");
+    expect(problems({ why: "x", entries: { a: 1 }, extra: 1 })).toMatch(
+      /unknown key "extra"/,
+    );
+    expect(problems({ why: " ", entries: { a: 1 } })).toMatch(/"why"/);
+    expect(problems({ why: "x" })).toMatch(/names no budget/);
+    expect(problems({ why: "x", entries: { a: 0 } })).toMatch(/positive/);
+    expect(problems({ why: "x", entries: { a: 1.5 } })).toMatch(/positive/);
+    expect(problems({ why: "x", atlas: { css: 1 } })).toMatch(/not one of/);
+    expect(problems({ why: "x", entries: {} })).toMatch(/at least one/);
+    expect(parseRaise("{", "a.json").problems).toEqual([
+      expect.stringContaining("budget-raises/a.json: not JSON"),
+    ]);
+    expect(raise({ why: "x", entries: { a: 1 } }, "Bad.json").problems).toEqual(
+      [expect.stringContaining("<slug>.json")],
+    );
+  });
+
+  it("sum per budget with their slugs, and leave out the excluded slug", () => {
+    const dir = mkdtempSync(join(TMP, "raises-"));
+    writeFileSync(join(dir, "README.md"), "# not a raise\n");
+    writeFileSync(
+      join(dir, "a.json"),
+      JSON.stringify({ why: "a", entries: { dialog: 10 }, atlas: { js: 5 } }),
+    );
+    writeFileSync(
+      join(dir, "b.json"),
+      JSON.stringify({ why: "b", entries: { dialog: 20, tabs: 3 } }),
+    );
+    const { raises, problems } = readRaises(dir);
+    expect(problems).toEqual([]);
+    expect(sumRaises(raises, "entries")).toEqual({
+      dialog: { bytes: 30, slugs: ["a", "b"] },
+      tabs: { bytes: 3, slugs: ["b"] },
+    });
+    expect(readRaises(dir, { exclude: "b" }).raises.map((r) => r.slug)).toEqual(
+      ["a"],
+    );
+    expect(atlasRaises(dir)).toEqual({
+      js: { bytes: 5, slugs: ["a"] },
+      cssShare: { bytes: 0, slugs: [] },
+      singleShare: { bytes: 0, slugs: [] },
+    });
+    writeFileSync(join(dir, "c.json"), "{}");
+    expect(() => atlasRaises(dir)).toThrow(/c\.json/);
+  });
+
+  it("raise an entry's budget, and fail a raise of an entry with no base file", () => {
+    const rows = [
+      { name: "button.json", specifier: "@aurora/svelte/button", bytes: 1000 },
+    ];
+    const r = (slug: string, entries: Record<string, number>) => ({
+      slug,
+      why: "x",
+      entries,
+      atlas: {},
+    });
+    const raised = {
+      raises: [r("a", { button: 60 }), r("b", { button: 40 })],
+      problems: [],
+    };
+    expect(budgetProblems(rows, { "button.json": 900 }, raised)).toEqual([]);
+    expect(budgetProblems(rows, { "button.json": 899 }, raised)).toEqual([
+      expect.stringContaining(
+        "over its budget of 999 B (899 + raises 100: a, b)",
+      ),
+    ]);
+    expect(
+      budgetProblems(
+        rows,
+        { "button.json": 1000 },
+        {
+          raises: [r("c", { gone: 5 })],
+          problems: ["budget-raises/d.json: not JSON"],
+        },
+      ),
+    ).toEqual([
+      "budget-raises/d.json: not JSON",
+      expect.stringContaining('raises "gone", which has no'),
+    ]);
+  });
+
+  it("--raise asks for what brings each entry over its budget to measured plus 5 %", () => {
+    const rows = [
+      { name: "button.json", specifier: "@aurora/svelte/button", bytes: 1000 },
+      { name: "tabs.json", specifier: "@aurora/svelte/tabs", bytes: 500 },
+    ];
+    const others = [
+      { slug: "o", why: "x", entries: { button: 50 }, atlas: {} },
+    ];
+    expect(
+      raiseFor(rows, { "button.json": 900, "tabs.json": 600 }, others),
+    ).toEqual([
+      {
+        entry: "button",
+        specifier: "@aurora/svelte/button",
+        budget: 950,
+        measured: 1000,
+        raise: 100,
+        next: 1050,
+      },
+    ]);
+  });
+});
+
 describe("the entries of the package", () => {
   it("each stay within their committed budget", async () => {
     const rows = await measureEntries();
-    expect(budgetProblems(rows, readBudgets())).toEqual([]);
+    expect(budgetProblems(rows, readBudgets(), readRaises())).toEqual([]);
   }, 120_000);
 });
 

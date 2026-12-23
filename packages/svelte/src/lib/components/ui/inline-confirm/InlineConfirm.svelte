@@ -20,8 +20,8 @@
 	 *
 	 * First click arms (label swaps to the confirm phrasing, ghost → solid
 	 * danger); the second click confirms. Esc or blur disarms — no nested dialog,
-	 * no accidental commit. Enter never auto-confirms
-	 * stage 2: arming and confirming are two deliberate gestures.
+	 * no accidental commit. Arming and confirming are two gestures: a double
+	 * click, a double tap or a held Enter takes one step, never both.
 	 *
 	 * Reusable L1 primitive (Storno / Befreiung-Aufheben today; any future inline
 	 * destructive action). Danger tone uses the `severity-critical` token family.
@@ -151,8 +151,20 @@
 		return !fits(preferred) && fits(other);
 	}
 
-	function handleClick() {
+	/**
+	 * Two touch clicks closer than this are one double tap (ms). Safari on iOS
+	 * reports both with `detail` 1; every other double click counts them.
+	 */
+	const DOUBLE_TAP_MS = 500;
+	let touched = false;
+	let lastClick = Number.NEGATIVE_INFINITY;
+
+	function handleClick(e: MouseEvent) {
 		if (disabled) return;
+		// The rest of a double click or double tap belongs to the step it made.
+		const sinceLast = performance.now() - lastClick;
+		lastClick = performance.now();
+		if (e.detail > 1 || (touched && sinceLast < DOUBLE_TAP_MS)) return;
 		if (!armed) {
 			flipped = shouldFlip();
 			armed = true;
@@ -168,6 +180,8 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
+		// A held Enter clicks a button again and again: only the first press counts.
+		if (e.key === 'Enter' && e.repeat) return e.preventDefault();
 		// Esc disarms without bubbling to a parent dialog's close handler.
 		if (e.key === 'Escape' && armed) {
 			e.preventDefault();
@@ -214,6 +228,7 @@
 		data-armed={armed ? 'true' : undefined}
 		data-held={held ? '' : undefined}
 		aria-describedby={armed && consequence ? consequenceId : undefined}
+		onpointerdown={(e) => (touched = e.pointerType !== 'mouse')}
 		onclick={handleClick}
 		onblur={() => {
 			keyboardFocus = false;
@@ -307,6 +322,9 @@
 		:global([data-pin-drain]) .confirm-drain {
 			animation-play-state: paused;
 			animation-delay: calc(var(--confirm-window) * -0.5);
+		}
+		:global([dir="rtl"]) .confirm-drain {
+			transform-origin: right center;
 		}
 		@keyframes confirm-drain {
 			to {
