@@ -192,6 +192,37 @@ test.describe("Overlay edges", () => {
     });
   }
 
+  test("a short dialog keeps its header clear of its Body, and its X in place while it scrolls", async ({
+    page,
+  }) => {
+    await open(page, storyUrl(SHORT_VIEWPORT), 1440, 1000);
+    const surfaces = page.locator(SURFACE);
+    await expect(surfaces).toHaveCount(3);
+    for (const surface of await surfaces.all()) {
+      const look = await surface.getAttribute("data-presentation");
+      const box = async (slot: string) =>
+        (await surface.locator(`[data-slot="${slot}"]`).boundingBox())!;
+      // The description is the last thing in the header.
+      const text = await box("dialog-description");
+      const body = await box("dialog-body");
+      expect(
+        text.y + text.height,
+        `${look}: text over body`,
+      ).toBeLessThanOrEqual(body.y + 0.5);
+      const x = surface.locator('[data-slot="dialog-close-anchor"] button');
+      const before = (await x.boundingBox())!.y;
+      const moved = await surface.evaluate((el) => {
+        el.scrollTop = 80;
+        return el.scrollTop;
+      });
+      expect(moved, `${look}: scrolls`).toBeGreaterThan(20);
+      expect(
+        Math.abs((await x.boundingBox())!.y - before),
+        `${look}: X stays`,
+      ).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   /** Per open surface: its side, and how far the X's centre lies from the centre of the title's first line. */
   const offLine = (page: Page, part: "dialog" | "sheet") =>
     page.locator(`[data-slot="${part}-content"]`).evaluateAll((surfaces, p) => {

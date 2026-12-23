@@ -102,12 +102,16 @@
     max-height: none;
     border-radius: 0;
     box-shadow: none;
-    padding-top: max(env(safe-area-inset-top), 0.75rem);
+    /* Below a status bar that lies over the page; the X counts from it. */
+    --_dialog-top: max(env(safe-area-inset-top), 0.75rem);
+    padding-top: var(--_dialog-top);
   }
   /* A 56px bar below the safe area: the title's first line on its middle,
-     with or without a description under it. */
+     with or without a description under it. It never shrinks, or its text
+     would run into the Body. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-header"] {
-    min-height: calc(3.5rem - max(env(safe-area-inset-top), 0.75rem));
+    flex-shrink: 0;
+    min-height: calc(3.5rem - var(--_dialog-top));
     padding-block-start: 0.25rem;
   }
   /* Header at the top, a Body fills and scrolls, the footer at the block
@@ -161,7 +165,7 @@
       > .contents > [data-slot="dialog-body"]
     )
     [data-slot="dialog-header"] {
-    min-height: calc(4.5rem - max(env(safe-area-inset-top), 0.75rem));
+    min-height: calc(4.5rem - var(--_dialog-top));
   }
 
   /* ── the X: its centre on the title's first line ────────────────────────
@@ -169,7 +173,7 @@
      from the top. The fullscreen bar starts below the safe area, the compact
      header 12px down with a smaller title: there the X moves with the line. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
-    translate: 0 calc(max(env(safe-area-inset-top), 0.75rem) - 1rem);
+    translate: 0 calc(var(--_dialog-top) - 1rem);
   }
   [data-slot="dialog-content"][data-short] [data-slot="dialog-close-anchor"] {
     translate: 0 -0.5625rem;
@@ -178,7 +182,7 @@
     translate: 0 -0.3125rem;
   }
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
-    translate: 0 calc(max(env(safe-area-inset-top), 0.75rem) - 1.3125rem);
+    translate: 0 calc(var(--_dialog-top) - 1.3125rem);
   }
 
   /* ── a Body with no footer under it scrolls to the surface's edge ────── */
@@ -284,7 +288,7 @@
     overflow-y: auto;
   }
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] {
-    padding-block-start: max(env(safe-area-inset-top), 0.75rem);
+    padding-block-start: var(--_dialog-top);
   }
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-header"] {
     min-height: 0;
