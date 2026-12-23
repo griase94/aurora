@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
-	import Tabs from "../tabs/Tabs.svelte";
+	import Tabs, { tabId, tabPanelId } from "../tabs/Tabs.svelte";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
@@ -24,6 +24,8 @@
 		{ id: "offen", label: "Offene" },
 		{ id: "alle", label: "Alle" },
 	];
+	/** The same two tabs under ids of their own: a page draws a strip more than once. */
+	const reiter = (place: string) => REITER.map((t) => ({ ...t, id: `${t.id}-${place}` }));
 
 	const ANSICHT = [
 		{ value: "offen", label: "Offene" },
@@ -193,6 +195,14 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
+<!-- These stories draw the strip only. Its panels exist, hidden, so the active
+     tab's aria-controls names a real element whichever tab is chosen. -->
+{#snippet panels(place: string)}
+	{#each reiter(place) as tab (tab.id)}
+		<div role="tabpanel" id={tabPanelId(tab.id)} aria-labelledby={tabId(tab.id)} hidden></div>
+	{/each}
+{/snippet}
+
 <Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex w-full max-w-(--au-page-width-list) flex-col items-start gap-6">
@@ -205,7 +215,8 @@ Stacked, the stretch track takes the card. -->
 			<!-- With nothing said, the row scope does it. -->
 			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
 				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
-				<Tabs variant="segmented" layout="hug" aria-label="Reiter, in einer Zeile" tabs={REITER.map((t) => ({ ...t, id: `${t.id}-zeile` }))} value="offen-zeile" />
+				<Tabs variant="segmented" layout="hug" aria-label="Reiter, in einer Zeile" tabs={reiter("zeile")} value="offen-zeile" />
+				{@render panels("zeile")}
 				<Button variant="outline">Exportieren</Button>
 			</div>
 			<SegmentedControl size="sm" aria-label="Ansicht, sm" options={ANSICHT} value="offen" />
@@ -272,9 +283,11 @@ Stacked, the stretch track takes the card. -->
 				<SegmentedControl variant="gate" aria-label="Ansicht, Weiche" options={ANSICHT} value="offen" />
 			</div>
 			<div class="w-full max-w-md">
-				<Tabs variant="segmented" aria-label="Ansicht, Reiter" tabs={REITER} value="offen" />
+				<Tabs variant="segmented" aria-label="Ansicht, Reiter" tabs={reiter("voll")} value="offen-voll" />
+				{@render panels("voll")}
 			</div>
-			<Tabs variant="segmented" layout="hug" aria-label="Ansicht, schmale Reiter" tabs={REITER.map((t) => ({ ...t, id: `${t.id}-hug` }))} value="offen-hug" />
+			<Tabs variant="segmented" layout="hug" aria-label="Ansicht, schmale Reiter" tabs={reiter("hug")} value="offen-hug" />
+			{@render panels("hug")}
 			<div class="w-full">
 				<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht, über der Liste" options={ANSICHT} value="offen" />
 			</div>
