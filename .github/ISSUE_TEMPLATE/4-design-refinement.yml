@@ -1,0 +1,73 @@
+name: Design refinement
+description: A component works but looks or feels off, on its own or beside its neighbours.
+title: "<Component>: <what is off>"
+labels: ["kind:refinement", "state:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        "Different" is not "better": say what is off, where it shows, and what would be better about the change. Everything here is public: general words, made-up data, no screenshots of real records.
+  - type: input
+    id: component
+    attributes:
+      label: Component and state
+      description: The component, and the story, state or variant where it shows.
+      placeholder: "Card, the outlined variant beside a filled one"
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What is off, beside what, and why it matters on a screen. Name the widths and themes where it shows.
+      placeholder: "Outlined cards in a dense list draw a darker edge than the table next to them; the list reads busier than the table at 390 px in Light."
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What was tried
+      description: The props, presets and tokens you tried, and why none gets there.
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions for the maintainer
+      description: If you see alternatives, name them and the one you would pick; triage adds the rest
+  - type: dropdown
+    id: reach
+    attributes:
+      label: Reach
+      description: Does the recommended look replace the default, or is it a preset beside it?
+      options:
+        - A new preset or prop; the default stays
+        - The default changes; the old look stays selectable
+        - A token changes for every component that uses it
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: a11y
+    attributes:
+      label: Accessibility
+      description: Contrast pairs in Light and Dark, the focus ring, reduced motion and forced colours still hold; say what you checked.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: The same story before and after at 390 and 1440 px, Light and Dark; a second brand; what a reviewer should see as better.
+  - type: textarea
+    id: demo
+    attributes:
+      label: Demo
+      description: Optional. A self-contained sketch in HTML and CSS that shows the alternatives side by side. No script, no images, no external links.
+      placeholder: |
+        <details>
+        <summary>Demo (HTML and CSS, made-up data)</summary>
+
+        ```html
+
+        ```
+
+        </details>

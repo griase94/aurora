@@ -134,7 +134,7 @@ checked against: change them in a pull request of their own, not beside a compon
 
 ## Codemods, fit specs and size budgets
 
-Three pieces of shared tooling; a change adds a file to each, never a framework.
+Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 - **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
@@ -152,7 +152,15 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
 - **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
   entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
   today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
-  without a file. Raising a number needs a reason in the pull request.
+  without a file. A pull request that grows past a budget never edits the base file: it adds
+  `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
+  folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
+  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
+  `atlas` part. The reason also goes in the pull request.
+- **Upgrade note** (a change an app must act on that no type check catches): add
+  `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
+  heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
+  release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 
 ## Rules
 
@@ -160,7 +168,10 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
   `aurora:{major,minor,patch,skip}`: `skip` only without `packages/**` changes, no `major` while 0.x
   (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
-  open, plus a green `ci-ok` on the final head commit. Never an admin override. The merge releases by
+  open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
+  `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
+  before you merge: after `gh pr ready` the checks of the draft run are green until the new run
+  starts. A pull request whose base changed needs a new run too. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -175,7 +186,10 @@ Three pieces of shared tooling; a change adds a file to each, never a framework.
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
   (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
   shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
-  `atlas` and `site` on a pull request; adding it re-runs CI. `kit-nightly.yml` runs the whole kit on
+  `atlas` and `site` on a pull request; adding it re-runs CI. A draft without that label runs none of
+  the three; marking it ready starts them. The first kit shard keeps the built Handbook as the
+  artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
   dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual

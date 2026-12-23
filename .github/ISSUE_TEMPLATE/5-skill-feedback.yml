@@ -1,0 +1,43 @@
+name: Skill feedback
+description: One of Aurora's agent skills misled an agent or lacked something.
+title: "<skill name>: <what misled or was missing>"
+labels: ["kind:skill", "area:skills", "state:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For the skills that ship with Aurora (`aurora-*`) and the ones in this repository. Everything here is public: describe the task in general words.
+  - type: input
+    id: skill
+    attributes:
+      label: Skill and version
+      description: The skill's name and the Aurora version it came from (`.claude/skills/.aurora-skills.json` in an app).
+      placeholder: "aurora-building-screens, 0.31.0"
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: The task the agent was doing, in general words.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What was tried
+      description: What the skill said (quote the line) or did not say, and what the agent did because of it.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What was right
+      description: What turned out to be correct, and how you know (a check, the component's page, a reviewer).
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix
+      description: Optional. The sentence, reference or check that would have prevented it.
