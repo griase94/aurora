@@ -20,11 +20,14 @@
     line: { en: "The phone's action bar; on desktop, a plain row", de: "Die Aktionsleiste am Handy, am Desktop eine Zeile" },
     keywords: ["sticky", "action bar", "bottom", "mobile", "footer", "fixed", "aktionsleiste"],
     stage: { mode: "frame", height: 620 },
-    controls: { desktop: { type: "select", options: ["hidden", "inset", "static"], default: "hidden", label: { en: "from md", de: "ab md" } } },
+    controls: {
+      desktop: { type: "select", options: ["hidden", "inset", "static"], default: "hidden", label: { en: "from md", de: "ab md" } },
+      staticFrom: { type: "select", options: ["md", "@45rem", "@60rem", "@64rem"], default: "md", label: { en: "in the flow from", de: "im Fluss ab" }, only: { key: "desktop", is: "static", why: { en: "Only desktop=\"static\" leaves the foot.", de: "Nur desktop=\"static\" verlässt den Fuß." } } },
+    },
     playground,
     tile,
     code: (a) =>
-      `<StickyActionBar${a["desktop"] && a["desktop"] !== "hidden" ? ` desktop="${a["desktop"]}"` : ""}>\n  <Button variant="success" size="cta" class="w-full">Als bezahlt markieren</Button>\n</StickyActionBar>`,
+      `<StickyActionBar${a["desktop"] && a["desktop"] !== "hidden" ? ` desktop="${a["desktop"]}"` : ""}${a["desktop"] === "static" && a["staticFrom"] && a["staticFrom"] !== "md" ? ` staticFrom="${a["staticFrom"]}"` : ""}>\n  <Button variant="success" size="cta" class="w-full">Als bezahlt markieren</Button>\n</StickyActionBar>`,
     codeScript: () => `import { Button } from "@aurora/svelte/button";`,
     a11y: {
       role: "none (a layout container); its buttons are the controls",
@@ -34,13 +37,14 @@
   };
 </script>
 
-{#snippet bar(desktop: string)}
-  <StickyActionBar desktop={desktop as never}>
+{#snippet bar(desktop: string, staticFrom: string = "md")}
+  <StickyActionBar desktop={desktop as never} staticFrom={staticFrom as never}>
     <Button variant="success" size="cta" class="w-full"><Check />Als bezahlt markieren</Button>
   </StickyActionBar>
 {/snippet}
 {#snippet playground(a: Args)}
-  <div class="min-h-[44rem] bg-background px-4 pt-6 pb-32 text-ink-900">
+  <!-- A query container: the `@…rem` values of staticFrom read this width. -->
+  <div class="@container min-h-[44rem] bg-background px-4 pt-6 pb-32 text-ink-900">
     <p class="text-meta font-semibold text-ink-500">{RECHNUNG.nummer}</p>
     <h1 class="mt-1 text-title font-semibold">{RECHNUNG.titel}</h1>
     <p class="mt-2 text-body text-ink-700">Offen seit {RECHNUNG.offenSeit}, fällig am {RECHNUNG.faellig}.</p>
@@ -53,7 +57,7 @@
         ]}
       />
     </div>
-    {@render bar(String(a.desktop ?? "hidden"))}
+    {@render bar(String(a.desktop ?? "hidden"), String(a.staticFrom ?? "md"))}
   </div>
 {/snippet}
 <!-- The tile shows the bar docked at the foot of a short page, the way a
