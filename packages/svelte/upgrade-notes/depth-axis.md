@@ -7,7 +7,7 @@
   and every element that wears `buttonVariants` with one.
 - Decide: `data-aurora-depth="flat"` on the root (`<html>` or `<body>`, so that overlays get
   it too) keeps the previous look of all three. `soft` is the default. `plastic` also makes
-  neutral buttons keys, with a top light, a face and an underside. Any part of a page can
+  secondary Buttons keys, with a top light, a face and an underside. Any part of a page can
   carry its own value.
 - Check by eye: a form footer, a destructive confirm dialog and a toolbar, each in Light and
   Dark.

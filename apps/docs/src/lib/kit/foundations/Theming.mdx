@@ -113,12 +113,12 @@ own colours.
 outline. The brand fills the strong edge (`--au-field-edge-strong` and its
 hover and read-only steps); the preset picks the share of it that shows.
 
-| Value     | What it is for                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------- |
-| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
-| `regular` | the default: a frame one can find at a glance that does not outweigh the content                              |
-| `strong`  | the brand's full edge, 3:1 on the card and the page grounds                                                   |
-| `custom`  | nothing is set: the element sets the knobs itself                                                             |
+| Value     | What it is for                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen        |
+| `regular` | the default: a frame one can find at a glance that does not outweigh the content                                     |
+| `strong`  | the brand's full edge, 3:1 on the card and the page grounds, except on the default brand's Dark page ground (2.98:1) |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                    |
 
 Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
 rest below it on purpose: a field is also told by its fill, its label, its
@@ -173,12 +173,12 @@ out keeps the value of the scope around it, or the default's:
 
 `data-aurora-depth` sets how far a button is raised off its ground.
 
-| Value     | What it is for                                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `flat`    | tone and line only: nothing is raised but the primary action and what floats                                                        |
-| `soft`    | the default: every filled commit is raised the way the primary is, in its own colour, and a neutral button sits on a contact shadow |
-| `plastic` | `soft`, and a neutral button is a key: a top light, a face and an underside                                                         |
-| `custom`  | nothing is set: the element sets the knobs itself                                                                                   |
+| Value     | What it is for                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flat`    | tone and line: of the buttons, only the primary is raised                                                                                                     |
+| `soft`    | the default: the critical and success looks of Button are raised the way the primary is, in their own colour, and the secondary look sits on a contact shadow |
+| `plastic` | `soft`, and a secondary Button is a key: a top light, a face and an underside                                                                                 |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                                                             |
 
 <Canvas of={Stories.Depth} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Depth} />
@@ -217,15 +217,22 @@ out keeps the value of the scope around it, or the default's:
   and `-press`.
 - **What `flat` is.** Secondary, critical and success buttons look as they did
   before the axis.
-- **What has no depth.** The tinted, ghost and link buttons, and any button that
-  is disabled or gated. Surfaces follow in a later release.
+- **What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
+  (`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
+  secondary's edge, and the sort button beside them, in every value. A
+  disabled or gated button has none either. Surfaces follow in a later release.
+- **IconButton.** One with the secondary, critical or success look follows the
+  axis like the Button.
 
 #### A flat primary
 
 A brand takes the lift off its primary button with
-`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised at
-all. It has a cost: the one action a screen is built around no longer stands out
-by depth, only by its colour.
+`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised.
+It has a cost: the one action a screen is built around no longer stands out by
+depth, only by its colour. Two glows are separate. A selected pill keeps its own,
+the slot `--au-glow-brand`. The completion moment of the primary keeps its check
+and loses its glow, which is the hover shadow (critical and success keep
+theirs); to have one, set `--bloom-shadow` on the brand scope.
 
 ```ts
 import { renderBrandCss } from "@aurora/tokens/generate";

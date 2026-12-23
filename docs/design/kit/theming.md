@@ -238,7 +238,7 @@ declares it.
 | --- | --- |
 | `quiet` | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
 | `regular` | the default: a frame one can find at a glance that does not outweigh the content |
-| `strong` | the brand's full edge, 3:1 on the card and the page grounds |
+| `strong` | the brand's full edge, 3:1 on the card and the page grounds, except on the default brand's Dark page ground (2.98:1) |
 | `custom` | nothing is set: the element sets the knobs itself |
 
 Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
@@ -325,9 +325,9 @@ to `quiet`.
 
 | `data-aurora-depth` | What it is for |
 | --- | --- |
-| `flat` | tone and line only: nothing is raised but the primary action and what floats |
-| `soft` | the default: every filled commit is raised the way the primary is, in its own colour, and a neutral button sits on a contact shadow |
-| `plastic` | `soft`, and a neutral button is a key: a top light, a face and an underside |
+| `flat` | tone and line: of the buttons, only the primary is raised |
+| `soft` | the default: the critical and success looks of Button are raised the way the primary is, in their own colour, and the secondary look sits on a contact shadow |
+| `plastic` | `soft`, and a secondary Button is a key: a top light, a face and an underside |
 | `custom` | nothing is set: the element sets the knobs itself |
 
 | Knob | flat | soft | plastic | What it is |
@@ -338,8 +338,12 @@ to `quiet`.
 
 The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
 `-press`, the same three for `success`, and `--au-button-secondary-elev`,
-`-press` and `-face`. Its tinted, ghost and link looks have no depth.
-Surfaces follow in a later release.
+`-press` and `-face`. An IconButton with one of these looks wears them too.
+
+**What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
+(`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
+secondary's edge, and the sort button beside them, in every value. Surfaces
+follow in a later release.
 
 **Per app**, on the root; **per use**, on any part of it:
 
@@ -368,9 +372,12 @@ it off. A brand still moves it, through its own slots:
 `--au-button-primary-lip`, `-elev`, `-elev-hover` and `-press`.
 
 **A flat primary.** A brand takes the lift off its primary button with
-`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised at
-all. It has a cost: the one action a screen is built around no longer stands out
-by depth, only by its colour.
+`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised.
+It has a cost: the one action a screen is built around no longer stands out by
+depth, only by its colour. Two glows are separate. A selected pill keeps its own,
+the slot `--au-glow-brand`. The completion moment of the primary keeps its check
+and loses its glow, which is the hover shadow (critical and success keep
+theirs); to have one, set `--bloom-shadow` on the brand scope.
 
 ```ts
 import { renderBrandCss } from "@aurora/tokens/generate";
@@ -391,8 +398,9 @@ A brand written by hand sets the four properties:
 }
 ```
 
-**States.** A disabled, gated or focused button has no shadow in any value, and
-a disabled or gated one no face. `prefers-contrast: more` changes nothing here:
+**States.** A disabled or gated button has no shadow and no face in any value. A
+focused one has no shadow at rest or under a pointer; while it is pressed it
+shows the press shadow, as the primary does. `prefers-contrast: more` changes nothing here:
 depth is never the only cue. Forced colours drop shadow and face.
 
 **What `flat` is.** Secondary, critical and success buttons look as they did
