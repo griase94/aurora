@@ -65,7 +65,7 @@
 		railLabels?: "always" | "touch" | "never";
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
-		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Under a finger never less than 44 px. */
+		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
 		frame?: AppShellFrame;

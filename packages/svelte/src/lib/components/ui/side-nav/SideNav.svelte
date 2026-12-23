@@ -28,7 +28,7 @@
 		railLabels?: SideNavRailLabels;
 		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
-		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Under a finger never less than 44 px. */
+		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** The ids of the groups the user opened. A group that holds the current item is open as well. */
 		openGroups?: string[];
@@ -93,7 +93,7 @@
 	const customSub = $derived(subitemHeight && !SUBITEM_HEIGHTS.includes(subitemHeight) ? subitemHeight : undefined);
 
 	$effect(() => {
-		if (DEV && customSub && typeof CSS !== "undefined" && CSS.supports?.("height", "1px") && !CSS.supports("height", customSub))
+		if (DEV && customSub && typeof CSS !== "undefined" && CSS.supports?.("height", "max(1px, 1px)") && !CSS.supports("height", `max(${customSub}, 1px)`))
 			console.warn(`SideNav: subitemHeight="${customSub}" is neither a named height nor a CSS length, so the sub-items have no height of their own.`);
 	});
 
