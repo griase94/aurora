@@ -39,7 +39,10 @@
 		 * for a target that has to be revealed first, e.g. a collapsed block.
 		 */
 		onJump?: (item: ErrorSummaryItem) => void | Promise<void>;
-		/** @deprecated Use `onJump`. */
+		/**
+		 * The old name of `onJump`.
+		 * @deprecated Use `onJump`.
+		 */
 		onjump?: (item: ErrorSummaryItem) => void | Promise<void>;
 		/**
 		 * Announce the heading again when this changes, e.g. a submit counter.
