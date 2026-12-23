@@ -240,10 +240,11 @@
 	exportName="English"
 	play={async ({ canvas, canvasElement }) => {
 		const input = canvas.getByLabelText(/Receipt date/) as HTMLInputElement;
+		// An offer to an empty field: on a wide screen the picks go with the first key.
+		await canvas.findByRole("button", { name: "Yesterday" });
 		await userEvent.click(input);
 		await userEvent.keyboard("yesterday");
 		await waitFor(() => expect(lineOf(canvasElement, "sd-beleg").textContent).toContain("yesterday ·"));
-		await expect(canvas.getByRole("button", { name: "Yesterday" })).toBeTruthy();
 	}}
 >
 	{#snippet template()}<Demo show="english" />{/snippet}
