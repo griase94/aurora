@@ -84,6 +84,15 @@ describe("kitSelection", () => {
       });
   });
 
+  it("runs everything when git had to quote a changed path", () => {
+    expect(select(['"packages/svelte/src/a\\nb.svelte"'])).toMatchObject({
+      kit: "full",
+      shards: every,
+      atlas: true,
+      site: true,
+    });
+  });
+
   it("runs what a package or docs change reaches, on the shards it needs", () => {
     for (const file of [
       "packages/svelte/src/lib/components/ui/badge/badge.svelte",
@@ -461,6 +470,13 @@ describe("ci.yml uses the selection fail-closed", () => {
     const written = lines.findIndex((l) => l.includes("$GITHUB_OUTPUT"));
     expect(selected).toBeGreaterThan(-1);
     expect(written).toBeGreaterThan(selected);
+  });
+
+  it("asks git for the names as they are, umlauts included", () => {
+    for (const step of ci.jobs["changes"]!.steps)
+      for (const line of (step.run ?? "").match(/^.*\bdiff\b.*$/gm) ?? [])
+        if (!line.trim().startsWith("#"))
+          expect(line).toContain("git -c core.quotepath=off diff");
   });
 
   // `always()` also runs in a run cancelled as a whole (a twin run of the

@@ -7,16 +7,20 @@
  * How it decides:
  *  1. It reads the static imports of the package, the docs app, Storybook's
  *     config and the kit specs, and follows them backwards from every changed
- *     file to the stories files and MDX pages that load it. Type-only imports
- *     do not count.
+ *     file to the stories files and MDX pages that load it. A type-only
+ *     import loads nothing, but a page's props table shows its component's
+ *     types: a change to a type selects the pages of the components that take
+ *     it, and goes no further.
  *  2. Everything Storybook's preview or the doc blocks load is on every page:
  *     a change there is a full run.
  *  3. Pages that read generated data (the status board, the chooser, the
  *     changelog) describe the whole library: they are in every selection.
- *  4. A kit spec runs whole when it changed, loads a changed file or names a
- *     selected story, and always when it neither names stories nor makes one
- *     test per story: nothing tells what such a spec looks at.
- *  5. It never guesses: a deleted or moved file, a file outside the graph, an
+ *  4. A page that links a story or page of a changed page file is selected too:
+ *     the id it names is made of that file's title and story names.
+ *  5. A kit spec runs whole when it changed, loads a changed file or names a
+ *     selected story, and always when it names no story the sources declare
+ *     and does not make one test per story: nothing tells what it looks at.
+ *  6. It never guesses: a deleted or moved file, a file outside the graph, an
  *     import that does not resolve and a source file that reaches no page are
  *     full runs.
  *
@@ -69,16 +73,18 @@ const NOT_IN_HANDBOOK = [
   TEST,
   /^packages\/svelte\/(upgrade-notes|codemods|skills|templates)\//,
   /^packages\/svelte\/src\/guards\//,
-  /^packages\/[^/]+\/(README|AGENTS|CHARTER|CHANGELOG)\.md$/,
+  /^packages\/[^/]+\/(README|AGENTS|CHANGELOG)\.md$/,
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
   /^apps\/docs\/(budget-raises|kit-entry-budgets)\//,
   /^apps\/docs\/tests\/kit\/citations\.lock\.json$/,
 ];
 /**
- * Data `kit:gen` turns into the pages about the whole library, and the size
- * budgets the first kit shard checks: any kit run covers them.
+ * What `kit:gen` turns into the pages about the whole library (the charter is
+ * a page of its own), and the size budgets the first kit shard checks: any kit
+ * run covers them.
  */
 const LIBRARY_INPUT = [
+  /^packages\/svelte\/CHARTER\.md$/,
   /^packages\/svelte\/choose\//,
   /^apps\/docs\/(kit-api\.exceptions|site-budgets)\.json$/,
 ];
@@ -92,8 +98,17 @@ const isSpec = (/** @type {string} */ f) =>
   f.startsWith(KIT_TESTS) && f.endsWith(".spec.ts");
 
 /**
+ * A story or page id in a source: a title's slug, `--`, a story's slug. In a
+ * link or ending in `--docs` it can only be an id; elsewhere (a class name) it
+ * is one when a title has that slug.
+ */
+const STORY_ID =
+  /(path=\/(?:docs|story)\/|[?&]id=|["'`])([a-z0-9]+(?:-[a-z0-9]+)*)--([a-z0-9-]+)/g;
+
+/**
  * The import specifiers of a source file: what it loads at run time, and what
- * it only takes types from.
+ * it takes types from or passes them on from (`import type`, `{ type A }`,
+ * `export *`).
  * @param {string} file
  * @param {string} src
  * @returns {{ loads: string[], types: string[] }}
@@ -111,15 +126,19 @@ export function importsOf(file, src) {
       out.add(/** @type {string} */ (m[1]));
     return { loads: [...out], types: [] };
   }
-  // Whole-line and block comments quote imports in examples.
-  const code = src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
-  for (const m of code.matchAll(
-    /^\s*(?:import|export)\s+(type\s+)?(?:[\w$*\s{},]+?\s+from\s*)?["']([^"'\n]+)["']/gm,
-  ))
-    (m[1] ? types : out).add(/** @type {string} */ (m[2]));
+  // Comments quote imports in examples. A string is matched first and kept, so
+  // that the `/*` of a glob does not open a comment.
+  const code = src.replace(
+    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*/g,
+    (_, string) => string ?? "",
+  );
+  for (const [, only, clause, spec] of code.matchAll(
+    /(?:^|[;>])[^\S\n]*(?:import|export)\s+(type\s+)?(?:([\w$*\s{},]+?)\s+from\s*)?["']([^"'\n]+)["']/gm,
+  )) {
+    if (!spec) continue;
+    if (!only) out.add(spec);
+    if (only || /^\*$|\btype\s+\w/.test(clause ?? "")) types.add(spec);
+  }
   for (const m of code.matchAll(/\bimport\(\s*["']([^"'\n]+)["']/g))
     out.add(/** @type {string} */ (m[1]));
   return { loads: [...out], types: [...types] };
@@ -207,8 +226,8 @@ export function importGraph({ files, read }) {
   const unresolved = [];
   /** @type {string[]} */
   const readsLibrary = [];
-  /** @type {Set<string>} Files something takes types from, and nothing loads. */
-  const typesOnly = new Set();
+  /** @type {Map<string, Set<string>>} File to the files that take types from it. */
+  const typedBy = new Map();
   for (const file of nodes) {
     const src = read(file);
     if (!file.startsWith(`${KIT}handbuch/data/`) && LIBRARY_DATA.test(src))
@@ -216,7 +235,9 @@ export function importGraph({ files, read }) {
     const imports = importsOf(file, src);
     for (const spec of imports.types) {
       const to = resolve(file, spec);
-      if (to) typesOnly.add(to);
+      if (!to) continue;
+      if (!typedBy.has(to)) typedBy.set(to, new Set());
+      /** @type {Set<string>} */ (typedBy.get(to)).add(file);
     }
     for (const spec of imports.loads) {
       const to = resolve(file, spec);
@@ -228,8 +249,7 @@ export function importGraph({ files, read }) {
       /** @type {Set<string>} */ (loads.get(file)).add(to);
     }
   }
-  for (const f of loadedBy.keys()) typesOnly.delete(f);
-  return { nodes, known, loadedBy, loads, typesOnly, unresolved, readsLibrary };
+  return { nodes, known, loadedBy, loads, typedBy, unresolved, readsLibrary };
 }
 
 /**
@@ -298,9 +318,79 @@ export function kitSelector({ files, read }) {
   // The doc blocks read generated data too, but show a component's data on
   // its own page.
   const library = [...reach(graph.readsLibrary, graph.loadedBy)].filter(isPage);
-  const specs = graph.nodes
-    .filter(isSpec)
-    .map((file) => ({ file, ...kitSpecShape(read(file)) }));
+  const slugs = new Set([...titles.values()].map(titleSlug));
+  const specs = graph.nodes.filter(isSpec).map((file) => {
+    const shape = kitSpecShape(read(file));
+    // An id no title has was put together at run time (a prefix and a name).
+    const dynamicIds =
+      shape.dynamicIds || shape.targets.some((slug) => !slugs.has(slug));
+    return { file, ...shape, dynamicIds };
+  });
+
+  /** @type {Map<string, Set<string>>} A title's slug to the files that name one of its ids. */
+  const naming = new Map();
+  /** @type {Set<string>} Files with a link to a title nobody declares (any more). */
+  const deadLinks = new Set();
+  for (const file of graph.nodes) {
+    if (isSpec(file)) continue;
+    for (const [, before, slug, name] of read(file).matchAll(STORY_ID)) {
+      if (!slug) continue;
+      if (slugs.has(slug)) {
+        if (!naming.has(slug)) naming.set(slug, new Set());
+        /** @type {Set<string>} */ (naming.get(slug)).add(file);
+      } else if (name === "docs" || !/^["'`]$/.test(before ?? ""))
+        deadLinks.add(file);
+    }
+  }
+  /** The pages with a link that a change to this page file can break. */
+  const pagesLinking = (/** @type {string} */ page) => {
+    const slug = titleSlug(titles.get(page) ?? "");
+    return [
+      ...reach([...(naming.get(slug) ?? []), ...deadLinks], graph.loadedBy),
+    ].filter(isPage);
+  };
+
+  /** A component's own pages: beside it, or naming it as their component. */
+  const ownPages = (/** @type {string} */ file) => {
+    const name = kebab(posix.basename(file).replace(/\..*$/, ""));
+    return pageFiles.filter(
+      (f) =>
+        posix.dirname(f) === posix.dirname(file) ||
+        [...(documented.get(f) ?? [])].some((c) => kebab(c) === name),
+    );
+  };
+  const documented = new Map(
+    pageFiles.map((f) => {
+      const src = read(f);
+      return [
+        f,
+        [
+          ...(/\bcomponent:\s*(\w+)/.exec(src)?.slice(1) ?? []),
+          ...(/\bsubcomponents:\s*\{([^}]*)\}/.exec(src)?.[1]?.match(/\w+/g) ??
+            []),
+        ],
+      ];
+    }),
+  );
+  /** The pages whose props table can show a type of this file. */
+  const pagesOfTypes = (/** @type {string} */ file) => {
+    /** @type {Set<string>} */
+    const pages = new Set();
+    const seen = new Set([file]);
+    const queue = [...(graph.typedBy.get(file) ?? [])];
+    for (let f = queue.pop(); f !== undefined; f = queue.pop()) {
+      if (seen.has(f)) continue;
+      seen.add(f);
+      const own = ownPages(f);
+      for (const page of own) pages.add(page);
+      // A component with a page of its own shows the type there. A module
+      // passes it on to whatever takes its types, a part without a page to
+      // whatever shows the part.
+      if (!f.endsWith(".svelte")) queue.push(...(graph.typedBy.get(f) ?? []));
+      else if (!own.length) queue.push(...(graph.loadedBy.get(f) ?? []));
+    }
+    return [...pages];
+  };
 
   /** The pages that show an example: named after the slug or the title's last part. */
   const pagesOfExample = (/** @type {string} */ example) =>
@@ -327,12 +417,16 @@ export function kitSelector({ files, read }) {
       graph.loadedBy,
       isCatalogue(file) ? undefined : isCatalogue,
     );
-    const found = [...from].filter((f) => isPage(f) || isSpec(f));
+    const found = [
+      ...[...from].filter((f) => isPage(f) || isSpec(f)),
+      ...pagesOfTypes(file),
+      ...(isPage(file) ? pagesLinking(file) : []),
+    ];
     if (found.length) return found;
     if (ATLAS.some((re) => re.test(file))) return null;
     // An entry module no page loads only passes a component on to apps, and a
-    // file of types has nothing to load.
-    if (/\/index\.ts$/.test(file) || graph.typesOnly.has(file)) return [];
+    // file whose types reach no page's component shows nowhere.
+    if (/\/index\.ts$/.test(file) || graph.typedBy.has(file)) return [];
     return `${file} reaches no page and no spec`;
   };
 
@@ -350,14 +444,14 @@ export function kitSelector({ files, read }) {
     if (sources) for (const f of library) hit.add(f);
 
     const picked = new Set([...hit].flatMap((f) => titles.get(f) ?? []));
-    const slugs = new Set([...picked].map(titleSlug));
+    const named = new Set([...picked].map(titleSlug));
     const whole = specs.filter(
       (s) =>
         hit.has(s.file) ||
         (!s.indexDriven &&
           (s.dynamicIds || !s.targets.length
             ? sources > 0
-            : s.targets.some((t) => slugs.has(t)))),
+            : s.targets.some((t) => named.has(t)))),
     );
     // A title's stories count once, whichever of its files was hit.
     const selected = pageFiles

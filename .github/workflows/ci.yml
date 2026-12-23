@@ -81,7 +81,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          files="$(git -c core.quotepath=off diff --name-only "$BASE_SHA...$HEAD_SHA")"
           printf '%s\n' "$files"
           touches() { if grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
           {
@@ -111,8 +111,9 @@ jobs:
         # also refuses missing or malformed outputs).
         run: |
           set -euo pipefail
-          # Both sides of a move: a file that is gone is a full kit run.
-          changed="$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")"
+          # Both sides of a move: a file that is gone is a full kit run. Names
+          # as they are: git quotes one with an umlaut unless told otherwise.
+          changed="$(git -c core.quotepath=off diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")"
           selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
           printf '%s\n' "$selection"
           printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"

@@ -292,16 +292,22 @@ jobs:
           bad="$(jq -r '[to_entries[] | select(.key != "visual") | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
           cancelled="$(jq -r '[to_entries[] | select(.value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
           # The merges a red night has to be looked for in. Commit subjects
-          # stay data: jq and printf write them, no shell line reads them.
+          # stay data: jq and printf write them, no shell line reads them, and
+          # an @name in one notifies nobody. A lookup that fails must not keep
+          # the issue below from being filed.
           green="$(gh run list --workflow kit-nightly.yml --branch main --event schedule --status success \
-            --limit 1 --json headSha --jq '.[0].headSha // empty')"
-          if [ -z "$green" ]; then
+            --limit 1 --json headSha --jq '.[0].headSha // empty')" || green=failed
+          if [ "$green" = failed ]; then
+            range="The last green nightly could not be looked up."
+          elif [ -z "$green" ]; then
             range="No green nightly on record to compare with."
           elif [ "$green" = "$SHA" ]; then
             range="No merge since the last green nightly (\`${green:0:9}\`)."
           else
             merges="$(gh api "repos/$GH_REPO/compare/$green...$SHA" \
-              --jq '.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0])"')"
+              --jq '(.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0] | gsub("@"; "@\u200b"))"),
+                (if .total_commits > (.commits | length) then "- and more: \(.total_commits) in all" else empty end)')" ||
+              merges="They could not be listed."
             range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
           fi
           printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"

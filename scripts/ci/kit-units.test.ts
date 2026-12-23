@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   importGraph,
@@ -98,7 +99,22 @@ describe("importsOf", () => {
     ].join("\n");
     expect(importsOf("x.ts", src)).toEqual({
       loads: ["./a.js", "./c.css", "./d.js", "./e.js", "./g.js"],
-      types: ["./b.js"],
+      // `export *` passes types on.
+      types: ["./b.js", "./d.js"],
+    });
+  });
+
+  it("reads an import with a comment in it, beside another one or after a glob", () => {
+    const src = [
+      `<script lang="ts">import a from "./a.js"; import b from "./b.js";`,
+      `import {\n  c, // the reason\n  type D,\n} from "./c.js";`,
+      `const glob = "src/*";`,
+      `import e from "./e.js"; /* why */`,
+      `</script>`,
+    ].join("\n");
+    expect(importsOf("X.svelte", src)).toEqual({
+      loads: ["./a.js", "./b.js", "./c.js", "./e.js"],
+      types: ["./c.js"],
     });
   });
 
@@ -193,9 +209,62 @@ describe("kitUnits", () => {
     expect(u).toMatchObject({ mode: "units", titles: [], specs: [] });
   });
 
-  it("takes only the library's own pages for a file of types or generated input", () => {
+  it("takes a type to the page of the component that takes it, and no further", () => {
+    expect(picked(units([`${UI}/leaf/types.ts`]))).toEqual([
+      "Components/Leaf",
+      "Workshop/Board",
+    ]);
+    // Box takes the type through Leaf's entry; what only loads Box does not.
+    const box = {
+      [`${UI}/leaf/index.ts`]: `export type { Leaf } from "./types.js";\nexport { default as Leaf } from "./Leaf.svelte";`,
+      [`${UI}/box/Box.svelte`]: `<script>\n\timport type { Leaf } from "../leaf/index.js";\n</script>`,
+      [`${UI}/shelf/Shelf.svelte`]: `<script>\n\timport Box from "../box/Box.svelte";\n</script>`,
+      [`${UI}/shelf/Shelf.stories.svelte`]: stories("Components/Shelf", [
+        "./Shelf.svelte",
+      ]),
+    };
+    expect(picked(units([`${UI}/leaf/types.ts`], box))).toEqual([
+      "Components/Box",
+      "Components/Leaf",
+      "Workshop/Board",
+    ]);
+  });
+
+  it("selects a page that links a story of a changed page, not of a changed component", () => {
+    const guide = {
+      [`${KIT}/start/Guide.mdx`]: `<Meta title="Start/Guide" />\n\nSee [the box](?path=/story/components-box--a).`,
+    };
+    expect(picked(units([`${UI}/box/Box.stories.svelte`], guide))).toEqual([
+      "Components/Box",
+      "Start/Guide",
+      "Workshop/Board",
+    ]);
+    expect(picked(units([`${UI}/box/Box.svelte`], guide))).not.toContain(
+      "Start/Guide",
+    );
+    // Renamed in this change: the link names a title nobody declares now.
+    expect(
+      picked(
+        units([`${UI}/box/Box.stories.svelte`], {
+          ...guide,
+          [`${UI}/box/Box.stories.svelte`]: stories("Components/Crate", [
+            "./Box.svelte",
+          ]),
+        }),
+      ),
+    ).toEqual(["Components/Crate", "Start/Guide", "Workshop/Board"]);
+  });
+
+  it("always runs a spec whose ids it cannot find among the titles", () => {
+    const u = units([`${UI}/leaf/Leaf.stories.svelte`], {
+      [`${SPECS}/prefix.spec.ts`]: `open("x".concat("box--a"))`,
+    });
+    expect(u.mode === "units" && u.specs).toContain(`${SPECS}/prefix.spec.ts`);
+  });
+
+  it("takes only the library's own pages for generated input", () => {
     for (const file of [
-      `${UI}/leaf/types.ts`,
+      "packages/svelte/CHARTER.md",
       "apps/docs/kit-api.exceptions.json",
     ])
       expect(
@@ -273,6 +342,42 @@ describe("the graph of this repository", () => {
 
   it("resolves every import", () => {
     expect(importGraph({ files, read }).unresolved).toEqual([]);
+  });
+
+  it("reads every import TypeScript reads", () => {
+    const missed = importGraph({ files, read })
+      .nodes.filter((f) => /\.(svelte|tsx?|js)$/.test(f))
+      .flatMap((f) => {
+        const src = read(f);
+        const code = f.endsWith(".svelte")
+          ? [...src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+              .map((m) => m[1])
+              .join("\n")
+          : src;
+        const { loads, types } = importsOf(f, src);
+        const seen = new Set([...loads, ...types]);
+        return ts
+          .preProcessFile(code, true, true)
+          .importedFiles.map((i) => i.fileName)
+          .filter((spec) => /^(\.|\$kit|\$atlas|@aurora\/svelte)/.test(spec))
+          .filter((spec) => !seen.has(spec))
+          .map((spec) => `${f} imports ${spec}`);
+      });
+    expect(missed).toEqual([]);
+  });
+
+  it("takes the charter to its page, a type to its component's and a story to the page that links it", () => {
+    for (const [file, title] of [
+      ["packages/svelte/CHARTER.md", "Start/API charter"],
+      [`${UI}/popover/types.ts`, "Components/Overlays/Popover"],
+      [`${UI}/table/types.ts`, "Components/Data display/Table"],
+      [`${UI}/form-messages.ts`, "Components/Actions/Button"],
+      [
+        `${UI}/date-field/SmartDateField.stories.svelte`,
+        "Components/Fields/DateField",
+      ],
+    ] as const)
+      expect(picked(select([file])), file).toContain(title);
   });
 
   it("knows which pages read data about the whole library", () => {

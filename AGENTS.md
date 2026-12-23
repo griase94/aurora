@@ -215,15 +215,16 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   `actionlint`).
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
   (`scripts/ci/kit-select.mjs`). For the kit, `scripts/ci/kit-units.mjs` follows the imports from the
-  changed files to the stories, docs pages and specs that load them: that is a **selected run**, on as
-  many shards as it needs. A token, a global style, a file on every page, a moved file, the lockfile
+  changed files to the stories, docs pages and specs that load them, show their types or link to
+  them: that is a **selected run**, on as many shards as it needs. A token, a global style, a file on every page, a moved file, the lockfile
   or `ci.yml` is a **full run** on all ten. The summary of the job `changes` says which of the two it
   was, the units, the shards and the reason; `ci-ok` repeats it as a notice and is red without a
   reason. The label `ci:full` forces the full kit, `atlas` and `site` on a pull request that is
-  ready; adding it re-runs CI. A draft runs none of the three, with or without that label; marking it ready starts them. Every label change re-runs CI and
-  cancels the run in progress, so give a pull request its labels when you open it
-  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the
-  built Handbook as the artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  ready; adding it re-runs CI. A draft runs none of the three, with or without that label; marking it
+  ready starts them. Every label change re-runs CI and cancels the run in progress, so give a pull
+  request its labels when you open it (`gh pr create --label …`) and add none while its run is going.
+  The first kit shard keeps the built Handbook as the artifact `handbook-<head sha>` for three days:
+  `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the

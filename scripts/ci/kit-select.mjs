@@ -144,6 +144,14 @@ export function kitSelection({
       reason: `the label ${FORCE_LABEL}`,
     };
   const paths = files.map((f) => f.trim()).filter(Boolean);
+  // git quotes a name with a line break or a quote in it: no rule reads that.
+  if (paths.some((p) => p.startsWith('"')))
+    return {
+      ...full,
+      atlas: true,
+      site: true,
+      reason: "a changed path is not readable",
+    };
   const shared = paths.find((p) => SHARED.some((re) => re.test(p)));
   if (shared)
     return {
