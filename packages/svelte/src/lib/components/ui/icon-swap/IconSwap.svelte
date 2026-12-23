@@ -17,8 +17,8 @@
 	 * Motion is never the only channel: colour (the host's), the glyph shape
 	 * and an optional `label` carry the change. The label is spoken through
 	 * the shared polite region OUTSIDE the host ($lib/a11y/announce), so it
-	 * never becomes part of a button's accessible name. Reduced motion:
-	 * instant.
+	 * never becomes part of a button's accessible name. Reduced motion: the two
+	 * glyphs cross-fade, without scale, blur or a drawn stroke.
 	 */
 	export const iconSwapVariants = tv({
 		base: "relative inline-grid shrink-0 place-items-center align-middle [&_[data-layer]]:[grid-area:1/1] [&_[data-layer]]:grid [&_[data-layer]]:place-items-center",
@@ -39,7 +39,6 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from "svelte";
-	import { MediaQuery } from "svelte/reactivity";
 	import { cn } from "../../../utils.js";
 	import { announce as announcePolite } from "../../../a11y/announce.js";
 
@@ -68,7 +67,7 @@
 		announce?: (message: string) => void;
 		/** The icon size: `sm`, `md`, `lg`, or `inherit` (default) when the host sizes the svg. */
 		size?: IconSwapSize;
-		/** Force the instant path (a still, a test). Reduced motion sets it too. */
+		/** Force the instant path (a still, a test). */
 		instant?: boolean;
 		class?: string;
 		/** The resting glyph. */
@@ -76,9 +75,6 @@
 		/** The swapped-in glyph. */
 		b: Snippet;
 	} = $props();
-
-	const reduced = new MediaQuery("(prefers-reduced-motion: reduce)", false);
-	const isInstant = $derived(instant || reduced.current);
 
 	let bLayer: HTMLSpanElement | undefined = $state();
 
@@ -114,7 +110,7 @@
 	data-slot="icon-swap"
 	data-state={swapped ? "b" : "a"}
 	data-draw={draw ? "" : undefined}
-	data-instant={isInstant ? "" : undefined}
+	data-instant={instant ? "" : undefined}
 	class={cn(iconSwapVariants({ size }), "icon-swap", className)}
 >
 	<span data-layer="a" aria-hidden={swapped ? "true" : undefined} inert={swapped}>{@render a()}</span>
@@ -168,8 +164,12 @@
 
 	@layer aurora-states {
 		@media (prefers-reduced-motion: reduce) {
-			.icon-swap > [data-layer],
-			.icon-swap > [data-layer] :global(*) {
+			.icon-swap > [data-layer] {
+				transition-property: opacity !important;
+				scale: none !important;
+				filter: none !important;
+			}
+			.icon-swap[data-draw][data-state="b"] > [data-layer="b"] :global(*) {
 				transition: none !important;
 			}
 		}
