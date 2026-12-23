@@ -1,7 +1,7 @@
 <!-- Plate I: Anna's Auslage, the Saldo tile with its sparkline, the
      Beiträge-Quote ring, and a Callout: kit components on the wash, reading
      the one shared scene state, with docs-local stand-ins (stand-ins/) for the
-     application parts around them (avatar, file line, stat tiles). Rendered
+     application parts around them (file line, stat tiles). Rendered
      twice by the dusk line.
 
      On a phone the plate is two columns, the Auslage and the Saldo side by
@@ -12,7 +12,7 @@
   import { IdChip } from "../../../../../../../packages/svelte/src/lib/components/ui/id-chip/index.js";
   import ReviewChip from "../../stand-ins/ReviewChip.svelte";
   import FileLine from "../../stand-ins/FileLine.svelte";
-  import Avatar from "../../stand-ins/Avatar.svelte";
+  import { Avatar } from "../../../../../../../packages/svelte/src/lib/components/ui/avatar/index.js";
   import { Callout } from "../../../../../../../packages/svelte/src/lib/components/ui/callout/index.js";
   import StatTile from "../../stand-ins/StatTile.svelte";
   import MiniSparkline from "../../stand-ins/MiniSparkline.svelte";
@@ -164,7 +164,7 @@
             <Xr name="StatusPill"><ReviewChip tone={chip.tone} label={chip.label} face={chip.face} /></Xr>
           </div>
           <div class="mt-5 flex items-center gap-3">
-            <Avatar first="Anna" last="Huber" />
+            <Xr name="Avatar"><Avatar name="Anna Huber" /></Xr>
             <div class="min-w-0">
               <p class="text-lead font-semibold text-ink-900">Anna Huber</p>
               <p class="line-clamp-2 text-body text-pretty text-ink-500">Gießkannen &amp; Kokosfaser für die Hochbeete</p>
