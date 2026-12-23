@@ -152,10 +152,10 @@ reader then hears "Photos 6 new" instead of "Photos 6".
 
 `getDisabled` returns `true` or a reason. With `true` the tab is natively
 disabled and the arrow keys pass it. A reason keeps it reachable: it takes
-focus, a screen reader hears the reason, a mouse sees it as the tab's title,
-and neither an arrow key nor a press activates it. Prefer the reason. When a
-person needs it to go on, say it on the page as well: a finger never sees a
-title.
+focus, shows the reason in a bubble under it, and neither an arrow key nor a
+press activates it. The bubble comes with the pointer, with focus and with a
+tap, <kbd>Esc</kbd> closes it, and a screen reader hears it as the tab's
+description. Prefer the reason, and keep it to one short sentence.
 
 <Canvas of={Stories.DisabledWithReason} sourceState="none" withToolbar={false} />
 
@@ -273,8 +273,8 @@ names one.
 | `variant="pill"` | `variant="segmented"` |
 | `tabId`, `tabPanelId` on a panel of your own | `panel`, or `TabPanel` |
 
-A strip on `tabs` without an `id` or a `panel` keeps the ids `tab-<id>` and
-`tab-panel-<id>`, so a panel wired by hand goes on working.
+A strip on `tabs` keeps the ids `tab-<id>` and `tab-panel-<id>`, so a panel
+wired by hand goes on working. `TabPanel` belongs to a strip on `items`.
 
 <KitProps of={Stories.Playground} />
 
@@ -285,7 +285,7 @@ A strip on `tabs` without an `id` or a `panel` keeps the ids `tab-<id>` and
 Styling hooks: `[data-slot="tabs"]` is the frame and `[data-slot="tabs-list"]`
 the tablist, both with the look in `data-variant`; a tab has
 `data-state="active"` or `"inactive"`, and `data-disabled` while it is off; a
-panel is `tab-panel`; the travelling mark is `tab-indicator`
+panel is `tab-panel`; the bubble with the reason is `tab-reason`; the travelling mark is `tab-indicator`
 (`segment-indicator` in `segmented`).
 
 <KitMaintainer />

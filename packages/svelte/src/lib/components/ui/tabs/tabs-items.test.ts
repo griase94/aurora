@@ -88,6 +88,28 @@ describe("a tab that is off", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it("shows the reason with focus, a press or the mouse, until the person moves on or presses Esc", async () => {
+    render(Harness, { props: { sections: withBoard("Only the board sees this") } });
+    const board = tab("Board");
+    const row = screen.getByText("Only the board sees this").parentElement!;
+    expect(row.hidden).toBe(true);
+
+    await fireEvent.keyDown(tab("Details"), { key: "ArrowRight" });
+    expect(row.hidden).toBe(false);
+    await fireEvent.keyDown(board, { key: "ArrowRight" });
+    expect(row.hidden).toBe(true);
+
+    await fireEvent.click(board);
+    expect(document.activeElement).toBe(board);
+    expect(row.hidden).toBe(false);
+    const outside = vi.fn();
+    document.addEventListener("keydown", outside);
+    await fireEvent.keyDown(board, { key: "Escape" });
+    document.removeEventListener("keydown", outside);
+    expect(row.hidden).toBe(true);
+    expect(outside).not.toHaveBeenCalled();
+  });
+
   it("without a reason: natively disabled, and the arrow keys pass it", async () => {
     render(Harness, { props: { sections: withBoard(true) } });
     const board = tab("Board") as HTMLButtonElement;
@@ -175,6 +197,15 @@ describe("panels", () => {
 });
 
 describe("the deprecated form", () => {
+  it("keeps its ids when the strip has an id of its own", () => {
+    render(Tabs, {
+      props: { id: "mine", tabs: [{ id: "a", label: "A" }], value: "a", "aria-label": "Old" } as never,
+    });
+    expect(screen.getByRole("tablist").id).toBe("mine");
+    expect(screen.getByRole("tab").id).toBe("tab-a");
+    expect(screen.getByRole("tab").getAttribute("aria-controls")).toBe("tab-panel-a");
+  });
+
   it.each(["underline", "pill"] as const)("%s: the ids, roles and relations it always had", (variant) => {
     render(Tabs, {
       props: {

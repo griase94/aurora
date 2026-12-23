@@ -424,6 +424,7 @@
 		await userEvent.keyboard("{ArrowRight}");
 		expect(document.activeElement).toBe(tab(/Invoice/));
 		expect(tab(/Invoice/)).toHaveAccessibleDescription("Finish the job first");
+		expect(within(canvasElement).getAllByText("Finish the job first")[0]).toBeVisible();
 	});
 	await step("a press does not activate it", async () => {
 		await userEvent.keyboard("{Enter}");

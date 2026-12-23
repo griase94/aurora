@@ -48,3 +48,38 @@ test("a tab that is off for a reason takes focus and never activates", async ({
     await expect(off).toHaveAttribute("aria-selected", "false");
   }
 });
+
+test("the reason stands under its tab, inside the strip, and the pointer can move onto it", async ({
+  page,
+}) => {
+  await page.goto(open("disabled-with-reason"), { waitUntil: "load" });
+  await expect(
+    page.getByRole("tab", { name: "Invoice" }).first(),
+  ).toBeFocused();
+  for (const frame of await page.locator('[data-slot="tabs"]').all()) {
+    const off = frame.getByRole("tab", { name: "Invoice" });
+    const reason = frame.locator('[data-slot="tab-reason"]');
+    await off.hover({ force: true });
+    await expect(reason).toBeVisible();
+    const [tab, bubble, strip] = await Promise.all([
+      off.boundingBox(),
+      reason.boundingBox(),
+      frame.boundingBox(),
+    ]);
+    expect(bubble!.y).toBeGreaterThanOrEqual(tab!.y + tab!.height - 1);
+    expect(bubble!.x).toBeLessThan(tab!.x + tab!.width);
+    expect(bubble!.x + bubble!.width).toBeGreaterThan(tab!.x);
+    expect(bubble!.x + bubble!.width).toBeLessThanOrEqual(
+      strip!.x + strip!.width + 1,
+    );
+    // Slowly, over the gap between the two.
+    await page.mouse.move(
+      bubble!.x + bubble!.width / 2,
+      bubble!.y + bubble!.height / 2,
+      { steps: 12 },
+    );
+    await expect(reason).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(reason).toBeHidden();
+  }
+});

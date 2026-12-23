@@ -71,7 +71,7 @@
 		getIcon?: (item: T) => Component | undefined;
 		/**
 		 * Whether a tab is off. `true` takes it out of the arrow keys' way; a
-		 * string is the reason: the tab then still takes focus and says why, but
+		 * string is the reason: the tab then still takes focus and shows why, but
 		 * never activates. Default `item.disabled`.
 		 */
 		getDisabled?: (item: T) => boolean | string;
@@ -188,7 +188,7 @@
 	} from './tab-items.js';
 	import { panelInPage } from './tab-panels.js';
 	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
-	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, stripClass, tabClass } from './tabs-class.js';
+	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, REASON, REASON_ROW, stripClass, tabClass } from './tabs-class.js';
 	import { TABS_VARIANT } from './variant.js';
 
 	let {
@@ -243,7 +243,7 @@
 	/** Every id starts with the strip's, so two strips with equal keys share none. */
 	const stripId = $derived(id ?? uid);
 	/** A caller that draws its own panels for the deprecated `tabs` finds them by the ids it always had. */
-	const byHand = $derived(items === undefined && id == null && !panel);
+	const byHand = $derived(items === undefined && !panel);
 	const tabIdOf = (tab: DrawnTab<T, K>) =>
 		itemProps?.(tab.item)?.id ?? tabId(tab.key, byHand ? undefined : stripId);
 
@@ -280,8 +280,43 @@
 			onclick(e as Parameters<typeof onclick>[0]);
 			if (e.defaultPrevented) return;
 		}
-		if (!tab.href && !tab.reason) select(tab.key);
+		// Safari gives a pressed button no focus, and the reason shows with it.
+		if (tab.reason) {
+			(e.currentTarget as HTMLElement).focus({ preventScroll: true });
+			at = tab.key;
+		} else if (!tab.href) select(tab.key);
 	}
+
+	/**
+	 * The tab a person is at, by pointer or by focus. One that is off shows
+	 * its reason meanwhile, in a bubble under it. Not a Tooltip: that never
+	 * shows under a finger, and it would double the size of this entry.
+	 */
+	let at = $state<string | null>(null);
+	/** Where the bubble starts, from the strip's inline start. */
+	let reasonStart = $state(0);
+	const reasonAt = $derived(tabs.findIndex((t) => t.reason && t.key === at));
+
+	function goTo(target: EventTarget | null) {
+		if (!(target instanceof Element) || target.closest('[data-slot="tab-reason"]')) return;
+		at = target.closest<HTMLElement>('[role="tab"]')?.dataset['tabId'] ?? null;
+	}
+
+	/** The pointer left: focus decides again. */
+	function leave() {
+		at = null;
+		if (ref?.contains(document.activeElement)) goTo(document.activeElement);
+	}
+
+	// After the key press that got here has set the strip gliding: the bubble
+	// stands where the tab will be.
+	$effect(() => {
+		const strip = ref;
+		const tab = strip && tabElements(strip)[reasonAt];
+		if (!strip || !tab) return;
+		const start = isRtl(strip) ? strip.clientWidth - tab.offsetLeft - tab.offsetWidth : tab.offsetLeft;
+		reasonStart = Math.max(0, start - (gliding ? restLeft : scrollFromStart(strip)));
+	});
 
 	/**
 	 * Bring the active tab into the strip's view by scrolling the STRIP, and
@@ -498,7 +533,11 @@
 			});
 		};
 		// A person taking hold of the strip ends a glide.
-		const takeOver = () => (gliding = false);
+		const takeOver = (e: Event) => {
+			gliding = false;
+			// The bubble would stay behind while its tab scrolls away.
+			if (e.type === 'wheel' || e.type === 'touchstart') at = null;
+		};
 		strip.addEventListener('scroll', onScroll, { passive: true });
 		for (const type of ['wheel', 'touchstart', 'pointerdown'] as const)
 			strip.addEventListener(type, takeOver, { passive: true });
@@ -539,6 +578,13 @@
 	function handleKeydown(e: KeyboardEvent) {
 		// With a modifier the key is the browser's (Alt+Left is Back).
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		if (e.key === 'Escape' && reasonAt >= 0) {
+			// Only the bubble, not the dialog the strip may stand in.
+			e.preventDefault();
+			e.stopPropagation();
+			at = null;
+			return;
+		}
 		const strip = ref;
 		const from = strip ? tabElements(strip).findIndex((t) => t.contains(e.target as Node)) : -1;
 		if (!strip || from < 0) return;
@@ -628,7 +674,13 @@
 		data-orientation="horizontal"
 		class={cn(frameClass(look, line, hug), className)}
 	>
-		<div class={laneClass(look, line)}>
+		<div
+			class={laneClass(look, line)}
+			onpointerover={(e) => e.pointerType === 'mouse' && goTo(e.target)}
+			onpointerleave={(e) => e.pointerType === 'mouse' && leave()}
+			onfocusin={(e) => goTo(e.target)}
+			onfocusout={() => (at = null)}
+		>
 			{@render chevron('start', chevronStart)}
 			{@render chevron('end', chevronEnd)}
 			<div
@@ -663,7 +715,6 @@
 					<svelte:element
 						this={tab.href ? 'a' : 'button'}
 						data-testid={tab.testId}
-						title={tab.reason}
 						{...own}
 						role="tab"
 						id={tabIdOf(tab)}
@@ -691,11 +742,17 @@
 					</svelte:element>
 				{/each}
 			</div>
+			<!-- Outside the tablist, which holds tabs only. The empty span pushes the
+			     bubble under its tab and gives way when the bubble needs the room. -->
+			{#each tabs as tab, i (tab.key)}
+				{#if tab.reason}
+					<div hidden={i !== reasonAt} class={REASON_ROW}>
+						<span class="min-w-0 shrink" style:width={i === reasonAt ? `${reasonStart}px` : undefined}></span>
+						<span id="{tabIdOf(tab)}-reason" data-slot="tab-reason" class={REASON}>{tab.reason}</span>
+					</div>
+				{/if}
+			{/each}
 		</div>
-		<!-- Outside the tablist, which holds tabs only. -->
-		{#each tabs as tab (tab.key)}
-			{#if tab.reason}<span id="{tabIdOf(tab)}-reason" hidden>{tab.reason}</span>{/if}
-		{/each}
 	</div>
 {/key}
 
