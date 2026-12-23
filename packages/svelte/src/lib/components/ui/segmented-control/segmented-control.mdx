@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:216`, `217`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:220`, `221`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:140-144`).
+(`segment-class.ts:164-168`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -64,23 +64,40 @@ One selected grammar per job. Pick by the job, never by the look:
 ## 04 Variants
 
 One track. What used to be five variants are now three knobs:
-`size` (`md` the default, a row control at 44 and 40 from md; `sm` for dense
-inline use; `field` for a choice that stands among form fields, a flat 44 at
-every width like the inputs beside it, the Height Canon), `iconOnly` (glyph
+`size` (`md` the default, for a switch that stands alone; `row` for one line
+with buttons, a search or chips; `sm` for dense inline use; `field` for one
+line with an input), `iconOnly` (glyph
 segments; the `label` becomes the accessible name **and** the `title`, since a
 glyph with neither is a control only its author can read) and `stretch` (the
 segments share a form row's width).
 
-The old `variant` prop still works as a deprecated alias until the next major version: `default`
-is `md`, `field` is size `field` + `stretch`, `gate` is `md` + `stretch`, `icons` is `iconOnly`, and
-`lens` renders a tablist until its two callers move to `Tabs
-variant="segmented"`.
+The old `variant` prop still works as a deprecated alias until the next major
+version: `default` is `md`, `gate` and `field` are `md` + `stretch`, `icons` is
+`row` + `iconOnly`, and `lens` is `md` as a tablist. An explicit `size` wins.
 
 The selected chip **slides** to its new place (`translate`, `--dur-fast`,
 `--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
 It is the card colour with `elev-1` on a recessed well (`--segment-track`), so
 it rises out of the track in Dark as well as Light. Its ink is Rose Ink
-(`--primary-text`, the active nav item's ink), the owner's pick.
+(`--primary-text`, the active nav item's ink) at 600, with no edge of its own.
+An app that wants another look sets the hooks below on the root, on the track
+or on anything round it. Nothing declares them.
+
+| Hook | What it sets | Unset | Read by |
+| --- | --- | --- | --- |
+| `--segment-h` | min height of a segment | `var(--au-control-h-row)` | `md` standing alone |
+| `--segment-track-h` | min height of the track | `var(--au-control-h-row)` | `md` standing alone |
+| `--segment-track-radius` | corner of the track | `var(--au-radius-surface)` | `md` standing alone |
+| `--segment-radius` | corner of a segment | `var(--au-radius-control)` | `md` standing alone |
+| `--segment-px` | room beside the label, hugging only | `1rem` | `md` standing alone |
+| `--segment-text` | label size | `0.875rem` | `md` standing alone |
+| `--segment-on-ink` | ink of the chosen label | `var(--primary-text)` | every size |
+| `--segment-on-weight` | weight of the chosen label | `600` | every size |
+| `--segment-chip-edge` | 1 px edge of the chosen chip | `transparent` | every size |
+
+Segmented Tabs read the same hooks.
+
+<Canvas of={Stories.TheChosenSegment} sourceState="none" />
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -96,10 +113,23 @@ stop. A disabled segment is `ink-300` text, never an opacity step.
 
 ## 06 Sizes & canon
 
-`md` follows the 44/40 row canon on the track (`min-h-11 md:min-h-10`; the
-`md:` half is not optional). The chip inside is 36/32, and every
-segment carries `hit-area`, so under a coarse pointer it answers a 44 px touch
-at both sizes. `segmented-control.test.ts` pins the hit area and the on-state.
+Standing alone, the segment is the control. In a row, the track is the control.
+
+| `size` | Segment (mouse / finger) | Track | Where |
+| --- | --- | --- | --- |
+| `md` (default) | 40 / 44 px | grows round it: 50 / 54 px | standing alone: a view switch, a form choice in its own row |
+| `row` | stretches | 44 px, 40 from md with a mouse | one line with buttons, a search, chips |
+| `sm` | stretches | 36 px | dense inline |
+| `field` | stretches | 44 px flat | one line with an input |
+
+`md` inside a row scope (`CONTROL_ROW_SCOPE`, a toolbar) draws as `row`. At `md`
+the track takes the surface corner and the segment the control corner, the label
+is a button's, and the room beside it is 16 px where the track hugs (12 px at
+least when stretched). Every segment carries `hit-area`, so under a coarse
+pointer it answers a 44 px touch at every size. `segmented-control.test.ts` pins
+the hit area and the chosen segment.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 <KitCanon />
 
@@ -115,7 +145,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:159-164`).
+unreachable segment (`segmented-control.svelte:163-168`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 
