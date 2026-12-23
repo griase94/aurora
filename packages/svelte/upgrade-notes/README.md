@@ -26,3 +26,49 @@ parallel pull requests do not conflict.
 - This directory is not shipped as is: it is outside `skills/` and not in the package's
   `files`. `scripts/upgrade-notes.mjs` holds the format; `tests/unit/upgrade-notes.test.ts`
   checks every note here.
+
+## The part a script reads
+
+A change of a look ends its note with one block. The upgrade command applies its recipes in an
+app, so an upgrade changes nothing people see until the app takes the new look. The look rule
+(`node scripts/ci/look-check.mjs`, run it before you push) names every component of a pull request
+whose markup, classes, styles, defaults or tokens changed and prints the block for those no note
+names.
+
+````md
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["toggletip"],
+      "look": "changed",
+      "was": "On a touch screen the mark was 44 px high and made its row taller.",
+      "now": "The mark keeps its size; an invisible target lies around it.",
+      "keep": { "css": ":root { --au-toggletip-touch-box: 44px; }" },
+      "design": ["overlays"]
+    },
+    { "components": ["styles"], "look": "same", "why": "A comment became a constant." }
+  ],
+  "codemods": ["<rule id>"],
+  "regenerate": ["brand-css"]
+}
+```
+````
+
+- `components`: the folder names the look rule prints.
+- `look`: `changed`, or `same` with a `why` that says what changed that nobody sees. It says
+  nothing about behaviour: the prose does, and stays.
+- `"silent": true` beside `changes`: apps have nothing to read here, so the note stays out of
+  `known-changes.md` and the release notes. Only where every look is the `same`, an app runs
+  nothing, and the text has no Find, Decide, Do or Check.
+- `keep`: the first of these that brings the old look back exactly: `css` (custom properties, or
+  rules of the component's own stylesheet; the command puts them in the layer `aurora.components`,
+  so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on
+  `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
+  lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
+  person does). `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
+  upgrade announces it as a difference nobody can turn back.
+- `story`: the story that shows the change. `design`: the topics a design document has to read
+  again.
+- `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.
+- `scripts/upgrade-entries.mjs` holds the format.

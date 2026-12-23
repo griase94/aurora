@@ -9,3 +9,50 @@
 - Every Content has `role="dialog"`: give each a `Popover.Title` or an `aria-label`; without
   one it warns in development.
 - bits-ui's `defaultPortalTo` is not read any more: set `portal` on the Aurora context.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "popover"
+      ],
+      "look": "changed",
+      "was": "A Popover was anchored to its trigger on every screen.",
+      "now": "Under a finger on a small screen it opens as a bottom sheet.",
+      "keep": {
+        "prop": {
+          "component": "Popover.Content",
+          "name": "presentation",
+          "value": "anchored"
+        }
+      },
+      "design": [
+        "overlays"
+      ]
+    },
+    {
+      "components": [
+        "popover",
+        "combobox",
+        "connection-status",
+        "date-field",
+        "list-query"
+      ],
+      "look": "changed",
+      "was": "An open popover, list or calendar stayed on screen after its trigger had scrolled out of view.",
+      "now": "It hides until the trigger is back; the library's own lists and calendars stay anchored on every screen.",
+      "keep": {
+        "none": "defect",
+        "why": "The surface stood beside nothing."
+      },
+      "design": [
+        "overlays"
+      ]
+    }
+  ],
+  "codemods": [
+    "popover-overlay-foundation"
+  ]
+}
+```

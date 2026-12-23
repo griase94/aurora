@@ -10,3 +10,17 @@
 - `duration: 0`, a negative number and `NaN` are ignored now, with a warning in development.
 - Check: a failure of the person's own input closes itself or stands at the field; only a
   failure they must know about stays until closed.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "toast"
+      ],
+      "look": "same",
+      "why": "The lifetimes got names and one setting for the app; each tone keeps the time it had, and markup, classes and styles are untouched."
+    }
+  ]
+}
+```

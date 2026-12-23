@@ -6,7 +6,7 @@
  * region stays empty; an assembly committed by accident fails here, and so
  * does a note that does not parse.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -27,6 +27,16 @@ describe("the upgrade notes", () => {
 
   it("each parse", () => {
     expect(readFragments(resolve(NOTES_DIR)).problems).toEqual([]);
+  });
+
+  it("name codemods that exist", () => {
+    const rules = readdirSync(join(PKG, "codemods/rules")).map((f) =>
+      f.replace(/\.mjs$/, ""),
+    );
+    const named = readFragments(resolve(NOTES_DIR)).fragments.flatMap(
+      (f) => f.entry?.codemods ?? [],
+    );
+    expect(named.filter((id) => !rules.includes(id))).toEqual([]);
   });
 
   it("are not shipped as files of their own", () => {

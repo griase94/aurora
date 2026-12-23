@@ -11,3 +11,31 @@
   fallback, or reads `--au-scrim`.
 - Check: open a dialog on Dark, on a phone and on a desktop. The page behind it steps back and
   stays recognisable.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "overlay"
+      ],
+      "look": "changed",
+      "was": "On Dark the page behind a dialog or a sheet lay under a light grey veil.",
+      "now": "The page is dimmed with 55% of the brand's scrim colour, on Light and on Dark.",
+      "keep": {
+        "css": [
+          ":root { --au-overlay-scrim: color-mix(in oklab, var(--au-ink-1) 30%, transparent); }",
+          ".dark, [data-aurora-mode=\"dark\"] { --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent); --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72); }",
+          "@media (prefers-color-scheme: dark) { [data-aurora-mode=\"system\"] { --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent); --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72); } }",
+          "@media (prefers-reduced-transparency: reduce) { :root, .dark, [data-aurora-mode] { --au-overlay-scrim-filter: none; } }",
+          "@media (forced-colors: active) { :root, .dark, [data-aurora-mode] { --au-overlay-scrim-filter: none; } }"
+        ]
+      },
+      "design": [
+        "overlays",
+        "colour"
+      ]
+    }
+  ]
+}
+```
