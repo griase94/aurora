@@ -255,6 +255,14 @@ describe("main", () => {
       "lane=full\nkit=full\n",
     );
     expect(run({ CHANGED_FILES: files, DRAFT: "" }).out).toContain("kit=full");
+    // The draft rule wins over the label, read from the environment too.
+    const labels = JSON.stringify([FORCE_LABEL]);
+    expect(
+      run({ CHANGED_FILES: files, DRAFT: "true", LABELS: labels }).out,
+    ).toContain("lane=draft\nkit=none\n");
+    expect(
+      run({ CHANGED_FILES: "README.md\n", DRAFT: "false", LABELS: labels }).out,
+    ).toContain("lane=full\nkit=full\n");
   });
 
   it("exits non-zero and prints no output for LABELS that are not an array of strings", () => {

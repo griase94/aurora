@@ -201,8 +201,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   `atlas` and `site` on a pull request that is ready; adding it re-runs CI. A draft runs none of the
   three, with or without that label; marking it ready starts them. Every label change re-runs CI and
   cancels the run in progress, so give a pull request its labels when you open it
-  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the built Handbook as the
-  artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the
+  built Handbook as the artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
