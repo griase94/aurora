@@ -132,13 +132,15 @@ function trim(x: number): string {
 export const SPRING_SNAPPY: SpringOptions = { stiffness: 380, damping: 32 };
 
 /**
- * The house spring, the one CSS spring (owner decision, 29.09): the
- * default open of every Sheet, Dialog and BottomSheet. Softer and a touch
- * slower than the ratified 320ms overshoot (ζ ≈ 0.82, peak ≈ 1.010, at rest
- * by 380ms), and, because it runs as a transition, interruptible: a close
- * during the open retargets from where the surface is. `--ease-spring` and
+ * The house spring, the one CSS spring: the open of every Sheet, Dialog and
+ * BottomSheet. Critically damped (ζ = 1), so a surface lands without passing
+ * its rest, and at rest by 380ms. Because it runs as a transition it is
+ * interruptible: a close during the open retargets from where the surface is. `--ease-spring` and
  * `--dur-overlay` in packages/svelte/src/lib/styles/motion.css are this call, precomputed;
  * a test keeps them equal. The overlay tokens (`--ease-overlay-spring`,
  * `--dur-overlay-spring`) are deprecated aliases of those two.
  */
-export const SPRING_SHEET: SpringOptions = { stiffness: 450, damping: 35 };
+export const SPRING_SHEET: SpringOptions = {
+  stiffness: 490,
+  damping: 2 * Math.sqrt(490),
+};
