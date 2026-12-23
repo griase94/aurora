@@ -8,7 +8,10 @@ import AmountField, {
 } from "./AmountField.svelte";
 /** @deprecated Use `ui/date-field` DateField with `size="hero"`. */
 import DateField, { type DateFieldProps } from "./DateField.svelte";
-import SignCaption, { type SignCaptionType } from "./SignCaption.svelte";
+import SignCaption, {
+  signCaptionText,
+  type SignCaptionType,
+} from "./SignCaption.svelte";
 import HeroPair, {
   HERO_PAIR_LAYOUT,
   HERO_PAIR_COLUMNS,
@@ -22,6 +25,7 @@ export {
   DateField,
   HeroPair,
   SignCaption,
+  signCaptionText,
   type SignCaptionType,
   HERO_PAIR_LAYOUT,
   HERO_PAIR_COLUMNS,

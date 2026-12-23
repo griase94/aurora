@@ -42,6 +42,33 @@ async function measure(page: Page, width: number, empty: boolean) {
   );
 }
 
+test("a sticky FormFooter with a secondary is one row on a phone, the submit larger", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-page-frames-formfooter--sticky"), {
+    waitUntil: "load",
+  });
+  const actions = page.locator(
+    '[data-testid="sticky-frame-secondary"] [data-testid="form-footer-actions"]',
+  );
+  await expect(actions).toHaveAttribute("data-layout", "inline");
+  const m = await actions.evaluate((el) => {
+    const [cancel, submit] = [...el.querySelectorAll("button")].map((b) =>
+      b.getBoundingClientRect(),
+    );
+    return {
+      sameRow: Math.abs(cancel!.top - submit!.top) < 2,
+      cancel: cancel!.width,
+      submit: submit!.width,
+      endGap: el.getBoundingClientRect().right - submit!.right,
+    };
+  });
+  expect(m.sameRow).toBe(true);
+  expect(m.submit).toBeGreaterThan(m.cancel);
+  expect(Math.abs(m.endGap)).toBeLessThan(0.5);
+});
+
 for (const layout of LAYOUTS) {
   test(`FormFooter ${layout}: order per width, no gap when nothing is missing`, async ({
     page,

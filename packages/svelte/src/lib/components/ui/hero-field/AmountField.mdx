@@ -73,6 +73,29 @@ was typed.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### Sign caption
+
+The sign box in the field is decoration. `SignCaption` says the sign in a sentence ("Booked as an
+expense with a minus.") and is the Betrag's hint. `indicator="dot"` adds the money role's dot and
+sets the kind in bold.
+
+```svelte
+<FieldGroup label="Amount" for="amount">
+  {#snippet hint()}<SignCaption type="ausgabe" />{/snippet}
+  <!-- the AmountField, with aria-describedby={describedBy} -->
+</FieldGroup>
+```
+
+A screen that shows the sign another way (a coloured header, a switch beside the field) still owes
+a screen reader the sentence: pass `signCaptionText` as the hint, visually hidden. It takes the
+`signCaption` family in effect as its second argument; the default is English.
+
+```svelte
+{#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe")}</span>{/snippet}
+```
+
+<Canvas of={Stories.SignCaptions} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 Invalid: the red edge (the critical mark role), the alert icon

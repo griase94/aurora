@@ -63,6 +63,27 @@ describe("FormFooter secondary", () => {
     expect(actions().getAttribute("data-layout")).toBe("stack");
   });
 
+  it.each([
+    [undefined, "inline"],
+    ["stack", "stack"],
+    ["stack-reverse", "stack-reverse"],
+  ] as const)("sticky with layout=%s lays out %s", (layout, attr) => {
+    render(Harness, { props: { sticky: true, layout } });
+    expect(actions().getAttribute("data-layout")).toBe(attr);
+  });
+
+  it("grows the submit on a narrow footer in inline only", () => {
+    render(Harness, { props: { sticky: true } });
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    expect(submit.classList.contains("grow")).toBe(true);
+    expect(submit.classList.contains("@md:grow-0")).toBe(true);
+    cleanup();
+    render(Harness);
+    expect(
+      screen.getByRole("button", { name: "Speichern" }).classList.contains("grow"),
+    ).toBe(false);
+  });
+
   it("leaves the secondary enabled while submitting and while gaps are open", () => {
     render(Harness, { props: { submitting: true, missing: ["Betrag"] } });
     const cancel = screen.getByRole("button", { name: "Abbrechen" }) as HTMLButtonElement;

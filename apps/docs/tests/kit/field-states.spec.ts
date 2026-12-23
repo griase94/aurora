@@ -111,6 +111,23 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
+  await open(page, "components-feedback-errorsummary--before-refusal");
+  for (const layout of ["flex", "grid", "block"]) {
+    const [withOne, without] = await Promise.all(
+      ["with", "without"].map((which) =>
+        page.getByTestId(`${layout}-${which}-summary`).evaluate((form) => {
+          const field = form.querySelector('[data-slot="field-group"]')!;
+          return (
+            field.getBoundingClientRect().top - form.getBoundingClientRect().top
+          );
+        }),
+      ),
+    );
+    expect(withOne, layout).toBeCloseTo(without!, 1);
+  }
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {

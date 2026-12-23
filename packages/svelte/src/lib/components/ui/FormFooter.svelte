@@ -69,7 +69,7 @@
 		sticky = false,
 		messages: ownMessages,
 		secondary,
-		layout = 'stack',
+		layout: layoutProp,
 	}: {
 		/** The required fields still empty, by label; the footer names them instead of a disabled submit. */
 		missing?: string[];
@@ -87,14 +87,17 @@
 		secondary?: Snippet;
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
-		 * sit on one line, secondary then submit, end-aligned: `stack` (default) full width,
-		 * submit on top; `stack-reverse` full width, secondary on top; `inline` side by side
-		 * at every width. Without `secondary` it has no effect.
+		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
+		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
+		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
+		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
+		 * no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
+	const layout = $derived(layoutProp ?? (sticky ? 'inline' : 'stack'));
 
 	const missingId = $props.id();
 
@@ -177,7 +180,11 @@
 				>
 					{@render secondary()}
 				</div>
-				{@render submitButton(layout === 'stack' ? 'order-1 @md:order-none' : undefined)}
+				<!-- `grow`, not `flex-1`: with a basis of 0 long words would break
+				     inside the button before the row wraps. -->
+				{@render submitButton(
+					layout === 'inline' ? 'grow @md:grow-0' : layout === 'stack' ? 'order-1 @md:order-none' : undefined
+				)}
 				{@render reason(
 					cn(
 						// An empty (still mounted) live region leaves the flex flow: no blank line, no

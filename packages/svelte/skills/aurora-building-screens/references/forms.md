@@ -28,7 +28,8 @@
    instead of disabling the button; `submitting` shows the busy state.
 6. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons.
+   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   instead (its default `layout="inline"`).
 7. **Dates have a plausible window.** `DateField`'s `plausible` is `"recent"` by default
    (about a year around today); a birth date takes `"past"`, a due date `"future"`, a fixed
    range `{ from, to }`. Use `bind:value` on your own `$state`: a one-way `value={data.x}`
