@@ -525,7 +525,7 @@
 		/* A chip row is taller than a sentence. It draws over the free room, so a
 		   question that comes while someone types moves nothing. */
 		.smart-line-cell[data-chips] {
-			margin-block: -0.1875rem calc(1.05rem - var(--smart-chip-h) + 0.0625rem);
+			margin-block: -0.1875rem calc(0.9875rem - var(--smart-chip-h));
 		}
 		/* The field's resting row (quick picks) is content: it has its own height. */
 		.smart-line[data-reserve][data-rest] {
