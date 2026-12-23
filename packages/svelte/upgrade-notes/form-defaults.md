@@ -4,8 +4,8 @@
   and 20 px from 768 px on, frame to next label; it was 32 px everywhere. The value is
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
   Two sections (`Fieldset.Root variant="section"`) in a form with the class `form-rows` follow:
-  40 px apart on a phone, 46 px from 768 px on, 64 px as before at `regular`. In a stack of your
-  own they come 6 to 8 px closer, and a section that ends with a plain empty field no longer
+  40 px apart on a phone, 48 px from 768 px on, 64 px as before at `regular`. In a stack of your
+  own they come 4 to 8 px closer, and a section that ends with a plain empty field no longer
   stands closer to the next one than a section that ends with any other field.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
     `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
@@ -16,6 +16,11 @@
     Find: `grep -rnE "form-row-gap|formRhythm|rhythm=" src`.
 - Below 360 px a smart field in such a form no longer keeps a second empty row at the closer
   pitches: every field stands at the same distance.
+- In a column too narrow for one row, the two halves of a `PostcodeCity` stand 16 px apart, as
+  two fields do; it was 12.
+- The padding of a `CheckboxRow` in a form lies in the form's gap: the box stands at the pitch
+  of the fields, 8 px closer than before, and two rows touch. What follows a group of checkboxes
+  (`Fieldset.Root` in the form) stands a full pitch away.
 - The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
   row under it on a phone. The value is `quickAt="auto"`.
   - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
