@@ -15,6 +15,13 @@ afterEach(() => cleanup());
 
 const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 
+/** The control writes in a timer, after the browser's own reset. */
+async function reset(form: HTMLFormElement) {
+  form.reset();
+  await new Promise((r) => setTimeout(r));
+  flushSync();
+}
+
 describe("RadioGroup", () => {
   it("renders a named radiogroup of native radios sharing one name", () => {
     render(Harness);
@@ -105,14 +112,10 @@ describe("RadioGroup", () => {
       { value: "b", label: "B" },
     ];
     render(RadioGroup, { props: { label: "L", items, value: "a" }, target: form });
-    form.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(form);
     expect(radio("A").checked).toBe(true);
     await fireEvent.click(radio("B"));
-    form.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(form);
     expect(radio("A").checked).toBe(true);
     expect(radio("B").checked).toBe(false);
     form.remove();
@@ -180,9 +183,7 @@ describe("RadioGroup", () => {
 
   it("a caller that writes in its own reset listener keeps its value, and the radios show it", async () => {
     const { container } = render(ResetHarness);
-    container.querySelector("form")!.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(container.querySelector("form")!);
     expect(radio("B").checked).toBe(true);
     expect(radio("A").checked).toBe(false);
   });

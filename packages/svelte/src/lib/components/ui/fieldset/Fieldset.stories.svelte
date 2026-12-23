@@ -102,7 +102,7 @@
 <!-- Two sections of an invented personnel form: each legend holds a heading. -->
 <Story name="Section" exportName="Section" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<form class="flex max-w-2xl flex-col" onsubmit={(e) => e.preventDefault()}>
+		<form class="form-rows flex max-w-2xl flex-col" onsubmit={(e) => e.preventDefault()}>
 			<Fieldset.Root variant="section" orientation="auto" description="As on the ID card.">
 				<Fieldset.Legend>Person</Fieldset.Legend>
 				<Field.Root for="{ctx.id}-name" name="name" required>

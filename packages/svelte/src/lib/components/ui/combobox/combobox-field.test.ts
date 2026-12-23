@@ -12,6 +12,12 @@ afterEach(() => cleanup());
 const trigger = (c: HTMLElement) =>
   c.querySelector<HTMLButtonElement>('[data-slot="combobox-trigger"]')!;
 
+/** A reset is answered in a timer, after the browser's own part. */
+async function settled() {
+  await new Promise((r) => setTimeout(r));
+  await tick();
+}
+
 describe("Combobox in a Field", () => {
   it("the label names the trigger; the error and the name arrive", () => {
     const { container } = render(Harness, {
@@ -132,8 +138,7 @@ describe("Combobox: required", () => {
     await pick(container, "Alpha");
     expect(sentAll()).toEqual(["c"]);
     form.reset();
-    await tick();
-    await tick();
+    await settled();
     expect(sentAll()).toEqual(["a", "c"]);
     const empty = render(Harness, {
       props: { root: { name: "kind", required: true }, initial: [] },
@@ -186,8 +191,7 @@ describe("Combobox: required", () => {
 describe("Combobox: a form reset", () => {
   async function reset(container: HTMLElement) {
     container.querySelector("form")!.reset();
-    await tick();
-    await tick();
+    await settled();
   }
 
   it("brings the initial value back", async () => {

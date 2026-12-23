@@ -2,8 +2,8 @@
  * Focus return: to the trigger, else `[data-focus-fallback]`, else `main`,
  * never `body`; and never into a subtree that is still `aria-hidden`.
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { focusFallback, returnFocus } from "./focus.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { focusable, focusFallback, returnFocus } from "./focus.js";
 import { hideOutside } from "./hide-outside.js";
 
 afterEach(() => {
@@ -41,6 +41,17 @@ describe("returnFocus", () => {
     document.body.innerHTML = `<div><p>No main here</p></div>`;
     expect(focusFallback()).toBeNull();
     expect(returnFocus(null)).toBeNull();
+  });
+
+  it("takes body as no opener: the fallback gets focus, and the page does not scroll", () => {
+    document.body.innerHTML = `<main id="m"><p>Rows</p></main>`;
+    const m = document.getElementById("m")!;
+    const focus = vi.spyOn(m, "focus");
+    expect(focusable(document.body)).toBe(false);
+    expect(focusable(document.documentElement)).toBe(false);
+    expect(returnFocus(document.body)).toBe(m);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.body.hasAttribute("tabindex")).toBe(false);
   });
 
   it("does not land in an aria-hidden subtree; released first, it does", () => {

@@ -25,6 +25,7 @@ const ROUTES = [
   "#/t/public-submission",
   "#/t/index-list",
   "#/t/record-detail",
+  "#/t/form-sectioned",
 ];
 const VIEWPORTS = [
   { width: 1440, height: 900 },

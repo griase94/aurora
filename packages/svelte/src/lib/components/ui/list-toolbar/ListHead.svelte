@@ -325,7 +325,7 @@
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js';
-	import { pageAnchor } from '../_shared/page-anchor.js';
+	import { readPageAnchor } from '../_shared/page-anchor.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
 	import { activeFilterItems } from '../list-query/labels.js';
@@ -371,8 +371,8 @@
 
 	// Docked rail: the page asks for it (`rail`), or the shell
 	// composes every list with a KPI strip that way (ultrawide "rail").
-	const anchor = pageAnchor();
-	const rail = $derived(railProp || (anchor === 'rail' && !!kpi) || !!query?.rail);
+	const anchor = readPageAnchor();
+	const rail = $derived(railProp || (anchor() === 'rail' && !!kpi) || !!query?.rail);
 
 	// ── the list query ──────────────────────────────────────────────
 	// With `query` the query row owns search, lens, filter and the state

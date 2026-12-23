@@ -9,9 +9,18 @@
  * subtree that is still `aria-hidden`.
  */
 
-/** Whether `el` can take focus now: connected, not disabled, not hidden. Internal. */
+/** The page itself: what has focus when nothing on it does. */
+const isPage = (el: Element) =>
+  el === el.ownerDocument.body || el === el.ownerDocument.documentElement;
+
+/**
+ * Whether `el` can take focus now: connected, not disabled, not hidden, and
+ * not the page itself. A surface that opened while nothing had focus (a page
+ * that mounts with it open, a press on a button in Safari) records `body` as
+ * its opener; that is no place to return to. Internal.
+ */
 export function focusable(el: Element | null | undefined): el is HTMLElement {
-  if (!(el instanceof HTMLElement) || !el.isConnected) return false;
+  if (!(el instanceof HTMLElement) || !el.isConnected || isPage(el)) return false;
   if ((el as HTMLButtonElement).disabled) return false;
   if (el.closest('[aria-hidden="true"], [inert], [hidden]')) return false;
   return true;
@@ -33,6 +42,7 @@ export function focusFallback(root?: Document): HTMLElement | null {
  * Return focus to `trigger`, or to the fallback (`[data-focus-fallback]`,
  * then `main`) when the trigger is gone, disabled or hidden. An element
  * that is not focusable on its own (`main`) gets `tabindex="-1"` first.
+ * Where nothing had focus before, the page does not scroll for it either.
  * Returns the element that took focus, or `null` (focus left alone; never
  * moved to `body`).
  */
@@ -43,7 +53,9 @@ export function returnFocus(
   const target = focusable(trigger) ? trigger : focusFallback(options.root);
   if (!target) return null;
   if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-  target.focus({ preventScroll: options.preventScroll });
+  target.focus({
+    preventScroll: options.preventScroll ?? (!!trigger && isPage(trigger)),
+  });
   const doc = target.ownerDocument;
   return doc.activeElement === target ? target : null;
 }

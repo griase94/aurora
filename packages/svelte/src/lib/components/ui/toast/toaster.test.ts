@@ -16,10 +16,12 @@ import Toaster, {
   TOAST_BOTTOM_OFFSET,
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
+import type { ToastFace } from "./face.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
-import type { AuroraContext } from "../_shared/aurora-context.js";
+import { AURORA_CONTEXT_KEY, type AuroraContext } from "../_shared/aurora-context.js";
+import { createAuroraContext } from "../_shared/aurora-context.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
@@ -258,6 +260,45 @@ function fakeTime() {
   };
 }
 
+describe("the face", () => {
+  const face = () => list()?.getAttribute("data-face");
+  const mountIn = async (toastFace: ToastFace | undefined, own?: ToastFace) => {
+    stubMatchMedia();
+    const ctx = createAuroraContext({ toastFace });
+    render(Toaster, { props: own ? { face: own } : {}, context: new Map([[AURORA_CONTEXT_KEY, ctx]]) });
+    toast.success("Saved");
+    await settle();
+    return ctx;
+  };
+
+  it("is panel unless the app or the Toaster names one; the Toaster wins", async () => {
+    await mountIn(undefined);
+    expect(face()).toBe("panel");
+    cleanup();
+    await mountIn("quiet");
+    expect(face()).toBe("quiet");
+    cleanup();
+    await mountIn("quiet", "tint");
+    expect(face()).toBe("tint");
+  });
+
+  it("comes from AuroraRoot, through a nested provider", async () => {
+    stubMatchMedia();
+    render(ToasterInRoot, { props: { toastFace: "quiet" } });
+    toast.success("Saved");
+    await settle();
+    expect(face()).toBe("quiet");
+  });
+
+  it("follows the app's setting while a toast is on screen", async () => {
+    const ctx = await mountIn("tint");
+    ctx.update({ toastFace: "panel" });
+    await settle();
+    expect(face()).toBe("panel");
+    expect(list()!.getAttribute("style")).toContain("--success-bg: var(--color-popover)");
+  });
+});
+
 describe("the app's toast lifetimes", () => {
   afterEach(() => void vi.useRealTimers());
 
@@ -414,6 +455,35 @@ describe("stylesheet", () => {
     const icon = rules.find((r) => r.body.includes("--au-toast-icon-size"))!;
     expect(icon.body).toMatch(/var\(--au-toast-icon-size, 28px\)/);
     expect(icon.body).toMatch(/align-self: var\(--au-toast-icon-align, center\)/);
+  });
+
+  it("draws the panel inside the ring, out of the flow, on a hook", () => {
+    const { rules } = stylesheet();
+    const panel = rules.filter((r) => r.selectors.some((s) => s.includes('[data-face="panel"]')));
+    const surface = panel.find((r) => r.body.includes("--au-toast-panel-size"))!;
+    expect(surface.body).toMatch(/var\(--au-toast-panel-size, 48px\)/);
+    expect(surface.body).toMatch(/box-shadow: var\(--elev-3\)/);
+    const box = panel.find((r) => r.body.includes("position: absolute"))!;
+    expect(box.selectors[0]).toContain("[data-icon]");
+    expect(box.body).toMatch(/inset-block: 1px;\s*inset-inline-start: 1px;/);
+    expect(box.body).toMatch(/align-items: var\(--au-toast-icon-align, center\)/);
+    // The panel spans the toast's height, and fades with the text as the deck opens.
+    expect(box.body).toMatch(/align-self: stretch/);
+    expect(box.body).toMatch(/opacity var\(--dur-overlay\)/);
+  });
+
+  it("keeps an edge on every face in forced colours, after the panel dropped its border", () => {
+    const { css } = stylesheet();
+    const forced = css.slice(css.indexOf("forced-colors: active"));
+    expect(forced).toMatch(/\[data-sonner-toaster\]\[data-face\] \[data-sonner-toast\]\[data-styled="true"\]\) \{\s*border: 1px solid CanvasText/);
+    expect(css.indexOf("forced-colors: active")).toBeGreaterThan(css.indexOf("border: 0;\n\t\tbox-shadow: var(--elev-3)"));
+  });
+
+  it("starts an action under the text where the text starts, and gives it an edge in forced colours", () => {
+    const { css } = stylesheet();
+    const action = String.raw`\[data-sonner-toast\]\[data-styled="true"\] \[data-slot="toast-action"\]\) \{[^}]*`;
+    expect(css).toMatch(new RegExp(String.raw`\[data-face="panel"\] ${action}margin-inline: 0;`));
+    expect(css.slice(css.indexOf("forced-colors: active"))).toMatch(new RegExp(`${action}border: 1px solid ButtonText`));
   });
 
   it("insets the close X at the inline end", () => {
