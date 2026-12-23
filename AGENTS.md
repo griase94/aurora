@@ -181,7 +181,7 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
   starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
-  run of the same head, a run a new push replaced) gives no verdict (its `ci-ok` ends skipped or
+  run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
   cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
