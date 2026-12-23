@@ -306,3 +306,34 @@ test("a rail's flyout draws its rows as the full list does", async ({
   await row.evaluate((el) => el.setAttribute("data-current", ""));
   await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
+
+// The app frame's story keeps its own page: a link moves the current item in place.
+for (const mark of ["tint", "ink", "bar"]) {
+  test(`navMark=${mark}: a new current item moves no row`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(
+      `${storyUrl("components-page-frames-appshell--nav-mark")}&args=navMark:${mark}`,
+      { waitUntil: "load" },
+    );
+    const nav = page.locator(EXPANDED);
+    const link = (href: string) => nav.locator(`a[href="${href}"]`);
+    await expect(link("/jobs/open")).toHaveAttribute("aria-current", "page");
+    const boxes = () =>
+      nav
+        .locator('[data-slot="side-nav-link"], [data-slot="side-nav-toggle"]')
+        .evaluateAll((rows) =>
+          rows.map((row) => {
+            const r = row.getBoundingClientRect();
+            return [r.x, r.y, r.width, r.height];
+          }),
+        );
+    const before = await boxes();
+    await link("/jobs/scheduled").click();
+    await expect(link("/jobs/scheduled")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // A pressed row sinks by a pixel and comes back.
+    await expect.poll(boxes).toEqual(before);
+  });
+}

@@ -78,6 +78,11 @@
     display: none;
   }
 
+  /* A date field that says its own verdict: the guard's copy of it steps back. */
+  [data-slot="field"]:has([data-slot="date-field-error"]) [data-slot="field-problem"] {
+    display: none;
+  }
+
   /* Horizontal and auto: the field is its own container. */
   [data-slot="field"]:is([data-orientation="horizontal"], [data-orientation="auto"]) {
     container: field / inline-size;

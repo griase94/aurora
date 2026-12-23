@@ -9,8 +9,8 @@
 	 *    last one shorter, as a paragraph ends).
 	 *  - `block`: one rectangle; size it with `class` (an avatar, a thumbnail).
 	 *  - `row`: one EntityRow on EntityRow's own container and grid slots,
-	 * so it takes the row's metrics at every width: name over meta
-	 *    and amount below 30rem, the stacked row to 48rem, the one-line band
+	 * so it takes the row's metrics at every width: on a phone
+	 *    in the layout its list or the app names for the rows, the stacked row to 48rem, the one-line band
 	 *    from there (heights pinned against a real row by
 	 *    apps/docs/tests/kit/status-feedback.spec.ts at 390 and 1440). A phone row whose
 	 *    long title wraps grows with its content; a skeleton cannot know the
@@ -99,6 +99,7 @@
 <script lang="ts">
 	import { statusMessages } from './messages.js';
 	import { useMessages } from '../_shared/aurora-context.js';
+	import { useEntityRowPhoneLayout } from '../entity-row/phone-layout.js';
 	/**
 	 * Skeleton — the ONE loading frame (new).
 	 *
@@ -133,6 +134,7 @@
 		...restProps
 	}: SkeletonProps = $props();
 	const t = useMessages(statusMessages, () => ownMessages);
+	const phoneLayout = useEntityRowPhoneLayout();
 	// `null` asks for no label at all; only a missing one falls back to the pack.
 	const label = $derived(labelProp === undefined ? t.loading : labelProp);
 
@@ -203,7 +205,7 @@
 			     band at every width exactly as for the row that replaces it. Each
 			     cell holds a bar on a zero-width space at the cell's type role. -->
 			<span data-slot="skeleton-row" class="block @container" aria-hidden="true">
-				<span data-slot="entity-row-grid">
+				<span data-slot="entity-row-grid" data-phone-layout={phoneLayout()}>
 					{#if leading}
 						<span data-slot="entity-row-lead">
 							{@render bar('block size-9 rounded-full')}

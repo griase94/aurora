@@ -3,6 +3,7 @@
 	import EntityList from './EntityList.svelte';
 	import type { EntityRowVariant } from './EntityRow.svelte';
 	import type { EntityListVariant } from './EntityList.svelte';
+	import type { EntityRowPhoneLayout } from './phone-layout.js';
 
 	let {
 		title,
@@ -14,6 +15,8 @@
 		chevron,
 		withTrailing = false,
 		trailingClass,
+		phoneLayout,
+		listPhoneLayout,
 		withActions = false
 	}: {
 		title: string;
@@ -26,6 +29,9 @@
 		chevron?: boolean;
 		withTrailing?: boolean;
 		trailingClass?: string;
+		phoneLayout?: EntityRowPhoneLayout;
+		/** The surrounding list's own. */
+		listPhoneLayout?: EntityRowPhoneLayout;
 		withActions?: boolean;
 	} = $props();
 </script>
@@ -45,6 +51,7 @@
 		{truncate}
 		{chevron}
 		{trailingClass}
+		{phoneLayout}
 		actions={withActions ? act : undefined}
 		data-testid="row-under-test"
 	>
@@ -63,7 +70,7 @@
 {/snippet}
 
 {#if inList}
-	<EntityList label="Testliste" variant={inList}>{@render row()}</EntityList>
+	<EntityList label="Testliste" variant={inList} phoneLayout={listPhoneLayout}>{@render row()}</EntityList>
 {:else}
 	{@render row()}
 {/if}

@@ -65,6 +65,7 @@ the server HTML is already wired.
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import { fieldWidthKnob } from "../_shared/control-size.js";
+	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import {
 		errorState,
@@ -110,12 +111,17 @@ the server HTML is already wired.
 		() => errorKey,
 	);
 
+	/** The submit guard's word about the native control inside; the caller's error goes first. */
+	const guard = guardProblem(() => ref);
+
 	const resolvedOrientation = $derived(orientation ?? defaults().orientation ?? "vertical");
 	// A disabled Fieldset disables every control natively, so it wins over `disabled={false}`.
 	const resolvedDisabled = $derived(!!(disabled || defaults().disabled));
 	const errorShown = $derived(errors.messages.length > 0);
-	const invalid = $derived(invalidProp || errorShown);
-	const descriptionShown = $derived(!!description && (!errorShown || keepDescription));
+	const problem = $derived(errorShown ? null : guard.message);
+	const failing = $derived(errorShown || problem !== null);
+	const invalid = $derived(invalidProp || failing);
+	const descriptionShown = $derived(!!description && (!failing || keepDescription));
 
 	// The controls that joined, in order; the first holds the slot. A later
 	// one (an outro swap) takes it when the holder is destroyed.
@@ -133,7 +139,7 @@ the server HTML is already wired.
 		readonly: readonly || undefined,
 		"aria-invalid": invalid ? "true" : undefined,
 		"aria-describedby":
-			[descriptionShown && descriptionId, errorShown && errorId].filter(Boolean).join(" ") || undefined,
+			[descriptionShown && descriptionId, failing && errorId].filter(Boolean).join(" ") || undefined,
 		"aria-labelledby": named ? undefined : labelId,
 	});
 
@@ -235,10 +241,18 @@ the server HTML is already wired.
 	);
 </script>
 
+{#snippet sentence(message: string)}
+	<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+		<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
+			class="text-balance">{message}</span
+		>
+	</p>
+{/snippet}
+
 <div
 	bind:this={ref}
 	data-slot="field"
-	data-line={descriptionShown || errorShown ? "text" : "empty"}
+	data-line={descriptionShown || failing ? "text" : "empty"}
 	data-orientation={resolvedOrientation}
 	data-width={width ?? "full"}
 	data-invalid={invalid ? "" : undefined}
@@ -255,7 +269,7 @@ the server HTML is already wired.
 	}}
 >
 	{@render children()}
-	<div data-slot="field-line" data-empty={descriptionShown || errorShown ? undefined : ""}>
+	<div data-slot="field-line" data-empty={descriptionShown || failing ? undefined : ""}>
 		{#if descriptionShown && typeof description === "string"}
 			<p
 				id={descriptionId}
@@ -277,12 +291,12 @@ the server HTML is already wired.
 			data-slot="field-error-live"
 		>
 			{#each errors.messages as message, i (i)}
-				<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
-					<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
-						class="text-balance">{message}</span
-					>
-				</p>
+				{@render sentence(message)}
 			{/each}
 		</div>
+		<!-- Outside the live region: the guard has already spoken this sentence. -->
+		{#if problem !== null}
+			<div id={errorId} data-slot="field-problem">{@render sentence(problem)}</div>
+		{/if}
 	</div>
 </div>
