@@ -111,6 +111,7 @@
 			muted: { control: "boolean" },
 			truncate: { control: "boolean" },
 			phoneLayout: { control: "inline-radio", options: ["compact", "regular"] },
+			trailingKind: { control: "inline-radio", options: ["amount", "standing"] },
 			chevron: { control: "boolean" },
 			trailingClass: { control: "text" },
 			title: { control: "text" },
@@ -356,6 +357,32 @@
 				</div>
 			{/each}
 		{/each}
+	</div>
+</Story>
+
+<!-- People with a standing instead of a sum of their own: the name has its
+     line alone, the standing takes the status's place. -->
+<Story name="Phone, a standing" exportName="PhoneStanding" asChild>
+	<div class="w-[358px] max-w-full">
+		<EntityList label="Customers and how they stand" data-testid="phone-standing">
+			{#each [
+				{ title: "Riverside Community Arts Centre Ltd", place: "Bristol", open: 12_000 },
+				{ title: "Porter & Co", place: "York" },
+				{ title: "Northern Association for Neighbourhood Culture", place: "Newcastle upon Tyne", open: 1_248_000 },
+				{ title: "Telecommunications Workshop Hire", place: "Leeds" },
+				{ title: "City Youth Ring", place: "Weston-super-Mare", open: 9_550 },
+			] as row (row.title)}
+				{#snippet place()}<span>{row.place}</span>{/snippet}
+				{#snippet standing()}
+					{#if row.open}
+						<span class="text-meta text-ink-500">open <Money valueInCents={row.open} class="text-lead font-semibold" /></span>
+					{:else}
+						<span class="text-meta text-ink-500">all paid</span>
+					{/if}
+				{/snippet}
+				<EntityRow role="listitem" title={row.title} href="/app/customers" meta={place} trailing={standing} trailingKind="standing" />
+			{/each}
+		</EntityList>
 	</div>
 </Story>
 

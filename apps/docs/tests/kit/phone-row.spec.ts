@@ -227,6 +227,41 @@ test("content of real length: the list is shorter, and a row that is taller is s
   }
 });
 
+test("a standing takes the status's place, and the name has its line alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-standing"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("phone-standing");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await list
+    .locator('[data-slot="entity-row"]')
+    .evaluateAll((all) =>
+      all.map((row) => {
+        const box = (s: string) =>
+          row.querySelector(s)!.getBoundingClientRect();
+        const title = box('[data-slot="entity-row-title"]');
+        const body = box('[data-slot="entity-row-grid"]');
+        const standing = box('[data-slot="entity-row-trail"] > *');
+        return {
+          under: standing.top >= title.bottom - 1,
+          nameWidth: title.width / body.width,
+          right: standing.right,
+        };
+      }),
+    );
+  expect(rows).toHaveLength(5);
+  for (const row of rows) {
+    expect(row.under).toBe(true);
+    expect(row.nameWidth).toBeGreaterThan(0.85);
+    expect(row.right).toBeCloseTo(rows[0]!.right, 0);
+  }
+});
+
 test("the columns a list lines up from 30rem cost a phone row no line", async ({
   page,
 }) => {

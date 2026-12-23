@@ -78,6 +78,13 @@ the name one more line and the status needs its own: that row is about 20px
 taller. Pass the status and the amount as two elements, the amount last; a
 wrapper around both stands beside the name as one part.
 
+The line of the name is for the row's own sum. A record without one, a customer
+who has something open or has paid everything, says so with
+`trailingKind="standing"`: the standing then takes the status's place and the
+name has its line alone.
+
+<Canvas of={Stories.PhoneStanding} sourceState="none" withToolbar={false} />
+
 An app's own row on the row grid follows the same setting:
 
 ```svelte

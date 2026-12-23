@@ -9,6 +9,8 @@
 - Keep status and amount together on their own line: `phoneLayout="regular"` on the row or the
   list, or `<AuroraRoot entityRowPhoneLayout="regular">`. There is no value for the status under
   the amount: that arrangement is what broke names.
+- New: `trailingKind="standing"` for a row whose trailing part is how a record stands ("€120.00
+  open") and no sum of its own. It takes the status's place, the name has its line alone.
 - An app's own row on the row grid needs one more element for `compact`: put its title, meta and
   trail into `<div data-slot="entity-row-body">`. Without it the row stays `regular` on a phone.
   Find: `grep -rnE "useEntityRowPhoneLayout|entity-row-grid" src`.

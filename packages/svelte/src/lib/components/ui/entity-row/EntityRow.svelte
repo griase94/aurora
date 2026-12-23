@@ -70,6 +70,15 @@
 		/** Extra classes on the trailing wrapper, merged with `cn`. */
 		trailingClass?: string;
 		/**
+		 * What the last trailing part is. `amount`: the row's own sum (an
+		 * invoice, an expense), beside the name on a compact phone row.
+		 * `standing`: how the record stands (`€120.00 open`, `all paid`), which is
+		 * no sum of the row: it takes the status's place on the meta's line, and
+		 * the name has its line alone. From 30rem both look the same.
+		 * @default "amount"
+		 */
+		trailingKind?: 'amount' | 'standing';
+		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
 		 * the amount beside the name, the status on the meta's line or under it
 		 * (as `regular` in a row under 20rem).
@@ -139,6 +148,7 @@
 		leading,
 		trailing,
 		trailingClass,
+		trailingKind = 'amount',
 		phoneLayout,
 		actions,
 		href,
@@ -210,6 +220,7 @@
 	<div
 		data-slot="entity-row-grid"
 		data-phone-layout={phone()}
+		data-trailing-kind={trailingKind === 'standing' ? 'standing' : undefined}
 		bind:this={grid}
 		class="pointer-events-none relative z-[1]"
 	>

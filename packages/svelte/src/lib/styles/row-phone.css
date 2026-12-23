@@ -80,8 +80,11 @@
         margin-block-start: 0.1875rem;
         margin-inline-start: auto;
       }
-      /* The amount: the trail's last child by convention. */
-      [data-slot="entity-row-trail"] > :last-child {
+      /* The amount: the trail's last child by convention. A standing is no
+       * sum of the row and stays on the facts' line. */
+      &:not([data-trailing-kind="standing"])
+        [data-slot="entity-row-trail"]
+        > :last-child {
         order: 2;
         margin-block-start: 0;
       }
@@ -103,7 +106,9 @@
         [data-row-head]
       ):has(> [data-slot="entity-row-body"]):not(
         :has([data-slot="entity-row-meta"])
-      ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))) {
+      ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))):not(
+        [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
+      ) {
       > [data-slot="entity-row-body"] {
         align-content: center;
         align-items: center;
