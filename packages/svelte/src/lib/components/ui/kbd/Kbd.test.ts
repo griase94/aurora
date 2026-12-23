@@ -55,7 +55,8 @@ describe("Kbd on the server", () => {
 
   it("inverse takes its ink from the surface, never from the brand's button", () => {
     const out = html({ keys: ["shift", "K"], variant: "inverse" });
-    expect(out).toContain("currentColor");
+    // Full strength: at 80 % the text fell under 4.5:1 on a tint.
+    expect(out.match(/text-current/g)).toHaveLength(3);
     expect(out).not.toContain("--au-primary-on");
   });
 
