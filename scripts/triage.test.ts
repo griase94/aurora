@@ -212,7 +212,7 @@ describe("reading an issue", () => {
     ).toBeNull();
     expect(
       findTriageComment([{ id: 2, body, author_association: "OWNER" }]),
-    ).toEqual({ id: 2, body });
+    ).toEqual({ id: 2, body, at: "" });
   });
 });
 
