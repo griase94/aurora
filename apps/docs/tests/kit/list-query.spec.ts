@@ -476,3 +476,30 @@ for (const id of [
     });
   }
 }
+
+test("an offer that brings rows back hands its focus on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "queryrow--no-results-state");
+  const offer = page
+    .getByTestId("list-query-no-results")
+    .getByRole("button")
+    .first();
+  await offer.focus();
+  await page.keyboard.press("Enter");
+  await expect(offer).toHaveCount(0);
+  await expect.poll(async () => (await active(page)).tag).not.toBe("BODY");
+});
+
+test("drilling into a facet of the sheet and back keeps focus in it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "filtersheet--playground");
+  const row = page.locator("[data-drill]").first();
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const back = page.getByTestId("list-query-sheet-back");
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(row).toBeFocused();
+});
