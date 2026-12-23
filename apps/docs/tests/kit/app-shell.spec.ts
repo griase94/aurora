@@ -1757,11 +1757,7 @@ test("forced colours: the sheet has a line all round and nothing shows in the ga
 test("a pinned action bar starts beside the panel with one gutter, whatever it turns into on a desktop", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${storyUrl(CENTRE_ACTION)}&args=page:record;pinned:!true`, {
-    waitUntil: "load",
-  });
-  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await open(page, SCROLL_MAIN, 1280);
   const bar = slot(page, "sticky-action-bar");
   // As `desktop="static"` with a later `staticFrom` renders it: still pinned at this width.
   await bar.evaluate((el) => {
@@ -1772,8 +1768,8 @@ test("a pinned action bar starts beside the panel with one gutter, whatever it t
   });
   const main = (await slot(page, "app-shell-main").boundingBox())!;
   const box = (await bar.boundingBox())!;
-  expect(box.x).toBeCloseTo(main.x, 0);
-  expect(box.x + box.width).toBeCloseTo(main.x + main.width, 0);
+  expect(box.x).toBeCloseTo(main.x + 1, 0);
+  expect(box.x + box.width).toBeCloseTo(main.x + main.width - 1, 0);
   expect(
     await bar.evaluate((el) => getComputedStyle(el).paddingInlineStart),
   ).toBe("16px");
@@ -1828,9 +1824,10 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   await open(page, SELECTION_DOCK, 1440);
   const main = (await slot(page, "app-shell-main").boundingBox())!;
   const dock = (await slot(page, "selection-dock").boundingBox())!;
-  expect(dock.x).toBeCloseTo(main.x, 0);
-  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
-  expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // Inside the sheet's own edge, which stays to be seen.
+  expect(dock.x).toBeCloseTo(main.x + 1, 0);
+  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width - 1, 0);
+  expect(dock.y + dock.height).toBeCloseTo(787, 0);
   // Nothing docked at the start: there the sheet has its gap too.
   await shell(page).evaluate((el) => {
     el.setAttribute("data-model", "top");
@@ -1838,7 +1835,7 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   });
   await expect
     .poll(async () => (await slot(page, "selection-dock").boundingBox())!.x)
-    .toBeCloseTo(12, 0);
+    .toBeCloseTo(13, 0);
   // A form footer reads this name for its own distance.
   const distance = await slot(page, "app-shell-main").evaluate((el) => {
     const footer = document.createElement("div");

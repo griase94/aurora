@@ -547,7 +547,8 @@
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			mainSb = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
 			footGap = mainEl ? parseFloat(getComputedStyle(mainEl).marginBlockEnd) || 0 : 0;
-			fillsWindow = width >= document.documentElement.clientWidth - 1;
+			// The root's own box: clientWidth counts an empty scrollbar gutter in.
+			fillsWindow = width >= document.documentElement.getBoundingClientRect().width - 1;
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
