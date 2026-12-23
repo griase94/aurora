@@ -23,11 +23,14 @@
 
 ## Navigation and shell
 
-Aurora ships the navigation model (`@aurora/svelte/nav`: `NavItem`, `matchNav`,
-`splitBottomNav`, `navMode`, `NAV_THRESHOLDS`, breadcrumbs), not a finished app shell.
-The app builds its shell on that model so active states, the bottom bar's split and the
-breakpoints agree with the library. The header stays on every width; on a phone the
-primary navigation is a bottom bar plus a sheet for the rest.
+Aurora ships the frame of an app: `AppShell` (`@aurora/svelte/app-shell`, beta) takes one
+navigation tree and draws it as a bottom bar or drawer on a phone, a rail on a tablet and a
+sidebar on a desktop; `SideNav`, `BottomNav` and `BrandMark` are its parts for an app that
+composes its own. The tree is the navigation model (`@aurora/svelte/nav`: `NavItem`,
+`matchNav`, `splitBottomNav`, `navMode`, `NAV_THRESHOLDS`, breadcrumbs). A shell the app
+built before these existed keeps working on that model; a new app starts from `AppShell`
+(`pnpm exec aurora-skills component AppShell`). The header stays on every width; on a
+phone the primary navigation is a bottom bar plus a sheet for the rest.
 
 ## Direction
 
