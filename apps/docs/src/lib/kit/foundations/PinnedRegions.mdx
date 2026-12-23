@@ -1,0 +1,80 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { KitAgentLinks } from "$kit-blocks";
+import * as Stories from "./PinnedRegions.stories.svelte";
+
+<Meta of={Stories} />
+
+# Pinned regions
+
+A bar that stays while content scrolls under it is opaque: nothing can be read
+through it. It has no blur, no line and no shadow at that edge. The content
+dissolves into it over the last 24 px instead, and only while something is
+beneath.
+
+The library's own bars do this by themselves: the app frame's bars,
+`StickyActionBar`, `FormFooter` with `sticky`, `ListHead`, the heads of
+`EntityList` and `Table`, and the docked `SelectionBar`. For a bar of your own
+there are three utility classes.
+
+<Canvas of={Stories.Fade} sourceState="none" withToolbar={false} />
+
+```svelte
+<script>
+  import { stuck } from "@aurora/svelte/actions";
+  import { scrollEdge } from "@aurora/svelte/sticky-action-bar";
+</script>
+
+<div use:stuck class="sticky top-0 z-10 chrome-pinned pinned-fade-below">…</div>
+<div use:scrollEdge class="sticky bottom-0 z-10 chrome-pinned pinned-fade-above">…</div>
+```
+
+| Class               | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| `chrome-pinned`     | paints the bar, opaque                                                  |
+| `pinned-fade-below` | the fade under a head, while it carries `data-stuck` or `data-scrolled` |
+| `pinned-fade-above` | the fade over a foot, by the same two attributes                        |
+
+## The colour of a bar
+
+A bar has the colour of what it stands on, so at rest it cannot be seen.
+
+| Variable             | Who sets it                       | What it holds                                                     |
+| -------------------- | --------------------------------- | ----------------------------------------------------------------- |
+| `--au-pinned-fill`   | the bar, or the page for its bars | a colour or a gradient; it wins                                   |
+| `--au-pinned-ground` | a surface, for the bars in it     | its colour; Dialog, Sheet and Popover set it                      |
+| `--au-pinned-lift`   | a surface, beside its ground      | the light its level adds in Dark, such as `var(--elev-4-surface)` |
+
+Without any of them a bar is `--au-surface-raised`. Whatever you name has to be
+opaque.
+
+### On a page with a gradient
+
+Name the page's gradient as the fill. It is laid out on the window and not on
+the bar, so the bar and its fade show the part of the page they cover, wherever
+the bar starts.
+
+<Canvas of={Stories.Gradient} sourceState="none" withToolbar={false} />
+
+```svelte
+<main class="[--au-pinned-fill:var(--au-shell-ground)]">…</main>
+```
+
+This holds for a gradient that fills the window and stands still. Where the page
+scrolls its gradient along, give the bars one colour.
+
+## A head under a bar
+
+Two bars that touch are one region: only the lower one fades. Mark a head that
+pins right under another bar with `data-pinned-under`, beside `use:stuck`. While
+it is stuck the bar above drops its own fade, which would lie over the head's
+words.
+
+<Canvas of={Stories.Stack} sourceState="none" withToolbar={false} />
+
+## Room for focus
+
+Give the scroller a `scroll-padding` as high as its bars and the fade
+(`--au-pinned-fade`, 24 px), so an element that gets focus is never under them.
+The app frame does it for the page.
+
+<KitAgentLinks title="Foundations/Pinned regions" />

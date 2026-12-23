@@ -1,0 +1,106 @@
+/**
+ * Pinned bars and what they stand on (styles/surfaces-chrome.css): a bar on a page with a gradient
+ * is that gradient, at every width and wherever the bar starts, so it cannot
+ * be seen at rest and its fade is no stripe; what runs beneath it stays
+ * covered up to its edge; and of two bars that touch only the lower one fades.
+ * What every pinned surface owes (opaque, no blur) is in pinned-regions.spec.ts.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { apart, column } from "./_helpers/pixels";
+import { storyUrl } from "./_helpers/story-url";
+
+const GRADIENT = "foundations-pinned-regions--gradient";
+const STACK = "foundations-pinned-regions--stack";
+
+const bar = (page: Page, name: string) =>
+  page.locator(`[data-bar="${name}"]`).first();
+
+/** Scrolled to the middle: content runs under the head and the foot. */
+async function openGradient(page: Page, theme: "Light" | "Dark") {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(storyUrl(GRADIENT, theme), { waitUntil: "load" });
+  await page.locator("[data-scroller]").evaluate((el) => (el.scrollTop = 300));
+  await expect(bar(page, "head")).toHaveAttribute("data-stuck", "");
+  await expect(bar(page, "foot")).toHaveAttribute("data-scrolled", "");
+}
+
+const hide = (page: Page, selector: string, hidden = true) =>
+  page.evaluate(
+    ([sel, off]) => {
+      for (const el of document.querySelectorAll<HTMLElement>(sel))
+        el.style.visibility = off ? "hidden" : "";
+    },
+    [selector, hidden] as const,
+  );
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+  [3440, 1440],
+] as const) {
+  for (const theme of ["Light", "Dark"] as const) {
+    test(`${theme}, ${width} px: a bar and its fade are the page's own gradient`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openGradient(page, theme);
+      await hide(page, "[data-rows]");
+      const head = (await bar(page, "head").boundingBox())!;
+      const foot = (await bar(page, "foot").boundingBox())!;
+      // Clear of the title at the start and of the button at the end.
+      const across = [0.45, 0.6, 0.7].map((part) => head.x + head.width * part);
+      const look = async () => {
+        const seen = [];
+        for (const x of across) {
+          seen.push(await column(page, x, head.y, head.height + 28));
+          seen.push(await column(page, x, foot.y - 28, foot.height + 28));
+        }
+        return seen;
+      };
+      const withBars = await look();
+      await hide(page, "[data-bar]");
+      const bare = await look();
+      for (const [i, seen] of withBars.entries())
+        // 1 of 255 is the rounding of the fade's steps.
+        expect(apart(seen, bare[i]!)).toBeLessThanOrEqual(1);
+    });
+  }
+}
+
+test("nothing that runs under a bar shows, up to its very edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGradient(page, "Light");
+  // A height between two pixels, as large text or a zoomed page has it.
+  await bar(page, "head").evaluate((el) => (el.style.height = "56.4px"));
+  const head = (await bar(page, "head").boundingBox())!;
+  const x = head.x + head.width * 0.6;
+  const under = () => column(page, x, head.y, 56);
+  const withRows = await under();
+  await hide(page, "[data-rows]");
+  expect(apart(await under(), withRows)).toBeLessThanOrEqual(1);
+  // The rows are there to be covered: below the fade they show.
+  const below = () => column(page, x, head.y + 90, 60);
+  const empty = await below();
+  await hide(page, "[data-rows]", false);
+  expect(apart(await below(), empty)).toBeGreaterThan(4);
+});
+
+test("a bar drops its fade while a head is stuck right under it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(storyUrl(STACK), { waitUntil: "load" });
+  const fade = (name: string) =>
+    bar(page, name).evaluate((el) => getComputedStyle(el, "::after").opacity);
+  await page.locator("[data-scroller]").evaluate((el) => (el.scrollTop = 200));
+  await expect(bar(page, "month")).toHaveAttribute("data-stuck", "");
+  await expect.poll(() => fade("month")).toBe("1");
+  await expect.poll(() => fade("title")).toBe("0");
+  // Without the mark the bar above knows nothing of it.
+  await bar(page, "month").evaluate((el) =>
+    el.removeAttribute("data-pinned-under"),
+  );
+  await expect.poll(() => fade("title")).toBe("1");
+});

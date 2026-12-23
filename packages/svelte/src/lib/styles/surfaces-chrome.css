@@ -153,50 +153,77 @@
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
- * `data-stuck` (the stuck action, ListHead). The colour is the host's
- * `--au-pinned-fill` (default `--au-surface-raised`), read at the host, so
- * a theme island gets its own. The host must be positioned (fixed or sticky
- * is). `--au-pinned-fade-shown` (default 1) lets stacked chrome stand its
- * fade down. */
+ * `data-stuck` (the stuck action, ListHead). The host must be positioned
+ * (fixed or sticky is). `--au-pinned-fade-shown` (default 1) lets stacked
+ * chrome stand its fade down.
+ *
+ * The colour is read at the host, so a theme island gets its own:
+ * `--au-pinned-fill`, a colour the bar names for itself; without one,
+ * `--au-pinned-ground`, what the surface it stands on says it paints; on a
+ * page that says nothing, `--au-surface-raised`.
+ * `--au-pinned-lift` is the step a raised surface lays over its ground in
+ * Dark. It is a finished shadow, no colour, so the bar and its fade paint it
+ * the same way, and a fill the bar names covers it. The fade is a mask: ground
+ * and step thin out together.
+ *
+ * The fill may be a gradient too, for a bar on a page that has one: it is laid
+ * out on the window, not on the bar, so the bar and its fade show the very part
+ * of the page's gradient they cover. For the two to meet the fade's box begins
+ * at the bar's far edge, and the mask leaves only the fade of it, with 1px of
+ * the bar, so no row of pixels between them is half covered. */
 @utility chrome-pinned {
-  background-color: var(--au-pinned-fill, var(--au-surface-raised));
+  /* Sorted like a colour: an app's own `bg-*` class still wins. */
+  --tw-sort: background-color;
+  background: var(
+    --au-pinned-fill,
+    var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
+  );
+  background-position: 0 var(--_pinned-y, 0%);
+  background-size: 100vw 100dvh;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: none;
+  box-shadow:
+    inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+    var(--au-pinned-lift, 0 0 transparent);
+  /* From here a bar may start beside a sidebar or a centred column. A phone's
+     starts at the window's edge, and does without what a fixed background
+     costs while the page scrolls. */
+  @media (width >= 48rem) {
+    background-attachment: fixed;
+  }
 }
 @utility pinned-fade-above {
+  /* At the window's lower edge: the lowest part of a gradient. */
+  --_pinned-y: 100%;
   &::before {
     content: "";
     position: absolute;
     inset-inline: 0;
-    bottom: 100%;
-    height: var(--au-pinned-fade, 24px);
+    inset-block: calc(-1 * var(--au-pinned-fade, 24px)) 0;
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(
-      to top,
-      var(--au-pinned-fill, var(--au-surface-raised)) 0%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 82%,
-          transparent
-        )
-        22%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 55%,
-          transparent
-        )
-        46%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 24%,
-          transparent
-        )
-        72%,
-      transparent 100%
+    background: var(
+      --au-pinned-fill,
+      var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
     );
+    background-position: 0 var(--_pinned-y, 0%);
+    background-size: 100vw 100dvh;
+    box-shadow:
+      inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+      var(--au-pinned-lift, 0 0 transparent);
+    mask: linear-gradient(
+        to top,
+        #000 1px,
+        rgb(0 0 0 / 0.82) calc(1px + var(--au-pinned-fade, 24px) * 0.22),
+        rgb(0 0 0 / 0.55) calc(1px + var(--au-pinned-fade, 24px) * 0.46),
+        rgb(0 0 0 / 0.24) calc(1px + var(--au-pinned-fade, 24px) * 0.72),
+        transparent
+      )
+      0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (width >= 48rem) {
+      background-attachment: fixed;
+    }
   }
   &:is([data-scrolled], [data-stuck])::before {
     opacity: var(--au-pinned-fade-shown, 1);
@@ -207,48 +234,75 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    top: 100%;
-    height: var(--au-pinned-fade, 24px);
+    inset-block: 0 calc(-1 * var(--au-pinned-fade, 24px));
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(
-      to bottom,
-      var(--au-pinned-fill, var(--au-surface-raised)) 0%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 82%,
-          transparent
-        )
-        22%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 55%,
-          transparent
-        )
-        46%,
-      color-mix(
-          in oklab,
-          var(--au-pinned-fill, var(--au-surface-raised)) 24%,
-          transparent
-        )
-        72%,
-      transparent 100%
+    background: var(
+      --au-pinned-fill,
+      var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised)))
     );
+    background-position: 0 var(--_pinned-y, 0%);
+    background-size: 100vw 100dvh;
+    box-shadow:
+      inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+      var(--au-pinned-lift, 0 0 transparent);
+    mask: linear-gradient(
+        to bottom,
+        #000 1px,
+        rgb(0 0 0 / 0.82) calc(1px + var(--au-pinned-fade, 24px) * 0.22),
+        rgb(0 0 0 / 0.55) calc(1px + var(--au-pinned-fade, 24px) * 0.46),
+        rgb(0 0 0 / 0.24) calc(1px + var(--au-pinned-fade, 24px) * 0.72),
+        transparent
+      )
+      0 100% / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (width >= 48rem) {
+      background-attachment: fixed;
+    }
   }
   &:is([data-scrolled], [data-stuck])::after {
     opacity: var(--au-pinned-fade-shown, 1);
   }
+  /* A head further down the page is stuck right under this bar. */
+  &:has(
+    ~ [data-pinned-under][data-stuck],
+    ~ * [data-pinned-under][data-stuck]
+  ) {
+    --au-pinned-fade-shown: 0;
+  }
 }
 
-/* Pinned chrome stacked on pinned chrome: while a list's column head is
-   stuck right under a stuck ListHead bar, the bar's fade would wash over
-   the column names. The column head is opaque already; the bar's fade
-   stands down (`--au-pinned-fade-shown`, read by the ramp) and the column
-   head's own fade takes over. */
+/* What the kit's overlays say they paint: their ground, and in Dark the step
+ * of their level. A surface of your own with pinned chrome in it says it the
+ * same way. The column head lies on its list's card and the action bar on the
+ * window, wherever they are: both keep the raised surface. */
+@layer aurora.components {
+  :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    --au-pinned-ground: var(--popover);
+    --au-pinned-lift: var(--elev-4-surface);
+  }
+  /* Fullscreen, the dialog is the page: it drops its step. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"] {
+    --au-pinned-lift: 0 0 transparent;
+  }
+  [data-slot="popover-content"] {
+    --au-pinned-ground: var(--popover);
+    --au-pinned-lift: var(--elev-3-surface);
+  }
+  :is([data-slot="entity-list-header"], [data-slot="sticky-action-bar"]) {
+    --au-pinned-ground: var(--au-surface-raised);
+    --au-pinned-lift: 0 0 transparent;
+  }
+}
+
+/* Pinned chrome stacked on pinned chrome: while a head is stuck right under
+   a stuck ListHead bar, the bar's fade would wash over its words. The head is
+   opaque already; the bar's fade stands down (`--au-pinned-fade-shown`, read
+   by the ramp) and the head's own fade takes over. EntityList's column head
+   does it, and any head that carries `data-pinned-under`. */
 @layer aurora.components {
   [data-testid="list-head-scope"]:has(
-      [data-slot="entity-list-header"][data-stuck]
+      :is([data-slot="entity-list-header"], [data-pinned-under])[data-stuck]
     )
     [data-slot="list-head-bar"] {
     --au-pinned-fade-shown: 0;

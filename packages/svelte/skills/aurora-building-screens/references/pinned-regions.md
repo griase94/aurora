@@ -52,10 +52,9 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 
 ## Shared utilities
 
-`chrome-pinned` paints the opaque chrome with `--au-pinned-fill`: a colour, a gradient or a tint
-laid over a colour, default the ground of the surface it stands in (`--au-pinned-ground`), else
-`--au-surface-raised`. A gradient is laid out on the window, so a bar on the page's wash sets
-`--au-pinned-fill: var(--bg-wash)` and shows no edge;
+`chrome-pinned` paints the opaque chrome (default `--au-surface-raised`; in a Dialog, Sheet or
+Popover the colour of that surface, on Dark too; `--au-pinned-fill` names another one, or the
+gradient of the page under it, such as `var(--au-shell-ground)`);
 `pinned-fade-above` and `pinned-fade-below` draw the fade over `--au-pinned-fade`, shown while
 the host carries `data-scrolled` or `data-stuck`. The library's own bars (`StickyActionBar`,
 the sticky `ListHead`, EntityList's column head, the Table's sticky head, the docked
@@ -65,6 +64,10 @@ of your own.
 A head that pins right under another bar (a month under a list's title) carries `data-pinned-under`
 beside `use:stuck`: while it is stuck the bar above drops its fade, which would lie over the
 head's words.
+
+A surface of your own with pinned chrome in it says what it paints, once, on itself:
+`--au-pinned-ground` for its colour and, where it wears an elevation shadow, `--au-pinned-lift`
+for the step of that level (`var(--elev-4-surface)`).
 
 ## Worked example: a sticky head in a padded scroller
 

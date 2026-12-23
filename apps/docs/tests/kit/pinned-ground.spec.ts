@@ -1,0 +1,147 @@
+/**
+ * Pinned chrome inside an overlay has the overlay's own colour, in both
+ * themes: a bar laid over bare surface, with its fade, changes no pixel.
+ *
+ * In Dark a raised surface paints its ground and, as an inset shadow, a step
+ * on it (`--elev-3-surface`, `--elev-4-surface`). A bar that takes only the
+ * ground is visibly darker than the surface around it, and computed styles do
+ * not show that, so this reads the painted pixels.
+ */
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { apart, column } from "./_helpers/pixels";
+import { storyUrl } from "./_helpers/story-url";
+
+test.use({ viewport: { width: 1280, height: 900 } });
+
+const DIALOG = '[data-slot="dialog-content"]';
+const PRESENTATIONS = "components-overlays-dialog--presentations";
+
+const SURFACES = [
+  {
+    name: "a centred dialog",
+    story: PRESENTATIONS,
+    selector: `${DIALOG}[data-presentation="centered"]`,
+  },
+  {
+    name: "a docked dialog",
+    story: PRESENTATIONS,
+    selector: `${DIALOG}[data-presentation="docked"]`,
+  },
+  {
+    name: "a fullscreen dialog",
+    story: PRESENTATIONS,
+    selector: `${DIALOG}[data-presentation="fullscreen"]`,
+  },
+  {
+    name: "a sheet",
+    story: "components-overlays-sheet--long-form",
+    selector: '[data-slot="sheet-content"]',
+  },
+  {
+    name: "a popover",
+    story: "components-overlays-popover--states",
+    selector: '[data-slot="popover-content"]',
+  },
+] as const;
+
+async function openSurface(
+  page: Page,
+  story: string,
+  selector: string,
+  theme: "Light" | "Dark",
+): Promise<Locator> {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(storyUrl(story, theme), { waitUntil: "load" });
+  const surface = page.locator(selector).first();
+  await surface.waitFor();
+  await surface.scrollIntoViewIfNeeded();
+  await surface.evaluate((el) =>
+    Promise.allSettled(el.getAnimations().map((a) => a.finished)),
+  );
+  return surface;
+}
+
+/**
+ * Lays a pinned bar with its fade across the middle of the surface, over
+ * whatever is there. It falls back to the page's colour, as FormFooter does.
+ */
+async function layBar(surface: Locator) {
+  return surface.evaluate((el) => {
+    const bar = document.createElement("div");
+    bar.dataset.probe = "bar";
+    bar.dataset.scrolled = "";
+    bar.className = "chrome-pinned pinned-fade-above";
+    bar.style.cssText =
+      "position:absolute;inset-inline:0;top:50%;height:24px;z-index:60;--_pinned-page:var(--background)";
+    el.append(bar);
+    const box = bar.getBoundingClientRect();
+    return { left: box.left, top: box.top };
+  });
+}
+
+const probe = (page: Page) => page.locator('[data-probe="bar"]');
+
+for (const theme of ["Light", "Dark"] as const) {
+  for (const { name, story, selector } of SURFACES) {
+    test(`${theme}: a pinned bar and its fade are the colour of ${name}`, async ({
+      page,
+    }) => {
+      const surface = await openSurface(page, story, selector, theme);
+      const at = await layBar(surface);
+      // 8px in: past the surface's ring, before its padding ends.
+      const look = () => column(page, at.left + 8, at.top - 24, 48);
+      const withBar = await look();
+      await probe(page).evaluate((el) => (el.style.visibility = "hidden"));
+      const bare = await look();
+      // 1 of 255 is the rounding of the fade's steps.
+      expect(apart(withBar, bare)).toBeLessThanOrEqual(1);
+    });
+  }
+}
+
+test("Dark: a colour the bar names itself covers the surface's step", async ({
+  page,
+}) => {
+  const surface = await openSurface(
+    page,
+    "components-overlays-sheet--long-form",
+    '[data-slot="sheet-content"]',
+    "Dark",
+  );
+  const at = await layBar(surface);
+  const look = () => column(page, at.left + 8, at.top + 4, 16);
+  const onTheSurface = await look();
+  await probe(page).evaluate((el) =>
+    el.style.setProperty("--au-pinned-fill", "var(--background)"),
+  );
+  const named = await look();
+  await probe(page).evaluate((el) => {
+    el.className = "";
+    el.style.background = "var(--background)";
+  });
+  const plain = await look();
+  expect(apart(named, plain)).toBe(0);
+  // The two colours differ here, so the checks above can tell them apart.
+  expect(apart(named, onTheSurface)).toBeGreaterThan(8);
+});
+
+test("Dark: a form's pinned footer stands on the sheet's own colour", async ({
+  page,
+}) => {
+  const surface = await openSurface(
+    page,
+    "components-overlays-sheet--pinned-form-footer",
+    '[data-slot="sheet-content"]',
+    "Dark",
+  );
+  const footer = surface.getByTestId("form-footer");
+  await expect(footer).toHaveAttribute("data-scrolled", "");
+  const box = await footer.evaluate((el) => {
+    const { left, top } = el.getBoundingClientRect();
+    return { left, top };
+  });
+  // Its top padding is empty; the sheet's own padding lies beside it.
+  const inside = await column(page, box.left + 2, box.top + 4, 8);
+  const beside = await column(page, box.left - 8, box.top + 4, 8);
+  expect(apart(inside, beside)).toBeLessThanOrEqual(1);
+});
