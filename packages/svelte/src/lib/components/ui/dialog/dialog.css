@@ -181,7 +181,12 @@
   [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
     translate: 0 -0.3125rem;
   }
+  /* Sticky at the surface's top edge; its margins give back the row and the
+     12px gap a flex child takes. */
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
+    flex-shrink: 0;
+    inset-block-start: calc(-1 * var(--_dialog-top));
+    margin: calc(-1 * var(--_dialog-top)) calc(-1 * var(--dialog-pad)) calc(var(--_dialog-top) - 0.75rem);
     translate: 0 calc(var(--_dialog-top) - 1.3125rem);
   }
 

@@ -552,11 +552,11 @@ through `onDismiss`), and returns focus to the trigger.
 					     never scrolls out of a tall dialog. With a Body, or a caller
 					     that turns the content into a flex column, it stays absolute.
 					     Short and fullscreen is a flex column that scrolls as one:
-					     sticky there too, taking no row and no gap. -->
+					     sticky there too, at the place dialog.css gives it. -->
 					<div
 						data-slot="dialog-close-anchor"
 						class="pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
-							? 'sticky top-[calc(-1*var(--_dialog-top))] -mx-(--dialog-pad) -mt-(--_dialog-top) -mb-3 shrink-0'
+							? 'sticky'
 							: 'absolute inset-x-0 top-0'} [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
 					>
 						<DialogPrimitive.Close
