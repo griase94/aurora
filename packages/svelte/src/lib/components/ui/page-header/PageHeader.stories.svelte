@@ -32,6 +32,7 @@
 		keymap: [],
 		canon: [
 			{ size: "title", classes: "24px / 600, -0.015em, balanced; the title line keeps 14rem before the actions wrap", guard: "page-frame.spec.ts" },
+			{ size: "figure", classes: "24px / 600, tabular, on the title's baseline; the title keeps 14rem beside it", guard: "page-frame.spec.ts" },
 			{ size: "back", classes: "13px / 500 --au-ink-3, 40px tall", guard: "page-frame.spec.ts" },
 			{ size: "description", classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
 		],
@@ -151,6 +152,9 @@
 			{#snippet narrowIcon()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "" }} actionsLayout="icon" actions={iconAction} />{/snippet}
 			{#snippet described()}<PageHeader title="Job 1042" headingLevel={2} description={ABOUT} meta={facts} />{/snippet}
 			{#snippet longTitle()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} leading={tile} trailing={pill} />{/snippet}
+			{#snippet withFigure()}<PageHeader title="Invoice 2031" headingLevel={2} back={{ href: "/invoices", label: "Invoices" }} trailing={pill} figure={amount} meta={facts} />{/snippet}
+			{#snippet figureActions()}<PageHeader title="Invoice 2031" headingLevel={2} figure={amount} actions={rowActions} />{/snippet}
+			{#snippet figureLong()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} figure={amount} />{/snippet}
 			{#snippet withTabs()}<PageHeader title="Job 1042" headingLevel={2} meta={facts} tabs={tabRow} />{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, plain)}<figcaption class="text-xs text-(--au-ink-3)">Title and meta</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, described, "described")}<figcaption class="text-xs text-(--au-ink-3)">A description, then the meta line</figcaption></figure>
@@ -158,12 +162,17 @@
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, crumbs, "crumbs-wide")}<figcaption class="text-xs text-(--au-ink-3)">A trail from a 40rem header</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowRow, "actions-row")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="row": the actions under the title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowIcon, "actions-icon")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="icon": one icon button on the title line; an empty back label reads "Back"</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, withFigure, "figure")}<figcaption class="text-xs text-(--au-ink-3)">A figure: the record's one number at the end of the title line, on its baseline</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(600, figureActions, "figure-actions")}<figcaption class="text-xs text-(--au-ink-3)">Too little room for all three: the actions move down first</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(320, figureLong, "figure-narrow")}<figcaption class="text-xs text-(--au-ink-3)">On a phone the figure stands under a long title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, withTabs)}<figcaption class="text-xs text-(--au-ink-3)">Local tabs under the header</figcaption></figure>
 		</div>
 	{/snippet}
 </Story>
 
 {#snippet tile()}<span class="grid size-10 place-items-center rounded-lg bg-(--au-primary-tint) text-(--au-primary-on-tint)"><Flame class="size-5" aria-hidden="true" /></span>{/snippet}
+
+{#snippet amount()}<span class="sr-only">Amount due: </span>€1,284.50{/snippet}
 
 {#snippet tabRow()}
 	<Tabs aria-label="Job sections" tabs={JOB_TABS} value="job-details" />

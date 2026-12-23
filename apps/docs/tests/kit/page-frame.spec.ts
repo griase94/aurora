@@ -614,6 +614,54 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(leading.x + leading.width).toBeLessThan(title.x);
 });
 
+test("a figure ends the title line on the title's baseline; the actions move down before it does", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  /** Boxes of the parts, and where the text baseline of title and figure lies (an empty inline-block sits on it). */
+  const read = (testid: string) =>
+    page.getByTestId(testid).evaluate((el) => {
+      const part = (name: string) =>
+        el.querySelector<HTMLElement>(`[data-slot="page-header-${name}"]`);
+      const box = (name: string) => part(name)?.getBoundingClientRect();
+      const baseline = (name: string) => {
+        const probe = document.createElement("span");
+        probe.style.display = "inline-block";
+        part(name)!.prepend(probe);
+        const y = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        return y;
+      };
+      const pick = (b?: DOMRect) =>
+        b && { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+      return {
+        title: pick(box("title"))!,
+        figure: pick(box("figure"))!,
+        actions: pick(box("actions")),
+        row: pick(box("title-row"))!,
+        baselines: [baseline("title"), baseline("figure")] as const,
+      };
+    });
+
+  const wide = await read("figure");
+  expect(Math.abs(wide.baselines[0] - wide.baselines[1])).toBeLessThanOrEqual(
+    TOLERANCE,
+  );
+  expect(Math.abs(wide.figure.right - wide.row.right)).toBeLessThanOrEqual(1);
+
+  const tight = await read("figure-actions");
+  expect(Math.abs(tight.baselines[0] - tight.baselines[1])).toBeLessThanOrEqual(
+    TOLERANCE,
+  );
+  expect(tight.actions!.top).toBeGreaterThanOrEqual(tight.title.bottom);
+
+  const narrow = await read("figure-narrow");
+  expect(narrow.figure.top).toBeGreaterThanOrEqual(narrow.title.bottom - 1);
+  expect(Math.abs(narrow.figure.left - narrow.title.left)).toBeLessThanOrEqual(
+    1,
+  );
+});
+
 test("with a 200% root font the header's trail is a back link and its actions stack", async ({
   page,
 }) => {

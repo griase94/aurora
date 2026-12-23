@@ -23,6 +23,8 @@
 		leading?: Snippet;
 		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
+		/** The record's one number (an amount, a balance), at the end of the title line in the title's size and on its baseline; it moves under a title it cannot share the line with. Say what it is for people who cannot see the page. */
+		figure?: Snippet;
 		/** One line of facts under the title and its description; it wraps and is never cut. */
 		meta?: Snippet;
 		/** The page's buttons: one primary, then secondary. Moving extra ones into a menu is the caller's. */
@@ -43,8 +45,9 @@
 	/**
 	 * @component
 	 * PageHeader: the top of a page. A back link or a breadcrumb trail, the
-	 * title as the page's heading with optional leading and trailing content
-	 * and the page's actions, a description, a line of facts and local tabs.
+	 * title as the page's heading with optional leading and trailing content,
+	 * the record's figure and the page's actions, a description, a line of
+	 * facts and local tabs.
 	 * The title line keeps a 14rem floor: the actions move below it rather
 	 * than squeezing it.
 	 */
@@ -64,6 +67,7 @@
 		breadcrumbs,
 		leading,
 		trailing,
+		figure,
 		meta,
 		actions,
 		actionsLayout = "row",
@@ -99,10 +103,10 @@
 		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
-	{#if title !== undefined || leading || trailing || actions}
+	{#if title !== undefined || leading || trailing || figure || actions}
 		<div data-slot="page-header-title-row" class="title-row">
-			{#if title !== undefined || leading || trailing}
-				<div class="title-line">
+			{#if title !== undefined || leading || trailing || figure}
+				<div class="title-line" class:with-figure={!!figure}>
 					{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
 					<div class="title-group">
 						{#if title !== undefined}
@@ -110,6 +114,7 @@
 						{/if}
 						{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
 					</div>
+					{#if figure}<div data-slot="page-header-figure" class="figure">{@render figure()}</div>{/if}
 				</div>
 			{/if}
 			{#if actions}
@@ -216,6 +221,24 @@
 			min-inline-size: 0;
 		}
 
+		/* A figure shares the title's baseline. The line asks for more room, so
+		   the actions move down before the figure does; the title keeps 14rem,
+		   and below that the figure stands under it, at the start. */
+		.title-line.with-figure {
+			flex-basis: 24rem;
+			flex-wrap: wrap;
+			align-items: baseline;
+			row-gap: 0.25rem;
+		}
+
+		.with-figure > .title-group {
+			flex-basis: min(14rem, 100%);
+		}
+
+		.with-figure > .leading {
+			align-self: center;
+		}
+
 		.leading,
 		.trailing {
 			display: flex;
@@ -241,6 +264,18 @@
 			overflow-wrap: break-word;
 			hyphens: auto;
 			hyphenate-limit-chars: 10 4 4;
+		}
+
+		.figure {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 1.25;
+			letter-spacing: -0.015em;
+			color: var(--au-ink-1);
+			overflow-wrap: break-word;
 		}
 
 		.actions {

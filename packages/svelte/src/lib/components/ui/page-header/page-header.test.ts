@@ -50,6 +50,13 @@ describe("PageHeader on the server", () => {
     expect(out).toMatch(/<i>L<\/i><\/div>\s*<div class="title-group[^"]*">\s*<h1[^>]*>Job 1042<\/h1>\s*<div data-slot="page-header-trailing"/);
   });
 
+  it("puts the figure on the title line, after the group of title and trailing part", () => {
+    const out = html({ title: "Invoice 2031", trailing: snip("<b>T</b>"), figure: snip("<i>12</i>") });
+    expect(out).toMatch(/<b>T<\/b><\/div>\s*<\/div>\s*<div data-slot="page-header-figure"[^>]*><i>12<\/i>/);
+    expect(html({ title: "Invoice 2031" })).not.toContain("page-header-figure");
+    expect(html({ figure: snip("<i>12</i>") })).toContain("page-header-title-row");
+  });
+
   it("prefers a breadcrumb trail over the back link", () => {
     const out = html({
       title: "Job 1042",
