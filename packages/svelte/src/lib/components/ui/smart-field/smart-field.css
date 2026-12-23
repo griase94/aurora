@@ -76,7 +76,8 @@
   .smart-shell[data-size="pair"],
   .smart-shell[data-size="hero"] {
     height: 3.5rem;
-    min-height: 3.5rem;
+    /* None for a read-only field without its box (FIELD_SHELL_CLASS). */
+    min-height: calc(3.5rem * var(--field-box, 1));
   }
   .smart-shell[data-size="hero"] {
     font-size: var(--text-title);
@@ -122,6 +123,10 @@
     word-spacing: inherit;
     color: inherit;
     caret-color: var(--smart-accent);
+  }
+  /* Read-only without a box there is no border to reach over. */
+  .smart-shell:not([data-tone]) .smart-input:read-only:enabled {
+    margin-block: calc(-1px * var(--au-readonly-box, 1));
   }
   .smart-input::placeholder {
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
@@ -621,6 +626,45 @@
    form keep their alerts on one vertical. */
   .smart-status[data-s="alert"] {
     justify-items: end;
+  }
+  /* Read-only: the lock at the slot's trailing edge, where the alert stands.
+     Without a lock the slot and the gap before it go too. */
+  .smart-shell .smart-status[data-s="lock"] {
+    justify-items: end;
+    width: calc(1.125rem * var(--au-readonly-lock, 1));
+    margin-left: calc(
+      min(0.5rem, 8px) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
+        (1 - var(--au-readonly-lock, 1))
+    );
+    overflow: hidden;
+  }
+  /* A right-aligned figure (a hero amount or date) keeps its ruler: the lock
+     stands at the other end, where the date has its calendar glyph. */
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+    .smart-status[data-s="lock"] {
+    --field-lock: 1.125rem;
+    --_lock-in: 0.5625rem;
+    order: -1;
+    margin-inline: calc(var(--_lock-in) * var(--au-readonly-lock, 1)) 0;
+  }
+  @media (min-width: 40rem) {
+    .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+      .smart-status[data-s="lock"] {
+      --_lock-in: 1.0625rem;
+    }
+  }
+  /* Without the box the figure is a line of text: it starts where the label
+     does. The slot then takes its text's width instead of the row's. */
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]:not(
+      [data-tone]
+    ):has(input[readonly]:enabled)
+    .smart-slot {
+    flex: var(--au-readonly-box, 1) 1 auto;
+  }
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]:not([data-tone])
+    .smart-input:read-only:enabled {
+    width: auto;
+    field-sizing: content;
   }
   /* A server (or group) error: the ring, the edge and the „?" speak its colour
    until the next edit clears it. */
