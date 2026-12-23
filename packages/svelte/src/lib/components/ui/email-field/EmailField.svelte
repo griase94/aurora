@@ -178,9 +178,10 @@
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<EmailParts>) => void;
 		/**
-		 * A stored address wears the quiet check at rest (default). Off: the
-		 * check waits for the person's own edit, so an edit dialog does not
-		 * confirm a value nobody looked at (SmartField `seededCheck`).
+		 * A stored address wears the quiet check at rest (default). Off, for a
+		 * form that edits a stored record: neither the check nor a question
+		 * (an unknown ending, a likely typo) until the person edits the address
+		 * (SmartField `seededCheck`).
 		 */
 		seededCheck?: boolean;
 		/** Called when focus leaves the field. */
@@ -217,6 +218,8 @@
 		if (s.asked && !s.suggestion && (s.verdict === 'partial' || s.verdict === 'empty')) return 0;
 		const p = Number.isNaN(s.progress) ? 0 : s.progress;
 		const settled = s.status === 'check' || s.status === 'q' || !s.focused || s.quiet;
+		// A stored address the field does not ask about can be sent as it stands.
+		if (s.stored && s.verdict === 'unusual') return 1;
 		if (!settled || s.suggestion) return Math.min(p, 0.75);
 		return s.verdict === 'valid' ? 1 : p;
 	}

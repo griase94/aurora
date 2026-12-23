@@ -17,10 +17,12 @@
  *    unit files only the Atlas job runs (`tests/unit/kit-showcase-*`, which
  *    skip themselves unless ATLAS_JOB=1) and the vitest config they run with.
  *  - `site` runs on the shared inputs and on the docs app outside its tests.
- *  - The label `ci:full` forces all three in full, whatever the diff.
+ *  - The label `ci:full` forces all three in full, whatever the diff, on a
+ *    pull request that is ready for review.
  *  - A draft pull request runs none of the three (its author is still
- *    pushing steps; the other jobs still run), unless it carries `ci:full`.
- *    Marking it ready for review starts a run that selects by the diff.
+ *    pushing steps; the other jobs still run), `ci:full` or not: a draft with
+ *    the label ran every browser job on every push. Marking it ready for
+ *    review starts a run that selects by the diff, or in full with `ci:full`.
  *  - `lane` says which of the two a run is: "draft" when the draft rule left
  *    the browser jobs out, "full" otherwise. The workflow's last job reports
  *    a draft lane as `ci-draft`, so a commit gets a green `ci-ok` only from a
@@ -85,7 +87,7 @@ export function kitSelection({
     atlas: true,
     site: true,
   });
-  if (labels.includes(FORCE_LABEL)) return all();
+  // The draft rule comes first: `ci:full` applies once the pull request is ready.
   if (draft)
     return {
       lane: "draft",
@@ -95,6 +97,7 @@ export function kitSelection({
       atlas: false,
       site: false,
     };
+  if (labels.includes(FORCE_LABEL)) return all();
   const paths = files.map((f) => f.trim()).filter(Boolean);
   if (paths.some((p) => SHARED.some((re) => re.test(p)))) return all();
 
