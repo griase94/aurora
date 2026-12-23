@@ -42,6 +42,38 @@ test("a read-only switch and a read-only, unanswered radio show the focus ring",
   expect(await style(mark, "border-top-style")).toBe("dashed");
 });
 
+test("a click on Reset brings back the answers the form started with", async ({
+  page,
+}) => {
+  // A real click: the browser clears the inputs after the event's microtasks,
+  // which a script's form.reset() does not show.
+  await open(page, "components-choice-radiogroup--reset");
+  const yearly = page.getByRole("radio", { name: "Yearly" });
+  const reminder = page.getByRole("switch");
+  const sent = () =>
+    page.evaluate(() => [
+      ...new FormData(document.querySelector("form")!).entries(),
+    ]);
+  const start = await sent();
+  expect(start).toEqual([
+    ["plan", "yearly"],
+    ["reminder", "on"],
+  ]);
+  for (const change of [true, false]) {
+    if (change) {
+      await page.getByText("Monthly", { exact: true }).click();
+      await page.getByText("Remind me before it renews").click();
+      expect(await sent()).toEqual([["plan", "monthly"]]);
+    }
+    await page.getByRole("button", { name: "Undo changes" }).click();
+    await expect(yearly).toBeChecked();
+    await expect(reminder).toBeChecked();
+    // Still there once every timer of the reset has run.
+    await page.waitForTimeout(100);
+    expect(await sent()).toEqual(start);
+  }
+});
+
 test("under the pointer, invalid stays red and a chosen card stays chosen", async ({
   page,
 }) => {
