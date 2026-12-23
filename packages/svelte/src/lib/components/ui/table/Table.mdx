@@ -142,9 +142,9 @@ while they run beneath. At rest it is the ordinary head.
 The sticky head's public hooks are exactly these: `stickyHead` and
 `--au-table-max-height` choose the behaviour; `--au-table-sticky-top` and
 `--au-table-sticky-bottom` say what the page docks above and below;
-`--au-table-ground` is the opaque ground of a sticky head and of every pinned
-cell (the unpinned head of a `plain` table that never sticks is transparent, so
-that the card's edge shows); and `data-head-stuck` on the root says the head is
+`--au-table-ground` is the opaque ground of every head, pinned cell and stuck
+total (only the unpinned head of a `plain` table that never sticks is
+transparent, so that the card's edge shows); and `data-head-stuck` on the root says the head is
 stuck now. The head cells'
 `::before` and `::after` (the fade, the rule) are the table's own: an app
 never draws a stuck surface or a divider on them, and never needs to.

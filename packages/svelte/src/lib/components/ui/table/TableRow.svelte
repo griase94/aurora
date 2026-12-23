@@ -16,7 +16,10 @@
 		children?: Snippet;
 	};
 
-	/** What a click on a row leaves alone: its own controls and links, and a cell with `opensRow={false}`. */
+	/**
+	 * What a click on a row leaves alone: its own controls and links, and a cell with `opensRow={false}`.
+	 * `role^="radio"` is a radio and its group: the plain role would read as a hand-made radio to the radiogroup guard.
+	 */
 	const INTERACTIVE =
 		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role^="radio"], [role="switch"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="menuitem"], [role="tab"], [contenteditable="true"], [data-keeps-click]';
 </script>

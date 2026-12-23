@@ -232,6 +232,18 @@ test.describe("table linked rows", () => {
       });
       expect(onTop).toBe(true);
     }
+    // So does a group of custom radios, in the gap between two of them too.
+    const gapIsTheGroups = await cell.evaluate((td) => {
+      const group = document.createElement("div");
+      group.setAttribute("role", "radiogroup");
+      group.style.cssText = "inline-size: 40px; block-size: 12px";
+      td.append(group);
+      const r = group.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + 20, r.top + 6);
+      group.remove();
+      return top === group;
+    });
+    expect(gapIsTheGroups).toBe(true);
     await edit.click();
     // Nor does a near miss in a controls' cell with `opensRow={false}`.
     await rows
@@ -295,12 +307,14 @@ test("a plain table's head is clear, a sticky, pinned or nested one is not", asy
     const own = copy("data-scroll", "own");
     const surface = copy("data-variant", "surface");
     table.after(sticky);
+    sticky.querySelector("tbody td")!.append(table.cloneNode(true));
     table.querySelector("tbody td")!.append(own, surface);
     const seen = {
       plain: ground(table),
       sticky: ground(sticky),
       nestedOwnHeight: ground(own),
       nestedSurface: ground(surface),
+      nestedInSticky: ground(sticky.querySelector(".au-table")!),
       pinned: "",
     };
     head.setAttribute("data-pin", "start");

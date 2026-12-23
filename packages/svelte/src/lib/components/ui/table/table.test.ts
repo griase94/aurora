@@ -316,7 +316,7 @@ describe("row-click forwarding", () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
-  it.each(["radio", "checkbox", "switch"])(
+  it.each(["radio", "radiogroup", "checkbox", "switch"])(
     "leaves a click on a control with the role %s alone",
     async (role) => {
       const onAction = vi.fn();
@@ -485,7 +485,7 @@ describe("the sticky head as pinned chrome", () => {
     expect(css).toMatch(
       /\.au-table\[data-head-stuck\] :global\(thead tr:last-child > th::before\) \{\s*opacity: 1;/,
     );
-    expect(css).toMatch(/:global\(thead th\) \{[^}]*background: var\(--au-table-head-ground\)/);
+    expect(css).toMatch(/:global\(thead th\) \{[^}]*background: var\(--au-table-head-ground, var\(--au-table-ground\)\)/);
   });
 
   it("is not stuck at rest", () => {

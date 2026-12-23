@@ -374,8 +374,9 @@
 			--au-table-edge: var(--au-table-inset, 1rem);
 			--au-table-pad: 0.75rem;
 			--au-table-ground: var(--card);
-			/* On every root, so a table inside another's cell keeps its own. */
-			--au-table-head-ground: var(--au-table-ground);
+			/* Reset on every root, so a table inside another's cell keeps its own.
+			   Unset means the table's ground, read at the head cell. */
+			--au-table-head-ground: initial;
 			/* Whole pixels at any text size, so no hairline blurs. */
 			--au-table-row-height: round(var(--au-row-h), 1px);
 			--au-table-head-height: round(max(2rem, calc(var(--au-row-h) - 0.25rem)), 1px);
@@ -553,7 +554,7 @@
 		/* The column head: sentence case, 12 px at 600, one line. */
 		.au-table :global(thead th) {
 			block-size: var(--au-table-head-height);
-			background: var(--au-table-head-ground);
+			background: var(--au-table-head-ground, var(--au-table-ground));
 			color: var(--ink-500);
 			font-size: var(--text-meta);
 			font-weight: 600;
@@ -562,8 +563,9 @@
 		}
 		/* On a card's own surface a head that never sticks hides nothing, and an
 		   opaque one would cover the ring at the card's edge. A pinned head has
-		   cells under it and keeps the opaque ground of every pin (below). */
-		.au-table[data-variant="plain"]:not([data-sticky-head], [data-scroll="own"]) {
+		   cells under it and keeps the opaque ground of every pin (below), and
+		   so does the head of a table inside a sticky one: it sticks with it. */
+		.au-table[data-variant="plain"]:not([data-sticky-head], [data-scroll="own"]):global(:not(.au-table:is([data-sticky-head], [data-scroll="own"]) *)) {
 			--au-table-head-ground: transparent;
 		}
 		.au-table[data-variant="surface"] :global(thead tr:first-child > th:first-child) {
@@ -679,7 +681,7 @@
 		/* A cell's own controls stand above the link by their place in the
 		   markup, with no layer of their own that could rise over a pinned
 		   column. No specificity: a control positioned otherwise stays so. */
-		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"])) {
+		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [contenteditable="true"])) {
 			position: relative;
 		}
 		/* Keyboard focus rings the whole row, not the link. Painted by the cells
