@@ -53,15 +53,20 @@
  * and Textarea move the icon (beside the chevron, to the top line).
  *
  * READ-ONLY: `[readonly]` (the attribute, not `:read-only`, which a select and
- * a button match too) keeps the card fill and the ink and drops to
- * `--field-edge-readonly` with no hover step: it reads as a value you can
- * select and copy, not one you can change. That edge sits between the field
- * edge and the hairline: on the 6% hairline
- * a read-only field read as loose text on a Light card. DISABLED is the other
- * one: the well (`bg-secondary`) and `ink-500`, no opacity, so the value
- * stays legible but plainly dead. Round 1 gave read-only the well too, so the
- * two differed in ink alone. An invalid read-only field keeps its red edge
- * (`not-aria-invalid:`), or the quiet edge painted over the alert.
+ * a button match too) has one look in every field, and `data-aurora-readonly`
+ * picks it. `boxed`, the default: the field's own box with the ink undimmed,
+ * the edge at `--au-field-edge-readonly`, no hover step, and a lock at the
+ * inline end (`--field-readonly-icon`, a background as the alert is). `plain`:
+ * the value as a line of text, without edge, ground, insets, control height or
+ * lock. Both are one set of rules: a length is multiplied by the knob
+ * `--au-readonly-box` or `--au-readonly-lock` (1 or 0; 1 on a page without the
+ * token stylesheet). A field with a height or an inset of its own names it in
+ * `--field-h` and `--field-px`, which these rules read. An invalid read-only
+ * field has none of this (`not-aria-invalid:`): the box, its red edge and the
+ * alert, in both looks. A `<select>` that carries the attribute can still be
+ * changed, so it is not drawn as locked (`:not(select)`). A disabled one is
+ * disabled: the well (`bg-secondary`) and `ink-500`, no opacity, so the value
+ * stays legible but plainly dead.
  *
  * AUTOFILL: Chrome and Safari paint an autofilled field pale yellow or blue
  * (an `!important` UA rule an author cannot outrank) and drop its background
@@ -113,7 +118,11 @@ export const FIELD_SURFACE = [
   // The mark sits at the inline end: `--field-icon-pos` flips with `dir`
   // (styles/form-fields.css), the padding is logical.
   "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[1rem] aria-invalid:bg-position-(--field-icon-pos) aria-invalid:pe-9",
-  "[&[readonly]]:not-aria-invalid:border-field-edge-readonly",
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:border-field-edge-readonly [&:not(select)[readonly]]:enabled:not-aria-invalid:border-[length:calc(1px*var(--au-readonly-box,1))]",
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:bg-(--au-field-readonly-ground) [&:not(select)[readonly]]:enabled:not-aria-invalid:ps-[calc(var(--field-px,0.75rem)*var(--au-readonly-box,1))]",
+  // The end inset: the lock's room (2.25rem) with a lock, the box's inset without.
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_var(--field-px,0.75rem)*var(--au-readonly-box,1)*(1_-_var(--au-readonly-lock,1)))]",
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:bg-(image:--field-readonly-icon) [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-no-repeat [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-size-[calc(0.875rem*var(--au-readonly-lock,1))] [&:not(select)[readonly]]:enabled:not-aria-invalid:bg-position-(--field-icon-pos)",
   "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-(--au-field-disabled-ground) disabled:text-ink-500",
   // Forced colours map the well and ink-500 to Canvas and CanvasText, so a
   // disabled field looked editable: GrayText is the
@@ -123,7 +132,11 @@ export const FIELD_SURFACE = [
   "focus-visible:focus-ring",
 ].join(" ");
 
-export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE}`;
+/** The height of a read-only field: the control's with the box, one line of text without. */
+const READONLY_H =
+  "[&:not(select)[readonly]]:enabled:not-aria-invalid:h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1)_+_1lh*(1_-_var(--au-readonly-box,1)))] [&:not(select)[readonly]]:enabled:not-aria-invalid:min-h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1))]";
+
+export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE} ${READONLY_H}`;
 
 /**
  * The same field as a SHELL around an inner `<input>` (smart fields).
@@ -160,7 +173,10 @@ export const FIELD_SHELL_CLASS = [
   "hover:not-data-tone:not-has-[input:is(:disabled,[readonly])]:border-field-edge-hover",
   "data-[tone=warn]:border-severity-warn-accent",
   "data-[tone=critical]:border-severity-critical-accent",
-  "has-[input[readonly]]:not-data-tone:border-field-edge-readonly",
+  // Read-only, as FIELD_SURFACE; the lock is the field's own, in its status slot.
+  "has-[input[readonly]:enabled]:not-data-tone:border-field-edge-readonly has-[input[readonly]:enabled]:not-data-tone:border-[length:calc(1px*var(--au-readonly-box,1))]",
+  "has-[input[readonly]:enabled]:not-data-tone:bg-(--au-field-readonly-ground) has-[input[readonly]:enabled]:not-data-tone:px-[calc(var(--smart-pad-x,0.75rem)*var(--au-readonly-box,1))]",
+  "has-[input[readonly]:enabled]:not-data-tone:h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1)_+_1lh*(1_-_var(--au-readonly-box,1)))] has-[input[readonly]:enabled]:not-data-tone:min-h-[calc(var(--field-h,var(--au-control-h-md))*var(--au-readonly-box,1))]",
   "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) has-[input:disabled]:text-ink-500",
   "forced-colors:has-[input:disabled]:border-[GrayText] forced-colors:has-[input:disabled]:text-[GrayText]",
   "has-[input:focus-visible]:focus-ring",

@@ -107,12 +107,9 @@
 </Story>
 
 <!--
-	Two owner questions render here. `disabledGround`: "recessed" (the shipped
-	value, the page ground under the card in Dark) or "well" (the lighter well
-	of before). `readonlyLook`: "bare-lock" (shipped: no frame, no ground, the
-	lock at the inline end), "quiet-edge" (the quiet read-only edge, no glyph)
-	or "quiet-edge-lock" (the edge and the lock). The other options are drawn
-	by overriding the shipped classes from the story only.
+	`disabledGround`: "recessed" (the shipped value, the page ground under the
+	card in Dark) or "well" (a lighter well), drawn by overriding the token from
+	the story only. The looks of a read-only field are on the Field page.
 -->
 <Story
 	name="States"
@@ -120,34 +117,25 @@
 	tags={["!dev"]}
 	argTypes={{
 		disabledGround: { control: "inline-radio", options: ["recessed", "well"] },
-		readonlyLook: { control: "inline-radio", options: ["bare-lock", "quiet-edge", "quiet-edge-lock"] },
 	}}
-	args={{ disabledGround: "recessed", readonlyLook: "bare-lock" } as never}
+	args={{ disabledGround: "recessed" } as never}
 >
 	{#snippet template(args)}
-		{@const knobs = args as unknown as { disabledGround?: string; readonlyLook?: string }}
-		{@const edge = knobs.readonlyLook === "quiet-edge" || knobs.readonlyLook === "quiet-edge-lock"}
+		{@const knobs = args as unknown as { disabledGround?: string }}
 		<div
 			class="flex flex-col gap-6"
 			data-disabled-ground={knobs.disabledGround}
-			data-readonly-look={knobs.readonlyLook}
 			style:--au-field-disabled-ground={knobs.disabledGround === "well" ? "var(--au-surface-sunken)" : undefined}
-		>
-		<div
-			class={edge
-				? "contents [&_[data-readonly]:not([data-invalid])]:border-field-edge-readonly! [&_[data-readonly]:not([data-invalid])]:bg-card!" +
-					(knobs.readonlyLook === "quiet-edge" ? " [&_[data-status=readonly]]:hidden!" : "")
-				: "contents"}
 		>
 		<!--
 			Every state with a typed value, inside the FieldGroup a form gives it,
 			so Invalid shows what the person meets: the red edge and the icon in
-			the field, the sentence under it. Read-only keeps the card and the ink
-			on a hairline (a value to copy); Disabled is the well and ink-500.
+			the field, the sentence under it. Read-only keeps the box and the ink,
+			with a quieter edge and a lock (a value to copy); Disabled is the well and ink-500.
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the card, the ink and a hairline; disabled sits in the well with `ink-500` (`FIELD_SURFACE`)."
+			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the box and the ink, with a quieter edge and a lock; disabled sits in the well with `ink-500` (`FIELD_SURFACE`)."
 			ruleSource="ui/field-class/index.ts, FIELD_SURFACE"
 		>
 			{#snippet specimen(state)}
@@ -188,7 +176,6 @@
 			<FieldGroup label="Eintritt" for="input-ro-eintritt">
 				{#snippet children({ describedBy })}<Input id="input-ro-eintritt" value="01.03.2021" readonly aria-describedby={describedBy} />{/snippet}
 			</FieldGroup>
-		</div>
 		</div>
 		</div>
 	{/snippet}

@@ -7,7 +7,8 @@
    by that much and stops 9 px before the next label.
 
      --au-form-row-gap  the pitch of a scope (a token: 1rem or more; from
-                        2rem on a one-line sentence moves nothing)
+                        2rem on a one-line sentence moves nothing). Every
+                        density has its own value in the token stylesheet
      --_form-rows       the pitch in effect, set inside a form only: read on
                         the form and on a part that names a rhythm, nowhere else
 
@@ -21,16 +22,6 @@
   syntax: "<length>";
   inherits: true;
   initial-value: 28px;
-}
-
-/* What a density starts from: with the tokens, so a brand can name another. */
-@layer aurora.tokens {
-  :where([data-aurora-density]) {
-    --au-form-row-gap: 2rem;
-  }
-  :where([data-aurora-density="compact"]) {
-    --au-form-row-gap: 1rem;
-  }
 }
 
 @layer aurora.components {

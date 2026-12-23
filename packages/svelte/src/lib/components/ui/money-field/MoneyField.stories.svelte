@@ -69,7 +69,7 @@
 			{
 				date: "2026-10-29",
 				ruling:
-					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only hairline, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). One money anatomy: the hero is AmountField's (the inline-size container, the figure at weight 700 stepping down by container queries, the € in text-title-s, the sign in its 24px box). Amounts print a plain 0; the ＋ key is the Lucide plus on --secondary.",
+					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only edge and lock, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). One money anatomy: the hero is AmountField's (the inline-size container, the figure at weight 700 stepping down by container queries, the € in text-title-s, the sign in its 24px box). Amounts print a plain 0; the ＋ key is the Lucide plus on --secondary.",
 			},
 		],
 	};
@@ -475,7 +475,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only on a hairline, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
+			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only in the same box with a lock, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
 			ruleSource="ui/field-class/index.ts"
 		>
 			{#snippet specimen(state)}
@@ -510,7 +510,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="The hero speaks AmountField's surface grammar: the amount surface at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, a quiet well when read-only. Empty, it shows the 0,00 € placeholder."
+			rule="The hero speaks AmountField's surface grammar: the amount surface at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, the same surface with a quieter edge and a lock in its top corner when read-only. Empty, it shows the 0,00 € placeholder."
 			ruleSource="ui/hero-field/hero-field-class.ts"
 		>
 			{#snippet specimen(state)}

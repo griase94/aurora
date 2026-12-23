@@ -258,7 +258,7 @@ root, and `prefers-contrast: more` sets it for the person who asks.
 Fields read `--au-field-edge` and its hover and read-only steps; the secondary
 Button and the toolbar buttons read `--au-button-edge`, and so does the edge of
 a filter or toggle pill (`--au-pill-edge`). No component reads
-`--au-edges-mark-width` yet, nor `--au-edge-rule` and `--au-form-row-gap`.
+`--au-edges-mark-width` yet, nor `--au-edge-rule`.
 
 **Per app**, on the root; **per use**, on any part of it:
 
@@ -320,6 +320,52 @@ full edge too, because the preset means 3:1 on every outline of a row.
 field roles on a subtree and still work; they do not reach buttons or pills.
 They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
 to `quiet`.
+
+### `readonly`: what a read-only field keeps of the editable one
+
+| `data-aurora-readonly` | What it is for |
+| --- | --- |
+| `boxed` | the default: the editable field's box (height, insets, radius, ground) with a quieter edge, the value in ink, a lock at the inline end; for one locked field among editable ones, or a form shown before it can be edited |
+| `plain` | the value as a line of text that starts where its label starts: no edge, ground, insets, control height or lock; for a detail page where nothing is editable |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | boxed | plain | What it is |
+| --- | --- | --- | --- |
+| `--au-readonly-box` | 1 | 0 | the share of the box: edge, ground, insets and least height are multiplied by it |
+| `--au-readonly-lock` | 1 | 0 | the size of the lock, and with it the room it takes |
+
+Two knobs, because the lock is a choice of its own: `custom` with
+`--au-readonly-lock: 0` is the box without a glyph. Colours are roles that take
+the box's share: `--au-field-edge-readonly`, which is a share of the edges axis
+as well, so both attributes work on any element and in any order, and
+`--au-field-readonly-ground`. Lengths are no roles: a size, a density and a
+row scope each have their own, so the field multiplies its own length by the
+knob. Without the token stylesheet the knobs fall back to 1.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
+**What stays in both looks.** The focus ring, and an invalid field: the server's
+word brings back the box with the red edge and the alert, which stands where
+the lock would.
+
+**A hero figure.** A large amount or date is set at a right-hand ruler. Its lock
+stands in the box's top corner and takes no room beside the figure. In `plain`
+the figure starts where the label starts; a browser without
+`field-sizing: content` indents it there.
+
+**Forced colours.** Every scope is `boxed` with its lock, a custom one too
+(`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`
+does not touch the axis.
+
+**Not on the axis.** A checkbox, a radio and a switch keep their dashed edge.
+CopyField is no read-only field. A native `<select>` has no read-only state and
+stays as it is.
+
+A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
+colour on its own element in `plain` too; it does not show, because the edge has
+no width there.
 
 ## 5 · The rule
 

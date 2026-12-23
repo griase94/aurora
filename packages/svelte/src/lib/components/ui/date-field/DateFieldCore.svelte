@@ -38,6 +38,7 @@
 	} from '../../../engines/date/input.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import FieldLock from '../_shared/FieldLock.svelte';
 	import DatePicker from './DatePicker.svelte';
 	import DateQuickPicks from './DateQuickPicks.svelte';
 	import {
@@ -69,7 +70,8 @@
 		/**
 		 * Shows the date as a value to read and copy: the text stays selectable,
 		 * the calendar and the quick picks are off, the field drops to the
-		 * read-only look of `FIELD_CLASS` (hairline, card, ink).
+		 * read-only look of every field (`data-aurora-readonly`): the box with
+		 * a lock, or the value alone.
 		 */
 		readonly?: boolean;
 		id?: string;
@@ -379,8 +381,10 @@
 	// Each step is a closed range (`@min-[a]:@max-[b]:`), so no two steps
 	// ever match at once and the result never depends on rule order.
 	const PAIR_INPUT = [
-		'h-14 min-h-14',
+		'h-14 min-h-14 [--field-h:3.5rem]',
 		// insets and the trigger's room: 12/44 → 10/36 below 11rem → 8/32 below 9rem
+		// (`--field-px` hands the inset to FIELD_CLASS's read-only rules)
+		'@min-[9rem]:@max-[11rem]:[--field-px:0.625rem] @max-[9rem]:[--field-px:0.5rem]',
 		'@min-[9rem]:@max-[11rem]:pl-2.5 @min-[9rem]:@max-[11rem]:pr-9 @max-[9rem]:pl-2 @max-[9rem]:pr-8',
 		'@min-[9rem]:@max-[11rem]:aria-invalid:pr-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center]',
 		'@max-[9rem]:aria-invalid:pr-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center]',
@@ -408,13 +412,14 @@
 			FIELD_CLASS,
 			// pr-11 keeps the digits clear of the trailing calendar trigger; an
 			// invalid field moves FIELD_CLASS's alert icon just inside it. A
-			// read-only field has no trigger, so it keeps FIELD_CLASS's own inset.
+			// read-only field has no trigger: FIELD_CLASS paints its lock there.
 			'tabular-nums',
 			!readonly && 'pr-11 aria-invalid:pr-17 aria-invalid:bg-position-[right_2.875rem_center]',
 			// The toolbar canon: a row control may step down to 40px from md,
 			// a form field never does. This replaces the `class="h-9 …"` hacks that
 			// two callsites had grown.
-			size === 'row' && 'md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11',
+			size === 'row' &&
+				'md:h-10 md:min-h-10 md:[--field-h:2.5rem] pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:[--field-h:2.75rem]',
 			// The paired date: the same field, as tall as the
 			// Betrag's hero shell beside it, so the row shares one top and one
 			// bottom edge without the date wearing a second display figure.
@@ -423,8 +428,11 @@
 		)
 	);
 
+	/** Read-only and nothing else to show: an invalid or a disabled field keeps that look. */
+	const locked = $derived(readonly && !ariaInvalid && !disabled);
+
 	const heroInput = $derived(
-		cn(HERO_INPUT, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4')
+		cn(HERO_INPUT, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4', locked && READONLY_FIGURE)
 	);
 
 	// The hero's calendar trigger: the 24px prefix box is its visible target,
@@ -468,8 +476,8 @@
 				     disabled button, whose :disabled dimmed the label as if
 				     the whole field were off), and the glyph stays as a static mark
 				     in the hero's anatomy, at full accent like the Betrag's sign. -->
-				<span class={HERO_PREFIX} aria-hidden="true" data-slot="date-field-glyph"
-					><CalendarIcon class="size-5" /></span
+				<span class={cn(HERO_PREFIX, locked && READONLY_GLYPH)} aria-hidden="true" data-slot="date-field-glyph"
+					><CalendarIcon class="size-5 max-w-full" /></span
 				>
 			{:else}
 				<DatePicker
@@ -518,6 +526,10 @@
 					aria-hidden="true"
 					data-slot="hero-invalid-icon"
 				/>
+			{/if}
+			{#if locked}
+				<!-- In the box's top corner, above the figure's line: the figure keeps its ruler. -->
+				<FieldLock class="absolute end-1.5 top-[0.3125rem]" />
 			{/if}
 			<input type="hidden" {name} value={iso} />
 		</div>

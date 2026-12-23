@@ -1227,7 +1227,7 @@
 		   with a real box: it is the origin a Button's `fly` completion flies
 		   from, and `display: none` would give it none. Asked for
 		   (`fieldCharge` ring), it is the shell's own slot again. */
-		.money-field[data-charge='none'] :global(.smart-status:not([data-s='alert'])) {
+		.money-field[data-charge='none'] :global(.smart-status:not([data-s='alert'], [data-s='lock'])) {
 			position: absolute;
 			inset-inline-end: 0.75rem;
 			top: 50%;
@@ -1489,6 +1489,13 @@
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
 			background: var(--amount-surface);
 		}
+		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			background: color-mix(
+				in srgb,
+				var(--amount-surface) calc(var(--au-readonly-box, 1) * 100%),
+				transparent
+			);
+		}
 	}
 
 	@layer aurora.components {
@@ -1517,7 +1524,7 @@
 		}
 		/* A figure too wide at the fit floor takes the status mark's room (the
 		   fit effect sets data-money-crowded). */
-		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']) {
+		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']:not([data-s='lock'])) {
 			display: none;
 		}
 		.money-field[data-size='hero'] :global(.smart-slot) {
@@ -1596,6 +1603,20 @@
 			.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 				padding-right: 0.5rem;
 			}
+		}
+		/* Read-only without the box: no inset on either side. */
+		.money-field[data-size='hero']:not([data-signed])
+			:global(.smart-shell:not([data-tone]):has(input[readonly]:enabled) .smart-slot) {
+			padding-left: calc(1rem * var(--au-readonly-box, 1));
+		}
+		.money-field[data-currency='edge']:not([data-size='hero'])
+			:global(.smart-shell:not([data-tone]):has(input[readonly]:enabled) .smart-slot) {
+			flex: var(--au-readonly-box, 1) 1 auto;
+		}
+		.money-field[data-currency='edge']:not([data-size='hero'])
+			:global(.smart-shell:not([data-tone]) .smart-input:read-only:enabled) {
+			width: auto;
+			field-sizing: content;
 		}
 		/* Room for one refused glyph at the trailing edge: the value stops
 		   a glyph short of the slot's edge, input and overlay alike, and the € sits
@@ -1676,6 +1697,18 @@
 			.money-field[data-size='hero'] .money-sign {
 				margin-left: 0.875rem;
 				margin-right: 0.5rem;
+			}
+		}
+		/* Read-only the sign's box and its inset go with the field's: the sign is
+		   the first character of the line of text. */
+		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) .money-sign {
+			width: auto;
+			min-width: calc(1.5rem * var(--au-readonly-box, 1));
+			margin-left: calc(0.375rem * var(--au-readonly-box, 1));
+		}
+		@media (min-width: 40rem) {
+			.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) .money-sign {
+				margin-left: calc(0.875rem * var(--au-readonly-box, 1));
 			}
 		}
 

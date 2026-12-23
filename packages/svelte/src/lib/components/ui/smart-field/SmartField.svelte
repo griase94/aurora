@@ -446,6 +446,7 @@
 	} from './timing.js';
 	import { smartSubmitGuard, type SmartGuard } from './submit-guard.js';
 	import { getSmartStill, STILL_PAUSE_MS } from './still.js';
+	import FieldLock from '../_shared/FieldLock.svelte';
 	import { readonlyPointer } from './readonly-focus.js';
 	import { attachFormData } from './form-data.js';
 	import { smartFieldMessages } from './messages.js';
@@ -575,7 +576,7 @@
 	const ringOn = $derived(fieldCharge === 'ring' || fieldCharge === 'ring+edge');
 	const edgeOn = $derived(fieldCharge === 'edge' || fieldCharge === 'ring+edge');
 	/** A badge with no trail to ride on takes the lead's corner instead. */
-	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead);
+	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 	// A field with a product `chargeOf` and an explicit ring keeps the ring at rest.
 	const persistentRing = $derived(
 		ringAtRest && !!chargeOf && ringOn
@@ -1516,6 +1517,7 @@
 		persistentRing &&
 			statusBase === 'none' &&
 			!disabled &&
+			!readonly &&
 			!view.problem &&
 			result.verdict !== 'invalid' &&
 			result.verdict !== 'malformed'
@@ -1528,6 +1530,9 @@
 	const statusShown = $derived<SmartFieldState['status']>(
 		shellTone === 'critical' && !disabled ? 'alert' : statusKept
 	);
+
+	// The status slot of a read-only field holds the lock; an alert takes its place.
+	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
 	// past the last marked char, so a following separator is not underlined.
@@ -1899,7 +1904,7 @@
 		bind:this={statusEl}
 		class="smart-status"
 		data-slot="smart-status"
-		data-s={statusShown}
+		data-s={locked ? 'lock' : statusShown}
 		data-quiet={tstate.checkQuiet || undefined}
 		aria-hidden="true"
 	>
@@ -1918,6 +1923,7 @@
 		<span class="smart-q">?</span>
 		<span class="smart-alert"><CircleAlert /></span>
 		<span class="smart-spin"></span>
+		{#if locked}<FieldLock class="smart-lock" />{/if}
 	</span>
 {/snippet}
 

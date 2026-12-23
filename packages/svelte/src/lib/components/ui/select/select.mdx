@@ -76,6 +76,11 @@ None. A select is a select.
 
 ## 05 States
 
+A native select has no read-only state: the attribute does nothing on it. In a
+read-only Field it keeps its box and its chevron, with a quieter edge and no lock,
+because it can still be changed, and `data-aurora-readonly` does not touch it. Show a
+fixed choice as a read-only `Combobox`, or as an `Input` with the option's words.
+
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon

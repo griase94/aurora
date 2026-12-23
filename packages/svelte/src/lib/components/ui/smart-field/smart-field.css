@@ -82,6 +82,18 @@
     font-size: var(--text-title);
     line-height: var(--text-title--line-height);
   }
+  /* Read-only, FIELD_SHELL_CLASS computes the height from the size's own
+     (`--field-h`): the control's with the box, one line of text without. */
+  .smart-shell:is([data-size="pair"], [data-size="hero"]):has(
+      input[readonly]:enabled
+    ):not([data-tone]) {
+    --field-h: 3.5rem;
+    height: calc(
+      var(--field-h) * var(--au-readonly-box, 1) + 1lh *
+        (1 - var(--au-readonly-box, 1))
+    );
+    min-height: calc(var(--field-h) * var(--au-readonly-box, 1));
+  }
 }
 
 @layer aurora.components {
@@ -122,6 +134,10 @@
     word-spacing: inherit;
     color: inherit;
     caret-color: var(--smart-accent);
+  }
+  /* Read-only without a box there is no border to reach over. */
+  .smart-shell:not([data-tone]) .smart-input:read-only:enabled {
+    margin-block: calc(-1px * var(--au-readonly-box, 1));
   }
   .smart-input::placeholder {
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
@@ -620,6 +636,44 @@
    form keep their alerts on one vertical. */
   .smart-status[data-s="alert"] {
     justify-items: end;
+  }
+  /* Read-only: the lock at the slot's trailing edge, where the alert stands.
+     Without a lock the slot and the gap before it go too. */
+  .smart-shell .smart-status[data-s="lock"] {
+    justify-items: end;
+    width: calc(1.125rem * var(--au-readonly-lock, 1));
+    margin-left: calc(
+      min(0.5rem, 8px) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
+        (1 - var(--au-readonly-lock, 1))
+    );
+    overflow: hidden;
+  }
+  /* A right-aligned figure (a hero amount or date) keeps its ruler: the lock
+     takes no room beside it and stands in the box's top corner, above the
+     figure's line. */
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+    .smart-status[data-s="lock"] {
+    position: static;
+    width: 0;
+    margin-left: calc(-1 * var(--smart-gap, 0.5rem));
+  }
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"] .smart-lock {
+    position: absolute;
+    top: 0.3125rem;
+    inset-inline-end: 0.375rem;
+  }
+  /* Without the box the figure is a line of text: it starts where the label
+     does. The slot then takes its text's width instead of the row's. */
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]:not(
+      [data-tone]
+    ):has(input[readonly]:enabled)
+    .smart-slot {
+    flex: var(--au-readonly-box, 1) 1 auto;
+  }
+  .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]:not([data-tone])
+    .smart-input:read-only:enabled {
+    width: auto;
+    field-sizing: content;
   }
   /* A server (or group) error: the ring, the edge and the „?" speak its colour
    until the next edit clears it. */

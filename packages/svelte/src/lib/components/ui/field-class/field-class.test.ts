@@ -86,19 +86,25 @@ describe("FIELD_CLASS", () => {
     expect(FIELD_CLASS).toContain("disabled:bg-(--au-field-disabled-ground)");
   });
 
-  it("read-only reads as a value, not as disabled; invalid keeps its edge", () => {
-    // Round 1 gave read-only the disabled well, so the two differed in ink only.
-    expect(FIELD_CLASS).not.toMatch(/\[&\[readonly\]\][^ ]*:bg-/);
-    // Its own quiet edge, not the hairline
-    // a Light card swallowed.
-    expect(FIELD_CLASS).toContain("[&[readonly]]:not-aria-invalid:border-field-edge-readonly");
-    expect(FIELD_CLASS).not.toMatch(/\[&\[readonly\]\][^ ]*:border-hairline/);
-    expect(FIELD_CLASS).not.toMatch(/(^| )\[&\[readonly\]\]:border-field-edge-readonly( |$)/);
+  it("read-only has one look, multiplied by the two knobs; invalid and disabled keep theirs", () => {
+    const RO = "[&:not(select)[readonly]]:enabled:not-aria-invalid:";
+    const own = FIELD_CLASS.split(" ").filter((c) => c.includes("[readonly]") && !c.includes("hover:"));
+    expect(own.length).toBeGreaterThan(0);
+    // Every rule asks for the same state: the box, the red edge and the well come back whole.
+    for (const c of own) expect(c.startsWith(RO), c).toBe(true);
+    for (const c of ["border-field-edge-readonly", "bg-(--au-field-readonly-ground)", "bg-(image:--field-readonly-icon)"])
+      expect(own).toContain(RO + c);
+    // A length reads its knob, 1 on a page without the token stylesheet.
+    const lengths = own.filter((c) => c.includes("calc("));
+    expect(lengths.map((c) => c.slice(RO.length).split("-[")[0])).toEqual(
+      expect.arrayContaining(["border", "ps", "pe", "bg-size", "h", "min-h"]),
+    );
+    for (const c of lengths) expect(c).toMatch(/var\(--au-readonly-(box|lock),1\)/);
   });
 
   it("FIELD_SURFACE is FIELD_CLASS without the height (what Textarea wears)", () => {
-    expect(FIELD_CLASS).toBe(`${FIELD_HEIGHT} ${FIELD_SURFACE}`);
-    expect(FIELD_SURFACE).not.toMatch(/(^| )(min-)?h-/);
+    expect(FIELD_CLASS.startsWith(`${FIELD_HEIGHT} ${FIELD_SURFACE} `)).toBe(true);
+    expect(FIELD_SURFACE).not.toMatch(/(^|[ :])(min-)?h-/);
   });
 
   it("focus is the focus-ring outline, never a box-shadow ring the invalid state can override", () => {
@@ -142,9 +148,12 @@ describe("FIELD_SHELL_CLASS", () => {
   });
 
   it("follows FIELD_SURFACE for read-only and disabled", () => {
-    expect(FIELD_SHELL_CLASS).toContain(
-      "has-[input[readonly]]:not-data-tone:border-field-edge-readonly",
-    );
+    const RO = "has-[input[readonly]:enabled]:not-data-tone:";
+    for (const c of ["border-field-edge-readonly", "bg-(--au-field-readonly-ground)"])
+      expect(FIELD_SHELL_CLASS.split(" ")).toContain(RO + c);
+    // One geometry: the lengths of the shell are the field's own.
+    for (const c of FIELD_CLASS.split(" ").filter((c) => /not-aria-invalid:(min-)?h-/.test(c)))
+      expect(FIELD_SHELL_CLASS).toContain(RO + c.replace(/^.*not-aria-invalid:/, ""));
     expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:bg-(--au-field-disabled-ground)");
     expect(FIELD_SHELL_CLASS).toContain("has-[input:disabled]:text-ink-500");
   });

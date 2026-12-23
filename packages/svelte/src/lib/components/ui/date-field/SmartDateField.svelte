@@ -51,7 +51,8 @@
 		/**
 		 * Shows the date as a value to read and copy: the calendar, the quick
 		 * chips and the arrow steps are off; the field wears `FIELD_SURFACE`'s
-		 * read-only look (hairline, card, ink).
+		 * read-only look of every field (`data-aurora-readonly`): the box with
+		 * a lock, or the value alone.
 		 */
 		readonly?: boolean;
 		id?: string;
@@ -198,6 +199,7 @@
 	import { capitalizeMonths } from '../../../engines/date/phrases.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import DatePicker from './DatePicker.svelte';
+	import { READONLY_GLYPH } from '../hero-field/hero-field-class.js';
 	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
 	import { datePlaceholder } from './date-chrome.js';
@@ -876,6 +878,8 @@
 			? 'line'
 			: askedQuickAt
 	);
+	/** The server's or the group's word: a read-only field keeps its box and wears the alert. */
+	const refused = $derived(!!error || invalid || ariaInvalid === true);
 	const quickOn = $derived(picks.length > 0 && !readonly);
 	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
@@ -1151,9 +1155,9 @@
 	<!-- Read-only has no calendar to open: the glyph stays as a static mark in
 	     the figure's anatomy, as DateFieldCore's hero keeps it. -->
 	<span
-		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
+		class={cn('ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2', !refused && READONLY_GLYPH)}
 		aria-hidden="true"
-		data-slot="date-field-glyph"><CalendarIcon class="size-5" /></span
+		data-slot="date-field-glyph"><CalendarIcon class="size-5 max-w-full" /></span
 	>
 {/snippet}
 
@@ -1271,7 +1275,13 @@
 		{seededCheck}
 		{timing}
 		data-testid={inputTestId}
-		class={cn(size === 'row' && variant === 'compact' && 'md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11', 'date-shell', className)}
+		class={cn(
+			size === 'row' &&
+				variant === 'compact' &&
+				'md:h-10 md:min-h-10 md:[--field-h:2.5rem] pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:[--field-h:2.75rem]',
+			'date-shell',
+			className
+		)}
 	/>
 
 	{#if wordsHint}<span id={formatHintId} class="sr-only">{m.formatHint}</span>{/if}
@@ -1445,6 +1455,13 @@
 			background: var(--amount-surface);
 			/* The badge's halo takes the figure's own surface. */
 			--field-bg: var(--amount-surface);
+		}
+		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			background: color-mix(
+				in srgb,
+				var(--amount-surface) calc(var(--au-readonly-box, 1) * 100%),
+				transparent
+			);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so

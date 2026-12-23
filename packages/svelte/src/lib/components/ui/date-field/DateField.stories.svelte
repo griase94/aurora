@@ -295,7 +295,7 @@
 							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure drops the calendar trigger; the glyph stays as a static mark."
 							: size === "hero field"
 								? "The field grammar at the Betrag's 56px: the same edge, icon, read-only and disabled states as every date field, so the row keeps one height and the Betrag stays the only figure."
-								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the card with a hairline, disabled sits in the well."}
+								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the box with a quieter edge and a lock, disabled sits in the well."}
 						ruleSource={size === "hero" ? "ui/hero-field/hero-field-class.ts" : "ui/field-class/index.ts"}
 					>
 						{#snippet specimen(state)}

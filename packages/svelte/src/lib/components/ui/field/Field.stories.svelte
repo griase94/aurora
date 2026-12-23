@@ -5,6 +5,14 @@
 	import { Textarea } from "../textarea/index.js";
 	import { Select } from "../select/index.js";
 	import { Checkbox } from "../checkbox/index.js";
+	import { Combobox } from "../combobox/index.js";
+	import { DateField } from "../date-field/index.js";
+	import { EmailField } from "../email-field/index.js";
+	import { FieldGroup } from "../field-group/index.js";
+	import { IbanField } from "../iban-field/index.js";
+	import { MoneyField } from "../money-field/index.js";
+	import { NumberField } from "../number-field/index.js";
+	import { PostcodeCity } from "../postcode-city/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -34,6 +42,8 @@
 			"packages/svelte/src/lib/components/ui/field/field.ssr.test.ts",
 		],
 	};
+
+	const READ_ONLY_LOOKS = ["boxed", "plain"] as const;
 
 	const { Story } = defineMeta({
 		title: "Components/Fields/Field",
@@ -147,6 +157,105 @@
 					{/snippet}
 				</Field.Control>
 			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Every field kind once, read-only, after one editable Input to compare with. -->
+<Story
+	name="Read-only"
+	exportName="ReadOnly"
+	argTypes={{
+		look: {
+			control: "inline-radio",
+			options: [...READ_ONLY_LOOKS],
+			description: "The value of data-aurora-readonly around the fields.",
+		},
+	} as never}
+	args={{ look: "boxed" } as never}
+	parameters={{ controls: { include: ["look"] } }}
+>
+	{#snippet template(args, ctx)}
+		<div
+			class="grid max-w-3xl items-start gap-6 sm:grid-cols-2"
+			data-testid="field-readonly"
+			data-aurora-readonly={(args as unknown as { look?: string }).look}
+		>
+			<Field.Root for="{ctx.id}-editable">
+				<Field.Label>Editable input</Field.Label>
+				<Input value="Membership fee 2026" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-input" readonly>
+				<Field.Label>Input</Field.Label>
+				<Input value="Membership fee 2026" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-textarea" readonly>
+				<Field.Label>Textarea</Field.Label>
+				<Textarea value="Paid at the counter." />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-combobox" readonly>
+				<Field.Label>Combobox</Field.Label>
+				<Combobox options={[{ value: "fees", label: "Fees" }, { value: "rent", label: "Rent" }]} value={["fees"]} />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-number" readonly>
+				<Field.Label>NumberField</Field.Label>
+				<NumberField value={12} unit="kg" />
+			</Field.Root>
+			<FieldGroup label="EmailField" for="{ctx.id}-email">
+				{#snippet children({ describedBy, invalid })}
+					<EmailField id="{ctx.id}-email" value="alex@example.com" readonly {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="IbanField" for="{ctx.id}-iban">
+				{#snippet children({ describedBy, invalid })}
+					<IbanField id="{ctx.id}-iban" value="DE89370400440532013000" readonly {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="MoneyField" for="{ctx.id}-money">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-money" cents={125000} currency="EUR" readonly {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			{#each ["mask", "smart"] as const as engine (engine)}
+				<FieldGroup label="DateField, {engine} engine" for="{ctx.id}-date-{engine}">
+					{#snippet children({ describedBy, invalid })}
+						<DateField
+							id="{ctx.id}-date-{engine}"
+							name="date-{engine}"
+							value="2026-03-01"
+							{engine}
+							readonly
+							aria-describedby={describedBy}
+							aria-invalid={invalid}
+						/>
+					{/snippet}
+				</FieldGroup>
+			{/each}
+			<div class="sm:col-span-2">
+				<PostcodeCity idPrefix="{ctx.id}-address" postcode="80331" city="München" readonly />
+			</div>
+			<FieldGroup label="MoneyField, hero" for="{ctx.id}-money-hero">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-money-hero" cents={125000} currency="EUR" size="hero" readonly {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			{#each ["mask", "smart"] as const as engine (engine)}
+				<FieldGroup label="DateField, hero, {engine} engine" for="{ctx.id}-date-hero-{engine}">
+					{#snippet children({ describedBy, invalid })}
+						<DateField
+							id="{ctx.id}-date-hero-{engine}"
+							name="date-hero-{engine}"
+							value="2026-03-01"
+							size="hero"
+							heroAnatomy="figure"
+							{engine}
+							readonly
+							aria-describedby={describedBy}
+							aria-invalid={invalid}
+						/>
+					{/snippet}
+				</FieldGroup>
+			{/each}
 		</div>
 	{/snippet}
 </Story>
