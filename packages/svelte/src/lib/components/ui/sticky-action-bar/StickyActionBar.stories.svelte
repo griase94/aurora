@@ -122,7 +122,7 @@
 	     the bar stands in it; narrower, the bar is pinned to the frame's foot.
 	     The frame plays the window, as in the page above; the page keeps the
 	     list width in it, so a very wide window leaves room, not long rows. -->
-	<div data-testid="beside-frame" class="relative isolate h-[32rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px] [--fab-overhang:0px] after:pointer-events-none after:absolute after:inset-0 after:z-50 after:rounded-[inherit] after:shadow-elev-0">
+	<div data-testid="beside-frame" class="relative isolate h-[32rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px] [--fab-overhang:0px] after:pointer-events-none after:absolute after:inset-0 after:z-[var(--au-overlay-layer,50)] after:rounded-[inherit] after:shadow-elev-0">
 		<div class="h-full overflow-y-auto">
 			<div data-testid="beside-page" class="@container mx-auto max-w-[75rem]">
 				<div class="grid items-start gap-4 p-4 wrap-anywhere @[64rem]:grid-cols-[minmax(0,1fr)_18rem]">
