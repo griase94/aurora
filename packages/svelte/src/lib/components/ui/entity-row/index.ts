@@ -25,3 +25,10 @@ export {
 // The fit engine's registration, for a product row that measures its own
 // title and meta like EntityRow does (TransactionRow).
 export { registerRowFit } from "./row-fit.js";
+// The same for its phone layout: status and amount beside the name and the
+// meta where they fit.
+export {
+  ENTITY_ROW_PHONE_LAYOUT,
+  registerPhoneRow,
+  type EntityRowPhoneLayout,
+} from "./phone-row.js";

@@ -28,6 +28,7 @@ import {
 } from "../../../locales/types.js";
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
+import type { EntityRowPhoneLayout } from "../entity-row/phone-row.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 
 export type AuroraDir = "ltr" | "rtl";
@@ -112,6 +113,11 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * Where the phone rows of every EntityList and EntityRow that names none put
+   * status and amount: `compact` or `regular`. Unset, they draw `compact`.
+   */
+  readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
+  /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
    * platform or user agent, the outermost provider reads the browser once
@@ -176,6 +182,13 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * Where the phone rows (below 30rem) of every EntityList and EntityRow below
+   * that names no `phoneLayout` put status and amount: `compact` (beside the
+   * name and the meta where they fit) or `regular` (always on a line of their
+   * own). Default: unset, so each draws `compact`.
+   */
+  entityRowPhoneLayout?: EntityRowPhoneLayout;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -296,6 +309,8 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    entityRowPhoneLayout:
+      input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -373,6 +388,9 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get entityRowPhoneLayout() {
+    return this.#r.entityRowPhoneLayout;
   }
   get platform() {
     return this.#r.platform;

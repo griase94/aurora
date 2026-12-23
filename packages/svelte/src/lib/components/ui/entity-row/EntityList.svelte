@@ -4,6 +4,7 @@
 	import { CARD_SURFACE } from '../card-class.js';
 	import { getContext, setContext, type Snippet } from 'svelte';
 	import { Skeleton } from '../skeleton/index.js';
+	import { ENTITY_ROW_PHONE_LAYOUT, type EntityRowPhoneLayout } from './phone-row.js';
 
 	/** Matches `EntityRow`'s variant — `cards` hosts `card` rows, `ledger` hosts `flush` rows. */
 	export type EntityListVariant = 'cards' | 'ledger';
@@ -20,6 +21,13 @@
 		 * shortcuts, not a list of things of one kind).
 		 */
 		variant?: EntityListVariant;
+		/**
+		 * Where the rows put status and amount on a phone (below 30rem).
+		 * `compact`: beside the name and the meta where they fit. `regular`:
+		 * always on a line of their own. A row's own `phoneLayout` wins; unset,
+		 * the context's `entityRowPhoneLayout` applies, else `compact`.
+		 */
+		phoneLayout?: EntityRowPhoneLayout;
 		/**
 		 * Optional column header (ledger only): one quiet row of column names
 		 * above the first entry, sticky while the list scrolls under it (below a
@@ -51,11 +59,18 @@
 	export function entityListVariant(): EntityListVariant | undefined {
 		return getContext<(() => EntityListVariant) | undefined>(VARIANT_KEY)?.();
 	}
+
+	const PHONE_KEY = Symbol('entity-list-phone-layout');
+
+	/** Reads the phone layout of the EntityList around a row, if it names one. */
+	export function useListPhoneLayout(): () => EntityRowPhoneLayout | undefined {
+		return getContext<(() => EntityRowPhoneLayout | undefined) | undefined>(PHONE_KEY) ?? (() => undefined);
+	}
 </script>
 
 <script lang="ts">
 	import { statusMessages } from '../skeleton/messages.js';
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { onMount } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
 	/**
@@ -73,6 +88,7 @@
 	let {
 		label,
 		variant = 'ledger',
+		phoneLayout,
 		header,
 		loading = false,
 		loadingRows = 7,
@@ -84,6 +100,9 @@
 	const t = useMessages(statusMessages, () => ownMessages);
 
 	setContext(VARIANT_KEY, () => variant);
+	setContext(PHONE_KEY, () => phoneLayout);
+	const aurora = useAurora();
+	const phone = $derived(phoneLayout ?? aurora.entityRowPhoneLayout ?? ENTITY_ROW_PHONE_LAYOUT);
 
 	/**
 	 * The column header is pinned chrome while it sticks: opaque fill, its
@@ -121,6 +140,7 @@
 		data-slot="entity-list"
 		data-variant="ledger"
 		data-loading=""
+		data-phone-layout={phone}
 		aria-busy="true"
 		class={cn(CARD_SURFACE, 'overflow-clip', className)}
 	>
@@ -164,6 +184,80 @@
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		/* A compact phone row (phone-row.ts writes `data-phone-trail` on the
+		   grids it measured). The regular one, the trail on a third line, is
+		   rows-selection.css; these rules live here because a row always loads its
+		   list's styles. `:not([data-row-head])` outweighs that sheet's phone
+		   rule, `!important` the utilities a caller puts on the trail (a
+		   `self-start` would lay it over the first facts). */
+		@container (width < 30rem) {
+			:global([data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail]),
+			[data-loading][data-phone-layout='compact']
+				:global([data-slot='skeleton-row'] [data-slot='entity-row-grid']) {
+				grid-template-areas:
+					'lead title value act'
+					'lead meta meta act';
+			}
+			:global([data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='meta']) {
+				grid-template-areas:
+					'lead title title act'
+					'lead meta meta act';
+			}
+			/* A list gives its status and amount a minimum width so that they line up
+			   as columns from 30rem. Here each ends its own line, so that width only
+			   costs the room beside the facts: measured and drawn without it. */
+			:global(
+				[data-slot='entity-row-grid']:not([data-row-head]):is([data-phone-trail], [data-phone-measure])
+					> [data-slot='entity-row-trail']
+					> *
+			) {
+				min-width: 0 !important;
+			}
+			/* On the name's line: centred on its first line, whatever the part's
+			   own height, so a pill does not make the line taller. */
+			:global([data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='title'] > [data-slot='entity-row-trail']),
+			:global(
+				[data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='split'] > [data-slot='entity-row-trail'] > :last-child
+			),
+			[data-loading][data-phone-layout='compact']
+				:global([data-slot='skeleton-row'] [data-slot='entity-row-trail']) {
+				grid-area: value;
+				justify-self: end;
+				align-self: start;
+				margin: 0;
+				margin-inline-start: 0.75rem;
+				translate: 0 calc(var(--text-lead) * var(--text-lead--line-height) / 2 - 50%);
+			}
+			:global([data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='split'] > [data-slot='entity-row-trail']) {
+				display: contents !important;
+			}
+			/* On the meta's last line, over the strip reserved below. */
+			:global([data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='meta'] > [data-slot='entity-row-trail']),
+			:global(
+				[data-slot='entity-row-grid']:not([data-row-head])[data-phone-trail='split']
+					> [data-slot='entity-row-trail']
+					> :not(:last-child)
+			) {
+				grid-area: meta;
+				justify-self: end;
+				align-self: end !important;
+				margin: 0;
+			}
+		}
+		/* The strip: the last thing in the meta's wrapping line, so where the
+		   facts leave no room it takes a line of its own, and the trail with it. */
+		:global(
+			[data-slot='entity-row-grid']:is([data-phone-trail='meta'], [data-phone-trail='split'])
+				> [data-slot='entity-row-meta']::after
+		) {
+			content: '';
+			flex: none;
+			width: var(--phone-trail-w);
+			height: var(--phone-trail-h);
+		}
+	}
 
 	@layer aurora-states {
 		/* Forced colours paint no shadow and no background: the ledger card lost

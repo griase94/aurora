@@ -171,6 +171,11 @@ describe("the shipped looks are importable from the family entries", () => {
       () => import("@aurora/svelte/switch"),
       ["SWITCH_THUMB_GLYPH"],
     ],
+    [
+      "@aurora/svelte/entity-row",
+      () => import("@aurora/svelte/entity-row"),
+      ["ENTITY_ROW_PHONE_LAYOUT"],
+    ],
   ] as const)(
     "%s",
     async (_entry, load, names) => {

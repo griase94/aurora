@@ -4,6 +4,7 @@
 	import { cn } from '../../../utils.js';
 	import { CARD_SURFACE } from '../card-class.js';
 	import type { Snippet } from 'svelte';
+	import type { EntityRowPhoneLayout } from './phone-row.js';
 
 	/**
 	 * `flush` — a row inside ONE ledger card, separated from its neighbours by
@@ -59,9 +60,9 @@
 		/**
 		 * Right-hand facts, in this order: status, then amount (the amount
 		 * comes from `Money`, 15/600 tabular). On a narrow row (< 30rem) they
-		 * share the row's last line under the meta, right-aligned: the status,
-		 * then the amount on the right edge; from 30rem
-		 * they stand side by side in the right column.
+		 * are placed by `phoneLayout`; from 30rem they stand side by side in the
+		 * right column. Pass the two as separate elements: one wrapper around
+		 * both moves as one part.
 		 * Presentational by default: the wrapper is `pointer-events-none` so a
 		 * click on the amount still opens the row. A control that lives here
 		 * (the one-tap pay button) carries `pointer-events-auto relative z-20`.
@@ -69,6 +70,15 @@
 		trailing?: Snippet;
 		/** Extra classes on the trailing wrapper, merged with `cn`. */
 		trailingClass?: string;
+		/**
+		 * Where status and amount stand on a phone row (below 30rem). `compact`:
+		 * the amount ends the name's line and the status the meta's last line
+		 * where they fit; where the name needs its whole line both end the
+		 * meta's, and where that is full they take a line under it. `regular`:
+		 * always on that line under the meta. Unset, the list's `phoneLayout`
+		 * applies, then the context's `entityRowPhoneLayout`, else `compact`.
+		 */
+		phoneLayout?: EntityRowPhoneLayout;
 		/**
 		 * The kebab. Sits above the stretched link and keeps its own clicks. A
 		 * row with actions shows no chevron: one trailing control per row.
@@ -102,9 +112,10 @@
 
 <script lang="ts">
 	import { entityRowMessages } from './messages.js';
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { ChevronSlide } from '../chevron-slide/index.js';
-	import { entityListVariant } from './EntityList.svelte';
+	import { entityListVariant, useListPhoneLayout } from './EntityList.svelte';
+	import { ENTITY_ROW_PHONE_LAYOUT, registerPhoneRow } from './phone-row.js';
 	import { registerRowFit } from './row-fit.js';
 
 	/**
@@ -113,7 +124,7 @@
 	 * The whole row is the link, the kebab is the single control that
 	 * overrides it, and the chevron says so before the pointer arrives. The
 	 * anatomy is a container query (rows-selection.css): below 30rem the name
-	 * gets its own line and wraps, and meta + money share the second line;
+	 * gets its own line and wraps, and `phoneLayout` places status and money;
 	 * from 30rem the money column stands on the right edge, and from 48rem
 	 * the row is one 52px band with the meta as its own column. Hover has
 	 * one cue: the name takes the link colour and the chevron nudges 2px; a
@@ -129,6 +140,7 @@
 		leading,
 		trailing,
 		trailingClass,
+		phoneLayout,
 		actions,
 		href,
 		ariaLabel,
@@ -152,6 +164,12 @@
 	// The list sizes the band's columns from what its rows hold (row-fit.ts).
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
+	const listPhone = useListPhoneLayout();
+	const aurora = useAurora();
+	const phone = $derived(
+		phoneLayout ?? listPhone() ?? aurora.entityRowPhoneLayout ?? ENTITY_ROW_PHONE_LAYOUT
+	);
+	$effect(() => (grid && phone === 'compact' ? registerPhoneRow(grid) : undefined));
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(

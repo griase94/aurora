@@ -77,6 +77,20 @@ describe("switchThumbGlyph", () => {
   });
 });
 
+describe("entityRowPhoneLayout", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().entityRowPhoneLayout).toBeUndefined();
+    const outer = createAuroraContext({ entityRowPhoneLayout: "regular" });
+    expect(
+      createAuroraContext({ locale: "fr-FR" }, outer).entityRowPhoneLayout,
+    ).toBe("regular");
+    expect(
+      createAuroraContext({ entityRowPhoneLayout: "compact" }, outer)
+        .entityRowPhoneLayout,
+    ).toBe("compact");
+  });
+});
+
 describe("durationStyle", () => {
   it("defaults to clock and takes the input", () => {
     expect(createAuroraContext().durationStyle).toBe("clock");

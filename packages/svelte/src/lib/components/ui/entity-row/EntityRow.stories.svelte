@@ -78,7 +78,7 @@
 			{
 				date: "2026-09-15",
 				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
-				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:96",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:106",
 			},
 		],
 	};
@@ -94,6 +94,7 @@
 			variant: { control: "inline-radio", options: ["card", "flush"] },
 			muted: { control: "boolean" },
 			truncate: { control: "boolean" },
+			phoneLayout: { control: "inline-radio", options: ["compact", "regular"] },
 			chevron: { control: "boolean" },
 			trailingClass: { control: "text" },
 			title: { control: "text" },
@@ -213,6 +214,54 @@
 				{/each}
 			</EntityList>
 		</div>
+	</div>
+</Story>
+
+<!-- Real phone widths on every screen: the row follows its own width. The
+     rows go through every place the compact layout knows: both beside,
+     a name that needs its line, facts that leave no room, one part, no meta. -->
+{#snippet phoneRows()}
+	{#snippet tile()}
+		<span class="grid size-9 place-items-center rounded-control bg-canvas text-meta text-ink-500" aria-hidden="true">A</span>
+	{/snippet}
+	{#snippet shortFacts()}
+		<IdChip value="A-014" />
+		<span>12.06.2026</span>
+	{/snippet}
+	{#snippet longFacts()}
+		<IdChip value="A-015" />
+		<span>12.06.2026</span>
+		<span>Workshop materials</span>
+		<span>Paid by Jordan Example</span>
+	{/snippet}
+	{#snippet paid()}
+		<StatusPill tone="success" dot>Paid</StatusPill>
+		<Money valueInCents={4_860} class="text-lead font-semibold" />
+	{/snippet}
+	{#snippet open()}
+		<StatusPill tone="open" dot>Waiting for approval</StatusPill>
+		<Money valueInCents={128_000} class="text-lead font-semibold" />
+	{/snippet}
+	{#snippet amountOnly()}
+		<Money valueInCents={1_250} class="text-lead font-semibold" />
+	{/snippet}
+	<EntityRow role="listitem" title="Garden tools" href="/app/a" leading={tile} meta={shortFacts} trailing={paid} />
+	<EntityRow role="listitem" title="Printing the programme for the summer party" href="/app/b" leading={tile} meta={shortFacts} trailing={paid} />
+	<EntityRow role="listitem" title="Workshop" href="/app/c" leading={tile} meta={longFacts} trailing={open} />
+	<EntityRow role="listitem" title="Postage" href="/app/d" leading={tile} meta={shortFacts} trailing={amountOnly} />
+	<EntityRow role="listitem" title="Deposit" href="/app/e" leading={tile} trailing={paid} />
+{/snippet}
+
+<Story name="Phone layout" exportName="PhoneLayout" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["compact", "regular"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full">
+				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
+				<EntityList label="Expenses, {layout}" phoneLayout={layout} data-testid="phone-{layout}">
+					{@render phoneRows()}
+				</EntityList>
+			</div>
+		{/each}
 	</div>
 </Story>
 
