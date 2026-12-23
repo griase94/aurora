@@ -160,10 +160,36 @@ test.describe("Overlay edges", () => {
         expect(Math.abs(body.y + body.height - footer.y)).toBeLessThanOrEqual(
           0.5,
         );
-        // Both lines span the surface.
-        expect(Math.abs(header.width - footer.width)).toBeLessThanOrEqual(0.5);
+        // Both lines span the surface: the dialog's header draws its own.
+        const line =
+          part === "sheet"
+            ? header.width
+            : await page
+                .locator('[data-slot="dialog-header"]')
+                .evaluate((el) =>
+                  parseFloat(getComputedStyle(el, "::after").width),
+                );
+        expect(Math.abs(line - footer.width)).toBeLessThanOrEqual(0.5);
       });
     }
+  }
+
+  for (const width of [390, 1440]) {
+    test(`a dialog's Body without a footer reaches the dialog's edge at ${width}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(LONG_FORM), width, 900);
+      const footer = page.locator('[data-slot="dialog-footer"]');
+      await expect(footer).toHaveCount(1);
+      await footer.evaluate((el) => el.remove());
+      const surface = (await page.locator(SURFACE).boundingBox())!;
+      const body = (await page
+        .locator('[data-slot="dialog-body"]')
+        .boundingBox())!;
+      expect(
+        Math.abs(surface.y + surface.height - (body.y + body.height)),
+      ).toBeLessThanOrEqual(0.5);
+    });
   }
 
   /** Per open surface: its side, and how far the X's centre lies from the centre of the title's first line. */
@@ -197,7 +223,7 @@ test.describe("Overlay edges", () => {
       for (const [story, count] of [
         [LONG_FORM, 1],
         [PRESENTATIONS, 5],
-        [SHORT_VIEWPORT, 2],
+        [SHORT_VIEWPORT, 3],
       ] as const) {
         await open(page, storyUrl(story), width, 900);
         await expect(page.locator(SURFACE)).toHaveCount(count);
@@ -210,6 +236,7 @@ test.describe("Overlay edges", () => {
         expect.arrayContaining([
           "centered short",
           "docked short",
+          "fullscreen short",
           "fullscreen tall",
         ]),
       );

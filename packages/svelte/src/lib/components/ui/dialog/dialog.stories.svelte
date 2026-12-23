@@ -675,16 +675,21 @@
 <Story name="Short viewport" exportName="ShortViewport">
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
-			<p class="text-meta text-ink-500">Both frames are 16rem tall: under 30rem the dialog stamps <code>data-short</code> and the whole surface scrolls as one.</p>
+			<p class="text-meta text-ink-500">Every frame is 16rem tall: under 30rem the dialog stamps <code>data-short</code> and the whole surface scrolls as one.</p>
 			{#each [
-				{ label: "22rem x 16rem box: docked, short", width: "22rem" },
-				{ label: "44rem x 16rem box: centred, short", width: "44rem" },
+				{ label: "22rem x 16rem box: docked, short", width: "22rem", presentation: "auto" },
+				{ label: "44rem x 16rem box: centred, short", width: "44rem", presentation: "auto" },
+				{ label: "21rem x 16rem box: fullscreen, short", width: "21rem", presentation: "fullscreen" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
 					<OverlayFrame height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={shortOpen}>
-								<Dialog.Content portal={to} class="max-h-[calc(100%-1rem)]">
+								<Dialog.Content
+									portal={to}
+									presentation={row.presentation as "auto" | "fullscreen"}
+									class={row.presentation === "auto" ? "max-h-[calc(100%-1rem)]" : undefined}
+								>
 									<Dialog.Header>
 										<Dialog.Title>Edit customer</Dialog.Title>
 										<Dialog.Description>The description stays, however short the window.</Dialog.Description>
