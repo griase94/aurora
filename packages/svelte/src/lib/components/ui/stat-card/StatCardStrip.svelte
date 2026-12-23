@@ -162,7 +162,7 @@
 				aria-expanded={open}
 				aria-controls={panelId}
 				onclick={() => (open = !open)}
-				class="md:hidden flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink-700 focus-visible:focus-ring-inset"
+				class="md:hidden flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-ink-700 focus-visible:focus-ring-inset"
 			>
 				<!-- The slot is a flex row, not a truncating span: a summary that
 				     wants a right-hand fact („3 Sphären") has to be able to place

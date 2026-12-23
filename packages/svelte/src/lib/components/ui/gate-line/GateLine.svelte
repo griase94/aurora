@@ -96,7 +96,7 @@
 		<span class="text-action flex items-center gap-1.5 text-ink-700">
 			{label}
 		</span>
-		{#if pending}<span class="text-micro ml-auto text-ink-500">{pending}</span>{/if}
+		{#if pending}<span class="text-micro ms-auto text-ink-500">{pending}</span>{/if}
 	</div>
 
 	<!-- segmented pill track — the shared kit primitive, which is where the

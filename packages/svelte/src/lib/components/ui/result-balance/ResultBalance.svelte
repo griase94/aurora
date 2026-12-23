@@ -90,7 +90,7 @@
 		<div class="min-w-0">
 			<h2 class="text-lead font-semibold text-ink-900">{title}</h2>
 			{#if subtitle}
-				<p class="mt-0.5 truncate text-meta text-ink-500" data-testid="{testId}-subtitle">
+				<p class="mt-0.5 break-words text-pretty text-meta text-ink-500" data-testid="{testId}-subtitle">
 					{subtitle}
 				</p>
 			{/if}
@@ -115,7 +115,7 @@
 					</span>
 					<dt class="min-w-0 text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
 					<dd
-						class="text-right text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
+						class="text-end text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
 					>
 						{row.value}
 					</dd>
