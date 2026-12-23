@@ -3,7 +3,6 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { NavItem, NavItemState, NavLayout } from "../../../nav/index.js";
-	import type { Tone } from "../../../styles/tone.js";
 	import type { SideNavMessages } from "./messages.js";
 
 	/** `expanded` is the full list, `rail` the slim icon column with flyouts, `drawer` the full list inside a panel. */
@@ -22,9 +21,9 @@
 		layout?: SideNavLayout;
 		/**
 		 * When a rail shows its labels under the icons: `always` (default),
-		 * `touch` (under a coarse pointer only) or `never` (the label is still
-		 * the link's accessible name). The default becomes `touch` once the kit
-		 * has a Tooltip to name an icon on hover.
+		 * `touch` (under a coarse pointer only) or `never`. Without labels the
+		 * label stays the link's accessible name, and a mouse or the keyboard
+		 * shows it in a tooltip.
 		 */
 		railLabels?: SideNavRailLabels;
 		/** The ids of the groups the user opened. A group that holds the current item is open as well. */
@@ -36,33 +35,6 @@
 		/** Renders an item's icon and label; the link, its badge and its state stay the SideNav's. */
 		item?: Snippet<[T, NavItemState]>;
 	};
-
-	/** A badge as drawn: the count, its tone and what it means. */
-	interface Badge {
-		count: number;
-		tone: Tone;
-		label?: string;
-	}
-
-	/** The colour roles a badge reads, per tone: its tint, the text on it, and the mark a rail dot draws. */
-	const BADGE_ROLES: Record<Tone, readonly [string, string, string]> = {
-		neutral: ["--au-neutral-tint", "--au-neutral-on-tint", "--au-ink-3"],
-		open: ["--au-open-tint", "--au-open-on-tint", "--au-open-mark"],
-		info: ["--au-info-tint", "--au-info-on-tint", "--au-info-mark"],
-		success: ["--au-success-tint", "--au-success-on-tint", "--au-success-mark"],
-		warn: ["--au-warn-tint", "--au-warn-on-tint", "--au-warn-mark"],
-		critical: ["--au-critical-tint", "--au-critical-on-tint", "--au-critical-mark"],
-		brand: ["--au-primary-tint", "--au-primary-on-tint", "--au-primary-fill"],
-	};
-
-	/** The custom properties a badge of `tone` paints with. */
-	function badgeStyle(tone: Tone): string {
-		const [tint, ink, mark] = BADGE_ROLES[tone];
-		return `--_badge-tint: var(${tint}); --_badge-ink: var(${ink}); --_badge-mark: var(${mark})`;
-	}
-
-	/** The largest count a badge shows in digits. */
-	const BADGE_CAP = 99;
 </script>
 
 <script lang="ts" generics="T extends NavItem = NavItem">
@@ -75,11 +47,16 @@
 	 * beside the link); in the rail a parent opens a flyout beside it.
 	 */
 	import { tick } from "svelte";
+	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { cn } from "../../../utils.js";
 	import { matchNav, navCurrentAttr, rollupBadge } from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
+	import { revealIn } from "../_shared/reveal.js";
+	import { Tooltip } from "../tooltip/index.js";
+	import RailTips from "./RailTips.svelte";
 	import { sideNavMessages } from "./messages.js";
 	import { FLYOUT_CLOSE_DELAY_MS, FLYOUT_OPEN_DELAY_MS } from "./timing.js";
 
@@ -102,6 +79,8 @@
 	const aurora = useAurora();
 
 	const rail = $derived(layout === "rail");
+	/** The rail hides its labels from a mouse: a tooltip names each link. */
+	const tips = $derived(rail && railLabels !== "always");
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
 	const currentId = $derived(match.current?.id ?? null);
@@ -147,12 +126,10 @@
 		}
 	}
 
-	function ownBadge(it: NavItem): Badge | null {
+	function ownBadge(it: NavItem): NavBadge | null {
 		if (!it.badge || it.badge <= 0) return null;
 		return { count: it.badge, tone: it.badgeTone ?? "neutral", label: it.badgeLabel };
 	}
-
-	const shown = (n: number) => (n > BADGE_CAP ? `${BADGE_CAP}+` : String(n));
 
 	function stateOf(it: NavItem, index: number, depth: number, open: boolean): NavItemState {
 		return {
@@ -165,6 +142,38 @@
 			open,
 		};
 	}
+
+	/** `aria-current` of a group: "true" while its current descendant is out of reach behind it. */
+	const groupCurrent = (it: NavItem, open: boolean) =>
+		!open && trailIds.has(it.id) ? ("true" as const) : undefined;
+
+	/** The tooltip's trigger handlers alone: the link keeps the name it has, badge and new tab included, and gets no button's `type`. */
+	function tipProps(props: Record<string, unknown>) {
+		const { type: _type, "aria-labelledby": _name, "aria-describedby": _hint, "aria-keyshortcuts": _keys, ...kept } = props;
+		return kept;
+	}
+
+	// The current item is in view on mount and after each change of page or layout, in the
+	// navigation's own scroller; again once a group that opened for it has its full height.
+	$effect(() => {
+		const root = ref;
+		void currentId;
+		void layout;
+		if (!root) return;
+		let live = true;
+		const show = () => {
+			const at = Array.from(root.querySelectorAll("[aria-current]")).find((el) => !el.closest("[inert], [hidden]"));
+			if (live && at && /auto|scroll/.test(getComputedStyle(root).overflowY)) revealIn(root, at);
+		};
+		show();
+		const opening = (root.getAnimations?.({ subtree: true }) ?? []).filter(
+			(a) => (a as CSSTransition).transitionProperty === "grid-template-rows",
+		);
+		if (opening.length) Promise.allSettled(opening.map((a) => a.finished)).then(show);
+		return () => {
+			live = false;
+		};
+	});
 
 	// ── Rail flyouts ──────────────────────────────────────────────────────
 
@@ -189,9 +198,9 @@
 	}
 
 	/** Places an open flyout beside the rail, level with its trigger, inside the viewport. */
-	function place(it: NavItem) {
-		const panel = byId(flyoutId(it));
-		const trigger = byId(triggerId(it));
+	function place(id: string) {
+		const panel = byId(`${uid}-flyout-${id}`);
+		const trigger = byId(`${uid}-trigger-${id}`);
 		if (!panel || !trigger || !ref) return;
 		panel.style.insetBlockStart = "0px";
 		panel.style.insetInlineStart = "0px";
@@ -215,7 +224,7 @@
 		flyout = it.id;
 		openedBy = by;
 		await tick();
-		place(it);
+		place(it.id);
 		if (by === "keyboard") {
 			const panel = byId(flyoutId(it));
 			if (panel) focusables(panel)[0]?.focus();
@@ -328,7 +337,12 @@
 		root.addEventListener("scroll", close, { passive: true });
 		window.addEventListener("resize", close);
 		document.addEventListener("pointerdown", outside, true);
+		// A group that opens inside makes the flyout taller: place it again.
+		const panel = byId(`${uid}-flyout-${id}`);
+		const sized = panel && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => place(id)) : null;
+		if (panel) sized?.observe(panel);
 		return () => {
+			sized?.disconnect();
 			root.removeEventListener("scroll", close);
 			window.removeEventListener("resize", close);
 			document.removeEventListener("pointerdown", outside, true);
@@ -351,15 +365,15 @@
 	$effect(() => clearTimers);
 </script>
 
-{#snippet badgeText(badge: Badge)}
+{#snippet badgeText(badge: NavBadge)}
 	<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>
 {/snippet}
 
-{#snippet content(it: NavItem, st: NavItemState, badge: Badge | null, dot: boolean)}
+{#snippet content(it: NavItem, st: NavItemState, badge: NavBadge | null, dot: boolean)}
 	{#if item}
 		{@render item(it as T, st)}
 		{#if dot && badge}
-			<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={badgeStyle(badge.tone)}></span>
+			<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
 		{/if}
 	{:else}
 		{@const Icon = it.icon}
@@ -367,29 +381,33 @@
 			<span data-slot="side-nav-icon" aria-hidden="true">
 				{#if Icon}<Icon />{:else}<span data-slot="side-nav-initial">{it.label.slice(0, 1)}</span>{/if}
 				{#if dot && badge}
-					<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={badgeStyle(badge.tone)}></span>
+					<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
 				{/if}
 			</span>
 		{/if}
 		<span data-slot="side-nav-label">{it.label}</span>
 	{/if}
 	{#if badge && !dot}
-		<span data-slot="side-nav-badge" data-variant="count" data-tone={badge.tone} style={badgeStyle(badge.tone)} aria-hidden="true">{shown(badge.count)}</span>
+		<span data-slot="side-nav-badge" data-variant="count" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
 	{/if}
 	{#if badge}{@render badgeText(badge)}{/if}
-	{#if it.external}<span class="sr-only"> {t.external}</span>{/if}
+	{#if it.external}
+		{#if !dot}<span data-slot="side-nav-external" aria-hidden="true"><ArrowUpRight /></span>{/if}
+		<span class="sr-only"> {t.external}</span>
+	{/if}
 {/snippet}
 
 {#snippet chevron()}
 	<span data-slot="side-nav-chevron" aria-hidden="true"><ChevronDown /></span>
 {/snippet}
 
-{#snippet link(it: NavItem, st: NavItemState, badge: Badge | null, dot: boolean, toggled: boolean)}
+{#snippet link(it: NavItem, st: NavItemState, badge: NavBadge | null, dot: boolean, toggled: boolean, tip: Record<string, unknown> = {})}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (NavItem.href) -->
 	<a
+		{...tip}
 		data-slot="side-nav-link"
 		href={it.href}
-		aria-current={navCurrentAttr(match, it)}
+		aria-current={navCurrentAttr(match, it) ?? (toggled ? groupCurrent(it, st.open) : undefined)}
 		data-current={st.current ? "" : undefined}
 		data-in-trail={st.inTrail ? "" : undefined}
 		data-has-toggle={toggled ? "" : undefined}
@@ -430,6 +448,7 @@
 			data-row=""
 			data-state={open ? "open" : "closed"}
 			data-in-trail={st.inTrail ? "" : undefined}
+			aria-current={groupCurrent(it, open)}
 			aria-expanded={open}
 			aria-controls={childrenId(it)}
 			onclick={() => toggle(it)}
@@ -463,6 +482,7 @@
 			data-slot="side-nav-toggle"
 			data-state={open ? "open" : "closed"}
 			data-in-trail={trailIds.has(it.id) ? "" : undefined}
+			aria-current={groupCurrent(it, open)}
 			aria-expanded={open}
 			aria-controls={flyoutId(it)}
 			onclick={(e) => onTriggerClick(it, e)}
@@ -511,6 +531,12 @@
 		<span data-slot="side-nav-group-label" data-in-trail={st.inTrail ? "" : undefined}>
 			{@render content(it, st, ownBadge(it), true)}
 		</span>
+	{:else if tips}
+		<Tooltip label={it.label} type="label" side="end">
+			{#snippet child({ props })}
+				{@render link(it, stateOf(it, index, 0, false), ownBadge(it), true, false, tipProps(props))}
+			{/snippet}
+		</Tooltip>
 	{:else}
 		{@render link(it, stateOf(it, index, 0, false), ownBadge(it), true, false)}
 	{/if}
@@ -519,14 +545,14 @@
 {#snippet list(entries: NavItem[], depth: number)}
 	{#each entries as it, index (it.id)}
 		{#if it.kind === "section"}
-			<li data-slot="side-nav-section">
+			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined}>
 				<span data-slot="side-nav-section-label" id={sectionId(it)}>{it.label}</span>
 				<ul data-slot="side-nav-section-list" aria-labelledby={sectionId(it)}>
 					{@render list(it.children ?? [], depth)}
 				</ul>
 			</li>
 		{:else}
-			<li data-slot="side-nav-item">
+			<li data-slot="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined}>
 				{#if rail && depth === 0}
 					{@render railItem(it, index)}
 				{:else}
@@ -535,6 +561,17 @@
 			</li>
 		{/if}
 	{/each}
+{/snippet}
+
+{#snippet lists()}
+	<ul data-slot="side-nav-list">
+		{@render list(mainItems, 0)}
+	</ul>
+	{#if footItems.length}
+		<ul data-slot="side-nav-foot">
+			{@render list(footItems, 0)}
+		</ul>
+	{/if}
 {/snippet}
 
 <nav
@@ -546,14 +583,7 @@
 	class={cn("side-nav", className)}
 	{...rest}
 >
-	<ul data-slot="side-nav-list">
-		{@render list(mainItems, 0)}
-	</ul>
-	{#if footItems.length}
-		<ul data-slot="side-nav-foot">
-			{@render list(footItems, 0)}
-		</ul>
-	{/if}
+	{#if tips}<RailTips>{@render lists()}</RailTips>{:else}{@render lists()}{/if}
 </nav>
 
 <style>
@@ -575,6 +605,12 @@
 			color: var(--_ink);
 			font-size: 0.875rem;
 			line-height: 1.25rem;
+			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--au-option-h));
+		}
+		@media (pointer: coarse) {
+			.side-nav {
+				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--au-option-h)), var(--au-hit-min));
+			}
 		}
 		ul {
 			display: flex;
@@ -636,7 +672,8 @@
 			cursor: pointer;
 			transition:
 				background-color var(--dur-fast) var(--ease-out),
-				color var(--dur-fast) var(--ease-out);
+				color var(--dur-fast) var(--ease-out),
+				translate var(--dur-fast) var(--ease-out);
 			-webkit-tap-highlight-color: transparent;
 		}
 		[data-slot="side-nav-group-label"] {
@@ -667,6 +704,22 @@
 		[data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
 			stroke-width: 2;
 		}
+		[data-slot="side-nav-external"] {
+			display: inline-grid;
+			flex: none;
+			place-items: center;
+			inline-size: 0.875rem;
+			block-size: 0.875rem;
+			color: var(--_ink-muted);
+		}
+		[data-slot="side-nav-external"] :global(svg) {
+			inline-size: 100%;
+			block-size: 100%;
+			stroke-width: 1.75;
+		}
+		:global([dir="rtl"]) [data-slot="side-nav-external"] {
+			transform: scaleX(-1);
+		}
 		[data-slot="side-nav-initial"] {
 			font-weight: 600;
 			line-height: 1;
@@ -692,6 +745,20 @@
 			background: var(--_active);
 			color: var(--_active-ink);
 		}
+		/* A press reads on the current row too: the layer lies over its fill. */
+		[data-slot="side-nav-link"][data-current]:active,
+		a[data-slot="side-nav-flyout-title"][data-current]:active {
+			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
+		}
+		/* A pressed row sinks (press-sink's travel); a rail item stays, its flyout is placed against it. */
+		@media (prefers-reduced-motion: no-preference) {
+			[data-slot="side-nav-link"]:active,
+			[data-slot="side-nav-toggle"][data-row]:active,
+			a[data-slot="side-nav-flyout-title"]:active {
+				translate: 0 var(--press-y, 1px);
+				transition-duration: var(--dur-instant);
+			}
+		}
 		[data-slot="side-nav-link"]:focus-visible,
 		[data-slot="side-nav-toggle"]:focus-visible,
 		a[data-slot="side-nav-flyout-title"]:focus-visible {
@@ -710,6 +777,8 @@
 			block-size: var(--au-row-h);
 			margin: 0;
 			padding: 0;
+			/* The chevron stands 20px from the end, as in a row that is the toggle. */
+			padding-inline-start: 0.25rem;
 			border: 0;
 			border-radius: 9999px;
 			background: transparent;
@@ -760,27 +829,33 @@
 		[data-slot="side-nav-panel"] > [data-slot="side-nav-children"] {
 			min-block-size: 0;
 			overflow: hidden;
-			/* Labels line up with the parent's label: its icon (18) and gap (12) in from the row's own inset. */
-			padding-inline-start: 1.875rem;
+			/* Every pill is as wide as its parent's; only the label steps in, to the
+			   parent's label: the row's inset, its icon (18) and its gap (12). */
+			--_indent: calc(0.75rem + 1.875rem);
 		}
 		[data-slot="side-nav-panel"][data-state="open"] > [data-slot="side-nav-children"] {
 			padding-block-start: 2px;
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-children"] {
-			padding-inline-start: 0.75rem;
+			--_indent: calc(1.5rem + 1.875rem);
+		}
+		[data-slot="side-nav-children"] [data-slot="side-nav-children"] [data-slot="side-nav-children"] {
+			--_indent: calc(2.25rem + 1.875rem);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-link"],
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"][data-row],
 		[data-slot="side-nav-children"] [data-slot="side-nav-group-label"] {
-			min-block-size: var(--au-option-h);
-			padding-block: 0.375rem;
+			min-block-size: var(--_sub-h);
+			/* A height under 2rem takes the room from the padding, a label of two lines keeps some. */
+			padding-block: clamp(0px, (var(--_sub-h) - 1.25rem) / 2, 0.375rem);
+			padding-inline-start: var(--_indent);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-link"]:not([data-current]),
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"][data-row] {
 			color: var(--_ink-muted);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"]:not([data-row]) {
-			block-size: var(--au-option-h);
+			block-size: var(--_sub-h);
 		}
 
 		/* ── Badge: a trailing count pill, or a dot on a rail icon ── */
@@ -809,13 +884,14 @@
 			block-size: 0.5rem;
 			padding: 0;
 			background: var(--_badge-mark);
-			box-shadow: 0 0 0 2px var(--au-surface);
+			box-shadow: 0 0 0 2px var(--au-app-shell-nav-surface, var(--au-surface-raised));
 		}
 
 		/* ── Rail ── */
 		.side-nav[data-layout="rail"] {
+			--_rail-size: var(--au-app-shell-rail-width, 4rem);
 			box-sizing: border-box;
-			inline-size: var(--au-app-shell-rail-width, 4rem);
+			inline-size: var(--_rail-size);
 			block-size: 100%;
 			padding-block: 0.5rem;
 			padding-inline: 0.25rem;
@@ -826,22 +902,21 @@
 			gap: 0.5rem;
 		}
 		.side-nav[data-layout="rail"][data-rail-labels="always"] {
-			inline-size: 6rem;
+			--_rail-size: var(--au-app-shell-rail-width, 6rem);
 		}
 		@media (pointer: coarse) {
 			.side-nav[data-layout="rail"][data-rail-labels="touch"] {
-				inline-size: 6rem;
+				--_rail-size: var(--au-app-shell-rail-width, 6rem);
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-section"],
-		[data-layout="rail"] [data-slot="side-nav-item"] + [data-slot="side-nav-section"],
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-item"] {
+		/* data-rail marks the rail's own entries: a flyout inside keeps the full list's rows. */
+		[data-layout="rail"] [data-rail] + [data-slot="side-nav-section"][data-rail],
+		[data-layout="rail"] [data-slot="side-nav-section"][data-rail] + [data-rail] {
 			margin-block-start: 0.5rem;
 			padding-block-start: 0.5rem;
 		}
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-section"]::before,
-		[data-layout="rail"] [data-slot="side-nav-item"] + [data-slot="side-nav-section"]::before,
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-item"]::before {
+		[data-layout="rail"] [data-rail] + [data-slot="side-nav-section"][data-rail]::before,
+		[data-layout="rail"] [data-slot="side-nav-section"][data-rail] + [data-rail]::before {
 			content: "";
 			position: absolute;
 			inset-block-start: 0;
@@ -852,13 +927,13 @@
 			background: var(--au-edge-hairline);
 		}
 		/* A rail names its sections to assistive technology only. */
-		[data-layout="rail"] [data-slot="side-nav-section-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"] {
+		[data-layout="rail"] [data-rail] > [data-slot="side-nav-section-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"] {
 			position: absolute;
 			inline-size: 1px;
 			block-size: 1px;
@@ -869,9 +944,9 @@
 			white-space: nowrap;
 		}
 		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"] {
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"] {
 				position: static;
 				inline-size: auto;
 				block-size: auto;
@@ -883,9 +958,9 @@
 		}
 
 		/* A rail item: the icon in a well that wears the hover and current pill, the label under it. */
-		[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
-		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
-		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 			position: relative;
 			inset: auto;
 			display: flex;
@@ -902,32 +977,49 @@
 			color: inherit;
 			font-weight: 500;
 		}
-		[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"],
-		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"],
-		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-icon"],
+		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-icon"],
+		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-icon"] {
 			inline-size: var(--au-hit-min);
 			block-size: var(--au-hit-min);
 			border-radius: 9999px;
 			transition: background-color var(--dur-fast) var(--ease-out);
 		}
-		[data-layout="rail"][data-rail-labels="always"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+		[data-layout="rail"][data-rail-labels="always"] [data-rail] > * > [data-slot="side-nav-icon"] {
 			block-size: 2rem;
 		}
 		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+			[data-layout="rail"][data-rail-labels="touch"] [data-rail] > * > [data-slot="side-nav-icon"] {
 				block-size: 2rem;
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] :global(svg) {
+		/* A label stands nearer to its own icon than to the next item's. */
+		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"]),
+		[data-layout="rail"][data-rail-labels="always"] [data-rail] > [data-slot="side-nav-section-list"] {
+			gap: 0.75rem;
+		}
+		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+			gap: 2px;
+		}
+		@media (pointer: coarse) {
+			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"]),
+			[data-layout="rail"][data-rail-labels="touch"] [data-rail] > [data-slot="side-nav-section-list"] {
+				gap: 0.75rem;
+			}
+			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+				gap: 2px;
+			}
+		}
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] :global(svg) {
 			inline-size: 1.25rem;
 			block-size: 1.25rem;
 		}
 		/* The dot sits on the icon's top end corner. */
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] > [data-variant="dot"] {
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] > [data-variant="dot"] {
 			inset-block-start: calc(50% - 0.625rem - 0.25rem);
 			inset-inline-end: calc(50% - 0.625rem - 0.25rem);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-label"] {
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"] {
 			flex: none;
 			display: -webkit-box;
 			max-inline-size: 100%;
@@ -943,33 +1035,37 @@
 			line-clamp: 2;
 		}
 		@media (hover: hover) {
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover {
 				background: transparent;
 			}
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover > [data-slot="side-nav-icon"] {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover > [data-slot="side-nav-icon"] {
 				background: var(--_hover);
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active {
 			background: transparent;
+			translate: none;
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
 			background: var(--_press);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
 			background: transparent;
 			color: inherit;
 			font-weight: 600;
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
 			background: var(--_active);
 			color: var(--_active-ink);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > [data-slot="side-nav-toggle"][data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]):active > [data-slot="side-nav-icon"] {
+			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
+		}
+		[data-layout="rail"] [data-rail] > [data-slot="side-nav-toggle"][data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
 			stroke-width: 2;
 		}
 		/* Without labels a rail item is the 44 px circle itself. */
-		[data-layout="rail"]:not([data-rail-labels="always"]) [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+		[data-layout="rail"]:not([data-rail-labels="always"]) [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 			inline-size: var(--au-hit-min);
 			margin-inline: auto;
 			border-radius: 9999px;
@@ -982,7 +1078,10 @@
 			box-sizing: border-box;
 			min-inline-size: 12rem;
 			max-inline-size: 18rem;
+			max-block-size: calc(100dvh - 1rem);
 			padding: 0.5rem;
+			overflow-y: auto;
+			overscroll-behavior: contain;
 			border-radius: var(--au-radius-surface);
 			background: var(--au-surface-overlay);
 			box-shadow: var(--au-elev-3);
@@ -1024,6 +1123,12 @@
 		[data-slot="side-nav-flyout-title"]:is(:hover, :focus-visible) > [data-slot="side-nav-flyout-chevron"] {
 			opacity: 1;
 		}
+		/* Without hover the chevron is what says that the title is a link. */
+		@media (hover: none) {
+			[data-slot="side-nav-flyout-chevron"] {
+				opacity: 1;
+			}
+		}
 		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
 		:global([dir="rtl"]) [data-slot="side-nav-flyout-chevron"] {
 			transform: scaleX(-1);
@@ -1035,7 +1140,11 @@
 			background: var(--au-edge-hairline);
 		}
 		[data-slot="side-nav-flyout"] > [data-slot="side-nav-children"] {
+			--_indent: 0.75rem;
 			padding: 0;
+		}
+		[data-slot="side-nav-flyout"] [data-slot="side-nav-children"] [data-slot="side-nav-children"] {
+			--_indent: 1.5rem;
 		}
 		[data-slot="side-nav-flyout"] > [data-slot="side-nav-children"] > li > [data-slot="side-nav-link"]:not([data-current]) {
 			color: var(--_ink);
@@ -1056,7 +1165,7 @@
 		@media (forced-colors: active) {
 			[data-slot="side-nav-link"][data-current],
 			a[data-slot="side-nav-flyout-title"][data-current],
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
 				forced-color-adjust: none;
 				background: Highlight;
 				color: HighlightText;

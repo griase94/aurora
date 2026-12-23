@@ -118,12 +118,13 @@
 //
 // Exits 1 with one line per budget it breaks. A missing build is an error,
 // never a pass. Usage: node apps/docs/scripts/check-atlas-budgets.mjs [repo]
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { atlasRaises } from "../../../scripts/budget-raises.mjs";
+import { countSpecimens } from "./atlas-specimens.mjs";
 
 const REPO = resolve(
   process.argv[2] ?? fileURLToPath(new URL("../../..", import.meta.url)),
@@ -139,23 +140,9 @@ const FRAME = { js: 70 * KB, files: 16, css: 68 * KB };
 const ANCHOR = { specimens: 67, share: 3200 * KB, perSpecimen: 25 * KB };
 const SPEC_SINGLE = 3000 * KB;
 
-/** Specimens in the kit: one *.showcase.svelte each. */
-function specimens(dir) {
-  return readdirSync(dir, { withFileTypes: true }).reduce(
-    (n, e) =>
-      n +
-      (e.isDirectory()
-        ? specimens(join(dir, e.name))
-        : e.name.endsWith(".showcase.svelte")
-          ? 1
-          : 0),
-    0,
-  );
-}
-// The kit's specimens, beside its components in packages/ (app#659).
-const count = [join(REPO, "packages")]
-  .filter((d) => existsSync(d))
-  .reduce((n, d) => n + specimens(d), 0);
+// The kit's specimens, beside its components in packages/ (app#659), build
+// output left out (atlas-specimens.mjs says why).
+const count = countSpecimens(join(REPO, "packages"));
 const BASE = {
   js: 250 * KB,
   cssShare: 23.1 * KB,

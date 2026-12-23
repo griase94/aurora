@@ -18,6 +18,8 @@ import Toaster, {
 import { toast as sonnerToast } from "svelte-sonner";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
+import ToasterInRoot from "./ToasterInRoot.test.svelte";
+import type { AuroraContext } from "../_shared/aurora-context.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
@@ -241,6 +243,154 @@ describe("<Toaster>", () => {
   });
 });
 
+/** Whether a toast with this title is on screen and not leaving. */
+const shown = (title: string) =>
+  [...document.querySelectorAll<HTMLElement>("[data-sonner-toast]")].some(
+    (el) => el.dataset["removed"] !== "true" && el.querySelector("[data-title]")?.textContent === title,
+  );
+
+/** Fake time: `pass(ms)` runs the timers and the updates they cause. */
+function fakeTime() {
+  vi.useFakeTimers();
+  return async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await tick();
+  };
+}
+
+describe("the app's toast lifetimes", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it("time a toast; a nested provider's keys win over the outer one's", async () => {
+    stubMatchMedia();
+    const pass = fakeTime();
+    render(ToasterInRoot, { props: { outer: { short: 3000, long: 5000 }, inner: { short: 4000 } } });
+    await pass(0);
+    toast.success("Short");
+    toast.warn("Long");
+    await pass(3900);
+    expect(shown("Short")).toBe(true);
+    await pass(200);
+    expect(shown("Short")).toBe(false);
+    expect(shown("Long")).toBe(true);
+    await pass(1000);
+    expect(shown("Long")).toBe(false);
+  });
+
+  it("reach a toast raised before the Toaster mounted", async () => {
+    stubMatchMedia();
+    const pass = fakeTime();
+    toast.critical("Raised early");
+    render(ToasterInRoot, { props: { outer: { tone: { critical: 2000 } } } });
+    await pass(100);
+    expect(shown("Raised early")).toBe(true);
+    await pass(2000);
+    expect(shown("Raised early")).toBe(false);
+  });
+
+  it("follow a run-time change: a new toast and an updated one, without raising a toast again", async () => {
+    stubMatchMedia();
+    const pass = fakeTime();
+    let ctx: AuroraContext | undefined;
+    render(ToasterInRoot, {
+      props: { outer: { short: 3000 }, onContext: (c: AuroraContext) => (ctx = c), effectToast: "From an effect" },
+    });
+    await pass(0);
+    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    ctx!.update({ toastLifetimes: { short: 20000 } });
+    await pass(0);
+    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    toast("After");
+    await pass(3100);
+    expect(shown("From an effect")).toBe(false);
+    expect(shown("After")).toBe(true);
+    await pass(17000);
+    expect(shown("After")).toBe(false);
+  });
+
+  it("time what an undo toast settles to", async () => {
+    stubMatchMedia();
+    const pass = fakeTime();
+    render(ToasterInRoot, { props: { outer: { short: 2000, tone: { critical: "short" } } } });
+    await pass(0);
+    undoToast("Archived", { onUndo: () => ({ ok: false, error: "Booked meanwhile" }) });
+    await pass(3000);
+    expect(shown("Archived")).toBe(true);
+    document.querySelector<HTMLButtonElement>('[data-slot="toast-action"]')!.click();
+    await pass(100);
+    expect(shown("Booked meanwhile")).toBe(true);
+    await pass(2000);
+    expect(shown("Booked meanwhile")).toBe(false);
+  });
+});
+
+describe("every timer pauses (WCAG 2.2.1)", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  /** A mounted Toaster with one 8 s toast that has run for 5 s. */
+  async function running() {
+    stubMatchMedia();
+    const pass = fakeTime();
+    render(Toaster);
+    await pass(0);
+    toast("Saved");
+    await pass(5000);
+    return pass;
+  }
+  /** Held far past its 8 s, then let go: the remaining 3 s run, no more and no less. */
+  async function holds(pass: (ms: number) => Promise<void>, hold: () => void, release: () => void) {
+    hold();
+    await pass(60_000);
+    expect(shown("Saved")).toBe(true);
+    release();
+    await pass(2800);
+    expect(shown("Saved")).toBe(true);
+    await pass(400);
+    expect(shown("Saved")).toBe(false);
+  }
+
+  it("while the pointer is over the stack", async () => {
+    const pass = await running();
+    await holds(
+      pass,
+      () => list()!.dispatchEvent(new MouseEvent("mouseenter")),
+      () => list()!.dispatchEvent(new MouseEvent("mouseleave")),
+    );
+  });
+
+  it("while keyboard focus is in the stack", async () => {
+    const pass = await running();
+    await holds(
+      pass,
+      () => list()!.focus(),
+      () => list()!.blur(),
+    );
+  });
+
+  it("until Escape lets go of the focus hold", async () => {
+    const pass = await running();
+    await holds(
+      pass,
+      () => list()!.focus(),
+      () => list()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true })),
+    );
+  });
+
+  it("while the page is hidden", async () => {
+    const pass = await running();
+    const hidden = vi.spyOn(document, "hidden", "get");
+    const set = (value: boolean) => {
+      hidden.mockReturnValue(value);
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    await holds(
+      pass,
+      () => set(true),
+      () => set(false),
+    );
+  });
+});
+
 /** The rules of the component's stylesheet. */
 function stylesheet() {
   const src = readFileSync(resolve(__dirname, "Toaster.svelte"), "utf8");
@@ -284,5 +434,12 @@ describe("stylesheet", () => {
     expect(pause.selectors.some((s) => s.includes("[data-focus-hold]"))).toBe(true);
     const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"));
     expect(reduced).toMatch(/background-image: none;\s*animation-name: none;/);
+  });
+
+  it("reduced motion changes no lifetime: only the meter's drawing is off", () => {
+    const { css } = stylesheet();
+    const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"), css.indexOf("@keyframes"));
+    expect(reduced).not.toContain("--undo-ms");
+    expect(reduced.match(/[\w-]+(?=: [^;{}]+;)/g)).toEqual(["background-image", "animation-name"]);
   });
 });

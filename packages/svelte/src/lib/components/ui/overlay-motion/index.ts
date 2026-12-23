@@ -7,13 +7,13 @@ import "./overlay-motion.css";
  * one way out, for everything.
  *
  * 1. Modal surfaces (Dialog, Sheet, BottomSheet, ConfirmDialog): they arrive on
- *    the house spring (--ease-spring, about 1 % past rest, settled by
- *    --dur-overlay, 380 ms) and leave on --ease-exit over --dur-fast. They run
- *    as TRANSITIONS from a @starting-style, so a close during the open, a drag
- *    release or a re-open during the close retargets from wherever the surface
- *    is. `overlayMotion({ travel })` composes the class: an edge for sheets,
- *    `zoom` in place, or `dock` (zoom while centred, up from the bottom edge
- *    while the surface is `data-presentation="docked"`).
+ *    the house spring (--ease-spring, no bounce, settled by --dur-overlay,
+ *    380 ms) and leave on --ease-exit over --dur-fast. They run as TRANSITIONS
+ *    from a @starting-style, so a close during the open, a drag release or a
+ *    re-open during the close retargets from wherever the surface is.
+ *    `overlayMotion({ travel })` composes the class: an edge for sheets, `zoom`
+ *    in place, or `dock` (while centred it rises a few pixels as it zooms; up
+ *    from the bottom edge while it is `data-presentation="docked"`).
  *
  * 2. Anchored surfaces (Popover, DropdownMenu): `OVERLAY_ANCHORED` fades and
  *    scales from .97 out of their trigger (the transform origin bits-ui
@@ -53,7 +53,7 @@ export const OVERLAY_CURVES = {
   spring: {
     token: "--ease-spring",
     ms: 380,
-    label: "Spring · 450 / 35 · --dur-overlay",
+    label: "Spring · 490, no bounce · --dur-overlay",
   },
   exit: {
     token: "--ease-exit",
@@ -92,7 +92,7 @@ export const overlayMotion = tv({
 });
 export type OverlayMotionVariants = VariantProps<typeof overlayMotion>;
 
-/** The scrim behind a modal surface: a retargetable fade. */
+/** The scrim behind a modal surface: a retargetable fade, a rung slower in than out. */
 export const OVERLAY_SCRIM_MOTION = "overlay-scrim-motion";
 
 /**
@@ -104,8 +104,10 @@ export const OVERLAY_ANCHORED = "overlay-anchored";
 export const OVERLAY_MOTION = OVERLAY_ANCHORED;
 
 /**
- * The scrim class every overlay backdrop uses: one token, measured at least
- * 3:1 against the surface floating on it in both themes.
+ * The brand's full scrim colour, for a backdrop of your own that does not
+ * blur: measured at least 3:1 against the surface floating on it in both
+ * themes. Dialogs and sheets do not use it; they draw a little over half of
+ * the same colour over a blur (`[data-overlay-scrim]` in overlay.css).
  */
 export const OVERLAY_SCRIM = "bg-overlay-scrim";
 
