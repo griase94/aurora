@@ -15,3 +15,193 @@
 - The rail's current item is a pill of 56 by 32 px at every `railLabels` value; without labels it was a 44 px circle. Its corners are `--au-app-shell-nav-radius`; there is no hook for the former circle.
 - Tests: the top bar's home link is `inert` while the title stands in its place, and `data-indicator` on the bottom bar comes with `navMark="bar"` only.
 - Check: a list and a detail page in Light and Dark, scrolled, on a phone and on a desktop; the bottom bar beside a page with a sticky action bar or an open selection.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "app-shell"
+      ],
+      "look": "changed",
+      "was": "The top and bottom bars had the raised surface, and a page started 1.5rem under the top bar, 2rem from 48rem.",
+      "now": "The bars have the page's ground, and the page starts 0.75rem under them, 1rem from 48rem.",
+      "keep": {
+        "css": [
+          "[data-slot=\"app-shell\"] { --au-app-shell-bar-surface: var(--au-surface-raised); }",
+          "[data-slot=\"app-shell\"][data-slot=\"app-shell\"][data-slot=\"app-shell\"] [data-slot=\"app-shell-main\"] { --_page-top: 1.5rem; --_page-top-wide: 2rem; }"
+        ]
+      },
+      "design": [
+        "layout",
+        "navigation",
+        "elevation"
+      ]
+    },
+    {
+      "components": [
+        "app-shell"
+      ],
+      "look": "changed",
+      "was": "The top bar showed the brand all the time.",
+      "now": "The page's title takes its place once the heading has gone under the bar.",
+      "keep": {
+        "prop": {
+          "component": "AppShell",
+          "name": "titleInBar",
+          "value": "never"
+        }
+      },
+      "design": [
+        "navigation",
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "app-shell"
+      ],
+      "look": "changed",
+      "was": "The sidebar had a hairline in Dark too.",
+      "now": "In Dark it has none, because it is lighter than the page.",
+      "keep": {
+        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-edge: var(--au-edge-hairline); }"
+      },
+      "design": [
+        "edges",
+        "navigation"
+      ]
+    },
+    {
+      "components": [
+        "app-shell"
+      ],
+      "look": "changed",
+      "was": "The current link of the top navigation had the corners of a control.",
+      "now": "It is a full pill.",
+      "keep": {
+        "css": "[data-slot=\"app-shell-top-nav\"] { --au-app-shell-nav-radius: var(--au-radius-control); }"
+      },
+      "design": [
+        "navigation",
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "app-shell",
+        "side-nav"
+      ],
+      "look": "changed",
+      "was": "The current item wore the tint and the ink of `--au-current-fill` and `--au-current-ink`.",
+      "now": "It wears those of a selection, `--au-selected-tint` and `--au-selected-text`.",
+      "keep": {
+        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }"
+      },
+      "design": [
+        "navigation",
+        "colour"
+      ]
+    },
+    {
+      "components": [
+        "side-nav"
+      ],
+      "look": "changed",
+      "was": "Icons in the sidebar and the drawer were 18 px, and the current item of a rail without labels was a 44 px circle.",
+      "now": "The icons are 20 px, so labels start 2 px later, and the rail's current item is a pill of 56 by 32 px.",
+      "keep": {
+        "manual": "In the app's own stylesheet, outside any layer, set `inline-size: 1.125rem; block-size: 1.125rem` on the `svg` in `[data-slot=\"side-nav-icon\"]`. For the circle set `inline-size: var(--au-hit-min); block-size: var(--au-hit-min); border-radius: 9999px` on `[data-layout=\"rail\"] [data-rail] > * > [data-slot=\"side-nav-icon\"]`."
+      },
+      "design": [
+        "navigation",
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "side-nav",
+        "page-shell"
+      ],
+      "look": "changed",
+      "was": "A SideNav inside a PageShell marked its current item with the brand's tint.",
+      "now": "It marks it in a neutral tone.",
+      "keep": {
+        "manual": "Give each SideNav inside a PageShell `navMark=\"tint\"`."
+      },
+      "design": [
+        "navigation",
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "bottom-nav"
+      ],
+      "look": "changed",
+      "was": "The cells at rest in the bottom bar were in `--au-ink-2`.",
+      "now": "They are in `--au-ink-3`.",
+      "keep": {
+        "css": "[data-slot=\"bottom-nav\"] { --au-app-shell-nav-ink-muted: var(--au-ink-2); }"
+      },
+      "design": [
+        "navigation",
+        "colour"
+      ]
+    },
+    {
+      "components": [
+        "bottom-nav"
+      ],
+      "look": "changed",
+      "was": "A line slid to the current cell of the bottom bar.",
+      "now": "A pill stands behind its icon.",
+      "keep": {
+        "manual": "`navMark=\"bar\"` on the AppShell draws the line again, but in the sidebar, the rail and the top links too: use it only where that is wanted."
+      },
+      "design": [
+        "navigation",
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "bottom-nav"
+      ],
+      "look": "changed",
+      "was": "The centre action of the bottom bar was a quiet button inside the bar.",
+      "now": "It is a 56 px circle in the primary button's fill, 20 px above the bar.",
+      "keep": {
+        "manual": "`actionLook=\"tint\"` on the AppShell is the nearest to the former button; the `--au-bottom-nav-action-*` hooks set the rest."
+      },
+      "design": [
+        "navigation",
+        "buttons"
+      ]
+    },
+    {
+      "components": [
+        "page-header"
+      ],
+      "look": "changed",
+      "was": "PageHeader left 1.5rem under itself at every width.",
+      "now": "On a page from 48rem it leaves 2rem.",
+      "keep": {
+        "css": ":root { --au-page-header-gap: 1.5rem; }"
+      },
+      "design": [
+        "layout"
+      ]
+    },
+    {
+      "components": [
+        "_shared",
+        "list-toolbar",
+        "nav"
+      ],
+      "look": "same",
+      "why": "The page column and the list head read the room above the page and the bar's colour from the frame, and the navigation got a type for its mark."
+    }
+  ]
+}
+```
