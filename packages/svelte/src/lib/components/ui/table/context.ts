@@ -2,8 +2,8 @@
  * What the parts of one table share: the root's registry of column facts
  * (a head declares them, a cell of its column inherits them), the sort and
  * the one status node that announces it, the bodies and their states, and
- * the words. A row tells its cells whether it is disabled; a footer tells
- * its row header which total it names.
+ * the words. A row tells its cells whether it is disabled and where its
+ * header's link leads; a footer tells its row header which total it names.
  */
 import { getContext, setContext } from "svelte";
 import type { SortDirection } from "../../../engines/collection/index.js";
@@ -66,8 +66,21 @@ export function useTable(): TableRootContext {
   return getContext<TableRootContext | undefined>(ROOT) ?? INERT;
 }
 
+/** Where a linked row leads, for the cells beside its row header. */
+export interface TableRowLink {
+  href: string;
+  /** The header link's own attributes that belong to the navigation. */
+  attrs: Record<string, unknown>;
+  /** Puts focus on the row header's link, the row's one tab stop. */
+  focus(): void;
+}
+
 export interface TableRowContext {
   readonly disabled: boolean;
+  /** The row header's link; none for a disabled row or one that leads nowhere. */
+  readonly link: TableRowLink | undefined;
+  /** The row header offers its link; returns its removal. */
+  registerLink(read: () => TableRowLink | undefined): () => void;
 }
 
 export function setRowContext(ctx: TableRowContext): void {
@@ -75,7 +88,7 @@ export function setRowContext(ctx: TableRowContext): void {
 }
 
 export function useRow(): TableRowContext {
-  return getContext<TableRowContext | undefined>(ROW) ?? { disabled: false };
+  return getContext<TableRowContext | undefined>(ROW) ?? NO_ROW;
 }
 
 export interface TableBodyContext {
@@ -103,6 +116,12 @@ export function setFooterContext(ctx: TableFooterContext): void {
 export function useFooter(): TableFooterContext | undefined {
   return getContext<TableFooterContext | undefined>(FOOTER);
 }
+
+const NO_ROW: TableRowContext = {
+  disabled: false,
+  link: undefined,
+  registerLink: () => () => {},
+};
 
 const INERT: TableRootContext = {
   sort: null,

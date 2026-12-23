@@ -29,7 +29,7 @@
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
-	import type { DateQuickPick } from './quick-picks.js';
+	import type { DateQuick } from './quick-picks.js';
 	import type { Snippet } from 'svelte';
 
 	export interface DatePickerProps {
@@ -45,7 +45,10 @@
 		 */
 		openAt?: string;
 
-		quick?: DateQuickPick[];
+		/** Quick picks in the calendar. */
+		quick?: DateQuick[];
+		/** Where the calendar shows them: `foot` (default, under the days) or `head`. */
+		quickPlace?: 'head' | 'foot';
 		disabled?: boolean;
 		/** The field's label — names the grid and titles the sheet. */
 		label?: string;
@@ -96,6 +99,7 @@
 		years,
 		openAt,
 		quick,
+		quickPlace = 'foot',
 		disabled = false,
 		label,
 		pickerId,
@@ -335,6 +339,7 @@
 		{years}
 		{openAt}
 		{quick}
+		{quickPlace}
 		label={name}
 		{cellPx}
 		{messages}
