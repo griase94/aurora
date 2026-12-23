@@ -70,7 +70,7 @@ import {
 // The pair table itself lives in helpers/aurora-contrast-pairs.ts, because
 // Foundations/Color in the Kit-Handbuch shows the same pairs to a human and
 // must not re-type a guarded number. This file still owns the GATES.
-import { build, WCAG_MIN } from "./helpers/aurora-contrast-pairs";
+import { build, PRESS_MIX, WCAG_MIN } from "./helpers/aurora-contrast-pairs";
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
@@ -112,6 +112,19 @@ describe.each(MODES)(
     }
   },
 );
+
+it("the pressed pairs measure the steps button.css paints", () => {
+  const css = readStripped(
+    join(REPO, "packages/svelte/src/lib/components/ui/button/button.css"),
+  );
+  const painted: Record<string, number> = {};
+  for (const [, selector, mix] of css.matchAll(
+    /([^{}]+)\{\s*--_press-mix:\s*(\d+)%;\s*\}/g,
+  ))
+    for (const [, look] of selector!.matchAll(/data-look="([\w-]+)"/g))
+      painted[look!] = Number(mix);
+  expect(painted).toEqual(PRESS_MIX);
+});
 
 describe("Flächen-Leiter", () => {
   // The Nacht card moved down to L 0.21 and the wash with it (L 0.14).

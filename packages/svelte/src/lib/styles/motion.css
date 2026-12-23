@@ -64,7 +64,8 @@
    each branch reaches the property it has to switch off.
 
    PRESS GRAMMAR: a control presses with `press-scale` (the kit Button wears
-   it in its base: scale .98, in on --dur-instant, motion-safe only); a large
+   it in its base: scale .98, in on --dur-instant, motion-safe only, and tints
+   its ground in button.css; a popup trigger only tints); a large
    surface presses with `press-sink` / `pressable` (a 1px sink and a state
    layer). Never both on one element.
 
@@ -354,11 +355,12 @@
 /* ── press-scale ────────────────────────────────────────────────────────
    THE press of a control (the kit Button): it shrinks to --press-scale while
    held, in on --dur-instant, back on the host's own transition. Nothing else
-   moves: no translate, no colour step (a variant's :active fill is its own).
-   A gated, disabled or aria-disabled control never presses, and neither does
-   a popup trigger: the menu or popover it opens is positioned against it, so
-   it must not move under the surface (press-sink's rule). Reduced motion:
-   no scale; the variant's colour change still says "pressed". The host lists
+   moves: no translate. The colour step is the host's (the kit Button's is in
+   button.css). A gated, disabled or aria-disabled control never presses. A
+   popup trigger does not move either: the menu or popover it opens is
+   positioned against it, so it must not move under the surface (press-sink's
+   rule); it may tint. Reduced motion: no scale; the host's colour change
+   still says "pressed". The host lists
    `scale` in its transition. */
 @utility press-scale {
   /* Only when motion is welcome: a reduced-motion branch written as a

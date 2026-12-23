@@ -529,6 +529,21 @@ describe("Button pending announcement", () => {
     expect(announce).toHaveBeenCalledTimes(1);
   });
 
+  it("forgets a press after two seconds, and never counts a gated one", async () => {
+    vi.useFakeTimers();
+    const announce = spy();
+    const late = render(Button, { props: { pending: false, children: label } });
+    await fireEvent.click(root(late.container));
+    vi.advanceTimersByTime(2000);
+    await late.rerender({ pending: true, children: label });
+    cleanup();
+    const gated = render(Button, { props: { pending: false, gated: true, children: label } });
+    await fireEvent.click(root(gated.container));
+    await gated.rerender({ pending: true, gated: false, children: label });
+    expect(announce).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it("speaks once per start, not for other changes while pending", async () => {
     const announce = spy();
     const { container, rerender } = render(Button, { props: { pending: false, children: label } });
@@ -573,20 +588,27 @@ describe("Button pending announcement", () => {
 
 describe("Button press", () => {
   const css = readFileSync(join(__dirname, "button.css"), "utf8");
-  const layer = /\[data-button-size\]:not\(\[data-look="primary"\]\):is\(:active, \[data-pressed\]\):not\(([^)]*\)[^)]*)\)/;
+  const layer = /\[data-button-size\]:not\(\[data-look="primary"\]\):is\(:active, \[data-pressed\]\):not\(([^)]*)\)/;
 
   it("tints every look but the primary with one layer, and no look sets its own active ground", () => {
     expect(css).toMatch(layer);
-    expect(css).toMatch(/currentColor var\(--au-state-press-mix\)/);
+    // Both knobs of the layer, and the app's own step before the look's.
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "var(--_press-ink, currentColor) var(--button-press-mix, var(--_press-mix, var(--au-state-press-mix)))",
+    );
     for (const variant of BUTTON_VARIANTS)
       for (const tone of ["neutral", "critical", "warn", "success"] as const)
-        expect(buttonVariants({ variant, tone }), `${variant} ${tone}`).not.toMatch(/active:bg-\[color-mix/);
+        // A Button must not get both: the one active fill left is for an element of one's own.
+        expect(buttonVariants({ variant, tone }), `${variant} ${tone}`).not.toMatch(/(?<!not-data-\[button-size\]:)active:bg-\[color-mix/);
+    expect(buttonVariants({ variant: "ghost", tone: "critical" })).toContain("not-data-[button-size]:active:bg-[color-mix");
   });
 
   it("never tints what never presses", () => {
     const excluded = layer.exec(css)![1]!;
-    for (const state of [":disabled", '[aria-disabled="true"]', "[data-gate]", "[aria-haspopup]", "[data-done]"])
+    for (const state of [":disabled", '[aria-disabled="true"]', "[data-gate]", "[data-done]"])
       expect(excluded).toContain(state);
+    // A popup trigger must not move; it still tints.
+    expect(excluded).not.toContain("aria-haspopup");
   });
 
   it("presses a small IconButton deeper, a large one like a Button", () => {

@@ -30,8 +30,10 @@
 		"active:[background-position:var(--c-duo-shift)_0] active:shadow-(--c-press) " +
 		"focus-visible:shadow-none aria-busy:[background-position:0%_0] " +
 		OFF;
-	// A hover fill in the label's own hue. The press is button.css's, for every look but the primary.
+	// A hover fill in the label's own hue. The press is button.css's, for every look but the primary;
+	// TONED_PRESS is for `buttonVariants` on an element of one's own, which that rule does not reach.
 	const TONED_HOVER = "hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix),transparent)] ";
+	const TONED_PRESS = "not-data-[button-size]:active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix),transparent)] ";
 	// The depth of the secondary, critical and success looks comes from their own roles, as strong
 	// as `data-aurora-depth` says; the primary is not on that axis. One shadow utility reads
 	// `--button-depth` and the states move that property, so a caller's own `shadow-…` replaces
@@ -53,7 +55,7 @@
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
 			"disabled:not-aria-busy:text-ink-500",
-		link: "text-primary-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
+		link: "text-primary-text underline-offset-4 hover:underline active:underline data-pressed:underline disabled:not-aria-busy:text-ink-500",
 		critical:
 			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-critical-elev)] " +
@@ -67,6 +69,9 @@
 		"warn-subtle":
 			"bg-severity-warn-tint text-severity-warn-on-tint border-severity-warn-edge " +
 			"hover:border-severity-warn-accent hover:ring-1 hover:ring-inset hover:ring-severity-warn-accent " +
+			// The press is the hover look: any tint costs this label its contrast (button.css).
+			"active:border-severity-warn-accent active:ring-1 active:ring-inset active:ring-severity-warn-accent " +
+			"data-pressed:border-severity-warn-accent data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-severity-warn-accent " +
 			OFF,
 		success:
 			"bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " +
@@ -74,7 +79,7 @@
 			"hover:[--button-depth:var(--au-button-success-elev-hover)] active:[--button-depth:var(--au-button-success-press)] " +
 			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
-		"ghost-critical": "text-severity-critical-text " + TONED_HOVER + "disabled:not-aria-busy:text-ink-500",
+		"ghost-critical": "text-severity-critical-text " + TONED_HOVER + TONED_PRESS + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 	} as const;
@@ -532,7 +537,9 @@
 
 	// Set by a press that went through: Safari does not focus a button on click,
 	// so focus alone cannot say that this button started the work.
-	let pressed = false;
+	// A time, not a flag: a `pending` that starts long after a press is not that press's.
+	const PRESS_HOLDS_MS = 2000;
+	let pressedAt = -Infinity;
 	// Busy refuses everything: a second submit never leaves. Gated refuses
 	// the default action (submit, navigation) but lets the caller's handler
 	// run, so it can point at the reason.
@@ -542,7 +549,7 @@
 			return;
 		}
 		if (gated) e.preventDefault();
-		pressed = true;
+		else pressedAt = Date.now();
 		(onclick as ((e: MouseEvent) => void) | null | undefined)?.(e);
 	}
 
@@ -801,9 +808,9 @@
 		const now = busy;
 		untrack(() => {
 			if (now && !wasBusy) {
-				if (ref && (pressed || document.activeElement === ref))
+				if (ref && (Date.now() - pressedAt < PRESS_HOLDS_MS || document.activeElement === ref))
 					announce(ownMessages?.pending ?? pendingWord(), { from: ref });
-				pressed = false;
+				pressedAt = -Infinity;
 			}
 			wasBusy = now;
 		});

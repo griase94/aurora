@@ -20,7 +20,7 @@
  *    fall. Making a colour worse means writing the number down by hand and
  *    justifying it in the diff.
  */
-import { mixOklab, overSurface, wcag } from "./color";
+import { mixOklab, mixOklch, mixSrgb, overSurface, wcag } from "./color";
 import { px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
@@ -87,6 +87,184 @@ export type Pair = {
  *    the raw Einnahme accent as chip text on its tint (floor = today's
  *    measurement). The Ausgabe chip now clears 4.5:1 at the token level.
  */
+// ── The pressed Button ────────────────────────────────────────────────────
+// button.css lays one step of an ink over the ground of a held button, under
+// its label: the label's own colour, black on critical and success. A look
+// whose label that step would push under 4.5:1 takes a smaller one, listed
+// here and held equal to button.css by the contrast test. A pointer presses
+// over the hover ground, a finger over the resting one: both are measured.
+export const PRESS_MIX: Record<string, number> = {
+  "critical-subtle": 6,
+  "ghost-critical": 8,
+  "warn-subtle": 0,
+  link: 0,
+};
+
+/** The measured APCA ratchet of each pressed pair, [light, Nacht]. */
+const PRESS_LC: Record<string, [number, number]> = {
+  "secondary, from rest": [92, 94],
+  "secondary, from hover": [84, 91],
+  "critical, from rest": [82, 84],
+  "critical, from hover": [89, 88],
+  "success, from rest": [87, 88],
+  "success, from hover": [96, 96],
+  "critical-subtle, from rest": [63, 48],
+  "critical-subtle, from hover": [58, 45],
+  "warn-subtle, from rest and hover": [68, 69],
+  "ghost, from hover": [86, 92],
+  "ghost, from rest on card": [87, 70],
+  "ghost-critical, from rest on card": [71, 50],
+  "ghost-critical, from hover on card": [66, 48],
+  "link, on card": [75, 51],
+  "link-critical, on card": [70, 49],
+  "ghost, from rest on muted": [81, 68],
+  "ghost-critical, from rest on muted": [65, 48],
+  "ghost-critical, from hover on muted": [60, 47],
+  "link, on muted": [68, 50],
+  "link-critical, on muted": [64, 47],
+  "ghost, from rest on popover": [87, 68],
+  "ghost-critical, from rest on popover": [71, 48],
+  "ghost-critical, from hover on popover": [66, 46],
+  "link, on popover": [75, 50],
+  "link-critical, on popover": [70, 47],
+};
+
+type Press = {
+  look: string;
+  from: string;
+  label: string;
+  ground: (m: Tokens) => string;
+  /** The step's ink; the label's own colour when left out. */
+  ink?: string;
+};
+
+const token = (name: string) => (m: Tokens) => px(name, m);
+/** A hover fill in the label's own colour (`--au-state-hover-mix`). */
+const toned = (label: string, surface: string) => (m: Tokens) =>
+  mixSrgb(
+    px(label, m),
+    Number.parseFloat(m["--au-state-hover-mix"]!),
+    px(surface, m),
+  );
+
+const pressPair =
+  ({ look, from, label, ground, ink = label }: Press) =>
+  (m: Tokens): Pair => ({
+    name: `pressed ${look} button, ${from}`,
+    fg: px(label, m),
+    bg: mixSrgb(
+      ink.startsWith("#") ? ink : px(ink, m),
+      PRESS_MIX[look] ?? Number.parseFloat(m["--au-state-press-mix"]!),
+      ground(m),
+    ),
+    role: "body",
+    lcPin: PRESS_LC[`${look}, ${from}`]!,
+  });
+
+const PRESSED: Press[] = [
+  {
+    look: "secondary",
+    from: "from rest",
+    label: "--ink-900",
+    ground: token("--card"),
+  },
+  {
+    look: "secondary",
+    from: "from hover",
+    label: "--ink-900",
+    ground: (m) => mixOklch(px("--card", m), 94, px("--ink-900", m)),
+  },
+  ...(
+    [
+      [
+        "critical",
+        "--au-critical-on-fill",
+        "--sev-critical",
+        "--sev-critical-hover",
+      ],
+      [
+        "success",
+        "--au-success-on-fill",
+        "--cta-success",
+        "--cta-success-hover",
+      ],
+    ] as const
+  ).flatMap(([look, label, rest, hover]) =>
+    (
+      [
+        ["from rest", rest],
+        ["from hover", hover],
+      ] as const
+    ).map(([from, fill]) => ({
+      look,
+      from,
+      label,
+      ground: token(fill),
+      ink: "#000000",
+    })),
+  ),
+  {
+    look: "critical-subtle",
+    from: "from rest",
+    label: "--au-critical-on-tint",
+    ground: token("--au-critical-tint"),
+  },
+  {
+    look: "critical-subtle",
+    from: "from hover",
+    label: "--au-critical-on-tint",
+    ground: token("--destructive-tint-hover"),
+  },
+  // The hover of warn-subtle is a ring; its ground is the resting one.
+  {
+    look: "warn-subtle",
+    from: "from rest and hover",
+    label: "--au-warn-on-tint",
+    ground: token("--au-warn-tint"),
+  },
+  {
+    look: "ghost",
+    from: "from hover",
+    label: "--ink-900",
+    ground: token("--muted"),
+  },
+  ...["--card", "--muted", "--popover"].flatMap((surface) => {
+    const on = surface.slice(2);
+    return [
+      {
+        look: "ghost",
+        from: `from rest on ${on}`,
+        label: "--ink-700",
+        ground: token(surface),
+      },
+      {
+        look: "ghost-critical",
+        from: `from rest on ${on}`,
+        label: "--sev-critical-text",
+        ground: token(surface),
+      },
+      {
+        look: "ghost-critical",
+        from: `from hover on ${on}`,
+        label: "--sev-critical-text",
+        ground: toned("--sev-critical-text", surface),
+      },
+      {
+        look: "link",
+        from: `on ${on}`,
+        label: "--primary-text",
+        ground: token(surface),
+      },
+      {
+        look: "link-critical",
+        from: `on ${on}`,
+        label: "--sev-critical-text",
+        ground: token(surface),
+      },
+    ];
+  }),
+];
+
 export const PAIRS: Array<(m: Tokens) => Pair> = [
   // ── The ink ladder on the surfaces it really stands on ──
   (m) => ({
@@ -801,6 +979,8 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "ui",
     lcPin: [64, 49],
   }),
+  // ── Every Button look while held (the primary has a press of its own) ──
+  ...PRESSED.map(pressPair),
 ];
 
 /** Every pair, resolved against one palette. */

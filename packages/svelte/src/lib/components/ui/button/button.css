@@ -137,34 +137,54 @@
 /* ── Press ──────────────────────────────────────────────────────────────
    Every look but the primary (which has a press of its own) lays one step of
    its label's colour over its ground while held, at every pointer: a hover
-   never reaches a touch screen. A pseudo-element, so the ground, a face, a
-   gradient and a shadow of a caller's stay as they are. What never presses
-   never tints: the same list as press-scale, plus a running done or charge
-   moment, which owns the ::before. `data-pressed` forces it for stills.
+   never reaches a touch screen. A pseudo-element under the label, so the
+   ground, a face, a gradient and a shadow of a caller's stay as they are.
+   A press never costs contrast: critical and success step towards black, and
+   a look whose label is its tone takes the step its label still reads on at
+   4.5:1, from rest and from hover (none where that step would not show; its
+   press is its hover look). aurora-contrast-pairs.ts holds the numbers.
+   An app sets `--button-press-mix` for another step.
+   A popup trigger tints too: it must not move, and colour moves nothing.
+   What is inactive never tints, nor does a running done or charge moment,
+   which owns the ::before. `data-pressed` forces it for stills.
    The 1px inset reaches over the border. */
 @layer aurora.components {
   [data-button-size] {
     -webkit-tap-highlight-color: transparent;
+  }
+  [data-button-size]:is([data-look="critical"], [data-look="success"]) {
+    --_press-ink: black;
+  }
+  [data-button-size][data-look="critical-subtle"] {
+    --_press-mix: 6%;
+  }
+  [data-button-size][data-look="ghost-critical"] {
+    --_press-mix: 8%;
+  }
+  [data-button-size]:is([data-look="warn-subtle"], [data-look="link"]) {
+    --_press-mix: 0%;
   }
   [data-button-size]:not([data-look="primary"]):is(:active, [data-pressed]):not(
       :disabled,
       [aria-disabled="true"],
       [data-gate],
       .btn-gated,
-      [aria-haspopup]:not([aria-haspopup="false"]),
       [data-done],
       [data-charge-pop]
     ) {
     position: relative;
+    isolation: isolate;
     &::before {
       content: "";
       position: absolute;
       inset: -1px;
+      z-index: -1;
       border-radius: inherit;
       pointer-events: none;
       background-color: color-mix(
         in oklch,
-        currentColor var(--au-state-press-mix),
+        var(--_press-ink, currentColor)
+          var(--button-press-mix, var(--_press-mix, var(--au-state-press-mix))),
         transparent
       );
     }
