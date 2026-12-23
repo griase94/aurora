@@ -59,7 +59,7 @@
 			{ size: "docked (box under 40rem)", classes: "bottom edge, top corners only, padding 1.25rem, sticky footer, safe-area padding", guard: "overlay-canon.test.ts" },
 			{ size: "placement top", classes: "every width: 1rem clear of the sides, hung from 12vh, hugs its content; for a command palette", guard: "dialog.test.ts" },
 		],
-		tokens: ["--popover", "--popover-foreground", "--elev-4", "--overlay-radius", "--overlay-radius-docked", "--ease-spring", "--dur-overlay", "--dialog-pad"],
+		tokens: ["--popover", "--popover-foreground", "--au-scrim", "--elev-4", "--overlay-radius", "--overlay-radius-docked", "--ease-spring", "--dur-overlay", "--dialog-pad"],
 		related: ["Foundations/Overlay", "Foundations/Overlay motion", "Components/Overlays/ConfirmDialog", "Components/Overlays/Sheet"],
 		guards: ["tests/unit/overlay-canon.test.ts", "packages/svelte/src/lib/components/ui/dialog/dialog.test.ts"],
 		knownIssues: [],

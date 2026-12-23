@@ -203,7 +203,7 @@
             <span class="h-9 rounded-control bg-card/80"></span>
             <span class="h-9 rounded-control bg-card/60"></span>
           </div>
-          <div class="absolute inset-0 bg-overlay-scrim {OVERLAY_SCRIM_MOTION}" data-state={open ? "open" : "closed"} style:transition={armed ? undefined : "none"}></div>
+          <div class="absolute inset-0 bg-[color-mix(in_oklab,var(--au-scrim)_55%,transparent)] {OVERLAY_SCRIM_MOTION}" data-state={open ? "open" : "closed"} style:transition={armed ? undefined : "none"}></div>
           <div
             bind:this={sheets[k]}
             class="{overlayMotion({ travel: 'bottom' })} absolute inset-x-0 bottom-0 flex h-[68%] flex-col gap-2.5 rounded-t-surface bg-card px-4 pt-2.5 shadow-(--elev-4)"

@@ -104,8 +104,10 @@ export const OVERLAY_ANCHORED = "overlay-anchored";
 export const OVERLAY_MOTION = OVERLAY_ANCHORED;
 
 /**
- * The scrim class every overlay backdrop uses: one token, measured at least
- * 3:1 against the surface floating on it in both themes.
+ * The brand's full scrim colour, for a backdrop of your own that does not
+ * blur: measured at least 3:1 against the surface floating on it in both
+ * themes. Dialogs and sheets do not use it; they draw a little over half of
+ * the same colour over a blur (`[data-overlay-scrim]` in overlay.css).
  */
 export const OVERLAY_SCRIM = "bg-overlay-scrim";
 
