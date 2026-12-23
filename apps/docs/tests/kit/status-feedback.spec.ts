@@ -10,11 +10,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-async function open(page: Page, story: string) {
-  await page.goto(storyUrl(story), {
+async function open(page: Page, story: string, args = "") {
+  await page.goto(storyUrl(story) + (args && `&args=${args}`), {
     waitUntil: "load",
   });
   await page.locator("#storybook-root").waitFor();
+  // Text is measured below: a late Inter leaves the fallback font's line, one
+  // pixel off in every row.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
 
 const ACTION = "[data-sonner-toast] [data-button]:not([data-cancel])";
@@ -32,24 +37,58 @@ function tokenColour(page: Page, value: string): Promise<string> {
 }
 
 test.describe("Toast: the undo action and the face", () => {
-  test("the action is the ghost Button at sm: 28 tall, 600, no fill", async ({
-    page,
-  }) => {
-    await open(page, "components-feedback-toast--faces");
-    const action = page.locator(ACTION).first();
-    await expect(action).toBeVisible();
-    const m = await action.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return {
-        h: el.getBoundingClientRect().height,
-        weight: cs.fontWeight,
-        bg: cs.backgroundColor,
-      };
+  for (const [face, filled] of [
+    ["panel", true],
+    ["tint", false],
+  ] as const)
+    test(`the action is 28 tall, 600, ${filled ? "on a wash of the ink" : "no fill"} (face ${face})`, async ({
+      page,
+    }) => {
+      await open(page, "components-feedback-toast--faces", `face:${face}`);
+      const action = page.locator(ACTION).first();
+      await expect(action).toBeVisible();
+      const m = await action.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          h: el.getBoundingClientRect().height,
+          weight: cs.fontWeight,
+          bg: cs.backgroundColor,
+        };
+      });
+      expect(m.h).toBeCloseTo(28, 0);
+      expect(m.weight).toBe("600");
+      if (filled) expect(m.bg).not.toBe("rgba(0, 0, 0, 0)");
+      else expect(m.bg).toBe("rgba(0, 0, 0, 0)");
     });
-    expect(m.h).toBeCloseTo(28, 0);
-    expect(m.weight).toBe("600");
-    expect(m.bg).toBe("rgba(0, 0, 0, 0)");
-  });
+
+  for (const face of ["panel", "tint", "quiet"])
+    test(`the glyph is centred in its panel or tile, one hairline inside the toast (face ${face})`, async ({
+      page,
+    }) => {
+      await open(page, "components-feedback-toast--faces", `face:${face}`);
+      const toast = page.locator('[data-sonner-toast][data-type="success"]');
+      await expect(toast).toBeVisible();
+      await page.waitForTimeout(800);
+      const m = await toast.evaluate((el) => {
+        const t = el.getBoundingClientRect();
+        const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
+        const glyph = el
+          .querySelector("[data-icon] svg")!
+          .getBoundingClientRect();
+        return {
+          dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
+          dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
+          glyph: glyph.width,
+          box: box.width,
+          insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
+        };
+      });
+      expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 24] : [28, 18]);
+      if (face === "panel")
+        for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+    });
 
   test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
     page,
@@ -153,10 +192,28 @@ test.describe("Toast: the undo action and the face", () => {
     expect(m.closeSize).toBeGreaterThanOrEqual(24);
   });
 
-  test("every typed toast takes its tone's tint, success as well as error (face tint)", async ({
+  test("a typed toast sits on the raised surface, its panel on its tone's tint (face panel)", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
+    const error = page.locator('[data-sonner-toast][data-type="error"]');
+    await expect(error).toBeVisible();
+    const bg = (selector?: string) =>
+      error.evaluate(
+        (el, s) =>
+          getComputedStyle(s ? el.querySelector(s)! : el).backgroundColor,
+        selector,
+      );
+    expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
+    expect(await bg("[data-icon]")).toBe(
+      await tokenColour(page, "var(--sev-critical-tint)"),
+    );
+  });
+
+  test("every typed toast takes its tone's tint, success as well as error (face tint)", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-toast--faces", "face:tint");
     const error = page
       .locator('[data-sonner-toast][data-type="error"]')
       .first();
@@ -262,6 +319,39 @@ test.describe("Toast: keyboard focus holds the corner", () => {
   });
 });
 
+/** Both parts' inline start, seen from the toast, and whether the action dropped. */
+for (const [width, story] of [
+  [320, "faces"],
+  [390, "faces"],
+  [390, "rtl"],
+  [1440, "faces"],
+] as const)
+  test(`an action under a toned toast's text starts where the text starts (${story}, ${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, `components-feedback-toast--${story}`, "face:panel");
+    const error = page.locator(
+      '[data-toast-specimen] [data-sonner-toast][data-type="error"]',
+    );
+    await expect(error.locator("[data-button]")).toBeVisible();
+    await page.waitForTimeout(800);
+    const m = await error.evaluate((toast) => {
+      const text = toast.querySelector("[data-content]")!;
+      const from = text.getBoundingClientRect();
+      const action = toast
+        .querySelector("[data-button]")!
+        .getBoundingClientRect();
+      const rtl = getComputedStyle(toast).direction === "rtl";
+      return {
+        below: action.top >= from.bottom,
+        off: rtl ? action.right - from.right : action.left - from.left,
+      };
+    });
+    expect(m.below, JSON.stringify(m)).toBe(true);
+    expect(Math.abs(m.off), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+  });
+
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
@@ -270,7 +360,7 @@ test.describe("Toast at 320", () => {
   }) => {
     await open(page, "components-feedback-toast--faces");
     const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      has: page.locator("[data-button]"),
+      hasText: "Expense deleted",
     });
     await expect(undo).toHaveCount(1);
     await page.waitForTimeout(800);

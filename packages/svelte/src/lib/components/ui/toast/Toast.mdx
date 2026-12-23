@@ -20,9 +20,11 @@ toasts from anywhere, in a component or not. All three come from
 
 The Toaster is a wrapper (`data-slot="toaster"`, with `ref`, `class` and the
 rest of its attributes) around the stack svelte-sonner draws; svelte-sonner is
-an internal dependency, and no public type names it. Each toast has an icon on
-its tone's tile, a title, an optional description, one optional action and a
-close X, inset at the inline end on the title line, with the action before it.
+an internal dependency, and no public type names it. Each toast has its tone's
+icon (a neutral one only an icon you pass), a title, an optional description, one optional
+action and a close X, inset at the inline end on the title line. The action
+stands before the X, or under the text where the text would get less than 11rem
+(13rem beside a panel).
 
 The facade never reads context: `toast()` and `undoToast()` queue data only
 (the tone, the caller's strings, an optional action). The Toaster resolves its
@@ -62,15 +64,30 @@ toast raised before any Toaster mounts appears once one does.
 
 Five tones: `toast()` (neutral), `toast.info`, `toast.success`, `toast.warn`,
 `toast.critical`; `toast.loading` shows a spinner until `toast.update` or
-`toast.promise` settles it. Typed toasts sit on their tone's tint, the
-description in the tone's ink (4.5:1 on the tint in both themes); the neutral
-toast sits on the raised surface.
+`toast.promise` settles it.
 
-The icon is built on two hooks, so the final look is one CSS line:
-`--au-toast-icon-size` (the tile; default 28px, the glyph 10px smaller, at
-least 16px) and `--au-toast-icon-align` (`center`, the default, centres it on
-the toast's content block; `start` puts it on the first line). The Faces story's
-controls compare both live; the RTL story shows the same faces mirrored.
+A **face** says how the tone shows, for all toasts of the page:
+
+| `face`            | The toast          | The tone shows in                                |
+| ----------------- | ------------------ | ------------------------------------------------ |
+| `panel` (default) | the raised surface | a panel at the start, and the description's ink  |
+| `tint`            | the tone's tint    | the whole toast: its ground, its edge, its text  |
+| `quiet`           | the raised surface | the icon's tile only                             |
+
+Set it once with `toastFace` on `AuroraRoot` (or `provideAurora`), above the
+Toaster, or with `face` on the Toaster, which wins. Every text holds 4.5:1 on its
+ground in every face, in both themes.
+
+An action rests on a faint wash in `panel`, where it stands beside or under plain
+text. In `tint` and `quiet` it is words in the toast's ink until a pointer or the
+keyboard reaches it.
+
+Three hooks set the sizes. `--au-toast-panel-size` is the panel's width (default
+48px; the glyph is 24px smaller, at least 16px). `--au-toast-icon-size` is the
+tile of `tint` and `quiet` (default 28px; the glyph is 10px smaller, at least
+16px). `--au-toast-icon-align` is `center`, the default, or `start`, which puts
+the glyph on the first line. The Faces story's controls compare all of it live;
+the RTL story shows the same mirrored.
 
 <Canvas of={Stories.Faces} sourceState="none" withToolbar={false} />
 
@@ -170,7 +187,7 @@ RTL. Under an open modal the toasts stay in the accessibility tree.
 ## 09 Playground
 
 The buttons fire real toasts. The controls set the first button's toast (its
-tone, its lifetime and an action) and the two icon hooks.
+tone, its lifetime and an action), the face and its hooks.
 
 <Canvas of={Stories.Playground} />
 
@@ -189,10 +206,11 @@ names why a toast left: `close-button`, `timeout`, `swipe`, `action` or
 number and `NaN` are ignored, with a warning in development.
 `undoToast(message, { onUndo, onExpire, description, duration, countdown, messages })`.
 
-The app's setting is a `ToastLifetimes` on the context, not a Toaster prop:
+The app's lifetimes are a `ToastLifetimes` on the context, not a Toaster prop; its
+face can be either:
 
 ```svelte
-<AuroraRoot toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}>
+<AuroraRoot toastFace="tint" toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}>
   <Toaster />
   {@render children()}
 </AuroraRoot>

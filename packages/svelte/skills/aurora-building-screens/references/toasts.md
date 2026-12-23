@@ -20,6 +20,13 @@
 `critical` never closes by itself: use it only for what the person must acknowledge. Feedback
 on their own input that stays on screen forever covers the screen's controls.
 
+## Face
+
+`toastFace` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`: `panel` (default:
+the raised surface, the tone in a panel at the start), `tint` (the whole toast on its tone's
+tint) or `quiet` (the tone only in the icon). Never recolour a toast with app CSS; sizes have
+hooks (`--au-toast-panel-size`, `--au-toast-icon-size`, `--au-toast-icon-align`).
+
 ## Lifetime
 
 Name a lifetime, do not write a number. (Where the installed `ToastOptions.duration` is still

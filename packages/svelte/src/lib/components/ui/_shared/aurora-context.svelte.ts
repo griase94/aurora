@@ -34,6 +34,7 @@ import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
+import type { ToastFace } from "../toast/face.js";
 import type { ToastLifetimes } from "../toast/lifetime.js";
 
 export type AuroraDir = "ltr" | "rtl";
@@ -145,6 +146,11 @@ export interface AuroraContext {
    */
   readonly formRhythm: FormRhythm | undefined;
   /**
+   * How the Toaster draws a toast when it names no `face`: `panel`, `tint` or
+   * `quiet`. Unset, it draws its default (`panel`).
+   */
+  readonly toastFace: ToastFace | undefined;
+  /**
    * How long toasts stay: what `short` and `long` mean and the lifetime of
    * each tone. The Toaster reads it where it stands, for every toast of the
    * page. Unset, the library's lifetimes hold.
@@ -255,6 +261,13 @@ export interface AuroraContextInput {
    * the density decides (`compact` is tight, every other `auto`).
    */
   formRhythm?: FormRhythm;
+  /**
+   * How toasts are drawn: `panel` (the raised surface with the tone in a
+   * panel at the start), `tint` (the whole toast on its tone's tint) or
+   * `quiet` (the tone only in the icon). Name it on the provider the Toaster
+   * stands in. Default: unset, so the Toaster draws `panel`.
+   */
+  toastFace?: ToastFace;
   /**
    * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
    * `short`, `long` or ms) per `tone`. Merged per key over the provider above
@@ -402,6 +415,7 @@ function resolve(
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
+    toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
     portal: input.portal ?? base?.portal,
@@ -495,6 +509,9 @@ class AuroraContextState implements AuroraContext {
   }
   get formRhythm() {
     return this.#r.formRhythm;
+  }
+  get toastFace() {
+    return this.#r.toastFace;
   }
   get toastLifetimes() {
     return this.#r.toastLifetimes;
