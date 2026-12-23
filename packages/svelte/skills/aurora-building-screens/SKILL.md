@@ -74,7 +74,7 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
 3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person, who files it. Nothing about the app is ever posted by you.
+   to the person; it is filed on their yes. Nothing about the app is ever posted.
 
 ## If this skill misled you
 

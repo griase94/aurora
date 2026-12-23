@@ -152,8 +152,12 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 | -------------- | ----------------------- | ------------------------------------------------------------- |
 | `draft`        | `gap new`               | being written                                                 |
 | `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
-| `filed`        | `gap file`, `gap filed` | the person filed it; `issue` holds number and URL             |
+| `filed`        | `gap file`, `gap filed` | filed on the person's yes or by them; `issue` holds the URL   |
 | `kept-private` | `gap keep`              | the person decided it stays in the app                        |
+
+`gap file --approved` writes `approval`: the person's words as quoted, the time, and the hash
+of the text they covered. A posted answer adds an entry to `replies` the same way. Both stay
+in the app: no page and no issue carries them.
 
 `gap status` shows each filed record with its issue's state and what that asks of the app: a
 question that waits for an answer, closed as done, or closed without a change (declined, or a

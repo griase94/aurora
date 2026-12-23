@@ -2,8 +2,9 @@
 /**
  * `aurora-skills gap`: the draft of a public issue matches the issue forms,
  * the scrub finds what would give an app away, the page carries exactly the
- * text that would be filed, and nothing is filed without a person at a
- * terminal who was shown that text.
+ * text that would be filed, and nothing is filed without a person's yes for
+ * that text: their quoted words on the agent's way in, the typed slug at
+ * their own terminal.
  */
 import {
   existsSync,
@@ -1050,6 +1051,152 @@ describe("gap file", () => {
     expect(await run(root, ["present", SLUG])).toBe(2);
   });
 
+  describe("on the person's yes (--approved)", () => {
+    const YES = "Ja, passt so. Reich es ein.";
+    /** An agent's shell: no terminal to type into, and it says what it is. */
+    const agent = (over: Record<string, unknown> = {}) =>
+      terminal("", { isTTY: false, env: { CLAUDECODE: "1" }, ...over });
+    const approve = (root: string, words: string, io = agent().io) =>
+      run(root, ["file", SLUG, "--approved", words], io);
+
+    it("files the shown text from an agent's shell and keeps the words and the time", async () => {
+      const root = await presented();
+      const shown = read(root).presented.hash;
+      const t = agent();
+      expect(await approve(root, `  ${YES}\n`, t.io), said()).toBe(0);
+      const issue = gap.issueText(read(root));
+      expect(t.questions).toEqual([]);
+      expect(t.calls).toHaveLength(1);
+      expect(t.calls[0]?.args.slice(0, 2)).toEqual(["issue", "create"]);
+      expect(t.calls[0]?.body).toBe(issue.body);
+      expect(read(root)).toMatchObject({
+        status: "filed",
+        issue: { number: 7, url: URL_7 },
+        approval: { words: YES, at: "2030-01-02T03:04:05.000Z", hash: shown },
+      });
+      // The transcript shows what went out, and on whose word.
+      expect(said()).toContain(`Repository: ${REPO} (public)`);
+      expect(said()).toContain(issue.body.trimEnd());
+      expect(said()).toContain(`Hash: ${shown.slice(0, 12)} `);
+      expect(said()).toContain(`On the person's yes: "${YES}"`);
+    });
+
+    it("takes a yes that names this text by the hash the page shows", async () => {
+      const root = await presented();
+      const shown = read(root).presented.hash.slice(0, 12);
+      const words = `Yes, file ${SLUG} as shown (${shown}).`;
+      expect(await approve(root, words), said()).toBe(0);
+      expect(read(root).approval.words).toBe(words);
+    });
+
+    it.each<[string, string, Json, (root: string) => void, string]>([
+      ["without words", "  ", {}, () => {}, "the person's own words"],
+      ["on a page of text", "ja ".repeat(200), {}, () => {}, "at most 500"],
+      ["under CI", YES, { env: { CI: "true" } }, () => {}, "CI is set"],
+      [
+        "without gh",
+        YES,
+        { run: () => ({ status: null, stdout: "" }) },
+        () => {},
+        "not on the PATH",
+      ],
+      [
+        "after an edit",
+        YES,
+        {},
+        (root) => edit(root, (r) => (r.public.useCase += " More.")),
+        "a yes for the earlier text does not cover it",
+      ],
+      [
+        "on a failed scrub",
+        YES,
+        {},
+        (root) => write(root, ".aurora/private-terms.txt", "settings\n"),
+        "private terms (1): settings",
+      ],
+      [
+        "before it was presented",
+        YES,
+        {},
+        (root) => edit(root, (r) => (r.status = "draft")),
+        "not presented",
+      ],
+      [
+        "when the words name another text",
+        `Yes, file ${SLUG} as shown (0123456789ab).`,
+        {},
+        () => {},
+        "The words name the text 0123456789ab",
+      ],
+    ])("refuses %s", async (_name, words, over, change, message) => {
+      const root = await presented();
+      change(root);
+      const before = read(root).status;
+      const t = agent(over);
+      expect(await approve(root, words, t.io)).toBe(2);
+      expect(said()).toContain(message);
+      expect(t.calls).toEqual([]);
+      expect(read(root).status).toBe(before);
+      expect(read(root).approval).toBeUndefined();
+    });
+
+    it("a date or a word of twelve letters in the yes is no hash", async () => {
+      const root = await presented();
+      expect(
+        await approve(root, "Ja, am 202612230810 gelesen, abcdefabcdef."),
+        said(),
+      ).toBe(0);
+    });
+
+    it("a yes that ended in no issue does not carry over to a changed text", async () => {
+      const root = await presented();
+      const t = agent();
+      const run_ = t.io.run;
+      const failing = {
+        ...t.io,
+        run: (cmd: string, args: string[]) =>
+          args[1] === "create"
+            ? { status: 1, stdout: "", stderr: "no network" }
+            : run_(cmd, args),
+      };
+      expect(await approve(root, YES, failing)).toBe(2);
+      expect(said()).toContain("gh reported no issue");
+      expect(read(root)).toMatchObject({
+        status: "presented",
+        approval: { words: YES },
+      });
+      edit(root, (r) => (r.public.useCase += " One more sentence."));
+      expect(await present(root)).toBe(0);
+      expect(read(root).approval).toBeUndefined();
+    });
+
+    it("posts an answer on the person's yes and keeps it with the record", async () => {
+      const root = await presented();
+      await run(root, ["filed", SLUG, URL_7]);
+      write(root, "answer.md", "It also happens at 320 px.");
+      const t = agent();
+      const args = ["file", SLUG, "--reply", "answer.md", "--approved", YES];
+      expect(await run(root, args, t.io), said()).toBe(0);
+      expect(t.questions).toEqual([]);
+      expect(t.calls).toHaveLength(1);
+      expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+      expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
+      expect(read(root).replies).toEqual([
+        {
+          words: YES,
+          at: "2030-01-02T03:04:05.000Z",
+          text: expect.stringMatching(/^[0-9a-f]{64}$/),
+        },
+      ]);
+      // The same gates as by hand: a private word stops it.
+      write(root, "answer.md", "The Zebrafish page.");
+      const again = agent();
+      expect(await run(root, args, again.io)).toBe(2);
+      expect(again.calls).toEqual([]);
+      expect(read(root).replies).toHaveLength(1);
+    });
+  });
+
   it("prints repository, title, labels, the complete text and the hash before it asks", async () => {
     const root = await presented();
     // An agent built the page again, and hid a line from a terminal.
@@ -1217,6 +1364,21 @@ describe("gap file", () => {
     expect(JSON.parse(said())).toEqual([
       { slug: SLUG, kind: "request", status: "filed", url: URL_7 },
     ]);
+  });
+
+  it("status names the page and the text a presented record waits with", async () => {
+    const root = await presented();
+    output = [];
+    expect(await run(root, ["status"])).toBe(0);
+    expect(said()).toContain(`${SLUG}  request  presented`);
+    expect(said()).toContain(
+      `.aurora/gaps/${SLUG}/presentation/index.html shows the text ${String(read(root).presented.hash).slice(0, 12)}`,
+    );
+    output = [];
+    await run(root, ["status", "--json"]);
+    expect(JSON.parse(said())[0].page).toBe(
+      `.aurora/gaps/${SLUG}/presentation/index.html`,
+    );
   });
 
   it("keep marks a record private", async () => {

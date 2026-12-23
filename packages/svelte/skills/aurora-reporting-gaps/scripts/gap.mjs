@@ -6,11 +6,15 @@
  *
  *   pnpm exec aurora-skills gap <command>      (run from the app's root)
  *
- * The library's repository is public and its history stays, so an agent
- * prepares everything and a person files: `gap file` needs a terminal, prints
- * the complete text and asks for the slug. The hash ties the steps together:
- * it covers repository, title, labels and body, and an edit after `gap read`
- * or `gap present` makes it differ.
+ * The library's repository is public and its history stays, so nothing goes
+ * out without a person's yes for the one text they were shown. `gap file`
+ * has two ways in. With `--approved "<their words>"` the agent they are
+ * talking to files after that yes, and the words and the time stay with the
+ * record. Without it the person files from their own terminal: the command
+ * prints the complete text and asks for the slug. The hash ties the steps
+ * together: it covers repository, title, labels and body, and an edit after
+ * `gap read` or `gap present` makes it differ, so a yes for an earlier text
+ * files nothing.
  *
  * The record (`.aurora/gaps/<slug>/gap.json`) is described in
  * references/record.md, the page's data in assets/example/gap-data.js. Exit
@@ -54,11 +58,14 @@ const LANG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/i;
 const VERSION = /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/;
 /** How much of the draft's hash a person compares. */
 const HASH_SHOWN = 12;
+/** A person's yes is a sentence or two, quoted; not a conversation. */
+const APPROVAL_LENGTH = 500;
 
 /**
- * What agent tools set in the shells they open. Best effort: a tool that sets
- * none of these passes. The weight of the gate is the printed text and the
- * typed slug.
+ * What agent tools set in the shells they open. Without `--approved` they
+ * stop the command: that way in is the person's own terminal. Best effort: a
+ * tool that sets none of these passes. The weight of that gate is the printed
+ * text and the typed slug.
  */
 const AGENT_MARKERS = [
   "CLAUDECODE",
@@ -82,8 +89,11 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
   present <slug> [--hosted] [--out <dir>]
                         build the page for the person; --hosted leaves the app's context out
                         and refuses while the privacy check finds anything
+  file <slug> --approved "<the person's words>" [--reply <file.md>]
+                        after the person said yes to this page: file the issue, or post the
+                        answer, and keep their words and the time with the record
   file <slug> [--reply <file.md>]
-                        the person's command: file the issue, or answer on it, from a terminal
+                        the same from the person's own terminal: prints the text, asks to confirm
   filed <slug> <issue-url|number>
                         record an issue the person filed through the form
   keep <slug>           the gap stays private
@@ -607,7 +617,9 @@ const recordShape = (/** @type {string} */ kind) =>
     missing: "any",
     hash: "any",
     presented: "any",
+    approval: "any",
     issue: "any",
+    replies: "any",
   });
 
 /** The empty value of a shape. @returns {any} */
@@ -1954,6 +1966,9 @@ function buildPage(
 
   record.status = "presented";
   record.presented = { hash: found.hash, at: io.now().toISOString(), hosted };
+  // A yes that did not end in an issue was for the text it names, no other.
+  if (record.approval && record.approval.hash !== found.hash)
+    delete record.approval;
   writeRecord(dir, record);
   if (!found.scrub.ok)
     console.log(
@@ -1961,24 +1976,65 @@ function buildPage(
     );
   console.log(join(out, "index.html"));
   console.log(
-    "Nothing has been posted. Show this page to the person: filing is theirs.",
+    "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
   );
   return 0;
 }
 
-/** Why this process may not post, whatever the draft says. */
+/**
+ * The person's yes as the agent quotes it, or undefined on the terminal's way
+ * in. Their own words, whole: an empty quote or a page of text is refused.
+ */
+function approvalWords(/** @type {unknown} */ given) {
+  if (given === undefined) return undefined;
+  const words = String(given).replace(/\s+/g, " ").trim();
+  if (!words)
+    throw new Stop(
+      "--approved takes the person's own words: quote what they wrote after they saw the page.",
+    );
+  if (words.length > APPROVAL_LENGTH)
+    throw new Stop(
+      `--approved takes the sentence that says yes, at most ${APPROVAL_LENGTH} characters (${words.length}).`,
+    );
+  return words;
+}
+
+/**
+ * A hash the words name that is not this text's: the yes was for another
+ * version of the draft (the page offers a line to copy that carries it).
+ */
+function otherTextNamed(
+  /** @type {string} */ words,
+  /** @type {string} */ hash,
+) {
+  const shown = hash.slice(0, HASH_SHOWN);
+  // Twelve hex characters with a letter and a digit: a date or a word is none.
+  const named = (
+    words.toLowerCase().match(/(?<![0-9a-z])[0-9a-f]{12}(?![0-9a-z])/g) ?? []
+  ).filter((t) => /[a-f]/.test(t) && /\d/.test(t));
+  return named.length && !named.includes(shown) ? named[0] : undefined;
+}
+
+/**
+ * Why this process may not post, whatever the draft says. With the person's
+ * words (`approved`) the agent's shell is where it runs; without them it is
+ * the person's own terminal or nothing.
+ */
 function postingRefusals(
   /** @type {Io} */ io,
   /** @type {string} */ noTerminal,
+  /** @type {string | undefined} */ approved = undefined,
 ) {
   /** @type {string[]} */
   const out = [];
-  if (!io.isTTY) out.push(noTerminal);
-  const marker = AGENT_MARKERS.find((name) => io.env[name]);
-  if (marker)
-    out.push(
-      `${marker} is set, so this looks like an agent's shell: run it in your own terminal.`,
-    );
+  if (approved === undefined) {
+    if (!io.isTTY) out.push(noTerminal);
+    const marker = AGENT_MARKERS.find((name) => io.env[name]);
+    if (marker)
+      out.push(
+        `${marker} is set, so this looks like an agent's shell: file on the person's yes with --approved "<their words>", or they run this in their own terminal.`,
+      );
+  }
   if (io.env.CI) out.push("CI is set: a build never files an issue.");
   if (io.run("gh", ["--version"]).status !== 0)
     out.push(
@@ -2055,14 +2111,16 @@ function knownLabels(
 async function file(/** @type {Call} */ call) {
   const { cwd, io, args, options } = call;
   const slug = requireSlug(args[0]);
-  if (options.reply !== undefined) return reply(call, slug);
+  const approved = approvalWords(options.approved);
+  if (options.reply !== undefined) return reply(call, slug, approved);
   const found = evaluate(cwd, slug, io);
   if (!found.record) throw new Stop(`${slug}: ${found.problems.join("; ")}`);
   const { dir, record, issue } = found;
   const { repo } = record.target;
   const refusals = postingRefusals(
     io,
-    `Filing is the person's own act. Ask them to run this in a terminal: pnpm exec aurora-skills gap file ${slug}  (or to copy the text from the page into the form at https://github.com/${repo}/issues/new?template=${issue.form}). Then record it: aurora-skills gap filed ${slug} <issue url>`,
+    `Filing needs the person's yes for this page. Show it and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --approved "<their words>". Or they file it themselves: this command without --approved in their own terminal, or the text from the page in the form at https://github.com/${repo}/issues/new?template=${issue.form}, then aurora-skills gap filed ${slug} <issue url>`,
+    approved,
   );
   if (record.status !== "presented")
     refusals.push(
@@ -2070,7 +2128,11 @@ async function file(/** @type {Call} */ call) {
     );
   else if (found.hash !== record.presented?.hash)
     refusals.push(
-      "The draft changed after it was shown: run gap present again.",
+      "The draft changed after it was shown, so a yes for the earlier text does not cover it: run gap present again and show the new page.",
+    );
+  else if (approved !== undefined && otherTextNamed(approved, found.hash))
+    refusals.push(
+      `The words name the text ${otherTextNamed(approved, found.hash)}; this draft is ${found.hash.slice(0, HASH_SHOWN)}. Show the page as it is now and ask again.`,
     );
   if (found.problems.length || !found.scrub.ok)
     refusals.push(
@@ -2092,10 +2154,21 @@ async function file(/** @type {Call} */ call) {
   console.log(
     `Hash: ${found.hash.slice(0, HASH_SHOWN)} (the page shows the same for the same text)`,
   );
-  const typed = await io.ask(
-    `Type the slug to file this as a public issue in ${repo}: `,
-  );
-  if (typed.trim() !== slug) throw new Stop("Not filed.");
+  if (approved === undefined) {
+    const typed = await io.ask(
+      `Type the slug to file this as a public issue in ${repo}: `,
+    );
+    if (typed.trim() !== slug) throw new Stop("Not filed.");
+  } else {
+    // Kept before the post: an issue that exists always has its yes beside it.
+    record.approval = {
+      words: approved,
+      at: io.now().toISOString(),
+      hash: found.hash,
+    };
+    writeRecord(dir, record);
+    console.log(`On the person's yes: "${printable(approved)}"`);
+  }
   const made = withBodyFile(issue.body, (path) =>
     io.run("gh", [
       "issue",
@@ -2122,9 +2195,13 @@ async function file(/** @type {Call} */ call) {
   return 0;
 }
 
-async function reply(/** @type {Call} */ call, /** @type {string} */ slug) {
+async function reply(
+  /** @type {Call} */ call,
+  /** @type {string} */ slug,
+  /** @type {string | undefined} */ approved,
+) {
   const { cwd, io, options } = call;
-  const { record } = soundRecord(cwd, slug);
+  const { dir, record } = soundRecord(cwd, slug);
   const { repo } = record.target;
   const at = issueAt(String(record.issue?.url ?? ""), repo);
   const path = resolve(cwd, options.reply);
@@ -2133,7 +2210,8 @@ async function reply(/** @type {Call} */ call, /** @type {string} */ slug) {
   const body = readFileSync(path, "utf8");
   const refusals = postingRefusals(
     io,
-    `Answering is the person's own act. Ask them to run this in a terminal: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply}  (or to paste the text at ${at?.url ?? `https://github.com/${repo}/issues`}).`,
+    `Answering needs the person's yes for this text. Show it and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply} --approved "<their words>". Or they post it themselves: this command without --approved in their own terminal, or the text pasted at ${at?.url ?? `https://github.com/${repo}/issues`}.`,
+    approved,
   );
   if (record.status !== "filed" || !at)
     refusals.push(
@@ -2150,15 +2228,28 @@ async function reply(/** @type {Call} */ call, /** @type {string} */ slug) {
 
   console.log(`Issue: ${at.url} (public)`);
   printText(body);
-  const typed = await io.ask(
-    `Type the issue number to post this as a public comment in ${repo}: `,
-  );
-  if (typed.trim() !== String(at.number)) throw new Stop("Not posted.");
+  if (approved === undefined) {
+    const typed = await io.ask(
+      `Type the issue number to post this as a public comment in ${repo}: `,
+    );
+    if (typed.trim() !== String(at.number)) throw new Stop("Not posted.");
+  } else console.log(`On the person's yes: "${printable(approved)}"`);
   const made = withBodyFile(body, (temp) =>
     io.run("gh", ["issue", "comment", at.url, "--body-file", temp]),
   );
   if (made.status !== 0)
     throw new Stop(`gh could not post it. ${(made.stderr ?? "").trim()}`);
+  if (approved !== undefined) {
+    record.replies = [
+      ...(Array.isArray(record.replies) ? record.replies : []),
+      {
+        words: approved,
+        at: io.now().toISOString(),
+        text: createHash("sha256").update(body).digest("hex"),
+      },
+    ];
+    writeRecord(dir, record);
+  }
   console.log(made.stdout.trim() || `Posted on ${at.url}`);
   return 0;
 }
@@ -2263,6 +2354,17 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       status: record.status,
       url: at?.url ?? "",
     };
+    // the page the person's answer is about, so nobody has to build it again
+    if (record.status === "presented" && record.presented?.hash) {
+      const page = record.presented.hosted
+        ? "presentation-hosted"
+        : "presentation";
+      return {
+        ...row,
+        page: relative(cwd, join(root, slug, page, "index.html")),
+        text: String(record.presented.hash).slice(0, HASH_SHOWN),
+      };
+    }
     if (record.status !== "filed" || !at) return row;
     const seen = io.run("gh", [
       "issue",
@@ -2298,10 +2400,14 @@ function status(/** @type {Call} */ { cwd, io, options }) {
         .filter(Boolean)
         .join("  "),
     );
+    if ("page" in r)
+      console.log(
+        `  waits for the person's answer: ${r.page} shows the text ${r.text}`,
+      );
     // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
-        `  a question waits on the issue: answer it in reply.md, show it; the person runs gap file ${r.slug} --reply reply.md`,
+        `  a question waits on the issue: answer it in reply.md and show it; on the person's yes: gap file ${r.slug} --reply reply.md --approved "<their words>"`,
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
@@ -2337,7 +2443,7 @@ const COMMANDS = {
   check: { run: check, args: 1 },
   read: { run: readAsStranger, args: 2 },
   present: { run: present, args: 1, options: { hosted: FLAG, out: TEXT } },
-  file: { run: file, args: 1, options: { reply: TEXT } },
+  file: { run: file, args: 1, options: { reply: TEXT, approved: TEXT } },
   filed: { run: filed, args: 2 },
   keep: { run: keep, args: 1 },
   status: { run: status, args: 0, options: { json: FLAG } },

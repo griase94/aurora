@@ -67,7 +67,7 @@ the screens it touches, and the pull request says all of it.
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
    its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
-   person, who files it. You never post it.
+   person. It is filed on their yes for that text, never without it.
 9. **Close what the range closed.** List the open ends:
    `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
    for each filed gap what its issue asks of the app:
