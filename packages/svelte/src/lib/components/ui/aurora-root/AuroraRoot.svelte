@@ -25,8 +25,8 @@
 	 *
 	 * The colour scheme itself is the token layer's: `mode` repaints surfaces
 	 * and ink on an element that carries a brand. Such an element starts its
-	 * colours anew, so a root with a brand always stamps a mode (`system`
-	 * unless named): name `mode` beside `brand`.
+	 * colours anew, so a root with a brand or a `data-theme` always stamps a mode
+	 * (`system` unless named): name `mode` beside it.
 	 *
 	 * The attributes are in the server's HTML, so the first paint has the right
 	 * words, direction, scheme and density. A nested AuroraRoot provides again
@@ -85,8 +85,10 @@
 	}));
 
 	const brandId = $derived(aurora.brand?.id);
-	// A brand scope restates its colours for its own mode, so it cannot inherit one.
-	const stampedMode = $derived(brandId ? aurora.mode : namedInput(aurora, "mode"));
+	// A brand or theme scope restates its colours for its own mode, so it cannot inherit one.
+	const stampedMode = $derived(
+		brandId || rest["data-theme"] ? aurora.mode : namedInput(aurora, "mode"),
+	);
 </script>
 
 <div

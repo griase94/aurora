@@ -5,6 +5,7 @@ import { useAurora } from "../_shared/aurora-context.js";
 import AuroraRoot from "./AuroraRoot.svelte";
 import RootHost from "./RootHost.test.svelte";
 import NestedRoots from "./NestedRoots.test.svelte";
+import ProviderAbove from "./ProviderAbove.test.svelte";
 import ReadProbe from "./ReadProbe.test.svelte";
 
 afterEach(() => cleanup());
@@ -63,6 +64,33 @@ describe("AuroraRoot in the browser", () => {
     const plain = container.querySelector<HTMLElement>('[data-testid="plain-inner"]')!;
     expect(plain.hasAttribute("data-aurora-density")).toBe(false);
     expect(plain.hasAttribute("data-aurora-mode")).toBe(false);
+  });
+
+  it("counts a data-theme of its own as a scope that needs a mode", () => {
+    const { container } = render(AuroraRoot, {
+      props: { "data-theme": "aurora", children: kid },
+    });
+    const root = container.querySelector<HTMLElement>('[data-slot="aurora-root"]')!;
+    expect(root.dataset["auroraMode"]).toBe("system");
+  });
+
+  it("stamps what a provider without an element names, and a mode for the brand it inherits", () => {
+    const { getByTestId } = render(ProviderAbove);
+    const below = getByTestId("below");
+    expect(below.dataset["auroraDensity"]).toBe("compact");
+    expect(below.dataset["auroraBrand"]).toBe("tenant-a");
+    expect(below.dataset["auroraMode"]).toBe("system");
+  });
+
+  it("stamps a name that arrives after mount and takes it off again", async () => {
+    const { container, rerender } = render(AuroraRoot, { props: { children: kid } });
+    const root = container.querySelector<HTMLElement>('[data-slot="aurora-root"]')!;
+    await rerender({ density: "compact", mode: "dark" });
+    expect(root.dataset["auroraDensity"]).toBe("compact");
+    expect(root.dataset["auroraMode"]).toBe("dark");
+    await rerender({ density: undefined, mode: undefined });
+    expect(root.hasAttribute("data-aurora-density")).toBe(false);
+    expect(root.hasAttribute("data-aurora-mode")).toBe(false);
   });
 
   it("restamps lang, dir, mode and density when the input changes after mount", async () => {

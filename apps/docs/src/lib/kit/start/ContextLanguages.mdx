@@ -56,10 +56,11 @@ the page needs to match it. It takes the same input as `provideAurora`:
 The element gets `lang` and `dir` from the locale and the brand's id as
 `data-aurora-brand`. It gets `data-aurora-density` and `data-aurora-mode` where
 this root or one above it names them; left out, the ones on `<html>` reach the
-content. The colour scheme is the token layer's: `mode` repaints surfaces and
+content through the tokens (dialogs and sheets take the context's density, so name
+it here too). The colour scheme is the token layer's: `mode` repaints surfaces and
 ink on an element that carries a brand, and an inner root restamps the brand it
-inherits, so a root with a brand always carries a mode (`system` unless
-named). The attributes are part of the server's HTML, so the first paint has
+inherits, so a root with a brand or a `data-theme` always carries a mode
+(`system` unless named). The attributes are part of the server's HTML, so the first paint has
 the right words, direction and scheme. `class`, `ref`
 and every other attribute pass through to that element. A nested `AuroraRoot`
 provides again and stamps its own subtree.

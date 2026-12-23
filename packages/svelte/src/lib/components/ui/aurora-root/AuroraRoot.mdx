@@ -16,9 +16,13 @@ name them. The attributes are part of the server's HTML, so the first paint is
 right.
 
 What you leave out stays off the element, so a density or a mode on `<html>`
-still reaches the content. One exception: a brand starts its colours anew, so a
-root with a brand always carries a mode, `system` unless you name one. Name
-`mode` beside `brand`.
+still reaches the content through the tokens. Two things to know:
+
+- A brand (or a `data-theme`) starts its colours anew, so a root with one always
+  carries a mode, `system` unless you name one. Name `mode` beside `brand`.
+- A density that stands only on `<html>` sizes what the tokens size. Dialogs,
+  sheets and code that reads `useAurora().density` take the context's value, which
+  is `comfortable` until you name one: name `density` on the root as well.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
