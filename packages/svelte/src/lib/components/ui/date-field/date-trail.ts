@@ -27,7 +27,8 @@ export const DATE_STATUS_AT: DateStatusAt = "inside";
 
 /**
  * A stored date (a prefill, an edit form) wears no check until the person
- * edits it. `true` restores the quiet check at rest.
+ * edits it, and one outside the plausible window is not asked about. `true`
+ * restores the quiet check at rest and the question.
  */
 export const DATE_SEEDED_CHECK = false;
 

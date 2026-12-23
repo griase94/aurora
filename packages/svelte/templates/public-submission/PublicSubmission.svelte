@@ -134,7 +134,7 @@
 	const FIELDS: { key: ClaimField; id: string; label: string }[] = [
 		{ key: "what", id: "claim-what", label: "What you paid for" },
 		{ key: "amountCents", id: "claim-amount", label: "Amount" },
-		{ key: "date", id: "claim-date", label: "Date paid" },
+		{ key: "date", id: "claim-date", label: "Expense date" },
 		{ key: "proof", id: "claim-proof", label: "Receipt" },
 		{ key: "name", id: "claim-name", label: "Full name" },
 		{ key: "email", id: "claim-email", label: "Email" },

@@ -26,21 +26,51 @@
  * Every manual note counts lines in the file as it was before the rewrite.
  */
 
-/** Index after the `}` that closes the `{` at `i`, skipping strings. */
+/** Index of the last character of the string or comment at `i`; `i` for any other. */
+function skip(/** @type {string} */ s, /** @type {number} */ i) {
+  const c = s[i];
+  if (c === '"' || c === "'" || c === "`") {
+    let k = i + 1;
+    while (k < s.length && s[k] !== c) {
+      if (s[k] === "\\") k++;
+      k++;
+    }
+    return k;
+  }
+  if (c !== "/" || s[i - 1] === "\\" || !/[/*]/.test(s[i + 1] ?? "")) return i;
+  const line = s[i + 1] === "/";
+  const end = s.indexOf(line ? "\n" : "*/", i + 2);
+  return end < 0 ? s.length : line ? end : end + 1;
+}
+
+/** Index after the `}` that closes the `{` at `i`, skipping strings and comments. */
 function closeBrace(/** @type {string} */ s, /** @type {number} */ i) {
   let depth = 0;
   for (let k = i; k < s.length; k++) {
-    const c = s[k];
-    if (c === '"' || c === "'" || c === "`") {
-      k++;
-      while (k < s.length && s[k] !== c) {
-        if (s[k] === "\\") k++;
-        k++;
-      }
-    } else if (c === "{") depth++;
-    else if (c === "}" && --depth === 0) return k + 1;
+    const end = skip(s, k);
+    if (end !== k) k = end;
+    else if (s[k] === "{") depth++;
+    else if (s[k] === "}" && --depth === 0) return k + 1;
   }
   return s.length;
+}
+
+/**
+ * Whether `x`, what follows `to:` in an object, is one expression: no comma
+ * outside brackets, and no line comment that would swallow a brace after it.
+ */
+function single(/** @type {string} */ x) {
+  let depth = 0;
+  for (let k = 0; k < x.length; k++) {
+    const end = skip(x, k);
+    if (end !== k) {
+      if (x.startsWith("//", k)) return false;
+      k = end;
+    } else if ("([{".includes(x[k])) depth++;
+    else if (")]}".includes(x[k])) depth--;
+    else if (x[k] === "," && depth === 0) return false;
+  }
+  return true;
 }
 
 /**
@@ -134,8 +164,7 @@ const rule = {
               a.start,
               "portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand",
             );
-          else if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? ""))
-            swap(a, `portal=${asProp(to)}`);
+          else if (t && single(t[1] ?? "")) swap(a, `portal=${asProp(to)}`);
           else
             flag(
               a.start,
