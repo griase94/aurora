@@ -50,11 +50,10 @@
   [data-slot="fieldset"] > [data-slot="fieldset-line"][data-empty] {
     margin-block-start: calc(-1 * var(--_form-gap, 1rem));
   }
-  /* Sections in a row: half a pitch and 1rem more than the gap of the form
-     around them, so they come closer with the fields inside and stay the
-     larger step. In `form-rows` (a gap of 1rem) that is 40 px at a pitch of
-     16, 46 at 20, 64 at 32. */
+  /* Sections in a row: they come closer with the fields inside and stay the
+     larger step. With the gap of `form-rows` (1rem) and the room under the
+     last field that is 40 px at a pitch of 16, 48 at 20, 64 at 32. */
   [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-variant="section"] {
-    margin-block-start: calc(1rem + var(--_form-pitch, 2rem) / 2);
+    margin-block-start: min(var(--_form-pitch, 2rem) + 0.5rem, 2rem);
   }
 }
