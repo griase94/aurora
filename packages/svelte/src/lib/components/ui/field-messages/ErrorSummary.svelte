@@ -193,7 +193,10 @@
 			     inline-flex wrap kept a short row on one line and stacked a long
 			     one's sentence under its name, so rows read in two shapes. Now
 			     every row flows like a sentence. Rows sit 24px tall and 4px apart
-			     for a mouse; under a coarse pointer each grows to 44px. -->
+			     for a mouse. Under a coarse pointer each is at least 44px, a
+			     short sentence in its middle; a sentence that wraps is tall
+			     enough by itself and takes 6px above and below, so the rows
+			     read as one list. -->
 			<ul class="mt-2 flex flex-col gap-1 pl-6 pointer-coarse:gap-0">
 				{#each items as item (item.key)}
 					<li>
@@ -202,7 +205,7 @@
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}
-							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-2.5"
+							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:content-center pointer-coarse:py-1.5"
 							><span class="font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2"
 								>{item.label}</span
 							>:&#32;<span data-quiet={item.quiet || undefined} class={item.quiet ? 'text-ink-700' : undefined}

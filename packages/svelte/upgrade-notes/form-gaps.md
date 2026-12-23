@@ -16,6 +16,8 @@
 - A native control named by its Field or by an `aria-label` alone has that name in `gaps()`.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
+- On a phone the rows of an `ErrorSummary` stand closer: a sentence that wraps has 6 px above and below
+  instead of 10. Every row stays at least 44 px tall. There is no value that keeps the old distance.
 - `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without
   `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
   no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
