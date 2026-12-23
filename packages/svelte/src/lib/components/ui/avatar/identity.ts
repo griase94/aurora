@@ -14,7 +14,11 @@ const tidy = (name: string) => name.normalize("NFC").trim().replace(/\s+/g, " ")
 
 let segmenter: Intl.Segmenter | null | undefined;
 
-/** The first letter of a word with the marks that belong to it, or "" without a letter. */
+/**
+ * The first letter of a word with the marks that belong to it, or "" without a
+ * letter. Every browser Aurora supports has a segmenter; an older one gets the
+ * letter and its marks, which can be less in scripts that join letters.
+ */
 function firstLetter(word: string): string {
   const at = word.search(/\p{L}/u);
   if (at < 0) return "";
@@ -32,13 +36,17 @@ function firstLetter(word: string): string {
  * letter for one word, "" for a name without a letter. A word without a
  * letter (an emoji, a number) does not count. Two Arabic letters are kept
  * apart by a zero-width non-joiner: side by side they would join into a word.
+ * Georgian letters stay as they are: names are not written in its capitals.
  */
 export function initialsOf(name: string, locale?: string): string {
   const letters = tidy(name).split(" ").map(firstLetter).filter(Boolean);
   const first = letters[0] ?? "";
   const last = letters.length > 1 ? letters[letters.length - 1]! : "";
   const joiner = last && /\p{Script=Arabic}/u.test(first) ? "\u200c" : "";
-  return (first + joiner + last).toLocaleUpperCase(locale);
+  const both = first + joiner + last;
+  return /\p{Script=Georgian}/u.test(both)
+    ? both
+    : both.toLocaleUpperCase(locale);
 }
 
 /** The hue of a name: the same name always gets the same one of AVATAR_HUES. */

@@ -26,6 +26,8 @@ describe("initialsOf", () => {
     ["a number is no letter", "Depot 42", "D"],
     ["brackets", "Anna (Huber)", "AH"],
     ["Hebrew, in reading order", "נועה לוי", "נל"],
+    ["Georgian, never in capitals", "ნინო ბერიძე", "ნბ"],
+    ["letters that join count as one", "क्षितिज शर्मा", "क्षिश"],
   ])("%s", (_, name, expected) => {
     expect(initialsOf(name)).toBe(expected);
   });

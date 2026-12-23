@@ -5,7 +5,7 @@
 import { flushSync, hydrate, unmount } from "svelte";
 import { join } from "node:path";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Avatar from "./Avatar.svelte";
 
@@ -14,7 +14,17 @@ const part = (container: Element, name: string) =>
 const state = (container: Element) =>
   part(container, "avatar")?.getAttribute("data-state");
 
-afterEach(() => cleanup());
+/** What the browser knows of a picture: the test DOM calls every one complete, with no width. */
+function picture(complete: boolean, decode?: () => Promise<void>) {
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(complete);
+  if (decode) vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(decode);
+}
+
+beforeEach(() => picture(false));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("the picture", () => {
   it("is loading, then loaded, over initials that stay in place", async () => {
@@ -44,6 +54,28 @@ describe("the picture", () => {
     expect(state(container)).toBe("loading");
     // The old element would keep the old face until the new one is there.
     expect(part(container, "avatar-image")).not.toBe(first);
+  });
+
+  it("ignores the late answer of a picture that has been replaced", async () => {
+    const { container, rerender } = render(Avatar, { name: "Anna Huber", src: "/slow.jpg" });
+    const slow = part(container, "avatar-image")!;
+    await rerender({ src: "/anna.jpg" });
+    await fireEvent.load(part(container, "avatar-image")!);
+    await fireEvent.load(slow);
+    expect(state(container)).toBe("loaded");
+    await fireEvent.error(slow);
+    expect(state(container)).toBe("loaded");
+  });
+
+  // Its events came before the script, and a strict policy blocks their replay.
+  it.each([
+    ["failed", () => Promise.reject(new Error("broken"))],
+    ["loaded", () => Promise.resolve()],
+  ] as const)("a picture that had %s before the script is known by decoding it", async (as, decode) => {
+    picture(true, decode);
+    const { container } = render(Avatar, { name: "Anna Huber", src: "/anna.svg" });
+    await vi.waitFor(() => expect(state(container)).toBe(as));
+    expect(part(container, "avatar-initials")?.textContent).toBe("AH");
   });
 });
 

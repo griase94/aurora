@@ -73,13 +73,23 @@
 	let image = $state<HTMLImageElement | null>(null);
 
 	function settle(img: HTMLImageElement, as: "loaded" | "failed") {
+		// The late answer of a picture that has been replaced says nothing about this one.
+		if (img !== image) return;
 		settled = { src: img.getAttribute("src"), as };
 	}
 
 	// A picture that was there before hydration: Svelte replays its load event
 	// through an inline handler, which a strict content security policy blocks.
+	// A width of 0 is a failure or a drawing without a size of its own: decoding tells.
 	$effect(() => {
-		if (image?.complete && image.naturalWidth > 0) settle(image, "loaded");
+		const img = image;
+		if (!img?.complete) return;
+		if (img.naturalWidth > 0) settle(img, "loaded");
+		else
+			img.decode?.().then(
+				() => settle(img, "loaded"),
+				() => settle(img, "failed"),
+			);
 	});
 </script>
 
