@@ -1,9 +1,13 @@
 {
-  "why": "Read-only fields share one look: the box and its lengths follow a knob, and every field kind draws the lock",
+  "why": "Read-only fields share one look: the box and its lengths follow a knob, and every field kind draws the lock. The Atlas inlines the new story and the pages' text.",
   "entries": {
+    "confirm-dialog": 480,
     "field-class": 223,
     "input": 214,
     "select": 280,
     "textarea": 378
+  },
+  "atlas": {
+    "singleShare": 9000
   }
 }
