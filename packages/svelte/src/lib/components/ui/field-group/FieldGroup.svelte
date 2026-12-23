@@ -520,7 +520,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row>
 			{#if restAt === 'after'}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

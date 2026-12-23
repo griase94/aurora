@@ -267,6 +267,15 @@ describe("brand logo sizes", () => {
   });
 });
 
+describe("numberSteppers", () => {
+  it("is unset by default, inherited, and a nested provider wins", () => {
+    expect(createAuroraContext().numberSteppers).toBeUndefined();
+    const outer = createAuroraContext({ numberSteppers: "split" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).numberSteppers).toBe("split");
+    expect(createAuroraContext({ numberSteppers: "none" }, outer).numberSteppers).toBe("none");
+  });
+});
+
 describe("dateQuickAt", () => {
   it("is unset by default, inherits, and the nearest provider wins", () => {
     expect(createAuroraContext().dateQuickAt).toBeUndefined();

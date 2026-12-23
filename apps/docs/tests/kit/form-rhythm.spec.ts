@@ -139,12 +139,86 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
       `<div ${app}><div ${set} data-aurora-density="compact"></div></div>`,
     ),
   ).toBe("1.25rem");
+  // `auto` follows the screen, named or as what a form starts from.
+  for (const [w, px] of [
+    [390, "1rem"],
+    [767, "1rem"],
+    [768, "1.25rem"],
+    [3440, "1.25rem"],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: 900 });
+    for (const scope of [
+      'data-aurora-density="comfortable"',
+      'data-aurora-density="compact" data-aurora-form-rhythm="auto"',
+      'data-aurora-density="touch"',
+    ])
+      expect(
+        await at(`<div ${scope}><div data-form class="form-rows"></div></div>`),
+        `${w}: ${scope}`,
+      ).toBe(px);
+  }
   // A dense scope starts at tight, whatever stands around it.
   expect(
     await at(
       `<div ${app}><div data-aurora-density="compact"><div data-form class="form-rows"></div></div></div>`,
     ),
   ).toBe("1rem");
+});
+
+test("two sections of a form come closer with its fields, and stay the larger step", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-fieldset--section"), {
+    waitUntil: "load",
+  });
+  const sections = page.locator('[data-slot="fieldset"]');
+  await sections.nth(1).waitFor();
+  const between = (rhythm: string, rows = true) =>
+    page.evaluate(
+      ([name, rows]) => {
+        const [first, second] = [
+          ...document.querySelectorAll<HTMLElement>('[data-slot="fieldset"]'),
+        ];
+        const form = first!.closest("form")!;
+        form.setAttribute("data-aurora-form-rhythm", name);
+        form.classList.toggle("form-rows", rows);
+        const last = [...first!.querySelectorAll("input")].at(-1)!;
+        return (
+          second!.getBoundingClientRect().top -
+          last.getBoundingClientRect().bottom
+        );
+      },
+      [rhythm, rows] as const,
+    );
+  for (const [width, px] of [
+    [320, 40],
+    [390, 40],
+    [768, 46],
+    [1440, 46],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await between("auto"), `${width}`).toBeCloseTo(px, 0);
+    expect(await between("regular"), `${width}`).toBeCloseTo(64, 0);
+    // A column without the class has no gap here; the room under the first
+    // section's last field stays, for that field is not the end of the form.
+    expect(await between("auto", false), `${width}`).toBeCloseTo(px - 16, 0);
+    expect(await between("regular", false), `${width}`).toBeCloseTo(48, 0);
+  }
+});
+
+test("on the narrowest phone a smart field stands at the pitch of a plain one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await open(page, "formRhythm:auto;says:nothing");
+  const all = await pitches(page);
+  expect(all.length).toBeGreaterThan(3);
+  for (const p of all)
+    expect(Math.abs(p - 16), all.join(", ")).toBeLessThanOrEqual(1);
+  // Where the form keeps room for a sentence, a smart field keeps two rows
+  // there: its longest sentence, so nothing moves.
+  await open(page, "formRhythm:regular;says:nothing");
+  expect(Math.max(...(await pitches(page)))).toBeCloseTo(32 + 16.8, 0);
 });
 
 for (const width of [390, 1440]) {
@@ -155,7 +229,7 @@ for (const width of [390, 1440]) {
       test(`${disabled ? "disabled" : "enabled"}: one pitch, a list stays together`, async ({
         page,
       }) => {
-        await open(page, `disabled:!${disabled}`, KINDS);
+        await open(page, `disabled:!${disabled};formRhythm:regular`, KINDS);
         const all = await pitches(page);
         expect(all.length).toBeGreaterThan(4);
         for (const p of all)
@@ -169,10 +243,24 @@ for (const width of [390, 1440]) {
         expect(row!.y - list[1]!.bottom).toBeCloseTo(32, 0);
       });
 
+    test("auto: a silent field stands at the screen's pitch, whatever its kind", async ({
+      page,
+    }) => {
+      await open(page, "disabled:!false;formRhythm:auto", KINDS);
+      const all = await pitches(page);
+      const px = width < 768 ? 16 : 20;
+      expect(all.length).toBeGreaterThan(4);
+      all.forEach((p, i) => {
+        // The second field has a description, which opens its row.
+        if (i === 1) expect(p, all.join(", ")).toBeGreaterThan(px + 5);
+        else expect(Math.abs(p - px), all.join(", ")).toBeLessThanOrEqual(1);
+      });
+    });
+
     test("the server's first tag and a late message move nothing", async ({
       page,
     }) => {
-      await open(page, "disabled:!false", KINDS);
+      await open(page, "disabled:!false;formRhythm:regular", KINDS);
       const before = await tops(page);
       // The server writes "empty" on a field whose smart field brings a line.
       await page

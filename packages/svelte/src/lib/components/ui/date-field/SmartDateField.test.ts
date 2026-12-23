@@ -862,8 +862,8 @@ describe("SmartDateField: where the quick picks stand", () => {
   const show = (field: Record<string, unknown>) =>
     render(Harness, { props: { field: { quick: ["today", "yesterday"], ...field } } });
 
-  it("line (default): after the hint, in a named group outside the description", () => {
-    const { container } = show({});
+  it("line: after the hint, in a named group outside the description", () => {
+    const { container } = show({ quickAt: "line" });
     const r = row(container)!;
     expect(r.getAttribute("role")).toBe("group");
     expect(r.getAttribute("aria-label")).toBe("Schnellauswahl");
@@ -942,6 +942,37 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(offered, "a bare day is offered as a whole date").not.toBeNull();
     expect(row(container)).toBeNull();
     expect(container.querySelector("[data-slot=field-after]")).not.toBeNull();
+  });
+
+  it("auto, the default: in the frame on a wide screen, in the line on a smaller one", () => {
+    const wide = (matches: boolean) =>
+      vi.stubGlobal("matchMedia", (media: string) => ({
+        matches: media.includes("48rem") && matches,
+        media,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    try {
+      wide(true);
+      expect(row(show({}).container)?.getAttribute("data-look")).toBe("inside");
+      cleanup();
+      wide(false);
+      const line = row(show({}).container);
+      expect(line?.getAttribute("data-look")).toBe("line");
+      // The mark is the server's: an awake field draws the row for good.
+      expect(line?.hasAttribute("data-pending")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("auto: a stand-in for matchMedia that answers nothing is a small screen", () => {
+    vi.stubGlobal("matchMedia", () => undefined);
+    try {
+      expect(row(show({}).container)?.getAttribute("data-look")).toBe("line");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("calendar: the form shows none", () => {
