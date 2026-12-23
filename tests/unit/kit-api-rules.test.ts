@@ -233,6 +233,15 @@ const CASES: Record<string, [Fixture, Fixture][]> = {
         markup: `<label data-slot="fixture" class={className}><input bind:this={ref} data-slot="fixture-input" {...rest} /></label>`,
       },
     ],
+    // A scroller inside its frame: the frame takes class, the scroller the rest.
+    [
+      {
+        markup: `<div data-slot="fixture"><div class={className}></div><div bind:this={ref} data-slot="fixture-list" role="tablist" {...rest}></div></div>`,
+      },
+      {
+        markup: `<div data-slot="fixture" class={className}><div bind:this={ref} data-slot="fixture-list" role="tablist" {...rest}></div></div>`,
+      },
+    ],
   ],
   "C-TESTID-1": [[{ props: `testId`, type: `/** id */ testId?: string;` }, {}]],
   "C-PART-1": [
@@ -241,6 +250,14 @@ const CASES: Record<string, [Fixture, Fixture][]> = {
       {
         props: `labelProps`,
         type: `/** label */ labelProps?: HTMLAttributes<HTMLSpanElement>;`,
+      },
+    ],
+    // A repeated part takes a function of the item.
+    [
+      { props: `itemClass`, type: `/** item */ itemClass?: string;` },
+      {
+        props: `itemProps`,
+        type: `/** item */ itemProps?: (item: string) => HTMLAttributes<HTMLElement>;`,
       },
     ],
   ],
