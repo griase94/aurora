@@ -27,3 +27,36 @@
 - `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
   of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["FormFooter"],
+      "look": "changed",
+      "was": "A submit without a second button was as wide as the form only while the window was narrower than 640px.",
+      "now": "It is as wide as the form while the form itself is narrower than 28rem, in a panel on a wide screen too.",
+      "keep": {
+        "none": "defect",
+        "why": "In a narrow panel or dialog on a wide screen the submit stayed short."
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["field-messages"],
+      "look": "changed",
+      "was": "Under a finger a sentence that wraps in an ErrorSummary had 10px above and below.",
+      "now": "It has 6px, and every row stays at least 44px high.",
+      "keep": {
+        "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { [data-slot=\"error-summary-link\"] { padding-block: 0.625rem; } }"
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["combobox", "form-footer", "gate-line", "smart-field"],
+      "look": "same",
+      "why": "They name their gaps, take a target for each and lead to it. No class or style changed."
+    }
+  ]
+}
+```
