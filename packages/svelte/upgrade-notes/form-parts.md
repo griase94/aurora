@@ -14,3 +14,71 @@
   empty summary's gap.
 - Check: a sticky footer with your longest button labels on a phone 320 px wide, and the space
   above the first field of a form with an `ErrorSummary`.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["FormFooter"],
+      "look": "changed",
+      "was": "On a phone the two buttons of a sticky FormFooter stood under each other.",
+      "now": "They stand side by side, and the submit takes the rest of the line.",
+      "why": "Two stacked buttons pinned over a phone take too much of it.",
+      "keep": {
+        "prop": {
+          "component": "FormFooter",
+          "name": "layout",
+          "value": "stack"
+        }
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["FormFooter"],
+      "look": "changed",
+      "was": "With layout=\"inline\" on a narrow footer both buttons were as wide as their labels.",
+      "now": "The submit grows into the rest of the line.",
+      "keep": {
+        "manual": "In a stylesheet of the app, outside its layers: [data-slot=\"form-footer-secondary\"] ~ button[type=\"submit\"] { flex-grow: 0; }"
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["FormFooter"],
+      "look": "changed",
+      "was": "A footer with nothing missing kept a 6px gap for the sentence it did not show.",
+      "now": "The gap is there only with the sentence.",
+      "keep": {
+        "none": "defect",
+        "why": "The room belonged to nothing on screen."
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["hero-field"],
+      "look": "changed",
+      "was": "The sign caption under an amount had a coloured dot and its kind in bold.",
+      "now": "It is a plain sentence, like every other hint.",
+      "keep": {
+        "prop": {
+          "component": "SignCaption",
+          "name": "indicator",
+          "value": "dot"
+        }
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["field-messages"],
+      "look": "changed",
+      "was": "An empty ErrorSummary took one row gap above the first field.",
+      "now": "It takes no room until it lists something.",
+      "keep": {
+        "none": "defect",
+        "why": "The room belonged to nothing on screen."
+      },
+      "design": ["forms"]
+    }
+  ]
+}
+```
