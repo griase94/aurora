@@ -114,7 +114,7 @@ test("a one-line label with a height keeps box and text in its middle", async ({
 });
 
 test.describe("forced colours", () => {
-  test.use({ forcedColors: "active" });
+  test.beforeEach(({ page }) => page.emulateMedia({ forcedColors: "active" }));
 
   test("a switch keeps its edge inside a field or group in another state", async ({
     page,
