@@ -20,7 +20,9 @@ The files of the change (`git diff --name-only <base>...HEAD`) or of the screen:
 folder and what it imports from the app. A nested route (the detail page under a list) is a
 screen of its own unless the task names it; say in the report what you left out. Read from the
 task or the pull request what a person does on this screen; every later judgement ("is this
-the main action?") depends on it.
+the main action?") depends on it. A file of the change that is no screen (a test, the root
+layout, the HTML template, a record) is read for what it does to screens, such as a setting
+at the root or a global style, and not reviewed as one.
 
 ## 2. Parts
 
@@ -65,6 +67,13 @@ finding. Then take the rule table in `aurora-building-screens` and, for each rul
 this screen touches, read its reference and hold the screen against it. The three rules that
 hold everywhere (tokens, the app's words, logical direction) are checked on every file.
 
+The commands read markup. What a form does with a value they cannot see, so follow one value
+of every form from its field to the save: when the bound value moves (some fields hand it on
+only when the entry is finished), what happens to an entry the field cannot read, and what
+stands between that and the save: `novalidate` on the form, `formnovalidate` on a button, a
+guard against leaving that only compares bound values. A save that can go out with a value
+the person did not see is a blocker.
+
 ## 4. Rendered
 
 Open the screen in a browser at 320, 390, 768, 1024 and 1440 px, Light and Dark, and go
@@ -82,6 +91,8 @@ cannot:
 
 Without a browser the review covers the code only. Say so in the report's second line, and
 list what was not looked at; never report a rendered check as passed from reading markup.
+Stills somebody else took count for what they show, named by width, theme and state, and
+never for what moves: focus, scroll, a pinned bar.
 
 ## 5. Whose is it?
 
@@ -112,7 +123,10 @@ Not looked at: <what the review could not cover>
 
 A blocker means "not ready"; majors only, "ready after fixes". A finding you cannot tie to a
 rule, a card line or a concrete failure for a person is an opinion: leave it out or mark it
-as one.
+as one. A finding keeps its severity when it needs a rare input or is older than the change
+in a file the change touches: write `rare` or `older` beside it, so whoever acts can order
+the work. A look nobody has picked yet is no finding but a question for the owner, under
+"Not looked at".
 
 ## If this skill misled you
 

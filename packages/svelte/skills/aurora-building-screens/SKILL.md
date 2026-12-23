@@ -40,7 +40,9 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
-   locale or currency inside a screen is a bug.
+   locale or currency inside a screen is a bug. Density, mode and form rhythm are set
+   there too; a look axis (`data-aurora-edges`) is an attribute on the root element
+   instead (the skill `aurora-theming`). A screen sets none of them.
 
 ## The screen rules
 
@@ -53,7 +55,7 @@ for every rule your screen touches.
 | Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                               | [pinned-regions.md](references/pinned-regions.md) |
 | Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
 | Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
-| Dialogs                | a dialog that holds typed input or asks for confirmation is not closed by a drag; `pending` while a request runs; `alert` for destructive confirms                                    | [dialogs.md](references/dialogs.md)               |
+| Dialogs                | a dialog that holds typed input switches its drag off (a confirmation never drags); `pending` while a request runs; `alert` for destructive confirms                                  | [dialogs.md](references/dialogs.md)               |
 | Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                          | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                  | [toasts.md](references/toasts.md)                 |
