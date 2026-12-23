@@ -197,9 +197,22 @@ describe("choose", () => {
         "  3. anything else → PearBowl",
         "     Why: Pears bruise.",
         "",
-        "Next: aurora-skills component <Name>. Nothing fits? Read the table first; then 'When the library falls short' in the skill aurora-building-screens.",
+        "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.",
       ].join("\n"),
     );
+  });
+
+  it("ends every answer on headings the skill has", () => {
+    const skill = readFileSync(
+      new URL(
+        "../../packages/svelte/skills/aurora-building-screens/SKILL.md",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const quoted = [...catalog.NEXT.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(quoted).toHaveLength(2);
+    for (const heading of quoted) expect(skill).toContain(`\n## ${heading}\n`);
   });
 
   it.each([
@@ -317,6 +330,16 @@ describe("component", () => {
       /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+$/,
     );
   });
+
+  it.each(["AppleCrateLid", "AppleCrate.Lid", "apple-crate-lid"])(
+    "says which component %s reads like a part of, and exits 1",
+    (asked) => {
+      expect(run("component", asked)).toBe(1);
+      expect(err.join("\n")).toContain(
+        `no component ${asked}; it reads like a part of AppleCrate, and the catalogue lists components (aurora-skills component AppleCrate); the nearest are AppleCrate, `,
+      );
+    },
+  );
 });
 
 it.each([

@@ -206,6 +206,23 @@ export function findComponent(catalog, name) {
   return inFolder.length === 1 ? inFolder[0] : undefined;
 }
 
+/**
+ * The component a name reads like a part of: `SheetContent` and
+ * `Sheet.Content` begin with `Sheet`. The catalogue lists components, not
+ * their parts; the longest name that fits wins.
+ * @param {Catalog} catalog
+ * @param {string} name
+ */
+export function partOf(catalog, name) {
+  const key = plain(name.split("/").pop() ?? "");
+  return catalog.components
+    .filter((c) => {
+      const whole = plain(c.name);
+      return key.length > whole.length && key.startsWith(whole);
+    })
+    .sort((a, b) => b.name.length - a.name.length)[0];
+}
+
 /** The edits that turn one word into the other. */
 function distance(/** @type {string} */ a, /** @type {string} */ b) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -303,6 +320,14 @@ const headLines = (c) => [
   ...(c.deprecated ? [`Deprecated, use instead: ${c.deprecated}`] : []),
 ];
 
+/**
+ * What every answer ends on. The catalogue holds parts to import; what a
+ * screen does with them (what stays pinned, the room in a form, how a dialog
+ * closes) is a rule of the skill, and words for a rule find no part.
+ */
+export const NEXT =
+  "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.";
+
 /** @param {ReturnType<typeof choose>} found @param {string} text */
 function chooseLines(found, text) {
   const tables = found.clusters.flatMap(clusterLines);
@@ -334,7 +359,7 @@ function chooseLines(found, text) {
     ...(found.titles.length
       ? [none, ...found.titles.map((t) => `  - ${t}`), ""]
       : []),
-    "Next: aurora-skills component <Name>. Nothing fits? Read the table first; then 'When the library falls short' in the skill aurora-building-screens.",
+    NEXT,
   ];
 }
 
@@ -495,8 +520,12 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
   }
   const c = findComponent(catalog, text);
   if (!c) {
+    const whole = partOf(catalog, text);
+    const part = whole
+      ? `it reads like a part of ${whole.name}, and the catalogue lists components (aurora-skills component ${whole.name}); `
+      : "";
     console.error(
-      `aurora-skills component: no component ${text}; the nearest are ${nearestNames(catalog, text).join(", ")}`,
+      `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}`,
     );
     return 1;
   }
