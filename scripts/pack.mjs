@@ -20,6 +20,12 @@
  *     THIRD_PARTY_NOTICES.md at the package root byte for byte, publint
  *     (strict) and attw (ESM only).
  *
+ * The package that ships the upgrading skill gets its upgrade notes
+ * (`packages/svelte/upgrade-notes/`, scripts/upgrade-notes.mjs) written into
+ * the marker region of its known-changes.md just before `pnpm pack`; the
+ * file's original bytes are put back right after, and by the same cleanup
+ * when a step fails or the run is stopped.
+ *
  * pnpm copies the root LICENSE into a tarball only when no packed file looks
  * like a licence, and a font's LICENSE.txt does. So the pack copies the root
  * LICENSE into each package directory that has none before packing and
@@ -41,6 +47,11 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
+import {
+  KNOWN_CHANGES,
+  fillRegion,
+  upgradeNotesText,
+} from "./upgrade-notes.mjs";
 
 // The kit's attw policy for an ESM-only Svelte library (attwCounts in
 // scripts/aurora-pack.mjs, which documents each kind it does not count):
@@ -299,14 +310,21 @@ function main() {
   let agentFiles = [];
   /** @type {Set<string>} the licence copies this run placed */
   const placed = new Set();
+  /** @type {Map<string, Buffer>} files the run filled, with their original bytes */
+  const filled = new Map();
+  const restoreFilled = () => {
+    for (const [f, bytes] of filled) writeFileSync(f, bytes);
+    filled.clear();
+  };
   // Everything the run writes into the repository or a temporary directory:
-  // the licence copies, each package's dist/, the agent index and the
+  // the filled upgrade notes, the licence copies, each package's dist/, the agent index and the
   // scratch directories. The same steps run at the end of the run, on exit
   // and on a signal, so a stopped run leaves nothing behind either: a stop
   // of the whole process group (Ctrl-C, a cancelled CI job) ends the running
   // step, whose error reaches the `finally` below, and the signal's handler
   // exits with 1 after the same cleanup.
   const cleanup = cleanupOnce([
+    restoreFilled,
     () => {
       for (const f of placed) rmSync(f, { force: true });
       placed.clear();
@@ -349,7 +367,23 @@ function main() {
       if (pkg.manifest["scripts"]?.["build"]) run("pnpm", ["-s", "build"], cwd);
       const copy = placeLicence(cwd);
       if (copy) placed.add(copy);
+      const notesFile = join(cwd, KNOWN_CHANGES);
+      if (existsSync(notesFile)) {
+        const original = readFileSync(notesFile);
+        const notes = upgradeNotesText();
+        if (notes.note)
+          console.log(`aurora:pack: upgrade notes: ${notes.note}`);
+        filled.set(notesFile, original);
+        writeFileSync(
+          notesFile,
+          fillRegion(original.toString("utf8"), notes.text),
+        );
+        console.log(
+          `aurora:pack: upgrade notes: ${notes.fragments} fragment(s) in ${notes.versions} version(s)`,
+        );
+      }
       run("pnpm", ["pack", "--pack-destination", out], cwd);
+      restoreFilled();
       const tgz = join(out, tarballName(name, String(pkg.manifest["version"])));
       const notices = `package/${NOTICES_NAME}`;
       if (!run("tar", ["-tzf", tgz], out).split("\n").includes(notices))
