@@ -727,7 +727,7 @@
 	{@const look = variant === 'soft' ? 'soft' : 'underline'}
 	<!-- Another look is a new strip: its tabs have other widths, and the mark measures on mount. -->
 	{#key look}
-		<div class={cn('flex min-w-0', line && LINE, className)} data-slot="tabs-{look}">
+		<div class={cn('flex min-w-0', line && LINE, className)} data-slot={look === 'soft' ? 'tabs-soft' : 'tabs-underline'}>
 			<div class={cn('relative flex min-w-0 flex-1', BLEED[look], line && '-mb-px')}>
 				{@render strip(look)}
 			</div>
