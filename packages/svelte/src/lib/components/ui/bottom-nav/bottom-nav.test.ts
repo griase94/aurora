@@ -74,6 +74,20 @@ describe("BottomNav on the server", () => {
     for (const [rule] of source.matchAll(/^.*:not\(\[data-indicator\]\).*$/gm)) expect(rule).toContain('[data-nav-mark="bar"]');
   });
 
+  it("stamps the action's look, raised by default, and none without an action", () => {
+    expect(html({ url: at("/"), action })).toMatch(/<nav[^>]*data-action-look="raised"/);
+    for (const actionLook of ["seated", "tint"])
+      expect(html({ url: at("/"), action, actionLook })).toMatch(new RegExp(`<nav[^>]*data-action-look="${actionLook}"`));
+    expect(html({ url: at("/"), actionLook: "tint" })).not.toContain("data-action-look");
+  });
+
+  it("dresses the action after the utilities, so the kit Button's own fill does not win", () => {
+    const source = readFileSync(new URL("./BottomNav.svelte", import.meta.url), "utf8");
+    const states = source.indexOf("@layer aurora-states {");
+    expect(states).toBeGreaterThan(0);
+    for (const rule of source.matchAll(/\[data-slot="bottom-nav-action"\]\s*> :global\(/g)) expect(rule.index).toBeGreaterThan(states);
+  });
+
   it("shares the width equally without an action", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
     expect(out).not.toContain('data-cell="more"');

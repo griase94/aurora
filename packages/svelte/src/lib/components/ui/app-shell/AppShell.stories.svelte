@@ -121,6 +121,11 @@
 		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it." },
 		{ value: "sheet", note: "The page is a sheet on the app's ground. On a phone it is blend." },
 	] as const;
+	const ACTION_LOOKS = [
+		{ value: "raised", note: "The primary button's own light, lifted out of the bar." },
+		{ value: "seated", note: "The same light, inside the bar." },
+		{ value: "tint", note: "Present, but not the loudest thing on the page." },
+	] as const;
 	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
 	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
 	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
@@ -128,6 +133,9 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
+	/** The record page pins its own action on the bar: the centre action gives way. */
+	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
+	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/AppShell",
@@ -141,8 +149,9 @@
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
+			actionLook: { control: "inline-radio", options: ["raised", "seated", "tint"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", frame: "blend" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", frame: "blend", actionLook: "raised" } as never,
 	});
 </script>
 
@@ -267,6 +276,7 @@
 				pending={a.pending as boolean}
 				navMark={a.navMark as never}
 				frame={a.frame as never}
+				actionLook={a.actionLook as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -340,6 +350,28 @@
 			arg="frame"
 			options={FRAMES}
 			screens={[DESKTOP, DESKTOP_SCROLLED, PHONE_SCROLLED]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+		/>
+	{/snippet}
+</Story>
+
+<!-- The bottom bar shows in a window under 40rem: open this one phone-wide. -->
+<Story name="Centre action" exportName="CentreAction" argTypes={{ ...PAGE_KNOBS, ...PINNED_KNOB } as never} args={{ ...PAGE_ARGS, pinned: false } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { actionLook: a.actionLook as never })}
+	{/snippet}
+</Story>
+
+<Story name="Centre action compared" exportName="CentreActionCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="actionLook"
+			options={ACTION_LOOKS}
+			screens={[PHONE, PHONE_PINNED]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
 		/>

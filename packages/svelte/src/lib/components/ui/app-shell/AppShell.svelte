@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { BottomNavActionLook } from "../bottom-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -63,6 +64,8 @@
 		navMark?: NavMark;
 		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
 		frame?: AppShellFrame;
+		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page pins an action of its own, every look wears the tint. */
+		actionLook?: BottomNavActionLook;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -159,6 +162,7 @@
 		railLabels = "always",
 		navMark = "tint",
 		frame = "blend",
+		actionLook = "raised",
 		messages,
 		banner,
 		notice,
@@ -778,6 +782,7 @@
 					{bottomItems}
 					url={page}
 					{navMark}
+					{actionLook}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
 					moreControls={navId}

@@ -139,6 +139,9 @@ custom form through the hooks, which win over the named value.
 | `frame`   | `blend` (default) | the bars are the page's own edge, only the side panel is a surface | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge` |
 |           | `tone`           | the bars and the panel are one frame, the page is a step off it     | the same                |
 |           | `sheet`          | the page is a raised sheet with round corners on the app's ground   | the same, and `--au-app-shell-main-surface` |
+| `actionLook` | `raised` (default) | the primary button's own light, 20 px above the bottom bar     | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation` |
+|           | `seated`         | the same light, inside the bar                                      | the same                |
+|           | `tint`           | a quiet brand tint, 16 px above the bar                             | the same                |
 
 The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
 and the links of `navigation="top"`.
@@ -151,6 +154,12 @@ under the bar. The bar's surface is therefore a flat colour, not a gradient.
 moves; with a scrolling document and below a 40rem shell it is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
+
+There is one lit button per view. While the page pins an action of its own (a
+`StickyActionBar`, a sticky form footer, a selection dock), the centre action
+wears the tint in every look and keeps its place.
+
+<Canvas of={Stories.CentreActionCompared} sourceState="none" withToolbar={false} />
 
 ### The top bar
 

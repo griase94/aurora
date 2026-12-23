@@ -2,7 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import Plus from "@lucide/svelte/icons/plus";
-	import { BottomNav } from "@aurora/svelte/bottom-nav";
+	import { BottomNav, type BottomNavActionLook } from "@aurora/svelte/bottom-nav";
 	import { Button } from "@aurora/svelte/button";
 	import type { NavMark } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -33,7 +33,7 @@
 		],
 		canon: [
 			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells at least 48 px wide and 56 px tall", guard: "bottom-nav.spec.ts" },
-			{ size: "action", classes: "raised by default: --au-bottom-nav-action-size (3.625rem), lifted a third of its size above the bar (--au-bottom-nav-action-lift), centred in its own column", guard: "bottom-nav.spec.ts" },
+			{ size: "action", classes: "actionLook raised (default): 3.5rem, 20 px above the bar; seated: 3.5rem by 2.5rem, inside it; tint: 3.25rem, 16 px above. Centred in its own column", guard: "bottom-nav.spec.ts" },
 		],
 		tokens: [
 			"--au-bottom-nav-height",
@@ -67,13 +67,10 @@
 	/** With a centre action the row holds four cells: three items and More. */
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const NAV_MARKS = ["tint", "ink", "bar"] as const;
-	/** The action's forms: raised (the default) and two sizes inside the bar (lift 0, no ring). */
-	const ACTION_SIZES = ["raised", "2.75rem in the bar", "3.25rem in the bar"] as const;
-	const ACTION_STYLE: Record<string, string> = {
-		raised: "",
-		"2.75rem in the bar": "--au-bottom-nav-action-size: 2.75rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-elevation: none",
-		"3.25rem in the bar": "--au-bottom-nav-action-size: 3.25rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-elevation: none",
-	};
+	const ACTION_LOOKS = ["raised", "seated", "tint"] as const;
+	/** A form of your own: the hooks win over every look. */
+	const CUSTOM_ACTION =
+		"--au-bottom-nav-action-size: 2.75rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-radius: var(--au-radius-control); --au-bottom-nav-action-fill: var(--au-ink-1); --au-bottom-nav-action-ink: var(--au-surface); --au-bottom-nav-action-elevation: none";
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/BottomNav",
@@ -81,14 +78,23 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			actionSize: { control: "inline-radio", options: ACTION_SIZES },
+			actionLook: { control: "inline-radio", options: ACTION_LOOKS },
 			navMark: { control: "inline-radio", options: NAV_MARKS },
 		} as never,
-		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionSize: "raised", navMark: "tint" } as never,
+		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionLook: "raised", navMark: "tint" } as never,
 	});
 </script>
 
 <script lang="ts">
+	interface BarOptions {
+		items?: typeof FIELD_NAV;
+		bottom?: string[];
+		withAction?: boolean;
+		navMark?: NavMark;
+		actionLook?: BottomNavActionLook;
+		/** Hooks set on the frame around the bar. */
+		hooks?: string;
+	}
 	/** Each story keeps its own page, so a tap on a cell moves the current cell. */
 	const pages = $state<Record<string, URL>>({});
 	const pageOf = (key: string, start: string) => pages[key] ?? fieldUrl(start);
@@ -105,15 +111,15 @@
 </script>
 
 {#snippet newJob()}
-	<Button size="icon" variant="ghost" aria-label="New job"><Plus /></Button>
+	<Button size="icon" aria-label="New job"><Plus /></Button>
 {/snippet}
 
-{#snippet bar(key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string; navMark?: NavMark } = {})}
+{#snippet bar(key: string, start: string, width: number, opts: BarOptions = {})}
 	<div
 		data-bar-frame={key}
 		data-width={width}
 		class="max-w-full overflow-hidden rounded-xl bg-(--au-surface)"
-		style="inline-size: {width}px; {opts.size ? ACTION_STYLE[opts.size] : ''}"
+		style="inline-size: {width}px; {opts.hooks ?? ''}"
 	>
 		<div class="h-16"></div>
 		<BottomNav
@@ -123,12 +129,13 @@
 			url={pageOf(key, start)}
 			onclick={follow(key)}
 			navMark={opts.navMark}
+			actionLook={opts.actionLook}
 			action={opts.withAction === false ? undefined : newJob}
 		/>
 	</div>
 {/snippet}
 
-{#snippet figure(caption: string, key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string; navMark?: NavMark } = {})}
+{#snippet figure(caption: string, key: string, start: string, width: number, opts: BarOptions = {})}
 	<figure class="m-0 flex min-w-0 max-w-full flex-col gap-1.5">
 		{@render bar(key, start, width, opts)}
 		<figcaption class="text-meta text-ink-500">{caption}</figcaption>
@@ -138,7 +145,7 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
-		<div class="w-[390px] max-w-full overflow-hidden rounded-xl bg-(--au-surface)" style={ACTION_STYLE[String(a.actionSize)] ?? ""}>
+		<div class="w-[390px] max-w-full overflow-hidden rounded-xl bg-(--au-surface)">
 			<div class="h-24"></div>
 			<BottomNav
 				items={FIELD_NAV}
@@ -146,6 +153,7 @@
 				url={pageOf("playground", "/jobs/open")}
 				onclick={follow("playground")}
 				navMark={a.navMark as NavMark}
+				actionLook={a.actionLook as BottomNavActionLook}
 				{moreOpen}
 				onMore={() => (moreOpen = !moreOpen)}
 				action={newJob}
@@ -265,20 +273,13 @@
 	{/snippet}
 </Story>
 
-<Story name="Action size" exportName="ActionSize" tags={["!dev"]}>
-	{#snippet template(args)}
-		{@const size = String((args as Record<string, unknown>).actionSize ?? "raised")}
-		<!-- The actionSize control sets the action's size, lift and elevation tokens on the frame. -->
+<Story name="Action looks" exportName="ActionLooks" tags={["!dev"]}>
+	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-6">
-			{#each [320, 390, 430] as width (width)}
-				{@render figure(`${width} px, action ${size}`, `size-${width}`, "/jobs", width, { size })}
+			{#each ACTION_LOOKS as look (look)}
+				{@render figure(`actionLook="${look}"`, `look-${look}`, "/jobs", 390, { actionLook: look })}
 			{/each}
-		</div>
-		<!-- Every value of the actionSize control at one width, so the raised action and the two in-bar sizes can be compared side by side. -->
-		<div class="mt-6 flex flex-wrap items-start gap-6">
-			{#each ACTION_SIZES as value (value)}
-				{@render figure(`390 px, action ${value}`, `compare-${value}`, "/jobs", 390, { size: value })}
-			{/each}
+			{@render figure("A form of your own, through the hooks", "look-custom", "/jobs", 390, { hooks: CUSTOM_ACTION })}
 		</div>
 	{/snippet}
 </Story>

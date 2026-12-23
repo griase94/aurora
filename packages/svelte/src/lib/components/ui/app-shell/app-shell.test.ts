@@ -80,6 +80,12 @@ describe("AppShell on the server", () => {
     expect(html({ navigation: "top" })).toMatch(/data-slot="app-shell-top-label" data-label="Schedule"/);
   });
 
+  it("hands the centre action's look to the bottom bar", () => {
+    const bar = { bottomItems: ["home", "jobs", "schedule"], action: slot("new") };
+    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="raised"/);
+    expect(html({ ...bar, actionLook: "seated" })).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="seated"/);
+  });
+
   it("stamps how the bars meet the page, blend by default", () => {
     expect(attr(html(), "data-frame")).toBe("blend");
     expect(attr(html({ frame: "tone" }), "data-frame")).toBe("tone");

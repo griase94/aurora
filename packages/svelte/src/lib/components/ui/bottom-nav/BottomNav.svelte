@@ -5,6 +5,9 @@
 	import type { NavItem, NavMark } from "../../../nav/index.js";
 	import type { BottomNavMessages } from "./messages.js";
 
+	/** How the centre action sits in the bar (`data-action-look`). */
+	export type BottomNavActionLook = "raised" | "seated" | "tint";
+
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
 		items: NavItem[];
@@ -14,6 +17,8 @@
 		url?: URL;
 		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
 		navMark?: NavMark;
+		/** How the centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. Beside a bar the page pins for its own action, every look wears the tint. */
+		actionLook?: BottomNavActionLook;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -72,6 +77,7 @@
 		bottomItems,
 		url,
 		navMark = "tint",
+		actionLook = "raised",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -226,6 +232,7 @@
 	data-slot="bottom-nav"
 	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
+	data-action-look={action ? actionLook : undefined}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
 	class={cn("bottom-nav", className)}
@@ -440,50 +447,61 @@
 			background: var(--_badge-mark);
 		}
 
-		/* ── The centre action: the caller's button, sized and coloured through the hooks ──
-		   Raised by default: the button's top edge rises a third of its size above
-		   the bar's top edge, ringed in the bar's surface so it reads as cut out of
-		   the bar. The lift is measured from the centred position, so a lift of 0
-		   puts the button back in the middle of the bar. */
+		/* ── The centre action: its place and its light (actionLook); each hook wins over the look ──
+		   The primary button's own tokens, so the action follows the brand and the
+		   depth preset. The lift is measured from the centred position, so a lift
+		   of 0 puts the button back in the middle of the bar. */
 		[data-slot="bottom-nav-action"] {
-			--_action-size: var(--au-bottom-nav-action-size, 3.625rem);
+			--_action-size: var(--au-bottom-nav-action-size, 3.5rem);
+			--_action-block: var(--_action-size);
+			--_action-above: 1.25rem;
 			--_action-lift: var(
 				--au-bottom-nav-action-lift,
-				calc((max(var(--_height), 56px) - var(--_action-size)) / 2 + var(--_action-size) / 3)
+				calc((max(var(--_height), 56px) - var(--_action-block)) / 2 + var(--_action-above))
 			);
+			--_action-icon: 1.5rem;
+			--_action-stroke: 2.25;
+			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-button-primary-fill));
+			--_action-fill-hover: var(--_action-fill);
+			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on));
+			--_action-light: var(--au-button-primary-elev);
+			--_action-light-hover: var(--au-button-primary-elev-hover);
+			--_action-light-press: var(--au-button-primary-press);
+			/* Cut out of the bar: a ring in the bar's own fill, last in the list so the drop falls on it. */
+			--_action-cut: 0 0 0 4px var(--_surface);
 			display: grid;
 			/* One track the row's height, not the button's: a button taller than the
 			   row stays centred on it instead of growing the track from its top. */
 			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			inline-size: max(4rem, calc(var(--_action-size) + 0.75rem));
+			inline-size: max(4rem, calc(var(--_action-size) + 0.5rem));
 			block-size: max(var(--_height), 56px);
 			translate: 0 calc(-1 * var(--_action-lift));
 		}
-		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
-			display: inline-grid;
-			place-items: center;
-			box-sizing: border-box;
-			inline-size: var(--_action-size);
-			min-inline-size: var(--_action-size);
-			block-size: var(--_action-size);
-			min-block-size: var(--_action-size);
-			padding: 0;
-			border: 0;
-			border-radius: var(--au-bottom-nav-action-radius, 9999px);
-			background: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
-			color: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
-			box-shadow: var(
-				--au-bottom-nav-action-elevation,
-				inset 0 0 0 1px var(--au-primary-edge, transparent),
-				0 0 0 4px var(--_surface),
-				0 2px 6px -1px color-mix(in oklab, var(--au-ink-1) 22%, transparent),
-				0 6px 16px -6px color-mix(in oklab, var(--au-ink-1) 18%, transparent)
-			);
+		[data-action-look="seated"] [data-slot="bottom-nav-action"] {
+			/* A size of your own makes it as tall as it is wide. */
+			--_action-block: var(--au-bottom-nav-action-size, 2.5rem);
+			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2);
+			--_action-icon: 1.375rem;
+			--_action-light: var(--au-button-primary-lip), var(--au-elev-1-drop);
+			--_action-light-hover: var(--_action-light);
+			--_action-cut: 0 0 #0000;
 		}
-		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
-			inline-size: 1.25rem;
-			block-size: 1.25rem;
+		[data-action-look="tint"] [data-slot="bottom-nav-action"] {
+			--_action-size: var(--au-bottom-nav-action-size, 3.25rem);
+			--_action-above: 1rem;
+			--_action-stroke: 2;
+		}
+		/* One lit thing per view: while the page pins an action of its own, every look wears
+		   the tint. Only the colours change, so nothing moves. */
+		[data-action-look="tint"] [data-slot="bottom-nav-action"],
+		:global([data-slot="app-shell"]:has([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"])) [data-slot="bottom-nav-action"] {
+			--_action-fill: var(--au-bottom-nav-action-fill, var(--au-primary-tint));
+			--_action-fill-hover: var(--au-bottom-nav-action-fill, var(--au-primary-tint-hover));
+			--_action-ink: var(--au-bottom-nav-action-ink, var(--au-primary-on-tint));
+			--_action-light: inset 0 0 0 1px var(--au-primary-edge);
+			--_action-light-hover: var(--_action-light);
+			--_action-light-press: var(--_action-light);
 		}
 
 		/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
@@ -546,6 +564,82 @@
 				forced-color-adjust: none;
 				border: 0;
 				background: CanvasText;
+			}
+		}
+	}
+
+	/* The caller's button in the action cell. After the utilities, because the kit Button dresses itself
+	   in them: its own corners, fill and shadow would win otherwise. */
+	@layer aurora-states {
+		[data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			position: relative;
+			display: inline-grid;
+			place-items: center;
+			box-sizing: border-box;
+			inline-size: var(--_action-size);
+			min-inline-size: var(--_action-size);
+			block-size: var(--_action-block);
+			min-block-size: var(--_action-block);
+			padding: 0;
+			border: 0;
+			border-radius: var(--au-bottom-nav-action-radius, 9999px);
+			-webkit-tap-highlight-color: transparent;
+			transition:
+				background-color var(--dur-fast) var(--ease-out),
+				background-position var(--dur-fast) var(--ease-out),
+				box-shadow var(--dur-fast) var(--ease-out),
+				scale var(--dur-fast) var(--ease-out);
+		}
+		/* A button that waits or is off keeps the look it has for that. */
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])) {
+			background: var(--_action-fill) 0 0 / 200% 100%;
+			color: var(--_action-ink);
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light), var(--_action-cut));
+		}
+		@media (hover: hover) {
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):hover) {
+				background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100%;
+				box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-hover), var(--_action-cut));
+			}
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):active) {
+			background: var(--_action-fill-hover) var(--au-button-primary-shift) 0 / 200% 100%;
+			box-shadow: var(--au-bottom-nav-action-elevation, var(--_action-light-press), var(--_action-cut));
+			transition-duration: var(--dur-instant);
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
+			outline: 2px solid var(--_ring);
+			outline-offset: 2px;
+		}
+		/* The seated pill is 40 px tall: a press just above or below it counts too. */
+		[data-action-look="seated"] [data-slot="bottom-nav-action"] > :global(:is(button, a)::after) {
+			content: "";
+			position: absolute;
+			inset-inline: 0;
+			inset-block: calc((100% - max(100%, var(--au-hit-min))) / 2);
+		}
+		[data-slot="bottom-nav-action"] > :global(:is(button, a) svg) {
+			inline-size: var(--_action-icon);
+			block-size: var(--_action-icon);
+			stroke-width: var(--_action-stroke);
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			/* What opens from the button is placed against it, so a popup's trigger holds still. */
+			[data-slot="bottom-nav-action"]
+				> :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate], [aria-haspopup]:not([aria-haspopup="false"])):active) {
+				scale: 0.96;
+			}
+		}
+		@media (forced-colors: active) {
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])),
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate]):is(:hover, :active)) {
+				border: 2px solid ButtonText;
+				background: ButtonFace;
+				color: ButtonText;
+				box-shadow: none;
+			}
+			[data-slot="bottom-nav-action"] > :global(:is(button, a):focus-visible) {
+				outline-color: CanvasText;
 			}
 		}
 	}
