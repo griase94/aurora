@@ -41,9 +41,14 @@ describe("the colour of pinned chrome", () => {
     );
     expect(modal).toContain("--au-pinned-ground: var(--popover)");
     expect(modal).toContain("--au-pinned-lift: var(--elev-4-surface)");
-    const popover = rule('[data-slot="popover-content"]');
+    const popover = rule(
+      ':is( [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="dropdown-menu-content"] )',
+    );
     expect(popover).toContain("--au-pinned-ground: var(--popover)");
     expect(popover).toContain("--au-pinned-lift: var(--elev-3-surface)");
+    // A fill named around an overlay is another bar's.
+    for (const surface of [modal, popover])
+      expect(surface).toContain("--au-pinned-fill: initial");
     // Fullscreen paints no shadow, so nothing in it repeats one.
     expect(
       rule('[data-slot="dialog-content"][data-presentation="fullscreen"]'),
@@ -70,6 +75,9 @@ describe("the colour of pinned chrome", () => {
     const source = readFileSync(join(UI, "FormFooter.svelte"), "utf8");
     const classes = /STICKY_FOOTER =\s*([^;]+);/.exec(source)?.[1] ?? "";
     expect(classes).toContain("[--_pinned-page:var(--background)]");
-    expect(classes).not.toContain("--au-pinned-fill");
+    // It takes no fill from further out, and names none.
+    expect(classes.match(/\[--au-pinned-fill:[^\]]*\]/g)).toEqual([
+      "[--au-pinned-fill:initial]",
+    ]);
   });
 });

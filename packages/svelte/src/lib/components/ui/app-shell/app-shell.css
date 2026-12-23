@@ -756,10 +756,12 @@
     --au-pinned-fade-shown: 0;
   }
 
-  /* What rests on the bottom bar wears its fill: no step between the two. */
+  /* What rests on the bottom bar wears its fill: no step between the two. The
+     form footer names no fill and takes none, it reads the ground. */
   @container app-shell (width < 40rem) {
     [data-slot="app-shell"][data-bottom] [data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer]) {
       --au-pinned-fill: var(--_bar);
+      --au-pinned-ground: var(--_bar);
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
@@ -1363,6 +1365,7 @@
     /* The bar is as wide as the sheet, so its controls keep the page's edges. */
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
       --au-pinned-fill: var(--_sheet);
+      --au-pinned-ground: var(--_sheet);
       padding-inline: var(--_sheet-lead) var(--_sheet-gap);
     }
 

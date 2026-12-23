@@ -160,11 +160,12 @@
  * The colour is read at the host, so a theme island gets its own:
  * `--au-pinned-fill`, a colour the bar names for itself; without one,
  * `--au-pinned-ground`, what the surface it stands on says it paints; on a
- * page that says nothing, `--au-surface-raised`.
+ * page that says nothing, `--au-surface-raised`, or the page's own colour for
+ * a form's footer (`--_pinned-page`, set by STICKY_FOOTER alone).
  * `--au-pinned-lift` is the step a raised surface lays over its ground in
  * Dark. It is a finished shadow, no colour, so the bar and its fade paint it
- * the same way, and a fill the bar names covers it. The fade is a mask: ground
- * and step thin out together.
+ * the same way, and an opaque fill the bar names covers it. The fade is a mask:
+ * ground and step thin out together.
  *
  * The fill may be a gradient too, for a bar on a page that has one: it is laid
  * out on the window, not on the bar, so the bar and its fade show the very part
@@ -289,11 +290,14 @@
 }
 
 /* What the kit's overlays say they paint: their ground, and in Dark the step
- * of their level. A surface of your own with pinned chrome in it says it the
- * same way. The column head lies on its list's card and the action bar on the
- * window, wherever they are: both keep the raised surface. */
+ * of their level. Each starts afresh, so a fill named around it (an overlay
+ * rendered in place inside a bar) stays outside. A surface of your own with
+ * pinned chrome in it says it the same way. The column head lies on its list's
+ * card and the action bar on the window, wherever they are: both keep the
+ * raised surface. */
 @layer aurora.components {
   :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    --au-pinned-fill: initial;
     --au-pinned-ground: var(--popover);
     --au-pinned-lift: var(--elev-4-surface);
   }
@@ -301,7 +305,12 @@
   [data-slot="dialog-content"][data-presentation="fullscreen"] {
     --au-pinned-lift: 0 0 transparent;
   }
-  [data-slot="popover-content"] {
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-menu-content"]
+  ) {
+    --au-pinned-fill: initial;
     --au-pinned-ground: var(--popover);
     --au-pinned-lift: var(--elev-3-surface);
   }
