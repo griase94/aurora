@@ -622,6 +622,9 @@ on-screen keyboard on a coarse pointer.
 		transition-duration: var(--dur-instant);
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
+		/* Under the text it starts where the text does; sonner's auto margin would
+		   push it to the end. Beside the text the growing text holds it there. */
+		margin-inline: 0;
 		background: color-mix(in oklab, currentColor 7%, transparent);
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:hover) {
@@ -685,10 +688,13 @@ on-screen keyboard on a coarse pointer.
 			translate: -50% -50%;
 		}
 	}
-	/* Forced colours: the toast keeps an edge, the focus ring stays visible. */
+	/* Forced colours: the toast and its action keep an edge, the focus ring stays visible. */
 	@media (forced-colors: active) {
 		:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"]) {
 			border: 1px solid CanvasText;
+		}
+		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
+			border: 1px solid ButtonText;
 		}
 	}
 	/*

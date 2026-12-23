@@ -319,6 +319,39 @@ test.describe("Toast: keyboard focus holds the corner", () => {
   });
 });
 
+/** Both parts' inline start, seen from the toast, and whether the action dropped. */
+for (const [width, story] of [
+  [320, "faces"],
+  [390, "faces"],
+  [390, "rtl"],
+  [1440, "faces"],
+] as const)
+  test(`an action under a toned toast's text starts where the text starts (${story}, ${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, `components-feedback-toast--${story}`, "face:panel");
+    const error = page.locator(
+      '[data-toast-specimen] [data-sonner-toast][data-type="error"]',
+    );
+    await expect(error.locator("[data-button]")).toBeVisible();
+    await page.waitForTimeout(800);
+    const m = await error.evaluate((toast) => {
+      const text = toast.querySelector("[data-content]")!;
+      const from = text.getBoundingClientRect();
+      const action = toast
+        .querySelector("[data-button]")!
+        .getBoundingClientRect();
+      const rtl = getComputedStyle(toast).direction === "rtl";
+      return {
+        below: action.top >= from.bottom,
+        off: rtl ? action.right - from.right : action.left - from.left,
+      };
+    });
+    expect(m.below, JSON.stringify(m)).toBe(true);
+    expect(Math.abs(m.off), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+  });
+
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
@@ -327,7 +360,7 @@ test.describe("Toast at 320", () => {
   }) => {
     await open(page, "components-feedback-toast--faces");
     const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      has: page.locator("[data-button]"),
+      hasText: "Expense deleted",
     });
     await expect(undo).toHaveCount(1);
     await page.waitForTimeout(800);
