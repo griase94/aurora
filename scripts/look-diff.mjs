@@ -83,11 +83,16 @@ function patternEnd(code, i) {
  * template literal gives its fixed text with `${}` where a value stands, and
  * the literals inside its expressions on their own.
  * @param {string} code
- * @returns {{ code: string, literals: string[] }}
+ * @returns {{ code: string, literals: string[], numbers: string[], inserts: string[] }}
+ *   `numbers` outside strings and patterns, `inserts` the code between `${}`
  */
 export function read(code) {
   /** @type {string[]} */
   const literals = [];
+  /** @type {string[]} */
+  const numbers = [];
+  /** @type {string[]} */
+  const inserts = [];
   let out = "";
   let i = 0;
   const quoted = (/** @type {string} */ q) => {
@@ -98,7 +103,9 @@ export function read(code) {
       if (q === "`" && code[i] === "$" && code[i + 1] === "{") {
         i += 2;
         text += "${}";
+        const at = i;
         run("}");
+        inserts.push(squeeze(code.slice(at, i)));
         i++;
         continue;
       }
@@ -137,6 +144,15 @@ export function read(code) {
         out = before + text;
         continue;
       }
+      if (/\d/.test(c) && !/[\w$.]/.test(code[i - 1] ?? "")) {
+        const n = /** @type {RegExpExecArray} */ (
+          /^\d[\w.]*/.exec(code.slice(i, i + 40))
+        )[0];
+        numbers.push(n);
+        out += n;
+        i += n.length;
+        continue;
+      }
       if (c === "{" || c === "(" || c === "[") depth++;
       if (c === "}" || c === ")" || c === "]") depth--;
       out += c;
@@ -144,7 +160,7 @@ export function read(code) {
     }
   };
   run();
-  return { code: out, literals };
+  return { code: out, literals, numbers, inserts };
 }
 
 /**
@@ -265,7 +281,7 @@ function withoutTypes(code) {
 export function scriptFacts(source) {
   const all = read(source).code;
   const plain = withoutTypes(all);
-  const { code, literals } = read(plain);
+  const { code, literals, numbers, inserts } = read(plain);
   const out = literals.flatMap((l) => {
     const classes = literalClasses(l);
     return classes.length
@@ -274,12 +290,8 @@ export function scriptFacts(source) {
         ? [`"${squeeze(l)}"`]
         : [];
   });
-  out.push(
-    ...(code
-      .replace(LITERAL, " ")
-      .replace(/`[^`]*`/g, " ")
-      .match(/(?<![\w$.])\d[\d._]*/g) ?? []),
-  );
+  out.push(...numbers, ...inserts.map((x) => `\${${x}}`));
+  for (const m of code.matchAll(/\?\?\s*([\w$.]+)/g)) out.push(`?? ${m[1]}`);
   for (const m of code.matchAll(/\b(?:cn|tv|cva|clsx|twMerge)\(/g)) {
     const at = m.index + m[0].length;
     out.push(`${m[0]}${sorted(code.slice(at, valueEnd(code, at, "")))})`);

@@ -125,6 +125,8 @@ describe("cssProblem", () => {
     ["@media { .a { --x: 1; } }", /with a condition/],
     [".a { color: red margin: 0; }", /semicolon/],
     [".a { color: red\n margin-top: 0; }", /semicolon/],
+    [".a { background: var(--x) color: var(--y); }", /semicolon/],
+    [".a { color: x\\} .b { gap: 1px; }", /escaped/],
     [".a { color: red; /* x }", /comment/],
     [".a { gap: 1px; }; .b { gap: 2px; }", /semicolon/],
     [".a, { gap: 1px; }", /no selector/],

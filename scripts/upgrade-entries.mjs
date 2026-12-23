@@ -120,6 +120,7 @@ export function cssProblem(css) {
     );
   if (/["']/.test(text.replace(/""/g, ""))) return "a string is not closed";
   if (text.includes("/*")) return "a comment is not closed";
+  if (/\\[{}]/.test(text)) return "a brace is escaped";
   /** @type {{ at: boolean, has: number }[]} */
   const open = [];
   let part = "";
@@ -135,7 +136,7 @@ export function cssProblem(css) {
     if (inside.at) return `"${d}" stands in an at-rule without a selector`;
     const m = /^(--[\w-]+|-?[a-z][a-z-]*)\s*:\s*(\S[\s\S]*)$/.exec(d);
     if (!m) return `"${d}" is no declaration`;
-    if (/(^|\s)[a-z-]+\s*:/.test(String(m[2]).replace(/\([\s\S]*\)/g, "")))
+    if (/(^|\s)[a-z-]+\s*:/.test(withoutArguments(String(m[2]))))
       return `"${d}" misses a semicolon`;
     inside.has++;
     return null;

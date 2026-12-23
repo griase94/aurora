@@ -172,6 +172,26 @@ describe("lookChanges sees", () => {
       script('const s = size ?? "md"; const px = { a: 18 };'),
     ],
     [
+      "a number inside a template",
+      script("const t = `translate(${dx * 0.55}px)`;"),
+      script("const t = `translate(${dx * 0.65}px)`;"),
+    ],
+    [
+      "a name inside a template",
+      script("const t = `${gap}px`;"),
+      script("const t = `${pad}px`;"),
+    ],
+    [
+      "a number between two templates with apostrophes",
+      script("const a = `don't`; const h = 4; const b = `isn't`;"),
+      script("const a = `don't`; const h = 5; const b = `isn't`;"),
+    ],
+    [
+      "a fallback that is no string",
+      script("const s = sticky ?? true;"),
+      script("const s = sticky ?? false;"),
+    ],
+    [
       "a condition that picks a class",
       '<i class={cn(sticky && "p-2")}></i>',
       '<i class={cn(!sticky && "p-2")}></i>',
