@@ -1,0 +1,102 @@
+/*
+ * Aurora core: the compact phone row.
+ *
+ * `[data-slot="entity-row-grid"][data-phone-layout="compact"]` stands its
+ * status and amount in a column of their own beside the name and the meta,
+ * the amount over the status, instead of on a line of their own under the
+ * meta (the `regular` phone row, rows-selection.css). EntityRow and Skeleton
+ * write the attribute; an app's own row on the same grid writes it itself.
+ *
+ * Pure CSS on purpose: the server's HTML already has status and amount in
+ * their place, so they do not move when the list hydrates. Where the name would be left with a
+ * word per line the row keeps the regular layout: under 20rem (a small phone,
+ * large text), and under 22rem with both a leading mark and an action.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  @container (20rem <= width < 30rem) {
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ) {
+      /* The trail takes its own width up to 8rem, then a long status wraps
+       * inside its pill: the name and the facts have the rest. */
+      grid-template-columns: auto minmax(0, 1fr) fit-content(8rem) auto;
+      /* What the trail is taller than the text goes under the meta. */
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "lead title trail act"
+        "lead meta trail act";
+
+      > [data-slot="entity-row-trail"] {
+        justify-self: end;
+        align-self: start;
+        margin: 0;
+        margin-inline-start: 0.75rem;
+        flex-flow: column-reverse nowrap;
+        justify-content: flex-end;
+        align-items: flex-end;
+        gap: 0.125rem;
+      }
+      /* A list gives status and amount a minimum width so that they line up
+       * as columns from 30rem. Here it would only take room from the facts.
+       * `!important`: the widths are utilities. */
+      > [data-slot="entity-row-trail"] > * {
+        min-width: 0 !important;
+      }
+      /* No meta: one line of text, everything centred on it. */
+      &:not(:has(> [data-slot="entity-row-meta"])) {
+        grid-template-rows: 1fr auto;
+
+        > :is(
+          [data-slot="entity-row-lead"],
+          [data-slot="entity-row-trail"],
+          [data-slot="entity-row-act"]
+        ) {
+          align-self: center;
+          translate: none;
+        }
+      }
+    }
+  }
+
+  /* The regular layout again, for a row with a mark and an action. */
+  @container (20rem <= width < 22rem) {
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ):has(> [data-slot="entity-row-lead"]):has(
+        > [data-slot="entity-row-act"]:not([data-chevron-only])
+      ) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-rows: none;
+      grid-template-areas:
+        "lead title title act"
+        "lead meta meta act"
+        "lead trail trail act";
+
+      > [data-slot="entity-row-trail"] {
+        justify-self: stretch;
+        margin: 0.375rem 0 0;
+        flex-flow: row wrap-reverse;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+        align-self: start;
+        translate: none;
+      }
+      > :is([data-slot="entity-row-lead"], [data-slot="entity-row-act"]) {
+        align-self: start;
+        translate: 0 calc(1.25rem - 50%);
+      }
+    }
+  }
+  /* Where a compact row falls back and status and amount need two lines, the
+   * amount stays the upper one. */
+  @container (width < 20rem) {
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      )
+      > [data-slot="entity-row-trail"] {
+      flex-wrap: wrap-reverse;
+    }
+  }
+}
