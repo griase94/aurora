@@ -133,6 +133,7 @@ export interface LookAxis {
  * (`core.ts`); the generator needs no change.
  *
  * `edges` how firmly a field and a secondary button draw their outline.
+ * `depth` how far a button other than the primary is raised off its ground.
  */
 export const LOOK_AXES = {
   edges: {
@@ -140,6 +141,11 @@ export const LOOK_AXES = {
     presets: ["quiet", "regular", "strong"],
     default: "regular",
     moreContrast: "strong",
+  },
+  depth: {
+    attribute: "data-aurora-depth",
+    presets: ["flat", "soft", "plastic"],
+    default: "soft",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

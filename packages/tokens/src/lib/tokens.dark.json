@@ -426,6 +426,45 @@
         }
       }
     },
+    "au-depth-commit": {
+      "$description": "depth: the share of its lift a filled commit other than the primary wears",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-depth-contact": {
+      "$description": "depth: the share of the contact shadow under a neutral button",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-depth-key": {
+      "$description": "depth: the share of the key (top light, face, underside) a neutral button wears",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
     "au-edge-rule": {
       "$description": "the rule above a total: the one divider firmer than the hairline",
       "$type": "color",
@@ -3993,6 +4032,51 @@
           "type": "gradient",
           "description": "primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill)",
           "light": "linear-gradient(100deg, var(--au-primary-partner) 0%, var(--au-primary-fill) 50%, var(--au-primary-partner) 100%)"
+        },
+        "--au-button-critical-elev": {
+          "type": "shadow",
+          "description": "a filled critical button at rest: the primary's grammar in its own colour",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 30%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), 0 5px 14px -6px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 36%, transparent), color-mix(in srgb, var(--au-critical-fill) 42%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-critical-elev-hover": {
+          "type": "shadow",
+          "description": "a filled critical button under a pointer",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 2px 4px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-commit), transparent), 0 10px 22px -8px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 46%, transparent), color-mix(in srgb, var(--au-critical-fill) 56%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-critical-press": {
+          "type": "shadow",
+          "description": "a filled critical button held down",
+          "light": "0 1px 1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), inset 0 2px 5px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-black) 24%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-elev": {
+          "type": "shadow",
+          "description": "a filled success button at rest: the primary's grammar in its own colour",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 30%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), 0 5px 14px -6px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 36%, transparent), color-mix(in srgb, var(--au-success-fill) 42%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-elev-hover": {
+          "type": "shadow",
+          "description": "a filled success button under a pointer",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 2px 4px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-commit), transparent), 0 10px 22px -8px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 46%, transparent), color-mix(in srgb, var(--au-success-fill) 56%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-press": {
+          "type": "shadow",
+          "description": "a filled success button held down",
+          "light": "0 1px 1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), inset 0 2px 5px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-black) 24%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-secondary-elev": {
+          "type": "shadow",
+          "description": "a neutral button at rest: a contact shadow, and under plastic a key",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 90%, transparent), color-mix(in srgb, var(--au-ref-white) 10%, transparent)) var(--au-depth-key), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 7%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-contact), transparent), 0 1.5px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 16%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-key), transparent), 0 3px 4px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 10%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-key), transparent)"
+        },
+        "--au-button-secondary-press": {
+          "type": "shadow",
+          "description": "a neutral key held down",
+          "light": "inset 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 12%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-key), transparent)"
+        },
+        "--au-button-secondary-face": {
+          "type": "gradient",
+          "description": "the face of a neutral key: a hint of a curve",
+          "light": "linear-gradient(180deg, color-mix(in srgb, light-dark(transparent, color-mix(in srgb, var(--au-ref-white) 5%, transparent)) var(--au-depth-key), transparent), color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 4%, transparent), transparent) var(--au-depth-key), transparent))"
         },
         "--au-disabled-ring": {
           "type": "shadow",

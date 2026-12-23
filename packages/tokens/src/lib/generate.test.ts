@@ -1032,6 +1032,111 @@ describe("look axes", () => {
       );
     });
   });
+
+  describe("depth", () => {
+    const ROLES = [
+      "au-button-critical-elev",
+      "au-button-critical-elev-hover",
+      "au-button-critical-press",
+      "au-button-success-elev",
+      "au-button-success-elev-hover",
+      "au-button-success-press",
+      "au-button-secondary-elev",
+      "au-button-secondary-press",
+      "au-button-secondary-face",
+    ];
+    /** The alpha of each layer of a role, the axis at one preset. */
+    const alphas = (preset: string, role: string, mode: "light" | "dark") => {
+      const map = {
+        ...brandTokenMaps()[mode],
+        ...Object.fromEntries(
+          knobsOf("depth").map((k) => [`--${k.name}`, k.presets[preset]!]),
+        ),
+      };
+      // Every layer's colour is one mix whose share is a knob.
+      return token(role)!
+        .light.split(/(?=color-mix\(in srgb, light-dark\()/)
+        .slice(1)
+        .map((part) => {
+          let depth = 0;
+          const end = [...part].findIndex((ch) => {
+            if (ch === "(") depth++;
+            return ch === ")" && --depth === 0;
+          });
+          return resolveColor(part.slice(0, end + 1), map, mode).alpha ?? 1;
+        });
+    };
+
+    it("moves these knobs", () => {
+      expect(
+        Object.fromEntries(knobsOf("depth").map((k) => [k.name, k.presets])),
+      ).toEqual({
+        "au-depth-commit": { flat: "0%", soft: "100%", plastic: "100%" },
+        "au-depth-contact": { flat: "0%", soft: "100%", plastic: "100%" },
+        "au-depth-key": { flat: "0%", soft: "0%", plastic: "100%" },
+      });
+    });
+
+    it.each(SHEETS)(
+      "%s restates the button roles on a depth scope, and none of the primary's",
+      (file) => {
+        const scope = attributeScope(LOOK_AXES.depth.attribute);
+        const restated = rulesOf(read(file))
+          .filter((r) => r.selector === scope)
+          .flatMap((r) => Object.keys(r.decls));
+        expect(restated.sort()).toEqual(ROLES.map((r) => `--${r}`).sort());
+      },
+    );
+
+    it("leaves the primary button alone: it reads no knob, directly or not", () => {
+      const onAxis = axisRoles(TOKENS).map((r) => r.token.name);
+      const primary = TOKENS.filter((t) =>
+        t.name.startsWith("au-button-primary-"),
+      );
+      expect(primary.length).toBeGreaterThan(0);
+      for (const t of primary) expect(onAxis).not.toContain(t.name);
+    });
+
+    describe.each(["light", "dark"] as const)("%s", (mode) => {
+      it("paints nothing at flat: every layer is fully transparent", () => {
+        for (const role of ROLES) {
+          const layers = alphas("flat", role, mode);
+          expect(layers.length, role).toBeGreaterThan(0);
+          expect(
+            layers.every((a) => a === 0),
+            `${role}: ${layers.join(" ")}`,
+          ).toBe(true);
+        }
+      });
+
+      it("gives a neutral button the contact shadow alone at soft, the key at plastic", () => {
+        const visible = (preset: string, role: string) =>
+          alphas(preset, role, mode).map((a) => a > 0);
+        expect(visible("soft", "au-button-secondary-elev")).toEqual([
+          false,
+          true,
+          false,
+          false,
+        ]);
+        expect(visible("soft", "au-button-secondary-press")).toEqual([false]);
+        expect(visible("soft", "au-button-secondary-face")).toEqual([
+          false,
+          false,
+        ]);
+        expect(visible("plastic", "au-button-secondary-elev")).toEqual([
+          true,
+          true,
+          true,
+          true,
+        ]);
+        expect(visible("plastic", "au-button-secondary-press")).toEqual([true]);
+        expect(visible("plastic", "au-button-secondary-face")).toEqual([
+          mode === "dark",
+          mode === "light",
+        ]);
+      });
+    });
+  });
 });
 
 describe("the rule above a total", () => {
