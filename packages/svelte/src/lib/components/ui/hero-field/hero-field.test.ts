@@ -46,7 +46,7 @@ describe("Hero-Field-Familie", () => {
   });
 
   it("the ground: the app's colour, else the card's well, else the ground of every field, in all three shells", () => {
-    const chain = "var(--amount-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
+    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
     expect(HERO_WRAP).toContain(`bg-[${chain}]`);
     const source = (path: string) =>
       readFileSync(join(process.cwd(), "packages/svelte/src/lib", path), "utf8").replace(/\s+/g, "");
@@ -63,12 +63,22 @@ describe("Hero-Field-Familie", () => {
       (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
     );
     expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-surface-hero)", "initial"]);
-    expect(rules[0]![0]).toBe("[data-aurora-brand], [data-theme]");
-    for (const card of [".shadow-elev-1", "dialog-content", "sheet-content", "popover-content"])
-      expect(rules[1]![0]).toContain(card);
-    expect(rules[2]![0]).toContain(".bg-muted");
+    const selectors = rules.map(([list]) => list.split(",").map((s) => s.trim()));
+    expect(selectors).toEqual([
+      ["[data-aurora-brand]", "[data-theme]"],
+      [
+        ".shadow-elev-1",
+        ".shadow-elev-2",
+        ".shadow-elev-3",
+        ".shadow-elev-4",
+        '[data-slot="dialog-content"]',
+        '[data-slot="sheet-content"]',
+        '[data-slot="popover-content"]',
+      ],
+      [".bg-muted", ".bg-accent", ".bg-secondary", ".bg-wash"],
+    ]);
     // Declared nowhere, or a field could not tell that an app set it.
-    expect(css).not.toMatch(/--amount-surface\s*:/);
+    expect(css).not.toMatch(/--au-field-hero-surface\s*:/);
   });
 
   it("The figure is sized from its field (container query), 18 to 24px", () => {

@@ -510,7 +510,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="The hero speaks AmountField's surface grammar: the fields' ground at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, a quiet well when read-only. Empty, it shows the 0,00 € placeholder."
+			rule="The hero speaks AmountField's surface grammar: the fields' ground at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, the same ground with the quiet read-only edge when read-only. Empty, it shows the 0,00 € placeholder."
 			ruleSource="ui/hero-field/hero-field-class.ts"
 		>
 			{#snippet specimen(state)}

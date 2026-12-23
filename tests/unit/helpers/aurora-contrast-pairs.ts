@@ -178,6 +178,27 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [73, 46],
   }),
   (m) => ({
+    name: "type-ausgabe on surface-hero (hero figure on a card)",
+    fg: px("--type-ausgabe", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [72, 49],
+  }),
+  (m) => ({
+    name: "type-spende on surface-hero (hero figure on a card)",
+    fg: px("--type-spende", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [73, 47],
+  }),
+  (m) => ({
+    name: "einnahme-ink-aa on surface-hero (hero figure on a card)",
+    fg: px("--einnahme-ink-aa", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [73, 65],
+  }),
+  (m) => ({
     // The ground of every field, and of a hero field that stands on no card.
     name: "placeholder on card (field placeholder, hero off a card)",
     fg: px("--placeholder", m),

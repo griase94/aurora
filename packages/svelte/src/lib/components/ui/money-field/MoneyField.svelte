@@ -1487,7 +1487,7 @@
 			padding-inline: 0;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
 		}
 	}
 

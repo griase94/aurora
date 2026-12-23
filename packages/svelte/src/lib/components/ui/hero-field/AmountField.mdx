@@ -42,8 +42,12 @@ Components/DateField.
   `shadow-elev-4`. A flat box of your own is a card with one line,
   `--au-field-hero-ground: var(--au-surface-hero)`. A tinted part
   of a card goes back with `--au-field-hero-ground: initial`; `bg-muted`,
-  `bg-secondary` and `bg-wash` do it by themselves. `--amount-surface`,
-  on the root or on a part of the page, is your own colour there, on a card or not.
+  `bg-accent`, `bg-secondary` and `bg-wash` do it by themselves. Only the bare
+  classes count. A responsive or state variant (`max-sm:shadow-none`,
+  `sm:shadow-elev-1`, `bg-muted/50`, a tone's tint) says it itself with the knob,
+  for example `max-sm:[--au-field-hero-ground:initial]`.
+  `--au-field-hero-surface`, on the root or on a part of the page, is your own
+  colour there, on a card or not.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

@@ -157,6 +157,7 @@ async function grounds(page: Page) {
       page: at("page"),
       card: at("card"),
       tinted: at("tinted"),
+      dark: at("dark"),
       well,
     };
   });
@@ -172,28 +173,30 @@ for (const theme of ["Light", "Dark"] as const) {
     await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
     const g = await grounds(page);
     expect(g.well).not.toBe(g.page.plain);
-    for (const at of [g.page, g.tinted]) {
+    for (const at of [g.page, g.tinted, g.dark]) {
       expect(at.amount).toBe(at.plain);
       expect(at.date).toBe(at.plain);
     }
     expect(g.card.amount).toBe(g.well);
     expect(g.card.date).toBe(g.well);
+    // The Dark scope inside the card really is Dark.
+    if (theme === "Light") expect(g.dark.plain).not.toBe(g.card.plain);
   });
 }
 
-test("--amount-surface is the hero fields' colour on the page and on a card", async ({
+test("--au-field-hero-surface is the hero fields' colour on the page and on a card", async ({
   page,
 }) => {
   await open(page, "components-fields-amountfield--grounds");
   const before = await grounds(page);
   await page.evaluate(() =>
     document.documentElement.style.setProperty(
-      "--amount-surface",
+      "--au-field-hero-surface",
       "rgb(1, 2, 3)",
     ),
   );
   const g = await grounds(page);
-  for (const name of ["page", "card", "tinted"] as const) {
+  for (const name of ["page", "card", "tinted", "dark"] as const) {
     expect(g[name].amount).toBe("rgb(1, 2, 3)");
     expect(g[name].date).toBe("rgb(1, 2, 3)");
     expect(g[name].plain).toBe(before[name].plain);

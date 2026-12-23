@@ -30,6 +30,9 @@
  *   --row-hover         the hairline strip's linked-figure tint (shared
  *                       with rows-selection; fallback --muted)
  *
+ *   --au-field-hero-surface
+ *                       an app's own colour for the hero-size fields, on a
+ *                       card or not (no value until an app sets one)
  *   --au-field-hero-ground
  *                       the ground of the hero-size fields (AmountField, the
  *                       hero MoneyField and DateField; fallback
@@ -73,8 +76,8 @@
  * do here: the well on a well would vanish. A brand scope starts over too, or
  * a Light card would hand its Light well to a Dark island inside it. Order
  * decides on one element: a scope that is itself a card is a card.
- * --amount-surface, the app's own colour, beats all of it and is declared
- * nowhere, so a field can tell that an app set it. */
+ * --au-field-hero-surface, the app's own colour, beats all of it and is
+ * declared nowhere, so a field can tell that an app set it. */
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --au-field-hero-ground: initial;
@@ -90,7 +93,7 @@
   ) {
     --au-field-hero-ground: var(--au-surface-hero);
   }
-  :where(.bg-muted, .bg-secondary, .bg-wash) {
+  :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
     --au-field-hero-ground: initial;
   }
 }

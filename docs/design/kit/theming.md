@@ -96,11 +96,6 @@ the element that declares it. To move a token for a subtree, set the
 }
 ```
 
-One old name is no alias any more: `--amount-surface` is the app's own colour
-for the hero-size fields. Aurora declares it nowhere, so the fields can tell
-that an app set it. Without it they wear `--au-surface-raised`, and on a card
-`--au-surface-hero` (`styles/surfaces-chrome.css` holds the list of cards).
-
 ## 2 · Modes
 
 A colour is written once: `--au-surface-hero: light-dark(#faf7fb,

@@ -130,8 +130,9 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "hover ground of rows and ghost controls",
     { dark: "oklch(0.245 0.035 295)", aliases: ["muted", "accent"] },
   ),
-  slot("Surfaces", "au-surface-hero", "#faf7fb", "the hero fields on a card", {
+  slot("Surfaces", "au-surface-hero", "#faf7fb", "the hero amount field", {
     dark: "var(--au-surface-sunken)",
+    aliases: ["amount-surface"],
   }),
   slot(
     "Surfaces",

@@ -1443,7 +1443,7 @@
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--amount-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
 			background: var(--field-bg);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
