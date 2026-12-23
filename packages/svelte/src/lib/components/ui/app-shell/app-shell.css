@@ -49,13 +49,6 @@
       calc(var(--au-app-shell-inset-bottom, 0px) + var(--au-pinned-fade, 24px));
   }
 
-  /* The bar over a sheet has more room (below); the page's own query stands in for the shell's. */
-  @media (min-width: 40rem) {
-    html:has([data-slot="app-shell"][data-frame="sheet"]) {
-      --au-app-shell-inset-top: var(--au-app-shell-topbar-height, 4.25rem);
-    }
-  }
-
   html:has([data-slot="app-shell"][data-model="top"]) {
     --au-app-shell-inset-start: 0px;
     --au-app-shell-inset-bottom: 0px;
@@ -1436,6 +1429,11 @@
       background: var(--_ground);
     }
 
+    /* Until the shell has measured itself: html's default is the lower bar of the other frames. */
+    [data-slot="app-shell"][data-frame="sheet"]:not([data-measured]) > [data-slot="app-shell-frame"] {
+      --au-app-shell-inset-top: var(--_top-h);
+    }
+
     /* Without a panel beside it the sheet keeps clear of the start as well. */
     [data-slot="app-shell"][data-frame="sheet"]:is([data-model="top"], [data-model="drawer"]) > [data-slot="app-shell-frame"] {
       --_sheet-lead: var(--_sheet-gap);
@@ -1496,9 +1494,14 @@
       /* It takes no room. */
       margin-block-end: calc(-1 * var(--_sheet-h));
       border-radius: var(--au-radius-stage);
+      /* The ring is round outside too: wide enough to fill the square corners of the gap, then cut to the gap. */
+      --_ring-start: max(1px, var(--_sheet-lead));
+      --_ring-left: calc(((1 + var(--_inline)) * var(--_ring-start) + (1 - var(--_inline)) * var(--_sheet-gap)) / -2);
+      --_ring-right: calc(((1 - var(--_inline)) * var(--_ring-start) + (1 + var(--_inline)) * var(--_sheet-gap)) / -2);
       box-shadow:
         var(--au-elev-0),
-        0 0 0 var(--_sheet-gap) var(--_ground);
+        0 0 0 calc(var(--au-radius-stage) + 2 * var(--_sheet-gap)) var(--_ground);
+      clip-path: inset(-1px var(--_ring-right) calc(-1 * var(--_sheet-gap)) var(--_ring-left));
       pointer-events: none;
     }
 
