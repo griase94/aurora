@@ -1,0 +1,85 @@
+/**
+ * The screen templates: the index has a door to each, a template's page shows
+ * its screen in a real frame, and the State control changes what the frame
+ * shows without loading it again.
+ */
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+
+const ROOT = fileURLToPath(
+  new URL("../../../../packages/svelte/templates", import.meta.url),
+);
+const TEMPLATES = readdirSync(ROOT)
+  .map((d) => join(ROOT, d, "template.json"))
+  .filter((f) => existsSync(f))
+  .map(
+    (f) =>
+      JSON.parse(readFileSync(f, "utf8")) as {
+        id: string;
+        states: { id: string; title: string }[];
+      },
+  );
+
+const screen = (page: Page) =>
+  page.frameLocator("[data-template-stage] iframe").first();
+
+async function open(page: Page, hash: string, width = 1440) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/${hash}`);
+  await expect(page.locator("main h1")).toBeVisible();
+}
+
+const sideways = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+
+test("the index has a door to every template", async ({ page }) => {
+  await open(page, "#/t");
+  const doors = page.locator("[data-template-door]");
+  expect(
+    (
+      await doors.evaluateAll((ds) => ds.map((d) => d.getAttribute("href")))
+    ).sort(),
+  ).toEqual(TEMPLATES.map((m) => `#/t/${m.id}`).sort());
+});
+
+test("a template's page shows its screen, and State switches it in place", async ({
+  page,
+}) => {
+  const { states } = TEMPLATES.find((m) => m.id === "public-submission")!;
+  const [first, next] = [states[0]!, states[1]!];
+  await open(page, "#/t/public-submission");
+  await expect(
+    page.locator("[data-template-stage] iframe[data-frame-ready]"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  await expect(screen(page).locator("h1").first()).toBeVisible();
+  const state = screen(page).locator("[data-template-state]");
+  await expect(state).toHaveAttribute("data-template-state", first.id);
+
+  // A mark on the frame's document outlives the switch: no reload.
+  await screen(page)
+    .locator("html")
+    .evaluate((h) => h.setAttribute("data-kept", ""));
+  const control = page.locator('[data-control="state"]');
+  const segment = control.getByRole("radio", { name: next.title, exact: true });
+  if (await segment.isVisible()) await segment.click();
+  else await control.getByRole("combobox").selectOption(next.id);
+  await expect(state).toHaveAttribute("data-template-state", next.id);
+  await expect(page).toHaveURL(new RegExp(`state=${next.id}`));
+  await expect(screen(page).locator("html")).toHaveAttribute("data-kept", "");
+});
+
+for (const hash of ["#/t", ...TEMPLATES.map((m) => `#/t/${m.id}`)])
+  test(`${hash} does not scroll sideways at 390`, async ({ page }) => {
+    await open(page, hash, 390);
+    if (hash !== "#/t")
+      await expect(
+        page.locator("[data-template-stage] iframe[data-frame-ready]"),
+      ).toHaveCount(1, { timeout: 15_000 });
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
