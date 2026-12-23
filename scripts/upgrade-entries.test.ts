@@ -206,6 +206,23 @@ describe("a block that is not one", () => {
   });
 });
 
+describe("keep.hooks", () => {
+  const problems = (hooks: unknown) =>
+    parseEntry(
+      note({
+        changes: [
+          { ...changed, keep: { css: ".x { --au-a: 1; color: red; }", hooks } },
+        ],
+      }),
+    ).problems;
+
+  it("names properties the recipe sets", () => {
+    expect(problems(["--au-a"])).toEqual([]);
+    for (const bad of [["--au-b"], "--au-a", []])
+      expect(problems(bad)).toHaveLength(1);
+  });
+});
+
 describe("the look rule", () => {
   const change = {
     component: "button",
