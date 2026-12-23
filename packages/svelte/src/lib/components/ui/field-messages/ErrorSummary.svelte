@@ -77,7 +77,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { getFieldMessages } from './messages.js';
-	import { jumpScrollBehavior } from './jump.js';
+	import { isElementId, jumpTo } from './jump.js';
 
 	let {
 		items,
@@ -149,10 +149,6 @@
 		clearTimeout(holdTimer);
 	});
 
-	function isId(target: string): boolean {
-		return /^[A-Za-z][\w:.-]*$/.test(target);
-	}
-
 	async function jump(event: MouseEvent, item: ErrorSummaryItem) {
 		event.preventDefault();
 		if (onjump) {
@@ -160,12 +156,7 @@
 			return;
 		}
 		await tick();
-		const el = isId(item.target)
-			? document.getElementById(item.target)
-			: document.querySelector<HTMLElement>(item.target);
-		if (!el) return;
-		el.focus({ preventScroll: true });
-		el.scrollIntoView({ block: 'center', behavior: jumpScrollBehavior() });
+		jumpTo(item.target);
 	}
 </script>
 
@@ -200,7 +191,7 @@
 				{#each items as item (item.key)}
 					<li>
 						<a
-							href={isId(item.target) ? `#${item.target}` : '#'}
+							href={isElementId(item.target) ? `#${item.target}` : '#'}
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}

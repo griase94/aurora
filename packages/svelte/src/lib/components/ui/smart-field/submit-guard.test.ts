@@ -217,6 +217,63 @@ describe("smartSubmitGuard", () => {
     expect(g.softStopped).toBe(false);
   });
 
+  function mixed() {
+    document.body.innerHTML = `
+      <form>
+        <label for="first">First name <span aria-hidden="true">*</span></label>
+        <input id="first" required />
+        <input id="a" />
+        <fieldset>
+          <legend>Paid by</legend>
+          <label><input type="radio" name="by" value="card" required /> Card</label>
+          <label><input type="radio" name="by" value="cash" required /> Cash</label>
+        </fieldset>
+        <input aria-label="Reference" pattern="[0-9]+" value="x" />
+        <input id="fine" required value="ok" />
+      </form>`;
+    const form = document.querySelector("form")!;
+    const guard = smartSubmitGuard(form, () => ({ required: "Needed.", notYet: "Not yet." }));
+    const smart = field(document.getElementById("a") as HTMLInputElement, { block: true });
+    guard.register(smart);
+    return { form, guard, smart };
+  }
+
+  it("gaps list native controls too, in document order, called as on screen", () => {
+    const { form, guard, smart } = mixed();
+    const told = vi.fn();
+    form.addEventListener("fieldproblem", told);
+    const gaps = guard.gaps();
+    expect(gaps.map(({ label, message }) => [label, message])).toEqual([
+      ["First name", "Needed."],
+      ["A", "problem a"],
+      ["Paid by", "Needed."],
+      ["Reference", "Not yet."],
+    ]);
+    // Every one can be led to, one without an id of its own too.
+    expect(gaps.map((gap) => document.getElementById(gap.target)?.matches("input"))).toEqual(
+      Array(4).fill(true),
+    );
+    expect(guard.gaps().map((gap) => gap.key)).toEqual(gaps.map((gap) => gap.key));
+    // Asking marks nothing.
+    expect(told).not.toHaveBeenCalled();
+    expect(smart.calls).toEqual([]);
+  });
+
+  it("a footer that refuses the press has every gap shown, without focus or a submit", () => {
+    const { form, guard, smart } = mixed();
+    const told: string[] = [];
+    form.addEventListener("fieldproblem", (e) =>
+      told.push((e as CustomEvent<{ message: string }>).detail.message),
+    );
+    const cb = vi.fn();
+    guard.subscribe(cb);
+    form.dispatchEvent(new CustomEvent("formrefuse"));
+    expect(smart.calls).toEqual(["settle", "problem"]);
+    expect(told).toEqual(["Needed.", "Needed.", "Not yet."]);
+    expect(cb).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("gaps name the open fields and complete() reads a section", () => {
     const { form, a, b } = setup();
     const g = smartSubmitGuard(form);

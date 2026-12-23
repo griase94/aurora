@@ -133,11 +133,12 @@ A message set with `setCustomValidity` is said as it is. Two ways out:
   for that press; your handler then runs and judges the form itself. With
   `data-guard="off"` a NumberField still holds one press after it dropped an
   entry that was no number.
-- `smartSubmitGuard(form).gaps()` lists the smart fields still open (`label` and
-  `jump`; a native control that is missing is not in it) and `subscribe(cb)`
-  fires after every guarded submit attempt and when a held suggestion lapses,
-  so the summary can be fed from the guard instead of a handler. Read the guard
-  while a smart field is mounted in the form.
+- `smartSubmitGuard(form).gaps()` lists every control that stops the form, smart
+  or native, in document order, each with its `key`, `label`, `message` and
+  `target`: the summary's `items` as they are. `subscribe(cb)` fires after every
+  guarded submit attempt, after a press on a gated `FormFooter` and when a held
+  suggestion lapses, so the summary can be fed from the guard instead of a
+  handler. Read the guard while a smart field is mounted in the form.
 
 <KitProps of={Stories} />
 

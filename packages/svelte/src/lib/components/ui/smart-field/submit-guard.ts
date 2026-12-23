@@ -22,11 +22,16 @@
  *     (a second Enter sends); the next press goes through.
  *     `softStopped` lets the product relabel its action („Trotzdem senden").
  *
- * `gaps()` names the fields still open (label + jump), for a count-mode
- * FormGateLine; `complete(ids)` answers whether a FormSection's fields are
- * all valid or unusual.
+ * `gaps()` lists every control that would stop the form, native ones too, in
+ * document order: one list for FormFooter's `missing`, ErrorSummary's `items`
+ * and a count-mode FormGateLine. `complete(ids)` answers whether a
+ * FormSection's fields are all valid or unusual.
+ *
+ * A gated submit never sends, so no `submit` event reaches the guard. FormFooter
+ * says `formrefuse` on the form instead, and the guard answers with `reveal()`.
  */
 import { announce } from "../../../a11y/announce.js";
+import { accessibleLabelText } from "./label-text.js";
 import { guardedForms } from "./guarded-forms.js";
 import { smartFieldMessagesEn, type SmartFieldMessages } from "./messages.js";
 
@@ -56,6 +61,18 @@ export interface GuardField {
   focusSuggestion?(): void;
 }
 
+/** A control that would stop the form. It fits FormFooter's `missing` and ErrorSummary's `items`. */
+export interface SmartGuardGap {
+  /** Stable while the control is: its id. */
+  key: string;
+  label: string;
+  /** The sentence the control shows once the form was refused. */
+  message: string;
+  /** The control's id. */
+  target: string;
+  jump: () => void;
+}
+
 export interface SmartGuard {
   register(field: GuardField): () => void;
   /** The last submit was soft-stopped; the next one goes through. */
@@ -66,21 +83,34 @@ export interface SmartGuard {
    * (the action's „Trotzdem senden" goes back to its own label).
    */
   lapse(input: HTMLInputElement): void;
-  gaps(): { label: string; jump: () => void }[];
+  /** What would stop the form now, in document order. Nothing is marked, spoken or focused. */
+  gaps(): SmartGuardGap[];
   /**
    * The product refused a press itself, where no `submit` event fires (a
-   * gated Button prevents it): every blocking field settles and shows its
-   * problem as a blocked submit shows it, so the field's own line and the
-   * product's error list say the same thing. Focus and speech stay with the
-   * product's refusal, which moves to its first gap.
+   * gated Button prevents it): every control that blocks shows its problem as
+   * a blocked submit shows it, so the field's own line and the product's error
+   * list say the same thing. Focus and speech stay with the product's refusal,
+   * which moves to its first gap. A gated FormFooter asks for it by itself.
    */
   reveal(): void;
   complete(inputs: HTMLInputElement[]): boolean;
-  /** Called after every guarded submit attempt (blocked, soft-stopped or passed). */
+  /** Called after every guarded submit attempt (blocked, soft-stopped or passed) and every press on a gated FormFooter. */
   subscribe(cb: () => void): () => void;
 }
 
 const guards = new WeakMap<HTMLFormElement, SmartGuard>();
+let ids = 0;
+
+/** What a native control is called on screen; an answer of a group is called as its question. */
+function nativeLabel(el: HTMLInputElement): string {
+  const named =
+    (el.type === "radio" && el.closest<HTMLElement>('fieldset, [role="radiogroup"]')) || el;
+  const label =
+    named.ownerDocument.getElementById(named.getAttribute("aria-labelledby")?.split(" ")[0] ?? "") ??
+    named.querySelector("legend") ??
+    (named === el ? el.labels?.[0] : null);
+  return label ? accessibleLabelText(label) : (named.getAttribute("aria-label") ?? el.name);
+}
 
 /** The guard of a form, installing it on first use. */
 /**
@@ -103,16 +133,39 @@ export function smartSubmitGuard(
   /** The field the last soft stop held. */
   let held: HTMLInputElement | null = null;
 
-  const inDomOrder = () =>
-    [...fields].sort((a, b) =>
-      a.input === b.input
+  /** Document order, whatever order a collection keeps (a control added later can sit last). */
+  const inOrder = <T>(list: T[], at: (item: T) => Node) =>
+    list.sort((a, b) =>
+      at(a) === at(b)
         ? 0
-        : a.input.compareDocumentPosition(b.input) &
-            Node.DOCUMENT_POSITION_FOLLOWING
+        : at(a).compareDocumentPosition(at(b)) & Node.DOCUMENT_POSITION_FOLLOWING
           ? -1
           : 1,
     );
+  const inDomOrder = () => inOrder([...fields], (f) => f.input);
   const notify = () => listeners.forEach((cb) => cb());
+
+  /**
+   * The guard set `noValidate` for the whole form; every control that is not a
+   * smart field (a required consent checkbox, a plain Input with a pattern)
+   * keeps its native validation through this check.
+   */
+  function nativeBlockers(): HTMLInputElement[] {
+    const smart = new Set<Element>([...fields].map((f) => f.input));
+    const refused = inOrder(
+      ([...form.elements] as HTMLInputElement[]).filter(
+        (el) => !smart.has(el) && el.willValidate === true && !el.validity.valid,
+      ),
+      (el) => el,
+    );
+    // Every radio of an unanswered group is invalid: its first one speaks.
+    return refused.filter(
+      (el, i) =>
+        el.type !== "radio" ||
+        !el.name ||
+        !refused.slice(0, i).some((o) => o.type === "radio" && o.name === el.name),
+    );
+  }
 
   function onSubmit(e: SubmitEvent) {
     const submitter = e.submitter as
@@ -127,36 +180,8 @@ export function smartSubmitGuard(
     const list = inDomOrder().filter((f) => !f.input.disabled);
     for (const f of list) f.settle();
     const blockers = list.filter((f) => f.blocking());
-    // The guard set `noValidate` for the whole form; every control that is
-    // not a smart field (a required consent checkbox, a plain Input with a
-    // pattern) keeps its native validation through this check.
-    const smart = new Set<Element>([...fields].map((f) => f.input));
-    const all = [...form.elements] as HTMLInputElement[];
-    const natives = all.filter(
-      (el, i) =>
-        !smart.has(el) &&
-        el.willValidate === true &&
-        !el.checkValidity() &&
-        // Every radio of an unanswered group is invalid: its first one speaks.
-        !(
-          el.type === "radio" &&
-          el.name &&
-          all
-            .slice(0, i)
-            .some(
-              (o) =>
-                o.type === "radio" && o.name === el.name && o.willValidate && !o.validity.valid,
-            )
-        ),
-    );
-    // One that was filled in without an edit (a prefill, a calendar) goes quiet.
-    for (const el of marked) if (!natives.includes(el)) unmark(el);
-    // Document order, whatever order the collection keeps (a control added
-    // later can sit last in `form.elements`).
-    if (natives.length > 1) {
-      const order = [...form.querySelectorAll("input, select, textarea")];
-      natives.sort((x, y) => order.indexOf(x) - order.indexOf(y));
-    }
+    const natives = nativeBlockers();
+    quietOthers(natives);
     const native = natives[0];
     if (blockers.length || native) {
       e.preventDefault();
@@ -224,6 +249,9 @@ export function smartSubmitGuard(
     marked.delete(el);
     tell(el, null);
   }
+  /** One that was filled in without an edit (a prefill, a calendar) goes quiet. */
+  const quietOthers = (natives: HTMLInputElement[]) =>
+    marked.forEach((el) => !natives.includes(el) && unmark(el));
   const onReset = () => marked.forEach(unmark);
   function sayNative(el: HTMLInputElement) {
     // Read first: a NumberField clears its own sentence when it gets focus.
@@ -233,6 +261,20 @@ export function smartSubmitGuard(
     announce(message, { from: el });
   }
 
+  function reveal() {
+    const list = inDomOrder().filter((f) => !f.input.disabled);
+    for (const f of list) f.settle();
+    for (const f of list) if (f.blocking()) f.showProblem();
+    const natives = nativeBlockers();
+    quietOthers(natives);
+    natives.forEach((el) => markNative(el));
+  }
+
+  const onRefuse = () => {
+    reveal();
+    notify();
+  };
+
   // The guard IS the validator: the browser's own bubble must never appear
   // (a `required` or a custom validity would otherwise stop the submit event
   // before the guard ever sees it).
@@ -240,6 +282,7 @@ export function smartSubmitGuard(
   form.noValidate = true;
   form.addEventListener("submit", onSubmit, { capture: true });
   form.addEventListener("reset", onReset);
+  form.addEventListener("formrefuse", onRefuse);
 
   const guard: SmartGuard = {
     register(field) {
@@ -249,6 +292,7 @@ export function smartSubmitGuard(
         if (!fields.size) {
           form.removeEventListener("submit", onSubmit, { capture: true });
           form.removeEventListener("reset", onReset);
+          form.removeEventListener("formrefuse", onRefuse);
           // Gone with the last smart field: the form validates natively again.
           form.noValidate = hadNoValidate;
           guards.delete(form);
@@ -266,15 +310,24 @@ export function smartSubmitGuard(
       notify();
     },
     gaps() {
-      return inDomOrder()
-        .filter((f) => !f.input.disabled && f.blocking())
-        .map((f) => ({ label: f.label(), jump: () => f.focus() }));
+      const gap = (el: HTMLInputElement, label: string, message: string, jump: () => void) => {
+        // A control without an id gets one: a list leads to it by its id.
+        el.id ||= `gap-${++ids}`;
+        return { el, gap: { key: el.id, label, message, target: el.id, jump } };
+      };
+      return inOrder(
+        [
+          ...[...fields]
+            .filter((f) => !f.input.disabled && f.blocking())
+            .map((f) => gap(f.input, f.label(), f.problemText(), () => f.focus())),
+          ...nativeBlockers().map((el) =>
+            gap(el, nativeLabel(el), nativeMessage(el), () => el.focus()),
+          ),
+        ],
+        (g) => g.el,
+      ).map((g) => g.gap);
     },
-    reveal() {
-      const list = inDomOrder().filter((f) => !f.input.disabled);
-      for (const f of list) f.settle();
-      for (const f of list) if (f.blocking()) f.showProblem();
-    },
+    reveal,
     complete(inputs) {
       const set = new Set(inputs);
       return inDomOrder()

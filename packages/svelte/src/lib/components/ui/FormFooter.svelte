@@ -29,6 +29,12 @@
 	export const STICKY_FOOTER =
 		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
+
+	/** A field that is still empty, and where it is: an element id or a CSS selector. */
+	export interface FormGap {
+		label: string;
+		target: string;
+	}
 </script>
 
 <script lang="ts">
@@ -41,9 +47,11 @@
 	 *
 	 * Live "Fehlt noch" reason (GateReason) states what's missing; while gaps exist the submit
 	 * is `gated` (focusable, announced, never disabled) and pressing it FOCUSES
-	 * the first gap instead of submitting. Consumers
-	 * mark gap fields with data-missing="true" (merge client AND server/Zod
-	 * results into `missing`). The non-field error slot carries network
+	 * the first gap instead of submitting: its `target`, or for a gap that is
+	 * only a label the first field marked data-missing="true" (merge client AND
+	 * server/Zod results into `missing`). Such a press sends no submit event, so
+	 * the footer says `formrefuse` on the form, and the smart fields' guard shows
+	 * every gap's sentence under its field. The non-field error slot carries network
 	 * failures, unique-constraint conflicts, and the Festschreibung race —
 	 * a server-side lock rejection should re-render the form read-only with
 	 * LockBanner instead.
@@ -57,6 +65,7 @@
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
 	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
+	import { jumpTo } from './field-messages/jump.js';
 	import { cn } from '../../utils.js';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -71,8 +80,13 @@
 		secondary,
 		layout: layoutProp,
 	}: {
-		/** The required fields still empty, by label; the footer names them instead of a disabled submit. */
-		missing?: string[];
+		/**
+		 * The required fields still empty, in the form's order; the footer names them instead of
+		 * a disabled submit. A press focuses the first one's `target` (an id or a CSS selector),
+		 * whatever kind of field it is. `smartSubmitGuard(form).gaps()` is such a list. For a
+		 * plain label it focuses the first field marked `data-missing="true"`.
+		 */
+		missing?: readonly (string | FormGap)[];
 		/** An error that belongs to no single field (the server refused the whole form), shown above the submit. */
 		nonFieldError?: { severity: 'warn' | 'critical'; message: string };
 		/** The submit button's words; default: the form family's `submit` ("Save" in English). */
@@ -105,6 +119,9 @@
 		if (missing.length === 0) return;
 		e.preventDefault();
 		const form = (e.currentTarget as HTMLElement).closest('form');
+		form?.dispatchEvent(new CustomEvent('formrefuse'));
+		const first = missing[0];
+		if (typeof first === 'object' && jumpTo(first.target)) return;
 		form?.querySelector<HTMLElement>('[data-missing="true"]')?.focus();
 	}
 </script>
@@ -130,7 +147,7 @@
 	<div class={cn('min-w-0', cls)} aria-live="polite" aria-atomic="true">
 		{#if missing.length > 0}
 			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
-				{t.missing} {missing.join(', ')}
+				{t.missing} {missing.map((gap) => (typeof gap === 'string' ? gap : gap.label)).join(', ')}
 			</GateReason>
 		{/if}
 	</div>

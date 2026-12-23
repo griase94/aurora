@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import FormFooter from "./FormFooter.svelte";
+	import GapsDemo from "./FormFooterGaps.demo.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -66,7 +67,8 @@
 			"Components/Actions/Button"
 		],
 		"guards": [
-			"packages/svelte/src/lib/components/ui/guardrails.test.ts"
+			"packages/svelte/src/lib/components/ui/guardrails.test.ts",
+			"packages/svelte/src/lib/components/ui/FormFooter.gaps.test.ts"
 		],
 		"knownIssues": [],
 		"history": [
@@ -232,6 +234,11 @@
 	}}
 >
 	{#snippet template()}{@render form(["Betrag"])}{/snippet}
+</Story>
+
+<!-- An amount, a plain input, a date, an IBAN and a checkbox: a press leads to the first one. -->
+<Story name="Gaps of every kind" exportName="GapsOfEveryKind" tags={["!dev"]}>
+	{#snippet template()}<GapsDemo />{/snippet}
 </Story>
 
 <Story name="Sticky" exportName="Sticky" tags={["!dev"]}>
