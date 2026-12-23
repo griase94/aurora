@@ -57,19 +57,19 @@
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
-		/** Where the page column stands on a very wide main area: `centred` (default), `anchored` near the navigation, or `rail` (anchored, and lists dock their key figures). The top bar follows. */
+		/** Where the page column stands on a very wide main area: `rail` (default) near the navigation, and lists dock their key figures, `anchored` near it without them, or `centred`, the default with `navigation="top"`, where nothing stands at the start. The top bar follows. */
 		pageAnchor?: PageAnchor;
-		/** `column` (default) aligns the top bar's controls with the page column's edges; `window` with the shell's. */
-		topbarAlign?: "column" | "window";
+		/** Where the top bar's controls stand: `split` (default) what is at its start on the page column's edge, the search, the actions and the account in the frame's corner, so they stand still on every page; `column`, the default with `navigation="top"`, both on the page column's edges; `window` both on the shell's. */
+		topbarAlign?: "split" | "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
 		subitemHeight?: NavSubitemHeight | (string & {});
-		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
+		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
 		frame?: AppShellFrame;
-		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page has a primary button or pins an action of its own, every look wears the tint. */
+		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. */
 		actionLook?: BottomNavActionVariant;
 		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
@@ -165,13 +165,13 @@
 		onNavOpenChange,
 		pending = false,
 		scroll = "document",
-		pageAnchor = "centred",
-		topbarAlign = "column",
+		pageAnchor,
+		topbarAlign,
 		railLabels = "always",
 		navMark = "tint",
 		subitemHeight = "compact",
-		frame = "blend",
-		actionLook = "raised",
+		frame = "sheet",
+		actionLook = "tint",
 		titleInBar = "scrolled",
 		messages,
 		banner,
@@ -194,7 +194,10 @@
 	/** The words a link adds for its badge and its new tab, the same as in the side navigation. */
 	const linkWords = useMessages(sideNavMessages, () => undefined);
 	const aurora = useAurora();
-	providePageAnchor(() => pageAnchor);
+	/** Beside a navigation the page stands near to it and the bar's tools in the corner; without one there is nothing to stand near to. */
+	const anchor = $derived<PageAnchor>(pageAnchor ?? (navigation === "top" ? "centred" : "rail"));
+	const barAlign = $derived(topbarAlign ?? (navigation === "top" ? "column" : "split"));
+	providePageAnchor(() => anchor);
 	/** The page's custom width, for the bars that line up with it. */
 	let pageWidth = $state<string | undefined>();
 	providePageColumn((width) => (pageWidth = width));
@@ -221,6 +224,8 @@
 	let liftH = $state(0);
 	let panelW = $state(0);
 	let mainSb = $state(0);
+	/** The ground under the sheet (frame="sheet"), 0 where main goes down to the window's edge. */
+	let footGap = $state(0);
 	let kbHidden = $state(false);
 	/** The bars would take more than SHORT_SHARE of the window: they step back. */
 	let short = $state(false);
@@ -230,11 +235,6 @@
 	$effect(() => {
 		if (DEV && sidebarAt === "xl" && sidebarFrom !== "xl")
 			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
-	});
-
-	$effect(() => {
-		if (DEV && frame === "sheet" && !mainScrolls)
-			console.warn('AppShell: frame="sheet" needs scroll="main"; with a scrolling document the frame stays "blend".');
 	});
 
 	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
@@ -544,12 +544,14 @@
 			standBack(measure);
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			mainSb = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
+			footGap = mainEl ? parseFloat(getComputedStyle(mainEl).marginBlockEnd) || 0 : 0;
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
 		// The centre action comes and goes with its snippet, and stands higher or lower with its look: measure again then.
 		void action;
 		void actionLook;
+		void frame;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
 		window.addEventListener("resize", measure);
@@ -610,7 +612,7 @@
 		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
-	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
+	const insetBottom = $derived(scroll === "document" ? (barShown && !kbHidden ? barH : 0) + footGap : 0);
 	const insetStart = $derived(docked ? panelW : 0);
 	// The shell tokens fixed chrome outside the shell reads (StickyActionBar): in either scroll mode.
 	const barUp = $derived(barShown && !kbHidden);
@@ -706,8 +708,8 @@
 	data-rail-labels={labels}
 	data-nav-mark={navMark}
 	data-frame={frame}
-	data-topbar-align={topbarAlign}
-	data-page-anchor={pageAnchor}
+	data-topbar-align={barAlign}
+	data-page-anchor={anchor}
 	{...rest}
 	style:--selection-dock-bottom={width !== null ? `${dockBottom}px` : undefined}
 	style:--au-selection-bar-dock-inset-start={width !== null ? `${insetStart}px` : undefined}
@@ -853,6 +855,7 @@
 				bind:this={mainEl}
 				id={mainId}
 				data-slot="app-shell-main"
+				data-continues={pageEdges.after ? "" : undefined}
 				tabindex={scroll === "main" ? 0 : -1}
 				aria-busy={pendingShown ? "true" : undefined}
 				onfocusin={onMainFocusIn}

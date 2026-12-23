@@ -45,7 +45,7 @@
 			{ keys: "Enter on Skip to navigation", effect: "Moves focus to the current link of the sidebar or rail.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "top bar", classes: "--au-app-shell-topbar-height (3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
+			{ size: "top bar", classes: "--au-app-shell-topbar-height (4.25rem over a sheet, else 3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
 			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell", guard: "app-shell.spec.ts" },
 			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell (sidebarFrom), pinned to the inline start", guard: "app-shell.spec.ts" },
 			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem), from the inline end with a bottom bar, else from the inline start", guard: "app-shell.spec.ts" },
@@ -149,7 +149,7 @@
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
 	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
-	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["centred", "anchored", "rail"] } };
+	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["rail", "anchored", "centred"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
 	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
@@ -167,10 +167,10 @@
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 			subitemHeight: { control: "text", type: "string" },
-			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
-			actionLook: { control: "inline-radio", options: ["raised", "seated", "tint"] },
+			frame: { control: "inline-radio", options: ["sheet", "tone", "blend"] },
+			actionLook: { control: "inline-radio", options: ["tint", "raised", "seated"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "blend", actionLook: "raised" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "sheet", actionLook: "tint" } as never,
 	});
 </script>
 
@@ -355,7 +355,20 @@
 	{/snippet}
 </Story>
 
-<!-- Main scrolls in all three, so the sheet stands still and the values differ in the frame alone. -->
+<!-- The pair of the change of the defaults: the frame as it comes, and the same app with the four values that bring the former look back. -->
+<Story name="As it comes" exportName="AsItComes" tags={["!dev"]} argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@render demo(args as Record<string, unknown>, ctx.globals.theme, {})}
+	{/snippet}
+</Story>
+
+<Story name="Former look" exportName="FormerLook" tags={["!dev"]} argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@render demo(args as Record<string, unknown>, ctx.globals.theme, { frame: "blend", actionLook: "raised", pageAnchor: "centred", topbarAlign: "column" })}
+	{/snippet}
+</Story>
+
+<!-- Main scrolls in all three, so the values differ in the frame alone. -->
 <Story name="Frame" exportName="Frame" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
@@ -424,7 +437,7 @@
 </Story>
 
 <!-- The values part only where the window is much wider than the page: open this one at 3440 px. -->
-<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "centred" } as never}>
+<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "rail" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		<FrameDemo

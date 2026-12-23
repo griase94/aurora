@@ -17,7 +17,7 @@
 		url?: URL;
 		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
 		navMark?: NavMark;
-		/** How the centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. Beside a bar the page pins for its own action, every look wears the tint. */
+		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. */
 		actionLook?: BottomNavActionVariant;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
@@ -77,7 +77,7 @@
 		bottomItems,
 		url,
 		navMark = "tint",
-		actionLook = "raised",
+		actionLook = "tint",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -281,7 +281,7 @@
 			inline-size: 100%;
 			min-inline-size: 0;
 			padding-block-end: env(safe-area-inset-bottom, 0px);
-			/* Pinned chrome: opaque, no edge of its own (forced colours add one below). */
+			/* Pinned chrome: opaque; its one line is at the row's upper edge (forced colours add a real one below). */
 			background: var(--_surface);
 			color: var(--_ink);
 			container: bottom-nav / inline-size;
@@ -305,6 +305,9 @@
 			justify-content: center;
 			block-size: var(--_height);
 			min-block-size: 56px;
+			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
+			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
+			background: linear-gradient(var(--au-bottom-nav-edge, var(--_nav-line, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
 		}
 
 		/* ── A cell: icon over label, its width from the grid, never from the label ── */
@@ -497,7 +500,8 @@
 		}
 		[data-action-look="tint"] [data-slot="bottom-nav-action"] {
 			--_action-size: var(--au-bottom-nav-action-size, 3.25rem);
-			--_action-above: 1rem;
+			/* Its icon stands on the line of the icons beside it, 20px under the bar's upper edge. */
+			--_action-above: calc(var(--_action-block) / 2 - 1.25rem);
 			--_action-stroke: 2;
 		}
 		/* One lit thing per view: while the page in main has a primary button or pins an action of its own,
