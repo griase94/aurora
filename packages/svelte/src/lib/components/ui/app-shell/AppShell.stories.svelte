@@ -120,14 +120,14 @@
 		{ value: "bar", note: "No surface: a short line at the edge." },
 	] as const;
 	const FRAMES = [
-		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
-		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it." },
 		{ value: "sheet", note: "The page is a sheet on the app's ground. On a phone it is blend." },
+		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it with a round corner." },
+		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
 	] as const;
 	const ACTION_LOOKS = [
+		{ value: "tint", note: "Present, but not the loudest thing on the page." },
 		{ value: "raised", note: "The primary button's own light, lifted out of the bar." },
 		{ value: "seated", note: "The same light, inside the bar." },
-		{ value: "tint", note: "Present, but not the loudest thing on the page." },
 	] as const;
 	const BAR_TITLES = [
 		{ value: "scrolled", note: "Once the heading has gone under the bar." },
@@ -135,9 +135,9 @@
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
 	const PAGE_ANCHORS = [
+		{ value: "rail", note: "Near the navigation, and a list docks its key figures beside its rows." },
+		{ value: "anchored", note: "Near the navigation; the free room gathers at the end." },
 		{ value: "centred", note: "The column stands in the middle of the free room." },
-		{ value: "anchored", note: "The column stays near the navigation; the free room gathers at the end." },
-		{ value: "rail", note: "Anchored, and a list docks its key figures beside its rows." },
 	] as const;
 	/** Only a very wide window has room to give away: the question is where the page stands in it. */
 	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };

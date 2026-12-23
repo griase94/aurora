@@ -85,6 +85,11 @@
     --_page-start-max: var(--au-page-gutter-max, 8rem);
   }
 
+  /* An app's own page frame centres itself: the bar's start stays over it, until the app names the cap its frame reads. */
+  [data-slot="app-shell"]:has([data-page-shell]:not([data-slot="page-shell"])) {
+    --_page-start-max: var(--au-page-gutter-max, 100%);
+  }
+
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
     box-sizing: border-box;

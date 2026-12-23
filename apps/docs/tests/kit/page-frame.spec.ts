@@ -80,9 +80,13 @@ for (const width of [320, 390, 768, 1280, 1920]) {
     expect(m.end).toBe(m.start);
     if (width <= 390) expect(m.start).toBe(16);
     if (width === 1920) expect(m.start).toBe(32);
-    // The list column: capped at 1200px, centred in its container.
+    // The list column: capped at 1200px, centred until the room before it is 8rem.
     expect(m.width).toBeLessThanOrEqual(1200);
-    expect(Math.abs(m.before - m.after)).toBeLessThanOrEqual(TOLERANCE);
+    const free = m.container - m.width;
+    expect(Math.abs(m.before - Math.min(128, free / 2))).toBeLessThanOrEqual(
+      TOLERANCE,
+    );
+    expect(Math.abs(m.before + m.after - free)).toBeLessThanOrEqual(TOLERANCE);
     if (m.container > 1200) expect(m.width).toBe(1200);
     expect(
       await page.evaluate(
@@ -141,7 +145,16 @@ async function expectAligned(page: Page, { bar = true } = {}) {
   return edges(page);
 }
 
+/** Opens the story and puts the whole bar on the page's column, the column in the middle unless the story anchors it. */
 async function openInShell(page: Page, id: string, width: number) {
+  await openAsItComes(page, id, width);
+  await page.locator('[data-slot="app-shell"]').evaluate((el, centred) => {
+    el.setAttribute("data-topbar-align", "column");
+    if (centred) el.setAttribute("data-page-anchor", "centred");
+  }, id !== IN_SHELL_ANCHORED);
+}
+
+async function openAsItComes(page: Page, id: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(storyUrl(id), { waitUntil: "load" });
   await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
@@ -165,17 +178,57 @@ for (const [width, sidebar] of [
   test(`at ${width}px (${sidebar}) the top bar and the notice line up with the page column`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(storyUrl(IN_SHELL), { waitUntil: "load" });
+    await openInShell(page, IN_SHELL, width);
     const shell = page.locator('[data-slot="app-shell"]');
-    await expect(shell).toHaveAttribute("data-measured", "");
-    await expect(shell).toHaveAttribute("data-topbar-align", "column");
     if (sidebar === "collapsed") {
       await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
       await expect(shell).toHaveAttribute("data-sidebar", "collapsed");
     }
     await expectAligned(page);
   });
+}
+
+// As it comes (topbarAlign="split"): the bar's start is the page column's, its
+// end stands in the frame's corner, on a list, a form and a workspace alike.
+for (const width of [390, 768, 1280, 1920, 3440]) {
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`at ${width}px (${dir}) the bar starts over the page column and ends in the frame's corner`, async ({
+      page,
+    }) => {
+      await openAsItComes(page, IN_SHELL, width);
+      if (dir === "rtl") await rightToLeft(page);
+      const corners: number[] = [];
+      for (const kind of ["list", "form", "wide"]) {
+        await setPage(page, { "data-width": kind });
+        const main = (await page
+          .locator('[data-slot="app-shell-main"]')
+          .boundingBox())!;
+        const outer = dir === "rtl" ? main.x : main.x + main.width;
+        const parts = async () => {
+          const e = await edges(page);
+          const [start, end] =
+            dir === "rtl"
+              ? (["end", "start"] as const)
+              : (["start", "end"] as const);
+          return {
+            // A form is narrower than the bar's floor: there the bar keeps a list's start.
+            start:
+              kind === "form" ? 0 : Math.abs(e.bar[start] - e.column[start]),
+            corner: Math.abs(outer - e.bar[end]),
+          };
+        };
+        await expect
+          .poll(async () => (await parts()).start)
+          .toBeLessThanOrEqual(TOLERANCE);
+        corners.push((await parts()).corner);
+      }
+      expect(corners[0]).toBeCloseTo(
+        gutterFor(width >= 1280 ? 1024 : width),
+        0,
+      );
+      expect(new Set(corners.map(Math.round)).size).toBe(1);
+    });
+  }
 }
 
 // The caps are CSS alone: the attributes PageShell renders are enough.

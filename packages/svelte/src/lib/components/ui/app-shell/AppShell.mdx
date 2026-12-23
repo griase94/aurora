@@ -82,6 +82,9 @@ column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so its
 controls stay where they are between a list and a form; the notice stands on
 the page's own column. An app's own page frame joins in by setting `--page-max`
 and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
+A frame that carries `data-page-shell` centres itself, so the bar's start stays
+over its middle column whatever `pageAnchor` says; where such a frame stands
+near the navigation, `--au-page-gutter-max` on `:root` tells the bar how near.
 
 <Canvas of={Stories.Phone} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Tablet} sourceState="none" withToolbar={false} />
@@ -204,12 +207,12 @@ to the top. `navigation="top"` shows no title, its links stand there.
 ### The page in a very wide window
 
 A page never grows with the window: past its cap there is free room, and
-`pageAnchor` says where it goes. `centred` shares it out on both
-sides. `anchored` keeps the page near the navigation, at most
-`--au-page-gutter-max` (8rem) away, and leaves the rest at the end. `rail`
-stands like `anchored`, and in a window from 140rem a list docks its key
-figures (the `kpi` of a `ListHead`) beside its rows, and a page of the `list`
-width takes the `wide` cap. On a laptop, where a list fills the room beside
+`pageAnchor` says where it goes. `rail`, the default, keeps the page near the
+navigation, at most `--au-page-gutter-max` (8rem) away, and leaves the rest at
+the end; in a window from 140rem a list docks its key figures (the `kpi` of a
+`ListHead`) beside its rows, and a page of the `list` width takes the `wide`
+cap. `anchored` stands there too, without docking. `centred` shares the free
+room out on both sides. On a laptop, where a list fills the room beside
 the navigation, the three are the same.
 
 <Canvas
@@ -221,9 +224,9 @@ the navigation, the three are the same.
 ### The top bar
 
 The brand stands at the start, the search, the actions and the account at the
-end. The home link is as wide as the brand, not as the free room:
-`--au-app-shell-brand-width` (8.25rem) sets it, also for a `brand` snippet of
-your own. The search is `--au-app-shell-command-width` wide: 24rem by default,
+end. The home link is as wide as the brand, not as the free room: 8.25rem for a
+logo, up to 14rem for a name that is written out.
+`--au-app-shell-brand-width` sets it, also for a `brand` snippet of your own. The search is `--au-app-shell-command-width` wide: 24rem by default,
 20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
 it is a 44 px button.
 

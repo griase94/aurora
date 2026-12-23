@@ -5,6 +5,7 @@
  * together.
  */
 import { expect, test } from "@playwright/test";
+import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 const CENTRING = "components-page-frames-bottomnav--centring";
@@ -44,8 +45,8 @@ for (const width of [320, 390]) {
 test("the raised action stands 20 px above the bar, centred, whole and at least 44 px", async ({
   page,
 }) => {
-  await page.goto(storyUrl(CENTRING), { waitUntil: "load" });
-  const frame = page.locator('[data-bar-frame="centring-390"]');
+  await page.goto(storyUrl(LOOKS), { waitUntil: "load" });
+  const frame = page.locator('[data-bar-frame="look-raised"]');
   const nav = frame.locator('[data-slot="bottom-nav"]');
   const row = frame.locator('[data-slot="bottom-nav-row"]');
   const button = frame.locator('[data-slot="bottom-nav-action"] > button');
@@ -111,13 +112,53 @@ test("every action look dresses the kit's Button, and the hooks win over it", as
 
   const tint = await read("tint");
   expect([tint.box.width, tint.box.height]).toEqual([52, 52]);
-  expect(tint.above).toBeCloseTo(16, 0);
+  // Its icon stands on the line of the other icons (below), so the button clears the bar a little.
+  expect(tint.above).toBeCloseTo(6, 0);
   expect(tint.image).toBe("none");
 
   const custom = await read("custom");
   expect([custom.box.width, custom.box.height]).toEqual([44, 44]);
   expect(custom.shadow).toBe("none");
   expect(custom.radius).toBeLessThan(22);
+});
+
+test("the tint's icon stands on the line of the icons beside it, in the middle of its button", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(LOOKS), { waitUntil: "load" });
+  const frame = page.locator('[data-bar-frame="look-tint"]');
+  const middle = async (selector: string) => {
+    const box = (await frame.locator(selector).first().boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  const button = '[data-slot="bottom-nav-action"] > button';
+  const [bx, by] = await middle(button);
+  const [ix, iy] = await middle(`${button} svg`);
+  const [, neighbour] = await middle('[data-slot="bottom-nav-row"] a svg');
+  expect(Math.abs(ix - bx)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(iy - by)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(iy - neighbour)).toBeLessThanOrEqual(0.5);
+});
+
+test("a hairline parts the bar from the page, and --au-bottom-nav-edge takes it away", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(LOOKS), { waitUntil: "load" });
+  const row = page.locator(
+    '[data-bar-frame="look-tint"] [data-slot="bottom-nav-row"]',
+  );
+  await row.scrollIntoViewIfNeeded();
+  const box = (await row.boundingBox())!;
+  /** How much the bar's first pixels differ from the bar just below, over the first cell. */
+  const line = async () => {
+    const seen = await column(page, box.x + 24, box.y, 6);
+    return Math.max(...seen.slice(0, 3).map((rgb) => apart([rgb], [seen[5]!])));
+  };
+  expect(await line()).toBeGreaterThan(4);
+  await page.addStyleTag({
+    content: ":root { --au-bottom-nav-edge: transparent; }",
+  });
+  expect(await line()).toBeLessThanOrEqual(1);
 });
 
 test("Tab walks the cells from the start, the action in the middle", async ({

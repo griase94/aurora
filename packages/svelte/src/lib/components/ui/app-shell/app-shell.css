@@ -21,7 +21,7 @@
        (frame sets the defaults of the surfaces above; a fade needs a flat colour)
      --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
        the mark of the current item, in every form (navMark sets their defaults)
-     --au-app-shell-brand-width (8.25rem): the home link in the top bar and the panel
+     --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-command-width (24rem): the search at the end of the top bar
      --au-pinned-fade (24px): how far content dissolves under a pinned bar
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
@@ -372,12 +372,18 @@
     display: flex;
     align-items: center;
     /* As wide as a brand may be, not as the bar: the free room beside it is no link. */
-    flex: 0 1 var(--au-app-shell-brand-width, 14rem);
+    --_home-w: var(--_brand-w);
+    flex: 0 1 var(--_home-w);
     min-inline-size: min(6rem, var(--_brand-w));
     min-block-size: var(--au-hit-min);
     border-radius: var(--au-radius-control);
     color: inherit;
     text-decoration: none;
+  }
+
+  /* A brand that is written out needs more room than a logo. */
+  [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-home"]:has([data-slot="brand-mark-name"]) {
+    --_home-w: var(--au-app-shell-brand-width, 14rem);
   }
 
   [data-slot="app-shell-home"]:focus-visible {
@@ -401,7 +407,7 @@
   }
 
   [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
-    inline-size: min(100%, var(--au-app-shell-brand-width, 14rem));
+    inline-size: min(100%, var(--_home-w));
     transition: opacity var(--dur-fast) var(--ease-out);
   }
 

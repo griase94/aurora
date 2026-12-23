@@ -3,7 +3,7 @@
 - `AppShell` has new defaults. From a 40rem shell the page is a sheet with round corners on the app's ground, with a scrolling page as well; its top bar is 4.25rem high. On a phone the centre action wears the brand tint and its icon stands on the line of the others. In a very wide window the page stands near the navigation, a list with key figures docks them beside its rows from 2240 px, and the search and the account stand in the frame's corner.
 - Do, to keep the former look: `<AppShell frame="blend" actionLook="raised" pageAnchor="centred" topbarAlign="column">`. Each value stands for itself. With `navigation="top"` the last two are the defaults already.
 - The bottom bar has a hairline at its upper edge. Do: `--au-bottom-nav-edge: transparent` takes it away.
-- An app with a page frame of its own, without `PageShell`, centres its column itself. Do: set `pageAnchor="centred"`, or the bar's start and the page part in a very wide window.
+- A page frame of your own that carries `data-page-shell` stays centred, and the bar's start stays over it. If yours stands near the navigation, or you set `pageAnchor="anchored"` for it, do: name the cap it uses on `:root`, `--au-page-gutter-max: 8rem`.
 - `BrandMark`: a name of one long word is no longer broken inside the word; it has up to 14rem beside a navigation and ends in dots only where even that is too little. `--au-app-shell-brand-width` still sets the width.
 - `--au-app-shell-inset-bottom` includes the ground under the sheet, so toasts and docks stand clear of it. `frame="sheet"` no longer needs `scroll="main"`.
 - Find: `grep -rnE "<AppShell|<BottomNav|app-shell-topbar-height|page-gutter-max" src`.

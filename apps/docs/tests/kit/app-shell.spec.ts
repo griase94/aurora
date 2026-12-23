@@ -8,9 +8,11 @@
  * start on an ultrawide screen with the page column centred beside it. Then
  * the frame's structure: head and foot that stand still around the scrolling
  * list, the bars' fades, the drawer's exit, safe areas, low windows, print,
- * the top links and where the sidebar starts.
+ * the top links and where the sidebar starts. And the page as a sheet: its
+ * ground, its corners and its soft lower edge with either scroller.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 /**
@@ -33,6 +35,8 @@ async function fixedBox(page: Page) {
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
+const AS_IT_COMES = "components-page-frames-appshell--as-it-comes";
+const FORMER_LOOK = "components-page-frames-appshell--former-look";
 const PLAYGROUND = "components-page-frames-appshell--playground";
 const BANNER = "components-page-frames-appshell--banner-notice";
 const PENDING = "components-page-frames-appshell--pending";
@@ -313,23 +317,30 @@ test("the bars and the docked navigation have the documented sizes", async ({
   await open(page, OVERVIEW, 1280);
   const size = async (slot: string) =>
     (await page.locator(`[data-slot="${slot}"]`).boundingBox())!;
-  expect((await size("app-shell-topbar")).height).toBeCloseTo(56, 0);
+  // Over a sheet the bar has more room; a phone has no sheet.
+  expect((await size("app-shell-topbar")).height).toBeCloseTo(68, 0);
   expect((await size("app-shell-nav-panel")).width).toBeCloseTo(240, 0);
   await page.setViewportSize({ width: 768, height: 800 });
   await expect(shell(page)).toHaveAttribute("data-navigation", "rail");
   expect((await size("app-shell-nav-panel")).width).toBeCloseTo(96, 0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect
+    .poll(async () => (await size("app-shell-topbar")).height)
+    .toBeCloseTo(56, 0);
 });
 
 // The story's page is an app's own frame: it carries data-page-shell and reads
 // the names the root lifts for it, stepped by the window. The widths are where
 // the window and the main area beside a rail or a sidebar take different steps.
-for (const width of [390, 700, 1100, 1240, 1920]) {
+// Such a frame centres itself: the bar's start is over it in the widest window
+// too. The bar's end is in the frame's corner unless topbarAlign is "column".
+for (const width of [390, 700, 1100, 1240, 1920, 3440]) {
   test(`the top bar stands on the edges of an app's own page frame at ${width} px`, async ({
     page,
   }) => {
     await open(page, OVERVIEW, width);
-    const off = () =>
-      page.evaluate(() => {
+    const off = (edges: number) =>
+      page.evaluate((count) => {
         const content = (sel: string) => {
           const el = document.querySelector(sel)!;
           const r = el.getBoundingClientRect();
@@ -343,9 +354,15 @@ for (const width of [390, 700, 1100, 1240, 1920]) {
           content('[data-slot="app-shell-topbar-row"]'),
           content("[data-stand-in]"),
         ];
-        return Math.max(...bar.map((edge, i) => Math.abs(edge - frame[i]!)));
-      });
-    await expect.poll(off).toBeLessThanOrEqual(0.5);
+        return Math.max(
+          ...bar.slice(0, count).map((edge, i) => Math.abs(edge - frame[i]!)),
+        );
+      }, edges);
+    await expect.poll(() => off(1)).toBeLessThanOrEqual(0.5);
+    await shell(page).evaluate((el) =>
+      el.setAttribute("data-topbar-align", "column"),
+    );
+    await expect.poll(() => off(2)).toBeLessThanOrEqual(0.5);
   });
 }
 
@@ -375,7 +392,7 @@ test("scroll=main: the top inset is 0 inside main and stays on html", async ({
   page,
 }) => {
   await open(page, SCROLL_MAIN, 1280);
-  expect(parseFloat(await rootVar(page, "--au-app-shell-inset-top"))).toBe(56);
+  expect(parseFloat(await rootVar(page, "--au-app-shell-inset-top"))).toBe(68);
   const main = page.locator('[data-slot="app-shell-main"]');
   expect(
     await main.evaluate((el) =>
@@ -1252,6 +1269,10 @@ test("the centre action gives way to an open selection dock and is lit again whe
   page,
 }) => {
   await open(page, SELECTION_DOCK, 390);
+  // Only the primary fill has something to give away.
+  await slot(page, "bottom-nav").evaluate((el) =>
+    el.setAttribute("data-action-look", "raised"),
+  );
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
   await slot(page, "selection-exit").click();
   // The closed dock stays in the page, waiting for the next selection.
@@ -1262,9 +1283,17 @@ test("the centre action gives way to an open selection dock and is lit again whe
 test("the centre action gives way to a sticky action bar in main", async ({
   page,
 }) => {
-  await openLook(page, CENTRE_ACTION, "page:record;pinned:!false");
+  await openLook(
+    page,
+    CENTRE_ACTION,
+    "page:record;pinned:!false;actionLook:raised",
+  );
   await expect(centreAction(page)).toHaveCSS("background-image", LIT);
-  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await openLook(
+    page,
+    CENTRE_ACTION,
+    "page:record;pinned:!true;actionLook:raised",
+  );
   await expect(slot(page, "sticky-action-bar")).toBeVisible();
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
 });
@@ -1272,7 +1301,7 @@ test("the centre action gives way to a sticky action bar in main", async ({
 test("the centre action gives way to a primary button in main, not to the one in a closed dock", async ({
   page,
 }) => {
-  await openLook(page, CENTRE_ACTION, "page:list");
+  await openLook(page, CENTRE_ACTION, "page:list;actionLook:raised");
   await expect(centreAction(page)).toHaveCSS("background-image", LIT);
   /** Adds a primary button to main, in a closed selection dock or on the page itself. */
   const add = (inDock: boolean) =>
@@ -1503,14 +1532,14 @@ async function openAnchor(page: Page, pageAnchor: string, width: number) {
   });
   await expect(shell(page)).toHaveAttribute("data-page-anchor", pageAnchor);
   await expect(shell(page)).toHaveAttribute("data-measured", "");
-  const room = (await slot(page, "app-shell-column").boundingBox())!;
-  const column = (await slot(page, "page-shell-column").boundingBox())!;
+  const room = (await slot(page, "app-shell-main").boundingBox())!;
+  const lane = (await slot(page, "page-shell-column").boundingBox())!;
   const rows = (await slot(page, "entity-list").boundingBox())!;
   const figures = (await slot(page, "stat-card-strip").boundingBox())!;
   return {
-    before: column.x - room.x,
-    after: room.x + room.width - (column.x + column.width),
-    width: column.width,
+    before: lane.x - room.x,
+    after: room.x + room.width - (lane.x + lane.width),
+    width: lane.width,
     docked: figures.x >= rows.x + rows.width,
   };
 }
@@ -1540,6 +1569,123 @@ test("in a window the page fills, the three anchors are one", async ({
   const centred = await openAnchor(page, "centred", 1440);
   expect(await openAnchor(page, "anchored", 1440)).toEqual(centred);
   expect(await openAnchor(page, "rail", 1440)).toEqual(centred);
+});
+
+test("at 3440px the search and the account stand still between a list with key figures and a record", async ({
+  page,
+}) => {
+  const corner = async () => ({
+    search: (await slot(page, "app-shell-command").boundingBox())!.x,
+    account: (await page
+      .locator('[data-slot="app-shell-account"][data-layout="topbar"]')
+      .boundingBox())!.x,
+  });
+  await openAnchor(page, "rail", 3440);
+  const list = await corner();
+  await page.goto(`${storyUrl(AS_IT_COMES)}&args=page:record`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  expect(await corner()).toEqual(list);
+  // The former look, for the difference: there both follow the column's end.
+  await page.goto(`${storyUrl(FORMER_LOOK)}&args=page:record`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  expect((await corner()).account).toBeLessThan(list.account - 400);
+});
+
+// ── The page as a sheet on the app's ground (frame="sheet") ──
+
+/** The painted colour of one pixel. */
+const pixel = async (page: Page, x: number, y: number) =>
+  (await column(page, x, y, 1))[0]!;
+
+for (const [name, id, theme, scroll] of [
+  ["Light", AS_IT_COMES, "Light", "document"],
+  ["Dark", AS_IT_COMES, "Dark", "document"],
+  ["right to left", RTL, "Light", "document"],
+  ["scroll=main", FRAME, "Light", "main"],
+] as const) {
+  test(`${name}: the ground shows all round the sheet and outside its corners while the page runs under them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(storyUrl(id, theme), { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await page.evaluate((inMain) => {
+      const main = document.querySelector('[data-slot="app-shell-main"]')!;
+      (inMain ? main : document.scrollingElement!).scrollTop = 260;
+    }, scroll === "main");
+    const main = slot(page, "app-shell-main");
+    await expect(main).toHaveAttribute("data-continues", "");
+    const box = (await main.boundingBox())!;
+    const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
+    const [left, right] = [box.x, box.x + box.width];
+    const [top, bottom] = [bar.y + bar.height, 900 - 12];
+    // The gap is beside the sheet's end and under it.
+    const end = left < 12 + 1 ? left / 2 : right + 6;
+    const ground = await pixel(page, end, 450);
+    const sheet = await pixel(page, left + 6, 450);
+    expect(apart([ground], [sheet])).toBeGreaterThan(3);
+    for (const [x, y] of [
+      // The middle of the gap below, and its two outer corners.
+      [(left + right) / 2, bottom + 6],
+      [left + 1, 898],
+      [right - 2, 898],
+      [end, 898],
+      // Outside the sheet's four round corners.
+      [left + 1, bottom - 2],
+      [right - 2, bottom - 2],
+      [left + 1, top + 1],
+      [right - 2, top + 1],
+    ] as const)
+      expect(
+        apart([await pixel(page, x, y)], [ground]),
+        `the ground at ${x}, ${y}`,
+      ).toBeLessThanOrEqual(4);
+  });
+}
+
+test("the page dissolves before the sheet's lower edge, and not where it ends", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const main = slot(page, "app-shell-main");
+  const edge = () =>
+    main.evaluate((el) => getComputedStyle(el, "::after").content);
+  await expect(main).toHaveAttribute("data-continues", "");
+  expect(await edge()).toBe('""');
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(main).not.toHaveAttribute("data-continues", "");
+  expect(await edge()).toBe("none");
+  // The last of the page stands on the sheet, not under the gap.
+  const last = (await slot(page, "page-shell").boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(888.5);
+});
+
+test("what the page pins at the lower edge stands on the sheet, not on the ground", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 1440);
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const dock = (await slot(page, "selection-dock").boundingBox())!;
+  expect(dock.x).toBeCloseTo(main.x, 0);
+  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
+  expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // A form footer reads this name for its own distance.
+  const distance = await slot(page, "app-shell-main").evaluate((el) => {
+    const footer = document.createElement("div");
+    footer.setAttribute("data-sticky-footer", "");
+    footer.style.cssText = "position: sticky; bottom: var(--sticky-bottom)";
+    el.append(footer);
+    return getComputedStyle(footer).bottom;
+  });
+  expect(distance).toBe("12px");
 });
 
 // ── A line of the page in the bar's place (data-takes-bar) ──
@@ -1667,11 +1813,18 @@ for (const scroll of ["document", "main"] as const) {
       )
       .toBeCloseTo(bar.y + bar.height, 0);
     expect(await hitsBar(page)).toBe(true);
-    // Two bars that touch have one colour.
     const colour = (name: string) =>
       page.locator(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    // On a sheet the line is the sheet's own top.
+    const main = page.locator('[data-slot="app-shell-main"]');
     expect(await colour("[data-takes-bar]")).toBe(
-      await colour('[data-slot="app-shell-topbar"]'),
+      await colour('[data-slot="app-shell-main"]'),
     );
+    await expect(main).toBeVisible();
+    // Without one, two bars that touch have one colour.
+    await shell(page).evaluate((el) => el.setAttribute("data-frame", "blend"));
+    await expect
+      .poll(() => colour("[data-takes-bar]"))
+      .toBe(await colour('[data-slot="app-shell-topbar"]'));
   });
 }
