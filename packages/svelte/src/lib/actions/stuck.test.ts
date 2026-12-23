@@ -146,6 +146,26 @@ describe("use:stuck", () => {
     expect(observers[0]!.options.rootMargin).toBe("-64px 0px 0px 0px");
   });
 
+  it("reads the edge again when the window changes its size, and only then starts anew", () => {
+    const node = document.createElement("div");
+    node.style.top = "56px";
+    document.body.append(node);
+    const action = stuck(node);
+    const before = observers.length;
+    window.dispatchEvent(new Event("resize"));
+    expect(observers).toHaveLength(before);
+    node.style.top = "0px";
+    window.dispatchEvent(new Event("resize"));
+    expect(observers).toHaveLength(before + 1);
+    expect(observers.at(-2)!.disconnected).toBe(true);
+    expect(document.querySelectorAll("[data-stuck-sentinel]")).toHaveLength(1);
+    action.destroy();
+    node.style.top = "9px";
+    window.dispatchEvent(new Event("resize"));
+    expect(observers).toHaveLength(before + 1);
+    node.remove();
+  });
+
   it("ignores an entry from a detached sentinel", () => {
     const { node } = mount();
     stuck(node);
