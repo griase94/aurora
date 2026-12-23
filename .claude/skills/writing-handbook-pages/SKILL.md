@@ -131,8 +131,10 @@ pnpm lint
 ```
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
-`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and 1440 px (a page-level part also at 3440 px), Light and Dark: no
-console error, no horizontal scroll, one props table with the component's own props first.
+`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and
+1440 px (a page-level part also at 3440 px), Light and Dark: no console error, no horizontal
+scroll, one props table with the component's own props first. A changed specimen gets its
+critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 
@@ -141,14 +143,12 @@ console error, no horizontal scroll, one props table with the component's own pr
   https://github.com/storybookjs/storybook/blob/next/MIGRATION.md
 - Tags (`dev`, `test`, `manifest` implicit; `!` removes; `autodocs` opt-in):
   https://storybook.js.org/docs/writing-stories/tags
-- Doc blocks and `useOf`: https://storybook.js.org/docs/writing-docs/doc-blocks and
-  https://storybook.js.org/docs/api/doc-blocks/doc-block-useof
+- `useOf`: https://storybook.js.org/docs/api/doc-blocks/doc-block-useof
 - MDX docs pages render with React: https://storybook.js.org/docs/writing-docs/mdx
 - Accessibility testing (`test: off | todo | error`, `todo` silent in CI, `a11y.manual`, axe
   catches part of WCAG): https://storybook.js.org/docs/writing-tests/accessibility-testing
 - Play functions, `expect` and `step`: https://storybook.js.org/docs/writing-tests/interaction-testing
-- An attached MDX page plus the `autodocs` tag is an indexing error ("You created a component
-  docs page for …, but also tagged the CSF file with 'autodocs'"):
+- An attached MDX page plus the `autodocs` tag is an indexing error:
   https://github.com/storybookjs/storybook/blob/v10.1.0/code/core/src/core-server/utils/StoryIndexGenerator.ts#L678-L682
 - Component manifest and `!manifest`: https://storybook.js.org/docs/ai/manifests
 - Naming and `storySort`: https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy

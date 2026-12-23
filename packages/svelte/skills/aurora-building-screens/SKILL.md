@@ -7,8 +7,9 @@ description: >-
 # Building screens with Aurora
 
 Aurora is the app's design system. A screen is done when it is made of Aurora parts used the
-way the library means them, and it holds at 320 px and at 1440 px. This skill gives the screen
-rules; the component APIs are in the package. Look them up, never guess a prop.
+way the library means them, and it holds at 320 px, at 1440 px and in a very wide window. This
+skill gives the screen rules; the component APIs are in the package. Look them up, never guess
+a prop.
 
 ## Before you write markup
 
@@ -130,6 +131,11 @@ done: hand back the list below as "not verified", never as passed.
   what is open; touch targets at least 44 px on a phone;
 - every state of the screen rendered once: loading, empty, filtered to nothing, error, long
   content, a pending save, a refused save.
+
+Before the screen goes to the person who decides on it, or the change is handed over, someone who
+did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
+`aurora-reviewing-screens`: a fresh agent that gets them and one sentence on what a person does
+here, not your reasons. Once per change, not after every edit, and not when no picture changed.
 
 ## Sources
 

@@ -63,11 +63,16 @@ Majors:
     **A default works untouched.** "The app can set it" does not answer a default that looks
     wrong at one of the three widths: that is a finding. The maintainer picks the new
     default, and the old value stays a named one.
-12. **Direction.** Logical properties only; no `:dir(` (the guard
+12. **The critique ran.** When the diff changes what a story or a page renders, the body says who
+    looked at the final pictures without having built them, what they found and what became of
+    it (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
+    Missing: a finding. Your own reading of the diff does not stand in for it; if you built
+    nothing here and have the pictures, run it by that page. A documented look is no finding.
+13. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
-13. **Someone can choose it.** A new or changed component has its "When to use" blocks
+14. **Someone can choose it.** A new or changed component has its "When to use" blocks
     (`writing-handbook-pages`), in words a stranger to the library understands.
-14. **Skill notes.** A `Skill notes:` line in the body becomes an issue: draft it with the
+15. **Skill notes.** A `Skill notes:` line in the body becomes an issue: draft it with the
     "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
     review for the maintainer to file. The line is evidence that a skill misled someone;
     dropped, the next agent is misled the same way.

@@ -105,9 +105,9 @@ A component pull request is done when every line holds:
    the browser: axe finds only part of what fails.
 5. Every state renders in Light and Dark: default, hover, focus-visible, active, disabled,
    invalid, loading, empty, long content, overflow.
-6. It works in every container from 320 to 1920 px wide, with no horizontal overflow at
-   320 px, through container queries, not viewport breakpoints (C-RESP-1); logical start
-   and end, not left and right (C-RTL-1). Targets grow to 44 px under `pointer-coarse:`.
+6. It works in every container from 320 to 1920 px wide, a page-level part to 3440 px, with no
+   overflow at 320 px, through container queries, not viewport breakpoints (C-RESP-1); logical
+   start and end, not left and right (C-RTL-1). Targets grow to 44 px under `pointer-coarse:`.
 7. Reduced motion fades and nothing loops (R-MOTION-1); forced colours keep focus and
    state visible.
 8. The status stays Beta until the maintainer signs the look (R-LIFECYCLE-1).
@@ -137,7 +137,8 @@ With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g 
 (`components-actions-button`). Green is every command exiting 0; a filter that matches
 nothing fails with "No tests found", and `-g` is a regular expression (escape `( ) . +`).
 Then open the Handbook page and the Atlas specimen at 390 and 1440 px, a page-level part also
-at 3440 px, Light and Dark, and use the component with the keyboard only.
+at 3440 px, Light and Dark, and use the component with the keyboard only. A changed look then gets
+its critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 
@@ -150,6 +151,5 @@ at 3440 px, Light and Dark, and use the component with the keyboard only.
   https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries
 - Logical properties for direction-independent layout:
   https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values
-- `prefers-reduced-motion`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
-- `forced-colors`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors
+- `prefers-reduced-motion` and `forced-colors`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media
 - Semantic versioning, anything may change before 1.0.0: https://semver.org/#spec-item-4

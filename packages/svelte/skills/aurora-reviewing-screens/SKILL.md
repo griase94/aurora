@@ -20,7 +20,10 @@ The files of the change (`git diff --name-only <base>...HEAD`) or of the screen:
 folder and what it imports from the app. A nested route (the detail page under a list) is a
 screen of its own unless the task names it; say in the report what you left out. Read from the
 task or the pull request what a person does on this screen; every later judgement ("is this
-the main action?") depends on it. A file of the change that is no screen (a test, the root
+the main action?") depends on it. With pictures or a browser at hand, look before you read any
+code, the phone first, and write down the three things that catch the eye: once you know the
+code you no longer see the screen as a stranger does. A screen you built yourself is
+reviewed by a fresh agent. A file of the change that is no screen (a test, the root
 layout, the HTML template, a record) is read for what it does to screens, such as a setting
 at the root or a global style, and not reviewed as one.
 
@@ -81,8 +84,8 @@ Open the screen in a browser at 320, 390, 768, 1024 and 1440 px and in a very wi
 `aurora-building-screens` (sideways scroll, pinned bars to the end and back, keyboard only,
 every state once). A review adds what a checklist cannot:
 
-- **One main action.** What the eye lands on first is what the person came to do; a second
-  loud element competes with it.
+- **One main action.** What caught the eye first (step 1) is what the person came to do; a
+  second loud element competes with it.
 - **Calm.** No border inside a border, even spacing between like things, nothing cut off or
   floating in an empty field.
 - **The phone is its own layout**, not the desktop squeezed: the main action in reach, nothing

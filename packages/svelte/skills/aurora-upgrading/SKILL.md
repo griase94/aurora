@@ -91,7 +91,10 @@ the screens it touches, and the pull request says all of it.
 10. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
-    (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
+    (database, secret scan). Then picture the touched screens before and after at the widths
+    `aurora-building-screens` names. For each pair that differs, someone who did not do the
+    upgrade says better, equal or worse, and why. "Worse" is fixed, set back with the library's
+    own setting, or put to the person who owns the look; it is never left for them to find.
     A release can land while you work: run step 1's `gh release list` once more before the
     gates. A newer release either joins the range (steps 2 to 9 for it alone) or is named in
     the pull request as not included, by the task's wording.
