@@ -53,7 +53,7 @@ describe("SideNav in the DOM", () => {
     const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       return this.getAttribute("data-slot") === "side-nav" ? box(0, 300) : box(this.getAttribute("href") === "/invoices" ? 800 : 0, 40);
     });
-    const sizes = [vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1000), vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(300)];
+    const sizes = [vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1000), vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300)];
     const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ overflowY: "auto", direction: "ltr" } as CSSStyleDeclaration);
     const { container } = render(Host, { props: { items: ITEMS, url: at("/invoices") } });
     await tick();
