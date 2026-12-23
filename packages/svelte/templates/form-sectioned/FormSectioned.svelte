@@ -323,11 +323,10 @@
 	{#if loading}
 		<PageHeader {title} back={{ href: listHref, label: "People" }} />
 		<div class="@container flex flex-col gap-stack-loose">
+			<!-- The form's own sections and fields, and its footer in its place: nothing moves when the record arrives. -->
 			<div class="flex flex-col gap-section">
-				{@render waiting(3, true)}
-				{@render waiting(2)}
+				{#each [4, 3, 2, 3, 1] as fields, i (i)}{@render waiting(fields, i === 0)}{/each}
 			</div>
-			<!-- The footer's place is taken from the start: nothing slides over the fields when the record arrives. -->
 			<div class="flex justify-end gap-3 pt-4 {STICKY_FOOTER}" use:stickyFooter>
 				<Skeleton shape="block" class="h-11 w-23" label={null} />
 				<Skeleton shape="block" class="h-11 grow @md:w-35 @md:grow-0" label={null} />

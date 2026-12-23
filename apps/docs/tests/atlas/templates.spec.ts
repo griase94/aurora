@@ -348,13 +348,26 @@ test.describe("the sectioned form on a phone", () => {
     await expect(phone).toHaveValue("+49 221 555 0142");
   });
 
-  test("it saves what was typed with one tap", async ({ page }) => {
+  test("one tap after typing sends a new person, and what was typed stays", async ({
+    page,
+  }) => {
     const form = await openForm(page, "new");
-    await form.locator("#person-name").fill("Linh Harrowgate");
+    const name = form.locator("#person-name");
     const email = form.locator("#person-email");
+    await name.fill("Tobiah Fennimore");
     await email.tap();
-    await email.fill("linh.harrowgate@example.org");
+    await email.fill("tobiah.fennimore@example.org");
     await form.getByRole("button", { name: "Add person" }).tap();
+    await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
+    await expect(name).toHaveValue("Tobiah Fennimore");
+    await expect(email).toHaveValue("tobiah.fennimore@example.org");
+  });
+
+  test("a stored person saves as it stands", async ({ page }) => {
+    const form = await openForm(page, "default");
+    // The IBAN field's registry is a chunk of its own; before it is in, a stored IBAN stops the press.
+    await page.waitForLoadState("networkidle");
+    await form.getByRole("button", { name: "Save changes" }).tap();
     await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
   });
 

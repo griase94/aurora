@@ -334,7 +334,7 @@
 							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={receiptMissing} hint="A photo or a PDF, up to 10 MB." />
 						</Fieldset.Root>
 
-						<Fieldset.Root variant="section" description="So we know who to pay and where to reach you.">
+						<Fieldset.Root variant="section" description="Who we pay, and where the confirmation goes.">
 							<Fieldset.Legend>Your details</Fieldset.Legend>
 							<FieldGroup label={label("name")} for="claim-name" required error={errors.name} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
