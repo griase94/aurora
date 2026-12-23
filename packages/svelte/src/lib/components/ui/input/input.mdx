@@ -17,24 +17,24 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 Two nodes: a frame (`data-slot="input"`, where `class` lands) that draws the
 edge, the ground and every state, and a bare native `<input>` inside it
 (`data-slot="input-input"`). The frame's string is `FRAME`
-(`input.svelte:73-87`); a raw field wears `FIELD_SURFACE`
-(`ui/field-class/index.ts:97-122`), the same edge, hover step, invalid edge and
+(`input.svelte:76-90`); a raw field wears `FIELD_SURFACE`
+(`ui/field-class/index.ts:98-124`), the same edge, hover step, invalid edge and
 disabled ground on the same tokens. That is why a dialog with eight fields
 looks like one dialog and not like eight decisions.
 
-What the frame adds around the text (`input.svelte:59-64`): a leading icon or
+What the frame adds around the text (`input.svelte:62-67`): a leading icon or
 prefix, a status mark (pending, invalid, read-only), a clear button and a
 trailing unit or action.
 
 The pin points at the `<input>` element itself, not at `[data-slot="input"]`.
 The component does render `data-slot="input"`, but as a prop default a caller
-may override (`input.svelte:145`), so the source holds no literal attribute the
+may override (`input.svelte:151`), so the source holds no literal attribute the
 staleness guard could check the pin against.
 
 Width follows the content type: a field fills its column by default (on a
 phone too), and a narrower field is the caller's choice, through Input's
 `width` or the `--au-field-width` knob on an ancestor
-(`field-class/index.ts:74-76`).
+(`field-class/index.ts:75-77`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -90,7 +90,7 @@ forgotten.
 ## 05 States
 
 Four, and one of them is where callsites most often get it wrong: the invalid
-state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:110`, `FIELD_SURFACE`).
+state hangs on **`aria-invalid`**, not on a class (`ui/field-class/index.ts:111`, `FIELD_SURFACE`).
 To colour a field red, set the attribute. Then the look and the screen-reader
 announcement are one and the same event. `FieldGroup` does this on its own as
 soon as it holds an `error`.
@@ -99,7 +99,7 @@ soon as it holds an `error`.
 
 ## 06 Sizes & canon
 
-Flat `h-11`: 44 px on **every** viewport, with no `md:` step.
+`md` is the control height token, 44 px on **every** viewport, with no `md:` step; only a compact row scope lowers it.
 
 The canon was ratified on 2026-08-04, and the reason is measured, not
 aesthetic: eight to eleven stacked fields in a dialog gain nothing visible from
@@ -125,7 +125,7 @@ check what belongs here.
 
 `text-base sm:text-sm` is an accessibility decision, not a typographic one:
 16 px on the phone so iOS does not zoom into the page on focus
-(`field-class/index.ts:109`).
+(`field-class/index.ts:110`).
 
 Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--au-field-edge`; how firm it is follows `data-aurora-edges`, and only `strong` reaches 3:1 against the card (the default rests below it: the label, the value or placeholder, hover and focus tell the field too); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
 

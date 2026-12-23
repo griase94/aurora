@@ -24,7 +24,7 @@
    place of typing). A product that reads it as status maps --smart-accent to
    an ink accent; no component change.
 
-   Density: [data-density="compact"] tightens padding and gap, never
+   Density: [data-aurora-density="compact"] tightens padding and gap, never
    the 44 px height. Reduced motion keeps every piece of information and drops
    only movement.
    ───────────────────────────────────────────────────────────────────────── */
@@ -54,11 +54,11 @@
   .smart-shell[data-size="hero"] {
     --smart-gap: min(0.5em, 10.5px);
   }
-  :where([data-density="compact"]) .smart-shell {
+  :where([data-aurora-density="compact"]) .smart-shell {
     --smart-pad-x: min(0.625rem, 10px);
     --smart-gap: min(0.375em, 6px);
   }
-  :where([data-density="compact"]) .smart-shell[data-size="hero"] {
+  :where([data-aurora-density="compact"]) .smart-shell[data-size="hero"] {
     --smart-gap: min(0.375em, 7.875px);
   }
 
