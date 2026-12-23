@@ -203,7 +203,7 @@
       var(--au-field-edge-strong) var(--au-edges-action),
       transparent
     );
-    /* a filled critical button at rest: the primary's grammar in its own colour */
+    /* a filled critical button at rest, from depth raised on: the primary's grammar in its own colour */
     --au-button-critical-elev:
       inset 0 1px 0
         color-mix(
@@ -235,7 +235,7 @@
             var(--au-depth-commit),
           transparent
         );
-    /* a filled critical button under a pointer */
+    /* a filled critical button under a pointer, from depth raised on */
     --au-button-critical-elev-hover:
       inset 0 1px 0
         color-mix(
@@ -267,7 +267,7 @@
             var(--au-depth-commit),
           transparent
         );
-    /* a filled critical button held down */
+    /* a filled critical button held down, from depth raised on */
     --au-button-critical-press:
       0 1px 1px
         color-mix(
@@ -289,7 +289,7 @@
             var(--au-depth-commit),
           transparent
         );
-    /* a filled success button at rest: the primary's grammar in its own colour */
+    /* a filled success button at rest, from depth raised on: the primary's grammar in its own colour */
     --au-button-success-elev:
       inset 0 1px 0
         color-mix(
@@ -321,7 +321,7 @@
             var(--au-depth-commit),
           transparent
         );
-    /* a filled success button under a pointer */
+    /* a filled success button under a pointer, from depth raised on */
     --au-button-success-elev-hover:
       inset 0 1px 0
         color-mix(
@@ -353,7 +353,7 @@
             var(--au-depth-commit),
           transparent
         );
-    /* a filled success button held down */
+    /* a filled success button held down, from depth raised on */
     --au-button-success-press:
       0 1px 1px
         color-mix(
@@ -803,7 +803,7 @@
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-depth] *)),
   :where([data-aurora-depth]):where(:not([data-aurora-depth] *)) {
     /* depth: the share of its lift a filled commit other than the primary wears */
-    --au-depth-commit: 100%;
+    --au-depth-commit: 0%;
     /* depth: the share of the contact shadow under a neutral button */
     --au-depth-contact: 100%;
     /* depth: the share of the key (top light, face, underside) a neutral button wears */
@@ -819,6 +819,13 @@
 
   /* Look axis depth, soft: the values this scope restates. */
   :where([data-aurora-depth="soft"]) {
+    --au-depth-commit: 0%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, raised: the values this scope restates. */
+  :where([data-aurora-depth="raised"]) {
     --au-depth-commit: 100%;
     --au-depth-contact: 100%;
     --au-depth-key: 0%;

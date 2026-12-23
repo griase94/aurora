@@ -136,7 +136,7 @@ const filledDepth = (name: string, fill: string): TokenDef[] => {
         `0 1px 2px ${lift(tone(fill, 30), black(50), of)}`,
         `0 5px 14px -6px ${lift(tone(fill, 36), tone(fill, 42), of)}`,
       ].join(", "),
-      `a filled ${name} button at rest: the primary's grammar in its own colour`,
+      `a filled ${name} button at rest, from depth raised on: the primary's grammar in its own colour`,
       { tier: "comp", type: "shadow" },
     ),
     core(
@@ -147,7 +147,7 @@ const filledDepth = (name: string, fill: string): TokenDef[] => {
         `0 2px 4px ${lift(tone(fill, 34), black(55), of)}`,
         `0 10px 22px -8px ${lift(tone(fill, 46), tone(fill, 56), of)}`,
       ].join(", "),
-      `a filled ${name} button under a pointer`,
+      `a filled ${name} button under a pointer, from depth raised on`,
       { tier: "comp", type: "shadow" },
     ),
     core(
@@ -157,7 +157,7 @@ const filledDepth = (name: string, fill: string): TokenDef[] => {
         `0 1px 1px ${lift(tone(fill, 34), black(50), of)}`,
         `inset 0 2px 5px -1px ${lift(black(24), black(45), of)}`,
       ].join(", "),
-      `a filled ${name} button held down`,
+      `a filled ${name} button held down, from depth raised on`,
       { tier: "comp", type: "shadow" },
     ),
   ];
@@ -285,21 +285,21 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "depth",
     "au-depth-commit",
     "percentage",
-    { flat: "0%", soft: "100%", plastic: "100%" },
+    { flat: "0%", soft: "0%", raised: "100%", plastic: "100%" },
     "depth: the share of its lift a filled commit other than the primary wears",
   ),
   knob(
     "depth",
     "au-depth-contact",
     "percentage",
-    { flat: "0%", soft: "100%", plastic: "100%" },
+    { flat: "0%", soft: "100%", raised: "100%", plastic: "100%" },
     "depth: the share of the contact shadow under a neutral button",
   ),
   knob(
     "depth",
     "au-depth-key",
     "percentage",
-    { flat: "0%", soft: "0%", plastic: "100%" },
+    { flat: "0%", soft: "0%", raised: "0%", plastic: "100%" },
     "depth: the share of the key (top light, face, underside) a neutral button wears",
   ),
   core(

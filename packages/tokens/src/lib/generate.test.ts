@@ -1084,9 +1084,24 @@ describe("look axes", () => {
       expect(
         Object.fromEntries(knobsOf("depth").map((k) => [k.name, k.presets])),
       ).toEqual({
-        "au-depth-commit": { flat: "0%", soft: "100%", plastic: "100%" },
-        "au-depth-contact": { flat: "0%", soft: "100%", plastic: "100%" },
-        "au-depth-key": { flat: "0%", soft: "0%", plastic: "100%" },
+        "au-depth-commit": {
+          flat: "0%",
+          soft: "0%",
+          raised: "100%",
+          plastic: "100%",
+        },
+        "au-depth-contact": {
+          flat: "0%",
+          soft: "100%",
+          raised: "100%",
+          plastic: "100%",
+        },
+        "au-depth-key": {
+          flat: "0%",
+          soft: "0%",
+          raised: "0%",
+          plastic: "100%",
+        },
       });
     });
 
@@ -1122,20 +1137,40 @@ describe("look axes", () => {
         }
       });
 
-      it("gives a neutral button the contact shadow alone at soft, the key at plastic", () => {
-        const visible = (preset: string, role: string) =>
-          alphas(preset, role, mode).map((a) => a > 0);
-        expect(visible("soft", "au-button-secondary-elev")).toEqual([
-          false,
-          true,
-          false,
-          false,
-        ]);
-        expect(visible("soft", "au-button-secondary-press")).toEqual([false]);
-        expect(visible("soft", "au-button-secondary-face")).toEqual([
-          false,
-          false,
-        ]);
+      const visible = (preset: string, role: string) =>
+        alphas(preset, role, mode).map((a) => a > 0);
+
+      it("raises critical and success from raised on: every layer shows, and none at soft", () => {
+        const commits = ROLES.filter((r) => !r.includes("-secondary-"));
+        expect(commits).toHaveLength(6);
+        for (const role of commits) {
+          expect(new Set(visible("soft", role)), role).toEqual(
+            new Set([false]),
+          );
+          for (const preset of ["raised", "plastic"])
+            expect(
+              new Set(visible(preset, role)),
+              `${role} at ${preset}`,
+            ).toEqual(new Set([true]));
+        }
+      });
+
+      it("gives a neutral button the contact shadow alone at soft and raised, the key at plastic", () => {
+        for (const preset of ["soft", "raised"]) {
+          expect(visible(preset, "au-button-secondary-elev"), preset).toEqual([
+            false,
+            true,
+            false,
+            false,
+          ]);
+          expect(visible(preset, "au-button-secondary-press"), preset).toEqual([
+            false,
+          ]);
+          expect(visible(preset, "au-button-secondary-face"), preset).toEqual([
+            false,
+            false,
+          ]);
+        }
         expect(visible("plastic", "au-button-secondary-elev")).toEqual([
           true,
           true,
