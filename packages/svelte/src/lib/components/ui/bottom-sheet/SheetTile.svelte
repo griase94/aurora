@@ -73,7 +73,7 @@ replacing the sheet's history entry.
 	data-slot="sheet-tile"
 	class={cn(
 		'flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-surface px-1 py-2 text-center',
-		'transition-[background-color,scale] duration-(--dur-fast) ease-out hover:bg-secondary active:scale-[.96] focus-visible:focus-ring',
+		'transition-[background-color,scale] duration-(--dur-fast) ease-out hover:bg-secondary press-scale focus-visible:focus-ring',
 		className
 	)}
 	{...restProps}
@@ -89,7 +89,7 @@ replacing the sheet's history entry.
 		aria-hidden="true"
 		{...chipProps}
 		class={cn(
-			'flex size-11 items-center justify-center rounded-xl bg-gradient-brand-soft text-primary-text',
+			'flex size-11 items-center justify-center rounded-control bg-gradient-brand-soft text-primary-text',
 			chip,
 			chipProps?.class
 		)}

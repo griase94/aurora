@@ -36,7 +36,7 @@
 		{ token: "--ease-out", use: "the default for everything", pts: bezier(0.2, 0, 0, 1) },
 		{ token: "--ease-out-expo", use: "a long arrival that must not overshoot", pts: bezier(0.16, 1, 0.3, 1) },
 		{ token: "--ease-exit", use: "leaving: slow start, full speed out", pts: bezier(0.4, 0, 1, 1) },
-		{ token: "--ease-spring", use: "the overlay spring, about 1% past rest", pts: linearStops(springCss(SPRING_SHEET).easing) },
+		{ token: "--ease-spring", use: "the overlay spring, no bounce", pts: linearStops(springCss(SPRING_SHEET).easing) },
 	];
 	/** An SVG path for a curve in a 100 x 60 box (y up; 10% headroom for the spring). */
 	const path = (pts: Array<[number, number]>) =>
