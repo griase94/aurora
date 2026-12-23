@@ -84,7 +84,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
 });
 
 describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
-  const LATER = ["@5xl"] as const;
+  const LATER = ["@45rem", "@60rem", "@64rem"] as const;
   type Props = ComponentProps<typeof Harness>;
   const spacer = '[data-slot="sticky-action-bar-reserve"]';
 
@@ -116,9 +116,10 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
     it(`${from}: pinned like inset from md, in the flow from ${from}, the spacer with it`, () => {
       const { bar, reserve } = classesOf({ desktop: "static", staticFrom: from });
       const inset = classesOf({ desktop: "inset" }).bar;
+      const at = `@[${from.slice(1)}]`;
       const undone = ["static", "z-auto", "p-0", "[--au-pinned-fill:transparent]"];
-      expect(bar).toEqual([...inset, ...undone.map((c) => `${from}:${c}`)]);
-      expect(reserve).toEqual(["shrink-0", "print:hidden", `${from}:hidden`]);
+      expect(bar).toEqual([...inset, ...undone.map((c) => `${at}:${c}`)]);
+      expect(reserve).toEqual(["shrink-0", "print:hidden", `${at}:hidden`]);
     });
 
   it("inFlow wins over staticFrom, either way", () => {
@@ -148,7 +149,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
     try {
       for (const desktop of ["hidden", "inset"] as const) {
         const plain = classesOf({ desktop });
-        const set = { desktop, staticFrom: "@5xl", inFlow: true } as const;
+        const set = { desktop, staticFrom: "@64rem", inFlow: true } as const;
         expect(classesOf(set)).toEqual(plain);
         expect(classesOf(set)).toEqual(plain);
       }
@@ -159,7 +160,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
           expect(
             said.filter((m) => m.includes(`\`${prop}\``) && m.includes(`desktop="${desktop}"`)),
           ).toHaveLength(1);
-      classesOf({ desktop: "static", staticFrom: "@5xl", inFlow: true });
+      classesOf({ desktop: "static", staticFrom: "@64rem", inFlow: true });
       expect(warn).toHaveBeenCalledTimes(4);
     } finally {
       warn.mockRestore();

@@ -124,7 +124,7 @@
 	<div data-testid="beside-frame" class="relative isolate h-[32rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px] [--fab-overhang:0px] after:pointer-events-none after:absolute after:inset-0 after:z-50 after:rounded-[inherit] after:shadow-elev-0">
 		<div class="h-full overflow-y-auto">
 			<div data-testid="beside-page" class="@container">
-				<div class="grid items-start gap-4 p-4 @5xl:grid-cols-[minmax(0,1fr)_18rem]">
+				<div class="grid items-start gap-4 p-4 @[64rem]:grid-cols-[minmax(0,1fr)_18rem]">
 					<div data-testid="beside-main" class="flex min-w-0 flex-col gap-2">
 						{#each Array.from({ length: 12 }, (_, i) => i + 1) as n (n)}
 							<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Position {n} · Musterartikel</div>
@@ -132,7 +132,7 @@
 					</div>
 					<div data-testid="beside-side" class="flex min-w-0 flex-col gap-3">
 						<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Rechnung Muster 1 · offen</div>
-						<StickyActionBar desktop="static" staticFrom="@5xl" reserve>
+						<StickyActionBar desktop="static" staticFrom="@64rem" reserve>
 							<Button variant="success" class="w-full max-w-full"><Check />Als bezahlt markieren</Button>
 						</StickyActionBar>
 					</div>
