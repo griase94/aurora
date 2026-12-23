@@ -1,4 +1,4 @@
-/** The classes of a Tabs strip, by look. */
+/** Internal class helper: Tabs wears it, one set of classes per look; no entry exports it. */
 import { cn } from "../../../utils.js";
 import {
   OVERFLOW_FADE,

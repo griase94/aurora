@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tabs } from "@example/aurora-svelte/tabs";
+  import { Tabs } from "@griase94/aurora-svelte/tabs";
   const pages = [{ id: "a", label: "A" }].map((t) => ({ ...t, href: "/" + t.id }));
   const fixed = [{ id: "a", label: "A" }, { id: "b", label: "B", count: 2 }] as const;
   const plain = [
