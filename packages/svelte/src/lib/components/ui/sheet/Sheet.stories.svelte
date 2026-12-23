@@ -84,7 +84,7 @@
 		],
 		"tokens": [
 			"--popover",
-			"--overlay-scrim",
+			"--au-scrim",
 			"--elev-4",
 			"--overlay-radius",
 			"--overlay-radius-docked"

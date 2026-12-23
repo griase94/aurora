@@ -29,12 +29,12 @@ describe("AuroraRoot on the server", () => {
     expect(body).toContain("<p>child</p>");
   });
 
-  it("renders the defaults, and no brand attribute without a brand id", () => {
+  it("renders no density, mode or brand attribute unless one is named", () => {
     const { body } = render(AuroraRoot, { props: { children: kid } });
     expect(body).toContain('lang="en"');
     expect(body).toContain('dir="ltr"');
-    expect(body).toContain('data-aurora-density="comfortable"');
-    expect(body).toContain('data-aurora-mode="system"');
+    expect(body).not.toContain("data-aurora-density");
+    expect(body).not.toContain("data-aurora-mode");
     expect(body).not.toContain("data-aurora-brand");
   });
 });
