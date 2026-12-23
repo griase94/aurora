@@ -38,7 +38,7 @@
 
 {#if kind === "grouped"}
 	<FieldGroup label="Number" for="outer">
-		{#snippet children()}{@render field()}{/snippet}
+		{@render field()}
 	</FieldGroup>
 {:else}
 	{@render field()}
