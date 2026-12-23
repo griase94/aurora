@@ -133,24 +133,59 @@ describe("a key the control refuses", () => {
     expect(f.described()).toBe("We still need this.");
   });
 
-  it("is said by the innermost field only", () => {
-    const f = setup({ kind: "group" });
-    f.key("x");
-    expect(f.reason()).toBeUndefined();
-    expect(f.field.querySelector('[data-slot="field-group"]')!.textContent).toContain(REASON);
+  it("is said by the innermost field only, a FieldGroup or a Field", () => {
+    const outer = setup({ kind: "group" });
+    outer.key("x");
+    expect(outer.reason()).toBeUndefined();
+    expect(outer.field.querySelector('[data-slot="field-group"]')!.textContent).toContain(REASON);
+    cleanup();
+
+    const inner = setup({ kind: "grouped" });
+    inner.key("x");
+    expect(inner.reason()).toBe(REASON);
+    const group = inner.field.closest('[data-slot="field-group"]')!;
+    expect(group.textContent!.split(REASON)).toHaveLength(2);
   });
+
+  it.each(["input", "group"])(
+    "is explained for a text that arrives at once, a password manager's (%s)",
+    (kind) => {
+      const f = setup({ kind });
+      f.input.value = "12x";
+      f.input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      flushSync();
+      expect(f.input.value).toBe("12");
+      expect(f.field.textContent).toContain(REASON);
+    },
+  );
 });
 
 describe("a number the control changes", () => {
-  it("is explained by the Field too", async () => {
+  const SET = "Set to 24, the nearest value allowed.";
+  async function typed() {
     const f = setup({ kind: "number", description: HELP });
     f.input.focus();
     await tick();
     await fireEvent.input(f.input, { target: { value: "30" } });
+    return f;
+  }
+
+  it("is explained by the Field too", async () => {
+    const f = await typed();
     await fireEvent.blur(f.input);
-    vi.advanceTimersByTime(0);
-    await tick();
     expect(f.input.value).toBe("24");
-    expect(f.reason()).toBe("Set to 24, the nearest value allowed.");
+    expect(f.reason()).toBe(SET);
+  });
+
+  it("waits for the press that left the field, so nothing moves under the pointer", async () => {
+    const f = await typed();
+    document.dispatchEvent(new Event("pointerdown"));
+    await fireEvent.blur(f.input);
+    expect(f.input.value).toBe("24");
+    expect(f.reason()).toBeUndefined();
+    document.dispatchEvent(new Event("pointerup"));
+    vi.advanceTimersByTime(0);
+    flushSync();
+    expect(f.reason()).toBe(SET);
   });
 });

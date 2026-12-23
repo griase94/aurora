@@ -6,5 +6,8 @@
   only a `FieldGroup` showed it; in a `Field.Root` it was spoken and not seen.
 - Find: `grep -rn "fieldrefuse" src`. Do: drop a listener that draws the reason itself around a
   `Field.Root`, or it stands there twice.
-- Check: a `Field.Root` without a description that stands outside a form. It grows by one line
-  while the reason shows; a short description keeps that room.
+- Check: a `Field.Root` without a description. While the reason shows it can grow by up to one
+  line: outside a form, in a form at a pitch under 2rem, and as a form's last field. A
+  description of one line keeps the room.
+- `FieldGroup` now shows the reason for a text that arrives at once (a password manager) too, and
+  leaves it to a `Field.Root` inside the group.
