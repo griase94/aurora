@@ -17,19 +17,23 @@
  * In a file with that comment no `class` moves. Put it into a file by hand to say the same.
  * A lone `class` in a file without the comment is taken for the old one, moved, and reported:
  * only a person knows whether it was written after the change.
+ * The comment speaks for a whole file. While a tag in it is left with a `class`, or a spread, that
+ * may be the old one, the `labelClass` tags that need the comment stay as they are: finish the
+ * reported tag and run the rule again.
  *
  * Reported and left as written: a tag with a spread that may carry one of the names, a tag that
  * has both `labelClass` and a new `class`, or both `contentClass` and `labelProps`, a `class`
  * beside `contentClass` in a file with the comment, and a class text with an HTML entity.
  *
  * Known gaps: a props object in a script (`render(Checkbox, { props: { labelClass } })`) and a
- * wrapper component that takes the names on are not found. Scripts, styles and commented-out
+ * wrapper component that takes the names on are not found, nor is a tag written as text in a
+ * quoted attribute (`title="<Checkbox ...>"`), which is rewritten like a tag. A
+ * `<svelte:component this={Checkbox}>` and a tag in a string of a `{...}` are reported, never
+ * rewritten; a `this` that chooses between components is not seen. Scripts, styles and commented-out
  * markup are skipped. Every note counts lines in the file as it was before the rewrite.
  */
 
-const MARK =
-  "// aurora-codemods choice-controls/checkbox: class styles the whole control";
-const MARKED = /aurora-codemods choice-controls\/checkbox\b/;
+const NAME = "aurora-codemods choice-controls/checkbox";
 const OLD = ["class", "labelClass", "contentClass"];
 const NEW = new Set(["boxProps", "labelProps", "invalid", "description"]);
 const SOURCE =
@@ -43,34 +47,83 @@ function lineOf(/** @type {string} */ text, /** @type {number} */ index) {
 /** A piece of text as spaces, so every index stays where it was. */
 const blank = (/** @type {string} */ s) => s.replace(/[^\n]/g, " ");
 
-/** Index after the quote that closes the string at `i`; a template's `${}` is skipped whole. */
+/** After these a `/` starts a regex literal; after anything else it divides. */
+const BEFORE_REGEX =
+  /(?:[(,=:[!&|?{};]|=>|(?<![\w$.])(?:return|typeof|case))\s*$/;
+
+/**
+ * Index after the quote that closes the string at `i`, or -1: a `'` or `"` string cannot hold a
+ * line break, so one that meets it was no string. A template's `${}` is skipped whole.
+ */
 function closeQuote(/** @type {string} */ s, /** @type {number} */ i) {
   const quote = s[i];
   for (let k = i + 1; k < s.length; k++) {
     if (s[k] === "\\") k++;
     else if (s[k] === quote) return k + 1;
-    else if (quote === "`" && s[k] === "$" && s[k + 1] === "{")
-      k = closeBrace(s, k + 1) - 1;
+    else if (s[k] === "\n" && quote !== "`") return -1;
+    else if (quote === "`" && s[k] === "$" && s[k + 1] === "{") {
+      const end = closeBrace(s, k + 1);
+      if (end < 0) return -1;
+      k = end - 1;
+    }
   }
-  return s.length;
+  return -1;
 }
 
-/** Index after the `}` that closes the `{` at `i`; strings and comments are skipped. */
+/**
+ * Index after the `}` that closes the `{` at `i`, or -1 where the rule is not sure. Strings,
+ * comments and regex literals are skipped.
+ */
 function closeBrace(/** @type {string} */ s, /** @type {number} */ i) {
   let depth = 0;
+  // The code so far without its comments: what stands before a `/` decides what it is.
+  let before = "";
   for (let k = i; k < s.length; k++) {
     const c = s[k];
-    if (c === '"' || c === "'" || c === "`") k = closeQuote(s, k) - 1;
+    let end = k + 1;
+    if (c === '"' || c === "'" || c === "`") end = closeQuote(s, k);
     else if (c === "/" && s[k + 1] === "*") {
-      const end = s.indexOf("*/", k + 2);
-      k = end < 0 ? s.length : end + 1;
+      end = s.indexOf("*/", k + 2) + 2;
+      if (end < 2) return -1;
+      k = end - 1;
+      continue;
     } else if (c === "/" && s[k + 1] === "/") {
-      const end = s.indexOf("\n", k);
-      k = end < 0 ? s.length : end;
-    } else if (c === "{") depth++;
+      k = s.indexOf("\n", k);
+      if (k < 0) return -1;
+      continue;
+    } else if (c === "/" && BEFORE_REGEX.test(before)) {
+      const regex = /^\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//.exec(
+        s.slice(k),
+      );
+      end = regex ? k + regex[0].length : -1;
+    } else if (c === "/" && /^\/[^\n/{}]*["'`][^\n/{}]*\//.test(s.slice(k)))
+      // A division, or a regex with a quote in it.
+      return -1;
+    else if (c === "{") depth++;
     else if (c === "}" && --depth === 0) return k + 1;
+    if (end < 0) return -1;
+    before = (before + s.slice(k, end)).slice(-40);
+    k = end - 1;
   }
-  return s.length;
+  return -1;
+}
+
+/**
+ * The `{...}` of the markup, as `[from, to)`. No tag starts in one: what looks like it is text in
+ * a string. Where one cannot be read, the rest of the file cannot either: `sure` ends there.
+ */
+function expressions(/** @type {string} */ markup) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  for (let i = markup.indexOf("{"); i >= 0; ) {
+    // `{/if}` closes a block; its slash starts no regex.
+    const block = /^\{\/\w+\s*\}/.exec(markup.slice(i, i + 40));
+    const end = block ? i + block[0].length : closeBrace(markup, i);
+    if (end < 0) return { ranges, sure: i };
+    ranges.push([i, end]);
+    i = markup.indexOf("{", end);
+  }
+  return { ranges, sure: markup.length };
 }
 
 /**
@@ -85,6 +138,7 @@ function attributes(/** @type {string} */ s, /** @type {number} */ i) {
     const start = i;
     if (s[i] === "{") {
       i = closeBrace(s, i);
+      if (i < 0) return null;
       attrs.push({ start, end: i, name: null, value: s.slice(start, i) });
       continue;
     }
@@ -97,11 +151,14 @@ function attributes(/** @type {string} */ s, /** @type {number} */ i) {
       const quote = s[i];
       if (quote === '"' || quote === "'") {
         i++;
-        while (i < s.length && s[i] !== quote)
+        while (i < s.length && s[i] !== quote) {
           i = s[i] === "{" ? closeBrace(s, i) : i + 1;
+          if (i < 0) return null;
+        }
         i++;
       } else if (quote === "{") i = closeBrace(s, i);
       else while (i < s.length && !/[\s>]/.test(s[i])) i++;
+      if (i < 0) return null;
       value = s.slice(from, i);
     }
     attrs.push({ start, end: i, name, value });
@@ -161,10 +218,14 @@ function mayCarry(/** @type {string} */ spread) {
 
 /** The local names of Checkbox in this file, and where the first import of it starts. */
 function imports(/** @type {string} */ script) {
-  // Comments could stand inside the braces of an import.
+  // Comments could stand inside the braces of an import, and an import inside a string is an
+  // example: only the strings an import names its module with stay.
   const code = script.replace(
-    /\/\*[\s\S]*?\*\/|(?<=^|[\s,{;])\/\/[^\n]*/g,
-    blank,
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (m, at) =>
+      /^["']/.test(m) && /\b(?:from|import)\s*$/.test(script.slice(0, at))
+        ? m
+        : blank(m),
   );
   /** @type {string[]} */
   const names = [];
@@ -211,22 +272,49 @@ const rule = {
     const { names, at } = imports(script);
     if (!names.length) return { text, manual: [] };
 
-    const marked = MARKED.test(text);
-    let needsMark = false;
+    const marked = text.includes(NAME);
+    /** Tags whose `labelClass` is all they have: moved only when the whole file is decided. */
+    /** @type {{ at: number, edit: { start: number, end: number, to: string } }[]} */
+    const lone = [];
+    /** The first tag left with a class, or a spread, that may still mean the drawn box. */
+    let open = -1;
     /** @type {{ start: number, end: number, to: string }[]} */
     const edits = [];
     /** @type {{ at: number, note: string }[]} */
     const notes = [];
+    const { ranges, sure } = expressions(markup);
     const tags = new RegExp(
-      `<(?:${names.map((n) => n.replace(/[$.]/g, "\\$&")).join("|")})(?=[\\s/>])`,
+      `<(?:${names.map((n) => n.replace(/[$.]/g, "\\$&")).join("|")}|svelte:component)(?=[\\s/>])`,
       "g",
     );
     for (const m of markup.matchAll(tags)) {
       const flag = (/** @type {string} */ note) =>
         notes.push({ at: m.index, note });
-      const attrs = attributes(text, m.index + m[0].length);
+      /** Left to a person, and what its class means is open until then. */
+      const leave = (/** @type {string} */ note) => {
+        if (open < 0) open = m.index;
+        flag(note);
+      };
+      const dynamic = m[0] === "<svelte:component";
+      if (ranges.some(([from, to]) => m.index > from && m.index < to)) {
+        if (
+          !dynamic &&
+          /^[^>]*?\s\{?(?:class|labelClass|contentClass)\b/.test(
+            text.slice(m.index + m[0].length - 1),
+          )
+        )
+          flag(
+            "this Checkbox stands in a string or an expression: move its class names by hand",
+          );
+        continue;
+      }
+      const attrs =
+        m.index < sure ? attributes(text, m.index + m[0].length) : null;
       if (!attrs) {
-        flag("this Checkbox tag cannot be read: move its class names by hand");
+        if (!dynamic)
+          leave(
+            "this Checkbox tag cannot be read, or something before it: move its class names by hand",
+          );
         continue;
       }
       /** The attribute of that name, `{name}` included. */
@@ -245,6 +333,11 @@ const rule = {
           get("size")?.value ?? "",
         );
       const moved = marked || speaksNew;
+      if (
+        dynamic &&
+        !names.includes((get("this")?.value ?? "").slice(1, -1).trim())
+      )
+        continue;
 
       const spread = attrs.some(
         (a) =>
@@ -255,8 +348,15 @@ const rule = {
       if (spread) {
         // A finished tag without an old name has nothing to report.
         if (!moved || root || body)
-          flag(
-            "a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand",
+          (moved ? flag : leave)(
+            `a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment ${NAME} above the import`,
+          );
+        continue;
+      }
+      if (dynamic) {
+        if (root || body || (box && !moved))
+          (box && !moved ? leave : flag)(
+            "a Checkbox through svelte:component: move class to boxProps, labelClass to class and contentClass to labelProps by hand",
           );
         continue;
       }
@@ -281,7 +381,7 @@ const rule = {
       const boxClass = box && !moved ? expression(box.value) : undefined;
       const bodyClass = body ? expression(body.value) : undefined;
       if (boxClass === null || bodyClass === null || root?.value === null) {
-        flag(
+        (box && !moved ? leave : flag)(
           "a class on Checkbox is no plain text or expression: move class to boxProps, labelClass to class and contentClass to labelProps by hand",
         );
         continue;
@@ -290,18 +390,33 @@ const rule = {
         edits.push({ ...box, to: `boxProps={{ class: ${boxClass} }}` });
         if (!root && !body)
           flag(
-            "Checkbox class moved to boxProps, the drawn box it styled before; if it was written for the whole control, move it back",
+            `Checkbox class moved to boxProps, the drawn box it styled before; if it was written for the whole control, move it back and put the comment ${NAME} above the import`,
           );
       }
-      if (root) edits.push({ ...root, to: `class=${root.value}` });
+      if (root) {
+        const edit = { ...root, to: `class=${root.value}` };
+        // The next run would take this class for the old one.
+        if (!moved && !box && !body) lone.push({ at: m.index, edit });
+        else edits.push(edit);
+      }
       if (body && bodyClass !== undefined)
         edits.push({ ...body, to: `labelProps={{ class: ${bodyClass} }}` });
-      // The next run would take this class for the old one.
-      if (root && !moved && !box && !body) needsMark = true;
     }
-    if (needsMark) {
+    // The comment speaks for the whole file, so it waits until every class in it is decided.
+    if (lone.length && open >= 0)
+      for (const { at } of lone)
+        notes.push({
+          at,
+          note: `labelClass stays: finish the Checkbox on line ${lineOf(text, open)} first, then run this rule again`,
+        });
+    else if (lone.length) {
       const indent = /[ \t]*$/.exec(text.slice(0, at))?.[0] ?? "";
-      edits.push({ start: at, end: at, to: `${MARK}\n${indent}` });
+      const eol = text.includes("\r\n") ? "\r\n" : "\n";
+      edits.push(...lone.map((l) => l.edit), {
+        start: at,
+        end: at,
+        to: `// ${NAME}: class styles the whole control${eol}${indent}`,
+      });
     }
     edits.sort((a, b) => a.start - b.start);
     let out = "";

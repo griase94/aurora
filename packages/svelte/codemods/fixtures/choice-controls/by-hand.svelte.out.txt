@@ -1,5 +1,4 @@
 <script lang="ts">
-  // aurora-codemods choice-controls/checkbox: class styles the whole control
   import { Checkbox } from "@aurora/svelte/checkbox";
 </script>
 
@@ -10,4 +9,4 @@
 <Checkbox labelProps={{ id: "all" }} contentClass="flex" />
 <Checkbox class="[&amp;>svg]:hidden" contentClass="flex" />
 <Checkbox labelClass />
-<Checkbox class="w-full" />
+<Checkbox labelClass="w-full" />
