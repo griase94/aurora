@@ -145,7 +145,8 @@ address) keeps the field's own regular type and only grows, because it is read a
 
 `width` caps the frame by how much belongs in it: `xs` 6rem, `sm` 10rem, `md` 20rem, `lg` 28rem,
 `full` the column (the default). `--au-field-width` on the field or on an ancestor sets any other
-width. Label, hint and messages keep the column.
+width. A preset gives way to a column less than a quarter wider: the frame fills it. Label, hint
+and messages keep the column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 

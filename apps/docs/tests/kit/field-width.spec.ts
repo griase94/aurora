@@ -83,7 +83,10 @@ test("a preset gives way to a column hardly wider than itself", async ({
       ].map((el) => end - el.getBoundingClientRect().right);
     }, width);
   for (const s of await short(358)) expect(s).toBeLessThanOrEqual(1);
-  for (const s of await short(544)) expect(s).toBeGreaterThan(200);
+  // From a quarter wider on, all of them at once, the pair too.
+  for (const column of [410, 450, 512, 544])
+    for (const s of await short(column))
+      expect(Math.abs(s - (column - 320)), `${column}`).toBeLessThanOrEqual(1);
 });
 
 for (const by of ["prop", "knob"])
@@ -134,6 +137,21 @@ for (const size of ["default", "hero"])
     expect(at.type).toBeGreaterThanOrEqual(at.own);
     expect(at.frame).toBeLessThanOrEqual(321);
   });
+
+test("an IBAN's least width gives way to a column hardly wider", async ({
+  page,
+}) => {
+  await open(page, WIDTHS);
+  const short = await page.locator('[data-widths="least"]').evaluate((root) => {
+    (root as HTMLElement).style.width = "358px";
+    const end = root.getBoundingClientRect().right;
+    return [...root.querySelectorAll('[data-slot="smart-shell"]')].map(
+      (el) => end - el.getBoundingClientRect().right,
+    );
+  });
+  expect(short).toHaveLength(2);
+  for (const s of short) expect(s).toBeLessThanOrEqual(1);
+});
 
 test("a column narrower than an IBAN's least width wins", async ({ page }) => {
   await open(page, WIDTHS);
@@ -197,7 +215,18 @@ for (const narrowed of [false, true])
       `[data-smart-line][data-smart-for="${await input.getAttribute("id")}"]`,
     );
     await expect(line).toContainText("15,00");
-    if (narrowed)
-      await expect(line).not.toHaveAttribute("data-money-sum-place");
-    else await expect(line).toHaveAttribute("data-money-sum-place");
+    if (!narrowed) {
+      await expect(line).toHaveAttribute("data-money-sum-place");
+      return;
+    }
+    await expect(line).not.toHaveAttribute("data-money-sum-place");
+    // The column shrinks under the frame's width, and grows again.
+    const column = (width: string) =>
+      input.evaluate((el, w) => {
+        el.closest<HTMLElement>('[data-slot="field-group"]')!.style.width = w;
+      }, width);
+    await column("13rem");
+    await expect(line).toHaveAttribute("data-money-sum-place");
+    await column("");
+    await expect(line).not.toHaveAttribute("data-money-sum-place");
   });

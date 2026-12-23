@@ -907,17 +907,30 @@
 	const sumOnLine = $derived(
 		size === 'hero' && sumPlace !== 'start' && (exprNow || !!settled?.expression || plusLine)
 	);
+	const sumLine = () =>
+		document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+	// A frame narrower than its column (`width`, `--au-field-width`): the line
+	// keeps the column, so its end is not the figure's. The sum starts with the
+	// frame. Whether it is narrower changes with the column.
+	let narrowed = $state(false);
+	$effect(() => {
+		if (!sumOnLine) return;
+		const frame = input?.closest('[data-slot="smart-shell"]');
+		const line = sumLine();
+		if (!frame || !line) return;
+		const read = () =>
+			(narrowed = line.getBoundingClientRect().width - frame.getBoundingClientRect().width > 1);
+		read();
+		if (typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(read);
+		ro.observe(frame);
+		ro.observe(line);
+		return () => ro.disconnect();
+	});
 	$effect(() => {
 		const place = sumOnLine ? sumPlace : null;
-		const line =
-			typeof document === 'undefined'
-				? null
-				: document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+		const line = sumLine();
 		if (!line) return;
-		// A frame narrower than its column (`width`, `--au-field-width`): the line
-		// keeps the column, so its end is not the figure's. The sum starts with the frame.
-		const frame = input?.closest('[data-slot="smart-shell"]')?.getBoundingClientRect().width ?? 0;
-		const narrowed = line.getBoundingClientRect().width - frame > 1;
 		if (place && !narrowed) line.setAttribute('data-money-sum-place', place);
 		else line.removeAttribute('data-money-sum-place');
 		return () => line.removeAttribute('data-money-sum-place');

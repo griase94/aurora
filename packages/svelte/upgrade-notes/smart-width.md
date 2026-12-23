@@ -9,18 +9,21 @@
   - An IBAN keeps at least the width of 22 characters in groups (about 19 to 20rem), unless its
     column is narrower. It was cut to any smaller width before.
   - `PostcodeCity` reads it as the width of the pair: the postcode keeps its digits' width and the
-    town takes the rest, at least 8rem. Before, the town alone could be that wide, so the row ended
-    further out. A percentage such as `100%` is taken from the town's half: use `initial` to lift
-    a width instead.
+    town takes the rest, at least 9rem. Before, the town alone could be that wide, so the row ended
+    further out.
   - A suggestion under an `EmailField` uses the whole column and no longer shortens the address to
     the frame, and the live sum of a hero `MoneyField` starts with the frame.
   - Find: `grep -rn "au-field-width" src`.
   - Do: nothing for most forms. Where a town has to keep its width, raise the knob on that
     `PostcodeCity` by 8.125rem.
-- A named `width`, on `Input`, `Textarea` and `Field.Root` too, now caps a field only where its
-  column is more than a quarter wider (for `md`, 20rem: from 25rem on). In a narrower column, a
-  phone's, the field fills it and ends with its neighbours; it used to end up to 80 px short.
-  - Keep an exact width there: `style="--au-field-width: 20rem"` in place of `width="md"`.
+- A named `width`, on `Input`, `Textarea`, `NumberField` and `Field.Root` too, now caps a field only
+  where its column is at least a quarter wider (for `md`, 20rem: from 25rem on). In a narrower
+  column, a phone's, the field fills it and ends with its neighbours; it used to end up to 80 px
+  short.
+  - Keep an exact width there: `style="--au-field-width: 20rem"` in place of `width="md"`. That is
+    also right where the width around the field comes from its content: an `auto` grid track grows
+    to the field's natural width, and in a wrapping flex row the field takes the whole row before
+    it lets a button stand beside it.
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.

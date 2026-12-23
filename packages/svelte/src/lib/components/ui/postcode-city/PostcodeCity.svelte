@@ -91,7 +91,7 @@
 		/**
 		 * Caps the width of the pair by its content type; default `full` (the
 		 * column's width). The postcode stays as wide as its digits, the town takes
-		 * what is left and at least 8rem; the lines under them keep the column.
+		 * what is left and at least 9rem; the lines under them keep the column.
 		 */
 		width?: FieldWidth;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
@@ -966,40 +966,53 @@
 			   counts the digits. */
 			--pc-plz-w: calc(5 * 0.8rem + 3.375rem);
 			display: grid;
-			grid-template-columns: var(--pc-plz-w) minmax(0, 1fr);
-			column-gap: 0.75rem;
+			/* `--au-field-width` caps the pair, never under a town of 9rem beside the
+			   postcode, and that floor fills a column hardly wider too (see
+			   fieldWidthKnob). Read here, in the tracks, because the knob may hold a
+			   percentage: here 100% is the pair's own width. The last track is what
+			   the pair leaves, for the lines. */
+			--_pc-gap: 0.75rem;
+			--_pc-beside: calc(var(--pc-plz-w) + var(--_pc-gap));
+			--_pc-least: calc(var(--_pc-beside) + 9rem);
+			--_pc-pair: max(
+				var(--au-field-width, 100%),
+				var(--_pc-least),
+				(1.25 * var(--_pc-least) - 100%) * 9999
+			);
+			grid-template-columns:
+				var(--_pc-beside)
+				minmax(0, calc(var(--_pc-pair) - var(--_pc-beside)))
+				minmax(0, 1fr);
 			align-items: start;
-			/* `--au-field-width` caps the pair, so the town's frame gets what the
-			   postcode leaves. Without a knob this is invalid, and the frame fills
-			   its track. */
-			--_pc-town: max(8rem, calc(var(--au-field-width) - var(--pc-plz-w) - 0.75rem));
 		}
+		/* Each half fills its track: frame, list and flash. */
 		.pc > :global(.pc-half) {
 			min-width: 0;
-			--au-field-width: var(--_pc-town);
-		}
-		/* The postcode's track is its width already. */
-		.pc:not([data-narrow]) > :global(.pc-half:first-child) {
 			--au-field-width: initial;
 		}
-		/* The town's whole box follows its frame: the list and the flash too. */
-		.pc :global(.pc-town) {
-			width: min(100%, var(--au-field-width, 100%));
+		/* The gap is in the postcode's track: a gap of the grid would also stand
+		   before the last track, where the pair fills its column. */
+		.pc:not([data-narrow]) > :global(.pc-half:first-child) {
+			margin-inline-end: var(--_pc-gap);
 		}
 		/* Enlarged text in a narrow column: one column, the Ort under the PLZ,
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
-			grid-template-columns: minmax(0, 1fr);
+			/* Stacked, each frame has the whole width. */
+			--_pc-least: 9rem;
+			grid-template-columns: minmax(0, var(--_pc-pair)) minmax(0, 1fr);
 			row-gap: 0.75rem;
-			/* Stacked, each frame has the whole knob. */
-			--_pc-town: max(8rem, var(--au-field-width));
+		}
+		.pc[data-narrow] > :global(.pc-half) {
+			grid-column: 1;
 		}
 		.pc[data-narrow] .pc-line-row {
 			margin-top: -0.375rem;
 		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
-		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
-			grid-column: 1;
+		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot {
+			grid-column: 1 / -1;
+			padding-inline-end: 0;
 		}
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 2;
@@ -1027,7 +1040,7 @@
 			pointer-events: none;
 		}
 		.pc-line-slot[data-align='city'] {
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Both halves have a problem: each sentence stands under its own half, in
 		   its own column, on the same row, so the Ort's never reads as the PLZ's
@@ -1035,10 +1048,11 @@
 		   long sentence wraps inside its column. */
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='postcode'] {
 			grid-column: 1;
+			padding-inline-end: var(--_pc-gap);
 		}
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 1;
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Behind the PLZ's voice: not seen, not tabbable, still the Ort's
 		   description (aria-describedby reads hidden content). */

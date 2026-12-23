@@ -75,7 +75,7 @@ export const FIELD_WIDTHS: Readonly<Record<FieldWidth, string>> =
 
 /**
  * What a field's `width` writes into `--au-field-width`; nothing for `full`.
- * The width caps the field only where the column is more than a quarter wider:
+ * The width caps the field only where the column is at least a quarter wider:
  * a 20rem field in a phone's 22rem column would end a few pixels short of its
  * neighbours, which reads as a mistake, so there it fills the column. The
  * second term is the switch: huge while the column is narrower than that,

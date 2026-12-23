@@ -72,7 +72,7 @@ it("an IBAN's frame reads the knob with a floor, and a caller's own width still 
     return list.filter((c) => c.startsWith("w-"));
   };
   expect(classes({})).toEqual([
-    "w-[min(100%,max(var(--au-field-width,100%),var(--iban-min)))]",
+    "w-[min(100%,max(var(--au-field-width,100%),var(--iban-floor)))]",
   ]);
   expect(classes({ class: "w-40" })).toEqual(["w-40"]);
 });

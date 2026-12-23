@@ -542,8 +542,8 @@
 			? ghostCountry
 			: ''
 	);
-	/** The shell's own width rule (FIELD_SHELL_CLASS) with a floor: `--iban-min`, below. */
-	const KNOB_WIDTH = 'w-[min(100%,max(var(--au-field-width,100%),var(--iban-min)))]';
+	/** The shell's own width rule (FIELD_SHELL_CLASS) with a floor: `--iban-floor`, below. */
+	const KNOB_WIDTH = 'w-[min(100%,max(var(--au-field-width,100%),var(--iban-floor)))]';
 	const slotGlyphs = (t: string) => t.replace(/[NAX]/g, '\u00B7');
 	// The whole structure, always: where it does not fit (a phone with the ABC
 	// key at rest, 320 px) SmartField clips it under its edge fade
@@ -1174,6 +1174,8 @@
 			   it: the padding (2 × 0.75rem), the edge, the status (1.125rem) and the
 			   two gaps before it (0.5rem each). */
 			--iban-min: calc(25.5ch + 3.75rem + var(--_iban-lead, 0rem));
+			/* As every named width, it fills a column hardly wider (fieldWidthKnob). */
+			--iban-floor: max(var(--iban-min), (1.25 * var(--iban-min) - 100%) * 9999);
 		}
 		/* An icon before the number, and the gap after it. */
 		:global(.smart-shell.iban-shell:has(> .smart-lead)) {

@@ -930,7 +930,8 @@
 		const readWidth = (): void => {
 			readScale();
 			if (!line?.isConnected) {
-				line = document.querySelector<HTMLElement>(`[data-smart-for="${id}"][data-smart-line]`);
+				if (line) ro?.unobserve(line);
+				line = document.querySelector<HTMLElement>(`[data-smart-for="${CSS.escape(id)}"][data-smart-line]`);
 				if (line) ro?.observe(line);
 			}
 			lineWidth = line?.clientWidth || shell.clientWidth;
