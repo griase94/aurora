@@ -24,10 +24,31 @@
 	 */
 	export type StickyActionBarDesktop = 'hidden' | 'inset' | 'static';
 
+	/**
+	 * From where `desktop="static"` stands in the flow: the viewport's `md`, or
+	 * the width of the nearest query container around the bar.
+	 */
+	export type StickyActionBarStaticFrom = 'md' | '@45rem' | '@60rem' | '@64rem';
+
 	export interface StickyActionBarProps {
 		children: Snippet;
 		/** What the bar does from `md` up: `hidden` (default) when the header carries the actions, `inset` keeps it as a pinned bar, `static` turns it into an inline row. */
 		desktop?: StickyActionBarDesktop;
+		/**
+		 * From where `desktop="static"` stands in the flow: `md` (default), the
+		 * viewport's breakpoint, or `@45rem`, `@60rem` or `@64rem`, that width of
+		 * the nearest query container, for a page whose side column appears at a
+		 * width of its own. Below it the bar stays pinned, and from the viewport's
+		 * `md` up it clears the sidebar the way `inset` does.
+		 */
+		staticFrom?: StickyActionBarStaticFrom;
+		/**
+		 * Decide it yourself, for `desktop="static"` on a page that measures its
+		 * own layout: `true` puts the bar in the flow now, at every width, a
+		 * phone's included; `false` keeps it pinned at every width. Set either
+		 * way, it wins over `staticFrom`; leave it out and `staticFrom` decides.
+		 */
+		inFlow?: boolean;
 		/**
 		 * Reserve the bar's own measured height (and its safe-area padding) in
 		 * the flow after it, so the page's last lines can scroll out from under
@@ -38,6 +59,44 @@
 		reserve?: boolean;
 		class?: string;
 		'data-testid'?: string;
+	}
+
+	// One row per value of `staticFrom`: what stands the bar in the flow from
+	// there on, and what ends the spacer. Whole class strings, because Tailwind
+	// reads the source as text.
+	//
+	// Every property the phone's foot sets is undone by name, or the padding and
+	// fill would still paint a bar across a desktop toolbar row (a static box
+	// ignores only the offsets). A transparent fill also empties the fade, which
+	// scrollEdge never raises in the flow anyway. A container value also undoes
+	// the inset's clearances; container variants sort after breakpoints and
+	// data-*. It answers to the container alone, never to `md` as well.
+	const STATIC_FROM: Record<StickyActionBarStaticFrom, { bar: string; reserve: string }> = {
+		md: {
+			bar: 'md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
+			reserve: 'md:hidden'
+		},
+		'@45rem': {
+			bar: '@[45rem]:static @[45rem]:z-auto @[45rem]:p-0 @[45rem]:[--au-pinned-fill:transparent]',
+			reserve: '@[45rem]:hidden'
+		},
+		'@60rem': {
+			bar: '@[60rem]:static @[60rem]:z-auto @[60rem]:p-0 @[60rem]:[--au-pinned-fill:transparent]',
+			reserve: '@[60rem]:hidden'
+		},
+		'@64rem': {
+			bar: '@[64rem]:static @[64rem]:z-auto @[64rem]:p-0 @[64rem]:[--au-pinned-fill:transparent]',
+			reserve: '@[64rem]:hidden'
+		}
+	};
+
+	/** The messages already warned, per module: not state, nothing renders it. */
+	const warned: Record<string, true> = {};
+	/** Warn once per message (dev only; the caller checks `DEV`). */
+	function warnOnce(message: string): void {
+		if (warned[message]) return;
+		warned[message] = true;
+		console.warn(message);
 	}
 </script>
 
@@ -57,18 +116,38 @@
 	 * software keyboard open it sits on the keyboard instead of behind it (the
 	 * tab bar is covered then, so its offset drops away).
 	 */
+	import { DEV } from 'esm-env';
 	import { aboveKeyboard, scrollEdge } from './edges.js';
 	import { BUTTON_FIT_CONTAINER } from '../button/index.js';
 
 	let {
 		children,
 		desktop = 'hidden',
+		staticFrom,
+		inFlow,
 		reserve = false,
 		class: className,
 		'data-testid': testId
 	}: StickyActionBarProps = $props();
 
 	let barHeight = $state(0);
+
+	/** In the flow at every width: the caller said so, nothing is pinned. */
+	const flows = $derived(desktop === 'static' && inFlow === true);
+	/** Where the pinned bar turns into a row; undefined when it never does. */
+	const from = $derived(
+		desktop === 'static' && inFlow === undefined ? (staticFrom ?? 'md') : undefined
+	);
+	/** Still pinned at `md`: to the end, or up to a later switch. */
+	const pinnedAtMd = $derived(desktop !== 'hidden' && from !== 'md');
+
+	$effect(() => {
+		if (!DEV || desktop === 'static') return;
+		if (staticFrom !== undefined)
+			warnOnce(`StickyActionBar: \`staticFrom\` only takes effect with desktop="static"; desktop="${desktop}" ignores it.`);
+		if (inFlow !== undefined)
+			warnOnce(`StickyActionBar: \`inFlow\` only takes effect with desktop="static"; desktop="${desktop}" ignores it.`);
+	});
 </script>
 
 <div
@@ -78,7 +157,7 @@
 	data-testid={testId}
 	use:aboveKeyboard
 	use:scrollEdge
-	class={cn(
+	class={flows ? cn(BUTTON_FIT_CONTAINER, className) : cn(
 		'fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40',
 		// Pinned chrome: opaque, no blur, no line, no shadow; the content
 		// fades into the bar over its last stretch while it runs beneath.
@@ -90,30 +169,26 @@
 		'pb-[calc(0.75rem+var(--fab-overhang))] md:pb-3',
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3',
 		desktop === 'hidden' && 'md:hidden',
-		desktop === 'inset' &&
+		pinnedAtMd &&
 			// The sidebar's width, its 1px edge and the bar's own 1rem gutter.
 			'md:bottom-0 md:ps-[calc(var(--sidebar-w-collapsed)+1px+1rem)] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--sidebar-w)+1px+1rem)]',
 		// Breakpoint utilities sort after data-*: restate the keyboard lift.
-		desktop === 'inset' && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
-		// `static`: every property the phone's foot sets is undone by name, or the
-		// padding and fill would still paint a bar across a desktop toolbar row
-		// (a static box ignores only the offsets). A transparent fill also
-		// empties the fade, which scrollEdge never raises in the flow anyway.
-		desktop === 'static' &&
-			'md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
+		pinnedAtMd && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
+		from && STATIC_FROM[from].bar,
 		className
 	)}
 >
 	{@render children()}
 </div>
 
-{#if reserve}
+{#if reserve && !flows}
 	<!-- The bar is fixed, so it takes no room; this stands in for it where the
-	     bar is drawn (below md, and on desktop for `inset`). -->
+	     bar is pinned: below md, and from there on up to where the bar hides
+	     or stands in the flow. -->
 	<div
 		aria-hidden="true"
 		data-slot="sticky-action-bar-reserve"
-		class={cn('shrink-0 print:hidden', desktop !== 'inset' && 'md:hidden')}
+		class={cn('shrink-0 print:hidden', (from || desktop === 'hidden') && STATIC_FROM[from ?? 'md'].reserve)}
 		style:height="{barHeight}px"
 	></div>
 {/if}
