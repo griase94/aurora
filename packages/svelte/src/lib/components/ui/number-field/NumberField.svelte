@@ -643,7 +643,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			{#if look === "split"}
 				{@render button(true, look, cn(end, only(look)))}
 			{:else}
-				<span class={cn("inline-flex shrink-0", look === "stacked" && "flex-col-reverse", end, only(look))}>
+				<span class={cn("inline-flex shrink-0 group-data-readonly/input:hidden", look === "stacked" && "flex-col-reverse", end, only(look))}>
 					{@render button(false, look, "")}{@render button(true, look, "")}
 				</span>
 			{/if}
