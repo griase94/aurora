@@ -52,7 +52,7 @@
 			{
 				date: "2026-12-23",
 				ruling:
-					"On a phone, status and amount stand beside the name and the meta, the amount over the status (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
+					"On a phone, the amount stands beside the name and the status on the meta's line (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
 				ref: "packages/svelte/src/lib/styles/row-phone.css",
 			},
 			{
@@ -372,6 +372,48 @@
 				</EntityList>
 			</div>
 		{/each}
+	</div>
+</Story>
+
+<!-- What the trail and the list may hold besides status and amount: two
+     pills before the amount, a status alone, a trail with its own display
+     class, a name and an amount beside a menu, and a column head whose empty
+     action cell is no action. -->
+<Story name="Phone, other trails" exportName="PhoneOtherTrails" asChild>
+	{#snippet otherFacts()}
+		<IdChip value="A-014" />
+		<span>12.06.2026</span>
+		<span>Workshop materials</span>
+	{/snippet}
+	{#snippet twoPills()}
+		<StatusPill tone="critical" dot>No receipt</StatusPill>
+		<StatusPill tone="open" dot>Open</StatusPill>
+		<Money valueInCents={4_860} class="text-lead font-semibold" />
+	{/snippet}
+	{#snippet pillOnly()}<StatusPill tone="success" dot>Active</StatusPill>{/snippet}
+	{#snippet sum()}<Money valueInCents={128_000} class="text-lead font-semibold" />{/snippet}
+	{#snippet otherMenu()}<RowActionsMenu label="Actions for Deposit" items={menuItems} />{/snippet}
+	{#snippet otherHead()}
+		<div data-slot="entity-row-grid" data-row-head>
+			<span data-slot="entity-row-title">Expense</span>
+			<span data-slot="entity-row-trail"><span>Amount</span></span>
+			<span data-slot="entity-row-act"><span class="w-11 md:w-10"></span></span>
+		</div>
+	{/snippet}
+	<div class="flex flex-wrap items-start gap-8">
+		<div class="w-[358px] max-w-full">
+			<EntityList label="Expenses under a column head" header={otherHead} data-testid="trails-headed">
+				<EntityRow role="listitem" title="Garden tools" href="/app/a" meta={otherFacts} trailing={twoPills} />
+				<EntityRow role="listitem" title="Postage" href="/app/b" meta={otherFacts} trailing={pillOnly} />
+				<EntityRow role="listitem" title="Printing" href="/app/c" meta={otherFacts} trailing={twoPills} trailingClass="flex items-center gap-3" />
+			</EntityList>
+		</div>
+		<div class="w-[358px] max-w-full">
+			<EntityList label="Expenses without facts" data-testid="trails-bare">
+				<EntityRow role="listitem" title="Postage" href="/app/d" trailing={sum} actions={otherMenu} />
+				<EntityRow role="listitem" title="Deposit" href="/app/e" trailing={sum} actions={otherMenu} />
+			</EntityList>
+		</div>
 	</div>
 </Story>
 

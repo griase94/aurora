@@ -23,7 +23,7 @@
 		variant?: EntityListVariant;
 		/**
 		 * Where the rows put status and amount on a phone (below 30rem).
-		 * `compact`: beside the name and the meta, the amount over the status.
+		 * `compact`: the amount beside the name, the status on the meta's line.
 		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
 		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
 		 */

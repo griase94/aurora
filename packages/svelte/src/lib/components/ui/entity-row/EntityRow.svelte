@@ -74,7 +74,8 @@
 		 * invoice, an expense), beside the name on a compact phone row.
 		 * `standing`: how the record stands (`€120.00 open`, `all paid`), which is
 		 * no sum of the row: it takes the status's place on the meta's line, and
-		 * the name has its line alone. From 30rem both look the same.
+		 * the name has its line alone. A `StatusPill` or `Badge` as the last part
+		 * is never taken for a sum. From 30rem both look the same.
 		 * @default "amount"
 		 */
 		trailingKind?: 'amount' | 'standing';

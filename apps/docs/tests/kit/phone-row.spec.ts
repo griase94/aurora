@@ -293,6 +293,69 @@ test("a list measures a name on one line, however its row wraps it", async ({
   expect(lines.measured).toBe(1);
 });
 
+test("other trails: pills stay together, a lone status is no sum, a head is no action, the hairline keeps its edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-other-trails"),
+    { waitUntil: "load" },
+  );
+  await page.getByTestId("trails-headed").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await page
+    .getByTestId("trails-headed")
+    .locator('[data-slot="entity-row-grid"]:not([data-row-head])')
+    .evaluateAll((grids) =>
+      grids.map((grid) => {
+        const box = (el: Element) => {
+          const { top, bottom, left, right } = el.getBoundingClientRect();
+          return { top, bottom, left, right };
+        };
+        const body = grid.querySelector('[data-slot="entity-row-body"]')!;
+        return {
+          edge:
+            grid.getBoundingClientRect().right -
+            parseFloat(getComputedStyle(grid).paddingInlineEnd),
+          title: box(grid.querySelector('[data-slot="entity-row-title"]')!),
+          parts: [
+            ...grid.querySelector('[data-slot="entity-row-trail"]')!.children,
+          ].map(box),
+          contained: getComputedStyle(body).containerType,
+        };
+      }),
+    );
+  expect(rows).toHaveLength(3);
+  for (const { edge, title, parts, contained } of rows) {
+    expect(Math.abs(parts.at(-1)!.right - edge)).toBeLessThan(1);
+    expect(contained).toBe("normal");
+    // Two pills: under the name, side by side, the second at the edge.
+    if (parts.length === 3) {
+      expect(parts[2]!.top).toBeLessThan(title.bottom);
+      expect(parts[2]!.left).toBeGreaterThan(title.left);
+      expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
+      expect(Math.abs(parts[1]!.right - edge)).toBeLessThan(1);
+      expect(parts[1]!.left - parts[0]!.right).toBeLessThan(13);
+    } else {
+      expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
+    }
+  }
+  // The hairline hangs on the title: one row padding above it is the row's top.
+  const drop = await page
+    .getByTestId("trails-bare")
+    .locator('[data-slot="entity-row-grid"]')
+    .last()
+    .evaluate((grid) => {
+      const title = grid.querySelector('[data-slot="entity-row-title"]')!;
+      return (
+        title.getBoundingClientRect().top -
+        grid.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(grid).paddingTop)
+      );
+    });
+  expect(Math.abs(drop)).toBeLessThan(1);
+});
+
 test("a standing takes the status's place, and the name has its line alone", async ({
   page,
 }) => {

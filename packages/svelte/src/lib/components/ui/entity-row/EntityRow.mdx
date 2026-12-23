@@ -73,15 +73,17 @@ the name. The name wraps between words; a word that does not fit beside the
 amount sends the amount to the next line, and only a word longer than the row is
 broken or, where the page's `lang` allows it, hyphenated. Once one row of a list
 has actions, its other rows keep that column free, so all amounts end on one
-edge. A row is as tall as in `regular` or shorter, except where the amount costs
-the name one more line and the status needs its own: that row is about 20px
-taller. Pass the status and the amount as two elements, the amount last; a
+edge. A list none of whose rows has actions keeps nothing free. Most rows are
+shorter than in `regular`. One whose name needs another line for the amount, and
+whose status needs its own, is about 20px taller; a long name in a row without
+actions gives way to the free column too, and can take two. Pass the status and the amount as two elements, the amount last; a
 wrapper around both stands beside the name as one part.
 
 The line of the name is for the row's own sum. A record without one, a customer
 who has something open or has paid everything, says so with
 `trailingKind="standing"`: the standing then takes the status's place and the
-name has its line alone.
+name has its line alone. A `StatusPill` or `Badge` as the last part is never
+taken for a sum: a row with a status and no amount needs no word for it.
 
 <Canvas of={Stories.PhoneStanding} sourceState="none" withToolbar={false} />
 
@@ -106,6 +108,10 @@ The body is what `compact` lays out; without it the row stays `regular`.
 The same with content of real length, in German and in English:
 
 <Canvas of={Stories.PhoneRealLengths} sourceState="none" withToolbar={false} />
+
+And in a list without actions, whose amounts end at the row's own edge:
+
+<Canvas of={Stories.PhoneNoMenus} sourceState="none" withToolbar={false} />
 
 ## 05 States
 

@@ -14,7 +14,8 @@
  *   not fit beside them takes a line of its own, at the edge under the amount.
  *   It never wraps inside its pill to make room, so it costs the name nothing.
  * - Once a row of a list has an action, every row keeps its column free, so
- *   the amounts of the list end on one edge.
+ *   the amounts of the list end on one edge. A list without actions keeps
+ *   none free.
  *
  * Pure CSS on purpose: the server's HTML already has every part in its place,
  * so nothing moves when the list hydrates. Under 20rem (a small phone, large
@@ -38,6 +39,9 @@
         flex-wrap: wrap;
         align-items: baseline;
         align-content: flex-start;
+        /* Name and facts grow, so this only moves what stands on a line
+         * without them: parts that wrapped stay together at the edge. */
+        justify-content: flex-end;
         /* Never a size container: the unnamed queries of the parts inside
          * would ask it instead of the row. */
         column-gap: 0.75rem;
@@ -91,8 +95,14 @@
         overflow: visible;
         clip-path: none;
       }
+      /* `!important`: `trailingClass="flex …"` is a utility and would keep a
+       * box. A trail an app hides stays hidden; where it shows it again, it
+       * stands beside the name as one part. */
       [data-slot="entity-row-trail"] {
-        display: contents;
+        order: 2;
+      }
+      [data-slot="entity-row-trail"]:not(.hidden) {
+        display: contents !important;
       }
       /* A list gives status and amount a minimum width so that they line up
        * as columns from 30rem. Here it would only take room from the facts.
@@ -103,22 +113,24 @@
         max-width: 100%;
         min-width: 0 !important;
         margin-block-start: 0.1875rem;
-        margin-inline-start: auto;
       }
       /* The amount: the trail's last child by convention. A standing is no
-       * sum of the row and stays on the facts' line. */
+       * sum of the row and stays on the facts' line, and so does a pill or a
+       * badge in a row that has a status and no amount. */
       &:not([data-trailing-kind="standing"])
         [data-slot="entity-row-trail"]
-        > :last-child {
+        > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
         order: 2;
         margin-block-start: 0;
       }
     }
 
     /* The action's column, free in a row without one: its 2.75rem less the
-     * margins it stands with (rows-selection.css). */
-    [data-slot="entity-list"]:has(
-        [data-slot="entity-row-act"]:not([data-chevron-only])
+     * margins it stands with (rows-selection.css). A column head's own cell
+     * is no action. The hosts are the ones row-fit.ts sizes columns for. */
+    :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+        [data-slot="entity-row-grid"]:not([data-row-head])
+          > [data-slot="entity-row-act"]:not([data-chevron-only])
       )
       [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
         [data-row-head]
@@ -135,8 +147,12 @@
         [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
       ) {
       > [data-slot="entity-row-body"] {
-        align-content: center;
+        align-content: stretch;
         align-items: center;
+      }
+      /* As tall as the row, so the ledger's hairline keeps its top edge. */
+      [data-slot="entity-row-title"] {
+        align-self: stretch;
       }
       > [data-slot="entity-row-body"]::before {
         display: none;
