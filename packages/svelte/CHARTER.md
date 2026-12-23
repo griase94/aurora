@@ -2111,14 +2111,16 @@ minimum) stays a constant: a preset nobody should pick is not a choice.
 Do:
 
 ```svelte
-<!-- the app, once -->
-<AuroraRoot toastLifetimes={{ short: 5000 }}>{@render children()}</AuroraRoot>
-```
+<script lang="ts">
+  // One use: a named value, or its own.
+  const saved = () => toast.success("Saved", { duration: "long" });
+  const running = () => toast.info("Exporting", { duration: 20_000 });
+</script>
 
-```ts
-// one use: a named value, or its own
-toast.success("Saved", { duration: "long" });
-toast.info("Export started", { duration: 20_000 });
+<!-- The app, once. -->
+<AuroraRoot toastLifetimes={{ short: 5000 }}>
+  {@render children()}
+</AuroraRoot>
 ```
 
 Don't:
