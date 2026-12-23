@@ -44,7 +44,7 @@
 
 <div
 	bind:this={ref}
-	class={cn("doc-sheet rounded-surface shadow-card-edge", className)}
+	class={cn("doc-sheet rounded-surface shadow-elev-1", className)}
 	data-testid="doc-sheet"
 	{...rest}
 	data-slot="doc-sheet"

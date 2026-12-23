@@ -29,6 +29,11 @@ describe("DocSheet", () => {
     expect(sheet.className).not.toContain("bg-background");
   });
 
+  it("has its edge from the elevation step: without it a white sheet vanishes on a white page", () => {
+    render(DocSheet, { props: { title: "Receipt" } });
+    expect(screen.getByTestId("doc-sheet").classList).toContain("shadow-elev-1");
+  });
+
   it("the title is a heading of the level the caller names, a paragraph without one", async () => {
     const { rerender } = render(DocSheet, { props: { title: "Annual report" } });
     expect(screen.queryByRole("heading")).toBeNull();

@@ -22,7 +22,7 @@
 		source: "packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.svelte",
 		anatomy: [{ n: 1, label: "Sheet — fixed light palette, color-scheme: light", selector: '[data-slot="doc-sheet"]' }],
 		keymap: [],
-		canon: [{ size: "only", classes: "rounded-surface shadow-card-edge, padding 30px, 20 to 34px at the sides, 26px", guard: "DocSheet.test.ts" }],
+		canon: [{ size: "only", classes: "rounded-surface shadow-elev-1, padding 30px, 20 to 34px at the sides, 26px", guard: "DocSheet.test.ts" }],
 		tokens: [
 			"--paper",
 			"--paper-ink-900",
