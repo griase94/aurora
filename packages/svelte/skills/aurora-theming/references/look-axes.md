@@ -15,9 +15,9 @@ axis works in every brand, in Light and Dark.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
   it, or the default preset's where there is none. Write a plain number, never a `var()`.
-- **More contrast overrides.** Under `prefers-contrast: more` every scope of an axis takes
-  the preset the axis names for it, a custom scope too, and over inline knobs. The person
-  asked their system for it; an app does not undo it.
+- **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
+  (`edges` does), every scope of it takes that preset then, a custom scope too, and over
+  inline knobs. The person asked their system for it; an app does not undo it.
 - **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
   itself keeps that exact edge on its own element, whatever the axis says there. A brand
   fills the `-strong` slots ([brand.md](brand.md)) and leaves the share to the axis.
@@ -41,8 +41,8 @@ grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
 ```
 
 In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis its
-attribute, its presets, the default and the preset `prefers-contrast: more` takes. A settings
-screen that offers the choice builds its options from it.
+attribute, its presets, the default and, if it has one, the preset `prefers-contrast: more`
+takes. A settings screen that offers the choice builds its options from it.
 
 ## `edges`: how firmly a field and the neutral button beside it draw their outline
 
@@ -85,3 +85,29 @@ by the outline alone sets `strong` on its root.
   --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
 }
 ```
+
+## `depth`: how far a button other than the primary is raised
+
+`data-aurora-depth`
+
+| Preset    | What it is for                                                                                 | What it promises                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `flat`    | a look of tone and line: of the buttons, only the primary is raised                            | secondary, critical and success buttons paint no shadow                                                       |
+| `soft`    | the default: a secondary button rests on a contact shadow                                      | only the secondary look gains a shadow; critical and success stay flat fills                                  |
+| `raised`  | every filled commit is raised the way the primary is, critical and success in their own colour | everything `soft` does; the primary no longer stands out by depth beside a critical or success button         |
+| `plastic` | a tactile look: a secondary button is a key with a top light, a face and an underside          | everything `raised` does; a secondary button is as physical as the primary, so keep one primary action a view |
+| `custom`  | a look no preset reaches                                                                       | nothing: the element sets the knobs itself                                                                    |
+
+| Knob                 | What it is                                                                 |
+| -------------------- | -------------------------------------------------------------------------- |
+| `--au-depth-commit`  | the share of its lift a critical or success button wears                   |
+| `--au-depth-contact` | the share of the contact shadow under a secondary button                   |
+| `--au-depth-key`     | the share of the key (top light, face, underside) a secondary button wears |
+
+- **The primary button is not on the axis.** It keeps its depth in every preset, because it
+  is the one action a screen is built around. A brand can flatten it with `FLAT_PRIMARY` from
+  `@aurora/tokens/tokens`; do that only when the app was asked for a flat look as a whole.
+- The tinted, ghost and link looks, toolbar buttons, fields and surfaces have no depth in any
+  preset.
+- `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
+- On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
