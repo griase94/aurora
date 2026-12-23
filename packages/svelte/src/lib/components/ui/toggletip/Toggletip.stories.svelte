@@ -146,8 +146,10 @@
 	{/snippet}
 </Story>
 
-<!-- The three ways to a 44 px target, in the form they matter for. Their boxes
-     differ under a coarse pointer only; "Show the target" draws it at any. -->
+<!-- The three ways to a comfortable target, in the form they matter for. Their
+     boxes differ under a coarse pointer only; "Show the target" draws it at any.
+     A field under its label lies over the target's lower edge: a tap on the
+     field belongs to the field. -->
 <Story
 	name="Touch target"
 	exportName="TouchTarget"
@@ -182,7 +184,7 @@
 {/snippet}
 {#snippet rate(id: string, touchTarget: "overlay" | "box")}
 	<div class="grid gap-1.5">
-		<div class="flex items-center gap-1.5">
+		<div class="flex items-center gap-1.5" data-testid="{id}-row">
 			<label class="font-medium" for={id}>Hourly rate</label>
 			{@render about(touchTarget)}
 		</div>
@@ -264,7 +266,8 @@
 
 <Story name="Widths" exportName="Widths" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex flex-wrap items-start gap-4">
+		<!-- 24px between the rows: under a coarse pointer the targets are 44px. -->
+		<div class="flex flex-wrap items-start gap-x-4 gap-y-6">
 			{#each [120, 240, 480] as w (w)}
 				<div data-fit-part="width-{w}" class="flex items-center gap-2 text-body text-ink-900" style="width: {w}px; max-width: 100%">
 					<span class="truncate">Hourly rate</span>

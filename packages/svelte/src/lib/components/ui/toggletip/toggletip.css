@@ -41,11 +41,12 @@
   [data-slot="toggletip-trigger"][data-size="xl"] {
     --_d: var(--au-toggletip-size, 2rem);
   }
-  /* A coarse pointer: hit-area lays the target around the circle, at least
-     the hit minimum each way. A box asked for (touchTarget="box", or the
+  /* Wherever a finger may come: hit-area lays the target around the circle, at
+     least the hit minimum each way. A box asked for (touchTarget="box", or the
      app's --au-toggletip-touch-box) takes that room in the row instead; the
-     padding keeps the drawn circle at its size. */
-  @media (pointer: coarse) {
+     padding keeps the drawn circle at its size. `any-pointer`, like hit-area:
+     a box must hold on every device the overlay would show up on. */
+  @media (any-pointer: coarse) {
     [data-slot="toggletip-trigger"] {
       --_box: max(var(--_d), var(--au-toggletip-touch-box, 0px));
       inline-size: var(--_box);

@@ -17,11 +17,12 @@
       size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
       side: { type: "select", options: ["top", "bottom", "start", "end"], default: "bottom" },
       align: { type: "select", options: ["start", "center", "end"], default: "start" },
+      touchTarget: { type: "select", options: ["overlay", "box"], default: "overlay" },
     },
     playground,
     tile,
     code: (a) =>
-      `<Toggletip aria-label="About the hourly rate"${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["side"] && a["side"] !== "bottom" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "start" ? ` align="${a["align"]}"` : ""}>\n  The rate excludes tax and travel.\n</Toggletip>`,
+      `<Toggletip aria-label="About the hourly rate"${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["side"] && a["side"] !== "bottom" ? ` side="${a["side"]}"` : ""}${a["align"] && a["align"] !== "start" ? ` align="${a["align"]}"` : ""}${a["touchTarget"] === "box" ? ' touchTarget="box"' : ""}>\n  The rate excludes tax and travel.\n</Toggletip>`,
     rules: [
       {
         good: ruleDo,
@@ -38,7 +39,7 @@
         { keys: "Tab", effect: { en: "Goes into the bubble's link when it has one, else on, closing the bubble." } },
       ],
       focus: { en: "Focus stays on the button while the bubble is open." },
-      hit: { en: "44 px under a coarse pointer." },
+      hit: { en: "44 px around the circle under a coarse pointer, or the button's own box with touchTarget=\"box\"." },
     },
   };
 </script>
@@ -46,7 +47,7 @@
 {#snippet playground(a: Args)}
   <div class="flex min-h-40 items-start gap-2 {CARD_SURFACE} p-4 text-body text-ink-900">
     Hourly rate
-    <Toggletip aria-label="About the hourly rate" size={a.size as never} side={a.side as never} align={a.align as never}>
+    <Toggletip aria-label="About the hourly rate" size={a.size as never} side={a.side as never} align={a.align as never} touchTarget={a.touchTarget as never}>
       The rate excludes tax and travel.
     </Toggletip>
   </div>

@@ -32,11 +32,13 @@
 		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
 		size?: ControlSize;
 		/**
-		 * How the button reaches 44 px under a coarse pointer. `overlay`: the
-		 * circle and the row keep their size, and the target lies invisibly
-		 * around the circle. `box`: the button's own box grows to 44 px and the
-		 * row with it, for rows of controls that stand closer than that. Unset,
-		 * the app's `--au-toggletip-touch-box` decides, else `overlay`.
+		 * How the button gets room for a finger. `overlay`: the circle and the
+		 * row keep their size, and a 44 px target lies invisibly around the
+		 * circle; a field right under the label keeps its own area. `box`: the
+		 * button's own box grows to 44 px and the row with it, for a row where
+		 * another control stands that close. Unset, the app's
+		 * `--au-toggletip-touch-box` decides, else `overlay`. No effect on a
+		 * `child` trigger: that one brings its own target.
 		 */
 		touchTarget?: ToggletipTouchTarget;
 		/** A trigger of your own: spread `props` on one focusable element. */
@@ -203,7 +205,8 @@
 						data-touch-target={touchTarget}
 						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
-						<InfoMark size={GLYPH[scale]} />
+						<!-- Inline, so a field's rule for the icons in its slots leaves it. -->
+						<InfoMark size={GLYPH[scale]} style="width: {GLYPH[scale]}px; height: {GLYPH[scale]}px" />
 					</button>
 				{/if}
 			{/snippet}
