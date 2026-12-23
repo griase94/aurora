@@ -9,3 +9,9 @@
  * keyboard stays open) does not flash the bar in and out.
  */
 export const KEYBOARD_SETTLE_MS = 100;
+
+/**
+ * With `scroll="main"`, how long back and forward wait for a page whose content
+ * comes later to grow tall enough for the place it was left at.
+ */
+export const RESTORE_HOLD_MS = 2000;

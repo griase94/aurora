@@ -40,6 +40,7 @@ beforeEach(() => {
         observers.push(() => this.cb());
       }
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   );
@@ -464,6 +465,33 @@ describe("AppShell in the browser", () => {
     history.replaceState(null, "", "/one");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await rerender({ url: at("/one") });
+    expect(main.scrollTop).toBe(1800);
+  });
+
+  it("scroll=main keeps a way back alive until the page's late content reaches its place", async () => {
+    history.replaceState(null, "", "/one");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/one"), scroll: "main" } });
+    await tick();
+    const main = slot("app-shell-main");
+    let end = 5000;
+    let top = 0;
+    Object.defineProperty(main, "scrollTop", { configurable: true, get: () => top, set: (v: number) => (top = Math.min(v, end)) });
+    const scrollTo = (v: number) => {
+      main.scrollTop = v;
+      main.dispatchEvent(new Event("scroll"));
+    };
+    scrollTo(1800);
+    history.pushState(null, "", "/two");
+    await rerender({ url: at("/two") });
+    end = 200;
+    history.replaceState(null, "", "/one");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/one") });
+    // The browser reports the short page's end: that is not where the person left.
+    main.dispatchEvent(new Event("scroll"));
+    expect(main.scrollTop).toBe(200);
+    end = 5000;
+    observers.forEach((fn) => fn());
     expect(main.scrollTop).toBe(1800);
   });
 

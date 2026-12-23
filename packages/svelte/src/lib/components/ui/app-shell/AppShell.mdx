@@ -173,7 +173,8 @@ and keeps the real value on `html`. Main keeps a gutter for a classic scrollbar,
 and the top bar steps in by the same width. The browser does not restore the
 scroll of an element, so the shell does: a new page starts at its top, back and
 forward return to where the page was left, and a changed query (a filter) moves
-nothing.
+nothing. When a page's content comes later, the shell holds the old place until
+main is tall enough, the person scrolls or two seconds are over.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 

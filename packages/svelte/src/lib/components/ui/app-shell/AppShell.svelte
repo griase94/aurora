@@ -127,7 +127,7 @@
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
-	import { scrollerOf, scrollMemory, watchEdges, type ScrollEdges } from "./scroll-state.js";
+	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
 	import { KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "../overlay/overlay.css";
 	import "../_shared/page-column.css";
@@ -399,16 +399,26 @@
 
 	/** One memory for the shell's life: an effect that runs again must not forget the places. */
 	let memory: ReturnType<typeof scrollMemory> | null = null;
+	/** Main is held at a place its content does not reach yet: what it says meanwhile is not where the page was left. */
+	let holding = false;
+	let letGo: (() => void) | null = null;
 	$effect(() => {
 		const el = mainEl;
 		if (!mainScrolls || !el) return;
 		const mine = (memory ??= scrollMemory());
-		const onScroll = () => mine.save(el.scrollTop);
+		const onScroll = () => {
+			if (!holding) mine.save(el.scrollTop);
+		};
+		// Before the router's own listener: it may change the page at once.
+		const onPop = () => mine.pop(location.href === page.href, el.scrollTop);
+		const unwatch = watchEntries((pushed) => mine.entry(pushed, el.scrollTop));
 		el.addEventListener("scroll", onScroll, { passive: true });
-		window.addEventListener("popstate", mine.pop);
+		window.addEventListener("popstate", onPop, true);
 		return () => {
+			letGo?.();
+			unwatch();
 			el.removeEventListener("scroll", onScroll);
-			window.removeEventListener("popstate", mine.pop);
+			window.removeEventListener("popstate", onPop, true);
 		};
 	});
 	let lastPage: { href: string; path: string } | null = null;
@@ -417,8 +427,9 @@
 		const last = lastPage;
 		lastPage = now;
 		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
-		const top = memory.turn(last.path === now.path);
-		if (top !== null) mainEl.scrollTop = top;
+		letGo?.();
+		const top = memory.turn(last.path === now.path, mainEl.scrollTop);
+		if (top !== null) letGo = restoreScroll(mainEl, top, (on) => (holding = on));
 	});
 
 	/* ── One ResizeObserver: the width (mode) and the bars (insets); built again when an element or the action changes ── */
