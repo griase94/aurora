@@ -63,7 +63,7 @@
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { ErrorSummary } from "@aurora/svelte/field-messages";
 	import * as Fieldset from "@aurora/svelte/fieldset";
-	import { FormFooter } from "@aurora/svelte/form-footer";
+	import { FormFooter, STICKY_FOOTER, stickyFooter } from "@aurora/svelte/form-footer";
 	import { IbanField } from "@aurora/svelte/iban-field";
 	import { Input } from "@aurora/svelte/input";
 	import { MoneyField } from "@aurora/svelte/money-field";
@@ -322,9 +322,16 @@
 <PageShell width="form">
 	{#if loading}
 		<PageHeader {title} back={{ href: listHref, label: "People" }} />
-		<div class="flex flex-col gap-section">
-			{@render waiting(3, true)}
-			{@render waiting(2)}
+		<div class="@container flex flex-col gap-stack-loose">
+			<div class="flex flex-col gap-section">
+				{@render waiting(3, true)}
+				{@render waiting(2)}
+			</div>
+			<!-- The footer's place is taken from the start: nothing slides over the fields when the record arrives. -->
+			<div class="flex justify-end gap-3 pt-4 {STICKY_FOOTER}" use:stickyFooter>
+				<Skeleton shape="block" class="h-11 w-23" label={null} />
+				<Skeleton shape="block" class="h-11 grow @md:w-35 @md:grow-0" label={null} />
+			</div>
 		</div>
 	{:else if problem}
 		<PageHeader back={{ href: listHref, label: "People" }} />
@@ -333,7 +340,7 @@
 			{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
 		</EmptyState>
 	{:else if !create && !person}
-		<PageHeader back={{ href: listHref, label: "People" }} />
+		<!-- No way back in a head of its own: the one button leads there. -->
 		<EmptyState character="words" headingLevel={1} title="There is no person here" description="They may have been removed, or the link is incomplete.">
 			{#snippet action()}<Button variant="secondary" href={listHref}>Back to all people</Button>{/snippet}
 		</EmptyState>
@@ -344,7 +351,8 @@
 			<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
 			<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
 
-			<!-- Section fieldsets keep their own distance from each other inside a `stack` column. -->
+			<!-- Section fieldsets keep their own distance from each other inside a `stack` column. The smart fields
+			     confirm what the reader types and not what was stored (`seededCheck`): nobody asked about that. -->
 			<div class="flex flex-col gap-stack">
 				<Fieldset.Root variant="section">
 					<Fieldset.Legend>Name and contact</Fieldset.Legend>
@@ -357,7 +365,7 @@
 					</FieldGroup>
 					<FieldGroup label={label("email")} for="person-email" required error={errors.email} errorKey={form} hint="Sign-in links go here.">
 						{#snippet children({ describedBy, invalid })}
-							<EmailField id="person-email" name="email" required bind:value={v.email} {describedBy} {invalid} />
+							<EmailField id="person-email" name="email" required bind:value={v.email} seededCheck={false} {describedBy} {invalid} />
 						{/snippet}
 					</FieldGroup>
 					<Field.Root for="person-notify" error={errors.notify} errorKey={form}>
@@ -400,6 +408,7 @@
 						cityName="city"
 						labels={{ postcode: label("postcode"), city: label("city") }}
 						errors={{ postcode: errors.postcode, city: errors.city }}
+						seededCheck={false}
 					/>
 				</Fieldset.Root>
 
@@ -407,7 +416,7 @@
 					<Fieldset.Legend>Payouts</Fieldset.Legend>
 					<FieldGroup label={label("iban")} for="person-iban" error={errors.iban} errorKey={form}>
 						{#snippet children({ describedBy, invalid })}
-							<IbanField id="person-iban" name="iban" bind:value={v.iban} {describedBy} {invalid} />
+							<IbanField id="person-iban" name="iban" bind:value={v.iban} seededCheck={false} {describedBy} {invalid} />
 						{/snippet}
 					</FieldGroup>
 					<Field.Root for="person-holder" name="accountHolder" description="Only if the account is in another name." error={errors.accountHolder} errorKey={form}>

@@ -38,7 +38,7 @@
     },
     {
       "place": "The five Fieldset sections",
-      "change": "The app's groups and fields. An Input, Textarea, Select or RadioGroup sits in `Field.Root`, which gives it id, name and error; a date, an amount, an email address or an IBAN sits in `FieldGroup` and takes them itself. The exception is a plain control that is required (`Full name`): it sits in a `FieldGroup` too, see the gaps. Keep one column: only two fields that are one thought (postcode and town) share a line. Every field takes the column's width; see the gaps before giving one a `width`."
+      "change": "The app's groups and fields. An Input, Textarea, Select or RadioGroup sits in `Field.Root`, which gives it id, name and error; a date, an amount, an email address or an IBAN sits in `FieldGroup` and takes them itself. The exception is a plain control that is required (`Full name`): it sits in a `FieldGroup` too, see the gaps. Keep one column: only two fields that are one thought (postcode and town) share a line. Every field takes the column's width; see the gaps before giving one a `width`. A smart field in a form that edits carries `seededCheck={false}`: what is stored wears no tick until the reader changes it."
     },
     {
       "place": "The word `optional` and the section descriptions that begin with it",
