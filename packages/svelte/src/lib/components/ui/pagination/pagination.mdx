@@ -35,9 +35,9 @@ component under `ui/` whose keyboard focus was invisible
 
 **No**
 
-- For fewer entries than one page size. The component then renders **nothing**
-  on its own, and that is right: a pager over forty rows that leads nowhere is
-  noise.
+- For fewer entries than one page size. On page 1 the component then renders
+  **nothing** on its own, and that is right: a pager over forty rows that leads
+  nowhere is noise.
 - As a substitute for filters. Paging is not searching.
 
 **Instead**
@@ -58,18 +58,20 @@ disabled.
 ## 05 States
 
 The most important state is the one in which nothing renders at all
-(`pagination.svelte:85`):
+(`pagination.svelte:108`):
 
 ```svelte
 {#if total > pageSize || (total > 0 && page > 1)}
 ```
 
-On page 1 below the threshold the component disappears instead of showing two
-dead buttons.
+On page 1, a list that fits on one page shows no bar instead of two dead
+buttons. While `page` is above 1 and there are rows, the bar stays.
 
 A filter can leave fewer rows than the page the person is on. The bar then
 stays, shows the last page's range and leads back to it with Previous. It does
-not turn the page by itself: the app asks for the page the bar shows.
+not turn the page by itself: the app asks for the page the bar shows. When
+Previous leads to page 1 and the rows fit on one page, the bar leaves and takes
+focus with it: the app then places focus, for example on the list heading.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 

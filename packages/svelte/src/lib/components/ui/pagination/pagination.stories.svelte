@@ -37,7 +37,7 @@
 			{
 				date: "2026-10-06",
 				what: "The nav's name is the pagination family's one label („Pagination“; German „Seitennavigation“) and the component takes no label of its own, so two paginations on one screen are two landmarks nobody can tell apart (axe landmark-unique). A list with a pagination above and below the rows cannot be built correctly today; this Handbuch hits it on every canvas that shows two specimens.",
-				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:91",
+				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:114",
 				axeRule: "landmark-unique",
 				axeScope: { target: '[data-slot="pagination"]' },
 			},
@@ -55,7 +55,7 @@
 			{
 				date: "2026-09-28",
 				ruling: "The pager's buttons move from size=cta to size=row — byte-identical to the old cta, so nothing moves; cta became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:96",
+				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:119",
 			},
 		],
 	};
@@ -129,8 +129,8 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "gesperrt"]}
-			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize; on the first page Previous is disabled. A page past the end (a filter left fewer rows) shows the last page's range."
-			ruleSource="pagination.svelte:85, 99"
+			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize, or rows with page above 1; on the first page Previous is disabled. A page past the end (a filter left fewer rows) shows the last page's range."
+			ruleSource="pagination.svelte:108, 122"
 		>
 			{#snippet specimen(state)}
 				{#if state === "gesperrt"}
@@ -140,6 +140,11 @@
 				{/if}
 			{/snippet}
 		</StatesRow>
+		<!-- Not one of StatesRow's state keys, so it stands below in the same figure. -->
+		<figure class="m-0 mt-4 flex min-w-0 max-w-full flex-col items-start gap-1">
+			<Pagination page={7} pageSize={25} total={118} onPageChange={() => {}} />
+			<figcaption class="text-ink-500 text-xs">Past the end</figcaption>
+		</figure>
 	{/snippet}
 </Story>
 

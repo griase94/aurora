@@ -101,7 +101,7 @@ describe("ui/pagination", () => {
     expect(document.activeElement).toBe(next);
   });
 
-  it("leaves focus alone when the person has moved on, or the page came from elsewhere", async () => {
+  it("leaves focus alone when the person has moved on", async () => {
     const elsewhere = document.createElement("button");
     document.body.append(elsewhere);
     const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
@@ -112,9 +112,71 @@ describe("ui/pagination", () => {
     elsewhere.focus();
     await rerender({ ...props, page: 3 });
     expect(document.activeElement).toBe(elsewhere);
-    await rerender({ ...props, page: 1 });
-    expect(document.activeElement).toBe(elsewhere);
     elsewhere.remove();
+  });
+
+  it("moves no focus for a page turn nobody pressed for", async () => {
+    const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    const prev = screen.getByRole("button", { name: "Zurück" });
+    next.focus();
+    await rerender({ ...props, page: 3 });
+    expect(document.activeElement).not.toBe(prev);
+    await rerender({ ...props });
+    next.focus();
+    next.blur();
+    await rerender({ ...props, page: 3 });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("drops its claim once the page has turned, at an end or not", async () => {
+    const props = { page: 2, pageSize: 50, total: 250, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    next.focus();
+    await fireEvent.click(next);
+    await rerender({ ...props, page: 3 });
+    next.blur();
+    // The list shrinks later: page 3 is now the last one.
+    await rerender({ ...props, page: 3, total: 150 });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("drops its claim when the person leaves before the page arrives", async () => {
+    const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    next.focus();
+    await fireEvent.click(next);
+    next.blur();
+    await rerender({ ...props, page: 3 });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("swallows a held Enter on the button that was just handed focus", async () => {
+    const props = { page: 2, pageSize: 50, total: 150, onPageChange: vi.fn() };
+    const { rerender } = render(Pagination, { props });
+    const next = screen.getByRole("button", { name: "Weiter" });
+    const prev = screen.getByRole("button", { name: "Zurück" });
+    const repeat = { key: "Enter", repeat: true };
+    next.focus();
+    // Held on the button that is paging, Enter keeps its default.
+    expect(await fireEvent.keyDown(next, repeat)).toBe(true);
+    await fireEvent.click(next);
+    await rerender({ ...props, page: 3 });
+    expect(await fireEvent.keyDown(prev, repeat)).toBe(false);
+    await fireEvent.keyUp(prev, { key: "Enter" });
+    expect(await fireEvent.keyDown(prev, repeat)).toBe(true);
+  });
+
+  it.each([0, -3])("asks for page 2 from Next on page %i", async (page) => {
+    const onPageChange = vi.fn();
+    render(Pagination, {
+      props: { page, pageSize: 50, total: 150, onPageChange },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(onPageChange).toHaveBeenCalledWith(2);
   });
 
   it("names prev/next from their visible text", () => {
