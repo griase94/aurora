@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HOLD_MAX,
   IDLE,
+  STILL,
   holdAnchor,
 } from "../../apps/docs/src/lib/kit/showcase/anchor";
 import {
@@ -106,6 +107,30 @@ describe("holdAnchor", () => {
     step(3);
     window.dispatchEvent(new Event("wheel"));
     expect(holding()).toBe(false);
+  });
+
+  it("lets go when the reader scrolls without an input event (a scrollbar drag), once landed", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { settling: () => true });
+    step(STILL + 2);
+    // The page moves, the target keeps its place in the document.
+    scrollY -= 600;
+    step();
+    expect(holding()).toBe(false);
+    expect(t.seat).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not take the browser's scroll anchoring for the reader", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { settling: () => true });
+    step(STILL + 2);
+    // A tile above grows and the browser moves the scroll with it: the
+    // target's place in the document changed, so the hold puts it back.
+    t.box.top += 148;
+    scrollY += 148;
+    step();
+    expect(holding()).toBe(true);
+    expect(t.seat).toHaveBeenCalledTimes(2);
   });
 });
 

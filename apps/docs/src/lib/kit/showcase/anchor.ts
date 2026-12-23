@@ -5,15 +5,19 @@
  * position that moves: the tiles above the target mount and change height
  * after the jump (a wall at 390 px grows by thousands of pixels as its
  * specimens arrive). Two timed scrolls at 0.4 s and 1.6 s (the first attempt) landed 2,500 to 6,300 px off. This holds the target instead: it scrolls
- * once, then re-places it whenever its position in the document changes,
- * until the reader acts (wheel, touch, key, pointer) or the page has been
- * still for about a second with nothing left to settle (`settling`: a tile
- * whose code was still loading mounted after a second's quiet and pushed a
- * family head down, off its place under the bar, at 390). Frame by frame
- * (requestAnimationFrame), no timers
- * decide where the scroll goes. Focus moves only once the target is in view
- * and the scroll has stopped, so a keyboard reader's focus is never left on
- * something off screen.
+ * once, then re-places it whenever its position in the document changes.
+ *
+ * It lets go when the reader acts: wheel, touch, key or pointer, or, once the
+ * target has landed, a scroll the hold did not cause (a scrollbar drag sends
+ * none of those events). It lets go when the page has been still for about a
+ * second and has nothing left to settle (`settling`), and after HOLD_MAX
+ * frames in any case. Without `settling`, a tile whose code was still loading
+ * mounted after that second of quiet and pushed a family head down, off its
+ * place under the bar, at 390.
+ *
+ * Frame by frame (requestAnimationFrame): no timer decides where the scroll
+ * goes. Focus moves only once the target is in view and the scroll has
+ * stopped, so a keyboard reader's focus is never left on something off screen.
  *
  * Returns a function that stops the hold (call it from an effect's cleanup).
  */
@@ -81,6 +85,13 @@ export function holdAnchor(
         placedAt = el.getBoundingClientRect().top + window.scrollY;
         landed = false;
         still = 0;
+      } else if (landed && Math.abs(window.scrollY - lastY) > 1) {
+        // The page scrolled and the target kept its place in the document:
+        // nothing above it changed, so the reader scrolled (a scrollbar drag
+        // sends no event the hold listens to). The browser's own scroll
+        // anchoring moves the document under the target instead, which the
+        // branch above takes.
+        return stop();
       }
       if (window.scrollY === lastY) still++;
       else {
