@@ -3,8 +3,8 @@
 - Every field reads `--au-field-ground`. In Light it is the card's white, as before. In Dark it was
   the card's colour, so a field on a card had only its thin edge; now it is a dark layer over the
   surface, and the field shows on a page, a card and a dialog alike. A hero amount or date on a card
-  has the same ground in Dark. A disabled field in Dark takes the quiet fill instead of the page's
-  colour, so it is flat where a field to type in is a well.
+  has the same ground in Dark. A disabled field in Dark has no ground of its own instead of the
+  page's colour, so it lies flat where a field to type in is cut in.
 - `CopyField`, option cards, checkboxes and radios keep the card's colour.
 - Find: `grep -rnE "border-field-edge[^\"]*bg-card|bg-card[^\"]*border-field-edge" src` lists inputs
   an app draws itself.
@@ -32,7 +32,7 @@
       ],
       "look": "changed",
       "was": "In Dark a field had the colour of the card it lies on, and a disabled one the colour of the page.",
-      "now": "In Dark a field lies one step below its surface, and a disabled one is flat on the quiet fill.",
+      "now": "In Dark a field lies one step below its surface, and a disabled one lies flat on it.",
       "why": "On a card only a thin edge told the field from its ground.",
       "keep": {
         "css": "[data-aurora-brand], [data-theme] { --au-field-ground: var(--au-surface-raised); --au-field-hero-well: var(--au-surface-hero); --au-field-disabled-ground: light-dark(var(--au-surface-sunken), var(--au-surface)); }"

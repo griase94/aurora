@@ -25,7 +25,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AVATAR_HUES } from "../../../packages/svelte/src/lib/components/ui/avatar/identity.js";
 import { hexToOklch, mixOklab, oklchToHex, overSurface, wcag } from "./color";
-import { px, washStops, type Tokens } from "./aurora-tokens";
+import { authored, px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
 // ── The role ladder ───────────────────────────────────────────────────────
@@ -54,6 +54,15 @@ export type Pair = {
    */
   wcagFloor?: [number, number];
 };
+
+/** A ground that may be a layer, or nothing, over the surface it lies on. */
+function layered(name: string, surface: string, m: Tokens): string {
+  const value = authored(name, m);
+  if (value === "transparent") return px(surface, m);
+  return value.startsWith("rgb(")
+    ? overSurface(value, px(surface, m))
+    : px(name, m);
+}
 
 // The APCA pins of the four Sphären live in ./sphere-gates (SPHERE_LC), so the
 // a palette specimen reads the same numbers the ratchet holds.
@@ -729,11 +738,27 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [64, 49],
   }),
   (m) => ({
-    name: "disabled field value on the disabled field ground",
+    // Flat in Dark: the value stands on the surface itself, the lightest one here.
+    name: "disabled field value on the disabled field ground (Dark: on a dialog)",
     fg: px("--au-ink-3", m),
-    bg: px("--au-field-disabled-ground", m),
+    bg: layered("--au-field-disabled-ground", "--au-surface-overlay", m),
     role: "body",
-    lcPin: [70, 47],
+    lcPin: [70, 0],
+  }),
+  (m) => ({
+    // In Dark a layer over the surface; on a dialog it is the lightest it gets.
+    name: "placeholder on the field ground, on a dialog",
+    fg: px("--placeholder", m),
+    bg: layered("--au-field-ground", "--au-surface-overlay", m),
+    role: "body",
+    lcPin: [77, 0],
+  }),
+  (m) => ({
+    name: "invalid mark on the field ground, on a dialog",
+    fg: px("--sev-critical-accent", m),
+    bg: layered("--au-field-ground", "--au-surface-overlay", m),
+    role: "ui",
+    lcPin: [0, 0],
   }),
   (m) => ({
     name: "selected edge on card (option card ring)",
