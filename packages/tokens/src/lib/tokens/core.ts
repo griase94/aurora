@@ -21,7 +21,14 @@ import {
 type Extra = Partial<
   Pick<
     TokenDef,
-    "aliases" | "dark" | "tier" | "type" | "coarse" | "density" | "look"
+    | "aliases"
+    | "dark"
+    | "tier"
+    | "type"
+    | "coarse"
+    | "wide"
+    | "density"
+    | "look"
   >
 >;
 
@@ -58,6 +65,7 @@ function core(
     description,
     ...(extra.aliases ? { aliases: extra.aliases } : {}),
     ...(extra.coarse === undefined ? {} : { coarse: extra.coarse }),
+    ...(extra.wide === undefined ? {} : { wide: extra.wide }),
     ...(extra.density ? { density: extra.density } : {}),
     ...(extra.look ? { look: extra.look } : {}),
   };
@@ -79,13 +87,13 @@ const edge = (source: string, share = 40) =>
 const tile = (source: string, share = 15) =>
   `color-mix(in oklab, var(--${source}) ${share}%, transparent)`;
 
-/** A size row: a dimension, with its coarse-pointer and density values. */
+/** A size row: a dimension, with its coarse-pointer, wide-screen and density values. */
 const size = (
   group: string,
   name: string,
   value: string,
   description: string,
-  extra: Pick<Extra, "coarse" | "density"> = {},
+  extra: Pick<Extra, "coarse" | "wide" | "density"> = {},
 ) => core(group, name, value, description, { type: "dimension", ...extra });
 
 /** A knob of a look axis: a plain number per preset, the default's as its own. */
@@ -528,9 +536,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "2rem",
-    "the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it",
-    { density: { compact: { value: "1rem" }, touch: { value: "2rem" } } },
+    "1rem",
+    "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
+    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
   ),
   size(
     "Density",

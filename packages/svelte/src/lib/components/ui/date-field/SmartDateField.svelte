@@ -63,7 +63,7 @@
 		maxError?: BoundMessage;
 		/** The quick picks (the phone path to words): named days and picks of the app's own. */
 		quick?: DateQuick[];
-		/** Where they stand. Default: the app's `dateQuickAt`, else `line`. */
+		/** Where they stand. Default: the app's `dateQuickAt`, else `auto`. */
 		quickAt?: DateQuickAt;
 		/**
 		 * Inclusive year range: the calendar's year select, and the years the
@@ -130,7 +130,9 @@
 		 */
 		statusAt?: DateStatusAt;
 		/**
-		 * A stored value wears the quiet check at rest (default `DATE_SEEDED_CHECK`).
+		 * A stored value wears the quiet check at rest, and one outside
+		 * `plausible` is asked about (default `DATE_SEEDED_CHECK`). Off: the field
+		 * says neither until the person edits the date.
 		 * @studio
 		 */
 		seededCheck?: boolean;
@@ -868,7 +870,30 @@
 	);
 	/** Nothing typed: the picks are an offer. */
 	const blank = $derived((reading ? reading.raw : normalisedProp) === '');
-	const askedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	/**
+	 * From 48rem on `auto` stands the picks in the frame. The server does not know the screen
+	 * and draws them in the line; until the field is awake that row is marked (`quickPending`),
+	 * and the stylesheet keeps no room for it where the frame is wide enough to take it.
+	 */
+	const WIDE = '(min-width: 48rem)';
+	let wide = $state(typeof matchMedia === 'function' && matchMedia(WIDE).matches);
+	$effect(() => {
+		const mq = window.matchMedia?.(WIDE);
+		if (!mq) return;
+		const read = () => (wide = mq.matches);
+		read();
+		mq.addEventListener?.('change', read);
+		return () => mq.removeEventListener?.('change', read);
+	});
+	const namedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	const askedQuickAt = $derived(
+		namedQuickAt !== 'auto' ? namedQuickAt : wide ? 'inside' : 'line'
+	);
+	let awake = $state(false);
+	onMount(() => {
+		awake = true;
+	});
+	const quickPending = $derived(namedQuickAt === 'auto' && !awake);
 	/** `inside` and `label` need room (measured below); without it the picks stand in the line. */
 	let quickFits = $state(true);
 	const quickAt = $derived(
@@ -879,6 +904,16 @@
 	);
 	/** Read-only and nothing else to show: a refused or a disabled field keeps that look. */
 	const locked = $derived(readonly && !disabled && !error && !invalid && ariaInvalid !== true);
+	// The row changes its place while one of its picks has focus (a tablet
+	// turned, a window made narrow): that pick is gone, and the calendar's
+	// button beside the date takes the focus.
+	$effect.pre(() => {
+		void quickAt;
+		const active = document.activeElement;
+		const own = active?.closest('[data-quick-for]')?.getAttribute('data-quick-for');
+		if (own === undefined || own !== untrack(() => fieldId)) return;
+		void tick().then(() => !active?.isConnected && triggerEl?.focus());
+	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
 	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
@@ -959,7 +994,10 @@
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'inside' && !blank) {
+			// Another list in a field that holds a date: nothing stands in the frame
+			// to measure, so the answer stays until the field is empty again.
+		} else if (list !== measuredPicks) {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
@@ -1002,7 +1040,8 @@
 		// Full only once the field itself has bloomed (its check, or the „?"
 		// of an unusual value): the action completes once, with the field,
 		// never at every intermediate reading (`15.03.`, `15.03.20`, `mo`).
-		const bloomed = s.status === 'check' || s.status === 'q';
+		// A stored date the field says nothing about is done as it stands.
+		const bloomed = s.status === 'check' || s.status === 'q' || !!s.stored;
 		const counted = Number.isNaN(s.progress) ? 0 : Math.min(0.9, s.progress);
 		if (s.verdict === 'valid') return bloomed ? 1 : counted;
 		if (s.verdict === 'unusual') {
@@ -1166,6 +1205,8 @@
 		value={normalisedProp}
 		{look}
 		{disabled}
+		pending={look === 'line' && quickPending && (variant === 'hero' ? 'hero' : 'field')}
+		forId={fieldId}
 		label={m.quickGroup}
 		testIdPrefix={quickTestIdPrefix}
 		testIdKey={(key) => quickTestIdKeys?.[key] ?? key}

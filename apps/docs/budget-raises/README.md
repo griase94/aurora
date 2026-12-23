@@ -7,8 +7,7 @@ requests that raise the same budget each add a file and never edit the same line
 ```json
 {
   "why": "The Dialog gains its drag handle and the shared close guard.",
-  "entries": { "dialog": 640, "locales--de": 120 },
-  "atlas": { "cssShare": 300 }
+  "entries": { "dialog": 640, "locales--de": 120 }
 }
 ```
 
@@ -17,8 +16,11 @@ requests that raise the same budget each add a file and never edit the same line
   `apps/docs/kit-entry-budgets/` without `.json`. An entry with no base file is an error.
   `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes this part for every
   entry over its budget (measured plus 5 %, minus the budget without this file).
-- `atlas`: bytes per Atlas budget of `apps/docs/scripts/check-atlas-budgets.mjs`: `js` (initial
-  JS), `cssShare` (Atlas's CSS share) and `singleShare` (the single file's share).
+- `atlas`: no longer counted; do not add one. Atlas's and the Handbook's growing budgets are a
+  baseline in `apps/docs/site-budgets.json` plus 10 % room (`apps/docs/scripts/site-budgets.mjs`),
+  so a pull request that adds pages needs no raise. Files written before that may still carry
+  the part (`js`, `cssShare`, `singleShare`); it is read, checked and listed as not counted,
+  and removed once the pull requests that carry it have landed.
 - At least one of `entries` and `atlas`; every number a positive whole number of bytes; no
   other key.
 

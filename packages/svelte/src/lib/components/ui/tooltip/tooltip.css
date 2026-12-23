@@ -19,6 +19,8 @@
       --au-tooltip-ink,
       light-dark(var(--au-surface-raised), var(--au-ink-1))
     );
+    /* The smallest surface takes the largest step. */
+    --overlay-anchored-from: 0.96;
     z-index: var(--au-overlay-layer);
     box-sizing: border-box;
     display: inline-flex;
@@ -27,7 +29,7 @@
     padding-block: 6px;
     padding-inline: 8px;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: var(--au-radius-inner);
     background: var(--_surface);
     color: var(--_ink);
     box-shadow:

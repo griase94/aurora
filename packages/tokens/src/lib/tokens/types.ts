@@ -76,6 +76,11 @@ export interface TokenDef {
    */
   coarse?: string;
   /**
+   * The value on a screen from 48rem (`md`), where it differs. Only for a
+   * token with a `density` map. Dimensions only.
+   */
+  wide?: string;
+  /**
    * The value inside a density scope (`data-aurora-density`), where it
    * differs from the comfortable value. A density the map leaves out
    * restates the comfortable value, so the nearest scope always decides.
@@ -107,6 +112,8 @@ export interface DensityValue {
   value: string;
   /** Under a coarse pointer. */
   coarse?: string;
+  /** On a screen from 48rem. */
+  wide?: string;
 }
 
 /**

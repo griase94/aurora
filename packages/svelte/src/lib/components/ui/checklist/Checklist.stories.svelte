@@ -47,7 +47,7 @@
 		source: "packages/svelte/src/lib/components/ui/checklist/Checklist.svelte",
 		anatomy: [{ n: 1, label: "List: rows separated by hairlines", selector: '[data-slot="checklist"]' }],
 		keymap: [],
-		canon: [{ size: "only", classes: "grid-cols-[22px_minmax(0,1fr)_auto], gap 11px, py 10px", guard: "—" }],
+		canon: [{ size: "only", classes: "grid-cols-[1.375rem_minmax(0,1fr)], gap 12px, py 10px", guard: "—" }],
 		tokens: ["--hairline", "--ink-500", "--primary-text", "--ring"],
 		related: ["Components/Feedback/EmptyState", "Components/Feedback/Callout", "Components/Feedback/ProblemFlag", "Components/Page frames/FormFooter"],
 		guards: ["packages/svelte/src/lib/components/ui/checklist/Checklist.test.ts"],
@@ -57,11 +57,6 @@
 				kind: "note",
 				what: "One caller. The component is well documented and still used in one place only; the threshold for stable is three.",
 				where: "the reference app's donation receipt card",
-			},
-			{
-				date: "2026-09-29",
-				what: "The verdict is not in the text. The component renders only label and sub, with the icons aria-hidden, and the one caller keeps the requirement as the label whether the row is satisfied or not („Name & Anschrift der spendenden Person“, „Zuwendungsart bescheinigbar“). A screen reader hears a positive-sounding label on a missing row; the difference is carried by colour and icon (WCAG 1.4.1). Either the rows must name the gap, as chapter 08 asks, or the component needs a visually hidden verdict.",
-				where: "the reference app's receipt page, where it builds the rows",
 			},
 		],
 		history: [

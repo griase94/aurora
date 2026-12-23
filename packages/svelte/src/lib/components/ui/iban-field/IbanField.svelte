@@ -112,7 +112,7 @@
 		 * ink step stronger. `tracking`: the old letter N at −0.095em (lab veto option).
 		 */
 		ghostStyle?: 'dots' | 'tracking';
-		/** The paper format's regular space drawn a little tighter (−0.12em). `false`: the plain paper spacing. Default `true`. */
+		/** The space between the groups of four drawn a little tighter (−0.12em). Default `false`: the plain word space. */
 		tightGroups?: boolean;
 		/**
 		 * What the action shows beside a value with a question (default `IBAN_DOUBT_LOOK`).
@@ -163,7 +163,8 @@
 		 * A stored IBAN nobody has edited in this visit wears the check and
 		 * „Passt." (default). Off: no check and no verdict until the person
 		 * edits it; the hint (why the field is there) stays under it, as it
-		 * does for a read-only IBAN. An edit dialog or a settings page.
+		 * does for a read-only IBAN. An edit dialog or a settings page. What the
+		 * bank answers about the holder (`verifyPayee`) is news and still shows.
 		 */
 		seededCheck?: boolean;
 		/** Bindable: the input element. */
@@ -256,7 +257,7 @@
 		countries,
 		resolveBank,
 		numericKeypad = true,
-		tightGroups = true,
+		tightGroups = false,
 		doubtCharge = IBAN_DOUBT_LOOK,
 		ghostStyle = 'dots',
 		ocr = false,
@@ -1116,7 +1117,7 @@
 	statusAt={keyShown ? 'inside' : 'edge'}
 	lead={leadIcon}
 	{lineRows}
-	chargeOf={(st) => ibanCharge(st, doubtCharge)}
+	chargeOf={(st) => (st.stored && st.verdict === 'unusual' ? 1 : ibanCharge(st, doubtCharge))}
 	{fieldCharge}
 	{refusal}
 	{problemLook}
@@ -1141,7 +1142,7 @@
 			font-variant-numeric: tabular-nums;
 			font-feature-settings: 'tnum', 'zero', 'cv05', 'cv08', 'cv11', 'calt';
 		}
-		/* The paper format's regular space, drawn a little tighter. Set on
+		/* `tightGroups`: the paper format's space, drawn a little tighter. Set on
 		   the slot, so the em is the value's own size (on the shell it resolved
 		   against the hero shell's 21 px and inherited as a length: a tighter gap
 		   than designed). Input and overlays inherit it, so the
@@ -1158,6 +1159,9 @@
 			container-type: inline-size;
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
+			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));
+		}
+		:global(.smart-shell.iban-shell.iban-tight[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 14.6), var(--text-title));
 		}
 		/* The struct ghost's slot glyphs (N, and the assumed DE) at the digits'

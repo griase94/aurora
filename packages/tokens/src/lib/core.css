@@ -603,8 +603,8 @@
     --au-card-pad: 1.5rem;
     /* the gap between the sections of a page or form */
     --au-section-gap: 1.5rem;
-    /* the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it */
-    --au-form-row-gap: 2rem;
+    /* the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on */
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -619,6 +619,14 @@
     }
   }
 
+  @media (width >= 48rem) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-density] *)
+    ) {
+      --au-form-row-gap: 1.25rem;
+    }
+  }
+
   /* Density comfortable: the values this scope restates. */
   :where([data-aurora-density="comfortable"]) {
     --au-control-h-sm: 2rem;
@@ -629,7 +637,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -639,6 +647,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="comfortable"]) {
+      --au-form-row-gap: 1.25rem;
     }
   }
 
@@ -675,7 +689,13 @@
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="touch"]) {
+      --au-form-row-gap: 1.25rem;
+    }
   }
 
   /* Density kiosk: the values this scope restates. */
@@ -688,7 +708,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -698,6 +718,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="kiosk"]) {
+      --au-form-row-gap: 1.25rem;
     }
   }
 

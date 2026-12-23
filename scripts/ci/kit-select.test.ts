@@ -134,12 +134,32 @@ describe("kitSelection", () => {
     });
   });
 
-  it(`runs everything for a draft with the ${FORCE_LABEL} label`, () => {
+  it(`runs no browser job for a draft with the ${FORCE_LABEL} label either`, () => {
+    // A draft is still being pushed to: with the label it ran every browser
+    // job on every push. The label takes effect once the pull request is ready.
+    expect(
+      kitSelection({
+        files: ["packages/svelte/src/lib/index.ts"],
+        labels: [FORCE_LABEL],
+        draft: true,
+        exists,
+      }),
+    ).toEqual({
+      lane: "draft",
+      kit: "none",
+      specs: [],
+      shards: [1],
+      atlas: false,
+      site: false,
+    });
+  });
+
+  it(`runs everything once a pull request with the ${FORCE_LABEL} label is ready`, () => {
     expect(
       kitSelection({
         files: ["README.md"],
         labels: [FORCE_LABEL],
-        draft: true,
+        draft: false,
         exists,
       }),
     ).toEqual({
@@ -235,6 +255,14 @@ describe("main", () => {
       "lane=full\nkit=full\n",
     );
     expect(run({ CHANGED_FILES: files, DRAFT: "" }).out).toContain("kit=full");
+    // The draft rule wins over the label, read from the environment too.
+    const labels = JSON.stringify([FORCE_LABEL]);
+    expect(
+      run({ CHANGED_FILES: files, DRAFT: "true", LABELS: labels }).out,
+    ).toContain("lane=draft\nkit=none\n");
+    expect(
+      run({ CHANGED_FILES: "README.md\n", DRAFT: "false", LABELS: labels }).out,
+    ).toContain("lane=full\nkit=full\n");
   });
 
   it("exits non-zero and prints no output for LABELS that are not an array of strings", () => {
