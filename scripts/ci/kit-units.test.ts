@@ -282,12 +282,12 @@ describe("the graph of this repository", () => {
     );
   });
 
-  it("finds a page for every example", () => {
-    const examples = files.filter((f) =>
-      /^apps\/docs\/examples\/[^/]+\.svelte$/.test(f),
-    );
-    expect(examples.length).toBeGreaterThan(0);
-    for (const f of examples) expect(select([f]).mode, f).toBe("units");
+  it("finds the page of every example but the one no page shows", () => {
+    const lost = files
+      .filter((f) => /^apps\/docs\/examples\/[^/]+\.svelte$/.test(f))
+      .filter((f) => select([f]).mode === "full");
+    // CheckboxRow has no page of its own; its example is in the agent files.
+    expect(lost).toEqual(["apps/docs/examples/checkbox-row.svelte"]);
   });
 
   it("narrows a leaf, keeps most pages for Button, and all for a token or the root", () => {

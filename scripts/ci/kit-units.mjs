@@ -131,20 +131,19 @@ export function importsOf(file, src) {
  * @param {string} entry
  */
 function entryPath(entries, entry) {
-  const star = Object.keys(entries).find(
-    (k) => k.endsWith("*") && entry.startsWith(k.slice(0, -1)),
+  const key = Object.hasOwn(entries, entry)
+    ? entry
+    : Object.keys(entries).find(
+        (k) => k.endsWith("*") && entry.startsWith(k.slice(0, -1)),
+      );
+  if (!key) return undefined;
+  const target = /** @type {string | { svelte?: string, default?: string }} */ (
+    entries[key]
   );
-  const target = entries[entry] ?? (star && entries[star]);
-  const to =
-    target && typeof target === "object"
-      ? /** @type {Record<string, string>} */ (
-          target["svelte"] ??
-            /** @type {Record<string, string>} */ (target)["default"]
-        )
-      : /** @type {string | undefined} */ (target);
-  return star && !entries[entry]
-    ? to?.replaceAll("*", entry.slice(star.length - 1))
-    : to;
+  const path =
+    typeof target === "string" ? target : (target.svelte ?? target.default);
+  // `*` stands for the rest of the entry; an entry without one has no `*`.
+  return path?.replaceAll("*", entry.slice(key.length - 1));
 }
 
 /**
