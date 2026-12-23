@@ -64,7 +64,6 @@
      flex item), and a viewport query missed narrow cards on wide screens. -->
 <!-- `role="list"`: Safari drops the list semantics of a `<ul>` without
      markers. Keyed by place: two rows may carry one label. -->
-<!-- svelte-ignore a11y_no_redundant_roles -->
 <ul role="list" class={cn("checklist flex flex-col", className)} data-testid={testId} data-slot="checklist">
   {#each items as row, i (i)}
     <li
