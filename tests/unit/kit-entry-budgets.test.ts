@@ -227,4 +227,31 @@ describe("the script", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("@aurora/svelte/tone ");
   }, 60_000);
+
+  // Vitest sets NODE_ENV=test, and Vite builds for production only when
+  // NODE_ENV says so: the test once measured every entry 100 to 200 B larger
+  // than the script run from a shell, so a raise written by the script fell
+  // short in CI.
+  it("measures the same bytes in a test process as from a shell without NODE_ENV, and restores NODE_ENV", async () => {
+    const before = process.env["NODE_ENV"];
+    process.env["NODE_ENV"] = "test";
+    let row: { bytes: number } | undefined;
+    try {
+      [row] = await measureEntries(["form-footer"]);
+      expect(process.env["NODE_ENV"]).toBe("test");
+    } finally {
+      if (before === undefined) delete process.env["NODE_ENV"];
+      else process.env["NODE_ENV"] = before;
+    }
+    const env = { ...process.env };
+    delete env["NODE_ENV"];
+    const r = spawnSync(
+      process.execPath,
+      [resolve("scripts/kit-entry-size.mjs"), "--only", "form-footer"],
+      { encoding: "utf8", env },
+    );
+    expect(r.status).toBe(0);
+    const shell = /@aurora\/svelte\/form-footer\s+(\d+) B/.exec(r.stdout)?.[1];
+    expect(Number(shell)).toBe(row?.bytes);
+  }, 120_000);
 });
