@@ -39,6 +39,8 @@ listener should hear.
 - Keep it decorative unless the boundary carries meaning.
 - Set the spacing around it on the parent: the line has no margin of its own.
 - Keep a label short: "or", a date, a section word.
+- Give a vertical line in a toolbar a block margin, such as `class="my-2.5"`:
+  without one it fills the row.
 
 ```svelte
 <Separator inset="start" />
@@ -56,24 +58,24 @@ label reads as text.
 
 **Yes**
 
-- Between two groups of a different kind, where spacing alone leaves them looking like one.
+- Between two groups of a different kind, where space alone leaves them looking like one.
+- With a word, between two ways to do the same thing ("or").
 
 **No**
 
-- Between every row of a list or table: the rows already have a rhythm.
-- To fake a heading. A section needs a heading, not a line.
+- Between the rows of a list or a table, the fields of a form or the sections of a page: space and a heading do that.
 
 **Instead**
 
-- A group of facts with its own heading → FactsTable.
-- A shortcut shown beside an action → Kbd.
+- A group with its own heading → `ui/fieldset` in a form, `ui/facts-table` for facts.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
-A separator has two directions and three insets. A label belongs to the
-horizontal line.
+A separator has two directions and three insets. The inset and the label belong
+to the horizontal line; the type of a vertical one takes neither. A label is
+quiet text, shown as you write it.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -87,7 +89,8 @@ to assistive technology.
 ## 06 Sizes & canon
 
 The line is 1 px at every scale; its length is its parent's. The `inset`
-distance is the knob `--au-separator-inset`.
+is 2.75rem at the start, under a leading icon, and 1rem on both edges; the knob
+`--au-separator-inset` sets another distance.
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 <KitCanon />
@@ -119,7 +122,7 @@ motion.
 ## 08 Content & voice
 
 - A label is one or two words: "or", "Today", "Continue with".
-- No punctuation at the end of a label. Case is set by the component.
+- No punctuation at the end of a label. Its case is yours.
 
 ## 09 Playground
 

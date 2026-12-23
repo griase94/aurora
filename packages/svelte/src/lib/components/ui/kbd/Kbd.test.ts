@@ -24,11 +24,40 @@ describe("Kbd on the server", () => {
     expect(out).toContain('data-slot="kbd-joiner"');
   });
 
-  it("draws mod as Command on Apple and keeps the joiner's box, undrawn", () => {
-    const out = html({ keys: ["mod", "K"], platform: "apple" });
-    expect(out).toContain("⌘");
-    expect(out).toContain("Command");
-    expect(out).toMatch(/data-slot="kbd-joiner"[^>]*class="[^"]*invisible/);
+  it("draws mod as Command on Apple, without a plus or its room once the platform is known", () => {
+    const named = html({ keys: ["mod", "K"], platform: "apple" });
+    const provided = bare(
+      renderServer(Host, { props: { platform: "apple" } }).body,
+    );
+    for (const out of [named, provided]) {
+      expect(out).toContain("⌘");
+      expect(out).toContain("Command");
+      expect(out).not.toContain("kbd-joiner");
+      expect(out).not.toContain("data-reserve");
+    }
+    expect(
+      html({ keys: ["mod", "K"], platform: "apple", variant: "plain" }),
+    ).toContain("gap-px");
+  });
+
+  it.each([
+    ["sm", "text-micro"],
+    ["md", "text-meta"],
+    ["lg", "text-meta"],
+    ["xl", "text-body"],
+  ])("at %s the plus takes the text size of the keys", (size, text) => {
+    const out = html({ keys: ["shift", "K"], size });
+    for (const slot of ["kbd-joiner", "kbd-key"])
+      expect(out).toMatch(
+        new RegExp(`data-slot="${slot}"[^>]*class="[^"]*${text}`),
+      );
+  });
+
+  it("inverse takes its ink from the surface, never from the brand's button", () => {
+    const out = html({ keys: ["shift", "K"], variant: "inverse" });
+    // Full strength: at 80 % the text fell under 4.5:1 on a tint.
+    expect(out.match(/text-current/g)).toHaveLength(3);
+    expect(out).not.toContain("--au-primary-on");
   });
 
   it("hides every glyph and speaks its name once", () => {
@@ -121,26 +150,26 @@ describe("Kbd on the server", () => {
   /** The text content: tags stripped, as `textContent` reads the DOM. */
   const textContent = (out: string) => out.replace(/<[^>]*>/g, "");
 
-  it("puts one platform's text in the DOM and reserves the other's width", () => {
+  it("puts one platform's text in the DOM, and reserves the other's width while the platform is a guess", () => {
+    const guess = html({ keys: ["mod", "K"] });
     const other = html({ keys: ["mod", "K"], platform: "other" });
     const apple = html({ keys: ["mod", "K"], platform: "apple" });
-    expect(textContent(other)).toContain("Ctrl");
-    expect(textContent(other)).not.toContain("⌘");
-    expect(textContent(other)).not.toContain("Command");
-    expect(other).toContain('data-reserve="⌘"');
-    expect(textContent(apple)).toContain("⌘");
-    expect(textContent(apple)).not.toContain("Ctrl");
-    expect(textContent(apple)).not.toContain("Control");
-    expect(apple).toContain('data-reserve="Ctrl"');
-    for (const out of [other, apple]) {
-      expect(out.match(/data-reserve=/g)).toHaveLength(1);
-      expect(out).toMatch(/data-reserve="[^"]*" class="[^"]*">/);
+    for (const out of [guess, other]) {
+      expect(textContent(out)).toContain("Ctrl");
+      expect(textContent(out)).not.toContain("⌘");
+      expect(textContent(out)).not.toContain("Command");
       expect(out.match(/data-slot="kbd-joiner"/g)).toHaveLength(1);
-      expect(out).toContain("inline-grid");
+      expect(out).not.toMatch(/data-slot="kbd-joiner"[^>]*invisible/);
       // Neither the reserve nor the joiner is text.
       expect(textContent(out)).not.toContain("+");
     }
-    expect(other).not.toMatch(/data-slot="kbd-joiner"[^>]*invisible/);
+    expect(textContent(apple)).toContain("⌘");
+    expect(textContent(apple)).not.toContain("Ctrl");
+    expect(textContent(apple)).not.toContain("Control");
+    expect(guess.match(/data-reserve=/g)).toHaveLength(1);
+    expect(guess).toMatch(/data-reserve="⌘" class="[^"]*">/);
+    expect(guess).toContain("inline-grid");
+    for (const out of [other, apple]) expect(out).not.toContain("data-reserve");
   });
 
   it("starts the spoken name of each later key with a space", () => {
