@@ -10,13 +10,21 @@
  *                                                 entry that has none, at its
  *                                                 size plus 5 % (rounded up)
  *   node scripts/kit-entry-size.mjs --only a,b    only these entries
+ *   node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"
+ *                                                 write apps/docs/budget-raises/<slug>.json
+ *                                                 for every entry over its budget
+ *                                                 without that file: measured
+ *                                                 plus 5 %, minus that budget
  *
- * Budgets live in `apps/docs/kit-entry-budgets/<entry>.json` as
+ * Base budgets live in `apps/docs/kit-entry-budgets/<entry>.json` as
  * `{ "bytes": n }`, one small file per entry: a pull request that adds an
- * entry adds a file and never touches a shared one, so parallel pull
- * requests do not conflict. The aggregate is derived in memory; nothing
- * commits it. Raising a number is a review decision and goes in the pull
- * request's text.
+ * entry adds a file and never touches a shared one. A pull request that
+ * grows an entry past its budget adds a raise file of its own instead of
+ * editing the base (scripts/budget-raises.mjs, format in
+ * apps/docs/budget-raises/README.md): an entry's budget is its base plus
+ * the raises that name it, so parallel pull requests do not conflict.
+ * The aggregate is derived in memory; nothing commits it. A raise is a
+ * review decision: its `why` and the pull request's text give the reason.
  */
 import {
   existsSync,
@@ -30,6 +38,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { REPO, SVELTE_PKG, publicEntries } from "./aurora-entries.mjs";
+import {
+  RAISES_DIR,
+  parseRaise,
+  readRaises,
+  sumRaises,
+} from "./budget-raises.mjs";
 
 export const BUDGET_DIR = join(REPO, "apps/docs/kit-entry-budgets");
 
@@ -113,25 +127,39 @@ export async function measureEntries(only) {
   return rows;
 }
 
+/** @typedef {import("./budget-raises.mjs").Raise} Raise */
+
 /**
- * What is wrong between the measured sizes and the budget files.
+ * What is wrong between the measured sizes, the budget files and the raises.
  * @param {{ name: string, specifier: string, bytes: number }[]} rows
- * @param {Record<string, number>} budgets
+ * @param {Record<string, number>} budgets the base budgets
+ * @param {{ raises: Raise[], problems: string[] }} [raises] readRaises()
  * @returns {string[]}
  */
-export function budgetProblems(rows, budgets) {
-  const problems = [];
+export function budgetProblems(
+  rows,
+  budgets,
+  raises = { raises: [], problems: [] },
+) {
+  const problems = [...raises.problems];
+  const sums = sumRaises(raises.raises, "entries");
   for (const r of rows) {
-    const budget = budgets[r.name];
-    if (budget === undefined || Number.isNaN(budget))
+    const base = budgets[r.name];
+    const raise = sums[r.name.replace(/\.json$/, "")];
+    if (base === undefined || Number.isNaN(base))
       problems.push(
-        `${r.specifier}: no budget; add apps/docs/kit-entry-budgets/${r.name} (now ${r.bytes} B; \`node scripts/kit-entry-size.mjs --seed\` writes it)`,
+        `${r.specifier}: no budget; a new entry adds apps/docs/kit-entry-budgets/${r.name} (now ${r.bytes} B; \`node scripts/kit-entry-size.mjs --seed\` writes it)`,
       );
-    else if (r.bytes > budget)
+    else if (r.bytes > base + (raise?.bytes ?? 0))
       problems.push(
-        `${r.specifier}: ${r.bytes} B is over its budget of ${budget} B`,
+        `${r.specifier}: ${r.bytes} B is over its budget of ${base + (raise?.bytes ?? 0)} B${raise ? ` (${base} + raises ${raise.bytes}: ${raise.slugs.join(", ")})` : ""}; a raise is a file of this pull request's own: \`node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"\``,
       );
   }
+  for (const [entry, raise] of Object.entries(sums))
+    if (budgets[`${entry}.json`] === undefined)
+      problems.push(
+        `budget-raises/${raise.slugs.join(", ")}: raises "${entry}", which has no apps/docs/kit-entry-budgets/${entry}.json`,
+      );
   const known = new Set(rows.map((r) => r.name));
   for (const name of Object.keys(budgets))
     if (!known.has(name))
@@ -141,10 +169,118 @@ export function budgetProblems(rows, budgets) {
   return problems;
 }
 
+/**
+ * The raise one pull request needs: for each entry over its budget without
+ * that pull request's own raise file, the bytes that bring the budget to the
+ * seeded size of what it measures now.
+ * @param {{ name: string, specifier: string, bytes: number }[]} rows
+ * @param {Record<string, number>} budgets the base budgets
+ * @param {Raise[]} others every raise but this pull request's
+ * @returns {{ entry: string, specifier: string, budget: number, measured: number, raise: number, next: number }[]}
+ */
+export function raiseFor(rows, budgets, others) {
+  const sums = sumRaises(others, "entries");
+  const out = [];
+  for (const r of rows) {
+    const base = budgets[r.name];
+    if (base === undefined || Number.isNaN(base)) continue;
+    const entry = r.name.replace(/\.json$/, "");
+    const budget = base + (sums[entry]?.bytes ?? 0);
+    if (r.bytes <= budget) continue;
+    const next = seedBytes(r.bytes);
+    out.push({
+      entry,
+      specifier: r.specifier,
+      budget,
+      measured: r.bytes,
+      raise: next - budget,
+      next,
+    });
+  }
+  return out;
+}
+
+/**
+ * `--raise <slug> --why "<reason>"`: writes the pull request's raise file.
+ * @param {string[]} args
+ * @param {string[] | undefined} only
+ */
+async function cmdRaise(args, only) {
+  const value = (/** @type {string} */ name) => {
+    const v = args[args.indexOf(name) + 1];
+    return v === undefined || v.startsWith("--") ? "" : v;
+  };
+  const slug = value("--raise");
+  const why = value("--why").trim();
+  if (!/^[a-z0-9-]+$/.test(slug) || !why) {
+    console.error(
+      'kit-entry-size: --raise <slug> --why "<reason>" (slug: a-z, 0-9 and -)',
+    );
+    process.exit(2);
+  }
+  const { raises, problems } = readRaises(RAISES_DIR, { exclude: slug });
+  const file = join(RAISES_DIR, `${slug}.json`);
+  /** @type {Record<string, number>} */
+  let keep = {};
+  /** @type {Record<string, number> | null} */
+  let atlas = null;
+  if (existsSync(file)) {
+    const own = parseRaise(readFileSync(file, "utf8"), `${slug}.json`);
+    problems.push(...own.problems);
+    if (own.raise) {
+      if (Object.keys(own.raise.atlas).length) atlas = own.raise.atlas;
+      keep = own.raise.entries;
+    }
+  }
+  if (problems.length) {
+    for (const p of problems) console.error(p);
+    process.exit(1);
+  }
+  const rows = await measureEntries(only);
+  const plan = raiseFor(rows, readBudgets(), raises);
+  // With --only, the raises of the entries not measured stay as they were.
+  const measured = new Set(rows.map((r) => r.name.replace(/\.json$/, "")));
+  /** @type {Record<string, number>} */
+  const entries = Object.fromEntries(
+    Object.entries(keep).filter(([e]) => !measured.has(e)),
+  );
+  for (const p of plan) entries[p.entry] = p.raise;
+  if (!Object.keys(entries).length && !atlas) {
+    console.log(
+      `kit-entry-size: no entry is over its budget without ${slug}.json; nothing written`,
+    );
+    return;
+  }
+  const sorted = Object.fromEntries(
+    Object.keys(entries)
+      .sort()
+      .map((e) => [e, /** @type {number} */ (entries[e])]),
+  );
+  mkdirSync(RAISES_DIR, { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify(
+      {
+        why,
+        ...(Object.keys(sorted).length ? { entries: sorted } : {}),
+        ...(atlas ? { atlas } : {}),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  for (const p of plan)
+    console.log(
+      `${p.specifier.padEnd(48)} budget ${p.budget} B, measured ${p.measured} B, new budget ${p.next} B (+${p.raise})`,
+    );
+  console.log(`kit-entry-size: wrote ${file}`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const i = args.indexOf("--only");
   const only = i >= 0 ? String(args[i + 1]).split(",") : undefined;
+  if (args.includes("--raise")) return cmdRaise(args, only);
   const rows = await measureEntries(only);
   if (args.includes("--seed")) {
     mkdirSync(BUDGET_DIR, { recursive: true });
@@ -159,20 +295,38 @@ async function main() {
     return;
   }
   const budgets = readBudgets();
-  for (const r of rows)
+  const raises = readRaises();
+  const sums = sumRaises(raises.raises, "entries");
+  for (const r of rows) {
+    const raise = sums[r.name.replace(/\.json$/, "")];
+    const base = budgets[r.name];
     console.log(
-      `${r.specifier.padEnd(48)} ${String(r.bytes).padStart(7)} B  budget ${budgets[r.name] ?? "-"}`,
+      `${r.specifier.padEnd(48)} ${String(r.bytes).padStart(7)} B  budget ${base === undefined ? "-" : raise ? `${base} + raises ${raise.bytes} (${raise.slugs.join(", ")})` : base}`,
     );
+  }
   if (args.includes("--check")) {
+    const measured = (/** @type {string} */ n) =>
+      rows.some((r) => r.name === n);
     const problems = budgetProblems(
       rows,
       only
         ? Object.fromEntries(
-            Object.entries(budgets).filter(([n]) =>
-              rows.some((r) => r.name === n),
-            ),
+            Object.entries(budgets).filter(([n]) => measured(n)),
           )
         : budgets,
+      only
+        ? {
+            problems: raises.problems,
+            raises: raises.raises.map((r) => ({
+              ...r,
+              entries: Object.fromEntries(
+                Object.entries(r.entries).filter(([e]) =>
+                  measured(`${e}.json`),
+                ),
+              ),
+            })),
+          }
+        : raises,
     );
     for (const p of problems) console.error(p);
     if (problems.length) process.exit(1);

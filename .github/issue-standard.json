@@ -1,0 +1,132 @@
+{
+  "spine": ["Use case", "What was tried"],
+  "kinds": {
+    "request": {
+      "form": "1-component-request.yml",
+      "label": "kind:request",
+      "ready": [
+        "Use case",
+        "What was tried",
+        "Layer",
+        "Anatomy",
+        "States",
+        "API sketch",
+        "Accessibility",
+        "Responsive",
+        "Decisions for the maintainer",
+        "Acceptance checks",
+        "Size and upgrade notes"
+      ],
+      "judgement": [
+        "The use case stands without knowing the app it came from",
+        "No open issue asks for the same thing",
+        "It is one component or one part, not a wish list",
+        "The layer is Core or Brand; a Product composition stays in its app",
+        "Every option under Decisions is one a good designer could defend",
+        "Every acceptance check names a test, a story or a rendering",
+        "The words the component shows by default, and who provides them, are stated"
+      ]
+    },
+    "change": {
+      "form": "2-component-change.yml",
+      "label": "kind:change",
+      "ready": [
+        "Use case",
+        "What was tried",
+        "API sketch",
+        "Breaking for apps",
+        "States",
+        "Accessibility",
+        "Decisions for the maintainer",
+        "Acceptance checks",
+        "Size and upgrade notes"
+      ],
+      "judgement": [
+        "The use case stands without knowing the app it came from",
+        "No open issue asks for the same thing",
+        "It is one change to one thing: a component, a token, a page or a tool",
+        "A behaviour with a range names its presets and accepts a custom value",
+        "Every option under Decisions is one a good designer could defend",
+        "Every acceptance check names a test, a story or a rendering",
+        "Responsive behaviour is stated where the change affects layout"
+      ]
+    },
+    "defect": {
+      "form": "3-defect.yml",
+      "label": "kind:defect",
+      "ready": [
+        "Aurora version",
+        "Component or package",
+        "Use case",
+        "What was tried",
+        "Kind"
+      ],
+      "judgement": [
+        "It reproduces on the newest release from the steps given",
+        "No open issue reports the same defect",
+        "The page or the charter says the expected behaviour; otherwise it is a change",
+        "The environment (browser, width, input) is given where the defect depends on it"
+      ]
+    },
+    "refinement": {
+      "form": "4-design-refinement.yml",
+      "label": "kind:refinement",
+      "ready": [
+        "Component and state",
+        "Use case",
+        "What was tried",
+        "Decisions for the maintainer",
+        "Reach",
+        "Acceptance checks"
+      ],
+      "judgement": [
+        "It shows in a story or specimen, not only in one app",
+        "It says what gets better, not only what gets different",
+        "Every alternative is one a good designer could defend",
+        "No open issue asks for the same refinement",
+        "Contrast and focus visibility are considered where colour or outline changes"
+      ]
+    },
+    "skill": {
+      "form": "5-skill-feedback.yml",
+      "label": "kind:skill",
+      "ready": [
+        "Skill and version",
+        "Use case",
+        "What was tried",
+        "What was right"
+      ],
+      "judgement": [
+        "A fresh agent given the same task and the skill makes the same mistake"
+      ]
+    }
+  },
+  "legacy": {
+    "note": "The label map is a first guess that triage corrects.",
+    "labels": {
+      "aurora-gap": "kind:request",
+      "enhancement": "kind:change",
+      "bug": "kind:defect"
+    },
+    "headings": {
+      "Problem": "Use case",
+      "Goal": "Use case",
+      "What you want to do": "Use case",
+      "What happens, and what you expected": "Use case",
+      "Alternatives rejected": "What was tried",
+      "What you do today instead": "What was tried",
+      "Steps to reproduce": "What was tried",
+      "Proposal": "API sketch",
+      "What happens": "Use case",
+      "Reproduce": "What was tried",
+      "Done when": "Acceptance checks",
+      "Effort": "Size and upgrade notes",
+      "Options": "Decisions for the maintainer",
+      "Owner decisions": "Decisions for the maintainer",
+      "Acceptance": "Acceptance checks",
+      "Acceptance criteria": "Acceptance checks",
+      "Browser, device, viewport, theme": "Environment",
+      "Breaking for apps?": "Breaking for apps"
+    }
+  }
+}

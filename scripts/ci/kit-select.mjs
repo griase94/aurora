@@ -18,10 +18,18 @@
  *    skip themselves unless ATLAS_JOB=1) and the vitest config they run with.
  *  - `site` runs on the shared inputs and on the docs app outside its tests.
  *  - The label `ci:full` forces all three in full, whatever the diff.
+ *  - A draft pull request runs none of the three (its author is still
+ *    pushing steps; the other jobs still run), unless it carries `ci:full`.
+ *    Marking it ready for review starts a run that selects by the diff.
+ *  - `lane` says which of the two a run is: "draft" when the draft rule left
+ *    the browser jobs out, "full" otherwise. The workflow's last job reports
+ *    a draft lane as `ci-draft`, so a commit gets a green `ci-ok` only from a
+ *    run that selected by the diff.
  *
  * Input through the environment, never through the shell:
  *   CHANGED_FILES  the changed paths, one per line (`git diff --name-only`)
  *   LABELS         JSON array of the pull request's label names
+ *   DRAFT          "true" for a draft pull request (anything else: not a draft)
  * Output: `key=value` lines for $GITHUB_OUTPUT, printed in one piece once the
  * selection is complete; any error exits non-zero and prints none.
  */
@@ -59,11 +67,18 @@ const KIT_OWN =
 const SITE_IGNORES = /^apps\/docs\/(tests\/|playwright\.[a-z]+\.config\.ts$)/;
 
 /**
- * @param {{ files: string[], labels?: string[], exists?: (path: string) => boolean }} input
- * @returns {{ kit: "none" | "specs" | "full", specs: string[], shards: number[], atlas: boolean, site: boolean }}
+ * @param {{ files: string[], labels?: string[], draft?: boolean, exists?: (path: string) => boolean }} input
+ * @returns {{ lane: "draft" | "full", kit: "none" | "specs" | "full", specs: string[], shards: number[], atlas: boolean, site: boolean }}
  */
-export function kitSelection({ files, labels = [], exists = existsSync }) {
+export function kitSelection({
+  files,
+  labels = [],
+  draft = false,
+  exists = existsSync,
+}) {
+  const lane = /** @type {const} */ ("full");
   const all = () => ({
+    lane,
     kit: /** @type {const} */ ("full"),
     specs: [],
     shards: Array.from({ length: KIT_SHARDS }, (_, i) => i + 1),
@@ -71,6 +86,15 @@ export function kitSelection({ files, labels = [], exists = existsSync }) {
     site: true,
   });
   if (labels.includes(FORCE_LABEL)) return all();
+  if (draft)
+    return {
+      lane: "draft",
+      kit: "none",
+      specs: [],
+      shards: [1],
+      atlas: false,
+      site: false,
+    };
   const paths = files.map((f) => f.trim()).filter(Boolean);
   if (paths.some((p) => SHARED.some((re) => re.test(p)))) return all();
 
@@ -83,8 +107,9 @@ export function kitSelection({ files, labels = [], exists = existsSync }) {
     return { ...all(), atlas, site };
   // A deleted spec has nothing left to run.
   const specs = kitInputs.filter((p) => exists(p)).sort();
-  if (specs.length) return { kit: "specs", specs, shards: [1], atlas, site };
-  return { kit: "none", specs: [], shards: [1], atlas, site };
+  if (specs.length)
+    return { lane, kit: "specs", specs, shards: [1], atlas, site };
+  return { lane, kit: "none", specs: [], shards: [1], atlas, site };
 }
 
 /**
@@ -112,9 +137,11 @@ export function main({
       return 2;
     }
     const files = (env["CHANGED_FILES"] ?? "").split("\n");
-    const s = kitSelection({ files, labels, exists });
+    const draft = env["DRAFT"] === "true";
+    const s = kitSelection({ files, labels, draft, exists });
     write(
       [
+        `lane=${s.lane}`,
         `kit=${s.kit}`,
         `kit_specs=${JSON.stringify(s.specs)}`,
         `kit_shards=${JSON.stringify(s.shards)}`,
