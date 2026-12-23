@@ -243,7 +243,7 @@ test("a return needs its reason, and the dialog goes once the claim is returned"
   page,
 }) => {
   const record = await openRecord(page, "default");
-  await record.getByRole("button", { name: "Return to Noor" }).click();
+  await record.getByRole("button", { name: "Return claim" }).click();
   const dialog = record.getByRole("dialog", { name: "Return this claim?" });
   const send = dialog.getByRole("button", { name: "Return claim" });
   const reason = dialog.getByRole("textbox", { name: /What needs to change/ });
@@ -263,10 +263,37 @@ test("a decision refused because the claim moved on offers to load it again", as
   page,
 }) => {
   const record = await openRecord(page, "refused");
-  await expect(record.getByText("That did not go through")).toBeVisible();
+  await expect(record.getByText("This claim has changed")).toBeVisible();
+  // The decision is not offered on a record that is no longer the one shown.
+  await expect(record.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(
+    record.getByRole("button", { name: "Return claim" }),
+  ).toHaveCount(0);
   await record.getByRole("button", { name: "Load it again" }).click();
-  await expect(record.getByText("That did not go through")).toHaveCount(0);
+  await expect(record.getByText("This claim has changed")).toHaveCount(0);
   await expect(record.getByText(/^To be paid on /)).toBeVisible();
+});
+
+test("a refused return says so inside its dialog and keeps the note", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "return-refused");
+  const dialog = record.getByRole("dialog", { name: "Return this claim?" });
+  await expect(dialog.getByText("That did not go through")).toBeVisible();
+  await expect(
+    dialog.getByRole("textbox", { name: /What needs to change/ }),
+  ).toHaveValue(/The photo cuts off the total/);
+  // Said once, where it can be read: not a second time behind the dialog.
+  await expect(record.getByText("That did not go through")).toHaveCount(1);
+});
+
+test("a claim without a receipt carries the list's flag beside its status", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "no-receipt");
+  await expect(
+    record.locator("header").getByText("No receipt", { exact: true }),
+  ).toBeVisible();
 });
 
 test("a claim that did not load can be tried again", async ({ page }) => {

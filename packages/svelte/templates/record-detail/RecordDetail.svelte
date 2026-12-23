@@ -4,7 +4,9 @@
 
 	The screen fetches nothing. `claim` is the record (`null` while it loads,
 	or when there is none), `problem` a load that failed, `form` the answer of
-	a refused decision. The decisions are plain posts to `formActions`.
+	a refused decision. Approving and taking an approval back are plain posts
+	to `formActions`, with or without JavaScript; returning asks for a reason
+	in a dialog, which needs it.
 -->
 <script lang="ts" module>
 	export type ClaimStatus = "new" | "checking" | "approved" | "returned" | "paid";
@@ -40,7 +42,8 @@
 
 	/**
 	 * A decision the server refused. `stale` says the record changed since this
-	 * page loaded it: the notice then offers to load it again.
+	 * page loaded it: the decision is no longer offered, and the notice offers
+	 * to load the record again.
 	 */
 	export type DecisionRefusal = { ok: false; message: string; reason?: string; stale?: boolean };
 </script>
@@ -67,6 +70,7 @@
 	import { Textarea } from "@aurora/svelte/textarea";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
 	import FileText from "@lucide/svelte/icons/file-text";
+	import FileX from "@lucide/svelte/icons/file-x";
 	import Lock from "@lucide/svelte/icons/lock";
 
 	let {
@@ -92,13 +96,13 @@
 		form?: DecisionRefusal | null;
 		/** The decision on its way. */
 		pending?: "approve" | "return" | "reopen" | null;
-		/** Open with the return dialog showing (a refused return comes back with it). */
+		/** The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said in it. */
 		returning?: boolean;
 		/** The list this record belongs to. */
 		listHref?: string;
 		/** Where each decision posts. */
 		formActions?: { approve: string; return: string; reopen: string };
-		/** Load the record again, after a failed load or a stale refusal. Without it the page reloads. */
+		/** Load the record again, after a failed load or a stale refusal. Without it the page fetches its own address afresh. */
 		onretry?: () => void;
 		onapprove?: (event: SubmitEvent) => void;
 		onreturn?: (event: SubmitEvent) => void;
@@ -125,19 +129,28 @@
 		paid: "Paid",
 	} as const;
 
-	const day = (value: string) => formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long" });
+	// A day in the app's zone, from a date or from an instant: late in the evening an instant is already the next day further east.
+	const day = (value: string) =>
+		formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long", timeStyle: null });
 	const moment = (value: string) =>
 		formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "medium", timeStyle: "short" });
 	const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 
 	const sent = $derived(claim?.history[0]);
-	const last = $derived(claim?.history.at(-1));
 	const firstName = $derived(claim?.claimant.name.split(" ")[0] ?? "");
+	// The last time the claim went back, and whether it has come again since.
+	const round = $derived.by(() => {
+		const history = claim?.history ?? [];
+		const kinds = history.map((event) => event.kind);
+		const back = kinds.lastIndexOf("returned");
+		const came = kinds.lastIndexOf("resubmitted");
+		return { returned: back < 0 ? undefined : history[back], resent: came > back ? history[came] : undefined };
+	});
 
 	const expense = $derived<FactRow[]>(
 		claim
 			? [
-					{ label: "Date paid", value: day(claim.date), variant: "date" },
+					{ label: "Expense date", value: day(claim.date), variant: "date" },
 					...(claim.category ? [{ label: "Category", value: claim.category }] : []),
 					...(claim.note ? [{ label: "Note", value: claim.note, block: true }] : []),
 				]
@@ -153,21 +166,42 @@
 			: [],
 	);
 
+	// A stale refusal is about the record this page had when it arrived. Once another record object comes in, it is
+	// answered, also where the app still holds `form` (SvelteKit resets it on a navigation, not when a load runs again).
+	let staleWith: { form: DecisionRefusal; claim: ClaimRecord | null } | undefined;
+	const refusal = $derived.by(() => {
+		if (!form?.stale) return form;
+		if (staleWith?.form !== form) staleWith = { form, claim };
+		return staleWith.claim === claim ? form : null;
+	});
+	// A refused return is said in the dialog while it is open: the page's own notice is behind it.
+	const returnRefused = $derived(refusal !== null && !refusal.stale && returning);
+
+	const decides = $derived((claim?.status === "new" || claim?.status === "checking") && !refusal?.stale);
+
 	let returnOpen = $state(untrack(() => returning));
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
 
-	const decides = $derived(claim?.status === "new" || claim?.status === "checking");
-	// An enhanced post answers on the standing page. Once the claim no longer
-	// waits for a decision the dialog has nothing left to ask, and its note is spent.
+	// The dialog and its note belong to one claim while it waits for a decision. An answer that arrives on the
+	// standing page, or a router that puts the next claim into it, leaves the dialog nothing to ask.
+	let asking: string | undefined;
 	$effect(() => {
-		if (decides) return;
+		if (!claim) return;
+		const other = asking !== undefined && asking !== claim.reference;
+		asking = claim.reference;
+		if (decides && !other) return;
 		returnOpen = false;
 		reason = "";
 		reasonMissing = false;
 	});
 
 	function sendBack(event: SubmitEvent) {
+		// One decision at a time.
+		if (pending) {
+			event.preventDefault();
+			return;
+		}
 		if (!reason.trim()) {
 			event.preventDefault();
 			reasonMissing = true;
@@ -177,10 +211,28 @@
 		onreturn?.(event);
 	}
 
+	// Without a handler of the app's: the page's own address, fetched afresh. Not a reload, which after a
+	// refused post would offer to send that post again.
 	function again() {
 		if (onretry) onretry();
-		else location.reload();
+		else location.assign(location.pathname);
 	}
+
+	let head = $state<HTMLElement>();
+	let notice = $state<HTMLElement>();
+	// What the page showed before it last changed in place.
+	let shown: { reference: string; status: ClaimStatus; refusal: DecisionRefusal | null; asked: boolean } | undefined;
+	$effect(() => {
+		const was = shown;
+		shown = claim ? { reference: claim.reference, status: claim.status, refusal, asked: returnOpen } : undefined;
+		// A dialog that was open hands its focus back itself.
+		if (!was || !shown || was.reference !== shown.reference || was.asked) return;
+		const refused = shown.refusal !== null && shown.refusal !== was.refusal;
+		// The decision's buttons go with the state they belonged to: the reader is taken to the head, where the new state stands.
+		if (was.status !== shown.status || (refused && shown.refusal?.stale)) head?.focus();
+		// A refusal that leaves the buttons in place only has to be seen.
+		else if (refused) notice?.scrollIntoView({ block: "nearest" });
+	});
 </script>
 
 {#snippet back()}
@@ -191,11 +243,18 @@
 	<Button size="sm" variant="secondary" onclick={again}>Load it again</Button>
 {/snippet}
 
+<!-- What the reviewer wrote when the claim went back, and what the claimant wrote when it came again. -->
+{#snippet exchange()}
+	{#if round.returned?.note}<p class="mt-1 text-pretty wrap-anywhere">Returned with: “{round.returned.note}”</p>{/if}
+	{#if round.resent?.note}<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent.note}”</p>{/if}
+{/snippet}
+
 <div class="@container">
 	{#if loading}
 		<div class="flex max-w-2xl flex-col gap-section">
 			<div class="flex flex-col gap-stack">
 				{@render back()}
+				<h1 class="sr-only">Claim</h1>
 				<Skeleton shape="block" class="h-8 w-3/4" label="Loading the claim" />
 				<Skeleton lineRole="meta" class="w-1/2" label={null} />
 			</div>
@@ -204,16 +263,16 @@
 			<Skeleton lines={3} label={null} />
 		</div>
 	{:else if problem}
-		<div class="flex max-w-2xl flex-col gap-stack-loose">
+		<div class="flex flex-col gap-stack-loose">
 			{@render back()}
-			<Callout tone="critical" title={problem.title} subtitle={problem.description}>
-				{#snippet actions()}<Button size="sm" variant="secondary" onclick={again}>Try again</Button>{/snippet}
-			</Callout>
+			<!-- Words only, as for a claim that is not there: the drawing belongs to a first use, and both are dead ends. -->
+			<EmptyState character="words" headingLevel={1} title={problem.title} description={problem.description}>
+				{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
+			</EmptyState>
 		</div>
 	{:else if !claim}
 		<div class="flex flex-col gap-stack-loose">
 			{@render back()}
-			<!-- Words only: the drawing belongs to a first use, and this is a dead end. -->
 			<EmptyState character="words" headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
 				{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
 			</EmptyState>
@@ -222,30 +281,47 @@
 		{@const status = STATUS[claim.status]}
 		<div class="flex flex-col gap-stack">
 		{@render back()}
-		<!-- From 56rem the history stands beside the record and the decision above it; below that everything is one column and the decision closes the page. -->
-		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,40rem)_minmax(0,20rem)] @4xl:justify-between {decides ? '@4xl:grid-rows-[auto_1fr]' : ''}">
+		<!-- From 56rem the history stands beside the record with the decision close above it, one column of their own; below that everything is one column and the decision closes the page. -->
+		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,40rem)_minmax(0,20rem)] @4xl:justify-between @4xl:gap-y-(--space-stack-loose) {decides ? '@4xl:grid-rows-[auto_1fr]' : ''}">
 			<div class="flex min-w-0 flex-col gap-section {decides ? '@4xl:row-span-2' : ''}">
 				<div class="flex flex-col gap-stack-loose">
 					<header class="flex flex-col gap-stack-tight">
 						<!-- One line, as in the list the reader came from: what it is, and how much. A long name on a narrow page keeps its width and the amount goes under it. -->
 						<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-							<h1 class="min-w-0 flex-1 basis-56 text-display font-semibold text-balance wrap-anywhere text-ink-900">{claim.what}</h1>
+							<!-- Takes the focus when a decision changes the page in place. -->
+							<h1 bind:this={head} tabindex="-1" class="min-w-0 flex-1 basis-56 text-display font-semibold text-balance wrap-anywhere text-ink-900">{claim.what}</h1>
 							<Money valueInCents={claim.amountCents} class="shrink-0 text-display font-semibold" />
 						</div>
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 							<IdChip value={claim.reference} />
 							<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>
+							{#if !claim.receipt}
+								<!-- The flag the list shows beside the status: what should weigh on the decision stands where the decision is read. -->
+								<StatusPill size="md" tone="warn">{#snippet icon()}<FileX />{/snippet}No receipt</StatusPill>
+							{/if}
 							{#if sent}
-								<p class="text-meta text-ink-500">{claim.claimant.name} · sent {day(sent.at.slice(0, 10))}</p>
+								<p class="text-meta text-ink-500">{claim.claimant.name} · sent {day(sent.at)}</p>
 							{/if}
 						</div>
 					</header>
 
-					{#if form}
-						<Callout tone="critical" title="That did not go through" subtitle={form.message} actions={form.stale ? loadAgain : undefined} />
+					{#if refusal && !(returnRefused && returnOpen)}
+						<div bind:this={notice} class="scroll-mt-24">
+							{#if refusal.stale}
+								<Callout tone="critical" title="This claim has changed" subtitle={refusal.message} actions={loadAgain} />
+							{:else}
+								<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
+							{/if}
+						</div>
 					{/if}
-					{#if claim.status === "returned" && last}
-						<Callout tone="warn" role="status" title="Waiting for {firstName}" subtitle="Returned on {day(last.at.slice(0, 10))}. The claim comes back here when {firstName} sends it again." />
+					{#if claim.status === "returned"}
+						<Callout
+							tone="warn"
+							role="status"
+							title="Waiting for {firstName}"
+							subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
+							children={round.returned?.note ? exchange : undefined}
+						/>
 					{:else if claim.status === "approved"}
 						<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
 						<Callout
@@ -263,6 +339,9 @@
 						<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
 							{#snippet icon()}<Lock />{/snippet}
 						</Callout>
+					{:else if round.resent}
+						<!-- A claim that went back and came again: what was asked and what was answered stand under the head, before the decision is taken a second time. -->
+						<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.returned?.note || round.resent.note ? exchange : undefined} />
 					{/if}
 				</div>
 
@@ -299,7 +378,7 @@
 			<aside class="flex flex-col gap-stack @4xl:col-start-2 {decides ? '@4xl:row-start-2' : '@4xl:pt-1'}" aria-labelledby="{uid}-history">
 				<h2 id="{uid}-history" class="text-title-s font-semibold text-ink-900">History</h2>
 				<Timeline>
-					{#each claim.history as event (event.at)}
+					{#each claim.history as event (event.at + event.kind)}
 						<TimelineItem size="sm" tone={event.kind === "returned" ? "warn" : "success"}>
 							<p class="text-body font-medium text-ink-900">{EVENT[event.kind]}</p>
 							<p class="text-meta text-ink-500">{moment(event.at)} · {event.by}</p>
@@ -315,11 +394,11 @@
 				<!-- The page's foot, last in the document: pinned on a phone, a row from `md` up. -->
 				<div class="@4xl:col-start-2 @4xl:row-start-1">
 					<StickyActionBar desktop="static" reserve>
-						<!-- Two halves of the bar on a phone and beside the record; a closing row at their own width in between. -->
-						<div class="flex gap-3 md:justify-end">
-							<Button variant="secondary" class="flex-1 md:flex-none @4xl:flex-1" onclick={() => (returnOpen = true)}>Return to {firstName}</Button>
-							<form method="POST" action={formActions.approve} onsubmit={onapprove} class="flex flex-1 md:flex-none @4xl:flex-1">
-								<Button type="submit" class="flex-1" pending={pending === "approve"}>Approve</Button>
+						<!-- Two equal halves on a phone and beside the record; a closing row at their own width in between. -->
+						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @4xl:grid">
+							<Button variant="secondary" disabled={pending !== null} onclick={() => (returnOpen = true)}>Return claim</Button>
+							<form method="POST" action={formActions.approve} onsubmit={onapprove} class="grid">
+								<Button type="submit" pending={pending === "approve"}>Approve</Button>
 							</form>
 						</div>
 					</StickyActionBar>
@@ -336,12 +415,17 @@
 					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Body>
-					<form id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
-						<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>
-							<Field.Label>What needs to change?</Field.Label>
-							<Textarea bind:value={reason} rows={3} />
-						</Field.Root>
-					</form>
+					<div class="flex flex-col gap-stack">
+						{#if returnRefused && refusal}
+							<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
+						{/if}
+						<form id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
+							<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>
+								<Field.Label>What needs to change?</Field.Label>
+								<Textarea bind:value={reason} rows={3} />
+							</Field.Root>
+						</form>
+					</div>
 				</Dialog.Body>
 				<Dialog.Footer>
 					<Dialog.Close data-dialog-cancel>

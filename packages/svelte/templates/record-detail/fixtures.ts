@@ -57,6 +57,20 @@ const approved: ClaimRecord = {
   ],
 };
 
+const noReceipt: ClaimRecord = {
+  ...claim,
+  reference: "CL-2026-0409",
+  what: "Parking at the regional meeting",
+  amountCents: 1_200,
+  date: "2026-09-11",
+  category: "Travel",
+  note: "The machine took coins only and printed nothing. The meeting's invitation shows the place and the day.",
+  receipt: null,
+  history: [
+    { at: "2026-09-13T16:12:00Z", kind: "submitted", by: "Noor Castellan" },
+  ],
+};
+
 // An older claim: today is 14 September in every fixture, and a paid claim lies behind it.
 const paid: ClaimRecord = {
   reference: "CL-2026-0397",
@@ -85,6 +99,7 @@ const long: ClaimRecord = {
   reference: "CL-2026-0398",
   what: "Replacement projector lamp, two extension leads and a ten-metre HDMI cable for the members' evening in the old workshop",
   amountCents: 1_234_567,
+  date: "2026-09-10",
   category: "Equipment and repairs",
   note: "The lamp failed during the rehearsal on Thursday. I ordered the same model again because the mount only fits this one, and added the leads and the cable while I was at it, since the old ones were taped together in three places and nobody trusted them any more.",
   claimant: {
@@ -137,6 +152,19 @@ export function states(demo: {
   return {
     default: { ...base, claim },
     returning: { ...base, claim, returning: true },
+    "return-refused": {
+      ...base,
+      claim,
+      returning: true,
+      form: {
+        ok: false,
+        message:
+          "The email to Noor could not be sent, so the claim was not returned. Try again in a moment.",
+        reason:
+          "The photo cuts off the total. Could you take it again with the whole receipt in the frame?",
+      },
+    },
+    "no-receipt": { ...base, claim: noReceipt },
     refused: {
       ...base,
       claim,
@@ -156,7 +184,7 @@ export function states(demo: {
       ...base,
       problem: {
         title: "The claim did not load",
-        description: "The connection dropped on the way. Nothing was changed.",
+        description: "The connection dropped on the way.",
       },
       onretry: () => demo.go("default"),
     },
