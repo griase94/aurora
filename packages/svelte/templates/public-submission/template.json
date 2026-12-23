@@ -258,7 +258,8 @@
   "gaps": [
     {
       "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone or upload progress.",
-      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input."
+      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input.",
+      "issue": "https://github.com/griase94/aurora/issues/48"
     },
     {
       "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",

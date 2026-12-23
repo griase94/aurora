@@ -112,7 +112,7 @@
     {
       "prop": "form",
       "type": "DecisionRefusal | null",
-      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return."
+      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the notice then offers to load it again."
     },
     {
       "prop": "pending",
@@ -133,6 +133,11 @@
       "prop": "formActions",
       "type": "{ approve: string; return: string; reopen: string }",
       "meaning": "Where each decision posts. The page works as plain forms; `onapprove`, `onreturn` and `onreopen` are where an app that enhances them hooks in."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Loads the record again, after a failed load and after a refusal marked `stale`: the app's own re-run of its load (in SvelteKit, `invalidateAll`). Without it the page reloads."
     }
   ],
   "states": [
@@ -149,12 +154,12 @@
     {
       "id": "refused",
       "title": "Decision refused",
-      "note": "The server refused the decision because someone else was faster: the notice says so and how to see where the claim stands; nothing on the page pretends it went through."
+      "note": "The server refused the decision because someone else was faster: the notice says so and offers to load the claim again; nothing on the page pretends it went through."
     },
     {
       "id": "approved",
       "title": "Approved",
-      "note": "No decision row; the notice offers the way back."
+      "note": "No decision row; the notice says when the money goes out and offers the way back until then."
     },
     {
       "id": "returned",
@@ -174,7 +179,7 @@
     {
       "id": "missing",
       "title": "Not found",
-      "note": "No claim with this reference: the page says so and leads back to the list."
+      "note": "No claim with this reference: the page says so in words, without the drawing of a first use, and leads back to the list."
     },
     {
       "id": "error",
@@ -232,7 +237,8 @@
   "gaps": [
     {
       "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
-      "standIn": "The receipt is an EntityRow that links to the file, with its name and size."
+      "standIn": "The receipt is an EntityRow that links to the file, with its name and size.",
+      "issue": "https://github.com/griase94/aurora/issues/85"
     },
     {
       "what": "The page head (back, title, facts, figure) and the page's gutter and width belong to the page frame, which is not released yet.",

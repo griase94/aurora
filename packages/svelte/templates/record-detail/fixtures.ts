@@ -35,7 +35,7 @@ const returned: ClaimRecord = {
     {
       at: "2026-09-14T09:05:00Z",
       kind: "returned",
-      by: "Ilse Brandt",
+      by: "Imani Rookwood",
       note: "The photo cuts off the total. Could you take it again with the whole receipt in the frame?",
     },
   ],
@@ -53,7 +53,7 @@ const approved: ClaimRecord = {
       by: "Noor Castellan",
       note: "New photo attached.",
     },
-    { at: "2026-09-14T11:20:00Z", kind: "approved", by: "Ilse Brandt" },
+    { at: "2026-09-14T11:20:00Z", kind: "approved", by: "Imani Rookwood" },
   ],
 };
 
@@ -74,7 +74,7 @@ const paid: ClaimRecord = {
   payoutOn: "2026-09-08",
   history: [
     { at: "2026-09-01T17:20:00Z", kind: "submitted", by: "Tobiah Fenwright" },
-    { at: "2026-09-02T08:05:00Z", kind: "approved", by: "Ilse Brandt" },
+    { at: "2026-09-02T08:05:00Z", kind: "approved", by: "Imani Rookwood" },
     { at: "2026-09-08T05:00:00Z", kind: "paid", by: "Bank run" },
   ],
 };
@@ -106,7 +106,7 @@ const long: ClaimRecord = {
     {
       at: "2026-09-11T09:05:00Z",
       kind: "returned",
-      by: "Ilse Brandt",
+      by: "Imani Rookwood",
       note: "The invoice is made out to you privately. Please ask the shop for one in the organisation's name, or add a line saying why that was not possible.",
     },
     {
@@ -142,9 +142,10 @@ export function states(demo: {
       claim,
       form: {
         ok: false,
-        message:
-          "Someone else approved this claim a moment ago. Reload the page to see how it stands.",
+        stale: true,
+        message: "Someone else approved this claim a moment ago.",
       },
+      onretry: () => demo.go("approved"),
     },
     approved: { ...base, claim: approved },
     returned: { ...base, claim: returned },
@@ -157,6 +158,7 @@ export function states(demo: {
         title: "The claim did not load",
         description: "The connection dropped on the way. Nothing was changed.",
       },
+      onretry: () => demo.go("default"),
     },
     long: { ...base, claim: long },
   };

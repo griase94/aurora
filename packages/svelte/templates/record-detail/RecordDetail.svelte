@@ -38,8 +38,11 @@
 		history: ClaimEvent[];
 	};
 
-	/** A decision the server refused. */
-	export type DecisionRefusal = { ok: false; message: string; reason?: string };
+	/**
+	 * A decision the server refused. `stale` says the record changed since this
+	 * page loaded it: the notice then offers to load it again.
+	 */
+	export type DecisionRefusal = { ok: false; message: string; reason?: string; stale?: boolean };
 </script>
 
 <script lang="ts">
@@ -75,6 +78,7 @@
 		returning = false,
 		listHref = "/claims",
 		formActions = { approve: "?/approve", return: "?/return", reopen: "?/reopen" },
+		onretry,
 		onapprove,
 		onreturn,
 		onreopen,
@@ -94,11 +98,15 @@
 		listHref?: string;
 		/** Where each decision posts. */
 		formActions?: { approve: string; return: string; reopen: string };
+		/** Load the record again, after a failed load or a stale refusal. Without it the page reloads. */
+		onretry?: () => void;
 		onapprove?: (event: SubmitEvent) => void;
 		onreturn?: (event: SubmitEvent) => void;
 		onreopen?: (event: SubmitEvent) => void;
 	} = $props();
 
+	const uid = $props.id();
+	const reasonId = `${uid}-reason`;
 	const aurora = useAurora();
 
 	const STATUS = {
@@ -149,19 +157,38 @@
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
 
+	const decides = $derived(claim?.status === "new" || claim?.status === "checking");
+	// An enhanced post answers on the standing page. Once the claim no longer
+	// waits for a decision the dialog has nothing left to ask, and its note is spent.
+	$effect(() => {
+		if (decides) return;
+		returnOpen = false;
+		reason = "";
+		reasonMissing = false;
+	});
+
 	function sendBack(event: SubmitEvent) {
 		if (!reason.trim()) {
 			event.preventDefault();
 			reasonMissing = true;
-			document.getElementById("claim-return-reason")?.focus();
+			document.getElementById(reasonId)?.focus();
 			return;
 		}
 		onreturn?.(event);
+	}
+
+	function again() {
+		if (onretry) onretry();
+		else location.reload();
 	}
 </script>
 
 {#snippet back()}
 	<DrillLink back tone="ink" href={listHref}>Claims</DrillLink>
+{/snippet}
+
+{#snippet loadAgain()}
+	<Button size="sm" variant="secondary" onclick={again}>Load it again</Button>
 {/snippet}
 
 <div class="@container">
@@ -180,19 +207,19 @@
 		<div class="flex max-w-2xl flex-col gap-stack-loose">
 			{@render back()}
 			<Callout tone="critical" title={problem.title} subtitle={problem.description}>
-				{#snippet actions()}<Button size="sm" variant="secondary" href="">Try again</Button>{/snippet}
+				{#snippet actions()}<Button size="sm" variant="secondary" onclick={again}>Try again</Button>{/snippet}
 			</Callout>
 		</div>
 	{:else if !claim}
 		<div class="flex flex-col gap-stack-loose">
 			{@render back()}
-			<EmptyState headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
+			<!-- Words only: the drawing belongs to a first use, and this is a dead end. -->
+			<EmptyState character="words" headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
 				{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
 			</EmptyState>
 		</div>
 	{:else}
 		{@const status = STATUS[claim.status]}
-		{@const decides = claim.status === "new" || claim.status === "checking"}
 		<div class="flex flex-col gap-stack">
 		{@render back()}
 		<!-- From 56rem the history stands beside the record and the decision above it; below that everything is one column and the decision closes the page. -->
@@ -215,12 +242,17 @@
 					</header>
 
 					{#if form}
-						<Callout tone="critical" title="That did not go through" subtitle={form.message} />
+						<Callout tone="critical" title="That did not go through" subtitle={form.message} actions={form.stale ? loadAgain : undefined} />
 					{/if}
 					{#if claim.status === "returned" && last}
 						<Callout tone="warn" role="status" title="Waiting for {firstName}" subtitle="Returned on {day(last.at.slice(0, 10))}. The claim comes back here when {firstName} sends it again." />
 					{:else if claim.status === "approved"}
-						<Callout tone="success" title="Approved" subtitle={claim.payoutOn ? `We pay ${firstName} on ${day(claim.payoutOn)}.` : undefined}>
+						<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
+						<Callout
+							tone="success"
+							title={claim.payoutOn ? `To be paid on ${day(claim.payoutOn)}` : "Waiting to be paid"}
+							subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
+						>
 							{#snippet actions()}
 								<form method="POST" action={formActions.reopen} onsubmit={onreopen}>
 									<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
@@ -234,13 +266,13 @@
 					{/if}
 				</div>
 
-				<section class="flex flex-col gap-stack" aria-labelledby="claim-expense">
-					<h2 id="claim-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
+				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-expense">
+					<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
 					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} /></div>
 				</section>
 
-				<section class="flex flex-col gap-stack" aria-labelledby="claim-receipt">
-					<h2 id="claim-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
+				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-receipt">
+					<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
 					{#if claim.receipt}
 						{@const receipt = claim.receipt}
 						<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
@@ -258,14 +290,14 @@
 					{/if}
 				</section>
 
-				<section class="flex flex-col gap-stack" aria-labelledby="claim-payee">
-					<h2 id="claim-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
+				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-payee">
+					<h2 id="{uid}-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
 					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} /></div>
 				</section>
 			</div>
 
-			<aside class="flex flex-col gap-stack @4xl:col-start-2 {decides ? '@4xl:row-start-2' : '@4xl:pt-1'}" aria-labelledby="claim-history">
-				<h2 id="claim-history" class="text-title-s font-semibold text-ink-900">History</h2>
+			<aside class="flex flex-col gap-stack @4xl:col-start-2 {decides ? '@4xl:row-start-2' : '@4xl:pt-1'}" aria-labelledby="{uid}-history">
+				<h2 id="{uid}-history" class="text-title-s font-semibold text-ink-900">History</h2>
 				<Timeline>
 					{#each claim.history as event (event.at)}
 						<TimelineItem size="sm" tone={event.kind === "returned" ? "warn" : "success"}>
@@ -304,8 +336,8 @@
 					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Body>
-					<form id="claim-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
-						<Field.Root for="claim-return-reason" name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>
+					<form id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
+						<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>
 							<Field.Label>What needs to change?</Field.Label>
 							<Textarea bind:value={reason} rows={3} />
 						</Field.Root>
@@ -315,7 +347,7 @@
 					<Dialog.Close data-dialog-cancel>
 						{#snippet child({ props })}<Button {...props} variant="ghost">Cancel</Button>{/snippet}
 					</Dialog.Close>
-					<Button type="submit" form="claim-return" pending={pending === "return"}>Return claim</Button>
+					<Button type="submit" form="{uid}-return" pending={pending === "return"}>Return claim</Button>
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
