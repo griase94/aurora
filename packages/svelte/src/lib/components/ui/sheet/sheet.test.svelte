@@ -16,6 +16,7 @@
 		policy,
 		refuseClose = false,
 		onOpenChange,
+		routed,
 	}: {
 		open?: boolean;
 		footer?: boolean;
@@ -29,6 +30,8 @@
 		/** A controlled `open` that keeps the sheet (unsaved input). */
 		refuseClose?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		/** An open state the caller keeps in the router. */
+		routed?: { open: () => boolean; setOpen: (open: boolean) => void };
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	if (policy) setOverlayPolicy(policy);
@@ -41,7 +44,8 @@
 			type="button"
 			data-testid="sheet-opener"
 			onclick={() => {
-				open = true;
+				if (routed) routed.setOpen(true);
+				else open = true;
 				if (removeOpener) queueMicrotask(() => (openerShown = false));
 			}}>Open</button
 		>
@@ -49,9 +53,10 @@
 
 	<Sheet.Root
 		bind:open={
-			() => open,
+			() => (routed ? routed.open() : open),
 			(next) => {
-				if (next || !refuseClose) open = next;
+				if (routed) routed.setOpen(next);
+				else if (next || !refuseClose) open = next;
 			}
 		}
 		{onOpenChange}

@@ -6,7 +6,8 @@
  * The guard refuses while the surface is not `dismissible` (silently), while
  * it is `pending` (the refuse motion, announced once per cycle), and when a
  * controlled `open` stays true after the close (the motion only: nothing is
- * in flight). A refused cycle stays open: its history entry is kept, Back is
+ * in flight; a close through the caller's own history entry gets a moment to
+ * land first). A refused cycle stays open: its history entry is kept, Back is
  * armed again and the next attempt reports `onDismiss` again.
  */
 import { untrack } from "svelte";
@@ -35,11 +36,6 @@ export interface DismissalOptions extends OverlayBackProps {
   announce: () => void;
   /** The router the history entry goes through; `closeOnBack` and `historyEntry` are read once. */
   router: AuroraRouter;
-  /**
-   * The caller closes over a history entry of its own, which lands later: an
-   * `open` still true after the close plays no refuse motion.
-   */
-  closesLater?: boolean;
 }
 
 export interface Dismissal {
@@ -55,19 +51,32 @@ export interface Dismissal {
 
 /** How long `refused` stays set (ms); the motion is shorter. */
 const REFUSED_MS = 400;
+/**
+ * How long (ms) a close may take to land when `open` is a history entry of the
+ * caller's (its setter calls `history.back()`) before it counts as refused.
+ */
+const ROUTED_CLOSE_MS = 150;
 
 /** Create the dismissal of one Content. Call during component initialisation. */
 export function createDismissal(options: DismissalOptions): Dismissal {
-  const { root, router, closeOnBack, historyEntry, closesLater = false } = options;
+  const { root, router, closeOnBack, historyEntry } = options;
   let reported = false;
   let announced = false;
   let refused = $state(false);
+  let refusedFrame = 0;
   let refusedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Runs while a routed close may still land. */
+  let landing: ReturnType<typeof setTimeout> | undefined;
+
+  function clearRefusal(): void {
+    refused = false;
+    cancelAnimationFrame(refusedFrame);
+    clearTimeout(refusedTimer);
+  }
 
   function playRefusal(): void {
-    refused = false;
-    clearTimeout(refusedTimer);
-    requestAnimationFrame(() => {
+    clearRefusal();
+    refusedFrame = requestAnimationFrame(() => {
       refused = true;
       refusedTimer = setTimeout(() => (refused = false), REFUSED_MS);
     });
@@ -86,7 +95,9 @@ export function createDismissal(options: DismissalOptions): Dismissal {
    * surface closed and fires no second `onOpenChange(false)`.
    */
   function guard(reason: OverlayDismissReason): boolean {
-    if (!options.dismissible()) return false;
+    // Asked already, and the answer is still under way: a second ask would
+    // go Back twice.
+    if (!options.dismissible() || landing !== undefined) return false;
     if (options.pending()) {
       refuse();
       return false;
@@ -99,7 +110,12 @@ export function createDismissal(options: DismissalOptions): Dismissal {
     root.setOpen(false);
     if (!root.open) return true;
     reported = false;
-    if (!closesLater) playRefusal();
+    if (!historyEntry && router.hasShallowEntry())
+      landing = setTimeout(() => {
+        landing = undefined;
+        if (options.open()) playRefusal();
+      }, ROUTED_CLOSE_MS);
+    else playRefusal();
     return false;
   }
 
@@ -112,7 +128,8 @@ export function createDismissal(options: DismissalOptions): Dismissal {
   });
 
   function attempt(reason: OverlayDismissReason): boolean {
-    if (reported) return true;
+    // Closed already (the exit is playing) or dismissed: nothing to ask.
+    if (reported || !options.open()) return true;
     if (!back.open) return guard(reason);
     back.dismiss(reason);
     return reported;
@@ -126,12 +143,15 @@ export function createDismissal(options: DismissalOptions): Dismissal {
       announced = false;
       back.start();
     });
-    return () => back.end();
+    return () => {
+      // Nothing shakes during the exit.
+      clearTimeout(landing);
+      landing = undefined;
+      clearRefusal();
+      back.end();
+    };
   });
-  $effect(() => () => {
-    back.destroy();
-    clearTimeout(refusedTimer);
-  });
+  $effect(() => () => back.destroy());
   // The history entry came back on mount (a reload): reopen. Read once, on
   // mount only: after a close the entry is still current until the
   // controller's own `history.back()` lands, and must not reopen it.
