@@ -80,6 +80,29 @@ const RUN = "pnpm exec aurora-upgrade-scan";
 const USAGE = `Usage: aurora-upgrade-scan shoot --side before|after [--again]
        aurora-upgrade-scan compare [--from <version>] [--to <version>]
 Options: --config <file> --out <folder> --only <a,b> --widths <…> --schemes <…> --jobs <n>`;
+
+const HELP = `${USAGE}
+
+Shoot "before" ahead of the upgrade, twice (the second time with --again: what
+moves by itself is left out), then "after", then compare.
+
+The config, .aurora/surfaces.mjs, lists the app's pages:
+
+  export const sides = {
+    before: "http://127.0.0.1:4001",
+    after: "http://127.0.0.1:4002",
+  };
+  export const surfaces = [
+    { name: "list", path: "/orders" },
+    {
+      name: "new-order-dialog",
+      path: "/orders",
+      viewport: true, // the window, not the whole page
+      prepare: (page) => page.getByRole("button", { name: "New order" }).click(),
+    },
+  ];
+  // Optional: finalPath, role and widths per page; state(side, role) for a
+  // signed-in role's storage state; settle(page) to wait for a launch screen.`;
 /** The tallest picture. */
 const TALLEST = 8000;
 
@@ -915,10 +938,15 @@ export async function main(argv, setting = {}) {
           jobs: { type: "string", default: "3" },
           from: { type: "string" },
           to: { type: "string" },
+          help: { type: "boolean", short: "h", default: false },
         },
       });
     } catch (e) {
       throw new Wrong(`${firstLine(e)}\n${USAGE}`);
+    }
+    if (args.values.help) {
+      log(HELP);
+      return 0;
     }
     const cwd = setting.cwd ?? process.cwd();
     const own = (/** @type {string} */ f) =>

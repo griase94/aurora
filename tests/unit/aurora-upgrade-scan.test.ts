@@ -732,3 +732,11 @@ export const surfaces = [
     }
   });
 });
+
+describe("--help", () => {
+  it("shows the form of the config", async () => {
+    const out: string[] = [];
+    expect(await main(["--help"], { log: (l: string) => out.push(l) })).toBe(0);
+    expect(out.join()).toContain("export const surfaces");
+  });
+});
