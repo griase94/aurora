@@ -14,9 +14,7 @@
 {
   "changes": [
     {
-      "components": [
-        "facts-table"
-      ],
+      "components": ["facts-table"],
       "look": "changed",
       "was": "In a card between 15 and 20rem wide a long label broke inside the word for its last letter, beside a value with room to spare.",
       "now": "The label takes the width it needs, up to `labelWidth`, and stays whole where its row's value leaves the room; a long value beside it can take a line more. A `FactsRow` label hyphenates at every width.",
@@ -25,9 +23,7 @@
         "why": "The earlier look is a word broken for one letter, or one that ran past its column."
       },
       "story": "patterns-detail-page--page",
-      "design": [
-        "lists"
-      ]
+      "design": ["lists"]
     }
   ]
 }
