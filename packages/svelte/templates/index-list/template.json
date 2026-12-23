@@ -1,0 +1,268 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "index-list",
+  "title": "Index list",
+  "purpose": "Staff find records in a long list by search, filter and sort, open one, or settle several at once.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "A signed-in person works through many records of one kind: claims, members, orders, requests.",
+    "The list is long enough to need search, filters and a sort, and a link to it has to keep them.",
+    "Several records can be settled with one action: approve, archive, assign."
+  ],
+  "keywords": [
+    "list",
+    "index",
+    "overview",
+    "search",
+    "filter",
+    "sort",
+    "bulk action",
+    "selection",
+    "pagination",
+    "records"
+  ],
+  "adapt": [
+    {
+      "place": "claims-list.ts: the row type, CLAIMS_LIST and the field getter",
+      "change": "The app's record, what the list searches, its filters, sorts, page size and the noun. A list that filters in a database sets `mode: \"server\"`."
+    },
+    {
+      "place": "CLAIM_STATUS in claims-list.ts",
+      "change": "One word and one tone per state; the quick filter and the row's pill read them."
+    },
+    {
+      "place": "The EntityRow in IndexList.svelte: title, meta and trailing",
+      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure."
+    },
+    {
+      "place": "ApproveBar.svelte and `onapprove`",
+      "change": "The app's bulk action and what it says about the picked rows. A list without one leaves `onapprove` out and drops the bar."
+    },
+    {
+      "place": "The title, the head's primary action and the first-use empty state",
+      "change": "The list's name, the one thing people start from here, and what the page says before the first record exists."
+    },
+    {
+      "place": "The app shell around the page",
+      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "A money statement with an opening balance, a running balance and period totals.",
+      "instead": "ledger"
+    },
+    {
+      "case": "Fewer than ten records that need no search, a section of a larger page.",
+      "instead": "EntityList with EntityRow, without the query row"
+    },
+    {
+      "case": "Rows people compare column by column, with many figures each.",
+      "instead": "Table (@aurora/svelte/table)"
+    }
+  ],
+  "files": [
+    {
+      "path": "IndexList.svelte",
+      "role": "screen",
+      "to": "src/lib/screens/IndexList.svelte"
+    },
+    {
+      "path": "ApproveBar.svelte",
+      "role": "part",
+      "to": "src/lib/screens/ApproveBar.svelte"
+    },
+    {
+      "path": "claims-list.ts",
+      "role": "module",
+      "to": "src/lib/claims-list.ts"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/button",
+    "@aurora/svelte/checkbox",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/id-chip",
+    "@aurora/svelte/list-query",
+    "@aurora/svelte/list-toolbar",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/query",
+    "@aurora/svelte/selection-bar",
+    "@aurora/svelte/status-pill"
+  ],
+  "data": [
+    {
+      "prop": "query",
+      "type": "ListQueryController<Claim>",
+      "required": true,
+      "meaning": "The live list query: createListQuery(CLAIMS_LIST, page.url, data.result, { navigate, ctx }), and compute for a client list. The route calls query.update after each navigation and query.destroy when it leaves."
+    },
+    {
+      "prop": "status",
+      "type": "\"ok\" | \"loading\" | \"error\" | \"offline\"",
+      "meaning": "What the last load said: loading before the first answer, error or offline when it failed. Default ok."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void | Promise<void>",
+      "meaning": "Loads again after a failure. While the promise it returns is open, the retry shows it is busy."
+    },
+    {
+      "prop": "people",
+      "type": "readonly FacetOption[]",
+      "meaning": "Everyone who handed in a claim, for the person filter: claimantOptions(names). Fewer than two leave the filter out."
+    },
+    {
+      "prop": "newHref",
+      "type": "string",
+      "required": true,
+      "meaning": "Where a new claim starts: the one primary action of the screen."
+    },
+    {
+      "prop": "detailHref",
+      "type": "(claim: Claim) => string",
+      "required": true,
+      "meaning": "The record a row opens. Every row is a real link."
+    },
+    {
+      "prop": "onapprove",
+      "type": "(ids: string[], all: boolean) => void | Promise<void>",
+      "meaning": "Approves the picked claims; all means every waiting claim the filters match, of which ids are the ones on screen. The route reports the outcome. Left out, nothing can be picked."
+    },
+    {
+      "prop": "approving",
+      "type": "boolean",
+      "meaning": "An approval is on its way: the bar's commit shows it and the boxes wait."
+    },
+    {
+      "prop": "picked",
+      "type": "readonly string[]",
+      "meaning": "Ids already picked when the screen opens. An empty array opens the selection with none, left out the list opens for reading."
+    },
+    {
+      "prop": "onexport",
+      "type": "() => void",
+      "meaning": "Exports what the filters show. Left out, there is no export."
+    },
+    {
+      "prop": "today",
+      "type": "string",
+      "meaning": "Today as an ISO day in the organisation's time zone, for relative date ranges and dates typed without a year. Hand createListQuery the same context: claimsContext(today)."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "All claims"
+    },
+    {
+      "id": "selecting",
+      "title": "Picking claims to approve",
+      "note": "Three claims are picked; claims that are settled cannot be."
+    },
+    {
+      "id": "filtered",
+      "title": "Searched and filtered"
+    },
+    {
+      "id": "none",
+      "title": "Nothing matches",
+      "note": "The search finds nothing; the answer offers the way back."
+    },
+    {
+      "id": "empty",
+      "title": "First use",
+      "note": "No claim was ever handed in: no search and no filters, one action."
+    },
+    {
+      "id": "loading",
+      "title": "First load"
+    },
+    {
+      "id": "error",
+      "title": "Reload failed",
+      "note": "The last loaded claims stay under the notice; trying again brings the list up to date."
+    },
+    {
+      "id": "failed",
+      "title": "First load failed",
+      "note": "There is no earlier list to show, so the reason and the retry stand in its place."
+    },
+    {
+      "id": "long",
+      "title": "Long names and amounts"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "filtering",
+      "question": "Does the browser filter rows that are all loaded, or does the server answer each question?",
+      "default": "The browser (mode client). Set mode server in claims-list.ts for any list that grows without a limit.",
+      "options": ["client", "server"]
+    },
+    {
+      "id": "quick-filter",
+      "question": "Which one filter do people reach for every time? It stands open as chips; the others wait behind triggers.",
+      "default": "The status."
+    },
+    {
+      "id": "bulk-action",
+      "question": "What is done to several records at once, to which of them, and is it ever done at all?",
+      "default": "Approve, for claims that are new or being checked. Leave onapprove out and nothing can be picked."
+    },
+    {
+      "id": "paging",
+      "question": "Do people page through the list, or let it grow with \"show more\"?",
+      "default": "Pages of 25 with \"show more\" beside them, which keeps what is picked. Drop appendMore for pages alone."
+    },
+    {
+      "id": "phone-facts",
+      "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them.",
+      "default": "All of them: purpose, reference, person, date, status and amount."
+    },
+    {
+      "id": "empty-action",
+      "question": "What does someone do when the list is still empty: create the first record, import some, or invite people who will?",
+      "default": "The same action as the head's, New claim, which then stands in the empty state alone."
+    },
+    {
+      "id": "size",
+      "question": "How long does the list get? The query row is always shown in full; a list that may stay short grows into it.",
+      "default": "Always shown (tier facets). Remove tier to let the number of records decide."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
+      "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."
+    },
+    {
+      "what": "On a phone ListHead's selection head and the docked SelectionBar both show the exit and the count; neither can leave its own out.",
+      "standIn": "Both stay; only the select-all box is shown once, in the head."
+    },
+    {
+      "what": "ListHead prints a selection's sumCents in its phone head in fixed German euros, not in the context's locale and currency.",
+      "standIn": "The sum is kept out of sumCents and printed by the docked bar alone."
+    },
+    {
+      "what": "EntityRow has no selection mode: a tap on the row does not toggle it, and a selected row is not marked.",
+      "standIn": "A Checkbox in leading, lifted over the row; while picking, the row is no link."
+    },
+    {
+      "what": "The result line shows the definition's sum only in a form that is not the shipped one.",
+      "standIn": "The waiting total stands under the title while nothing narrows the list, and the selection bar sums what is picked."
+    },
+    {
+      "what": "The app shell does not hand the selection dock its tab bar height and sidebar width: on a phone the dock's button lies under the tab bar.",
+      "standIn": "The app sets the two custom properties the dock reads on the shell (see `adapt`)."
+    }
+  ]
+}
