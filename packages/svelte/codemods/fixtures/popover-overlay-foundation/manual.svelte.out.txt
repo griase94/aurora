@@ -1,0 +1,17 @@
+<script lang="ts">
+  import { Popover, PopoverContent, PopoverPortal } from "@griase94/aurora-svelte/popover";
+
+  let { flipped, target } = $props();
+</script>
+
+<Popover>
+  <PopoverPortal>
+    <PopoverContent side={flipped ? "left" : "bottom"} customAnchor="#cell">One</PopoverContent>
+  </PopoverPortal>
+</Popover>
+<Popover>
+  <PopoverContent portalProps={{ to: "#layer" }}>Two</PopoverContent>
+</Popover>
+<Popover>
+  <PopoverContent portalProps={{ to: target, disabled: flipped }}>Three</PopoverContent>
+</Popover>
