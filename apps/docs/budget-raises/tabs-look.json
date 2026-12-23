@@ -1,6 +1,7 @@
 {
-  "why": "Tabs draws a third look, one travelling mark for all three and the room its labels need when they turn semibold. The sheet carries the context, which has one more field.",
+  "why": "Tabs draws a third look, one travelling mark for all three and the room its labels need when they turn semibold; its Atlas page and stories show them.",
   "entries": {
     "tabs": 1009
-  }
+  },
+  "atlas": { "singleShare": 8192 }
 }
