@@ -134,12 +134,32 @@ describe("kitSelection", () => {
     });
   });
 
-  it(`runs everything for a draft with the ${FORCE_LABEL} label`, () => {
+  it(`runs no browser job for a draft with the ${FORCE_LABEL} label either`, () => {
+    // A draft is still being pushed to: with the label it ran every browser
+    // job on every push. The label takes effect once the pull request is ready.
+    expect(
+      kitSelection({
+        files: ["packages/svelte/src/lib/index.ts"],
+        labels: [FORCE_LABEL],
+        draft: true,
+        exists,
+      }),
+    ).toEqual({
+      lane: "draft",
+      kit: "none",
+      specs: [],
+      shards: [1],
+      atlas: false,
+      site: false,
+    });
+  });
+
+  it(`runs everything once a pull request with the ${FORCE_LABEL} label is ready`, () => {
     expect(
       kitSelection({
         files: ["README.md"],
         labels: [FORCE_LABEL],
-        draft: true,
+        draft: false,
         exists,
       }),
     ).toEqual({
