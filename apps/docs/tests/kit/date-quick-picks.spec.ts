@@ -149,6 +149,26 @@ test("typing and clearing moves nothing below the field", async ({ page }) => {
   expect((await box(next(page))).y).toBeCloseTo(before, 0);
 });
 
+test("a problem named by the press that leaves the field moves nothing until the release", async ({
+  page,
+}) => {
+  await open(page, FORM);
+  const input = date(page).locator('[data-slot="smart-input"]');
+  await input.click();
+  await input.pressSequentially("blub");
+  const before = (await box(next(page))).y;
+  const target = await box(next(page).locator("input"));
+  await page.mouse.move(target.x + 20, target.y + target.height / 2);
+  await page.mouse.down();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await page.waitForTimeout(250);
+  expect((await box(next(page))).y).toBeCloseTo(before, 0);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await box(next(page))).y)
+    .toBeGreaterThan(before + 10);
+});
+
 test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({
     page,
