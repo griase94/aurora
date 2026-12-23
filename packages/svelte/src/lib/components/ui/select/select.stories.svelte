@@ -122,7 +122,7 @@
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="`appearance-none` with `pr-9`; invalid puts the alert icon at `right 2.25rem`, beside the chevron."
+			rule="`appearance-none` with 36px of room for the chevron, at any text size; invalid puts the alert icon beside it."
 			ruleSource="select.svelte"
 		>
 			{#snippet specimen(state)}
