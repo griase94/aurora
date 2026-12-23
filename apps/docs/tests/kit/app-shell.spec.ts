@@ -738,7 +738,7 @@ test("the glyphs, not their boxes, stand on the bar's text edges", async ({
     };
   });
   expect(Math.abs(m.start)).toBeLessThanOrEqual(1);
-  expect(Math.abs(m.end)).toBeLessThanOrEqual(3);
+  expect(Math.abs(m.end)).toBeLessThanOrEqual(1);
 });
 
 test("the shell's own buttons are 44 px and show the shell's focus ring", async ({

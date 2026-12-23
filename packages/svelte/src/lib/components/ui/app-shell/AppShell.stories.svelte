@@ -9,6 +9,7 @@
 	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import { Input } from "@aurora/svelte/input";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
@@ -206,9 +207,9 @@
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
 		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
 		{#if field}
-			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">
+			<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
 				Find a job
-				<input data-stand-in-field class="h-10 rounded-lg border border-(--au-edge-input) bg-(--au-surface-raised) px-3 text-(--au-ink-1)" />
+				<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 			</label>
 		{/if}
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">

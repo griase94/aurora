@@ -484,9 +484,9 @@
     margin-inline-start: 0.25rem;
   }
 
-  /* A 32 px picture in a 44 px button ends on the text edge: (44 - 32) / 2. */
+  /* A 32 px picture in the icon button ends on the text edge, at every control height. */
   [data-slot="app-shell-account"] {
-    margin-inline-end: -0.375rem;
+    margin-inline-end: calc((2rem - var(--au-control-h-row)) / 2);
   }
 
   /* ── The pending line ── */
