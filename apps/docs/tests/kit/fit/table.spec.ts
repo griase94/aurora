@@ -286,7 +286,7 @@ for (const [pointer, use] of [
         .waitFor();
       for (const density of ["comfortable", "compact"]) {
         const gaps = await root.evaluate((table, value) => {
-          table.setAttribute("data-density", value);
+          table.setAttribute("data-aurora-density", value);
           return [...table.querySelectorAll("tbody tr")].flatMap((row) => {
             const button = row.querySelector(
               '[data-control-scope="row"] button',
