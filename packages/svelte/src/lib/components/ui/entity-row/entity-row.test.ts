@@ -181,4 +181,17 @@ describe("RowActionsMenu — KEBAB_TRIGGER", () => {
     expect(KEBAB_TRIGGER).toContain("pointer-coarse:size-11");
     expect(KEBAB_TRIGGER).toContain("focus-visible:focus-ring");
   });
+
+  it("draws its icon larger below md and under a coarse pointer, and nowhere else", () => {
+    const icon = KEBAB_TRIGGER.split(" ").filter((c) => c.includes("svg"));
+    expect(icon).toHaveLength(4);
+    for (const prefix of ["max-md:", "pointer-coarse:"]) {
+      expect(icon).toContain(
+        `${prefix}[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)]`,
+      );
+      expect(icon).toContain(
+        `${prefix}[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]`,
+      );
+    }
+  });
 });

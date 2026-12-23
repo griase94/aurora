@@ -478,3 +478,35 @@ test("a placeholder row stands in the layout of its rows", async ({ page }) => {
   });
   expect(beside).toBeLessThan(2);
 });
+
+test("components-overlays-rowactionsmenu--phone-dots: larger dots, the same 44 px button and the same row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const measure = async (arg: string) => {
+    await page.goto(
+      `${storyUrl("components-overlays-rowactionsmenu--phone-dots")}${arg}`,
+      { waitUntil: "load" },
+    );
+    const trigger = page.locator('[data-slot="row-actions-trigger"]').first();
+    await trigger.waitFor();
+    return trigger.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const svg = el.querySelector("svg")!;
+      const scale = svg.getBoundingClientRect().width / 24;
+      const row = el.closest('[role="listitem"]')!.getBoundingClientRect();
+      return {
+        dot: (2 + parseFloat(getComputedStyle(svg).strokeWidth)) * scale,
+        button: [box.width, box.height],
+        row: row.height,
+      };
+    });
+  };
+  const now = await measure("");
+  const before = await measure("&args=dots:before");
+  expect(before.dot).toBeCloseTo(2.5, 1);
+  expect(now.dot).toBeGreaterThan(3.7);
+  expect(now.button).toEqual([44, 44]);
+  expect(before.button).toEqual([44, 44]);
+  expect(now.row).toBe(before.row);
+});

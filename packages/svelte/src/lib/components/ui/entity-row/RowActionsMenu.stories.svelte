@@ -41,9 +41,10 @@
 			{ keys: "↑ / ↓", effect: "Moves through the entries — that is bits-ui, not hand-written.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "Trigger", classes: "h-11 w-11 md:h-9 md:w-9 — min-h-11 needs its md:min-h-9, or it stays 44 everywhere", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
+			{ size: "Trigger", classes: "size-11, md:size-10, and 44 again under a coarse pointer", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
+			{ size: "Dots", classes: "22px icon, stroke 2.25 (dots of about 4px) below md and under a coarse pointer; 16px and 1.75 with a mouse from md up", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
 		],
-		tokens: ["--secondary", "--ink-500", "--ink-900", "--ring", "--popover"],
+		tokens: ["--secondary", "--ink-500", "--ink-900", "--ring", "--popover", "--au-row-menu-glyph", "--au-row-menu-stroke"],
 		related: ["EntityRow", "DropdownMenu", "InlineConfirm", "LockChip"],
 		guards: ["packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts"],
 		history: [
@@ -140,6 +141,35 @@
 			/>
 		{/each}
 	</EntityList>
+</Story>
+
+<!-- The dots on a phone, now and before: `before` sets the two hooks to the
+     earlier size. The button and the row keep their size in both. -->
+<Story
+	name="Phone dots"
+	exportName="PhoneDots"
+	argTypes={{ dots: { control: "inline-radio", options: ["now", "before"], description: "`now` (default): dots of about 4 px. `before`: 2.5 px." } } as never}
+	args={{ dots: "now" } as never}
+>
+	{#snippet template(args)}
+		{@const before = (args as unknown as { dots?: string }).dots === "before"}
+		<div class="max-w-[22.375rem]" style={before ? "--au-row-menu-glyph: 1rem; --au-row-menu-stroke: 1.75" : undefined}>
+			<EntityList label="Mitgliederliste">
+				{#each MEMBERS.slice(0, 3) as member (member.id)}
+					{#snippet rowActions()}
+						<RowActionsMenu label="Aktionen für {member.vorname} {member.nachname}" {items} />
+					{/snippet}
+					<EntityRow
+						role="listitem"
+						title="{member.nachname}, {member.vorname}"
+						href="/app/mitglieder/{member.id}"
+						meta={rowMeta}
+						actions={rowActions}
+					/>
+				{/each}
+			</EntityList>
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Keyboard" exportName="Keyboard" play={proveMenuOpens} args={{ items }} />
