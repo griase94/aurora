@@ -14,7 +14,6 @@
 	import { Button } from "@aurora/svelte/button";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { IconButton } from "@aurora/svelte/icon-button";
-	import { WELL_SURFACE } from "@aurora/svelte/classes";
 	import FileText from "@lucide/svelte/icons/file-text";
 	import Paperclip from "@lucide/svelte/icons/paperclip";
 	import X from "@lucide/svelte/icons/x";
@@ -40,7 +39,7 @@
 		name?: string;
 		label: string;
 		hint?: string;
-		/** The server's message about the file. */
+		/** What is wrong with the file, or that one is missing: the form says it. */
 		error?: string;
 		/** The identity of the answer that carries `error`: a new answer shows the same sentence again. */
 		errorKey?: unknown;
@@ -120,25 +119,14 @@
 <FieldGroup {label} for={id} {required} {hint} error={shown || undefined}>
 	{#snippet children({ describedBy, invalid })}
 		<!--
-			The input posts the file and carries `required`, so a form's submit guard
-			judges it with the other fields and its sentence lands in this group's
-			line. It is never a tab stop: focus sent to it goes on to the button.
+			The input posts the file and is never a tab stop. It carries no
+			`required`: whether a file is missing is the form's to say, through
+			`error`, in the form's own words.
 		-->
-		<input
-			bind:this={input}
-			type="file"
-			{name}
-			{accept}
-			required={required && !chosen}
-			class="sr-only"
-			tabindex="-1"
-			aria-hidden="true"
-			{onchange}
-			onfocus={() => document.getElementById(id)?.focus()}
-		/>
+		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} />
 		{#if chosen}
 			<!-- The id sits on the line, not on the remove button: a click on the field's label must not remove the file. -->
-			<div {id} tabindex="-1" role="group" aria-label={label} aria-describedby={describedBy} class="flex items-center gap-3 p-2 ps-3 {WELL_SURFACE}">
+			<div {id} tabindex="-1" role="group" aria-label={label} aria-describedby={describedBy} class="flex items-center gap-3 rounded-control bg-muted p-2 ps-3">
 				{#if chosen.previewUrl}
 					<img src={chosen.previewUrl} alt="" class="size-10 shrink-0 rounded-inner object-cover" />
 				{:else}
@@ -151,7 +139,8 @@
 				<IconButton icon={X} size="sm" aria-label="{removeLabel} {chosen.name}" onclick={remove} />
 			</div>
 		{:else}
-			<div>
+			<!-- As wide as the fields on a phone, its own width from 28rem. -->
+			<div class="flex flex-col @md:block">
 				<!-- Named by its own words: the field's label alone would name it "Receipt". -->
 				<Button {id} variant="secondary" aria-label="{label}: {chooseLabel}" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
 					<Paperclip aria-hidden="true" />{chooseLabel}

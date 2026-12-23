@@ -40,12 +40,17 @@ export function states(demo: {
         ok: false,
         errors: {
           date: "This date is more than 90 days ago. Claims are paid for the last 90 days.",
-          iban: "This IBAN belongs to a savings account. Give a current account.",
+          iban: "We could not reach this account. Check the IBAN with your bank.",
         },
-        values: { ...claim, date: "2026-05-02" },
+        values: { ...claim, date: "2026-05-02", consent: true },
       },
     },
-    submitting: { ...base, values: claim, proof: receipt, submitting: true },
+    submitting: {
+      ...base,
+      values: { ...claim, consent: true },
+      proof: receipt,
+      submitting: true,
+    },
     offline: {
       ...base,
       values: { what: claim.what, amountCents: claim.amountCents },
@@ -54,9 +59,9 @@ export function states(demo: {
     closed: {
       ...base,
       closed: {
-        title: "Claims for 2025 are closed",
+        title: "Claims are paused until 1 October",
         description:
-          "The books for 2025 were closed on 31 March. For an older receipt, write to claims@mossandlantern.example.",
+          "We are moving to a new bank account. From 1 October you can hand in claims again, also for what you pay in the meantime.",
       },
     },
     submitted: {

@@ -79,7 +79,6 @@
     "@aurora/svelte/button",
     "@aurora/svelte/callout",
     "@aurora/svelte/checkbox",
-    "@aurora/svelte/classes",
     "@aurora/svelte/connection-status",
     "@aurora/svelte/context",
     "@aurora/svelte/copy-field",
@@ -87,7 +86,6 @@
     "@aurora/svelte/date-field",
     "@aurora/svelte/drill-link",
     "@aurora/svelte/email-field",
-    "@aurora/svelte/empty-state",
     "@aurora/svelte/facts-table",
     "@aurora/svelte/field",
     "@aurora/svelte/field-group",
@@ -100,6 +98,7 @@
     "@aurora/svelte/input",
     "@aurora/svelte/money-display",
     "@aurora/svelte/money-field",
+    "@aurora/svelte/smart-field",
     "@aurora/svelte/timeline"
   ],
   "data": [
@@ -131,12 +130,17 @@
     {
       "prop": "closed",
       "type": "{ title: string; description: string } | null",
-      "meaning": "Nothing is taken right now; the reason replaces the form."
+      "meaning": "Nothing is taken right now: the reason is the page's heading and says when claims are taken again."
     },
     {
       "prop": "payoutDays",
       "type": "number",
       "meaning": "The working days the page promises until the money is paid."
+    },
+    {
+      "prop": "claimWindowDays",
+      "type": "number",
+      "meaning": "How many days back an expense may lie, said under the date before anyone is refused for it; 0 for no limit."
     },
     {
       "prop": "contact",
@@ -185,7 +189,7 @@
     {
       "id": "closed",
       "title": "Closed",
-      "note": "The reason stands where the form was."
+      "note": "The reason is the heading and says when claims are taken again; one way to write stands below it."
     },
     {
       "id": "submitted",
@@ -223,7 +227,7 @@
     {
       "id": "empty-fields",
       "question": "When does the form say what is missing?",
-      "default": "On the first press of the button: every empty or malformed field says so in its own line and focus moves to the first. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
+      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them, and focus moves to the first. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
       "options": [
         "On the first press",
         "The footer names what is missing from the start"
@@ -259,7 +263,7 @@
     },
     {
       "what": "The submit guard's sentence reaches only a field group's line. A required checkbox it stops shows none, and a plain input has to sit in a field group to show one, where a server error then stays while the person corrects it.",
-      "standIn": "The confirmation is not `required` on its input: the screen judges it on submit and hands the field its error. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
+      "standIn": "The confirmation is not `required` on its input: the screen hears every press from the form's submit guard and hands the confirmation, and the receipt, their sentences. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",

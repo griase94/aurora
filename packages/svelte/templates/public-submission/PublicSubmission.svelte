@@ -19,9 +19,11 @@
 		name: string;
 		email: string;
 		iban: string;
+		/** The confirmation box. A refusal hands it back, so it is not asked for twice. */
+		consent?: boolean;
 	};
 
-	export type ClaimField = keyof ClaimValues | "proof" | "consent";
+	export type ClaimField = keyof ClaimValues | "proof";
 
 	/** The form action's answer. */
 	export type ClaimResult =
@@ -55,7 +57,6 @@
 	import { DateField } from "@aurora/svelte/date-field";
 	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmailField } from "@aurora/svelte/email-field";
-	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
 	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
@@ -67,6 +68,7 @@
 	import { Input } from "@aurora/svelte/input";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { MoneyField } from "@aurora/svelte/money-field";
+	import { smartSubmitGuard } from "@aurora/svelte/smart-field";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
 	import CircleCheck from "@lucide/svelte/icons/circle-check";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
@@ -80,6 +82,7 @@
 		offline = false,
 		closed = null,
 		payoutDays = 5,
+		claimWindowDays = 90,
 		contact = "claims@example.org",
 		privacyHref = "/privacy",
 		statusHref,
@@ -99,10 +102,12 @@
 		submitting?: boolean;
 		/** The device is offline: the form stays usable, sending waits. */
 		offline?: boolean;
-		/** Claims are not taken right now; the reason replaces the form. */
+		/** Claims are not taken right now: the reason is the page's heading, and says when they are taken again. */
 		closed?: { title: string; description: string } | null;
 		/** Working days until the money is paid, as promised on the page. */
 		payoutDays?: number;
+		/** How many days back an expense may lie. Said under the date, so nobody meets the rule first as a refusal; `0` for no limit. */
+		claimWindowDays?: number;
 		/** Where questions go. */
 		contact?: string;
 		privacyHref?: string;
@@ -124,7 +129,7 @@
 	let name = $state(start.name ?? "");
 	let email = $state(start.email ?? "");
 	let iban = $state(start.iban ?? "");
-	let consent = $state(false);
+	let consent = $state(start.consent ?? false);
 	let chosen = $state<ChosenFile | null>(untrack(() => proof));
 
 	/** Every field in the form's order: its control's id and its label. */
@@ -143,9 +148,15 @@
 	// The submit is ready from the start. A press with something missing is
 	// answered by the fields: the smart fields' submit guard stops it, every
 	// required field that is empty or malformed says so in its own line, and
-	// focus moves to the first. `submit` below runs only once they all pass,
-	// and judges what is left: the confirmation, and the connection.
-	let consentAsked = $state(false);
+	// focus moves to the first. The guard cannot speak for the receipt and the
+	// confirmation, so the screen does, on the same press: it hears every
+	// press the guard judged. `submit` below runs only once the fields pass.
+	let formEl: HTMLFormElement | undefined = $state();
+	let pressed = $state(false);
+	$effect(() => {
+		if (!formEl) return;
+		return smartSubmitGuard(formEl).subscribe(() => (pressed = true));
+	});
 	let heldOffline = $state(false);
 	$effect(() => {
 		// Back online: the held press is over.
@@ -153,15 +164,17 @@
 	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>({
 		...refused?.errors,
-		...(consentAsked && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
+		...(pressed && !chosen ? { proof: "Add the receipt." } : {}),
+		...(pressed && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
 	});
 
 	function submit(event: SubmitEvent) {
-		if (!consent) {
+		pressed = true;
+		const gap = !chosen ? "claim-proof" : !consent ? "claim-consent" : null;
+		if (gap) {
 			event.preventDefault();
-			consentAsked = true;
-			// The sentence first, then focus: the box is then read with it.
-			void tick().then(() => document.getElementById("claim-consent")?.focus());
+			// The sentence first, then focus: the control is then read with it.
+			void tick().then(() => document.getElementById(gap)?.focus());
 			return;
 		}
 		if (offline) {
@@ -179,6 +192,13 @@
 
 	let announcer: CopyAnnouncer | undefined = $state();
 
+	// The confirmation takes the form's place: its heading takes focus, so the
+	// page scrolls to it and a screen reader starts there.
+	let arrival: HTMLElement | undefined = $state();
+	$effect(() => {
+		if (received) arrival?.focus();
+	});
+
 	const when = (value: string) => formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long" });
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 	const masked = (value: string) => `${value.slice(0, 4)} •••• ${value.slice(-4)}`;
@@ -190,7 +210,7 @@
 					{ label: label("amountCents"), value: money(received.values.amountCents ?? 0), variant: "amount" },
 					{ label: label("date"), value: when(received.values.date), variant: "date" },
 					{ label: label("proof"), value: received.proofName },
-					{ label: "Paid to", value: masked(received.values.iban), variant: "iban" },
+					{ label: "We pay into", value: masked(received.values.iban), variant: "iban" },
 				]
 			: [],
 	);
@@ -200,7 +220,7 @@
 	<Timeline>
 		<TimelineItem tone={done ? "success" : "neutral"} size="sm">
 			<p class="text-body font-medium text-ink-900">{done ? "We have your claim" : "You send the claim"}</p>
-			<p class="text-meta text-ink-500">{done && received ? when(received.receivedAt) : "You get a reference by email straight away."}</p>
+			<p class="text-meta text-ink-500">{done && received ? when(received.receivedAt) : "You get a confirmation by email straight away."}</p>
 		</TimelineItem>
 		<TimelineItem tone={done ? "open" : "neutral"} size="sm">
 			<p class="text-body font-medium text-ink-900">We check it</p>
@@ -213,16 +233,22 @@
 	</Timeline>
 {/snippet}
 
+{#snippet questions()}
+	<p class="text-meta text-ink-500">
+		Questions? Write to <a class="font-medium text-ink-700 underline underline-offset-2" href="mailto:{contact}">{contact}</a>
+	</p>
+{/snippet}
+
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
-		<div class="mx-auto flex max-w-xl flex-col gap-section">
+		<div class="flex max-w-[34rem] flex-col gap-section">
 			<header class="flex flex-col gap-stack">
 				<CircleCheck class="size-10 text-severity-success" aria-hidden="true" />
 				<div class="flex flex-col gap-stack-tight">
-					<h1 class="text-display font-semibold text-balance text-ink-900">We have your claim</h1>
+					<h1 bind:this={arrival} tabindex="-1" class="text-display font-semibold text-balance text-ink-900 outline-none">We have your claim</h1>
 					<p class="text-lead text-pretty text-ink-700">
-						Thank you, {received.values.name.split(" ")[0]}. A copy is on its way to {received.values.email}.
+						Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to {received.values.email}.
 					</p>
 				</div>
 				<div class="flex flex-col gap-stack-tight">
@@ -250,25 +276,28 @@
 					<DrillLink href={statusHref(received.reference)}>Check the status</DrillLink>
 				{/if}
 			</div>
+			{@render questions()}
+		</div>
+	{:else if closed}
+		<!-- A shut door, said plainly: the reason is the heading, and it says when the door opens again. -->
+		<div class="flex max-w-[34rem] flex-col gap-stack-loose">
+			<header class="flex flex-col gap-stack-tight">
+				<h1 class="text-display font-semibold text-balance text-ink-900">{closed.title}</h1>
+				<p class="text-lead text-pretty text-ink-700">{closed.description}</p>
+			</header>
+			<div><Button variant="secondary" href="mailto:{contact}">Write to us</Button></div>
 		</div>
 	{:else}
 		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:justify-between">
-			<div class="flex min-w-0 flex-col gap-section">
+			<div class="flex max-w-[34rem] min-w-0 flex-col gap-section">
 				<header class="flex flex-col gap-stack-tight">
 					<h1 class="text-display font-semibold text-balance text-ink-900">Claim an expense</h1>
-					{#if !closed}
-						<p class="text-lead text-pretty text-ink-700">
-							Paid for something on our behalf? Tell us what it was and add the receipt. We check it and pay you back within {payoutDays} working days.
-						</p>
-					{/if}
+					<p class="text-lead text-pretty text-ink-700">
+						Paid for something on our behalf? Tell us what it was and add the receipt. We check it and pay you back within {payoutDays} working days.
+					</p>
 				</header>
 
-				{#if closed}
-					<EmptyState headingLevel={2} title={closed.title} description={closed.description}>
-						{#snippet action()}<Button variant="secondary" href="mailto:{contact}">Write to us</Button>{/snippet}
-					</EmptyState>
-				{:else}
-					<form method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-section" onsubmit={submit}>
+					<form bind:this={formEl} method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-section" onsubmit={submit}>
 						{#if offline}
 							<Callout tone="warn" title="You are offline" subtitle="Keep filling in the form: nothing is lost while this page stays open. You can send it once you are back online.">
 								{#snippet icon()}<WifiOff />{/snippet}
@@ -277,6 +306,8 @@
 						<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
 						<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
 
+						<!-- The fields, then what the person confirms and sends: one group, a step apart. -->
+						<div class="flex flex-col gap-stack-loose">
 						<!-- Section fieldsets keep their own distance from each other inside a `stack` column. -->
 						<div class="flex flex-col gap-stack">
 						<Fieldset.Root variant="section">
@@ -292,7 +323,7 @@
 										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />
 									{/snippet}
 								</FieldGroup>
-								<FieldGroup label={label("date")} for="claim-date" required error={errors.date} errorKey={form}>
+								<FieldGroup label={label("date")} for="claim-date" required error={errors.date} errorKey={form} hint={claimWindowDays ? `Within the last ${claimWindowDays} days.` : undefined}>
 									{#snippet children({ describedBy, invalid })}
 										<DateField id="claim-date" name="date" size="hero" required bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
 									{/snippet}
@@ -324,7 +355,7 @@
 						<div>
 						<div class="flex flex-col gap-stack">
 							<Field.Root for="claim-consent" error={errors.consent}>
-								<!-- Not `required` on the input: the guard would stop the press without a visible sentence here. `submit` judges it. -->
+								<!-- Not `required` on the input: the guard would stop the press without a visible sentence here. The screen judges it. -->
 								<CheckboxRow id="claim-consent" name="consent" bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
 							</Field.Root>
 							<p class="text-meta text-pretty text-ink-500">
@@ -334,6 +365,7 @@
 							<FormFooter
 								{submitting}
 								submitLabel="Send claim"
+								messages={{ submitting: "Sending…" }}
 								nonFieldError={refused?.message
 									? { severity: "critical", message: refused.message }
 									: offline && heldOffline
@@ -341,18 +373,18 @@
 										: undefined}
 							/>
 						</div>
+						<!-- Beside the form from 56rem (the aside); under it on a phone, where the aside is not shown. -->
+						<div class="@4xl:hidden">{@render questions()}</div>
+						</div>
 					</form>
-				{/if}
 			</div>
 
-			<aside class="hidden flex-col gap-stack-loose @4xl:pt-2 {closed ? '' : '@4xl:flex'}" aria-labelledby="claim-steps">
+			<aside class="hidden flex-col gap-stack-loose @4xl:flex @4xl:pt-2" aria-labelledby="claim-steps">
 				<div class="flex flex-col gap-stack">
 					<h2 id="claim-steps" class="text-title-s font-semibold text-ink-900">What happens next</h2>
 					{@render steps(false)}
 				</div>
-				<p class="text-meta text-ink-500">
-					Questions? Write to <a class="font-medium text-ink-700 underline underline-offset-2" href="mailto:{contact}">{contact}</a>
-				</p>
+				{@render questions()}
 			</aside>
 		</div>
 	{/if}
