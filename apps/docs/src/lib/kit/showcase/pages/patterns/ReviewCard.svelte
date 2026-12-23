@@ -1,5 +1,5 @@
-<!-- The Auslage review: kit parts (with docs-local stand-ins for the avatar,
-     the medallion and the timeline's words), a real state. Freigeben and Ablehnen move
+<!-- The Auslage review: kit parts (with docs-local stand-ins for the
+     medallion and the timeline's words), a real state. Freigeben and Ablehnen move
      the chip, the medallion, the timeline and the Callout. Each step removes
      the button that was pressed, so focus moves to the next step's button
      (it fell to <body>, a sidebar's length from the card). -->
@@ -11,7 +11,7 @@
   import { FactsTable } from "../../../../../../../../packages/svelte/src/lib/components/ui/facts-table/index.js";
   import ReviewTimeline, { type TimelineEvent } from "../../../stand-ins/ReviewTimeline.svelte";
   import { Callout } from "../../../../../../../../packages/svelte/src/lib/components/ui/callout/index.js";
-  import Avatar from "../../../stand-ins/Avatar.svelte";
+  import { Avatar } from "../../../../../../../../packages/svelte/src/lib/components/ui/avatar/index.js";
   import { formatMoney } from "../../../../../../../../packages/svelte/src/lib/components/ui/money/money.svelte";
   import { REVIEW_STATUS } from "../../../stand-ins/review-status";
   import Check from "@lucide/svelte/icons/check";
@@ -73,7 +73,7 @@
        X-ray tags components, and a recipe is not one. -->
   <article class="{CARD_SURFACE} {CARD_PAD} flex flex-col gap-5">
     <header class="flex flex-wrap items-center gap-3">
-      <Avatar first="Anna" last="Huber" />
+      <Xr name="Avatar"><Avatar name="Anna Huber" /></Xr>
       <!-- Never narrower than the id: an id cut short is no id. The status
            chip wraps to its own line instead. -->
       <div class="min-w-max flex-1">

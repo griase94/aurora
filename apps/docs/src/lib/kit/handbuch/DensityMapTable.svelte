@@ -12,13 +12,16 @@
 
 	const rows = CORE_TOKENS.filter((t) => t.group === "Size" || t.group === "Density");
 
-	/** A value with its coarse-pointer value beside it, when that differs. */
-	const pair = (fine: string, coarse?: string) =>
-		coarse === undefined || coarse === fine ? fine : `${fine} / ${coarse}`;
-	const comfortable = (t: TokenDef) => pair(t.light, t.coarse);
+	/** A value with its coarse-pointer value beside it, and the one from 48rem, where they differ. */
+	const pair = (fine: string, coarse?: string, wide?: string) =>
+		[
+			coarse === undefined || coarse === fine ? fine : `${fine} / ${coarse}`,
+			...(wide === undefined || wide === fine ? [] : [`${wide} from 48rem`]),
+		].join(", ");
+	const comfortable = (t: TokenDef) => pair(t.light, t.coarse, t.wide);
 	const scoped = (t: TokenDef, d: "compact" | "touch") => {
 		const v = t.density?.[d];
-		return v ? pair(v.value, v.coarse) : "";
+		return v ? pair(v.value, v.coarse, v.wide) : "";
 	};
 </script>
 

@@ -50,6 +50,7 @@ import { REPO, listPackages, tarballName } from "./lib/packages.mjs";
 import {
   KNOWN_CHANGES,
   fillRegion,
+  ENTRIES,
   upgradeNotesText,
 } from "./upgrade-notes.mjs";
 
@@ -378,6 +379,9 @@ function main() {
           notesFile,
           fillRegion(original.toString("utf8"), notes.text),
         );
+        const entriesFile = join(cwd, ENTRIES);
+        filled.set(entriesFile, readFileSync(entriesFile));
+        writeFileSync(entriesFile, notes.entries);
         console.log(
           `aurora:pack: upgrade notes: ${notes.fragments} fragment(s) in ${notes.versions} version(s)`,
         );

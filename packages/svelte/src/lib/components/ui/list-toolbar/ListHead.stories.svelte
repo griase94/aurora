@@ -352,7 +352,7 @@
 
 <!-- The row trail every list story shares: status first, then the amount
      as Money (15/600, tabular), so the amounts end on one right edge and a
-     phone stacks the amount over its status. The rows are the three the
+     phone stands the amount beside the name. The rows are the three the
      active „Offen" lens holds, so the amount is an open claim
      (OPEN_CLAIM_KIND). -->
 {#snippet rowTrailing()}

@@ -10,3 +10,20 @@
   on, so leave it out where any fraction is allowed. An amount of money is `MoneyField`.
 - Check: the form posts the plain number (`1234.5`). A form that also works without JavaScript
   posts the text as typed: read it with `parseNumber(text, locale)`.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["smart-field"],
+      "look": "same",
+      "why": "The sentence about characters that a paste lost moved to a file of its own, word for word."
+    },
+    {
+      "components": ["engines"],
+      "look": "same",
+      "why": "The number engine is new; what was there draws nothing."
+    }
+  ]
+}
+```
