@@ -79,10 +79,10 @@
        live list portals to the page body, outside an inert wall tile. -->
   <div class="flex w-72 flex-col">
     <div class="flex flex-col rounded-surface bg-popover shadow-elev-3">
-      <span class="flex h-11 items-center border-b border-hairline px-3 text-lead text-ink-900">Gar<span class="ml-px h-5 w-px bg-ink-900"></span></span>
+      <span class="flex h-control-md items-center border-b border-hairline px-3 text-lead text-ink-900">Gar<span class="ml-px h-5 w-px bg-ink-900"></span></span>
       <div class="flex flex-col p-1">
         {#each OPTIONS.filter((o) => o.label.toLowerCase().includes("gar")) as o, i (o.value)}
-          <span class="flex min-h-9 items-center gap-2 rounded-inner px-2 py-1.5 text-body text-ink-700 {i === 0 ? 'bg-muted text-ink-900' : ''}"><Check class="invisible size-4 shrink-0" strokeWidth={2.25} />{o.label}</span>
+          <span class="flex min-h-option items-center gap-2 rounded-inner px-2 py-1.5 text-body text-ink-700 {i === 0 ? 'bg-muted text-ink-900' : ''}"><Check class="invisible size-4 shrink-0" strokeWidth={2.25} />{o.label}</span>
         {/each}
       </div>
     </div>

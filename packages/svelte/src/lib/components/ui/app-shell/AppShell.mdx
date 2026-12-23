@@ -50,9 +50,21 @@ paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
 
 | Shell width        | `navigation="auto"`                                      | `sidebar`               | `drawer`                          | `top`                                |
 | ------------------ | -------------------------------------------------------- | ----------------------- | --------------------------------- | ------------------------------------ |
-| below 40rem        | bottom bar with `bottomItems`, else drawer (menu button) | rail                    | bottom bar or drawer              | links as a second row, or bottom bar |
-| 40rem to 75rem     | rail                                                     | sidebar                 | drawer                            | links in the top bar                 |
+| below 40rem        | bottom bar with `bottomItems`, else drawer (menu button) | slim rail, no labels    | bottom bar or drawer              | links as a second row, or bottom bar |
+| 40rem to 75rem     | rail                                                     | sidebar                 | drawer                            | a second row, from 56rem in the bar  |
 | 75rem and wider    | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)       | drawer                            | links in the top bar                 |
+
+`sidebarFrom` moves the last step of `auto`: `lg` starts the sidebar at 64rem,
+`xl` (default) at 75rem, and a length in rem or px ("70rem") anywhere. The two
+names are container queries and right on the first paint. A length cannot be:
+until the shell has measured itself, the server's markup behaves like `xl`. The
+toggle between sidebar and rail shows from the same width.
+
+<Canvas of={Stories.SidebarFrom} sourceState="none" withToolbar={false} />
+
+The server draws the desktop form. In a narrower window the stylesheet makes do
+with it until the shell has measured itself: the list takes the rail's shape in
+the rail's column, and the search is no wider than its button.
 
 `data-navigation` on the root names the mode after measuring
 (`bottom | drawer | rail | sidebar | top`). On a very wide screen the
@@ -71,11 +83,37 @@ and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
 <Canvas of={Stories.Desktop} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Ultrawide} sourceState="none" withToolbar={false} />
 
-## 02 When to use
+## 02 Anatomy
 
-Use one AppShell around every signed-in screen of an app. A page inside it
-owns its own gutter and width; the shell's main has no inline padding. For a
-full-bleed page (a map, a board) render it straight into the shell.
+Skip links, an optional banner, the navigation panel, then a column of top bar
+and `main`, and the bottom bar last. The panel is one element in every form:
+its head (the brand), the workspace and its foot stand still, and only the
+navigation between them scrolls. A page inside main owns its own gutter and
+width; main has no inline padding.
+
+## 03 When to use
+
+**Yes**
+
+- For the frame of an app people sign in to: navigation, top bar, main and the phone's bottom bar from one tree.
+- When the same navigation must work as a sidebar, a rail, a drawer and a bottom bar.
+
+**No**
+
+- For a public page, a sign-in or an error page: there is nothing to navigate.
+- Around one part of a page: there is one app shell per document.
+
+**Instead**
+
+- The column of a page → `ui/page-shell`.
+- A navigation inside a page → `ui/side-nav`.
+
+**Ask first**
+
+- How many places does the navigation have? Three to six without children can stand in the bar: `navigation="top"`; more: `auto`.
+- Which three to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
+- Is there one thing people create all day? It becomes the bar's centre `action`.
+- Does a page need its own scroll area, such as a board? Then `scroll="main"`.
 
 ### Rules
 
@@ -93,12 +131,27 @@ full-bleed page (a map, a board) render it straight into the shell.
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.PhoneSearchTop} sourceState="none" withToolbar={false} />
 
-## 03 Variants
+## 04 Variants
+
+### The top bar
+
+The brand stands at the start, the search, the actions and the account at the
+end. The home link is as wide as the brand, not as the free room:
+`--au-app-shell-brand-width` (8.25rem) sets it, also for a `brand` snippet of
+your own. The search is `--au-app-shell-command-width` wide: 24rem by default,
+20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
+it is a 44 px button.
+
+### Top navigation
 
 <Canvas of={Stories.TopNavigation} sourceState="none" withToolbar={false} />
 
-With `bottomItems` a `top` shell keeps its links in the top bar from 40rem;
-on a phone the bottom bar replaces the link strip.
+`navigation="top"` draws the top-level items as text links: a badge, an
+external link's sign and new tab are kept, icons and children are not. From a
+56rem shell the links stand in the top bar's row; below it they are a second
+row that scrolls sideways, fades where more links wait and starts at the current
+one. `footer` items stand at its end. With `bottomItems` the bottom bar replaces
+the links below 40rem.
 
 <Canvas of={Stories.TopNavigationBottom} sourceState="none" withToolbar={false} />
 
@@ -108,6 +161,10 @@ on a phone the bottom bar replaces the link strip.
 sticky above the top bar and part of the top inset. `notice` is for
 informational bands: in flow at the top of main, it scrolls away and is never
 part of an inset.
+
+While a banner shows it is the first band on the screen, so it, and not the top
+bar, keeps clear of a notch: add `--au-app-shell-safe-top` to its own top
+padding. A banner that renders nothing leaves the safe area with the top bar.
 
 <Canvas of={Stories.BannerNotice} sourceState="none" withToolbar={false} />
 
@@ -120,21 +177,47 @@ text or a row link stretched over its row stays inside the scroller instead of
 making the whole page scroll. Its end clears the raised centre action. Nothing
 covers main's top in this mode, so `--au-app-shell-inset-top` is 0 inside main
 and keeps the real value on `html`. Main keeps a gutter for a classic scrollbar,
-and the top bar steps in by the same width.
+and the top bar steps in by the same width. The browser does not restore the
+scroll of an element, so the shell does: a new page starts at its top, back and
+forward return to where the page was left, and a changed query (a filter) moves
+nothing. When a page's content comes later, the shell holds the old place until
+main is tall enough, the person scrolls or two seconds are over.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 
-## 04 States
+## 05 States
 
-The drawer opens from the inline start, `min(20rem, 100% - 3.5rem)` wide, over
-a blurred scrim (`--au-scrim`, `--au-scrim-blur`). While it is open the rest
-of the frame is `inert`, the document does not scroll and Tab stays inside.
-`pending` shows a thin line under the top bar after the kit's busy delay and
-sets `aria-busy` on main.
+The drawer opens from the side of its button, `min(20rem, 100% - 3.5rem)` wide,
+over the kit's one scrim: from the inline end with a bottom bar, where More
+stands, and from the inline start with a menu button. It leaves the same way.
+While it is open the rest of the frame is `inert`, the document does not scroll
+and Tab stays inside. A link opened in a new tab or window leaves it open.
+`pending` shows a thin line under the top bar and sets `aria-busy` on main, both
+after the kit's busy delay.
+
+Content dissolves under the top bar, the bottom bar and the panel's head and
+foot over `--au-pinned-fade` (24px), only while something runs beneath
+(`data-scrolled`). The bar's fade stands down while a list's own head is stuck
+right under it, or while an action bar rests on the bottom bar. A sticky head of
+your own right under the top bar, such as a month row, says so with
+`data-pinned-under`; the `stuck` action tells when it is there:
+
+```svelte
+<div use:stuck data-pinned-under class="sticky top-(--au-app-shell-inset-top) bg-(--au-surface)">
+  October
+</div>
+```
+
+When the bars would take more than 40 % of the window's height (400 % zoom, a
+phone on its side, large text), the shell sets `data-short`: the bottom bar
+shrinks to a 44 px row of icons, and where the document scrolls the top bar
+scrolls with the page. With `scroll="main"` the top bar stays in its row.
+
+In print only the page is left, at its full length.
 
 <Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
 
-## 05 Sizes & canon
+## 06 Sizes & canon
 
 <KitCanon />
 
@@ -155,14 +238,16 @@ them certain: `navigation="sidebar"` starts at the sidebar's width, `top`
 at 0. With `auto` and `drawer` no start or bottom default is published and
 a consumer's `var(--au-app-shell-inset-start, 0px)` falls back to 0; the top
 inset always has a default. The css also sets `scroll-padding-block` from the
-insets, so a focused field is never under a bar. A bottom bar exists only
+insets and the fade, so a focused field is never under a bar. A bottom bar exists only
 where the model can reach the bottom form (`auto`, `drawer` or `top` with
 `bottomItems`); with `navigation="sidebar"` the `bottomItems` are ignored.
 Two shells on one page: the one mounted last writes the properties, and when
-it unmounts the previous one takes over again. On a touch screen the bottom bar steps aside while a field in main has
-focus and returns `KEYBOARD_SETTLE_MS` (100 ms) after it loses focus.
-Safe areas pad the bars through `--au-app-shell-safe-start` and
-`--au-app-shell-safe-end`.
+it unmounts the previous one takes over again. On a touch screen the bottom bar
+steps aside while a text field in main has focus. It returns as soon as the
+on-screen keyboard closes, or `KEYBOARD_SETTLE_MS` (100 ms) after the field loses
+focus. Safe areas pad the bars and the panel through `--au-app-shell-safe-top`,
+`--au-app-shell-safe-start` and `--au-app-shell-safe-end`; a docked panel covers
+the start, so the page beside it does not pad for it again.
 
 ### Shell tokens
 
@@ -178,6 +263,16 @@ defaults while the shell is mounted and are removed when it unmounts.
 The bar is hidden on wider layouts, while the on-screen keyboard is up and
 where the model has no bottom bar. Both tokens describe one shell: use one
 `AppShell` per page.
+
+### The selection dock
+
+A `SelectionBar` with `placement="dock"` in the page keeps clear of the frame:
+the shell sets `--selection-dock-bottom` (the bottom bar with its raised action,
+0 without a bar) and `--au-selection-bar-dock-inset-start` (the sidebar's or the
+rail's width, 0 for a drawer) on its root, in either scroll mode. Set them on an
+element inside the shell to decide them yourself.
+
+<Canvas of={Stories.SelectionDock} sourceState="none" withToolbar={false} />
 
 ### Layers
 
@@ -199,15 +294,18 @@ edge toward the page.
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
 
-## 06 Accessibility
+## 07 Accessibility
 
 **Sets**: "Skip to content" first in the frame, and "Skip to navigation" in
 the rail and sidebar modes; a `header`, the navigation `nav` (named by
 `messages.nav`), the bottom bar's `nav` with its own name (`messages.bar`) and
-`main` (focusable by the skip link). The open drawer is a `dialog` with
-`aria-modal="true"`; Escape, the scrim and a chosen link close it, and focus
-returns to More or the menu button. The collapse toggle reports
-`aria-expanded`. The pending line is an indeterminate `progressbar`.
+`main` (focusable by the skip link). "Skip to navigation" lands on the current
+link. The home link is named by the brand and "home", so voice control finds it
+by the word it shows. The open drawer is a `dialog` with `aria-modal="true"`; focus starts on the
+current link, or on Close when no item is current. Escape, the scrim and a chosen
+link close it, and focus returns to More or the menu button. The toggle is named
+"Sidebar" and reports `aria-expanded`. With `scroll="main"` main is a tab stop
+and shows a focus ring. The pending line is an indeterminate `progressbar`.
 
 **Expects**: names on icon-only buttons in the slots; at most `actionsMax`
 actions.
@@ -218,7 +316,7 @@ actions.
 
 <KitKnownGaps />
 
-## 07 Content & voice
+## 08 Content & voice
 
 - The words the shell adds (skip links, the menu button, the collapse toggle,
   the loading line, the navigation names) come from the message family
@@ -230,17 +328,17 @@ actions.
   `actionsMax`. `navFoot` gets `layout: "rail"` in the rail, so it can show a
   compact trigger.
 
-## 08 Playground
+## 09 Playground
 
 <Canvas of={Stories.Playground} />
 
 <KitControls of={Stories.Playground} />
 
-## 09 API
+## 10 API
 
 <KitProps of={Stories.Playground} />
 
-## 10 Tokens
+## 11 Tokens
 
 The shell reads its hooks with fallbacks; the navigation colours are the
 same hooks SideNav and BottomNav read.

@@ -42,7 +42,7 @@
 			{ keys: "Escape", effect: "Cancels and returns focus to the trigger.", provenBy: "States" },
 		],
 		canon: [
-			{ size: "Buttons", classes: 'Button size="cta": Abbrechen as ghost, the act as critical or success (ConfirmDialog footer)', guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "Buttons", classes: "Button md with 20px sides: Abbrechen as ghost, the act as critical or success (ConfirmDialog footer)", guard: "tests/unit/control-height-canon.test.ts" },
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--card"],
 		related: ["ConfirmDialog", "InlineConfirm", "RowActionsMenu", "FactsTable"],

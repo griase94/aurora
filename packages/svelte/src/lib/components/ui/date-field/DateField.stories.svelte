@@ -70,7 +70,7 @@
 		],
 		canon: [
 			{ size: "field", classes: "FIELD_CLASS: h-11 min-h-11 (flat 44, no md: step)", guard: "tests/unit/control-height-canon.test.ts" },
-			{ size: "row", classes: "FIELD_CLASS + md:h-10 md:min-h-10 (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "row", classes: "FIELD_CLASS at --au-control-h-row (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "hero", classes: "HERO_WRAP at the Betrag's 56px, the figure at the Betrag's size (HeroPair publishes --hero-figure-size; alone clamp(18px, 8cqi, 24px)); heroAnatomy=\"field\": FIELD_CLASS + h-14 min-h-14", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 			{ size: "hero field (smart engine)", classes: "FIELD_SHELL_CLASS at 56px ([data-size=pair]); in half a column the insets, the calendar zone and the value step like PAIR_INPUT, and the status rides on the calendar when the date would not fit beside it (measured)", guard: "PairFit (play)" },
 			{ size: "hero figure (smart engine)", classes: "HERO_INPUT's clamp(18px, 8cqi, 24px) and placeholder rule on the smart shell; the calendar glyph leading, a static mark when read-only", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
@@ -125,7 +125,7 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			size: { control: "select", options: ["field", "row", "hero"], description: "`field` 44px form control, `row` steps to 40 from md, `hero` the date beside a Betrag (56px)." },
+			size: { control: "select", options: ["field", "row", "hero"], description: "`field` 44px form control, `row` takes the row height of its scope, `hero` the date beside a Betrag (56px)." },
 			engine: { control: "inline-radio", options: ["mask", "smart"], description: "What runs inside the field: `mask` (the plain mask) or `smart` (words, the year that arrives, arrow steps, the one live line). Default `smart`." },
 			statusAt: { control: "inline-radio", options: ["edge", "inside", "badge"], description: "`engine=\"smart\"` only: where the status sits beside the calendar (default DATE_STATUS_AT, `inside`)." },
 			heroAnatomy: { control: "inline-radio", options: ["field", "figure"], description: "`size=\"hero\"` only: `field` (default) or `figure`, the Betrag's twin figure." },

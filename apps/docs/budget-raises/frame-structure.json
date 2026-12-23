@@ -1,0 +1,9 @@
+{
+  "why": "One tree for sidebar, rail, drawer, top links and bottom bar: exits, focus, fades and scroll memory of the drawer and the panel.",
+  "entries": {
+    "app-shell": 9693,
+    "nav": 177,
+    "side-nav": 6539
+  },
+  "atlas": { "singleShare": 30720 }
+}
