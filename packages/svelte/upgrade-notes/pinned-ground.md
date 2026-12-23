@@ -13,8 +13,8 @@
 - A surface of your own with a pinned bar in it says what it paints: `--au-pinned-ground` for its
   colour and, where it wears an elevation shadow, `--au-pinned-lift` for the step of that level
   (`var(--elev-4-surface)`). `--au-pinned-fill` stays the way for one bar to name a colour.
-- A bar with `pinned-fade-above` or `pinned-fade-below` is now always a stacking context, as a
-  sticky or fixed one was before. Only a bar that is merely `relative` and opens a menu out of
+- A bar with `pinned-fade-above` or `pinned-fade-below` is a stacking context while its fade shows,
+  as a sticky or fixed one always was. Only a bar that is merely `relative` and opens a menu out of
   itself without a portal needs a `z-index` of its own.
 - A test that expects `box-shadow: none` on a pinned bar finds transparent layers instead.
 - Check: a dialog and a sheet with a sticky form footer, on Dark, scrolled halfway.

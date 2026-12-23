@@ -49,7 +49,9 @@ describe("the colour of pinned chrome", () => {
       );
       // Below the content, yet never below the host's own ground.
       expect(fade).toContain("z-index: -1");
-      expect(fade).toContain("isolation: isolate");
+      expect(fade).toContain(
+        "&:is([data-scrolled], [data-stuck]) { isolation: isolate; }",
+      );
     }
   });
 

@@ -172,8 +172,8 @@
  * of the page's gradient they cover. For the two to meet the fade's box begins
  * at the bar's far edge, and the mask leaves only the fade of it, with 1px of
  * the bar, so no row of pixels between them is half covered. The box lies over
- * the bar's ground and under its content (z-index -1 in the host's own stacking
- * context).
+ * the bar's ground and under its content (z-index -1; a host whose fade shows is
+ * isolated).
  *
  * From 48rem the browser lays it on the window itself: a bar may start beside
  * a sidebar or a centred column. On a phone the bar starts at the window's
@@ -206,7 +206,9 @@
   }
 }
 @utility pinned-fade-above {
-  isolation: isolate;
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   /* Pinned to the window's lower edge: the lowest part of a gradient. */
   --_pinned-y: calc(100% + var(--au-pinned-offset, 0px));
   &::before {
@@ -249,7 +251,9 @@
   }
 }
 @utility pinned-fade-below {
-  isolation: isolate;
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   &::after {
     content: "";
     position: absolute;
