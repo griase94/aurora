@@ -9,7 +9,9 @@
  *
  * Heard in the document's capture phase, before any listener of the caller:
  * `read` gives the value as it stood, so `restore` can leave alone what a
- * caller wrote in its own reset listener. Returns what an effect cleans up with.
+ * caller wrote in its own reset listener. Returns what an effect cleans up with;
+ * a restore already on its way still runs, so a dialog that closes with the reset
+ * leaves the caller's bound value as it was at the start.
  */
 export function onFormReset<T>(owner: HTMLFormElement, read: () => T, restore: (before: T) => void): () => void {
   const doc = owner.ownerDocument;

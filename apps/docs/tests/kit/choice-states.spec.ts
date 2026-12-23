@@ -61,7 +61,7 @@ test("a click on Reset brings back the answers the form started with", async ({
   ]);
   for (const change of [true, false]) {
     if (change) {
-      await page.getByText("Monthly", { exact: true }).click();
+      await page.getByRole("radio", { name: "Monthly" }).click();
       await page.getByText("Remind me before it renews").click();
       expect(await sent()).toEqual([["plan", "monthly"]]);
     }

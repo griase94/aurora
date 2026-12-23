@@ -3,6 +3,7 @@ import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RadioGroup } from "../radio-group/index.js";
 import { Switch } from "../switch/index.js";
+import Closes from "./FormResetCloses.test.svelte";
 import { onFormReset } from "./form-reset.js";
 
 const later = () => new Promise((r) => setTimeout(r, 5));
@@ -82,6 +83,18 @@ describe("a control in a form that is reset by a click", () => {
     await click(target);
     expect(radio("A").checked).toBe(true);
     expect(radio("B").checked).toBe(false);
+  });
+
+  it("a bound value goes back although the reset closed the form", async () => {
+    const { container } = render(Closes);
+    const said = container.querySelector("output")!;
+    await fireEvent.click(screen.getByRole("radio", { name: "B" }));
+    expect(said.textContent).toBe("b");
+    press(container.querySelector("form")!);
+    await later();
+    flushSync();
+    expect(container.querySelector("form")).toBeNull();
+    expect(said.textContent).toBe("a");
   });
 
   it("Switch shows the state it started with", async () => {
