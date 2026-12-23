@@ -166,16 +166,16 @@ describe("CheckboxRow", () => {
   });
 
   it("a disabled row keeps its label in the disabled ink", () => {
-    render(CheckboxRow, { props: { label: "Managed", disabled: true } });
-    const cls = screen.getByText("Managed").className;
-    expect(cls).toContain("text-ink-500");
-    expect(cls).not.toContain("text-ink-900");
+    const { container } = render(CheckboxRow, { props: { label: "Managed", disabled: true } });
+    // The ink follows the checkbox, so a row that its Field disables has it too.
+    expect(container.querySelector('[data-slot="checkbox"]')!.hasAttribute("data-disabled")).toBe(true);
+    expect(screen.getByText("Managed").className).toContain("group-data-disabled/checkbox:text-ink-500");
   });
 
   it("the row's label classes win deterministically over the checkbox's own", () => {
     const { container } = render(CheckboxRow, { props: { label: "x", description: "y" } });
     const cls = container.querySelector('[data-slot="checkbox"]')!.className;
-    expect(cls).not.toContain("inline-flex");
+    expect(cls).not.toContain("inline-grid");
     expect(cls).toContain("gap-3");
     expect(cls).not.toContain("gap-2");
     expect(cls).toContain("items-start");

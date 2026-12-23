@@ -83,8 +83,11 @@
 	 * names the group.
 	 */
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { useWords } from "../_shared/words.js";
+	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { joinField } from "../field/join.js";
+	import { formHasSummary } from "../field-messages/jump.js";
 	import { radioGroupMessagesEn } from "./messages.js";
 	import { RADIO_INDICATOR } from "./indicator.js";
 	import "./radio-group.css";
@@ -124,8 +127,11 @@
 	const uid = $props.id();
 	const initial = value;
 
+	/** The submit guard's word where no Field stands around; the caller's error goes first. */
+	const guard = guardProblem(() => ref, { alone: true });
+	const problem = $derived(error ? null : guard.message);
 	const ownDescribedBy = $derived(
-		[description && `${uid}-d`, error && `${uid}-e`, rest["aria-describedby"]].filter(Boolean).join(" ") ||
+		[description && `${uid}-d`, (error || problem !== null) && `${uid}-e`, rest["aria-describedby"]].filter(Boolean).join(" ") ||
 			undefined,
 	);
 	const field = joinField(
@@ -135,7 +141,7 @@
 			required,
 			disabled,
 			readonly,
-			"aria-invalid": invalid ?? (error ? true : undefined),
+			"aria-invalid": invalid ?? (error || problem !== null ? true : undefined),
 			"aria-describedby": ownDescribedBy,
 		}),
 		() => () => focusAnswer(),
@@ -144,10 +150,14 @@
 	const fa = $derived(field?.attrs);
 	const off = $derived(field ? field.disabled : !!disabled);
 	const locked = $derived(field ? field.readonly : !!readonly);
-	const bad = $derived(field ? field.invalid : !!invalid || !!error);
+	const bad = $derived(field ? field.invalid : !!invalid || !!error || problem !== null);
 	const needed = $derived(field ? field.required : !!required);
+	/** Read-only cannot be answered, so it never stops a form. */
+	const asked = $derived(needed && !locked);
 	const groupName = $derived(fa?.name ?? name ?? uid);
 	const sz = $derived(resolveControlSize(size));
+	/** The form's ErrorSummary speaks for every field. */
+	const summaryOwned = $derived(formHasSummary(ref));
 
 	const inputs = () => [...(ref?.querySelectorAll<HTMLInputElement>('[data-slot="radio-group-input"]') ?? [])];
 
@@ -171,7 +181,7 @@
 	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
 	$effect(() => {
 		void [items.length, shape, off];
-		const message = needed && value == null ? t.required : "";
+		const message = asked && value == null ? t.required : "";
 		const all = inputs();
 		for (const r of all) r.setCustomValidity("");
 		all.find((r) => !r.disabled)?.setCustomValidity(message);
@@ -180,21 +190,16 @@
 	$effect(() => {
 		const owner = inputs()[0]?.form;
 		if (!owner) return;
-		// The reset event fires before the browser resets each radio to its
-		// default, which Svelte never sets: write the radios after it. Heard
-		// in the document's capture phase, before any listener of the caller:
-		// a caller that writes `value` in its own reset listener keeps it.
-		const doc = owner.ownerDocument;
-		const reset = (e: Event) => {
-			if (e.target !== owner) return;
-			const before = value;
-			queueMicrotask(() => {
+		// The browser has cleared every radio by then, and a caller that wrote
+		// `value` in its own reset listener keeps it.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
 				if (value === before) value = initial;
 				for (const r of inputs()) r.checked = r.value === value;
-			});
-		};
-		doc.addEventListener("reset", reset, true);
-		return () => doc.removeEventListener("reset", reset, true);
+			},
+		);
 	});
 </script>
 
@@ -251,7 +256,7 @@
 					value={key}
 					{form}
 					{checked}
-					required={needed}
+					required={asked}
 					disabled={itemOff}
 					aria-labelledby={item ? undefined : `${uid}-${index}-l`}
 					aria-describedby={text ? `${uid}-${index}-d` : undefined}
@@ -272,7 +277,10 @@
 			</label>
 		{/each}
 	</div>
-	{#if error}
-		<p id="{uid}-e" data-slot="radio-group-error">{error}</p>
-	{/if}
+	<!-- Always mounted: an error that comes later is announced. -->
+	<div aria-live={summaryOwned ? "off" : "polite"} data-slot="radio-group-error-live">
+		{#if error}<p id="{uid}-e" data-slot="radio-group-error">{error}</p>{/if}
+	</div>
+	<!-- Outside the live region: the guard has already spoken this sentence. -->
+	{#if problem !== null}<p id="{uid}-e" data-slot="radio-group-error">{problem}</p>{/if}
 </fieldset>

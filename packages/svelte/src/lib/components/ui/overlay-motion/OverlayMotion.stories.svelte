@@ -19,7 +19,7 @@
 			docs: {
 				description: {
 					component:
-						"How every overlay arrives and leaves. Modal surfaces (Dialog, Sheet, BottomSheet, ConfirmDialog) arrive on the house spring over --dur-overlay (about 1 % past rest, settled by 380 ms) and leave on --ease-exit over --dur-fast. Anchored surfaces (Popover, DropdownMenu) fade and scale from .97 out of their trigger: 150 ms in on --ease-out-expo, 90 ms out on --ease-exit. All of it runs as CSS transitions from a @starting-style, so a close during the open retargets from where the surface is. Reduced motion fades only, at the same durations.",
+						"How every overlay arrives and leaves. Modal surfaces (Dialog, Sheet, BottomSheet, ConfirmDialog) arrive on the house spring over --dur-overlay (no bounce, settled by 380 ms) and leave on --ease-exit over --dur-fast; the scrim dims over --dur-base while they land. Anchored surfaces (Popover, DropdownMenu) fade and scale from .97 out of their trigger: 150 ms in on --ease-out-expo, 90 ms out on --ease-exit. All of it runs as CSS transitions from a @starting-style, so a close during the open retargets from where the surface is. Reduced motion fades only, at the same durations.",
 				},
 			},
 		},
@@ -164,7 +164,7 @@
 				<Popover.Trigger>
 					{#snippet child({ props })}<Button {...props} variant="secondary">Filter</Button>{/snippet}
 				</Popover.Trigger>
-				<Popover.Content>
+				<Popover.Content aria-label="Filter">
 					<p class="text-body m-0 text-ink-700">Status, Sphäre und Zeitraum.</p>
 				</Popover.Content>
 			</Popover.Root>

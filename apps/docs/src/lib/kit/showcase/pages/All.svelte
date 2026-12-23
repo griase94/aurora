@@ -15,6 +15,7 @@
   import { INTERNAL } from "../public";
   import { peek, setQuery } from "../route.svelte";
   import { holdAnchor } from "../anchor";
+  import { settling } from "../wall/work";
   import { t, L } from "../i18n/strings";
   import { GROUPS } from "../groups";
   import { INDEX, LIVE, INDEX_BY_ID, statusFor } from "../meta";
@@ -57,6 +58,9 @@
       smooth: clicked && !ui.reduced,
       // Focus follows only a click, and only once the head is in view.
       onLanded: clicked ? () => document.getElementById(`family-${id}`)?.focus({ preventScroll: true }) : undefined,
+      // A long scroll starts many tiles' code on the way: the ones above the
+      // head can mount after a second's quiet, so the hold waits for the wall.
+      settling,
     });
   });
   let filter = $state("");

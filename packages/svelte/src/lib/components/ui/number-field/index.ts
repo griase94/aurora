@@ -3,7 +3,7 @@ import NumberField from "./NumberField.svelte";
 
 export { NumberField };
 export type NumberFieldProps = ComponentProps<typeof NumberField>;
-export type { NumberFieldSteppers } from "./NumberField.svelte";
+export type { NumberFieldSteppers } from "./steppers.js";
 export {
   numberMessages,
   numberMessagesEn,

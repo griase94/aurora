@@ -1,12 +1,22 @@
-/* ── Toggletip: an info button and the bubble it toggles ─────────────────
+/* ── Toggletip: an info mark and the bubble it toggles ───────────────────
    Parts: "toggletip" (the wrapper), "toggletip-trigger" (the round info
-   button; under a coarse pointer an invisible area around it, or its own box
+   mark; under a coarse pointer an invisible area around it, or its own box
    with touchTarget="box", reaches the hit minimum; the circle keeps its size),
    "toggletip-status" (the live region beside it), "toggletip-content" (the
-   bubble). The bubble is anchored at every width, never a sheet.
-   Hooks (R-THEME-1): --au-toggletip-size, the trigger's diameter, set by the
-   size scale below; --au-toggletip-touch-box, the least size of the trigger's
-   box under a coarse pointer for the whole app (default: the circle's own). */
+   bubble), "toggletip-pointer" (its tip, which points at the mark). The
+   bubble is anchored at every width, never a sheet.
+   `data-variant` on the mark names its look: outline or solid.
+   Hooks (R-THEME-1), each read with the look's own value as the fallback:
+     --au-toggletip-size       the mark's diameter, set by the size scale
+     --au-toggletip-touch-box  the least size of the mark's box under a coarse
+                               pointer for the whole app (default: the circle)
+     --au-toggletip-mark       the mark's fill; a pointer deepens it
+     --au-toggletip-mark-ink   its glyph
+     --au-toggletip-mark-edge  its ring
+     --au-toggletip-mark-open, --au-toggletip-mark-ink-open
+                               the fill and the glyph while the bubble is open
+     --au-toggletip-surface    the bubble's fill
+     --au-toggletip-ink        the bubble's text */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
@@ -15,20 +25,65 @@
     display: inline-flex;
     vertical-align: middle;
   }
+
+  /* The looks: what each one gives the mark at rest, under a pointer and open. */
+  [data-slot="toggletip-trigger"] {
+    --_fill: var(--au-surface-raised);
+    --_ink: var(--au-ink-1);
+    --_edge: var(--au-control-edge);
+    --_fill-hover: var(--au-surface-hover);
+    --_ink-hover: var(--au-ink-1);
+    --_edge-hover: var(--au-ink-2);
+    --_fill-open: var(--au-ink-1);
+    --_ink-open: var(--au-surface-raised);
+    /* Holds only where the app set the fill: else the look's own hover counts. */
+    --_own-hover: color-mix(in srgb, var(--au-toggletip-mark) 88%, var(--au-ink-1));
+  }
+  [data-slot="toggletip-trigger"][data-variant="solid"] {
+    --_fill: var(--au-ink-3);
+    --_ink: var(--au-surface-raised);
+    --_edge: transparent;
+    --_fill-hover: var(--au-ink-2);
+    --_ink-hover: var(--au-surface-raised);
+    --_edge-hover: transparent;
+  }
+
   [data-slot="toggletip-trigger"] {
     --_d: var(--au-toggletip-size, 1.25rem);
+    --_box: var(--_d);
     box-sizing: border-box;
     display: inline-grid;
     place-items: center;
-    inline-size: var(--_d);
-    block-size: var(--_d);
+    inline-size: var(--_box);
+    block-size: var(--_box);
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--au-surface-sunken);
-    color: var(--au-ink-2);
+    background: none;
+    color: var(--au-toggletip-mark-ink, var(--_ink));
     cursor: pointer;
-    transition-property: background-color, color;
+  }
+  /* The drawn circle is its own layer, so the button's box can grow for a
+     finger while the circle keeps its size. */
+  [data-slot="toggletip-trigger"]::before {
+    content: "";
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    inline-size: var(--_d);
+    block-size: var(--_d);
+    border-radius: 50%;
+    border: var(--au-edges-mark-width, 1.5px) solid
+      var(--au-toggletip-mark-edge, var(--_edge));
+    background-color: var(--au-toggletip-mark, var(--_fill));
+  }
+  [data-slot="toggletip-trigger"] > svg {
+    grid-area: 1 / 1;
+    position: relative;
+  }
+  [data-slot="toggletip-trigger"],
+  [data-slot="toggletip-trigger"] > svg,
+  [data-slot="toggletip-trigger"]::before {
+    transition-property: background-color, border-color, color, scale;
     transition-duration: var(--dur-fast);
     transition-timing-function: var(--ease-out);
   }
@@ -43,16 +98,12 @@
   }
   /* Wherever a finger may come: hit-area lays the target around the circle, at
      least the hit minimum each way. A box asked for (touchTarget="box", or the
-     app's --au-toggletip-touch-box) takes that room in the row instead; the
-     padding keeps the drawn circle at its size. `any-pointer`, like hit-area:
-     a box must hold on every device the overlay would show up on. */
+     app's --au-toggletip-touch-box) takes that room in the row instead.
+     `any-pointer`, like hit-area: a box must hold on every device the overlay
+     would show up on. */
   @media (any-pointer: coarse) {
     [data-slot="toggletip-trigger"] {
       --_box: max(var(--_d), var(--au-toggletip-touch-box, 0px));
-      inline-size: var(--_box);
-      block-size: var(--_box);
-      padding: calc((var(--_box) - var(--_d)) / 2);
-      background-clip: content-box;
     }
     [data-slot="toggletip-trigger"][data-touch-target="overlay"] {
       --_box: var(--_d);
@@ -61,38 +112,80 @@
       --_box: max(var(--_d), var(--au-hit-min, 44px));
     }
   }
+  /* A field pulls what stands at its end outward, for buttons with room of their
+     own. The mark has none: it lines up with the text's inset. */
+  [data-slot="input-trailing"] [data-slot="toggletip-trigger"] {
+    margin-inline-end: max(0px, 0.5rem - (var(--_box) - var(--_d)) / 2);
+  }
   @media (hover: hover) {
     [data-slot="toggletip-trigger"]:hover {
-      color: var(--au-ink-1);
+      color: var(--au-toggletip-mark-ink, var(--_ink-hover));
+    }
+    [data-slot="toggletip-trigger"]:hover::before {
+      background-color: var(--_own-hover, var(--_fill-hover));
+      border-color: var(--au-toggletip-mark-edge, var(--_edge-hover));
     }
   }
-  /* Open reads as pressed: ink fill, the card surface for the glyph. */
+  /* The press moves the drawing, never the target. Deeper than the kit's
+     press-scale: 2% of 20px is not to be seen. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="toggletip-trigger"]:active::before,
+    [data-slot="toggletip-trigger"]:active > svg {
+      scale: 0.92;
+      transition-duration: var(--dur-instant);
+    }
+  }
+  /* Open: the mark fills, and the bubble's tip points at it. */
   [data-slot="toggletip-trigger"][data-state="open"] {
-    background: var(--au-ink-1);
-    color: var(--au-surface-raised);
+    color: var(--au-toggletip-mark-ink-open, var(--_ink-open));
+  }
+  [data-slot="toggletip-trigger"][data-state="open"]::before {
+    background-color: var(--au-toggletip-mark-open, var(--_fill-open));
+    border-color: transparent;
   }
   @media (forced-colors: active) {
     [data-slot="toggletip-trigger"] {
-      border: 1px solid ButtonText;
-      background: ButtonFace;
       color: ButtonText;
     }
+    [data-slot="toggletip-trigger"]::before {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+    }
     [data-slot="toggletip-trigger"][data-state="open"] {
-      background: Highlight;
+      forced-color-adjust: none;
       color: HighlightText;
+    }
+    [data-slot="toggletip-trigger"][data-state="open"]::before {
+      border-color: Highlight;
+      background-color: Highlight;
     }
   }
 
   [data-slot="toggletip-content"] {
+    --_surface: var(--au-toggletip-surface, var(--au-surface-overlay));
+    /* The bubble stands on cards and fields of its own colour, so it wears their
+       edge and not the hairline: the line is what says where it ends. In Light,
+       where fill and field are the same white, it is firmer than the field's. */
+    --_line: light-dark(
+      color-mix(in srgb, var(--au-field-edge), var(--au-field-edge-strong)),
+      var(--au-field-edge)
+    );
+    position: relative;
     z-index: var(--au-overlay-layer);
     box-sizing: border-box;
     max-inline-size: min(20rem, calc(100vw - 32px));
     padding: 12px 14px;
-    border: 1px solid transparent;
+    border: 0;
     border-radius: var(--au-radius-surface);
-    background: var(--au-surface-overlay);
-    color: var(--au-ink-2);
-    box-shadow: var(--au-elev-3);
+    background: var(--_surface);
+    color: var(--au-toggletip-ink, var(--au-ink-1));
+    /* The surface of level 3 with the short drop of level 1: a long one under a
+       single sentence greys the field it explains. */
+    box-shadow:
+      var(--au-elev-3-lip),
+      inset 0 0 0 1px var(--_line),
+      var(--au-elev-3-surface),
+      var(--au-elev-1-drop);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     text-wrap: pretty;
@@ -105,10 +198,73 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
+
+  /* The tip: 22 by 10, drawn pointing down and turned by the overlay foundation
+     to the side it stands on. It overlaps the bubble's edge by a pixel, so the
+     line runs around both as one. At the bubble's side its foot is 14 wide: that
+     is what the corners leave of the straight edge beside one line of text. */
+  [data-slot="toggletip-pointer"] {
+    display: block;
+    inline-size: 22px;
+    block-size: 10px;
+    pointer-events: none;
+    /* bits-ui hides an arrow that is a pixel off the centre. Near the window's
+       edge the tip still points at the mark, so it only hides with the bubble. */
+    visibility: inherit !important;
+  }
+  [data-slot="toggletip-pointer"]::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 0;
+    background: var(--_surface);
+    box-shadow: var(--au-elev-3-surface);
+    clip-path: path(
+      "M0 0H22V1C16.5 1 14.6 3.7 12.5 8.7C11.8 10.3 10.2 10.3 9.5 8.7C7.4 3.7 5.5 1 0 1Z"
+    );
+  }
+  [data-slot="toggletip-pointer"] > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: visible;
+    fill: none;
+    stroke: var(--_line);
+  }
+  [data-slot="toggletip-pointer"] path:last-child {
+    display: none;
+  }
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
+    [data-slot="toggletip-pointer"]::before {
+    clip-path: path(
+      "M4 0H18V1C14.6 1 13.9 4.2 12.5 8.7C11.8 10.3 10.2 10.3 9.5 8.7C8.1 4.2 7.4 1 4 1Z"
+    );
+  }
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
+    [data-slot="toggletip-pointer"]
+    path {
+    display: none;
+  }
+  [data-slot="toggletip-content"]:is([data-side="start"], [data-side="end"])
+    [data-slot="toggletip-pointer"]
+    path:last-child {
+    display: inline;
+  }
   @media (forced-colors: active) {
     [data-slot="toggletip-content"] {
-      border-color: CanvasText;
+      border: 1px solid CanvasText;
       box-shadow: none;
+    }
+    [data-slot="toggletip-pointer"]::before {
+      background: Canvas;
+      box-shadow: none;
+    }
+    [data-slot="toggletip-pointer"] > svg {
+      stroke: CanvasText;
+    }
+    /* The bubble's line is a border here: the tip starts outside it. */
+    [data-slot="toggletip-pointer"]::before,
+    [data-slot="toggletip-pointer"] > svg {
+      translate: 0 1px;
     }
   }
 }

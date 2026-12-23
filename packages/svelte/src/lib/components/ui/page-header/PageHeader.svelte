@@ -19,10 +19,12 @@
 		back?: { href: string; label: string };
 		/** The trail from the root to this page; shown from a 40rem header, below it as a back link to the parent. Wins over `back`. */
 		breadcrumbs?: BreadcrumbItem[];
-		/** Before the title: an avatar or an icon tile. */
+		/** Before the title: an avatar or an icon tile. The description and the facts start under the title, beside it. */
 		leading?: Snippet;
 		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
+		/** The record's one number (an amount, a balance), at the end of the title line in the title's size and on its baseline; it moves under a title it cannot share the line with. Say what it is for people who cannot see the page. */
+		figure?: Snippet;
 		/** One line of facts under the title and its description; it wraps and is never cut. */
 		meta?: Snippet;
 		/** The page's buttons: one primary, then secondary. Moving extra ones into a menu is the caller's. */
@@ -43,14 +45,17 @@
 	/**
 	 * @component
 	 * PageHeader: the top of a page. A back link or a breadcrumb trail, the
-	 * title as the page's heading with optional leading and trailing content,
-	 * a description and a line of facts, the page's actions and local tabs.
+	 * title as the page's heading with optional leading and trailing content
+	 * and the record's figure, a description and a line of facts, the page's
+	 * actions and local tabs.
 	 * What is said about the page stays together: the actions stand beside it
 	 * and move below all of it rather than squeeze it under 14rem.
 	 */
+	import { untrack } from "svelte";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { handPageTitle, type PageTitleClaim } from "../_shared/page-title.js";
 	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
@@ -64,6 +69,7 @@
 		breadcrumbs,
 		leading,
 		trailing,
+		figure,
 		meta,
 		actions,
 		actionsLayout = "row",
@@ -74,14 +80,41 @@
 
 	const t = useMessages(pageHeaderMessages, () => messages);
 	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
-	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing);
+	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing || !!figure);
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
+
+	/* The page's own title, not a pane's, goes to the bar of the app shell around it. */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading || headingLevel !== 1) return;
+		claim = handTitle(heading, untrack(() => title ?? ""));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? "";
+		claim?.rename(words);
+	});
 </script>
+
+{#snippet titleGroup()}
+	<div class="title-group">
+		{#if title !== undefined}
+			<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title">{title}</svelte:element>
+		{/if}
+		{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+	</div>
+{/snippet}
 
 <header
 	bind:this={ref}
 	data-slot="page-header"
 	data-actions-layout={actionsLayout}
+	data-heading-level={headingLevel}
 	class={cn("page-header", className)}
 	{...rest}
 >
@@ -104,16 +137,18 @@
 	{#if hasText || actions}
 		<div data-slot="page-header-title-row" class="title-row">
 			{#if hasText}
-				<div data-slot="page-header-text" class="text">
+				<div data-slot="page-header-text" class="text" class:with-figure={!!figure} class:with-leading={!!leading && (!!description || !!meta)}>
 					{#if hasTitleLine}
 						<div class="title-line">
 							{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
-							<div class="title-group">
-								{#if title !== undefined}
-									<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
-								{/if}
-								{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
-							</div>
+							{#if figure}
+								<div class="figure-line">
+									{#if title !== undefined || trailing}{@render titleGroup()}{/if}
+									<div data-slot="page-header-figure" class="figure">{@render figure()}</div>
+								</div>
+							{:else if title !== undefined || trailing}
+								{@render titleGroup()}
+							{/if}
 						</div>
 					{/if}
 					{#if description}
@@ -144,8 +179,15 @@
 			/* A size container has no width of its own: in a flex row it would collapse. */
 			inline-size: 100%;
 			min-inline-size: 0;
-			margin-block-end: 1.5rem;
+			margin-block-end: var(--au-page-header-gap, 1.5rem);
 			container: page-header / inline-size;
+		}
+
+		/* The page's rhythm: a wider page (PageShell, or the app shell's column) leaves more air under its header. A pane's header keeps the smaller gap. */
+		@container page-frame (min-width: 48rem) {
+			.page-header[data-heading-level="1"] {
+				margin-block-end: var(--au-page-header-gap, 2rem);
+			}
 		}
 
 		.back {
@@ -219,7 +261,14 @@
 		}
 
 		/* One band as tall as a button: the title and the actions beside it share its centre line. */
-		.title-row:has(> .actions) .title-line,
+		.title-row:has(> .actions) {
+			--_band: var(--au-control-h-md, 2.75rem);
+		}
+
+		.title-line {
+			min-block-size: var(--_band, 0px);
+		}
+
 		.actions {
 			min-block-size: var(--au-control-h-md, 2.75rem);
 		}
@@ -232,6 +281,34 @@
 			align-items: center;
 			gap: 0.25rem 0.75rem;
 			min-inline-size: 0;
+		}
+
+		/* With a figure the block asks for room for a title, a pill and the
+		   number, so a row of actions moves down before the title is squeezed.
+		   One icon button stays on the title line. */
+		[data-actions-layout="row"] .text.with-figure {
+			flex-basis: 28rem;
+		}
+
+		/* A number is not a part of the button beside it. */
+		.title-row:has(> .with-figure) {
+			column-gap: 1.5rem;
+		}
+
+		/* Title and figure share a baseline in a line of their own, so the leading
+		   part stays beside both. The title keeps 14rem; below that the figure
+		   stands under it, at the start. */
+		.figure-line {
+			display: flex;
+			flex: 1 1 0;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 0.75rem;
+			min-inline-size: 0;
+		}
+
+		.figure-line > .title-group {
+			flex-basis: min(14rem, 100%);
 		}
 
 		.leading,
@@ -259,6 +336,18 @@
 			overflow-wrap: break-word;
 			hyphens: auto;
 			hyphenate-limit-chars: 10 4 4;
+		}
+
+		.figure {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 1.25;
+			letter-spacing: -0.015em;
+			color: var(--au-ink-1);
+			overflow-wrap: break-word;
 		}
 
 		.actions {
@@ -297,14 +386,50 @@
 			}
 		}
 
+		/* A leading part stands beside all of the text: the description starts
+		   under the title, not under the picture. In a very narrow header, or
+		   with very large text, the words keep the whole width. */
+		@container page-header (width >= 18rem) {
+			.with-leading {
+				display: grid;
+				grid-template-columns: auto minmax(0, 1fr);
+				/* A picture taller than the words leaves its room below them. */
+				grid-template-rows: auto auto 1fr;
+				column-gap: 0.75rem;
+			}
+
+			.with-leading > .title-line {
+				display: contents;
+			}
+
+			/* A small mark stands on the title's centre line. */
+			.with-leading > .title-line > .leading {
+				grid-row: 1 / span 3;
+				align-self: start;
+				min-block-size: max(var(--_band, 0px), 1.875rem);
+			}
+
+			.with-leading > .title-line > .title-group,
+			.with-leading > .title-line > .figure-line {
+				grid-column: 2;
+				align-content: center;
+				min-block-size: var(--_band, 0px);
+			}
+
+			.with-leading > .description,
+			.with-leading > .meta {
+				grid-column: 2;
+			}
+		}
+
 		@container page-header (width < 30rem) {
 			[data-actions-layout="row"] .actions {
 				flex: 1 1 100%;
 			}
 
 			/* No button beside it, so no band. */
-			[data-actions-layout="row"] .title-row:has(> .actions) .title-line {
-				min-block-size: 0;
+			[data-actions-layout="row"] .title-row:has(> .actions) {
+				--_band: 0px;
 			}
 
 			[data-actions-layout="row"] .actions > :global(*) {

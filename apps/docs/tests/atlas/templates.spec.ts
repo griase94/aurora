@@ -228,3 +228,194 @@ test("a refused approval keeps the selection and says so, until the next try", a
   await expect(toasts.filter({ hasText: "not approved" })).toHaveCount(0);
   await expect(commit).toHaveCount(0);
 });
+
+/** The record page as the frame's own document, on a phone. */
+async function openRecord(page: Page, state: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/frame.html#frame=/t/record-detail?state=${state}&lang=en`);
+  await expect(page.locator('[data-template="record-detail"]')).toBeVisible({
+    timeout: 15_000,
+  });
+  return page;
+}
+
+test("a return needs its reason, and the dialog goes once the claim is returned", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "default");
+  await record.getByRole("button", { name: "Return claim" }).click();
+  const dialog = record.getByRole("dialog", { name: "Return this claim?" });
+  const send = dialog.getByRole("button", { name: "Return claim" });
+  const reason = dialog.getByRole("textbox", { name: /What needs to change/ });
+  await send.click();
+  // Nothing was sent: the dialog stays, says what is missing and puts the reader there.
+  await expect(dialog.getByText("Say what needs to change.")).toBeVisible();
+  await expect(reason).toBeFocused();
+  await reason.fill("The receipt is cut off above the total.");
+  await send.click();
+  // The answer arrives on the standing page, as an enhanced form's would.
+  await expect(record.getByText("Waiting for Noor")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(record.getByRole("button", { name: "Approve" })).toHaveCount(0);
+});
+
+test("a decision refused because the claim moved on offers to load it again", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "refused");
+  await expect(record.getByText("This claim has changed")).toBeVisible();
+  // The decision is not offered on a record that is no longer the one shown.
+  await expect(record.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(
+    record.getByRole("button", { name: "Return claim" }),
+  ).toHaveCount(0);
+  await record.getByRole("button", { name: "Load it again" }).click();
+  await expect(record.getByText("This claim has changed")).toHaveCount(0);
+  await expect(record.getByText(/^To be paid on /)).toBeVisible();
+});
+
+test("a refused return says so inside its dialog and keeps the note", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "return-refused");
+  const dialog = record.getByRole("dialog", { name: "Return this claim?" });
+  await expect(dialog.getByText("That did not go through")).toBeVisible();
+  await expect(
+    dialog.getByRole("textbox", { name: /What needs to change/ }),
+  ).toHaveValue(/The photo cuts off the total/);
+  // Said once, where it can be read: not a second time behind the dialog.
+  await expect(record.getByText("That did not go through")).toHaveCount(1);
+});
+
+test("a claim without a receipt carries the list's flag beside its status", async ({
+  page,
+}) => {
+  const record = await openRecord(page, "no-receipt");
+  await expect(
+    record.locator("header").getByText("No receipt", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a claim that did not load can be tried again", async ({ page }) => {
+  const record = await openRecord(page, "error");
+  await record.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    record.getByRole("heading", { level: 1, name: /Paint and brushes/ }),
+  ).toBeVisible();
+});
+
+/** The sectioned form as the frame's own document. */
+async function openForm(page: Page, state: string) {
+  await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);
+  await expect(page.locator('[data-template="form-sectioned"]')).toBeVisible({
+    timeout: 15_000,
+  });
+  return page;
+}
+
+// A real phone, not only its width: under a finger the tab bar steps aside while a field has
+// the focus, and the pinned footer moves with it.
+test.describe("the sectioned form on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("it asks before typed changes are lost, and both answers hold", async ({
+    page,
+  }) => {
+    const form = await openForm(page, "default");
+    const phone = form.locator("#person-phone");
+    const cancel = form.getByRole("link", { name: "Cancel" });
+    const question = form.getByRole("alertdialog", {
+      name: "Discard your changes?",
+    });
+    // Nothing typed, nothing to lose: no question.
+    await cancel.tap();
+    await expect(question).toHaveCount(0);
+    // One tap is enough, also with the field still focused.
+    await phone.tap();
+    await phone.fill("+49 221 555 0199");
+    await cancel.tap();
+    await question.getByRole("button", { name: "Keep editing" }).tap();
+    await expect(question).toHaveCount(0);
+    await expect(phone).toHaveValue("+49 221 555 0199");
+    // The way back in the head asks the same; giving up puts the stored value back.
+    await form.getByRole("link", { name: /Ayumi Hollowell/ }).tap();
+    await question.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(question).toHaveCount(0);
+    await expect(phone).toHaveValue("+49 221 555 0142");
+  });
+
+  test("one tap after typing sends a new person, and what was typed stays", async ({
+    page,
+  }) => {
+    const form = await openForm(page, "new");
+    const name = form.locator("#person-name");
+    const email = form.locator("#person-email");
+    await name.fill("Tobiah Fennimore");
+    await email.tap();
+    await email.fill("tobiah.fennimore@example.org");
+    await form.getByRole("button", { name: "Add person" }).tap();
+    await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
+    await expect(name).toHaveValue("Tobiah Fennimore");
+    await expect(email).toHaveValue("tobiah.fennimore@example.org");
+  });
+
+  test("a stored person saves as it stands", async ({ page }) => {
+    const form = await openForm(page, "default");
+    // The IBAN field's registry is a chunk of its own; before it is in, a stored IBAN stops the press.
+    await page.waitForLoadState("networkidle");
+    await form.getByRole("button", { name: "Save changes" }).tap();
+    await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
+  });
+
+  test("a press on an empty form is answered in the first gap", async ({
+    page,
+  }) => {
+    const form = await openForm(page, "new");
+    await form.getByRole("button", { name: "Add person" }).tap();
+    // Nothing was sent: the name has the focus and says what it needs.
+    const name = form.locator("#person-name");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(
+      form.locator(
+        '[data-slot="field"]:has(#person-name) [data-slot="field-error"]',
+      ),
+    ).toBeVisible();
+    await expect(form.getByRole("button", { name: /Saving/ })).toHaveCount(0);
+  });
+
+  test("a refused save lists what to fix, and each entry leads to its field", async ({
+    page,
+  }) => {
+    const form = await openForm(page, "refused");
+    const summary = form.locator('[data-slot="error-summary"]');
+    await expect(summary).toBeFocused();
+    await expect(form.locator("#person-email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    // What the reader typed is still there, not what is stored.
+    await expect(form.locator("#person-email")).toHaveValue(/imani\.rookwood/);
+    await summary.locator('[data-slot="error-summary-link"]').last().tap();
+    await expect(form.locator("#person-limit")).toBeFocused();
+  });
+
+  test("its pinned footer stands on the tab bar, not behind it", async ({
+    page,
+  }) => {
+    const form = await openForm(page, "default");
+    const save = await form
+      .getByRole("button", { name: "Save changes" })
+      .boundingBox();
+    const bar = await form
+      .locator('[data-slot="app-shell-bottom-bar"]')
+      .boundingBox();
+    expect(save && bar).toBeTruthy();
+    expect(save!.y + save!.height).toBeLessThanOrEqual(bar!.y);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+  });
+});

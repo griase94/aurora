@@ -8,7 +8,9 @@ import { expect, test } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const CENTRING = "components-page-frames-bottomnav--centring";
+const LOOKS = "components-page-frames-bottomnav--action-looks";
 const PLAYGROUND = "components-page-frames-bottomnav--playground";
+const MARKS = "components-page-frames-bottomnav--nav-marks";
 const RTL = "components-page-frames-bottomnav--rtl";
 const STATES = "components-page-frames-bottomnav--states";
 
@@ -39,7 +41,7 @@ for (const width of [320, 390]) {
   });
 }
 
-test("the raised action stands a third above the bar, centred, whole and at least 44 px", async ({
+test("the raised action stands 20 px above the bar, centred, whole and at least 44 px", async ({
   page,
 }) => {
   await page.goto(storyUrl(CENTRING), { waitUntil: "load" });
@@ -56,8 +58,7 @@ test("the raised action stands a third above the bar, centred, whole and at leas
   expect(
     Math.abs(box.x + box.width / 2 - (bar.x + bar.width / 2)),
   ).toBeLessThanOrEqual(0.5);
-  // Raised: its top edge a third of its size above the row's top edge.
-  expect(cells.y - box.y).toBeCloseTo(box.height / 3, 0);
+  expect(cells.y - box.y).toBeCloseTo(20, 0);
   // Not into the safe area: its bottom edge stays inside the row.
   expect(box.y + box.height).toBeLessThanOrEqual(cells.y + cells.height);
   // Not clipped: its top and bottom edges are the button's own pixels.
@@ -72,6 +73,51 @@ test("the raised action stands a third above the bar, centred, whole and at leas
     [box.x + box.width / 2, box.y + 2, box.y + box.height - 2],
   );
   expect(hits).toEqual([true, true]);
+});
+
+test("every action look dresses the kit's Button, and the hooks win over it", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(LOOKS), { waitUntil: "load" });
+  const read = async (look: string) => {
+    const frame = page.locator(`[data-bar-frame="look-${look}"]`);
+    const button = frame.locator('[data-slot="bottom-nav-action"] > button');
+    await expect(button).toBeVisible();
+    const row = (await frame
+      .locator('[data-slot="bottom-nav-row"]')
+      .boundingBox())!;
+    const box = (await button.boundingBox())!;
+    const style = await button.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        radius: parseFloat(cs.borderTopLeftRadius),
+        image: cs.backgroundImage,
+        shadow: cs.boxShadow,
+      };
+    });
+    return { ...style, box, above: row.y - box.y };
+  };
+  const raised = await read("raised");
+  expect([raised.box.width, raised.box.height]).toEqual([56, 56]);
+  expect(raised.radius).toBeGreaterThanOrEqual(28);
+  expect(raised.image).toContain("gradient");
+  // Ring last: the drop falls on it.
+  expect(raised.shadow).toMatch(/0px 0px 0px 4px$/);
+
+  const seated = await read("seated");
+  expect([seated.box.width, seated.box.height]).toEqual([56, 40]);
+  expect(seated.above).toBeCloseTo(-8, 0);
+  expect(seated.image).toBe(raised.image);
+
+  const tint = await read("tint");
+  expect([tint.box.width, tint.box.height]).toEqual([52, 52]);
+  expect(tint.above).toBeCloseTo(16, 0);
+  expect(tint.image).toBe("none");
+
+  const custom = await read("custom");
+  expect([custom.box.width, custom.box.height]).toEqual([44, 44]);
+  expect(custom.shadow).toBe("none");
+  expect(custom.radius).toBeLessThan(22);
 });
 
 test("Tab walks the cells from the start, the action in the middle", async ({
@@ -127,10 +173,35 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   for (const w of wide) expect(w).toBeGreaterThan(1);
 });
 
+test("the current cell keeps its box with every mark, and only bar draws a line", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(MARKS), { waitUntil: "load" });
+  const boxes: number[][] = [];
+  for (const mark of ["tint", "ink", "bar"]) {
+    const nav = page.locator(
+      `[data-bar-frame="mark-${mark}"] [data-slot="bottom-nav"]`,
+    );
+    await expect(nav).toHaveAttribute("data-nav-mark", mark);
+    await expect(nav.locator('[data-slot="bottom-nav-indicator"]')).toHaveCount(
+      mark === "bar" ? 1 : 0,
+    );
+    boxes.push(
+      await nav
+        .locator('[data-slot="bottom-nav-cell"]')
+        .evaluateAll((cells) =>
+          cells.map((cell) => cell.getBoundingClientRect().width),
+        ),
+    );
+  }
+  expect(boxes[1]).toEqual(boxes[0]);
+  expect(boxes[2]).toEqual(boxes[0]);
+});
+
 test("under dir=rtl the indicator sits under the current cell", async ({
   page,
 }) => {
-  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  await page.goto(`${storyUrl(RTL)}&args=navMark:bar`, { waitUntil: "load" });
   const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
   const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
   await expect(indicator).toBeVisible();
@@ -150,7 +221,7 @@ test("under dir=rtl the indicator sits under the current cell", async ({
 test("with dir=rtl on the bar itself the indicator sits under the current cell", async ({
   page,
 }) => {
-  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  await page.goto(`${storyUrl(RTL)}&args=navMark:bar`, { waitUntil: "load" });
   const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
   const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
   await expect(indicator).toBeVisible();

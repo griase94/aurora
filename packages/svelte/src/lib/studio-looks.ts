@@ -12,6 +12,10 @@
  * looks, use the field's documented props and tokens.
  */
 export {
+  CALLOUT_TILE_PLACE,
+  type CalloutTilePlace,
+} from "./components/ui/callout/tile-place.js";
+export {
   DATE_STATUS_AT,
   type DateStatusAt,
 } from "./components/ui/date-field/date-trail.js";

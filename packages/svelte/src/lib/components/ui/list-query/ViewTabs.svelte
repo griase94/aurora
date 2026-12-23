@@ -329,7 +329,7 @@
 					</button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content role="dialog" aria-labelledby="{uid}-save-title" class="w-[min(22rem,calc(100vw-2rem))] max-w-none">
+			<Popover.Content presentation="anchored" role="dialog" aria-labelledby="{uid}-save-title" class="w-[min(22rem,calc(100vw-2rem))] max-w-none">
 				{@render saveForm()}
 			</Popover.Content>
 		</Popover.Root>
@@ -404,6 +404,7 @@
 					{/snippet}
 				</Popover.Trigger>
 				<Popover.Content
+					presentation="anchored"
 					role="dialog"
 					aria-label={t.viewChangedDialog(activeLabel)}
 					align="end"
@@ -463,12 +464,12 @@
 			class="flex min-w-0 items-end gap-x-3 border-b border-border/60 max-md:gap-x-1"
 			onclickcapture={onClickCapture}
 		>
-			<!-- A finger keeps 44px tabs from md too (the strip's own canon steps
-			     to 40 at md for every pointer); a mouse keeps the 40px row. -->
+			<!-- 40px under a mouse and 44px under a finger, in every density: the
+			     height of the actions beside the tabs. -->
 			<!-- The strip's own box is the container its labels measure against
 			     (`@container`), so a long view name truncates only where the
 			     strip, not the bar, runs out of room. -->
-			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" class="@container min-w-0 flex-1 border-b-0 pointer-coarse:[&_[role=tab]]:min-h-11" />
+			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
 			{#if dirty}
 				{@render dirtyBar()}
 			{:else}
@@ -493,7 +494,7 @@
 					</button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content class="w-64 p-1" aria-label={t.viewsLabel}>
+			<Popover.Content presentation="anchored" class="w-64 p-1" aria-label={t.viewsLabel}>
 				<ul class="flex flex-col">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- a view's href is the page's own query URL (hrefFor) -->
 					{#each all as v (v.id)}

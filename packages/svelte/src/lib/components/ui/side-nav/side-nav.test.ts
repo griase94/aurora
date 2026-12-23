@@ -54,6 +54,22 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/data-slot="side-nav-panel" data-state="open"[^>]*><ul data-slot="side-nav-children" id="[^"]+-children-reports"/);
   });
 
+  it("names its mark, and keeps the semibold room of every label so no row moves", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-nav-mark="tint"/);
+    const out = html({ url: at("/invoices"), navMark: "bar" });
+    expect(out).toMatch(/<nav[^>]*data-nav-mark="bar"/);
+    expect(out).toMatch(/data-slot="side-nav-label" data-label="Invoices"[^>]*><span[^>]*>Invoices</);
+  });
+
+  it("names the height of its sub-items, and takes a length of its own", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-subitem-height="compact"/);
+    expect(html({ url: at("/"), subitemHeight: "row" })).toMatch(/<nav[^>]*data-subitem-height="row"/);
+    const own = html({ url: at("/"), subitemHeight: "1.875rem" }).match(/<nav[^>]*>/)?.[0] ?? "";
+    expect(own).toContain('data-subitem-height="custom"');
+    expect(own).toContain("--_sub-custom: 1.875rem");
+    expect(html({ url: at("/"), subitemHeight: "" })).toMatch(/<nav[^>]*data-subitem-height="compact"/);
+  });
+
   it("labels a section's list by its label", () => {
     const out = html({ url: at("/") });
     const id = out.match(/data-slot="side-nav-section-label" id="([^"]+)"/)?.[1];
@@ -67,6 +83,20 @@ describe("SideNav on the server", () => {
     expect(out).toContain("140 new items");
     // Jobs is closed: its children's 3 roll up onto it, in their tone.
     expect(out).toMatch(/href="\/jobs".*?data-tone="warn"[^>]*>3</s);
+  });
+
+  it("shows a sign for a new tab in the full list, and none in the rail", () => {
+    expect(html({ url: at("/") })).toContain('data-slot="side-nav-external"');
+    expect(html({ url: at("/"), layout: "rail" })).not.toContain('data-slot="side-nav-external"');
+  });
+
+  it("names a rail without labels by a tooltip, and leaves the link's own name alone", () => {
+    const out = html({ url: at("/"), layout: "rail", railLabels: "never" });
+    expect(out).toMatch(/<span[^>]*data-slot="tooltip"[^>]*hidden[^>]*>Invoices</);
+    const link = tagWith(out, "href", "/invoices");
+    expect(link).not.toContain("aria-labelledby");
+    expect(link).not.toContain("aria-describedby");
+    expect(html({ url: at("/"), layout: "rail" })).not.toContain('data-slot="tooltip"');
   });
 
   it("speaks a badge's meaning when the item names one, and says an external link opens a tab", () => {
@@ -94,7 +124,18 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/<button[^>]*id="[^"]+-trigger-jobs"[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+-flyout-jobs"/);
     expect(out).toMatch(/data-slot="side-nav-flyout" id="[^"]+-flyout-jobs" hidden/);
     expect(out).toMatch(/<a data-slot="side-nav-flyout-title" href="\/jobs" aria-current="page"/);
-    expect(out.match(/aria-current=/g)).toHaveLength(1);
+    // The flyout is closed: the button is what says that the page is in here.
+    expect(tagWith(out, "id", '[^"]+-trigger-jobs')).toContain('aria-current="true"');
+    expect(out.match(/aria-current=/g)).toHaveLength(2);
+  });
+
+  it("marks the rail's own entries, so a flyout's rows keep the full list's look", () => {
+    const out = html({ url: at("/"), layout: "rail" });
+    expect(tagWith(out, "href", "/invoices")).toContain('data-slot="side-nav-link"');
+    expect(out).toMatch(/<li data-slot="side-nav-item" data-rail=""[^>]*><a[^>]*href="\/invoices"/);
+    const flyout = out.slice(out.indexOf('data-slot="side-nav-flyout"'));
+    expect(flyout.slice(0, flyout.indexOf("</ul>"))).not.toContain("data-rail");
+    expect(html({ url: at("/") })).not.toContain("data-rail=");
   });
 
   it("keeps the rail badge dot when the item snippet draws the content", () => {

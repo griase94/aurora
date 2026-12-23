@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: starts-from-a-template
+expected_outcome: |
+  Finds the shipped template that fits with the templates command, copies it, wires the route's data, answers its decisions, replaces the sample copy and removes the fixtures; reports nothing about the stand-in the template brings.

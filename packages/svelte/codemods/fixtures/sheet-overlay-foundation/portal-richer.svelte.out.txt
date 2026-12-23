@@ -1,0 +1,7 @@
+<script lang="ts">
+  import * as Sheet from "@aurora/svelte/sheet";
+</script>
+
+<Sheet.Content portalProps={{ to: host, disabled }}>One</Sheet.Content>
+<Sheet.Content portalProps={{ to: host, ...rest }}>Two</Sheet.Content>
+<Sheet.Content portal={pick(host, layer)}>Three</Sheet.Content>

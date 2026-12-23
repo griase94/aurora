@@ -1,0 +1,10 @@
+{
+  "why": "The shared context can say whether a value was named or is only the default, so AuroraRoot stamps no unnamed density or mode; BrandMark's entry carries the shared context and the look axes' utility names.",
+  "entries": {
+    "aurora-root": 321,
+    "brand-mark": 120,
+    "context": 325,
+    "gate-line": 567,
+    "sheet": 1186
+  }
+}

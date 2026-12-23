@@ -3,7 +3,8 @@
 	import type { WithElementRef } from "../../../utils.js";
 	import type { ToastMessages } from "./messages.js";
 	import { toneVar } from "../_shared/tone.js";
-	import { TOAST_DURATION, type ToastTone } from "./toast.js";
+	import { TOAST_SHORT_MS } from "./timing.js";
+	import type { ToastTone } from "./toast.js";
 
 	/** Where the stack sits: a logical corner, mapped by the writing direction. */
 	export type ToasterPosition = "bottom-end" | "bottom-center" | "top-end" | "top-center";
@@ -98,7 +99,7 @@
 		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px))) + var(--_au-toast-kb, 0px))";
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
-	export const TOASTER_DURATION = TOAST_DURATION.neutral;
+	export const TOASTER_DURATION = TOAST_SHORT_MS;
 
 	/** The one Toaster that draws toasts in this document. */
 	let owner: symbol | null = null;
@@ -155,6 +156,7 @@ on-screen keyboard on a coarse pointer.
 	import { cn } from "../../../utils.js";
 	import { toastMessages } from "./messages.js";
 	import { lendToastMessages } from "./words.svelte.js";
+	import { lendToastLifetimes } from "./lifetime.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -201,6 +203,9 @@ on-screen keyboard on a coarse pointer.
 			console.warn(CLEAR_TAB_BAR_WARNING);
 		});
 	}
+
+	// The colour mode, the words and the toast lifetimes come from AuroraContext.
+	const aurora = useAurora();
 
 	// One Toaster per document draws the toasts; a second warns and renders
 	// nothing. Decided once, at init, so the second never flashes.
@@ -320,13 +325,17 @@ on-screen keyboard on a coarse pointer.
 	onMount(() => {
 		if (!active) return;
 		ensureAnnouncer();
+		// Before the attach, which draws the held toasts with these lifetimes.
+		const release = specimen ? undefined : lendToastLifetimes(() => aurora.toastLifetimes);
 		// After svelte-sonner's own mount, which clears its list: the toasts
 		// raised before any Toaster was mounted are drawn now.
-		return attachToaster();
+		const detach = attachToaster();
+		return () => {
+			detach();
+			release?.();
+		};
 	});
 
-	// The colour mode and the words come from AuroraContext.
-	const aurora = useAurora();
 	const t = useMessages(toastMessages, () => ownMessages);
 	// The facade's toasts resolve their words through the mounted Toaster.
 	onMount(() => (active && !specimen ? lendToastMessages(() => t) : undefined));

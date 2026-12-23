@@ -4,8 +4,10 @@ export type {
   NavItem,
   NavItemState,
   NavLayout,
+  NavMark,
   NavMatch,
   NavMatchResult,
+  NavSubitemHeight,
   ShellSlotLayout,
 } from "./types.js";
 export type {

@@ -333,6 +333,19 @@ describe("row-click forwarding", () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it.each(["radio", "radiogroup", "checkbox", "switch"])(
+    "leaves a click on a control with the role %s alone",
+    async (role) => {
+      const onAction = vi.fn();
+      const { getByTestId } = render(Host, { props: { onAction } });
+      const control = document.createElement("span");
+      control.setAttribute("role", role);
+      getByTestId("hours-a").append(control);
+      await fireEvent.click(control);
+      expect(onAction).not.toHaveBeenCalled();
+    },
+  );
+
   it("leaves a click that ends a text selection alone", async () => {
     const onAction = vi.fn();
     const { getByTestId } = render(Host, { props: { onAction } });
@@ -489,7 +502,7 @@ describe("the sticky head as pinned chrome", () => {
     expect(css).toMatch(
       /\.au-table\[data-head-stuck\] :global\(thead tr:last-child > th::before\) \{\s*opacity: 1;/,
     );
-    expect(css).toMatch(/:global\(thead th\) \{[^}]*background: var\(--au-table-ground\)/);
+    expect(css).toMatch(/:global\(thead th\) \{[^}]*background: var\(--au-table-head-ground, var\(--au-table-ground\)\)/);
   });
 
   it("is not stuck at rest", () => {

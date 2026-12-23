@@ -1928,6 +1928,12 @@ own gradient on the same stops, shown only while content is beneath
 such as the Table's `data-head-stuck`). A sticky head reserves its 1px edge
 at rest, so sticking moves no row.
 
+Inside an overlay the fill is what that surface paints: the surface states
+its colour as `--au-pinned-ground` and the step of its level as
+`--au-pinned-lift`, and `chrome-pinned` and the fades read both. A bar names
+a colour of its own (`--au-pinned-fill`) only where it lies on something
+else, such as a list's card.
+
 A pinned bar keeps one position from the moment it appears until it leaves,
 whatever the scroll position (it may ride the on-screen keyboard): it is
 fixed to the window (or a shell's dock region), the scroller reserves its
@@ -2090,6 +2096,54 @@ Don't:
 	<IbanField />
 </FormField>
 <Card.Title level={3} as="h3">Payouts</Card.Title>
+```
+
+### R-PRESET-1: A range gets named values and a custom one
+
+Where more than one setting is right (how long a toast stays, how strong an
+edge is, how much room a form's rows take), the setting is neither a constant
+inside the component nor a bare number in its API:
+
+- the prop takes a few named values, each with a stated meaning, and a
+  custom value where the names do not fit: in the behaviour's own unit where
+  the setting is a quantity;
+- one named value is the default, and the docs say why it is recommended;
+- an app sets its choice once, as a field of the Aurora context or a token,
+  and a single use may still differ: the use wins over the app, the app over
+  the library.
+
+A setting with one right answer (the focus outline, a touch target's
+minimum) stays a constant: a preset nobody should pick is not a choice.
+
+Where another rule closes a vocabulary (`size`, `tone`, `variant`, motion),
+that rule wins: the prop takes its names only, and a custom value there is a
+token or a custom property (R-THEME-1).
+
+Do:
+
+```svelte
+<!-- The app says once what the names mean; a use takes one, or its own. -->
+<script lang="ts">
+  import { AuroraRoot } from "@aurora/svelte/aurora-root";
+  import { Button } from "@aurora/svelte/button";
+  import { toast, Toaster } from "@aurora/svelte/toast";
+
+  const save = () => toast.success("Saved", { duration: "long" });
+  const send = () => toast.info("Exporting", { duration: 20_000 });
+</script>
+
+<AuroraRoot toastLifetimes={{ short: 10_000 }}>
+  <Toaster />
+  <Button onclick={save}>Save</Button>
+  <Button onclick={send}>Export</Button>
+</AuroraRoot>
+```
+
+Don't:
+
+```ts
+/** Milliseconds. Every caller picks its own number. */
+duration?: number;
 ```
 
 ### R-LOOKS-1: Design comparisons stay off the public API

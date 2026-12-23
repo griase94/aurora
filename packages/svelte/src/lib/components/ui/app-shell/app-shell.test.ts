@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render as renderServer } from "svelte/server";
 import AppShell from "./AppShell.svelte";
+import { appShellMessagesEn } from "./messages.js";
 import { NAV_WIDTHS } from "../../../nav/index.js";
 import { ITEMS } from "../bottom-nav/bottom-nav.test.fixtures.js";
 
@@ -53,19 +54,83 @@ describe("AppShell on the server", () => {
     const out = html({ navigation: "top", url: at("/schedule") });
     expect(out).toContain('data-slot="app-shell-top-nav"');
     expect(out).not.toContain('data-slot="app-shell-nav-panel"');
-    expect(out).toMatch(/<a href="\/schedule" aria-current="page">/);
+    expect(out).toMatch(/<a href="\/schedule"[^>]*aria-current="page"/);
   });
 
-  it("marks main busy while pending, without the line before the delay", () => {
+  it("gives a top link its badge, its new tab and the honest current state", () => {
+    const items = [
+      ...ITEMS,
+      { id: "help", label: "Help", href: "https://help.example.test", external: true, placement: "footer" as const },
+    ];
+    const out = html({ items, navigation: "top", url: at("/schedule/42") });
+    // The page lies below the link: it is the current place, not the page itself.
+    expect(out).toMatch(/<a href="\/schedule"[^>]*aria-current="true"/);
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?data-tone="critical"[^>]*>99\+<.*?140 new items/s);
+    expect(out).toMatch(/href="https:\/\/help\.example\.test"[^>]*target="_blank" rel="noopener noreferrer"/);
+    expect(out).toContain("(opens in a new tab)");
+  });
+
+  it("hands the height of the sub-items to its navigation", () => {
+    expect(html()).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-subitem-height="compact"/);
+    expect(html({ subitemHeight: "row" })).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-subitem-height="row"/);
+  });
+
+  it("hands its mark to every form of the navigation", () => {
+    const out = html({ bottomItems: ["home", "jobs", "schedule"], navMark: "ink" });
+    expect(attr(out, "data-nav-mark")).toBe("ink");
+    expect(out).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-nav-mark="ink"/);
+    expect(out).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-nav-mark="ink"/);
+    expect(attr(html(), "data-nav-mark")).toBe("tint");
+    // A top link keeps the room of its semibold form.
+    expect(html({ navigation: "top" })).toMatch(/data-slot="app-shell-top-label" data-label="Schedule"/);
+  });
+
+  it("hands the centre action's look to the bottom bar", () => {
+    const bar = { bottomItems: ["home", "jobs", "schedule"], action: slot("new") };
+    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="raised"/);
+    expect(html({ ...bar, actionLook: "seated" })).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="seated"/);
+  });
+
+  it("stamps how the bars meet the page, blend by default", () => {
+    expect(attr(html(), "data-frame")).toBe("blend");
+    expect(attr(html({ frame: "tone" }), "data-frame")).toBe("tone");
+    expect(attr(html({ frame: "sheet", scroll: "main" }), "data-frame")).toBe("sheet");
+  });
+
+  it("shapes a sheet only where main scrolls, never in a scrolling document", () => {
+    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const rules = css.match(/\[data-frame="sheet"\](\[data-scroll="main"\])?/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.every((rule) => rule.endsWith('[data-scroll="main"]'))).toBe(true);
+  });
+
+  it("names the home link by the brand, so its visible word is in the name", () => {
+    expect(appShellMessagesEn.home({ name: "Northside Repairs" })).toBe("Northside Repairs, home");
+    expect(html()).toMatch(/data-slot="app-shell-home"[^>]*aria-label="Home"/);
+  });
+
+  it("stamps where the sidebar starts: a preset, or a length the measured mode reads", () => {
+    expect(attr(html(), "data-sidebar-from")).toBe("xl");
+    expect(attr(html({ sidebarFrom: "lg" }), "data-sidebar-from")).toBe("lg");
+    expect(attr(html({ sidebarFrom: "70rem" }), "data-sidebar-from")).toBe("custom");
+    expect(attr(html({ sidebarFrom: "wide" }), "data-sidebar-from")).toBe("xl");
+  });
+
+  it("draws a length for sidebarFrom like xl until it has measured itself, also one above the server's width", () => {
+    expect(attr(html({ sidebarFrom: "50rem" }), "data-navigation")).toBe("sidebar");
+    expect(attr(html({ sidebarFrom: "100rem" }), "data-navigation")).toBe("sidebar");
+  });
+
+  it("says nothing about a pending navigation before the delay", () => {
     const out = html({ pending: true });
-    expect(out).toMatch(/<main [^>]*aria-busy="true"/);
+    expect(out).not.toContain("aria-busy");
     expect(out).not.toContain('role="progressbar"');
   });
 
   it("keeps its container-query thresholds equal to the nav model's", () => {
     const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
     const queries = [...css.matchAll(/@container app-shell \(min-width: ([\d.]+rem)\)/g)].map((m) => m[1]);
-    expect(new Set(queries)).toEqual(new Set([NAV_WIDTHS.rail, NAV_WIDTHS.sidebar]));
+    expect(new Set(queries)).toEqual(new Set([NAV_WIDTHS.rail, NAV_WIDTHS.topLinks, NAV_WIDTHS.sidebarLg, NAV_WIDTHS.sidebar]));
     expect(css).not.toMatch(/@media[^{]*(min|max)-width/);
   });
 
@@ -77,5 +142,12 @@ describe("AppShell on the server", () => {
     )?.[1];
     expect(labelled).toBe("6rem");
     expect(inset).toBe(labelled);
+  });
+
+  it("prints the page alone, whole", () => {
+    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const print = css.slice(css.indexOf("@media print"));
+    for (const slot of ["topbar", "nav-panel", "bottom-bar"]) expect(print).toContain(`[data-slot="app-shell-${slot}"]`);
+    expect(print).toContain("display: none !important");
   });
 });

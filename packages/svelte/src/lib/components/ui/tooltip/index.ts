@@ -1,5 +1,3 @@
-import "./tooltip.css";
-
 export {
   default as Tooltip,
   type TooltipAlign,

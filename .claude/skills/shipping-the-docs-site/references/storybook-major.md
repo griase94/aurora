@@ -39,9 +39,12 @@ migration guide first; the steps below are what this repository adds to it.
    and props inherited from a whole attribute interface (`HTMLButtonAttributes`) are no
    longer listed. Compare the props tables against the baseline for exactly these: the props
    block, `kit.json` and Storybook's controls must still agree on every public prop.
-4. Re-run the budgets, the readiness gate and the composed build. A budget that moves is
-   re-anchored only with the measured value, the date and the reason.
-5. Re-check the component manifest for Svelte: if the new major generates it, the decision
+4. Re-run the budgets, the readiness gate and the composed build. A budget the upgrade moves
+   past its room gets a new baseline in `apps/docs/site-budgets.json` at CI's measure, with the
+   reason in the pull request.
+5. Compare the two kit mechanics again: they switch stories over Storybook's channel, which a
+   major may change. The header of `apps/docs/tests/kit/_helpers/ab-ledger.ts` has the commands.
+6. Re-check the component manifest for Svelte: if the new major generates it, the decision
    not to ship a Storybook MCP docs toolset is reopened (see `writing-agent-ready-docs`).
 
 ## Done when
