@@ -711,7 +711,7 @@ describe("SmartDateField: chips, charge, bounds and binding", () => {
   });
 
   it("today is a prop: words, quick chips and bounds count from it", async () => {
-    render(Harness, { props: { field: { today: "2030-01-10", quick: ["today", "yesterday"] } } });
+    render(Harness, { props: { field: { today: "2030-01-10", quick: ["today", "yesterday"], quickAt: "line" } } });
     type("gestern");
     await leave();
     expect(input().value).toBe("09.01.2030");
@@ -765,7 +765,9 @@ describe("SmartDateField: chips, charge, bounds and binding", () => {
   });
 
   it("the word chip asks its question in the quick picks' place, and taking it marks the pick", async () => {
-    const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"] } } });
+    const { container } = render(Harness, {
+      props: { field: { quick: ["today", "yesterday"], quickAt: "line" } },
+    });
     type("ges");
     await leave();
     expect(line(container).textContent).toContain("Meintest du");
@@ -798,7 +800,7 @@ void _sameShape;
 
 describe("SmartDateField: quick chips after the line", () => {
   it("inside a FieldGroup the quick chips follow the line in the DOM, so Tab goes field → Heute → Gestern", () => {
-    const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"], max: "2026-09-30" } } });
+    const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"], quickAt: "line", max: "2026-09-30" } } });
     const heute = screen.getByRole("button", { name: "Heute" });
     const gestern = screen.getByRole("button", { name: "Gestern" });
     expect(line(container).compareDocumentPosition(heute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -838,6 +840,25 @@ describe("SmartDateField: the trailing edge", () => {
     expect(status(container).dataset.s).toBe("none");
   });
 
+  it("a stored date the page puts back after an edit wears no check again", async () => {
+    const { container } = render(Harness, { field: { value: "2026-09-12" } });
+    await settle();
+    input().focus();
+    input().select();
+    type("14.09.2026");
+    await leave();
+    expect(status(container).dataset.s).toBe("check");
+    screen.getByTestId("restore").click();
+    await settle();
+    flushSync();
+    expect(screen.getByTestId("bound").textContent).toBe("2026-09-12");
+    expect(status(container).dataset.s).toBe("none");
+    // Passing through it is no edit either.
+    input().focus();
+    await leave();
+    expect(status(container).dataset.s).toBe("none");
+  });
+
   it("a stored date outside the plausible window is asked about only once the person edits it, and the action is ready", async () => {
     const { container } = render(Harness, { field: { value: "2024-05-01" } });
     await settle();
@@ -873,23 +894,27 @@ describe("SmartDateField: the trailing edge", () => {
     expect(status(container).dataset.s).toBe("check");
   });
 
-  it("a read-only figure keeps the calendar glyph as a static mark and shows no status", () => {
+  it("a read-only figure has one lock and no calendar glyph beside it", () => {
     const { container } = render(Harness, {
       field: { value: "2026-09-12", readonly: true, variant: "hero", seededCheck: true },
     });
-    expect(container.querySelector("[data-slot=date-field-glyph]")).not.toBeNull();
+    expect(container.querySelector("[data-slot=date-field-glyph]")).toBeNull();
     expect(container.querySelector("button[aria-label]")).toBeNull();
-    expect(status(container).dataset.s).toBe("none");
+    expect(container.querySelectorAll("[data-slot=field-lock]")).toHaveLength(1);
+    expect(status(container).dataset.s).toBe("lock");
   });
 });
 
 describe("SmartDateField: where the quick picks stand", () => {
   const row = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot=date-field-quick]");
+  // In the line unless a test names a place: the window of these tests is 1024 px wide.
   const show = (field: Record<string, unknown>) =>
-    render(Harness, { props: { field: { quick: ["today", "yesterday"], ...field } } });
+    render(Harness, {
+      props: { field: { quick: ["today", "yesterday"], quickAt: "line", ...field } },
+    });
 
-  it("line (default): after the hint, in a named group outside the description", () => {
-    const { container } = show({});
+  it("line: after the hint, in a named group outside the description", () => {
+    const { container } = show({ quickAt: "line" });
     const r = row(container)!;
     expect(r.getAttribute("role")).toBe("group");
     expect(r.getAttribute("aria-label")).toBe("Schnellauswahl");
@@ -937,7 +962,7 @@ describe("SmartDateField: where the quick picks stand", () => {
 
   it("a problem on leave opens the row after the line only once the press is over", async () => {
     const { container } = render(Harness, {
-      props: { hint: "", field: { quick: ["today"] } },
+      props: { hint: "", field: { quick: ["today"], quickAt: "line" } },
     });
     await settle();
     const after = () => container.querySelector("[data-slot=field-after]");
@@ -970,6 +995,29 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(container.querySelector("[data-slot=field-after]")).not.toBeNull();
   });
 
+  it("auto, the default: in the frame on a wide screen, in the line on a smaller one", () => {
+    const auto = () => show({ quickAt: undefined });
+    const wide = (matches: boolean) =>
+      vi.stubGlobal("matchMedia", (media: string) => ({
+        matches: media.includes("48rem") && matches,
+        media,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    try {
+      wide(true);
+      expect(row(auto().container)?.getAttribute("data-look")).toBe("inside");
+      cleanup();
+      wide(false);
+      const line = row(auto().container);
+      expect(line?.getAttribute("data-look")).toBe("line");
+      // The mark is the server's: an awake field draws the row for good.
+      expect(line?.hasAttribute("data-pending")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("calendar: the form shows none", () => {
     const { container } = show({ quickAt: "calendar" });
     expect(row(container)).toBeNull();
@@ -992,7 +1040,7 @@ describe("SmartDateField: where the quick picks stand", () => {
   it("a stored date keeps the picks beside it when the field takes focus; typed text is echoed", async () => {
     // No hint here, so the picks stand in the line itself.
     const { container } = render(Harness, {
-      props: { hint: "", field: { value: "2026-09-12", quick: ["today"] } },
+      props: { hint: "", field: { value: "2026-09-12", quick: ["today"], quickAt: "line" } },
     });
     await settle();
     input().focus();

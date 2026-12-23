@@ -1,0 +1,327 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "form-sectioned",
+  "title": "Sectioned form",
+  "purpose": "A record with many fields, created or edited on a page of its own: named sections, a save that stays in reach, and a question before unsaved changes are lost.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "A signed-in person creates a record or edits one, and the record has more fields than fit one screen: a person, a customer, a product, a contract.",
+    "The fields fall into a handful of groups that each have a name, and all of them are saved with one press."
+  ],
+  "keywords": [
+    "form",
+    "edit",
+    "create",
+    "sections",
+    "fieldset",
+    "save",
+    "cancel",
+    "unsaved changes",
+    "discard",
+    "error summary",
+    "validation",
+    "sticky footer"
+  ],
+  "adapt": [
+    {
+      "place": "The app's shell, before anything else",
+      "change": "On a phone with a bottom bar the pinned footer rests on that bar only where the shell lets main scroll (`<AppShell scroll=\"main\">`). Where the document scrolls, which is the shell's default, the footer sits behind the bar. Run this route in a shell that scrolls main, or take `sticky` off the footer."
+    },
+    {
+      "place": "PersonValues, PersonRecord and EMPTY in the module and instance script",
+      "change": "The app's own record: one key per field, with the value an empty field holds in EMPTY. The order of the keys in EMPTY is the order the form compares in; nothing else reads it."
+    },
+    {
+      "place": "FIELDS",
+      "change": "One line per field in the order of the form: its label, and the id of its control, where a refused save's summary leads."
+    },
+    {
+      "place": "The five Fieldset sections",
+      "change": "The app's groups and fields. An Input, Textarea, Select or RadioGroup sits in `Field.Root`, which gives it id, name and error; a date, an amount, an email address or an IBAN sits in `FieldGroup` and takes them itself. Keep one column: only two fields that are one thought (postcode and town) share a line. Every field takes the column's width; see the gaps before giving one a `width`. `EmailField`, `PostcodeCity` and `IbanField` carry `seededCheck={false}`: what is stored wears no tick until the reader changes it."
+    },
+    {
+      "place": "The word `optional` and the section descriptions that begin with it",
+      "change": "A section that is optional as a whole says so once in its description; a single optional field among required ones carries the word. Required fields carry no mark."
+    },
+    {
+      "place": "The field that only one answer brings up (`Approves up to` under the role)",
+      "change": "A field that depends on an answer stands right under that answer and is in the page only while it applies, so with JavaScript it is not posted otherwise. The server decides what a hidden field's stored value becomes."
+    },
+    {
+      "place": "The form action",
+      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed. Read the amount with `parseMoneyText` from `@aurora/svelte/money-field` (it takes the money settings the field has) and the date with `parseDateText` from `@aurora/svelte/date` (it takes `today`). Check the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`, and store what `normalizeIban` from the same entry makes of it, so that both kinds of post store the same text. The value alone does not say which of the two an amount is; see the gaps. An unticked checkbox posts nothing: absent means false. Without JavaScript the field under the role neither appears nor leaves when the role changes, so decide by the role that was posted whether its value counts."
+    },
+    {
+      "place": "`title`, `back` and `exit`",
+      "change": "The page's name for both uses, and where the way back and Cancel lead: the record's own page when it has one, the list otherwise."
+    },
+    {
+      "place": "The dialog's words",
+      "change": "The app's voice. Keep the two answers apart: one says what is lost, the other that the reader stays."
+    },
+    {
+      "place": "A very wide window",
+      "change": "The form stays one column at the page frame's form width and does not stretch; where that column stands is the app frame's (`pageAnchor` on `AppShell`). A form with many more sections can list them beside the column through `PageShell`'s `nav`; five short ones do not need it."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "Someone without an account hands something in.",
+      "instead": "public-submission"
+    },
+    {
+      "case": "A handful of fields that fit a dialog.",
+      "instead": "A form in `Dialog` or `Sheet` with the dialog's own footer"
+    },
+    {
+      "case": "Settings that take effect one by one, the moment each changes.",
+      "instead": "Rows with `Switch` and a save of their own each; no template for it yet."
+    },
+    {
+      "case": "A task in steps where a later step depends on an earlier answer.",
+      "instead": "A flow of several steps; no template for it yet."
+    },
+    {
+      "case": "A form so long that people jump between its parts.",
+      "instead": "This template with a section navigation in `PageShell`'s `nav`; it has not been built that way."
+    }
+  ],
+  "files": [
+    { "path": "FormSectioned.svelte", "role": "screen" },
+    { "path": "fixtures.ts", "role": "fixtures" }
+  ],
+  "entries": [
+    "@aurora/svelte/button",
+    "@aurora/svelte/checkbox",
+    "@aurora/svelte/confirm-dialog",
+    "@aurora/svelte/date-field",
+    "@aurora/svelte/email-field",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/field",
+    "@aurora/svelte/field-group",
+    "@aurora/svelte/field-messages",
+    "@aurora/svelte/fieldset",
+    "@aurora/svelte/form-footer",
+    "@aurora/svelte/iban-field",
+    "@aurora/svelte/input",
+    "@aurora/svelte/money-field",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/postcode-city",
+    "@aurora/svelte/radio-group",
+    "@aurora/svelte/select",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/textarea"
+  ],
+  "data": [
+    {
+      "prop": "person",
+      "type": "PersonRecord | Partial<PersonValues> | null",
+      "meaning": "The stored record, with an `id` that tells it from another: null while it loads and when there is none. The fields start from it once and are the reader's from there: the same record loaded again does not overwrite what was typed, another id does. A value that is null or absent counts as the empty one. With `create` it is what a new record starts from, if anything."
+    },
+    {
+      "prop": "create",
+      "type": "boolean",
+      "meaning": "A new record: the form starts empty, the page and the submit are named for adding, and the way back leads to the list."
+    },
+    {
+      "prop": "loading",
+      "type": "boolean",
+      "meaning": "The record is on its way: the page keeps its name and shows the outline of a form."
+    },
+    {
+      "prop": "problem",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "The record could not be loaded. Hand in a new object for every failed load, or `loading` in between, so that a second failure after `Try again` is heard."
+    },
+    {
+      "prop": "form",
+      "type": "SaveRefusal | null",
+      "meaning": "A save the server refused: `errors` by field, a `message` for what belongs to no field, and `values`, what was posted. After a full page load the fields start from `values`, so nothing is typed twice; send them back with every refusal, typed as `PersonValues` has them (`notify` a boolean, the amount a number or null), or the form counts as changed where it is not. Hand in a new object for every refusal: it is what makes the form count as unsaved again. An error for a field that is no longer in the page (the limit, once the role was changed) is not listed; a refusal that may name only such a field carries a `message` too, or it shows nothing. A save that works has no answer here: the action redirects, to the record's page or the list."
+    },
+    {
+      "prop": "saving",
+      "type": "boolean",
+      "meaning": "The save is on its way: the submit is busy and takes no second press. Only an enhanced form can set it; a plain post leaves the page. It does not decide what counts as unsaved."
+    },
+    {
+      "prop": "held",
+      "type": "string | null",
+      "meaning": "The address of a navigation the app's router held back because `ondirty` said true. The screen asks its question whenever this is set, so set it only then, and clear it after either answer. With SvelteKit: `beforeNavigate` cancels a navigation that does not leave the document while the form is dirty and keeps its `to.url`."
+    },
+    {
+      "prop": "listHref",
+      "type": "string",
+      "meaning": "The list the record belongs to."
+    },
+    {
+      "prop": "recordHref",
+      "type": "string",
+      "meaning": "The record's own page: where the way back and Cancel lead when a record is edited. Without it both lead to the list."
+    },
+    {
+      "prop": "action",
+      "type": "string",
+      "meaning": "Where the form posts; the page's own address when absent."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Load the record again after a failed load. Without it the page fetches its own address afresh."
+    },
+    {
+      "prop": "onsubmit",
+      "type": "(event: SubmitEvent) => void",
+      "meaning": "Called with the submit event before the browser posts, only for a press the fields let through. What was sent is not asked about from then on, so the post passes the browser's question and the router: until a refusal comes back in `form`, or the reader types on. A post the app stops itself, or one that fails on the way, is answered with a `form` that says so."
+    },
+    {
+      "prop": "ondirty",
+      "type": "(dirty: boolean) => void",
+      "meaning": "Whether the fields differ from the record and from what was last sent. It is false again before `ondiscard` is called and from a submit on, so a router that reads it lets both through."
+    },
+    {
+      "prop": "onkeep",
+      "type": "() => void",
+      "meaning": "The reader stays on the form: clear `held`."
+    },
+    {
+      "prop": "ondiscard",
+      "type": "(to: string) => void",
+      "meaning": "The reader gives the changes up: go to the address (the held one, or where Cancel leads) and clear `held`. The fields are the record's again by then. Without it the page loads the address."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "Editing a person",
+      "note": "Change a field and press Cancel or the way back: the page asks before the change is lost. Unchanged, both simply leave."
+    },
+    {
+      "id": "new",
+      "title": "A new person",
+      "note": "Press the submit with the form empty: the required fields say what they need and focus moves to the first."
+    },
+    {
+      "id": "refused",
+      "title": "The server refused two fields",
+      "note": "The summary on top names both and leads to each; each field says it again in its own line. Choose Treasurer, as the second one advises: the field leaves the page and its entry leaves the summary."
+    },
+    {
+      "id": "failed",
+      "title": "The save did not go through",
+      "note": "A refusal that belongs to no field stands above the submit. Arriving in place it is announced; after a full page load nothing moves the focus to it, and a screen reader may pass it over."
+    },
+    {
+      "id": "saving",
+      "title": "Saving",
+      "note": "An app's action answers with a redirect or a refusal. The Atlas has no server, so the state stays."
+    },
+    {
+      "id": "adding",
+      "title": "Adding a person",
+      "note": "Where the new form goes on its submit: the fields keep what was typed and the submit is busy. Opened by itself it starts from a few sample values."
+    },
+    {
+      "id": "leaving",
+      "title": "Asked before leaving",
+      "note": "What the reader meets when the app's router held a navigation back. Shown here over the stored values; in an app it only comes with changes."
+    },
+    {
+      "id": "loading",
+      "title": "Loading the record"
+    },
+    {
+      "id": "error",
+      "title": "The record could not be loaded"
+    },
+    {
+      "id": "missing",
+      "title": "No such record"
+    },
+    {
+      "id": "long",
+      "title": "Long values",
+      "note": "A long name in the way back, a long address, a note close to its limit."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "after-save",
+      "question": "Where does a save that worked lead?",
+      "default": "Away from the form: the action redirects to the record's page, which is where the reader sees what is stored now. The form has no saved state of its own. An app that stays on the form instead mounts the screen afresh with the record as stored and with `form` null: the server may have stored something other than what was typed, and a refusal left in `form` would put its values back over the record.",
+      "options": [
+        "Redirect to the record's page",
+        "Redirect to the list",
+        "Stay on the form and say it is saved"
+      ]
+    },
+    {
+      "id": "footer",
+      "question": "Does the save stay in reach while the form scrolls?",
+      "default": "Yes: the footer is pinned to the bottom of the page, Cancel and the submit side by side at every width, and lies flat once the end of the form is reached.",
+      "options": ["Pinned footer", "Footer at the end of the form only"]
+    },
+    {
+      "id": "missing-fields",
+      "question": "How does the form answer a press while required fields are empty?",
+      "default": "The submit is always ready. A press with something missing is answered by the fields: each says what it needs and focus moves to the first. The footer does not list what is missing, because that list cannot lead to an email, amount, date or IBAN field.",
+      "options": [
+        "The fields answer the press",
+        "The footer names what is missing"
+      ]
+    },
+    {
+      "id": "unsaved",
+      "question": "What counts as unsaved, and who asks?",
+      "default": "The fields compared with the record, value by value: a change that was typed back is no change. A date or an amount that is only half typed has no value yet and does not count. What a press on the submit sent does not count either until a refusal comes back, so a post the reader stopped in the browser is not asked about unless something was typed after it. Cancel and the way back ask in a dialog of the screen's own; a navigation elsewhere in the app asks the same dialog through the router; a closed tab or a typed address gets the browser's question.",
+      "options": ["Compare with the record", "Any edit counts", "Never ask"]
+    },
+    {
+      "id": "sections",
+      "question": "Does the form need a way to jump between its sections?",
+      "default": "No. Up to about six sections the page is read top to bottom and a navigation would be one more thing to read.",
+      "options": ["No section navigation", "A local navigation beside the form"]
+    },
+    {
+      "id": "busy-fields",
+      "question": "Do the fields lock while the save is on its way?",
+      "default": "No. The submit shows that it is busy and takes no second press; fields that grey out for a moment on every save read as a flicker."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "Unsaved changes: the library has no part that knows whether a form differs from what is stored, asks before the difference is lost and holds a navigation of the app's router back.",
+      "standIn": "The screen compares its fields with the record, asks with ConfirmDialog on its own ways out, registers the browser's question for a page load, and hands the router's part to the app through `ondirty`, `held`, `onkeep` and `ondiscard`."
+    },
+    {
+      "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take. A footer that lists what is missing also keeps a press from the fields' own submit guard.",
+      "standIn": "The footer lists nothing; the fields answer a press.",
+      "issue": "https://github.com/griase94/aurora/issues/256"
+    },
+    {
+      "what": "A pinned form footer under an app shell whose document scrolls sits behind the phone's bottom bar: it measures the padding of its own scroller and does not read the inset the shell publishes.",
+      "standIn": "None in the screen. The Atlas shows it in a sample app that scrolls main, the mode the shell's page names for a pinned form footer."
+    },
+    {
+      "what": "PageHeader's way back is a plain link with no handler of the caller's, so a page cannot ask before it is followed.",
+      "standIn": "The screen listens for a press on a link inside the header."
+    },
+    {
+      "what": "Skeleton has no outline of a labelled field.",
+      "standIn": "The form waits as a short line over a block per field."
+    },
+    {
+      "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
+      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
+    },
+    {
+      "what": "A stored IBAN counts as half typed until `IbanField` has loaded its registry, a chunk of its own: a save pressed before that is stopped by a value nobody touched.",
+      "standIn": "None in the screen; the tests wait for the registry."
+    },
+    {
+      "what": "A field's `width` caps it at every width of its column: on a phone a `md` field (a phone number, a country) ends a few pixels short of the fields around it, which reads as a mistake.",
+      "standIn": "Every field takes the column's width."
+    }
+  ]
+}

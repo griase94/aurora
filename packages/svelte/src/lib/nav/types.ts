@@ -17,6 +17,8 @@ export interface NavItem {
   id: string;
   /** The visible text. */
   label: string;
+  /** A shorter word for the bottom bar, where a cell has room for about ten letters; best one taken from the label, which stays the accessible name. */
+  shortLabel?: string;
   /** Where the item goes. A parent without an href only toggles its children. */
   href?: string;
   /** The icon, shown in the rail and the bottom bar. */
@@ -45,6 +47,19 @@ export interface NavItem {
 
 /** How a side navigation lays its items out: a full list, a slim icon rail, or a full list inside a drawer panel. */
 export type NavLayout = "expanded" | "rail" | "drawer";
+
+/**
+ * How a navigation marks the current item, the same in every form it takes:
+ * `tint` a soft brand surface, `ink` a neutral surface with the colour in the
+ * icon, `bar` a short line at the edge and no surface.
+ */
+export type NavMark = "tint" | "ink" | "bar";
+
+/**
+ * How tall the items under a parent are with a mouse: `compact` 32 px,
+ * `regular` 36 px, `row` as tall as the parent. Under a finger all are at least 44 px.
+ */
+export type NavSubitemHeight = "compact" | "regular" | "row";
 
 /**
  * What a navigation hands its `item` snippet for one item (C-SNIPPET-1): a

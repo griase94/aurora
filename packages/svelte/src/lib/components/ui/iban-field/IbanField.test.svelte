@@ -68,6 +68,7 @@
 	</FieldGroup>
 	<Button type="submit" data-testid="go" chargeFor="iban">Weiter</Button>
 	<button type="button" data-testid="elsewhere">anderswo</button>
+	<button type="button" data-testid="restore" onclick={() => (value = initial)}>zurück auf den Stand</button>
 </form>
 <output data-testid="value">{value}</output>
 <output data-testid="verdict">{s?.verdict ?? ''}</output>
