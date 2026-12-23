@@ -402,9 +402,13 @@ async function openStoryOnce(
   return true;
 }
 
+/** Whole apps side by side (LookCompare), loaded lazily: neither awaited nor
+ * scanned here, because the single story each frame shows is scanned itself. */
+const COMPARED_FRAME = "[data-look] iframe";
+
 /** The Stage's specimen frames, by the URL frame.ts builds — not every iframe:
  * a PDF preview's frame is no story and has no theme to wait for. */
-const STAGE_FRAME = 'iframe[src^="iframe.html?"]';
+const STAGE_FRAME = `iframe[src^="iframe.html?"]:not(${COMPARED_FRAME})`;
 
 const FREEZE_CSS =
   "*,*::before,*::after{transition:none !important;animation:none !important;}";
@@ -521,7 +525,9 @@ async function scanWhenAxeIsFree(
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
       return (await configure(
-        new AxeBuilder({ page }).disableRules([...PAGE_SCOPE_RULES]),
+        new AxeBuilder({ page })
+          .disableRules([...PAGE_SCOPE_RULES])
+          .exclude(COMPARED_FRAME),
       ).analyze()) as AxeResults;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

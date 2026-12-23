@@ -4,6 +4,7 @@
 	import type { AppShellProps, AppShellSlotState } from './AppShell.svelte';
 	import type { NavItem } from '../../../nav/index.js';
 	import { provideAurora } from '../context/index.js';
+	import { PageHeader } from '../page-header/index.js';
 
 	let {
 		items,
@@ -17,6 +18,12 @@
 		brandName,
 		sidebarFrom,
 		pending,
+		frame,
+		titleInBar,
+		actionLook,
+		bannerTitle,
+		title,
+		nextTitle,
 	}: {
 		items: NavItem[];
 		bottomItems?: string[];
@@ -29,6 +36,15 @@
 		brandName?: string;
 		sidebarFrom?: string;
 		pending?: boolean;
+		frame?: AppShellProps['frame'];
+		titleInBar?: AppShellProps['titleInBar'];
+		actionLook?: AppShellProps['actionLook'];
+		/** A heading of the page's kind outside main. */
+		bannerTitle?: string;
+		/** The page's title, in a PageHeader. */
+		title?: string;
+		/** The title of a second page, which comes before the first one leaves. */
+		nextTitle?: string;
 	} = $props();
 
 	provideAurora(() => (brandName ? { brand: { name: brandName } } : {}));
@@ -38,10 +54,12 @@
 
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {actionLook} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
-	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{/snippet}
+	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
-	<label>Name <input data-testid="field" /></label>
+	{#if title !== undefined}<PageHeader {title} />{/if}
+	{#if nextTitle !== undefined}<PageHeader title={nextTitle} />{/if}
+	<label>Name<input data-testid="field" /></label>
 </AppShell>

@@ -49,6 +49,8 @@
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-indicator",
+			"--au-app-shell-nav-radius",
 			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-rail-width",
 			"--au-app-shell-nav-surface",
@@ -71,9 +73,14 @@
 		argTypes: {
 			layout: { control: "inline-radio", options: ["expanded", "rail", "drawer"] },
 			railLabels: { control: "inline-radio", options: ["always", "touch", "never"] },
+			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 		},
-		args: { items: FIELD_NAV, layout: "expanded", railLabels: "always" },
+		args: { items: FIELD_NAV, layout: "expanded", railLabels: "always", navMark: "tint" },
 	});
+
+	const NAV_MARKS = ["tint", "ink", "bar"] as const;
+	/** Where the mark is shown: on a top-level row and on a child. */
+	const MARKED = [["top", "/invoices"], ["child", "/jobs/open"]] as const;
 
 	const FORCED = [
 		["Rest", undefined],
@@ -296,6 +303,29 @@
 					]}
 				/>
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Nav marks" exportName="NavMarks" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Each mark on a top-level row, on a child and in the rail: the row's box is the same with every one. -->
+		<div class="flex flex-col gap-8">
+			{#each NAV_MARKS as mark (mark)}
+				<figure class="m-0 flex flex-col gap-1.5">
+					<div class="flex flex-wrap items-start gap-6">
+						{#each MARKED as [place, start] (place)}
+							<div class="w-64 max-w-full rounded-xl bg-(--au-surface-raised) p-3">
+								<SideNav items={FIELD_NAV} navMark={mark} aria-label={labelOf(`${mark}-${place}`)} url={pageOf(`${mark}-${place}`, start)} onclick={follow(`${mark}-${place}`)} />
+							</div>
+						{/each}
+						<div class="rounded-xl bg-(--au-surface-raised)">
+							<SideNav items={FIELD_NAV} layout="rail" navMark={mark} aria-label={labelOf(`${mark}-rail`)} url={pageOf(`${mark}-rail`, "/invoices")} onclick={follow(`${mark}-rail`)} />
+						</div>
+					</div>
+					<figcaption class="text-meta text-ink-500"><code>navMark="{mark}"</code></figcaption>
+				</figure>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

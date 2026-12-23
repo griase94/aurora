@@ -12,11 +12,12 @@
 # `env:`, never spliced into a shell line.
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
-# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
-# adding it re-runs this workflow. A draft runs none of the three unless it
-# carries `ci:full`; marking it ready re-runs this workflow with those the
-# diff reaches. They are most of the shared runner pool's time, and a draft is
-# still being pushed to.
+# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full
+# on a pull request that is ready; adding it re-runs this workflow. A draft
+# runs none of the three, with or without `ci:full`; marking it ready re-runs
+# this workflow with those the diff reaches (all of them with `ci:full`).
+# They are most of the shared runner pool's time, and a draft is still being
+# pushed to.
 name: CI
 
 on:
@@ -537,7 +538,7 @@ jobs:
           esac
           case "$LANE" in
             full) ;;
-            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: mark the pull request ready, or add the label ci:full" ;;
+            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: a draft runs none of them, with or without ci:full; mark the pull request ready" ;;
             *) err "the changes output lane is '$LANE', not draft or full" ;;
           esac
           # expect <job> <selected: true|false>
