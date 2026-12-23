@@ -30,9 +30,9 @@
 		/** Spacing scope for what is inside; default from the context. */
 		density?: Density;
 		/**
-		 * The pitch of the fields inside, frame to next label: `tight`, `snug`,
+		 * The pitch of the fields inside, frame to next label: `auto`, `tight`, `snug`,
 		 * `regular` or `roomy`. Default: the nearest scope's, the app's `formRhythm`
-		 * or a density's (`compact` starts at tight, every other at regular).
+		 * or a density's (`compact` starts at tight, every other at `auto`).
 		 */
 		rhythm?: FormRhythm;
 		/** The `Fieldset.Legend` and the Fields. */

@@ -169,6 +169,42 @@ test("a problem named by the press that leaves the field moves nothing until the
     .toBeGreaterThan(before + 10);
 });
 
+test("auto: in the frame on a wide screen, in the row under it on a phone", async ({
+  page,
+}) => {
+  const id = `${storyUrl(FORM)}&args=quickAt:auto;size:field`;
+  const at = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(id, { waitUntil: "load" });
+    await row(page).waitFor();
+    return row(page).getAttribute("data-look");
+  };
+  expect(await at(390)).toBe("line");
+  expect(await at(1440)).toBe("inside");
+  // The screen changes under an open page: turned, or a window made narrow.
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(row(page)).toHaveAttribute("data-look", "line");
+});
+
+test("auto: the row a server draws under the frame takes no room where it will not stay", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const hint of ["!false", "!true"]) {
+    const url = (at: string) =>
+      `${storyUrl(FORM)}&args=quickAt:${at};size:field;hint:${hint}`;
+    await page.goto(url("inside"), { waitUntil: "load" });
+    await row(page).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const settled = (await box(next(page))).y;
+    await page.goto(url("line"), { waitUntil: "load" });
+    await row(page).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await row(page).evaluate((el) => el.setAttribute("data-pending", ""));
+    expect((await box(next(page))).y, hint).toBeCloseTo(settled, 0);
+  }
+});
+
 test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({
     page,

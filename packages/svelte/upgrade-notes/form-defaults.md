@@ -1,0 +1,18 @@
+# Forms start closer, and follow the screen
+
+- The fields of a form (`Fieldset.Root`, or the class `form-rows`) stand 16 px apart on a phone
+  and 20 px from 768 px on, frame to next label; it was 32 px everywhere. The value is
+  `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
+  - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
+    `rhythm="regular"` on one group.
+  - An own rule that counts on 32 px reads `--au-form-row-gap` instead.
+    Find: `grep -rnE "form-row-gap|formRhythm|rhythm=" src`.
+- The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
+  row under it on a phone. The value is `quickAt="auto"`.
+  - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
+  - In the frame they go with the first character. A test that presses a second pick after a
+    first one on a wide screen clears the field in between.
+- The groups of an IBAN have a plain word space between them, in `IbanField` and `IbanText`.
+  - Keep the tighter one: `tightGroups` on both.
+- New: `numberSteppers` on `AuroraRoot` names where the step buttons of every `NumberField` stand.
+- Check: the longest form of the app at 390 and 1440 px, once with an error in it.

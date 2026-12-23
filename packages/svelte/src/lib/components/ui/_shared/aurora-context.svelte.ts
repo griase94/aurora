@@ -30,6 +30,7 @@ import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
 
 export type AuroraDir = "ltr" | "rtl";
@@ -115,13 +116,19 @@ export interface AuroraContext {
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
-   * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
-   * default (`line`).
+   * `auto`, `line`, `inside`, `label` or `calendar`. Unset, a DateField uses
+   * its default (`auto`).
    */
   readonly dateQuickAt: DateQuickAt | undefined;
   /**
-   * The pitch of every form that names none: `tight`, `regular` or `roomy`.
-   * Unset, it follows the density (`compact` is tight, every other regular).
+   * Where the step buttons of every NumberField that names no `steppers`
+   * stand. Unset, a NumberField uses its default (`auto`).
+   */
+  readonly numberSteppers: NumberFieldSteppers | undefined;
+  /**
+   * The pitch of every form that names none: `auto`, `tight`, `snug`,
+   * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
+   * every other `auto`).
    */
   readonly formRhythm: FormRhythm | undefined;
   /**
@@ -191,18 +198,27 @@ export interface AuroraContextInput {
   switchThumbGlyph?: SwitchThumbGlyph;
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
-   * stand: `line` (the row under the frame), `inside` (in the frame while it
-   * is empty), `label` (the end of the label's row) or `calendar` (only in
-   * the calendar). Default: unset, so each DateField uses `line`.
+   * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
+   * (the row under the frame), `inside` (in the frame while it is empty),
+   * `label` (the end of the label's row) or `calendar` (only in the
+   * calendar). Default: unset, so each DateField uses `auto`.
    */
   dateQuickAt?: DateQuickAt;
   /**
+   * Where the step buttons of every NumberField below that names no
+   * `steppers` stand: `auto` (a pair at the end with a mouse, either side of
+   * the number under a finger), `trailing`, `split`, `stacked` or `none`.
+   * Default: unset, so each NumberField uses `auto`.
+   */
+  numberSteppers?: NumberFieldSteppers;
+  /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `tight` (16 px) or `snug` (20 px), where a sentence moves the form,
-   * `regular` (32 px, a one-line sentence fits) or `roomy` (40 px).
+   * `auto` (`tight` on a phone, `snug` from 48rem), `tight` (16 px) or
+   * `snug` (20 px), where a sentence moves the form, `regular` (32 px, a
+   * one-line sentence fits) or `roomy` (40 px).
    * AuroraRoot stamps it; an app that calls
    * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
-   * the density decides (`compact` is tight, every other regular).
+   * the density decides (`compact` is tight, every other `auto`).
    */
   formRhythm?: FormRhythm;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
@@ -326,6 +342,7 @@ function resolve(
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
+    numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
     platform,
     portal: input.portal ?? base?.portal,
@@ -407,6 +424,9 @@ class AuroraContextState implements AuroraContext {
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;
+  }
+  get numberSteppers() {
+    return this.#r.numberSteppers;
   }
   get formRhythm() {
     return this.#r.formRhythm;

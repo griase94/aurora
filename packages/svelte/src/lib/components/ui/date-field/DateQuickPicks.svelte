@@ -17,6 +17,7 @@
 		value,
 		look = 'line',
 		disabled = false,
+		pending = false,
 		label,
 		testIdPrefix,
 		testIdKey = quickTestKey,
@@ -27,6 +28,8 @@
 		value: string;
 		look?: 'line' | 'inside' | 'label';
 		disabled?: boolean;
+		/** Drawn before the screen is known: hidden where `auto` moves the row into the frame. */
+		pending?: boolean;
 		/** Names the group for a screen reader. */
 		label: string;
 		testIdPrefix?: string;
@@ -60,6 +63,7 @@
 	aria-label={label}
 	class="date-quick"
 	data-look={look}
+	data-pending={pending ? '' : undefined}
 	data-slot="date-field-quick"
 >
 	{#each picks as pick (pick.key)}
@@ -101,6 +105,11 @@
 			padding: var(--date-quick-room) 0.25rem;
 			overflow-x: auto;
 			scrollbar-width: none;
+		}
+		@media (width >= 48rem) {
+			.date-quick[data-pending] {
+				display: none;
+			}
 		}
 		.date-quick::-webkit-scrollbar {
 			display: none;

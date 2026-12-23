@@ -62,7 +62,7 @@
 		maxError?: BoundMessage;
 		/** The quick picks (the phone path to words): named days and picks of the app's own. */
 		quick?: DateQuick[];
-		/** Where they stand. Default: the app's `dateQuickAt`, else `line`. */
+		/** Where they stand. Default: the app's `dateQuickAt`, else `auto`. */
 		quickAt?: DateQuickAt;
 		/**
 		 * Inclusive year range: the calendar's year select, and the years the
@@ -867,7 +867,30 @@
 	);
 	/** Nothing typed: the picks are an offer. */
 	const blank = $derived((reading ? reading.raw : normalisedProp) === '');
-	const askedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	/**
+	 * From 48rem on `auto` stands the picks in the frame. The server does not know the screen
+	 * and draws them in the line; until the field is awake that row is marked (`quickPending`),
+	 * and the stylesheet keeps no room for it where it is about to go.
+	 */
+	const WIDE = '(min-width: 48rem)';
+	let wide = $state(typeof matchMedia === 'function' && matchMedia(WIDE).matches);
+	$effect(() => {
+		const mq = window.matchMedia?.(WIDE);
+		if (!mq) return;
+		const read = () => (wide = mq.matches);
+		read();
+		mq.addEventListener?.('change', read);
+		return () => mq.removeEventListener?.('change', read);
+	});
+	const namedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	const askedQuickAt = $derived(
+		namedQuickAt !== 'auto' ? namedQuickAt : wide ? 'inside' : 'line'
+	);
+	let awake = $state(false);
+	onMount(() => {
+		awake = true;
+	});
+	const quickPending = $derived(namedQuickAt === 'auto' && !awake);
 	/** `inside` and `label` need room (measured below); without it the picks stand in the line. */
 	let quickFits = $state(true);
 	const quickAt = $derived(
@@ -1163,6 +1186,7 @@
 		value={normalisedProp}
 		{look}
 		{disabled}
+		pending={look === 'line' && quickPending}
 		label={m.quickGroup}
 		testIdPrefix={quickTestIdPrefix}
 		testIdKey={(key) => quickTestIdKeys?.[key] ?? key}

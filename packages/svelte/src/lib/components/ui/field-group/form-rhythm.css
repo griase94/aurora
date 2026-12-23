@@ -2,12 +2,13 @@
    The pitch is the way from a field's frame to the next label. The fields'
    container gives `stack` (1rem) of it, the field keeps the rest under its
    frame, and the one line it can say stands in there. A sentence is `label`
-   (0.375rem) of gap and one text row (1.05rem): at the regular pitch that is
+   (0.375rem) of gap and one text row (1.05rem): at the `regular` pitch that is
    0.425rem more than the field keeps, so it reaches into the container's gap
    by that much and stops 9 px before the next label.
 
-     --au-form-row-gap  the pitch of a scope (a token: 1rem or more; from
-                        2rem on a one-line sentence moves nothing)
+     --au-form-row-gap  the pitch of a scope (a token: 1rem or more; it starts
+                        as `auto`, and at 1rem in a compact scope; from 2rem
+                        on a one-line sentence moves nothing)
      --_form-rows       the pitch in effect, set inside a form only: read on
                         the form and on a part that names a rhythm, nowhere else
 
@@ -23,22 +24,22 @@
   initial-value: 28px;
 }
 
-/* What a density starts from: with the tokens, so a brand can name another. */
-@layer aurora.tokens {
-  :where([data-aurora-density]) {
-    --au-form-row-gap: 2rem;
-  }
-  :where([data-aurora-density="compact"]) {
-    --au-form-row-gap: 1rem;
-  }
-}
-
 @layer aurora.components {
   /* A named rhythm sets the same token, so the nearest scope wins. The second
      selector is the app's rhythm as a Fieldset knows it from the context, for
      one that does not inherit it: in a popover it stands outside the element
      that carries the app's attribute, and a density of its own starts afresh.
      Dialog and Sheet carry the attribute themselves, beside their density. */
+  [data-aurora-form-rhythm="auto"],
+  [data-app-form-rhythm="auto"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 1rem;
+  }
+  @media (width >= 48rem) {
+    [data-aurora-form-rhythm="auto"],
+    [data-app-form-rhythm="auto"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+      --au-form-row-gap: 1.25rem;
+    }
+  }
   [data-aurora-form-rhythm="tight"],
   [data-app-form-rhythm="tight"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
     --au-form-row-gap: 1rem;
@@ -59,7 +60,7 @@
   /* The form, and a part of it that names a rhythm of its own. */
   :is([data-slot="fieldset"], .form-rows),
   :is([data-slot="fieldset"], .form-rows) [data-aurora-form-rhythm] {
-    --_form-rows: var(--au-form-row-gap, 2rem);
+    --_form-rows: var(--au-form-row-gap, 1.25rem);
     --_line-min: clamp(0rem, var(--_form-rows) - 0.95rem, 1.05rem);
     --_line-below: 1.05rem;
     --_rest-lift: -0.1875rem;
@@ -71,7 +72,7 @@
   /* The form's own, which a row with a rhythm of its own does not change (a
      Fieldset inside is a form again, and brings its own). */
   :is([data-slot="fieldset"], .form-rows) {
-    --_form-pitch: var(--au-form-row-gap, 2rem);
+    --_form-pitch: var(--au-form-row-gap, 1.25rem);
   }
   /* The halves of a pair that shares one line: the line keeps the room. */
   [data-slot="postcode-city"] > [data-slot="field-group"] {
@@ -99,6 +100,16 @@
      whole gap to the next label. */
   [data-smart-line]:not([data-roomy], :has(~ [data-slot="field-after"])) {
     margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
+  }
+  /* A date's quick picks as a server draws them, on a screen where they stand
+     in the frame (`auto`): the row under it is about to go, and takes no room. */
+  @media (width >= 48rem) {
+    [data-rest-row]:has(> [data-pending]) {
+      display: none;
+    }
+    [data-smart-line]:is(:has([data-pending]), :has(~ [data-rest-row] > [data-pending])) {
+      margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
+    }
   }
   /* Disabled or read-only it reserves nothing, but its row of the form stays. */
   [data-smart-line]:not([data-reserve]) {

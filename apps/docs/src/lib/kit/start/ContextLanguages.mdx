@@ -213,14 +213,20 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
-- **Quick picks of a date.** `dateQuickAt` is `line`, `inside`, `label` or
-  `calendar` and says where every DateField that names no `quickAt` stands its
-  quick picks; unset, they stand in the `line` under the frame. A nested
-  provider inherits it, and a field's own prop wins.
-- **Form rhythm.** `formRhythm` is `tight`, `snug`, `regular` or `roomy`: how far
-  a field's frame stands from the next label (16, 20, 32 or 40 px), with every
+- **Quick picks of a date.** `dateQuickAt` is `auto`, `line`, `inside`, `label`
+  or `calendar` and says where every DateField that names no `quickAt` stands
+  its quick picks; unset it is `auto`: in the frame on a wide screen, in the row
+  under it on a phone. A nested provider inherits it, and a field's own prop
+  wins.
+- **Step buttons of a number.** `numberSteppers` is `auto`, `trailing`, `split`,
+  `stacked` or `none` and says where every NumberField that names no `steppers`
+  stands its minus and plus; unset it is `auto`: a pair at the end with a mouse,
+  either side of the number under a finger. A field's own prop wins.
+- **Form rhythm.** `formRhythm` is `auto`, `tight`, `snug`, `regular` or `roomy`:
+  how far a field's frame stands from the next label. `auto` is 16 px on a phone
+  and 20 px from 768 px on; the others are 16, 20, 32 and 40 px, with every
   one-line sentence of a field inside that room from `regular` on. Unset, the
-  density decides: `compact` is tight, every other regular. AuroraRoot stamps
+  density decides: `compact` is tight, every other `auto`. AuroraRoot stamps
   it; with `provideAurora` alone, spread `formRhythmAttrs` on your root. A
   Fieldset names its own with `rhythm`.
 - **Platform.** `platform` is `apple` or `other` and decides how a shortcut is

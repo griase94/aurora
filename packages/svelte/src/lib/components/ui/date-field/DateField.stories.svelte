@@ -24,7 +24,7 @@
 	import BoundDemo from "./DateFieldBound.demo.svelte";
 	import QuickPicksDemo from "./DateQuickPicks.demo.svelte";
 	import { DATE_QUICK_AT, type DateQuickAt } from "./index.js";
-	const QUICK_AT: DateQuickAt[] = ["line", "inside", "label", "calendar"];
+	const QUICK_AT: DateQuickAt[] = ["auto", "line", "inside", "label", "calendar"];
 
 	// Invented dates inside the fixture year. The Handbuch renders every
 	// VariantMatrix cell twice (Light and Dark), so each rendered field takes
@@ -414,7 +414,7 @@
 	exportName="QuickPicks"
 	args={{ quickAt: DATE_QUICK_AT, picks: "today-yesterday", size: "hero", hint: false, value: "" }}
 	argTypes={{
-		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`line` (default): the row under the frame. `inside`: in the frame while it is empty. `label`: the end of the label's row. `calendar`: only in the calendar." },
+		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`auto` (default): in the frame on a wide screen, in the row under it on a phone. `line`: the row under the frame. `inside`: in the frame while it is empty. `label`: the end of the label's row. `calendar`: only in the calendar." },
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
 		size: { control: "inline-radio", options: ["field", "hero"] },
 		hint: { control: "boolean", description: "A hint keeps the picks in a row of their own under it." },

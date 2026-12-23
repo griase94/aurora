@@ -943,6 +943,28 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(container.querySelector("[data-slot=field-after]")).not.toBeNull();
   });
 
+  it("auto, the default: in the frame on a wide screen, in the line on a smaller one", () => {
+    const wide = (matches: boolean) =>
+      vi.stubGlobal("matchMedia", (media: string) => ({
+        matches: media.includes("48rem") && matches,
+        media,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    try {
+      wide(true);
+      expect(row(show({}).container)?.getAttribute("data-look")).toBe("inside");
+      cleanup();
+      wide(false);
+      const line = row(show({}).container);
+      expect(line?.getAttribute("data-look")).toBe("line");
+      // The mark is the server's: an awake field draws the row for good.
+      expect(line?.hasAttribute("data-pending")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("calendar: the form shows none", () => {
     const { container } = show({ quickAt: "calendar" });
     expect(row(container)).toBeNull();

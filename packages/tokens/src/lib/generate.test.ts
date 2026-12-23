@@ -19,6 +19,7 @@ import {
   axisRoles,
   CONTROL_ROW_RULE,
   COARSE_POINTER,
+  WIDE_SCREEN,
   MORE_CONTRAST,
   cssValue,
   aliasTable,
@@ -605,6 +606,28 @@ describe("pointer and density scopes", () => {
     const coarse = block(css, COARSE_POINTER);
     expect(coarse).toContain("--au-probe-h: 2.75rem;");
     expect(coarse).not.toContain("au-probe-plain");
+  });
+
+  it("writes a wide-screen block for a scope with a wide value, never in a density that has one value", () => {
+    const wide: TokenDef = {
+      ...plain,
+      name: "au-probe-gap",
+      light: "1rem",
+      wide: "1.25rem",
+      density: { compact: { value: "1rem" } },
+    };
+    const sheet = renderTokensCss({ tokens: [wide], selector: ".s" });
+    expect(block(sheet, WIDE_SCREEN)).toContain("--au-probe-gap: 1.25rem;");
+    const scopes = sheet.slice(sheet.indexOf(densityScope("comfortable")));
+    const rule = (d: string, next: string) =>
+      scopes.slice(
+        scopes.indexOf(densityScope(d)),
+        scopes.indexOf(`/* Density ${next}`),
+      );
+    expect(rule("comfortable", "compact")).toContain(WIDE_SCREEN);
+    expect(rule("compact", "touch")).not.toContain(WIDE_SCREEN);
+    // A density the map leaves out restates both.
+    expect(rule("touch", "kiosk")).toContain("--au-probe-gap: 1.25rem;");
   });
 
   it("writes one block per density the token restates, after the base", () => {

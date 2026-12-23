@@ -12,7 +12,7 @@
 
 	let {
 		show = 'form',
-		quickAt = 'line',
+		quickAt = 'auto',
 		picks = 'today-yesterday',
 		size = 'hero',
 		hint = false,

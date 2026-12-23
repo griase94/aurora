@@ -139,6 +139,24 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
       `<div ${app}><div ${set} data-aurora-density="compact"></div></div>`,
     ),
   ).toBe("1.25rem");
+  // `auto` follows the screen, named or as what a form starts from.
+  for (const [w, px] of [
+    [390, "1rem"],
+    [767, "1rem"],
+    [768, "1.25rem"],
+    [3440, "1.25rem"],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: 900 });
+    for (const scope of [
+      'data-aurora-density="comfortable"',
+      'data-aurora-density="compact" data-aurora-form-rhythm="auto"',
+      'data-aurora-density="touch"',
+    ])
+      expect(
+        await at(`<div ${scope}><div data-form class="form-rows"></div></div>`),
+        `${w}: ${scope}`,
+      ).toBe(px);
+  }
   // A dense scope starts at tight, whatever stands around it.
   expect(
     await at(
@@ -155,7 +173,7 @@ for (const width of [390, 1440]) {
       test(`${disabled ? "disabled" : "enabled"}: one pitch, a list stays together`, async ({
         page,
       }) => {
-        await open(page, `disabled:!${disabled}`, KINDS);
+        await open(page, `disabled:!${disabled};formRhythm:regular`, KINDS);
         const all = await pitches(page);
         expect(all.length).toBeGreaterThan(4);
         for (const p of all)
@@ -169,10 +187,23 @@ for (const width of [390, 1440]) {
         expect(row!.y - list[1]!.bottom).toBeCloseTo(32, 0);
       });
 
+    test("auto: a silent field stands at the screen's pitch, whatever its kind", async ({
+      page,
+    }) => {
+      await open(page, "disabled:!false;formRhythm:auto", KINDS);
+      const all = await pitches(page);
+      const px = width < 768 ? 16 : 20;
+      // One field of the form has a description, which opens its row.
+      const silent = all.filter((p) => Math.abs(p - px) <= 1);
+      expect(silent.length, all.join(", ")).toBeGreaterThanOrEqual(
+        all.length - 1,
+      );
+    });
+
     test("the server's first tag and a late message move nothing", async ({
       page,
     }) => {
-      await open(page, "disabled:!false", KINDS);
+      await open(page, "disabled:!false;formRhythm:regular", KINDS);
       const before = await tops(page);
       // The server writes "empty" on a field whose smart field brings a line.
       await page
