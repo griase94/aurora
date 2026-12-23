@@ -302,6 +302,16 @@
 	let restH = $state(0);
 	/** A voice speaks: neither the hint nor the field's resting row. */
 	const speaking = $derived(!!content && content.key !== REST_KEY);
+	/**
+	 * The line holds the field's resting row, or a voice that took its place:
+	 * chips keep the whole gap to the next label, and that does not change
+	 * while the voice speaks or the line is held.
+	 */
+	let restIsRow = $state(false);
+	const roomy = $derived(content?.key === REST_KEY || restIsRow);
+	$effect(() => {
+		if (!speaking && !held) restIsRow = content?.key === REST_KEY;
+	});
 	$effect(() => {
 		if (speaking || !el) return;
 		const node = el;
@@ -446,6 +456,7 @@
 	data-tone={shown?.tone ?? 'idle'}
 	data-reserve={rows || undefined}
 	data-rest={shown?.key === REST_KEY ? '' : undefined}
+	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
 	class="smart-line"

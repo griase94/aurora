@@ -49,6 +49,30 @@ const tops = (page: Page) =>
       els.map((e) => Math.round(e.getBoundingClientRect().top * 10) / 10),
     );
 
+test("quick picks under a date keep a full gap to the next label", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl("components-fields-datefield--quick-picks"), {
+    waitUntil: "load",
+  });
+  const picks = page.locator('[data-slot="date-field-quick"]').first();
+  await picks.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const gap = await picks.evaluate((row) => {
+    const bottom = Math.max(
+      ...[...row.querySelectorAll("button")].map(
+        (b) => b.getBoundingClientRect().bottom,
+      ),
+    );
+    const below = [...document.querySelectorAll("label")]
+      .map((l) => l.getBoundingClientRect().top)
+      .filter((top) => top > bottom);
+    return Math.min(...below) - bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(12);
+});
+
 for (const width of [390, 1440]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 1000 } });

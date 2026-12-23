@@ -54,14 +54,15 @@
   :is([data-slot="field"], [data-slot="field-group"])[data-line="text"] {
     margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.425rem);
   }
-  /* A smart field's line keeps its room by itself (FieldLine) and reaches as far. */
-  [data-smart-line]:not(:has(~ [data-slot="field-after"])) {
+  /* A smart field's line keeps its room by itself (FieldLine) and reaches as
+     far. Not with a resting row (quick picks): chips are things to press, and
+     they keep the whole gap to the next label. */
+  [data-smart-line]:not([data-roomy], :has(~ [data-slot="field-after"])) {
     margin-block-end: calc(max(var(--_pitch) - 1rem, 1rem) - 1.425rem);
   }
-  /* Its resting row (quick picks) under a sentence: close to it, and as far
-     from the next label as in the line. */
+  /* The resting row under a sentence: close to it. */
   [data-rest-row] {
-    margin-block: -0.1875rem -0.425rem;
+    margin-block-start: -0.1875rem;
   }
   /* The last field of the form has no next label. */
   :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *)
