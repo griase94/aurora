@@ -161,8 +161,6 @@
   "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.mdx → packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:159-164": "4f121734b937321c",
   "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.mdx → packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:216": "77f5c41ce5958534",
   "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.mdx → packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:217": "4caec466a2266561",
-  "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:24": "07cf9e52f3314c8f",
-  "packages/svelte/src/lib/components/ui/select/select.stories.svelte → packages/svelte/src/lib/components/ui/select/select.svelte:36": "08e2908c2a7e31f8",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:147-156": "fb2f6edabb046c3c",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:51-52": "d9eb282385219b6d",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:91-93": "189ed6a3ac25cc2c",
@@ -228,6 +226,17 @@
   "packages/svelte/src/lib/components/ui/input/input.mdx → packages/svelte/src/lib/components/ui/input/input.svelte:77-89": "e0153bbb1a22b066",
   "packages/svelte/src/lib/components/ui/input/input.stories.svelte → packages/svelte/src/lib/components/ui/input/input.svelte:150": "561ac659b1d986ac",
   "packages/svelte/src/lib/components/ui/input/input.stories.svelte → packages/svelte/src/lib/components/ui/input/input.svelte:86": "4732af01881f7920",
+<<<<<<< HEAD
   "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:66-70": "86203e9cfac3e9c7",
   "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e"
+||||||| merged common ancestors
+  "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:66-70": "86203e9cfac3e9c7",
+  "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e"
+>>>>>>>>> Temporary merge branch 2
+=======
+  "packages/svelte/src/lib/components/ui/textarea/textarea.mdx → packages/svelte/src/lib/components/ui/textarea/textarea.svelte:101": "5c60f2a5b6b9e87e",
+  "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:140-144": "66d2d18fbfe199eb",
+  "packages/svelte/src/lib/components/ui/select/select.mdx → packages/svelte/src/lib/components/ui/select/select.svelte:25": "07cf9e52f3314c8f",
+  "packages/svelte/src/lib/components/ui/select/select.stories.svelte → packages/svelte/src/lib/components/ui/select/select.svelte:90": "55fa2727a1ebf543"
+>>>>>>> fields/readonly-select
 }

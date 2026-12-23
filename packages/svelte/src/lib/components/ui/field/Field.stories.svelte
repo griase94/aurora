@@ -248,6 +248,10 @@
 				<Field.Label>Combobox</Field.Label>
 				<Combobox options={[{ value: "fees", label: "Fees" }, { value: "rent", label: "Rent" }]} value={["fees"]} />
 			</Field.Root>
+			<Field.Root for="{ctx.id}-select" readonly>
+				<Field.Label>Select</Field.Label>
+				<Select value="fees"><option value="fees">Fees</option><option value="rent">Rent</option></Select>
+			</Field.Root>
 			<Field.Root for="{ctx.id}-number" readonly>
 				<Field.Label>NumberField</Field.Label>
 				<NumberField value={12} unit="kg" />

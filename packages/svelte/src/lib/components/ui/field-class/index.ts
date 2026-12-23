@@ -65,8 +65,8 @@
  * on an editable one. The lock's room at the end is a state of its own, as the
  * alert's is, times `--au-readonly-lock`. An invalid read-only
  * field has none of this (`not-aria-invalid:`): the box, its red edge and the
- * alert, in both looks. A `<select>` that carries the attribute can still be
- * changed, so it is not drawn as locked (`:not(select)`). A disabled one is
+ * alert, in both looks. A raw `<select>` with the attribute can still be changed,
+ * so it is not drawn as locked (`:not(select)`; Select locks itself). A disabled one is
  * disabled: the well (`bg-secondary`) and `ink-500`, no opacity, so the value
  * stays legible but plainly dead.
  *

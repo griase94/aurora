@@ -14,6 +14,7 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
 	import { joinField } from "../field/join.js";
+	import FieldLock from "../_shared/FieldLock.svelte";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
 	let {
@@ -22,50 +23,124 @@
 		class: className,
 		/** Overrides the element's `data-slot` hook, for styling and tests. */
 		"data-slot": dataSlot = "select",
+		readonly,
 		children,
 		...restProps
-	}: WithElementRef<HTMLSelectAttributes> & { "data-slot"?: string } = $props();
+	}: WithElementRef<HTMLSelectAttributes> & {
+		"data-slot"?: string;
+		/** Shows the choice, cannot be changed, stays focusable and is submitted. */
+		readonly?: boolean;
+	} = $props();
 
-	// Inside a Field: id, name, required, disabled and the describedby and
-	// invalid wiring come from the field; a prop set here wins, false too.
-	const field = joinField(() => restProps);
+	// Inside a Field: id, name, required, disabled, readonly and the describedby
+	// and invalid wiring come from the field; a prop set here wins, false too.
+	const field = joinField(() => ({ ...restProps, readonly }));
+	const locked = $derived(field ? field.readonly : !!readonly);
+	// Without `readonly`: it is no attribute of a select, and a `false` would be written out as one.
+	const own = $derived({ ...restProps, ...field?.attrs, readonly: undefined });
+	const quiet = $derived(locked && !own.disabled && String(own["aria-invalid"]) !== "true");
+	/** There is a list to open; a disabled select keeps the glyph, dimmed. */
+	const chevron = $derived(!locked || !!own.disabled);
+
+	/*
+	 * HTML has no read-only select: the attribute does nothing on it, and
+	 * `disabled` drops the value from the form and the control from the tab
+	 * order. So a locked one refuses what would change it: the pointer by CSS,
+	 * the keys below, and a change that comes another way (a picker opened by
+	 * its label or by a screen reader, autofill) is put back.
+	 */
+	let refused = $state(0);
+
+	/** A key that opens the list or picks from it. Tab, Escape and shortcuts pass. */
+	function refuseKey(e: KeyboardEvent) {
+		if (!locked || e.ctrlKey || e.metaKey) return;
+		// With Alt only the up and down arrows open the list; the rest belongs to the browser.
+		const opens = e.altKey ? /^Arrow(Up|Down)$/ : /^(.|Arrow.+|Page.+|Home|End|Enter|F4)$/u;
+		if (opens.test(e.key)) e.preventDefault();
+	}
+
+	/** In the capture phase, so neither the binding nor a caller's handler hears of it. */
+	function refuseChange(e: Event) {
+		if (!locked) return;
+		e.stopPropagation();
+		refused++;
+	}
+
+	/** Reads `refused`, so a refused change writes the held value to the element again. */
+	function held() {
+		void refused;
+		return value;
+	}
+
+	/**
+	 * What the binding hears: a pick, the element's own first choice where the caller gave no
+	 * value, and a form reset, which no event of the select announces. A reset takes the option
+	 * the markup marks, or the first one: a locked select keeps what it shows. A microtask later,
+	 * for the binding passes over a write made while it is still handling the reset.
+	 */
+	function take(next: typeof value) {
+		if (locked && value !== undefined) queueMicrotask(() => refused++);
+		else value = next;
+	}
 </script>
 
 <!-- The wrapper takes the field's width, so the chevron stays on the field
      when `--au-field-width` narrows it. -->
-<div class="relative w-[min(100%,var(--au-field-width,100%))]">
+<div
+	class="relative w-[min(100%,var(--au-field-width,100%))]"
+	onkeydowncapture={refuseKey}
+	oninputcapture={refuseChange}
+	onchangecapture={refuseChange}
+>
 	<select
 		bind:this={ref}
 		data-slot={dataSlot}
+		data-readonly={locked ? "" : undefined}
+		aria-readonly={locked ? "true" : undefined}
 		class={cn(
 			"peer",
 			FIELD_CLASS,
-			"w-full appearance-none pe-9",
+			// The chevron and its room keep their size when someone enlarges the
+			// text, so the choice gets the space; one that is still too long ends in "…".
+			"w-full appearance-none text-ellipsis pe-[min(2.25rem,36px)]",
 			// Invalid: the alert icon sits just inside the chevron, never on it.
-			"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-15",
+			chevron &&
+				"aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]",
 			// A required select still on its empty prompt („Kategorie wählen")
 			// has no answer yet, so the prompt reads in the placeholder ink, as
 			// an Input's or the Combobox's does (it rendered in full ink and looked answered). The open list keeps its ink. An optional
 			// select whose empty option is a real choice („— kein —") is valid,
 			// so it keeps the full ink.
 			"[&:required:invalid]:text-placeholder [&_option]:text-ink-900",
-			// In a read-only Field a select takes the attribute, which does nothing to
-			// it: it can still be changed. So it keeps box and chevron in every
-			// data-aurora-readonly scope and only quiets its edge.
-			"[&[readonly]]:not-aria-invalid:border-[color-mix(in_srgb,var(--au-field-edge-readonly)_calc(var(--au-readonly-box,1)*100%),color-mix(in_srgb,var(--au-field-edge-readonly-strong)_var(--au-edges-readonly),transparent))]",
+			locked && "pointer-events-none",
+			// The same ink without `required`, which a locked select drops.
+			locked && own.required && "has-[option[value='']:checked]:text-placeholder",
+			// Read-only: one look for every field, picked by data-aurora-readonly.
+			// FIELD_CLASS leaves a raw select out of its own rules, for it can be changed.
+			quiet && [
+				"[--field-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
+				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
+				"max-h-[calc(1lh_+_var(--field-box)*100vh)]",
+				"pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_0.75rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+			],
 			className
 		)}
-		bind:value
-		{...restProps}
-		{...field?.attrs}
+		bind:value={held, take}
+		{...own}
+		{...locked && { required: undefined }}
 	>
 		{@render children?.()}
 	</select>
 	<!-- The one chevron: Lucide like every other icon, ink-500 at rest and
-	     ink-300 when the select is disabled. -->
-	<ChevronDown
-		class="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
-		aria-hidden="true"
-		strokeWidth={1.75}
-	/>
+	     ink-300 when the select is disabled. A locked select shows the lock, in
+	     the column of the other fields' locks: 12px inside the edge. -->
+	{#if quiet}
+		<FieldLock class="pointer-events-none absolute end-[calc(0.75rem+1px)] top-1/2 -translate-y-1/2" />
+	{:else if chevron}
+		<ChevronDown
+			class="pointer-events-none absolute end-[min(0.75rem,12px)] top-1/2 size-[min(1rem,16px)] -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
+			aria-hidden="true"
+			strokeWidth={1.75}
+		/>
+	{/if}
 </div>
