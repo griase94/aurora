@@ -5,8 +5,13 @@
   darker than the dialog around it. On a page nothing changes.
 - Find: `grep -rnE "au-pinned-fill|STICKY_FOOTER|chrome-pinned" src`.
 - Do: remove a `--au-pinned-fill` that was only there to match a dialog or a sheet, together with
-  a colour token made for it. One you leave in place still wins, and looks as before.
+  a colour token made for it. An opaque one you leave in place still wins, and looks as before.
+- Do: remove a `bg-*` class that gave such a bar the dialog's colour. On Dark the surface's step
+  now lies over it, so a colour mixed by hand turns out too light.
+- A bar that is meant to be see-through inside an overlay sets `--au-pinned-lift: 0 0 transparent`
+  beside its transparent fill.
 - A surface of your own with a pinned bar in it says what it paints: `--au-pinned-ground` for its
   colour and, where it wears an elevation shadow, `--au-pinned-lift` for the step of that level
   (`var(--elev-4-surface)`). `--au-pinned-fill` stays the way for one bar to name a colour.
+- A test that expects `box-shadow: none` on a pinned bar finds transparent layers instead.
 - Check: a dialog and a sheet with a sticky form footer, on Dark, scrolled halfway.

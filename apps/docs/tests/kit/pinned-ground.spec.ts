@@ -5,7 +5,8 @@
  * In Dark a raised surface paints its ground and, as an inset shadow, a step
  * on it (`--elev-3-surface`, `--elev-4-surface`). A bar that takes only the
  * ground is visibly darker than the surface around it, and computed styles do
- * not show that, so this reads the painted pixels.
+ * not show that, so this reads the painted pixels. In Light page and overlay
+ * are one white: those runs hold that a fade leaves no trace.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
@@ -154,6 +155,29 @@ test("Dark: a colour the bar names itself covers the surface's step", async ({
   expect(apart(named, plain)).toBe(0);
   // The two colours differ here, so the checks above can tell them apart.
   expect(apart(named, onTheSurface)).toBeGreaterThan(8);
+});
+
+test("Dark: a colour named around an overlay does not reach into it", async ({
+  page,
+}) => {
+  const surface = await openSurface(
+    page,
+    "components-overlays-sheet--long-form",
+    '[data-slot="sheet-content"]',
+    "Dark",
+  );
+  // A sheet rendered in place, inside a bar with a colour of its own.
+  await surface.evaluate((el) =>
+    el.parentElement!.style.setProperty(
+      "--au-pinned-fill",
+      "var(--background)",
+    ),
+  );
+  const at = await layBar(surface);
+  const look = () => column(page, at.left + 8, at.top - 24, 48);
+  const withBar = await look();
+  await probe(page).evaluate((el) => (el.style.visibility = "hidden"));
+  expect(apart(withBar, await look())).toBeLessThanOrEqual(1);
 });
 
 test("Dark: a form's pinned footer stands on the sheet's own colour", async ({
