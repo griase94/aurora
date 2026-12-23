@@ -148,6 +148,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
    */
   let popping: { from: number; at: number } | null = null;
 
+  /**
+   * The index of our entry when the surface closed with other entries on top
+   * of it (a child's). Reached again, it is gone over, not restored.
+   */
+  let stale: number | null = null;
+
   const present = () => !!key && router.state[key] === true;
   const ours = () => !popping && present();
   /** The `history.back()` of a dismissal may still land. */
@@ -206,8 +212,32 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (index !== null && index === pushedIndex && router.hasShallowEntry()) {
       popping = { from: index, at: performance.now() };
       history.back();
-    } else router.replaceState("", { ...router.state, [key]: undefined });
+    } else {
+      // Another entry is on top: only that one can be cleared now, ours below
+      // still carries the key.
+      if (index !== null && pushedIndex !== null && index > pushedIndex) stale = pushedIndex;
+      router.replaceState("", { ...router.state, [key]: undefined });
+    }
     pushedIndex = null;
+  }
+
+  /**
+   * While closed over a stale entry: go Back once more when it is reached.
+   * True while the current entry must not reopen the surface; entries above
+   * the stale one carry the key too (they copied the state below them).
+   */
+  function skipStale(here: boolean): boolean {
+    if (stale === null) return false;
+    const index = router.historyIndex();
+    if (index !== null && index > stale) return true;
+    const reached = index === stale && here;
+    stale = null;
+    if (!reached) return false;
+    if (router.hasShallowEntry()) {
+      popping = { from: index!, at: performance.now() };
+      history.back();
+    }
+    return true;
   }
 
   function dismiss(reason: OverlayDismissReason): boolean {
@@ -258,7 +288,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
         if (open && !dismissed && pushed && !here) {
           pushed = false;
           dismiss("back");
-        } else if (!open && here) options.onRestore?.();
+        } else if (!open && !skipStale(here) && here) options.onRestore?.();
       });
     });
 
@@ -273,6 +303,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       cycles.push(cycle);
       if (key) {
         syncCycles();
+        stale = null;
         // Landed, or cancelled by the host (the entry stayed ours).
         if (popping && (left(popping.from) || !landing())) popping = null;
         if (!present()) push();
