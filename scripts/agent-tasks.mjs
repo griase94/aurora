@@ -113,9 +113,11 @@ export function helpers(dir) {
         text.replace(from, () => to),
       );
     },
-    /** A file as the copy was handed over. */
-    before: (/** @type {string} */ p) =>
-      run("git", ["show", `${start()}:${p}`]).out,
+    /** A file as the copy was handed over, "" when it is new. */
+    before: (/** @type {string} */ p) => {
+      const r = run("git", ["show", `${start()}:${p}`]);
+      return r.code ? "" : r.out;
+    },
     /** Files changed, added or gone since the copy was handed over, committed or not. */
     changed: () =>
       [

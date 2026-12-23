@@ -77,7 +77,8 @@ that would have caught it.`,
     out.push(h.passes("the pager's own tests pass", "pnpm", vitest));
     // Their test has to fail on the defect: put the defect back and look.
     // A fix may sit in a new file beside the pager. Without that file its test cannot
-    // run, which counts as failing: the test below says whether the fix holds.
+    // run, which counts as failing. So a weak test of a new helper gets by here; whether
+    // the fix itself holds is the test below.
     const sources = changed
       .filter((f) => !/\.test\.ts$/.test(f))
       .map((f) => ({ f, fixed: h.exists(f) ? h.read(f) : null }));

@@ -168,7 +168,7 @@ export default [
       "test-results/",
       ".claude/",
       "packages/svelte/skills/*/evals/",
-      // The agent tasks' scratch app and answers: an app's own files.
+      // files of apps outside this workspace, linted by no config of ours
       "tests/agent-tasks/app/",
       "tests/agent-tasks/solutions/",
       "*.local.mjs",
