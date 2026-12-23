@@ -134,6 +134,34 @@ describe("RadioGroup", () => {
     expect(custom("B")).toBe(false);
   });
 
+  it("a form with an ErrorSummary hears the error from the summary alone", () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    form.innerHTML = '<div data-slot="error-summary-live"></div>';
+    const target = form.appendChild(document.createElement("div"));
+    render(RadioGroup, { target, props: { label: "L", items: [{ value: "a", label: "A" }], error: "Pick one" } });
+    const live = form.querySelector('[data-slot="radio-group-error-live"]')!;
+    expect(live.textContent).toContain("Pick one");
+    expect(live.getAttribute("aria-live")).toBe("off");
+    form.remove();
+  });
+
+  it("read-only and unanswered does not stop the form", () => {
+    render(RadioGroup, { props: { label: "L", items: [{ value: "a", label: "A" }], required: true, readonly: true } });
+    for (const r of screen.getAllByRole("radio") as HTMLInputElement[]) expect(r.checkValidity()).toBe(true);
+    expect(screen.getByRole("radiogroup").getAttribute("aria-required")).toBe("true");
+  });
+
+  it("an error that comes later lands in a live region that was already there", async () => {
+    const items = [{ value: "a", label: "A" }];
+    const { container, rerender } = render(RadioGroup, { props: { label: "L", items } });
+    const live = container.querySelector('[data-slot="radio-group-error-live"]')!;
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    expect(live.textContent!.trim()).toBe("");
+    await rerender({ label: "L", items, error: "Pick one" });
+    expect(container.contains(live)).toBe(true);
+    expect(live.textContent).toContain("Pick one");
+  });
+
   it("the error is described on the group only, not again on each radio", () => {
     const items = [{ value: "a", label: "A", description: "First" }];
     render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });

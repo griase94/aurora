@@ -20,8 +20,8 @@
 <Checkbox
 	checked={on}
 	onCheckedChange={(next) => onChange(next ? { kind: 'flag', on: true } : null)}
-	labelClass="-mx-2 min-h-11 w-[calc(100%+1rem)] gap-3 rounded-inner px-2 hover:bg-muted pointer-fine:min-h-10"
-	contentClass="flex min-w-0 flex-1 items-center gap-3"
+	labelClass="-mx-2 min-h-11 w-[calc(100%+1rem)] gap-3 rounded-inner px-2 text-body hover:bg-muted pointer-fine:min-h-10"
+	contentClass="flex min-w-0 items-center gap-3"
 	data-testid="{idPrefix}-flag"
 >
 	<span class="min-w-0 flex-1 text-body text-ink-900">{facet.label}</span>
