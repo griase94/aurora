@@ -184,9 +184,7 @@
       "C-TONE-1": 1
     },
     "checkbox/Checkbox.svelte": {
-      "C-PART-1": 2,
-      "C-ROOT-4": 1,
-      "C-SLOT-1": 1
+      "C-PART-1": 2
     },
     "checklist/Checklist.svelte": {
       "C-ROOT-1": 1,

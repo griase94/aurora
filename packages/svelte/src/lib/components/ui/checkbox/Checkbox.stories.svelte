@@ -11,7 +11,7 @@
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
-	const SIZES = ["sm", "md"] as const;
+	const SIZES = ["sm", "md", "lg", "xl"] as const;
 	const TOUCH_HEIGHTS = ["coarse", "always"] as const;
 	const WIDTHS = [320, 390, 768, 1280] as const;
 	const ROW_ARGTYPES = {
@@ -40,8 +40,10 @@
 			{ keys: "Tab", effect: "Reaches the input: it is sr-only, not display:none.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "sm", classes: "size-4, tick size-3", guard: "—" },
-			{ size: "md", classes: "size-5, tick size-3.5", guard: "—" },
+			{ size: "sm", classes: "size-4, tick size-3", guard: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts" },
+			{ size: "md", classes: "size-5, tick size-3.5", guard: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts" },
+			{ size: "lg", classes: "size-6, tick size-4, text-lead", guard: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts" },
+			{ size: "xl", classes: "size-8, tick size-5.5, text-title-s", guard: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts" },
 		],
 		tokens: ["--control-border", "--card", "--primary", "--primary-foreground", "--ring"],
 		related: ["Components/Choice/RadioGroup", "Components/Choice/FilterChips", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
@@ -54,7 +56,7 @@
 			{
 				kind: "note",
 				date: "2026-09-15",
-				what: "Checkbox emits data-slot only on the label and the drawn box (checkbox, checkbox-box) and has no data-testid of its own. Nothing in this component can take a numbered anatomy overlay, and no attribute is added for the docs page. CheckboxRow adds checkbox-row (the frame), checkbox-row-input, checkbox-row-label and checkbox-row-description.",
+				what: "Checkbox emits data-slot on its parts (checkbox, checkbox-input, checkbox-box, checkbox-label, checkbox-description) and has no data-testid of its own. The input lies on the drawn box, so the parts take no numbered anatomy overlay. CheckboxRow adds checkbox-row (the frame), checkbox-row-input, checkbox-row-label and checkbox-row-description.",
 				where: "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte",
 			},
 			{
@@ -101,6 +103,7 @@
 	// page cannot toggle each other.
 	let playground = $state(false);
 	let keyboard = $state(false);
+	let described = $state(false);
 	let stage = $state(true);
 	let rowPlayground = $state(false);
 	let rowList = $state([true, false, false, false]);
@@ -133,7 +136,7 @@
 				<li><strong>label</strong> — the wrapper; carries the cursor and the disabled opacity</li>
 				<li><strong>input.peer.sr-only</strong> — semantics, keyboard, form</li>
 				<li><strong>span</strong> — the drawn box, aria-hidden</li>
-				<li><strong>span[contentClass]</strong> — the label BODY, named by `contentClass`</li>
+				<li><strong>span</strong> — the label BODY, reached through `labelProps`</li>
 			</ul>
 		</div>
 	{/snippet}
@@ -141,7 +144,7 @@
 
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
-		<VariantMatrix variants={["without text", "with text"]} sizes={[...SIZES]}>
+		<VariantMatrix variants={["without text", "with text"]} sizes={["sm", "md"]}>
 			{#snippet cell(variant, size)}
 				<!-- Each cell is a 44px row and a label with text is 44 tall, as in
 				     ListHead and SelectionBar, so every tap target holds 44 at 390.
@@ -149,7 +152,7 @@
 				     name broke onto two lines at 390. -->
 				<div class="flex min-h-11 items-center">
 					{#if variant === "with text"}
-						<Checkbox checked size={size as never} labelClass="min-h-11">
+						<Checkbox checked size={size as never} class="min-h-11">
 							<span class="text-sm text-ink-900">Marlene</span>
 						</Checkbox>
 					{:else}
@@ -158,6 +161,37 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- Each label wraps: the box stands on the first line at every size. `sm` and
+     `md` take the type around them, so the story names one. -->
+<Story name="Sizes" exportName="Sizes" parameters={{ controls: { disable: true } }}>
+	{#snippet template()}
+		<div class="flex w-80 max-w-full flex-col items-start gap-5">
+			{#each SIZES as size (size)}
+				<Checkbox checked {size} class={{ "text-body": size === "sm", "text-lead": size === "md" }}>Send me the monthly newsletter and the invitations ({size})</Checkbox>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story
+	name="Description"
+	exportName="Description"
+	argTypes={{ description: { control: "text" } }}
+	args={{ description: "One email, three days before a payment is due." }}
+>
+	{#snippet template(args)}
+		<div class="w-80 max-w-full">
+			<Checkbox
+				size={args.size}
+				disabled={args.disabled}
+				description={args.description}
+				class="text-lead"
+				bind:checked={described}>Reminders</Checkbox
+			>
+		</div>
 	{/snippet}
 </Story>
 
@@ -175,7 +209,7 @@
 					     wrapper as the other cells: a bare inline-flex box sat on a
 					     text line's strut, 11px lower. -->
 					<span class="flex items-center gap-4">
-						<Checkbox checked={false} aria-invalid="true" label="Nicht bestätigt" />
+						<Checkbox checked={false} invalid label="Nicht bestätigt" />
 					</span>
 				{:else}
 					<span class="flex items-center gap-4">
@@ -249,12 +283,12 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="A composite label gets its row classes on contentClass, the label BODY. Box and body then sit side by side, and the row stays a row."
-			badWhy="The same classes on labelClass wrap the box AND the body. The body never becomes a flex row: on a phone the row breaks into bands, with the checkbox floating against the middle of a stack."
+			goodWhy="A composite label gets its row classes in labelProps, the label BODY. Box and body then sit side by side, and the row stays a row."
+			badWhy="The same classes on class wrap the box AND the body. The body never becomes a flex row: on a phone the row breaks into bands, with the checkbox floating against the middle of a stack."
 		>
 			{#snippet good()}
 				<div class="w-60">
-					<Checkbox checked contentClass="flex flex-1 items-center justify-between gap-2">
+					<Checkbox checked labelProps={{ class: "flex flex-1 items-center justify-between gap-2" }}>
 						<span class="text-sm font-medium text-ink-900">Marlene Haberl</span>
 						<span class="text-xs tabular-nums text-ink-500">60,00 €</span>
 					</Checkbox>
@@ -262,7 +296,7 @@
 			{/snippet}
 			{#snippet bad()}
 				<div class="w-60">
-					<Checkbox checked labelClass="flex flex-1 items-center justify-between gap-2">
+					<Checkbox checked class="flex flex-1 items-center justify-between gap-2">
 						<span class="text-sm font-medium text-ink-900">Marlene Haberl</span>
 						<span class="text-xs tabular-nums text-ink-500">60,00 €</span>
 					</Checkbox>

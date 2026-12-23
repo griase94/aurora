@@ -397,7 +397,7 @@
 				<Checkbox
 					checked={picked}
 					label="{member.vorname} {member.nachname} auswählen"
-					labelClass="pointer-events-auto relative z-20 shrink-0"
+					class="pointer-events-auto relative z-20 shrink-0"
 					onchange={fn()}
 				/>
 			{/snippet}
