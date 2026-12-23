@@ -150,7 +150,7 @@ out keeps the value of the scope around it, or the default's:
 ```html
 <form
   data-aurora-edges="custom"
-  style="--au-edges-rest: 35%; --au-edges-hover: 45%; --au-edges-readonly: 45%; --au-edges-action: 35%"
+  style="--au-edges-rest: 35%; --au-edges-hover: 45%; --au-edges-readonly: 45%; --au-edges-action: 35%; --au-edges-pill: 44%"
 >
   …
 </form>
@@ -158,10 +158,10 @@ out keeps the value of the scope around it, or the default's:
 
 - **More contrast.** Under `prefers-contrast: more` every scope takes
   `strong`, a custom one too.
-- **A pill keeps a floor.** The edge is all that makes a resting filter or
-  toggle pill a shape, so it has a knob of its own, `--au-edges-pill`: the
-  button's edge at `regular` and `strong`, and at least 1.5:1 on the card, the
-  page and the wash under `quiet`.
+- **A pill keeps its edge under `quiet`.** `quiet` calms fields and buttons. A
+  resting filter or toggle pill has no other boundary, so it has a knob of its
+  own, `--au-edges-pill`, and keeps its `regular` edge there. At `regular` and
+  `strong` that is the button's edge.
 - **Checkbox, radio and switch are not on the axis.** Their outline is the
   control, so `--au-control-edge` keeps 3:1 in every preset.
 - **A brand that sets the role pins it.** `--au-field-edge`, `-hover` and

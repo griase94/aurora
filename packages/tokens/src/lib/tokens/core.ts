@@ -222,13 +222,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { quiet: "20%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a neutral outline button rests on",
   ),
-  // Quiet stays at 1.5:1 on the card, the page and every stop of the wash, in
-  // both modes: Dark on the wash needs this share, so it is not below regular.
+  // Quiet calms fields and buttons. A resting pill keeps its regular edge: it
+  // has no other boundary.
   knob(
     "edges",
     "au-edges-pill",
     "percentage",
-    { quiet: "48%", regular: "44%", strong: "100%" },
+    { quiet: "44%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a pill rests on; quiet keeps a floor, because the edge is all that draws the pill",
   ),
   knob(

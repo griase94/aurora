@@ -256,7 +256,7 @@ root, and `prefers-contrast: more` sets it for the person who asks.
 | `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
 | `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
 | `--au-edges-action` | 20% | 44% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): as firm as the field beside it |
-| `--au-edges-pill` | 48% | 44% | 100% | the share of `--au-field-edge-strong` a filter or toggle pill rests on (`--au-pill-edge`) |
+| `--au-edges-pill` | 44% | 44% | 100% | the share of `--au-field-edge-strong` a filter or toggle pill rests on (`--au-pill-edge`) |
 | `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
 
 Fields read `--au-field-edge` and its hover and read-only steps; the secondary
@@ -264,11 +264,11 @@ Button and the toolbar buttons read `--au-button-edge`, a filter or toggle pill
 `--au-pill-edge`. Checkbox, RadioGroup, OptionGrid
 and the filter menus' check marks read `--au-edges-mark-width`.
 
-**A pill keeps a floor.** A resting pill has no fill contrast and no shadow:
-its edge is all that makes it a shape. So `quiet` does not fade it: the edge
-stays at 1.5:1 or more on the card, the page and the wash, in both modes. The
-wash in Dark needs the most, which is why that share is a little above
-`regular`'s.
+**A pill keeps its edge under `quiet`.** `quiet` calms fields and buttons. A
+resting pill has no other boundary, neither a fill that stands off the ground
+nor a shadow, so it keeps the edge it has at `regular`: at least 1.4:1 on the
+card and the page, and a little less on the wash (1.35:1 or more; the lowest is
+the wash in Light).
 
 **Per app**, on the root; **per use**, on any part of it:
 
@@ -291,7 +291,7 @@ number, never a `var()`.
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
   --au-edges-action: 35%; /* the buttons beside the fields: the same line */
-  --au-edges-pill: 48%; /* the pills: their edge is all that draws them */
+  --au-edges-pill: 44%; /* the pills: their edge is all that draws them */
 }
 ```
 

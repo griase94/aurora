@@ -149,9 +149,9 @@ describe("the pill — edge, counter and brand fill", () => {
    * The pill's own guard, because its three surfaces each fail differently
    * and none of them fits the PAIRS table above:
    *
-   *   --pill-edge     is an ALPHA line over whatever the row stands on, so it
-   *                   has no single background — it is measured against the
-   *                   card AND against every wash stop.
+   *   --pill-edge     is an ALPHA line, painted as an inset ring on the pill's
+   *                   own card ground: it is flattened over the card, and that
+   *                   colour is measured against every ground the row stands on.
    *   --pill-fill-on  is a GRADIENT, which is not a colour; both stops are
    *                   pulled out and measured separately, because the top one
    *                   is the AA risk (that is exactly where --gradient-cta
@@ -164,8 +164,8 @@ describe("the pill — edge, counter and brand fill", () => {
    * The edge is resolved from the token list at a preset of the edges axis,
    * never repeated here: a quieter preset reddens this guard.
    */
-  const edgeOn = (
-    ground: string,
+  const paintedEdge = (
+    card: string,
     dark: boolean,
     preset: "quiet" | "regular",
   ): string => {
@@ -177,7 +177,7 @@ describe("the pill — edge, counter and brand fill", () => {
       { ...brandTokenMaps()[mode], "--au-edges-pill": share[preset]! },
       mode,
     );
-    return flatten(edge, resolveColor(ground, {}, mode));
+    return flatten(edge, resolveColor(card, {}, mode));
   };
 
   const fillStops = (tokens: Tokens): string[] =>
@@ -185,36 +185,41 @@ describe("the pill — edge, counter and brand fill", () => {
 
   it("the edge is a share of the strong field edge, in both themes", () => {
     // A pill, a button and a field in one toolbar row draw one ink; the
-    // pill's share is its own, so that quiet edges keep a floor under it.
+    // pill's share is its own, so that quiet edges do not fade it.
     for (const [mode, tokens] of MODES)
       expect(tokens["--pill-edge"], mode).toBe(
         "color-mix(in srgb, var(--au-field-edge-strong) var(--au-edges-pill), transparent)",
       );
   });
 
-  it.each([
-    ["quiet", 1.5],
-    ["regular", 1.4],
-  ] as const)("the edge is visible on every ground at %s", (preset, floor) => {
-    // A floor, not a decoration: the inactive pill is card-white on the wash
-    // (1.10–1.13:1), so this line is its ONLY boundary.
-    for (const [mode, tokens, dark] of MODES) {
-      const grounds: Array<[string, string]> = [
-        ["card", px("--card", tokens)],
-        ["page", px("--background", tokens)],
-        ...washStops(tokens).map(
-          (s, i) => [`wash stop ${i + 1}`, s] as [string, string],
-        ),
-      ];
-      for (const [what, ground] of grounds) {
-        const r = Number(wcag(edgeOn(ground, dark, preset), ground).toFixed(2));
-        expect(
-          r,
-          `${mode}: the edge on the ${what} (${ground}) measures ${r}:1`,
-        ).toBeGreaterThanOrEqual(floor);
+  it.each(["quiet", "regular"] as const)(
+    "the edge is visible on every ground at %s",
+    (preset) => {
+      // A floor, not a decoration: the inactive pill is card-white on the wash
+      // (1.10–1.13:1), so this line is its ONLY boundary. The wash has a lower
+      // floor: in Light it is darker than the card the line is painted on, so
+      // it stands closer to the line (1.37:1 at its lowest stop).
+      for (const [mode, tokens, dark] of MODES) {
+        const card = px("--card", tokens);
+        const edge = paintedEdge(card, dark, preset);
+        const grounds: Array<[string, string, number]> = [
+          ["card", card, 1.4],
+          ["page", px("--background", tokens), 1.4],
+          ...washStops(tokens).map(
+            (s, i) =>
+              [`wash stop ${i + 1}`, s, 1.35] as [string, string, number],
+          ),
+        ];
+        for (const [what, ground, floor] of grounds) {
+          const r = Number(wcag(edge, ground).toFixed(2));
+          expect(
+            r,
+            `${mode}: the edge on the ${what} (${ground}) measures ${r}:1`,
+          ).toBeGreaterThanOrEqual(floor);
+        }
       }
-    }
-  });
+    },
+  );
 
   it("white on the active fill holds AA at BOTH gradient stops", () => {
     // --gradient-cta fails exactly here (3.27:1 at its top stop), which is

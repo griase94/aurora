@@ -70,7 +70,8 @@ by the outline alone sets `strong` on its root.
 | `--au-edges-mark-width` | the edge width of a checkbox or radio mark; no component reads it yet     |
 
 - Fields, the secondary button, toolbar buttons and filter or toggle pills follow the axis.
-  Under `quiet` a pill keeps a visible edge, at least 1.5:1 on the card and the page grounds.
+  `quiet` calms fields and buttons; a resting pill keeps its `regular` edge there, because it
+  has no other boundary.
 - **Marks do not.** The outline of a checkbox, a radio or a switch is the control itself,
   so it keeps 3:1 in every preset.
 - `data-field-style="crisp"` and `"flat"` are the older way and deprecated: they reach
@@ -85,6 +86,6 @@ by the outline alone sets `strong` on its root.
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
   --au-edges-action: 35%; /* the buttons beside the fields: the same line */
-  --au-edges-pill: 48%; /* the pills: their edge is all that draws them */
+  --au-edges-pill: 44%; /* the pills: their edge is all that draws them */
 }
 ```

@@ -134,8 +134,11 @@
  * a ledger total) does not use the role at all.
  *
  *   --figure-cents-size / --figure-cents-weight   retune for one surface
- *   --figure-cents-tracking                       default: the figure's own
+ *   --figure-cents-tracking                       default: text-figure-fit's
  *                                                 (--figure-fit-tracking)
+ *
+ * On a figure with another tracking than text-figure-fit's, set
+ * --figure-cents-tracking to it: the cents cannot read their host's.
  *
  * The cents stand as close as the euros: the tracking is declared here, so its
  * em is the cents' own size. Inherited, it would be the euros' length, too

@@ -36,8 +36,8 @@
  * inactive pill has now that the surface is card-white on the wash
  * (1.10–1.13:1). That is why --pill-edge is pinned twice, as token text and
  * as a rendered pixel. The line follows the edges axis with a knob of its own
- * (--au-edges-pill): the button's edge at `regular` and `strong`, and under
- * `quiet`, where that edge would fade to 1.2:1, a floor of 1.5:1.
+ * (--au-edges-pill): the button's edge at `regular` and `strong`. `quiet` calms
+ * fields and buttons; the pill keeps its `regular` edge (>= 1.4:1 on the card).
  *
  * The reason all of it is box-shadow and never `border`: a border vanishes in
  * the active branch and takes 2px of box width with it, which is what made
