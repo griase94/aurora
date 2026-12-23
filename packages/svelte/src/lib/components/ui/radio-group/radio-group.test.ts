@@ -134,6 +134,17 @@ describe("RadioGroup", () => {
     expect(custom("B")).toBe(false);
   });
 
+  it("an error that comes later lands in a live region that was already there", async () => {
+    const items = [{ value: "a", label: "A" }];
+    const { container, rerender } = render(RadioGroup, { props: { label: "L", items } });
+    const live = container.querySelector('[data-slot="radio-group-error-live"]')!;
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    expect(live.textContent!.trim()).toBe("");
+    await rerender({ label: "L", items, error: "Pick one" });
+    expect(container.contains(live)).toBe(true);
+    expect(live.textContent).toContain("Pick one");
+  });
+
   it("the error is described on the group only, not again on each radio", () => {
     const items = [{ value: "a", label: "A", description: "First" }];
     render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });

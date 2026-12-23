@@ -272,7 +272,8 @@
 			</label>
 		{/each}
 	</div>
-	{#if error}
-		<p id="{uid}-e" data-slot="radio-group-error">{error}</p>
-	{/if}
+	<!-- Always mounted: an error that comes later is announced. -->
+	<div aria-live="polite" data-slot="radio-group-error-live">
+		{#if error}<p id="{uid}-e" data-slot="radio-group-error">{error}</p>{/if}
+	</div>
 </fieldset>
