@@ -347,21 +347,18 @@
 		<PageHeader bind:ref={head} {title} {back} />
 		<!-- No `novalidate` here: the fields' submit guard sets it, so a page without JavaScript keeps the browser's own checks. -->
 		<form method="POST" {action} class="flex flex-col gap-stack-loose" onsubmit={submit}>
-			<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
-			<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
+			<!-- Always mounted: it speaks for the fields. -->
+			<ErrorSummary items={summary} focusOnMount announceKey={form} />
 
 			<!-- Section fieldsets keep their own distance from each other inside a `stack` column. The smart fields
 			     confirm what the reader types and not what was stored (`seededCheck`): nobody asked about that. -->
 			<div class="flex flex-col gap-stack">
 				<Fieldset.Root variant="section">
 					<Fieldset.Legend>Name and contact</Fieldset.Legend>
-					<!-- A required plain input sits in a FieldGroup, not in Field.Root like the optional ones below: only a
-					     FieldGroup shows the sentence the fields' submit guard has for a required control left empty. -->
-					<FieldGroup label={label("name")} for="person-name" required error={errors.name} errorKey={form}>
-						{#snippet children({ describedBy, invalid })}
-							<Input id="person-name" name="name" required bind:value={v.name} autocomplete="name" aria-describedby={describedBy} aria-invalid={invalid} />
-						{/snippet}
-					</FieldGroup>
+					<Field.Root for="person-name" name="name" required error={errors.name} errorKey={form}>
+						<Field.Label>{label("name")}</Field.Label>
+						<Input bind:value={v.name} autocomplete="name" />
+					</Field.Root>
 					<FieldGroup label={label("email")} for="person-email" required error={errors.email} errorKey={form} hint="Sign-in links go here.">
 						{#snippet children({ describedBy, invalid })}
 							<EmailField id="person-email" name="email" required bind:value={v.email} seededCheck={false} {describedBy} {invalid} />

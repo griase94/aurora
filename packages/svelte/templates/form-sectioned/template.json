@@ -38,7 +38,7 @@
     },
     {
       "place": "The five Fieldset sections",
-      "change": "The app's groups and fields. An Input, Textarea, Select or RadioGroup sits in `Field.Root`, which gives it id, name and error; a date, an amount, an email address or an IBAN sits in `FieldGroup` and takes them itself. The exception is a plain control that is required (`Full name`): it sits in a `FieldGroup` too, see the gaps. Keep one column: only two fields that are one thought (postcode and town) share a line. Every field takes the column's width; see the gaps before giving one a `width`. `EmailField`, `PostcodeCity` and `IbanField` carry `seededCheck={false}`: what is stored wears no tick until the reader changes it."
+      "change": "The app's groups and fields. An Input, Textarea, Select or RadioGroup sits in `Field.Root`, which gives it id, name and error; a date, an amount, an email address or an IBAN sits in `FieldGroup` and takes them itself. Keep one column: only two fields that are one thought (postcode and town) share a line. Every field takes the column's width; see the gaps before giving one a `width`. `EmailField`, `PostcodeCity` and `IbanField` carry `seededCheck={false}`: what is stored wears no tick until the reader changes it."
     },
     {
       "place": "The word `optional` and the section descriptions that begin with it",
@@ -302,10 +302,6 @@
     {
       "what": "A pinned form footer under an app shell whose document scrolls sits behind the phone's bottom bar: it measures the padding of its own scroller and does not read the inset the shell publishes.",
       "standIn": "None in the screen. The Atlas shows it in a sample app that scrolls main, the mode the shell's page names for a pinned form footer."
-    },
-    {
-      "what": "A plain Input, Textarea or Select in `Field.Root` that the submit guard stops (left empty though required, or a note over its limit) gets the focus and a spoken sentence, but no line under it: only `FieldGroup` shows that sentence.",
-      "standIn": "The one required plain input sits in a `FieldGroup` and is wired by hand; the optional ones sit in `Field.Root`."
     },
     {
       "what": "PageHeader's way back is a plain link with no handler of the caller's, so a page cannot ask before it is followed.",

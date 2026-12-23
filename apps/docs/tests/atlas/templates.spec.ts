@@ -382,7 +382,7 @@ test.describe("the sectioned form on a phone", () => {
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await expect(
       form.locator(
-        '[data-slot="field-group"]:has(#person-name) [data-slot="field-hint"]',
+        '[data-slot="field"]:has(#person-name) [data-slot="field-error"]',
       ),
     ).toBeVisible();
     await expect(form.getByRole("button", { name: /Saving/ })).toHaveCount(0);
