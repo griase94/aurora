@@ -72,9 +72,10 @@ describe("Skeleton", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]!.className).toContain("@container");
     const grid = rows[0]!.querySelector(':scope > [data-slot="entity-row-grid"]');
-    const slots = [...grid!.children].map((c) => c.getAttribute("data-slot"));
-    expect(slots).toEqual([
-      "entity-row-lead",
+    const slots = (el: Element) =>
+      [...el.children].map((c) => c.getAttribute("data-slot"));
+    expect(slots(grid!)).toEqual(["entity-row-lead", "entity-row-body"]);
+    expect(slots(grid!.lastElementChild!)).toEqual([
       "entity-row-title",
       "entity-row-meta",
       "entity-row-trail",

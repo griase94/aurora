@@ -630,6 +630,24 @@ test("the header's facts stay under the title at every width; the actions stretc
   expect(tablet.share).toBeLessThan(0.5);
 });
 
+test("the page's own header leaves 24 px, 32 px on a wide page, or the app's gap; a pane's stays at 24 px", async ({
+  page,
+}) => {
+  const header = page.locator('[data-slot="page-header"]');
+  const own = "components-page-frames-appshell--nav-mark";
+  await openInShell(page, own, 390);
+  await expect(header).toHaveCSS("margin-bottom", "24px");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(header).toHaveCSS("margin-bottom", "32px");
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--au-page-header-gap", "40px"),
+  );
+  await expect(header).toHaveCSS("margin-bottom", "40px");
+  // This story's header is a level 2 heading.
+  await openInShell(page, IN_SHELL, 1280);
+  await expect(header).toHaveCSS("margin-bottom", "24px");
+});
+
 test("the header's sizes: title, description, back link", async ({ page }) => {
   await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
   const described = page.getByTestId("described");
@@ -699,6 +717,37 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(trailing.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(Math.abs(trailing.x - title.x)).toBeLessThanOrEqual(1);
   expect(leading.x + leading.width).toBeLessThan(title.x);
+});
+
+test("the description and the facts start under the title, beside the leading part", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const edges = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const box = (part: string) =>
+        el
+          .querySelector(`[data-slot="page-header-${part}"]`)!
+          .getBoundingClientRect();
+      return {
+        leading: box("leading"),
+        title: box("title"),
+        description: box("description"),
+        meta: box("meta"),
+      };
+    });
+  for (const id of ["leading-described", "leading-described-narrow"]) {
+    const at = await edges(id);
+    expect(at.title.left).toBeGreaterThanOrEqual(at.leading.right);
+    expect(Math.abs(at.description.left - at.title.left)).toBeLessThan(1);
+    expect(Math.abs(at.meta.left - at.title.left)).toBeLessThan(1);
+    expect(at.description.top).toBeGreaterThanOrEqual(at.title.bottom);
+  }
+  // With very large text the words keep the whole width.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const large = await edges("leading-described-narrow");
+  expect(Math.abs(large.description.left - large.leading.left)).toBeLessThan(1);
 });
 
 test("a figure ends the title line on the title's baseline; the actions move down before it does", async ({

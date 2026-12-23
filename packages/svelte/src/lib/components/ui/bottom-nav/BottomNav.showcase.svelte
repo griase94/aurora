@@ -46,7 +46,7 @@
   };
 </script>
 
-{#snippet newJob()}<Button size="icon" variant="ghost" aria-label="New job"><Plus /></Button>{/snippet}
+{#snippet newJob()}<Button size="icon" aria-label="New job"><Plus /></Button>{/snippet}
 
 {#snippet playground(a: Args)}
   <div class="w-[390px] max-w-full overflow-hidden {CARD_SURFACE}">

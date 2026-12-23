@@ -17,7 +17,8 @@
  * API decision, and this is a proof PR.
  */
 import { render, cleanup } from "@testing-library/svelte";
-import { describe, it, expect, afterEach } from "vitest";
+import type { ComponentProps } from "svelte";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import Harness from "./StickyActionBar.test.svelte";
 
 afterEach(() => cleanup());
@@ -78,6 +79,91 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       expect(classes).toContain("pinned-fade-above");
       expect(classes).not.toMatch(/backdrop-blur|color-mix|shadow-elev|border-hairline/);
       cleanup();
+    }
+  });
+});
+
+describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
+  const LATER = ["@45rem", "@60rem", "@64rem"] as const;
+  type Props = ComponentProps<typeof Harness>;
+  const spacer = '[data-slot="sticky-action-bar-reserve"]';
+
+  /** The class lists of the bar and its spacer (null: no spacer). */
+  function classesOf(props: Props) {
+    const { container } = render(Harness, { props: { reserve: true, ...props } });
+    const out = {
+      bar: barClasses(container).split(" "),
+      reserve: container.querySelector(spacer)?.className.split(" ") ?? null,
+    };
+    cleanup();
+    return out;
+  }
+
+  it("leaves the plain `static` as it was, class for class", () => {
+    const was =
+      "fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
+      "chrome-pinned pinned-fade-above px-4 pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
+      "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
+    for (const props of [{}, { staticFrom: "md" }] as Props[]) {
+      const { bar, reserve } = classesOf({ desktop: "static", ...props });
+      expect(bar.join(" ")).toBe(was);
+      expect(reserve).toEqual(["shrink-0", "print:hidden", "md:hidden"]);
+    }
+  });
+
+  for (const from of LATER)
+    it(`${from}: pinned like inset from md, in the flow from ${from}, the spacer with it`, () => {
+      const { bar, reserve } = classesOf({ desktop: "static", staticFrom: from });
+      const inset = classesOf({ desktop: "inset" }).bar;
+      const at = `@[${from.slice(1)}]`;
+      const undone = ["static", "z-auto", "p-0", "[--au-pinned-fill:transparent]"];
+      expect(bar).toEqual([...inset, ...undone.map((c) => `${at}:${c}`)]);
+      expect(reserve).toEqual(["shrink-0", "print:hidden", `${at}:hidden`]);
+    });
+
+  it("inFlow wins over staticFrom, either way", () => {
+    for (const staticFrom of [undefined, "md", ...LATER] as const) {
+      const flows = classesOf({ desktop: "static", staticFrom, inFlow: true });
+      expect(flows.bar, "a plain row at every width").toEqual([
+        "[&_[data-button-size]]:[overflow-wrap:anywhere]",
+      ]);
+      expect(flows.reserve).toBeNull();
+      expect(
+        classesOf({ desktop: "static", staticFrom, inFlow: false }),
+        "pinned at every width",
+      ).toEqual(classesOf({ desktop: "inset" }));
+    }
+  });
+
+  it("a hidden bar's spacer still goes at md, an inset one's stays", () => {
+    expect(classesOf({}).reserve).toContain("md:hidden");
+    expect(classesOf({ desktop: "inset" }).reserve).toEqual([
+      "shrink-0",
+      "print:hidden",
+    ]);
+  });
+
+  it("ignores both without desktop='static', and says so once in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const desktop of ["hidden", "inset"] as const) {
+        const plain = classesOf({ desktop });
+        const set = { desktop, staticFrom: "@64rem", inFlow: true } as const;
+        expect(classesOf(set)).toEqual(plain);
+        expect(classesOf(set)).toEqual(plain);
+      }
+      const said = warn.mock.calls.map(([m]) => String(m));
+      expect(said).toHaveLength(4);
+      for (const prop of ["staticFrom", "inFlow"])
+        for (const desktop of ["hidden", "inset"])
+          expect(
+            said.filter((m) => m.includes(`\`${prop}\``) && m.includes(`desktop="${desktop}"`)),
+          ).toHaveLength(1);
+      classesOf({ desktop: "static", staticFrom: "@64rem", inFlow: true });
+      expect(warn).toHaveBeenCalledTimes(4);
+    } finally {
+      warn.mockRestore();
     }
   });
 });

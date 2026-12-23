@@ -93,8 +93,8 @@ exist. Pages cite source lines, and an edit to a component moves them: `pnpm kit
 names what moved or went (`--fix` writes moved ranges, `--pin <page:line>` drops the entry of
 a citation you removed).
 
-**Proof:** the page and the specimen open at 390 and 1440 px, Light and Dark; the catalogue
-test is green.
+**Proof:** the page and the specimen open at 390 and 1440 px, a page-level part also at
+3440 px, Light and Dark; the catalogue test is green.
 
 ## 7. The note for apps
 
@@ -120,8 +120,8 @@ quotes that do not belong in a public repository before the first push.
 ## 9. Reviews and merge
 
 An independent reviewer runs `reviewing-library-prs` over the whole diff. A visible change also
-gets a design review: the same story before and after, at 390 and 1440 px, Light and Dark,
-held against [references/bar.md](references/bar.md). Two fix rounds at most; what stays open
+gets a design review: the same story before and after, at 390 and 1440 px (a page-level
+part also at 3440 px), Light and Dark, held against [references/bar.md](references/bar.md). Two fix rounds at most; what stays open
 becomes an issue of its own (draft it by the issue standard; the maintainer files or approves
 it). The merge releases by the label (`release`).
 

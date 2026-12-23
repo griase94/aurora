@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavItemState, NavLayout } from "../../../nav/index.js";
+	import type { NavItem, NavItemState, NavLayout, NavMark, NavSubitemHeight } from "../../../nav/index.js";
 	import type { SideNavMessages } from "./messages.js";
 
 	/** `expanded` is the full list, `rail` the slim icon column with flyouts, `drawer` the full list inside a panel. */
@@ -26,6 +26,10 @@
 		 * shows it in a tooltip.
 		 */
 		railLabels?: SideNavRailLabels;
+		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
+		navMark?: NavMark;
+		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
+		subitemHeight?: NavSubitemHeight | (string & {});
 		/** The ids of the groups the user opened. A group that holds the current item is open as well. */
 		openGroups?: string[];
 		/** Called with the new ids when the user opens or closes a group. */
@@ -35,6 +39,8 @@
 		/** Renders an item's icon and label; the link, its badge and its state stay the SideNav's. */
 		item?: Snippet<[T, NavItemState]>;
 	};
+
+	const SUBITEM_HEIGHTS: readonly string[] = ["compact", "regular", "row"] satisfies NavSubitemHeight[];
 </script>
 
 <script lang="ts" generics="T extends NavItem = NavItem">
@@ -46,6 +52,7 @@
 	 * the page. Groups are disclosures (a linked parent gets its own toggle
 	 * beside the link); in the rail a parent opens a flyout beside it.
 	 */
+	import { DEV } from "esm-env";
 	import { tick } from "svelte";
 	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -53,6 +60,7 @@
 	import { cn } from "../../../utils.js";
 	import { matchNav, navCurrentAttr, rollupBadge } from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { insidePage } from "../_shared/page-nav.js";
 	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { Tooltip } from "../tooltip/index.js";
@@ -67,6 +75,8 @@
 		url,
 		layout = "expanded",
 		railLabels = "always",
+		navMark: navMarkProp,
+		subitemHeight = "compact",
 		openGroups = $bindable([]),
 		onOpenGroupsChange,
 		messages,
@@ -77,6 +87,15 @@
 	const uid = $props.id();
 	const t = useMessages(sideNavMessages, () => messages);
 	const aurora = useAurora();
+	const inPage = insidePage();
+	const navMark = $derived(navMarkProp ?? (inPage ? "ink" : "tint"));
+	/** A height that is not one of the names is the height itself. */
+	const customSub = $derived(subitemHeight && !SUBITEM_HEIGHTS.includes(subitemHeight) ? subitemHeight : undefined);
+
+	$effect(() => {
+		if (DEV && customSub && typeof CSS !== "undefined" && CSS.supports?.("height", "max(1px, 1px)") && !CSS.supports("height", `max(${customSub}, 1px)`))
+			console.warn(`SideNav: subitemHeight="${customSub}" is neither a named height nor a CSS length, so the sub-items have no height of their own.`);
+	});
 
 	const rail = $derived(layout === "rail");
 	/** The rail hides its labels from a mouse: a tooltip names each link. */
@@ -385,7 +404,8 @@
 				{/if}
 			</span>
 		{/if}
-		<span data-slot="side-nav-label">{it.label}</span>
+		<!-- data-label draws a hidden copy at the current weight: the row keeps its size when it becomes current. -->
+		<span data-slot="side-nav-label" data-label={it.label}><span>{it.label}</span></span>
 	{/if}
 	{#if badge && !dot}
 		<span data-slot="side-nav-badge" data-variant="count" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
@@ -579,6 +599,9 @@
 	data-slot="side-nav"
 	data-layout={layout}
 	data-rail-labels={rail ? railLabels : undefined}
+	data-nav-mark={navMark}
+	data-subitem-height={customSub ? "custom" : subitemHeight || "compact"}
+	style:--_sub-custom={customSub}
 	aria-label={label}
 	class={cn("side-nav", className)}
 	{...rest}
@@ -596,8 +619,13 @@
 			--_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
 			--_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
 			--_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
-			--_active: var(--au-app-shell-nav-active-fill, var(--au-current-fill));
-			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+			--_radius: var(--au-app-shell-nav-radius, 9999px);
+			/* The parent of the current item, and the words beside a neutral mark. */
+			--_ink-strong: var(--au-app-shell-nav-ink, var(--au-ink-1));
+			--_mark: var(--au-app-shell-nav-indicator, var(--au-current-indicator));
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-selected-text));
+			--_active-icon: var(--_active-ink);
 			display: flex;
 			flex-direction: column;
 			gap: 1.5rem;
@@ -605,12 +633,33 @@
 			color: var(--_ink);
 			font-size: 0.875rem;
 			line-height: 1.25rem;
-			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--au-option-h));
+			/* A step under an option: 32 px, and 44 in the density for fingers. */
+			--_sub: max(2rem, var(--au-option-h) - 0.25rem);
+			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--_sub));
+		}
+		.side-nav[data-subitem-height="regular"] {
+			--_sub: var(--au-option-h);
+		}
+		.side-nav[data-subitem-height="row"] {
+			--_sub: var(--au-row-h);
+		}
+		.side-nav[data-subitem-height="custom"] {
+			--_sub: var(--_sub-custom);
 		}
 		@media (pointer: coarse) {
 			.side-nav {
-				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--au-option-h)), var(--au-hit-min));
+				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--_sub)), var(--au-hit-min));
 			}
+		}
+		/* A shell whose ground is the sunken surface itself hands in --_neutral-mark. */
+		.side-nav[data-nav-mark="ink"] {
+			--_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%))));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
+			--_active-icon: var(--_mark);
+		}
+		.side-nav[data-nav-mark="bar"] {
+			--_active: var(--au-app-shell-nav-active-fill, transparent);
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
 		}
 		ul {
 			display: flex;
@@ -662,7 +711,7 @@
 			padding-block: 0.5rem;
 			padding-inline: 0.75rem;
 			border: 0;
-			border-radius: 9999px;
+			border-radius: var(--_radius);
 			background: transparent;
 			color: inherit;
 			font: inherit;
@@ -686,14 +735,28 @@
 			flex: 1;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
+			display: grid;
+		}
+		[data-slot="side-nav-label"] > span {
+			grid-area: 1 / 1;
+			min-inline-size: 0;
+		}
+		/* The current weight's room is always there, lines included. */
+		[data-slot="side-nav-label"]::after {
+			content: attr(data-label);
+			grid-area: 1 / 1;
+			min-inline-size: 0;
+			font-weight: 600;
+			visibility: hidden;
+			pointer-events: none;
 		}
 		[data-slot="side-nav-icon"] {
 			position: relative;
 			display: inline-grid;
 			flex: none;
 			place-items: center;
-			inline-size: 1.125rem;
-			block-size: 1.125rem;
+			inline-size: 1.25rem;
+			block-size: 1.25rem;
 		}
 		[data-slot="side-nav-icon"] :global(svg) {
 			inline-size: 100%;
@@ -702,7 +765,7 @@
 		}
 		[data-current] [data-slot="side-nav-icon"] :global(svg),
 		[data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
-			stroke-width: 2;
+			stroke-width: 2.25;
 		}
 		[data-slot="side-nav-external"] {
 			display: inline-grid;
@@ -724,8 +787,11 @@
 			font-weight: 600;
 			line-height: 1;
 		}
-		[data-in-trail] {
-			font-weight: 600;
+		/* The way to the current item: strong ink and stroke, no heavier word. */
+		[data-in-trail],
+		[data-slot="side-nav-children"] [data-slot="side-nav-link"][data-in-trail]:not([data-current]),
+		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"][data-row][data-in-trail] {
+			color: var(--_ink-strong);
 		}
 
 		@media (hover: hover) {
@@ -744,6 +810,29 @@
 		a[data-slot="side-nav-flyout-title"][data-current] {
 			background: var(--_active);
 			color: var(--_active-ink);
+			font-weight: 600;
+		}
+		[data-current] > [data-slot="side-nav-icon"] {
+			color: var(--_active-icon);
+		}
+		/* navMark="bar": a 3 by 20 px line at the panel's start edge, centred on the first line of the row. */
+		[data-nav-mark="bar"] :is([data-slot="side-nav-link"], [data-slot="side-nav-flyout-title"])[data-current]::before,
+		[data-nav-mark="bar"] [data-rail] > [data-slot="side-nav-toggle"][data-in-trail]::before {
+			content: "";
+			position: absolute;
+			inset-block-start: var(--_line-top, calc((var(--au-row-h) - 1.25rem) / 2));
+			inset-inline-start: calc(-1 * var(--_panel-pad, 0px));
+			inline-size: 3px;
+			block-size: 1.25rem;
+			border-radius: 9999px;
+			background: var(--_mark);
+		}
+		/* Without a surface of its own the current row takes the hover like any other. */
+		@media (hover: hover) {
+			[data-nav-mark="bar"] li:not([data-rail]) > [data-slot="side-nav-link"][data-current]:hover,
+			[data-nav-mark="bar"] a[data-slot="side-nav-flyout-title"][data-current]:hover {
+				background: var(--_hover);
+			}
 		}
 		/* A press reads on the current row too: the layer lies over its fill. */
 		[data-slot="side-nav-link"][data-current]:active,
@@ -780,7 +869,7 @@
 			/* The chevron stands 20px from the end, as in a row that is the toggle. */
 			padding-inline-start: 0.25rem;
 			border: 0;
-			border-radius: 9999px;
+			border-radius: var(--_radius);
 			background: transparent;
 			color: var(--_ink-muted);
 			cursor: pointer;
@@ -830,21 +919,27 @@
 			min-block-size: 0;
 			overflow: hidden;
 			/* Every pill is as wide as its parent's; only the label steps in, to the
-			   parent's label: the row's inset, its icon (18) and its gap (12). */
-			--_indent: calc(0.75rem + 1.875rem);
+			   parent's label: the row's inset, its icon (20) and its gap (12). */
+			--_indent: calc(0.75rem + 2rem);
+		}
+		/* The line stands outside the rows: the clipped list reaches out to the panel's edge. */
+		[data-nav-mark="bar"] [data-slot="side-nav-panel"] > [data-slot="side-nav-children"] {
+			margin-inline-start: calc(-1 * var(--_panel-pad, 0px));
+			padding-inline-start: var(--_panel-pad, 0px);
 		}
 		[data-slot="side-nav-panel"][data-state="open"] > [data-slot="side-nav-children"] {
 			padding-block-start: 2px;
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-children"] {
-			--_indent: calc(1.5rem + 1.875rem);
+			--_indent: calc(1.5rem + 2rem);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-children"] [data-slot="side-nav-children"] {
-			--_indent: calc(2.25rem + 1.875rem);
+			--_indent: calc(2.25rem + 2rem);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-link"],
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"][data-row],
 		[data-slot="side-nav-children"] [data-slot="side-nav-group-label"] {
+			--_line-top: calc((var(--_sub-h) - 1.25rem) / 2);
 			min-block-size: var(--_sub-h);
 			/* A height under 2rem takes the room from the padding, a label of two lines keeps some. */
 			padding-block: clamp(0px, (var(--_sub-h) - 1.25rem) / 2, 0.375rem);
@@ -884,12 +979,13 @@
 			block-size: 0.5rem;
 			padding: 0;
 			background: var(--_badge-mark);
-			box-shadow: 0 0 0 2px var(--au-app-shell-nav-surface, var(--au-surface-raised));
+			box-shadow: 0 0 0 2px var(--_shell-panel, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
 		}
 
 		/* ── Rail ── */
 		.side-nav[data-layout="rail"] {
 			--_rail-size: var(--au-app-shell-rail-width, 4rem);
+			--_panel-pad: 0.25rem;
 			box-sizing: border-box;
 			inline-size: var(--_rail-size);
 			block-size: 100%;
@@ -961,6 +1057,8 @@
 		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
 		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
 		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+			/* The icon's well is 32 px of the item's 44. */
+			--_line-top: calc((var(--au-hit-min) - 1.25rem) / 2);
 			position: relative;
 			inset: auto;
 			display: flex;
@@ -980,18 +1078,10 @@
 		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-icon"],
 		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-icon"],
 		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-icon"] {
-			inline-size: var(--au-hit-min);
-			block-size: var(--au-hit-min);
-			border-radius: 9999px;
-			transition: background-color var(--dur-fast) var(--ease-out);
-		}
-		[data-layout="rail"][data-rail-labels="always"] [data-rail] > * > [data-slot="side-nav-icon"] {
+			inline-size: min(3.5rem, 100%);
 			block-size: 2rem;
-		}
-		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] [data-rail] > * > [data-slot="side-nav-icon"] {
-				block-size: 2rem;
-			}
+			border-radius: var(--_radius);
+			transition: background-color var(--dur-fast) var(--ease-out);
 		}
 		/* A label stands nearer to its own icon than to the next item's. */
 		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"]),
@@ -999,6 +1089,8 @@
 			gap: 0.75rem;
 		}
 		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+			--_line-top: 0.375rem;
+			justify-content: start;
 			gap: 2px;
 		}
 		@media (pointer: coarse) {
@@ -1007,6 +1099,8 @@
 				gap: 0.75rem;
 			}
 			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+				--_line-top: 0.375rem;
+				justify-content: start;
 				gap: 2px;
 			}
 		}
@@ -1034,6 +1128,10 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 		}
+		/* A rail label keeps its weight, so it needs no room for another. */
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]::after {
+			content: none;
+		}
 		@media (hover: hover) {
 			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover {
 				background: transparent;
@@ -1051,28 +1149,20 @@
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
 			background: transparent;
-			color: inherit;
-			font-weight: 600;
+			color: var(--_active-ink);
+			font-weight: 500;
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
 			background: var(--_active);
-			color: var(--_active-ink);
+			color: var(--_active-icon);
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]):active > [data-slot="side-nav-icon"] {
 			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
 		}
-		[data-layout="rail"] [data-rail] > [data-slot="side-nav-toggle"][data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
-			stroke-width: 2;
-		}
-		/* Without labels a rail item is the 44 px circle itself. */
-		[data-layout="rail"]:not([data-rail-labels="always"]) [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
-			inline-size: var(--au-hit-min);
-			margin-inline: auto;
-			border-radius: 9999px;
-		}
 
 		/* ── Flyout: beside the rail, never portalled ── */
 		[data-slot="side-nav-flyout"] {
+			--_panel-pad: 0.5rem;
 			position: fixed;
 			z-index: var(--au-overlay-layer, 50);
 			box-sizing: border-box;
@@ -1092,7 +1182,12 @@
 		[data-slot="side-nav-flyout"][hidden] {
 			display: none;
 		}
+		/* In Dark the sunken surface is the overlay's own shade: a layer over it reads on both. */
+		[data-nav-mark="ink"] [data-slot="side-nav-flyout"] {
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-state-press));
+		}
 		[data-slot="side-nav-flyout-title"] {
+			--_line-top: calc((var(--au-option-h) - 1.25rem) / 2);
 			min-block-size: var(--au-option-h);
 			padding-block: 0.25rem;
 			font-size: 0.8125rem;
@@ -1170,6 +1265,17 @@
 				background: Highlight;
 				color: HighlightText;
 			}
+			[data-nav-mark="bar"] :is([data-slot="side-nav-link"], [data-slot="side-nav-flyout-title"])[data-current],
+			[data-nav-mark="bar"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+				background: Canvas;
+				color: CanvasText;
+				text-decoration: underline;
+			}
+			[data-nav-mark="bar"] :is([data-slot="side-nav-link"], [data-slot="side-nav-flyout-title"])[data-current]::before,
+			[data-nav-mark="bar"] [data-rail] > [data-slot="side-nav-toggle"][data-in-trail]::before {
+				forced-color-adjust: none;
+				background: Highlight;
+			}
 			[data-slot="side-nav-link"]:focus-visible,
 			[data-slot="side-nav-toggle"]:focus-visible,
 			a[data-slot="side-nav-flyout-title"]:focus-visible {
@@ -1178,6 +1284,14 @@
 			[data-slot="side-nav-link"][data-current]:focus-visible,
 			a[data-slot="side-nav-flyout-title"][data-current]:focus-visible {
 				outline-color: HighlightText;
+			}
+			/* No Highlight behind the ring here: the rail marks its icon, `bar` its edge. */
+			[data-rail] > [data-slot="side-nav-link"][data-current]:focus-visible,
+			[data-nav-mark="bar"] :is([data-slot="side-nav-link"], [data-slot="side-nav-flyout-title"])[data-current]:focus-visible {
+				outline-color: CanvasText;
+			}
+			[data-current] > [data-slot="side-nav-icon"] {
+				color: inherit;
 			}
 			[data-slot="side-nav-badge"] {
 				border: 1px solid CanvasText;

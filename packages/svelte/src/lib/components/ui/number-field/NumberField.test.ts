@@ -423,6 +423,12 @@ describe("buttons", () => {
   it("are gone with steppers none", () => {
     expect(setup({ steppers: "none" }).up()).toBeNull();
   });
+
+  it("stand where the app names them, unless the field says so itself", () => {
+    expect(setup({ appSteppers: "none" }).up()).toBeNull();
+    cleanup();
+    expect(setup({ appSteppers: "none", steppers: "split" }).up()).not.toBeNull();
+  });
 });
 
 describe("what it says and posts", () => {
