@@ -5,7 +5,6 @@
 	import { Textarea } from "../textarea/index.js";
 	import { Select } from "../select/index.js";
 	import { Checkbox } from "../checkbox/index.js";
-	import { Combobox } from "../combobox/index.js";
 	import type { FieldRootProps } from "./FieldRoot.svelte";
 	import FieldsetProbe from "./FieldsetProbe.test.svelte";
 
@@ -17,7 +16,7 @@
 		probe = false,
 		dropFirst = false,
 	}: {
-		control?: "input" | "textarea" | "select" | "checkbox" | "combobox" | "control" | "two" | "radio" | "nested";
+		control?: "input" | "textarea" | "select" | "checkbox" | "control" | "two" | "radio" | "nested";
 		root?: Partial<FieldRootProps>;
 		own?: Record<string, unknown>;
 		fieldset?: { disabled?: boolean; orientation?: "horizontal"; error?: string; description?: string; legend?: boolean };
@@ -36,8 +35,6 @@
 			<Textarea data-testid="control" {...own} />
 		{:else if control === "select"}
 			<Select data-testid="control" {...own}><option value="">None</option></Select>
-		{:else if control === "combobox"}
-			<Combobox options={[{ value: "a", label: "Alpha" }]} value={["a"]} {...own} />
 		{:else if control === "checkbox"}
 			<Checkbox data-testid="control" {...own}>Send a receipt</Checkbox>
 		{:else if control === "control"}

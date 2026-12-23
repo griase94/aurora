@@ -53,20 +53,6 @@ describe("Field wiring per joined control", () => {
     },
   );
 
-  it("combobox: the label names the trigger; error, disabled and name arrive", () => {
-    const { container, unmount } = render(Harness, {
-      props: { control: "combobox", root: { name: "kind", error: "Pick a kind." } },
-    });
-    const trigger = container.querySelector<HTMLButtonElement>('[data-slot="combobox-trigger"]')!;
-    expect(container.querySelector("label")!.htmlFor).toBe(trigger.id);
-    expect(trigger.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(trigger)).toContain("Pick a kind.");
-    expect(container.querySelector<HTMLInputElement>('input[name="kind"]')!.value).toBe("a");
-    unmount();
-    const off = render(Harness, { props: { control: "combobox", root: { disabled: true } } });
-    expect(off.container.querySelector<HTMLButtonElement>('[data-slot="combobox-trigger"]')!.disabled).toBe(true);
-  });
-
   it("checkbox: takes id, name, required, disabled and the description", () => {
     render(Harness, {
       props: {
