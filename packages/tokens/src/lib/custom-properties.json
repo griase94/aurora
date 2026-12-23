@@ -13,6 +13,9 @@
     "--au-blur-glass": {
       "source": "core.css"
     },
+    "--au-button-edge": {
+      "source": "core.css"
+    },
     "--au-button-primary-elev": {
       "source": "brands/default.css"
     },
@@ -124,6 +127,24 @@
     "--au-edge-input": {
       "source": "brands/default.css"
     },
+    "--au-edge-rule": {
+      "source": "core.css"
+    },
+    "--au-edges-action": {
+      "source": "core.css"
+    },
+    "--au-edges-hover": {
+      "source": "core.css"
+    },
+    "--au-edges-mark-width": {
+      "source": "core.css"
+    },
+    "--au-edges-readonly": {
+      "source": "core.css"
+    },
+    "--au-edges-rest": {
+      "source": "core.css"
+    },
     "--au-elev-0": {
       "source": "core.css"
     },
@@ -179,12 +200,21 @@
       "source": "brands/default.css"
     },
     "--au-field-edge": {
-      "source": "brands/default.css"
+      "source": "core.css"
     },
     "--au-field-edge-hover": {
+      "source": "core.css"
+    },
+    "--au-field-edge-hover-strong": {
       "source": "brands/default.css"
     },
     "--au-field-edge-readonly": {
+      "source": "core.css"
+    },
+    "--au-field-edge-readonly-strong": {
+      "source": "brands/default.css"
+    },
+    "--au-field-edge-strong": {
       "source": "brands/default.css"
     },
     "--au-field-h": {
@@ -198,6 +228,9 @@
     },
     "--au-font-sans": {
       "source": "brands/default.css"
+    },
+    "--au-form-row-gap": {
+      "source": "core.css"
     },
     "--au-glow-brand": {
       "source": "brands/default.css"
@@ -646,6 +679,9 @@
     "--color-brand-vivid": {
       "source": "tailwind.css"
     },
+    "--color-button-edge": {
+      "source": "tailwind.css"
+    },
     "--color-card": {
       "source": "tailwind.css"
     },
@@ -854,6 +890,9 @@
       "source": "tailwind.css"
     },
     "--color-ring": {
+      "source": "tailwind.css"
+    },
+    "--color-rule": {
       "source": "tailwind.css"
     },
     "--color-secondary": {
@@ -1603,6 +1642,9 @@
     "--spacing-field": {
       "source": "tailwind.css"
     },
+    "--spacing-form-row": {
+      "source": "tailwind.css"
+    },
     "--spacing-gutter": {
       "source": "tailwind.css"
     },
@@ -1619,6 +1661,9 @@
       "source": "tailwind.css"
     },
     "--spacing-inset-card": {
+      "source": "tailwind.css"
+    },
+    "--spacing-label": {
       "source": "tailwind.css"
     },
     "--spacing-option": {

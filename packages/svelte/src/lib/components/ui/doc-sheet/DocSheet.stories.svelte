@@ -22,7 +22,7 @@
 		source: "packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.svelte",
 		anatomy: [{ n: 1, label: "Sheet — fixed light palette, color-scheme: light", selector: '[data-slot="doc-sheet"]' }],
 		keymap: [],
-		canon: [{ size: "only", classes: "rounded-surface shadow-card, padding 30px 34px 26px", guard: "DocSheet.test.ts" }],
+		canon: [{ size: "only", classes: "rounded-surface shadow-elev-1, padding 30px, 20 to 34px at the sides, 26px", guard: "DocSheet.test.ts" }],
 		tokens: [
 			"--paper",
 			"--paper-ink-900",
@@ -37,20 +37,10 @@
 		guards: ["packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.test.ts"],
 		knownIssues: [
 			{
-				date: "2026-10-29",
-				what: "The eyebrow is 10 px, uppercase and tracked: under the kit's 11 px text floor, and a kicker the craft floor rules out.",
-				where: "packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.svelte:87",
-			},
-			{
 				date: "2026-09-15",
 				kind: "note",
 				what: "Two callers. And the axe check in the dark theme deliberately measures dark ink on white here — that is not a contrast defect, it is paper.",
 				where: "packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.svelte",
-			},
-			{
-				date: "2026-09-29",
-				what: "The title prop renders a <p class=\"doc-title\">, not a heading, so the document title is missing from the heading outline. The Kassenbericht works around it with its own <h2> in the body.",
-				where: "packages/svelte/src/lib/components/ui/doc-sheet/DocSheet.svelte:50",
 			},
 		],
 		history: [
@@ -79,6 +69,7 @@
 			eyebrow: { control: "text" },
 			title: { control: "text" },
 			subtitle: { control: "text" },
+			headingLevel: { control: "select", options: [undefined, 1, 2, 3, 4, 5, 6] },
 		},
 		args: {
 			eyebrow: "Zuwendungsbestätigung",
@@ -188,7 +179,7 @@
 		<StatesRow
 			states={["ruhe"]}
 			rule="color-scheme: light and the --paper-* family — the sheet DELIBERATELY does not invert in the dark theme, like the Beleg photo."
-			ruleSource="DocSheet.svelte:1-14, header comment"
+			ruleSource="DocSheet.svelte, header comment"
 		>
 			{#snippet specimen()}
 				<div class="w-full max-w-lg">

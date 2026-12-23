@@ -19,6 +19,8 @@ import {
   BRAND_SLOT_NAMES,
   CORE_TOKENS,
   DEFAULT_BRAND_VALUES,
+  LOOK_AXES,
+  RENAMED_SLOTS,
 } from "../tokens/index.js";
 import { contrast, deltaE, parseColor } from "./color.js";
 import {
@@ -39,7 +41,7 @@ import {
   type BrandInput,
 } from "./index.js";
 import { chromaIsUnimodal, INK_LADDER, warmHue } from "./create.js";
-import { resolveColor } from "./resolve.js";
+import { flatten, resolveColor } from "./resolve.js";
 
 // Outside src/lib, so the package build does not ship them.
 const SNAPSHOTS = resolve(
@@ -464,6 +466,35 @@ describe("a brand is data", () => {
           coloured.push(`${mode} --${t.name} ${chroma.toFixed(3)}`);
       }
     expect(coloured).toEqual([]);
+  });
+
+  it("fills the strong field edges, never the roles that take a share of them", () => {
+    for (const [role, slot] of Object.entries(RENAMED_SLOTS)) {
+      expect(brand.values, slot).toHaveProperty(slot);
+      expect(brand.css, slot).toContain(`--${slot}:`);
+      expect(brand.values, role).not.toHaveProperty(role);
+      expect(brand.css, role).not.toContain(`--${role}:`);
+    }
+  });
+
+  it("resolves the field edge at the default preset of its look axis, for a mail too", () => {
+    const { presets } = CORE_TOKENS.find(
+      (t) => t.name === "au-edges-rest",
+    )!.look!;
+    const share = Number.parseFloat(presets[LOOK_AXES.edges.default]) / 100;
+    for (const mode of ["light", "dark"] as const) {
+      const maps = brandTokenMaps(brand.values)[mode];
+      const read = (name: string) => resolveColor(`var(--${name})`, maps, mode);
+      const strong = read("au-field-edge-strong");
+      const rest = read("au-field-edge");
+      expect(rest.alpha).toBeCloseTo((strong.alpha ?? 1) * share, 6);
+      expect([rest.r, rest.g, rest.b].map((v) => v.toFixed(6))).toEqual(
+        [strong.r, strong.g, strong.b].map((v) => v.toFixed(6)),
+      );
+      expect(brand.mail[mode].tokens["--au-field-edge"]).toBe(
+        flatten(rest, read("au-surface-raised")),
+      );
+    }
   });
 
   it("projects mail and PDF colours", () => {

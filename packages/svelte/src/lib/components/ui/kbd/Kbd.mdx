@@ -24,7 +24,7 @@ Command symbol or Ctrl, and a screen reader hears each key as a word.
 | ------------------------------------------- | -------------------------------- |
 | show a shortcut in prose or docs            | `<Kbd keys={["mod", "K"]} />`    |
 | show the shortcut trailing a menu item      | `variant="plain"`                |
-| show a shortcut on a dark surface           | `variant="inverse"`              |
+| show a shortcut on a tooltip                | `variant="inverse"`              |
 | show one literal key                        | `<Kbd>?</Kbd>`                   |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
@@ -48,7 +48,7 @@ Command symbol or Ctrl, and a screen reader hears each key as a word.
 A combination is one `kbd` holding one `kbd` per key, which is how HTML marks
 up a combination. A symbol is hidden from assistive technology and its name is
 spoken once; a printable key is its own name. A plus joins the
-keys and is hidden too; on Apple it keeps its room but is not drawn.
+keys and is hidden too; Apple writes a combination without one.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -56,24 +56,28 @@ keys and is hidden too; on Apple it keeps its room but is not drawn.
 
 **Yes**
 
-- Beside the action it triggers, in prose, a hint, a command list or a tooltip.
+- Beside the action it triggers: in a tooltip, a hint, a command list or in text.
 
 **No**
 
-- As a button. A key cap is a picture of a key, not something to press.
-- For a long sequence the reader must memorise; link to a list instead.
+- As a button: a key cap is a picture of a key.
+- As the only way to find an action.
 
 **Instead**
 
-- A key trailing a menu item → DropdownMenu.
-- A line between groups → Separator.
+- A shortcut at the end of a menu item → `ui/dropdown-menu` (its shortcut part).
+
+**Ask first**
+
+- Do the people who use this work with a keyboard? On a phone the hint only costs room.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
 `cap` is the default keycap. `plain` is text only, for a menu item's trailing
-shortcut. `inverse` is a cap on a dark surface.
+shortcut. `inverse` is a cap in the text colour around it, so it reads on a
+tooltip or any other surface that sets its own text colour.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -105,14 +109,18 @@ A key cap has no interaction state. What varies is the key it names.
 
 A combination never wraps inside itself; in prose it wraps as one word. A
 combination keeps its key order in a right-to-left page, and arrows stay literal
-directions. A key that differs by platform (`mod`, `command`, `control`,
-`option`, `alt`) holds both forms in one cell and shows the active one, and the
-plus joiner keeps its room on Apple, so the box is the same on either platform
-and nothing moves when the platform is read after mount.
+directions.
+
+Name the platform, or pass the request's user agent to the provider, and a
+combination is drawn as that platform writes it from the first byte. Without
+either the server guesses, and the browser may correct it after mount. For that
+case a key that differs by platform (`mod`, `command`, `control`, `option`,
+`alt`) reserves the width of its other form, and the plus keeps its room on
+Apple, so nothing moves.
 
 On Apple `command`, `control` and `option` (and `alt`) show ⌘, ⌃ and ⌥. Off
 Apple `control` shows "Ctrl", `option` and `alt` show "Alt", and `command` shows
-its name, "Command", because there is no such key.
+"Cmd", because there is no such key. Its full name is read.
 
 ## 07 Accessibility
 

@@ -9,10 +9,20 @@
  *
  * Brand slots are in `brand-slots.ts`; a formula here reads them by name.
  */
-import type { TokenDef, TokenType } from "./types.js";
+import {
+  LOOK_AXES,
+  type LookAxisName,
+  type LookPreset,
+  type LookValues,
+  type TokenDef,
+  type TokenType,
+} from "./types.js";
 
 type Extra = Partial<
-  Pick<TokenDef, "aliases" | "dark" | "tier" | "type" | "coarse" | "density">
+  Pick<
+    TokenDef,
+    "aliases" | "dark" | "tier" | "type" | "coarse" | "density" | "look"
+  >
 >;
 
 /**
@@ -49,6 +59,7 @@ function core(
     ...(extra.aliases ? { aliases: extra.aliases } : {}),
     ...(extra.coarse === undefined ? {} : { coarse: extra.coarse }),
     ...(extra.density ? { density: extra.density } : {}),
+    ...(extra.look ? { look: extra.look } : {}),
   };
 }
 
@@ -76,6 +87,29 @@ const size = (
   description: string,
   extra: Pick<Extra, "coarse" | "density"> = {},
 ) => core(group, name, value, description, { type: "dimension", ...extra });
+
+/** A knob of a look axis: a plain number per preset, the default's as its own. */
+const knob = <A extends LookAxisName>(
+  axis: A,
+  name: string,
+  type: "percentage" | "dimension",
+  presets: Readonly<Record<LookPreset<A>, string>>,
+  description: string,
+) =>
+  core(
+    "Look axes",
+    name,
+    presets[LOOK_AXES[axis].default as LookPreset<A>],
+    description,
+    {
+      type,
+      look: { axis, presets } as LookValues,
+    },
+  );
+
+/** The brand's strong edge at the share an edges knob holds. */
+const share = (strong: string, of: string) =>
+  `color-mix(in srgb, var(--${strong}) var(--${of}), transparent)`;
 
 /** The ink a state layer is drawn with: ink in Light, white in Dark. */
 const LAYER_INK = "light-dark(var(--au-ink-1), var(--au-ref-white))";
@@ -132,6 +166,74 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "var(--au-ink-3)",
     "input placeholder (>= 4.5:1 on card and amount surface)",
     { aliases: ["placeholder"] },
+  ),
+  // The field edge is a share of the brand's strong edge, and the app picks
+  // the share (data-aurora-edges). --au-control-edge has no such share: the
+  // outline of a checkbox, a radio or a switch is the control itself, so it
+  // keeps 3:1 in every preset.
+  core(
+    "Fields",
+    "au-field-edge",
+    share("au-field-edge-strong", "au-edges-rest"),
+    "field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong)",
+    { aliases: ["field-edge"] },
+  ),
+  core(
+    "Fields",
+    "au-field-edge-hover",
+    share("au-field-edge-hover-strong", "au-edges-hover"),
+    "field border under a pointer: firmer than the rest edge in every preset",
+    { aliases: ["field-edge-hover"] },
+  ),
+  core(
+    "Fields",
+    "au-field-edge-readonly",
+    share("au-field-edge-readonly-strong", "au-edges-readonly"),
+    "read-only field edge: quieter than the field at rest in every preset",
+    { aliases: ["field-edge-readonly"] },
+  ),
+
+  // ── Look axes: the knobs a preset sets, per axis (LOOK_AXES) ──
+  knob(
+    "edges",
+    "au-edges-rest",
+    "percentage",
+    { quiet: "20%", regular: "44%", strong: "100%" },
+    "edges: the share of the strong field edge a field rests on",
+  ),
+  knob(
+    "edges",
+    "au-edges-hover",
+    "percentage",
+    { quiet: "34%", regular: "52%", strong: "100%" },
+    "edges: the share of the strong hover edge under a pointer",
+  ),
+  knob(
+    "edges",
+    "au-edges-readonly",
+    "percentage",
+    { quiet: "30%", regular: "55%", strong: "100%" },
+    "edges: the share of the strong read-only edge",
+  ),
+  knob(
+    "edges",
+    "au-edges-action",
+    "percentage",
+    { quiet: "20%", regular: "44%", strong: "100%" },
+    "edges: the share of the strong field edge a neutral outline button rests on",
+  ),
+  knob(
+    "edges",
+    "au-edges-mark-width",
+    "dimension",
+    { quiet: "1.5px", regular: "1.5px", strong: "2px" },
+    "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
+  ),
+  core(
+    "Edges",
+    "au-edge-rule",
+    "color-mix(in srgb, var(--au-ink-1) 20%, transparent)",
+    "the rule above a total: the one divider firmer than the hairline",
   ),
   core("Surfaces", "au-blur-glass", "14px", "blur behind a glass surface", {
     type: "dimension",
@@ -405,6 +507,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   size(
     "Density",
+    "au-form-row-gap",
+    "2rem",
+    "the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it",
+    { density: { compact: { value: "1rem" }, touch: { value: "2rem" } } },
+  ),
+  size(
+    "Density",
     "au-hit-min",
     "2.75rem",
     "the minimum hit target of anything pressable on a touch screen, in every density",
@@ -424,6 +533,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "50%",
     "hover moves the primary fill by this much",
     { tier: "comp", type: "percentage", aliases: ["c-duo-shift"] },
+  ),
+  core(
+    "Button",
+    "au-button-edge",
+    share("au-field-edge-strong", "au-edges-action"),
+    "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
+    { tier: "comp" },
   ),
   core(
     "Button",
@@ -457,8 +573,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Pill",
     "au-pill-edge",
-    "color-mix(in srgb, var(--au-ink-1) 22%, transparent)",
-    "pill border at rest",
+    "var(--au-button-edge)",
+    "pill border at rest: the edge of a neutral button, so one toolbar row draws one outline",
     { aliases: ["pill-edge"] },
   ),
   core(

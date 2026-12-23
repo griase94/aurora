@@ -433,6 +433,8 @@ describe("kit index", () => {
     if (!existsSync(dir)) return;
     expect(readdirSync(dir).sort()).toEqual([
       "c",
+      // The decision tables and components `aurora-skills choose` reads.
+      "catalog.json",
       // Which Handbook pages have an Atlas page; the manager reads it.
       "kit-atlas.json",
       "kit.json",

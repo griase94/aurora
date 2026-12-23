@@ -23,7 +23,9 @@ export const dateChromeMessagesDe: DateChromeMessages = {
   // Unset: the field builds it from the letters in the locale's order.
   placeholder: undefined,
   placeholderLetters: { day: "TT", month: "MM", year: "JJJJ" },
-  quickLabel: (key) => (key === "today" ? "Heute" : "Gestern"),
+  quickLabel: (key) =>
+    ({ today: "Heute", yesterday: "Gestern", tomorrow: "Morgen" })[key],
+  quickGroup: "Schnellauswahl",
   openCalendar: "Kalender öffnen",
   prevMonth: "Vorheriger Monat",
   nextMonth: "Nächster Monat",
