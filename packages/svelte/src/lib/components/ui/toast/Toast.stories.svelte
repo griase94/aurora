@@ -2,7 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect } from "storybook/test";
 	import { Toaster, toast, toastFacts, undoToast } from "./index.js";
-	import type { ToastOptions, ToastTone } from "./index.js";
+	import type { ToastFace, ToastOptions, ToastTone } from "./index.js";
 	import ToastLifetimesDemo, { LIFETIME_CHOICES, type LifetimesDemoProps } from "./ToastLifetimes.demo.svelte";
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
@@ -24,11 +24,12 @@
 		anatomy: [],
 		keymap: [],
 		canon: [
-			{ size: "toast", classes: "radius-surface, 16 px padding, elev-3; the face (TOAST_FACE) sets its colours from the core Tone", guard: "toast-face.test.ts" },
-			{ size: "icon", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
-			{ size: "action", classes: "28 tall, control radius, 600, ghost; 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
+			{ size: "toast", classes: "radius-surface, 16 px padding, elev-3; the face (panel | tint | quiet) sets its colours from the core Tone", guard: "toast-face.test.ts" },
+			{ size: "panel", classes: "--au-toast-panel-size (48 px, 24 px glyph), the text 14 px after it; --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
+			{ size: "icon in tint and quiet", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
+			{ size: "action", classes: "28 tall, control radius, 600, on a wash of the ink (panel) or none (tint, quiet); 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
 		],
-		tokens: ["--color-popover", "--color-popover-foreground", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tile"],
+		tokens: ["--elev-3", "--color-popover", "--color-popover-foreground", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tint", "--neutral-tile"],
 		related: ["Components/Feedback/Callout", "Components/Feedback/ResultBalance", "Components/Overlays/Dialog"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/toast/toast.test.ts",
@@ -53,7 +54,14 @@
 		],
 	};
 
+	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
 	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
+	const CAPTION: Record<ToastFace, string> = {
+		panel:
+			"Every toast on the raised surface. A panel of the tone holds its glyph; the title is in the surface's ink, the description in the tone's. A neutral toast without an icon has no panel. An action without room beside the text drops under it.",
+		tint: "Neutral on the raised surface; every other toast on its tone's tint, all its text in the tone's ink, the icon on the tone's tile.",
+		quiet: "Every toast on the raised surface, all its text neutral. Only the icon's tile carries the tone.",
+	};
 	const toneChoice = { control: "select", options: LIFETIME_CHOICES, table: { category: "Lifetime per tone" } } as const;
 
 	const { Story } = defineMeta({
@@ -62,7 +70,9 @@
 		tags: ["status:gap"],
 		parameters: { kit },
 		argTypes: {
-			iconSize: { control: "select", options: ["28px", "32px", "24px", "16px"] },
+			face: { control: "inline-radio", options: FACES },
+			panelSize: { control: "select", options: ["48px", "40px", "56px"], if: { arg: "face", eq: "panel" } },
+			iconSize: { control: "select", options: ["28px", "32px", "24px", "16px"], if: { arg: "face", neq: "panel" } },
 			iconAlign: { control: "inline-radio", options: ["center", "start"] },
 		},
 		args: {},
@@ -106,7 +116,7 @@
 <Story
 	name="Playground"
 	exportName="Playground"
-	args={{ tone: "success", lifetime: "default", lifetimeMs: 3000, withAction: false, iconSize: "28px", iconAlign: "center" }}
+	args={{ tone: "success", lifetime: "default", lifetimeMs: 3000, withAction: false, face: "panel", panelSize: "48px", iconSize: "28px", iconAlign: "center" }}
 	argTypes={{
 		tone: { control: "select", options: TONES },
 		lifetime: { control: "inline-radio", options: ["default", "off", "short", "long", "custom"] },
@@ -117,10 +127,11 @@
 	{#snippet template(args)}
 		<div
 			class="flex flex-wrap items-center gap-2"
+			style:--au-toast-panel-size={args.panelSize as string}
 			style:--au-toast-icon-size={args.iconSize as string}
 			style:--au-toast-icon-align={args.iconAlign as string}
 		>
-			<Toaster />
+			<Toaster face={args.face as ToastFace} />
 			<Button size="sm" onclick={() => raise(args)}>Show the toast</Button>
 			<Button size="sm" variant="secondary" onclick={() => toast.success("Payment booked", { description: toastFacts("INV-0042", "69.00") })}>Success</Button>
 			<Button size="sm" variant="secondary" onclick={() => toast.critical("The IBAN is missing", { description: "Add it to the member, then the payout works." })}>Critical</Button>
@@ -152,25 +163,32 @@
 	{/snippet}
 </Story>
 
-<!-- Every face at once, live and standing still, with the two icon hooks as
-     controls so variants compare live. -->
-<Story name="Faces" exportName="Faces" args={{ iconSize: "28px", iconAlign: "center" }}>
+<!-- Every tone at once, live and standing still, in the face the control
+     names, with the face's hooks as controls so variants compare live. -->
+<Story name="Faces" exportName="Faces" args={{ face: "panel", panelSize: "48px", iconSize: "28px", iconAlign: "center" }}>
 	{#snippet template(args)}
 		<figure class="m-0 max-w-[25.25rem]">
-			<ToastSpecimen iconSize={args.iconSize as string} iconAlign={args.iconAlign as "center" | "start"} />
-			<figcaption class="mt-3 max-w-prose text-meta text-pretty text-ink-500">
-				Neutral on the raised surface; info, success, warn and critical on their tone's tint, the
-				description in the tone's ink; the icon on its tone's tile. The close X sits inset at the
-				inline end; the action before it. On a narrow phone the action wraps under the text.
-			</figcaption>
+			<ToastSpecimen
+				face={args.face as ToastFace}
+				panelSize={args.panelSize as string}
+				iconSize={args.iconSize as string}
+				iconAlign={args.iconAlign as "center" | "start"}
+			/>
+			<figcaption class="mt-3 max-w-prose text-meta text-pretty text-ink-500">{CAPTION[args.face as ToastFace]}</figcaption>
 		</figure>
 	{/snippet}
 </Story>
 
-<Story name="RTL" exportName="Rtl" args={{ iconSize: "28px", iconAlign: "center" }}>
+<Story name="RTL" exportName="Rtl" args={{ face: "panel", panelSize: "48px", iconSize: "28px", iconAlign: "center" }}>
 	{#snippet template(args)}
 		<div class="max-w-[25.25rem]">
-			<ToastSpecimen dir="rtl" iconSize={args.iconSize as string} iconAlign={args.iconAlign as "center" | "start"} />
+			<ToastSpecimen
+				dir="rtl"
+				face={args.face as ToastFace}
+				panelSize={args.panelSize as string}
+				iconSize={args.iconSize as string}
+				iconAlign={args.iconAlign as "center" | "start"}
+			/>
 		</div>
 	{/snippet}
 </Story>
