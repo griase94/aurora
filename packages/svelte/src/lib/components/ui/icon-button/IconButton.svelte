@@ -10,7 +10,6 @@
 		| "done"
 		| "doneLabel"
 		| "doneMs"
-		| "messages"
 		| "size"
 		| "loading"
 		| "charge"
