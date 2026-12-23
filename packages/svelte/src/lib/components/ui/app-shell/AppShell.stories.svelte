@@ -8,6 +8,7 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import type { AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -374,6 +375,18 @@
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
 				</StickyActionBar>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="Selection dock" exportName="SelectionDock" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("dock", "/jobs/open")} onclick={follow("dock")} action={newJob} account={me} navFoot={foot}>
+				{@render standIn("Open jobs", false)}
+				<SelectionBar placement="dock" count={3} commitLabel="Assign to a technician" oncommit={() => {}} onexit={() => {}} />
 			</AppShell>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}

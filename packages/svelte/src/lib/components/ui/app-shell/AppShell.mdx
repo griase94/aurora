@@ -257,6 +257,16 @@ The bar is hidden on wider layouts, while the on-screen keyboard is up and
 where the model has no bottom bar. Both tokens describe one shell: use one
 `AppShell` per page.
 
+### The selection dock
+
+A `SelectionBar` with `placement="dock"` in the page keeps clear of the frame:
+the shell sets `--selection-dock-bottom` (the bottom bar with its raised action,
+0 without a bar) and `--au-selection-bar-dock-inset-start` (the sidebar's or the
+rail's width, 0 for a drawer) on its root, in either scroll mode. Set them on an
+element inside the shell to decide them yourself.
+
+<Canvas of={Stories.SelectionDock} sourceState="none" withToolbar={false} />
+
 ### Layers
 
 The shell stands on the kit's layer ladder (`ui/overlay/overlay.css`): the

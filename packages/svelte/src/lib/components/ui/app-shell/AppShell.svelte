@@ -518,6 +518,8 @@
 	const barUp = $derived(barShown && !kbHidden);
 	const tabbar = $derived(barUp ? tabbarH : 0);
 	const fabOverhang = $derived(barUp ? liftH : 0);
+	/** The top of the chrome under a SelectionBar's dock, from the window's end: the dock is fixed to the window in either scroll mode. */
+	const dockBottom = $derived(barUp ? barH : 0);
 
 	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
 	// `--fab-overhang`) on html; an earlier one takes over again when it leaves.
@@ -607,6 +609,8 @@
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}
+	style:--selection-dock-bottom={width !== null ? `${dockBottom}px` : undefined}
+	style:--au-selection-bar-dock-inset-start={width !== null ? `${insetStart}px` : undefined}
 >
 	<div
 		data-slot="app-shell-frame"

@@ -457,6 +457,19 @@ describe("AppShell in the browser", () => {
     expect(keyboardOpen(vv(430, 0, 2))).toBeNull();
   });
 
+  it.each(["document", "main"] as const)("tells a selection dock where its chrome ends (scroll=%s)", async (scroll) => {
+    actionTop = -20;
+    render(Host, { props: { ...BAR, url: at("/"), scroll } });
+    await tick();
+    const own = (name: string) => shell().style.getPropertyValue(name);
+    expect(own("--selection-dock-bottom")).toBe("84px");
+    expect(own("--au-selection-bar-dock-inset-start")).toBe("0px");
+    shellWidth = 1280;
+    remeasure();
+    expect(own("--selection-dock-bottom")).toBe("0px");
+    expect(own("--au-selection-bar-dock-inset-start")).toBe("96px");
+  });
+
   it("a foot without content is not rendered in the drawer, and marks a lone toggle when docked", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), withFoot: false } });
     await tick();

@@ -37,6 +37,7 @@ const PLAYGROUND = "components-page-frames-appshell--playground";
 const BANNER = "components-page-frames-appshell--banner-notice";
 const PENDING = "components-page-frames-appshell--pending";
 const SIDEBAR_FROM = "components-page-frames-appshell--sidebar-from";
+const SELECTION_DOCK = "components-page-frames-appshell--selection-dock";
 const TOP = "components-page-frames-appshell--top-navigation";
 const TOP_BOTTOM = "components-page-frames-appshell--top-navigation-bottom";
 
@@ -1105,6 +1106,33 @@ test("before measuring, navigation=sidebar on a phone keeps its list inside the 
   expect(m.over).toBe(0);
   expect(m.label).toBeLessThanOrEqual(1);
   expect(m.sideways).toBe(0);
+});
+
+test("a selection dock keeps its buttons above the bottom bar and its ground beside the sidebar", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 390);
+  const dock = slot(page, "selection-dock");
+  const buttons = dock.locator("button");
+  await expect(buttons.first()).toBeVisible();
+  // The raised action's top edge is the highest chrome under the dock.
+  const chrome = (await page
+    .locator('[data-slot="bottom-nav-action"] > *')
+    .boundingBox())!;
+  await expect
+    .poll(async () => {
+      const boxes = await Promise.all(
+        (await buttons.all()).map((b) => b.boundingBox()),
+      );
+      return Math.max(...boxes.map((b) => b!.y + b!.height));
+    })
+    .toBeLessThanOrEqual(chrome.y);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
+  const panel = (await slot(page, "app-shell-nav-panel").boundingBox())!;
+  await expect
+    .poll(async () => (await dock.boundingBox())!.x)
+    .toBeCloseTo(panel.x + panel.width, 0);
 });
 
 test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
