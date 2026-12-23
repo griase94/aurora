@@ -183,6 +183,8 @@
 	// The bar (and its More button) exist only where the model can take the bottom form: `sidebar` never does.
 	const barCapable = $derived(hasBottom && navigation !== "sidebar");
 	const home = $derived(homeHref ?? firstHref(items) ?? "/");
+	/** Derived, so an effect that reads it runs when the answer changes, not with every new prop. */
+	const mainScrolls = $derived(scroll === "main");
 
 	/* ── Measured geometry (null until the first ResizeObserver callback) ── */
 	let width = $state<number | null>(null);
@@ -392,20 +394,19 @@
 	let pageEdges = $state<ScrollEdges>({ before: false, after: false });
 	$effect(() => {
 		if (!ref || !mainEl) return;
-		return watchEdges(scroll === "main" ? mainEl : scrollerOf(ref), (edges) => (pageEdges = edges), { content: ref });
+		return watchEdges(mainScrolls ? mainEl : scrollerOf(ref),(edges) => (pageEdges = edges), { content: ref });
 	});
 
+	/** One memory for the shell's life: an effect that runs again must not forget the places. */
 	let memory: ReturnType<typeof scrollMemory> | null = null;
 	$effect(() => {
 		const el = mainEl;
-		if (scroll !== "main" || !el) return;
-		const mine = scrollMemory();
-		memory = mine;
+		if (!mainScrolls || !el) return;
+		const mine = (memory ??= scrollMemory());
 		const onScroll = () => mine.save(el.scrollTop);
 		el.addEventListener("scroll", onScroll, { passive: true });
 		window.addEventListener("popstate", mine.pop);
 		return () => {
-			memory = null;
 			el.removeEventListener("scroll", onScroll);
 			window.removeEventListener("popstate", mine.pop);
 		};
@@ -415,7 +416,7 @@
 		const now = { href: page.href, path: page.pathname };
 		const last = lastPage;
 		lastPage = now;
-		if (!last || last.href === now.href || !memory || !mainEl) return;
+		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
 		const top = memory.turn(last.path === now.path);
 		if (top !== null) mainEl.scrollTop = top;
 	});
@@ -429,7 +430,7 @@
 		const root = ref;
 		if (!root || typeof ResizeObserver === "undefined") return;
 		// Main's own scrollbar, when main scrolls.
-		const scroller = scroll === "main" ? mainEl : null;
+		const scroller = mainScrolls ? mainEl : null;
 		const measure = () => {
 			rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 			width = root.getBoundingClientRect().width;
