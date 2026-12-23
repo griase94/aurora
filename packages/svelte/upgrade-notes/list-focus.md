@@ -19,11 +19,7 @@
 {
   "changes": [
     {
-      "components": [
-        "_shared",
-        "list-query",
-        "selection-bar"
-      ],
+      "components": ["_shared", "list-query", "selection-bar"],
       "look": "same",
       "why": "Only where keyboard focus goes when a button leaves changed: the texts are selectors and the shared helper that finds the next control."
     }
