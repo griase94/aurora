@@ -115,7 +115,7 @@
 <div
 	class={['flex flex-col gap-3', narrow ? 'max-w-[320px]' : show === 'step' ? 'max-w-md' : 'max-w-5xl'].join(' ')}
 	{lang}
-	data-density={density}
+	data-aurora-density={density}
 >
 	{#if show === 'step'}
 		<form
