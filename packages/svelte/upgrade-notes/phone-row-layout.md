@@ -20,3 +20,40 @@
   does not apply in a compact row.
 - Check by eye at 390 px: lists with long names, a status of more than two short words, an
   avatar and a kebab in one row. Screenshots and tests that pin phone row heights change.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["entity-row", "skeleton", "styles"],
+      "look": "changed",
+      "was": "In a list row on a phone, status and amount had a line of their own under the meta.",
+      "now": "They stand beside the name and the meta, the amount over the status, and the row is shorter.",
+      "keep": {
+        "prop": {
+          "component": "AuroraRoot",
+          "name": "entityRowPhoneLayout",
+          "value": "regular"
+        }
+      },
+      "design": ["layout", "lists"]
+    },
+    {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "A right-to-left list never took the one-line band from 48rem.",
+      "now": "It takes it once its row has the room.",
+      "keep": {
+        "none": "defect",
+        "why": "The room was measured wrongly there. In a left-to-right list nothing changes."
+      },
+      "design": ["layout"]
+    },
+    {
+      "components": ["_shared", "aurora-root"],
+      "look": "same",
+      "why": "The root only carries the new setting to the rows."
+    }
+  ]
+}
+```

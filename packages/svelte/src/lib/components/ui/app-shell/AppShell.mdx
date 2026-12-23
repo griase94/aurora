@@ -143,6 +143,9 @@ custom form through the hooks, which win over the named value.
 | `navMark` | `tint` (default) | a soft brand surface on the current item                            | `--au-app-shell-nav-active-fill`, `--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator`, `--au-app-shell-nav-radius` |
 |           | `ink`            | a neutral surface, the brand's colour in the icon                   | the same                |
 |           | `bar`            | no surface, a short line at the edge                                | the same                |
+| `subitemHeight` | `compact` (default) | items under a parent are 32 px tall with a mouse, at least 44 under a finger | any CSS length as the value, or `--au-app-shell-nav-subitem-height` |
+|           | `regular`        | 36 px                                                               | the same                |
+|           | `row`            | as tall as the parent                                               | the same                |
 | `frame`   | `blend` (default) | the bars are the page's own edge, only the side panel is a surface | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge` |
 |           | `tone`           | the bars and the panel are one frame, the page is a step off it     | the same                |
 |           | `sheet`          | the page is a raised sheet with round corners on the app's ground   | the same, and `--au-app-shell-main-surface` |
@@ -238,7 +241,8 @@ is also the containing block of its positioned content, so screen-reader-only
 text or a row link stretched over its row stays inside the scroller instead of
 making the whole page scroll. Its end clears the raised centre action. Nothing
 covers main's top in this mode, so `--au-app-shell-inset-top` is 0 inside main
-and keeps the real value on `html`. Main keeps a gutter for a classic scrollbar,
+and keeps the real value on `html`. On a phone a page with `data-takes-bar`
+(below) is the exception: main then runs under the bar. Main keeps a gutter for a classic scrollbar,
 and the top bar steps in by the same width. The browser does not restore the
 scroll of an element, so the shell does: a new page starts at its top, back and
 forward return to where the page was left, and a changed query (a filter) moves
@@ -269,6 +273,37 @@ your own right under the top bar, such as a month row, says so with
   October
 </div>
 ```
+
+### One line at the top of a phone
+
+A page whose own line stays pinned, such as a list's title with its tools, may
+put it in the bar's place on a phone instead of under it. Mark the sticky line
+with `data-takes-bar`: below a 40rem shell it slides over the top bar with the
+scroll and pins where the bar was. Wider, it pins under the bar.
+
+```svelte
+<div
+  use:stuck
+  data-takes-bar
+  class="sticky top-(--au-app-shell-inset-top) z-30 flex min-h-14 items-center chrome-pinned pinned-fade-below"
+>
+  <h1>Invoices</h1>
+</div>
+```
+
+- On a phone the shell makes it at least as tall as the bar, so nothing of the
+  bar shows below it. Center what is in it.
+- On its way over the bar the line's upper edge fades over 12 px. Leave that much
+  room above it when something else stands there, and give the line one colour.
+- Give it a layer from 30. The bar goes below that while such a line is on the page.
+- What the bar holds is away while the page is scrolled, its loading line
+  included. Keep in the line what people need there. The bar stays in the tab
+  order, and keyboard focus brings it back over the line.
+- One such line per page, and nothing above it that is taller than the bar. A
+  frame with its links in a strip under the bar (`navigation="top"` without a
+  bottom bar) does without: the strip would be away too.
+
+<Canvas of={Stories.BarLine} sourceState="none" withToolbar={false} />
 
 When the bars would take more than 40 % of the window's height (400 % zoom, a
 phone on its side, large text), the shell sets `data-short`: the bottom bar

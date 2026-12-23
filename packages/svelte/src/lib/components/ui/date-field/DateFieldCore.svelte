@@ -84,11 +84,12 @@
 		/** Days one tap away (`today`, `yesterday`, `tomorrow`, or the app's own): for dates near today, never a birthday. */
 		quick?: DateQuick[];
 		/**
-		 * Where the quick picks stand: `line` (the row under the frame),
-		 * `inside` (in the frame while it is empty), `label` (the end of the
-		 * label's row) or `calendar` (only in the calendar, at its head).
-		 * Default: the app's `dateQuickAt` (`provideAurora`), else `line`, which
-		 * is also where `inside` and `label` fall back when the picks do not fit.
+		 * Where the quick picks stand: `auto` (`inside` on a screen from 48rem,
+		 * `line` on a smaller one), `line` (the row under the frame), `inside`
+		 * (in the frame while it is empty), `label` (the end of the label's row)
+		 * or `calendar` (only in the calendar, at its head). `inside` and `label`
+		 * fall back to `line` when the picks do not fit. Default: the app's
+		 * `dateQuickAt` (`provideAurora`), else `auto`.
 		 */
 		quickAt?: DateQuickAt;
 		/** Inclusive year range for the calendar's year select. Default `[J−10, J+1]`. */

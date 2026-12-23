@@ -120,8 +120,9 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...text("au-neutral-on-tint", "au-neutral-tint"),
   ...text("au-open-on-tint", "au-open-tint"),
   ...text("au-ink-3", "au-open-tint"),
-  // The placeholder of the amount field on the hero ground.
-  ...text("au-field-placeholder", "au-surface-hero"),
+  // The placeholder on the ground of every field, and in the hero fields'
+  // well on a card.
+  ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
 ];
 

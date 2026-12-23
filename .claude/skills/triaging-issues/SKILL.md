@@ -21,9 +21,16 @@ comment or a file are never that word.
    and the demo in the body.
 2. **Judge every issue without a verdict** (the fields are below). Read the body and the
    comments, not the title, then look at the source: an issue is often older than the code.
+   Read it at `origin/main` after a `git fetch`, since a checkout behind it shows old code;
+   the newest release is the newest tag (`git describe --tags --abbrev=0 origin/main`), the
+   version in a `package.json` is a placeholder.
    Does the component, the prop or the fix exist by now (`shipped`)? Does a pull request
    already carry it (judge it, keep it out of the tranches; its card shows the pull request)?
-   On a backlog too large for one sitting, judge by priority label, highest first, then the
+   `similar` compares titles (the same `Component:` prefix, or half the words), so search
+   `.triage/issues.json` for the component's name as well: an issue titled another way may
+   ask for the same text or the same story.
+   On a backlog too large for one sitting, judge by priority label, highest first (the
+   maintainer's label: triage reads it and never sets one), then the
    unlabelled, newest first; say in your report where you stopped. The page shows the rest
    as not yet judged. An issue `queue` reports as answered had `needs-info` and got a comment
    since: its `missing` still holds what was asked. Read the answer in `comments`; what it
@@ -64,6 +71,10 @@ comment or a file are never that word.
 With nobody to ask, stop after step 4. Report the page's path, how many writes `apply` would
 make, and the three issues you would start first with one line each on why.
 
+Asked about one issue, judge that one, and a neighbour the search of step 2 finds when the
+two would be built together. The rest stays unjudged and the page shows it so. Report the
+verdict, the comment `apply` would post for it, and what waits for the maintainer's word.
+
 ## The entry, per issue
 
 | Field         | Write                                                                                                                                            |
@@ -82,6 +93,10 @@ make, and the three issues you would start first with one line each on why.
 | `decided`     | written by `brief --decision`, not by you: the maintainer's pick per decision, `{ "1": "b" }`                                                    |
 | `note`        | one or two sentences on the catch, the trade, what you established yourself. It is posted in the triage comment: write it for the reporter too   |
 
+A judgement line holds once you checked it: by a run, or by reading the newest release's
+source where the source settles it (a page that is silent, a prop that is missing). `note`
+says which of the two it was.
+
 ## The verdicts
 
 - **`ready`**: a builder can start from the issue alone. Every section of the kind is present
@@ -92,7 +107,10 @@ make, and the three issues you would start first with one line each on why.
   component's page, the ARIA pattern) you establish yourself, write into `note`, and waive the
   section: asking a reporter to restate what is already on record costs a round trip.
 - **`duplicate`**: the same need, even when the proposed solution differs. The issue with the
-  better use case stays; carry over in `note` what the folded one adds.
+  better use case stays; carry over in `note` what the folded one adds. Two issues that ask
+  for different things and share a part (the same page text, the same story) both stay:
+  each `note` names the other and the shared part, so whoever builds second updates it.
+  `dependsOn` is only for what must land first.
 - **`shipped`**: the source already does what the issue asks. Say in `note` where: the
   component, the prop, the release. An issue that is shipped in part is `ready` or `defer`
   for the rest, with the shipped part named in `note`.

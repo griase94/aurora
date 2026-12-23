@@ -56,7 +56,8 @@ number and is never part of the value.
 `steppers` says where the buttons stand. `auto` puts the pair at the end for a
 mouse and one on each side for a finger, so a thumb never covers the number.
 `stacked` is the narrowest, for a dense form used with a mouse. With `none` the
-arrow keys still step.
+arrow keys still step. `numberSteppers` on `AuroraRoot` (or `provideAurora`)
+names one for the whole app; a field's own `steppers` wins.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 

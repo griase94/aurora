@@ -4,5 +4,6 @@ export {
   type ToggletipProps,
   type ToggletipSide,
   type ToggletipTouchTarget,
+  type ToggletipVariant,
 } from "./Toggletip.svelte";
 export { type ToggletipMessages } from "./messages.js";
