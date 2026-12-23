@@ -30,7 +30,7 @@
 		| "end";
 	/** A named key, or any printable key rendered as given ("K", "/", "?"). */
 	export type KbdKey = KbdNamedKey | (string & {});
-	/** `cap` is a keycap, `plain` is text only, `inverse` is a cap on a dark surface. */
+	/** `cap` is a keycap, `plain` is text only, `inverse` is a cap in the text colour around it. */
 	export type KbdVariant = "cap" | "plain" | "inverse";
 	/** The keyboard family a shortcut is drawn for. */
 	export type KbdPlatform = AuroraPlatform;
@@ -47,8 +47,8 @@
 		size?: ControlSize;
 		/**
 		 * `cap` (default) is a keycap for prose and docs, `plain` is text only for
-		 * a menu item's trailing shortcut, `inverse` is a cap on a dark surface
-		 * such as a tooltip.
+		 * a menu item's trailing shortcut, `inverse` is a cap in the text
+		 * colour around it, for a tooltip or another coloured surface.
 		 */
 		variant?: KbdVariant;
 		/**
@@ -69,10 +69,10 @@
 	 * hidden from assistive technology and its name is spoken once; a
 	 * printable key is its own name. `mod`, `command`, `control`, `option`
 	 * and `alt` differ by platform: only the active form is in the DOM as text.
-	 * The other form's width is held by an empty hidden span whose
-	 * pseudo-element carries the text, so the box is the same on either
-	 * platform, nothing shifts when the platform is read, and `textContent`
-	 * holds one platform's text only.
+	 * While the platform is a guess that the browser may correct after mount,
+	 * the other form's width is held by an empty hidden span whose
+	 * pseudo-element carries the text, and an undrawn plus keeps its room, so
+	 * nothing shifts. `textContent` holds one platform's text only.
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -96,6 +96,15 @@
 
 	const apple = $derived((platform ?? aurora.platform) === "apple");
 	const scale = $derived(resolveControlSize(size));
+
+	/**
+	 * A guess is always `other`, so a first render on Apple was told so, by the
+	 * app, a user agent, or a provider that has already read the browser.
+	 */
+	const startsOnApple = aurora.platform === "apple";
+	const settled = $derived(platform !== undefined || startsOnApple);
+	/** Apple writes a combination without a plus. */
+	const joined = $derived(!(apple && settled));
 
 	/** The symbol a key shows, where it has a reliable one. */
 	const SYMBOL: Partial<Record<KbdNamedKey, string>> = {
@@ -166,36 +175,40 @@
 
 	const parts = $derived((keys ?? []).map(part));
 
-	/** Height, text and padding by size. */
-	const SIZE: Record<ControlSize, string> = {
-		sm: "[--kbd-h:1.25rem] text-micro",
-		md: "[--kbd-h:1.5rem] text-meta",
-		lg: "[--kbd-h:1.75rem] text-meta",
-		xl: "[--kbd-h:2.25rem] text-body",
+	/** Text by size, for the keys and the plus between them. */
+	const TEXT: Record<ControlSize, string> = {
+		sm: "text-micro",
+		md: "text-meta",
+		lg: "text-meta",
+		xl: "text-body",
 	};
+	/** Height and padding of a cap by size. */
 	const CAP: Record<ControlSize, string> = {
-		sm: "px-1.25 rounded-[0.25rem]",
-		md: "px-1.5 rounded-inner",
-		lg: "px-2 rounded-inner",
-		xl: "px-2.5 rounded-inner",
+		sm: "[--kbd-h:1.25rem] px-1.25",
+		md: "[--kbd-h:1.5rem] px-1.5",
+		lg: "[--kbd-h:1.75rem] px-2",
+		xl: "[--kbd-h:2.25rem] px-2.5",
 	};
+	/** The text colour around it, at full strength: a lighter one would fall under 4.5:1 on a tint, where that text has little to spare. */
+	const INVERSE_INK = "text-current";
 	const LOOK: Record<KbdVariant, string> = {
-		// The lip is the scrim colour, which stays dark in both modes; it is listed first so it paints over the ring.
-		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--au-scrim)_70%,transparent),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+		// The lip is a shadow in Light and a light edge in Dark, where a shadow would vanish in the card; it is listed first so it paints over the ring.
+		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_light-dark(color-mix(in_oklab,var(--au-scrim)_70%,transparent),color-mix(in_oklab,var(--au-ink-1)_30%,transparent)),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 		plain: "text-(--au-ink-3)",
 		inverse:
-			"text-[color-mix(in_oklab,var(--au-primary-on)_80%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--au-primary-on)_20%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+			INVERSE_INK +
+			" shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 	};
 
-	const keyClass = (dual: boolean) =>
+	const keyClass = (reserves: boolean) =>
 		cn(
 			"box-border inline-flex items-center justify-center font-medium whitespace-nowrap [font-feature-settings:'case'_1,'tnum'_1]",
-			SIZE[scale],
+			TEXT[scale],
 			variant === "plain"
-				? "gap-0.5 [--kbd-h:0px]"
-				: cn("h-(--kbd-h) min-w-(--kbd-h)", CAP[scale]),
+				? "gap-0.5"
+				: cn("h-(--kbd-h) min-w-(--kbd-h) rounded-inner", CAP[scale]),
 			LOOK[variant],
-			dual && "inline-grid",
+			reserves && "inline-grid",
 		);
 </script>
 
@@ -215,27 +228,29 @@
 	data-size={scale}
 	data-platform={apple ? "apple" : "other"}
 	class={cn(
-		"inline-flex items-center gap-0.5 align-middle whitespace-nowrap",
+		"inline-flex items-center align-middle whitespace-nowrap",
+		!joined && variant === "plain" ? "gap-px" : "gap-0.5",
 		className,
 	)}
 	{...rest}
 >
 	{#if keys}
 		{#each parts as p, i (i)}
-			{#if i > 0}
+			{@const on = apple ? p.apple : p.other}
+			{@const reserves = p.dual && !settled}
+			{#if i > 0 && joined}
 				<span
 					data-slot="kbd-joiner"
 					aria-hidden="true"
 					class={cn(
-						"px-0.5 text-meta text-(--au-ink-3) before:content-['+']",
-						variant === "inverse" &&
-							"text-[color-mix(in_oklab,var(--au-primary-on)_80%,transparent)]",
+						"px-0.5 before:content-['+']",
+						TEXT[scale],
+						variant === "inverse" ? INVERSE_INK : "text-(--au-ink-3)",
 						apple && "invisible",
 					)}></span>
 			{/if}
-			<kbd data-slot="kbd-key" data-key={p.key} class={keyClass(p.dual)}>
-				{#if p.dual}
-					{@const on = apple ? p.apple : p.other}
+			<kbd data-slot="kbd-key" data-key={p.key} class={keyClass(reserves)}>
+				{#if reserves}
 					{@const off = apple ? p.other : p.apple}
 					<span
 						data-form={apple ? "apple" : "other"}
@@ -248,7 +263,7 @@
 						class="[grid-area:1/1] before:invisible before:content-[attr(data-reserve)]"
 					></span>
 				{:else}
-					{@render face(p.apple, i > 0)}
+					{@render face(on, i > 0)}
 				{/if}
 			</kbd>
 		{/each}

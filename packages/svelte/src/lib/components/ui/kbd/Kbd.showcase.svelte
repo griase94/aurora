@@ -40,8 +40,8 @@
 </script>
 
 {#snippet playground(a: Args)}
-  <div class="flex items-center gap-3 {CARD_SURFACE} p-4 text-body text-ink-900 {a.variant === 'inverse' ? 'bg-[oklch(0.22_0.02_285)]' : ''}">
-    <span class={a.variant === "inverse" ? "text-white" : ""}>Search</span>
+  <div class="flex items-center gap-3 {CARD_SURFACE} p-4 text-body {a.variant === 'inverse' ? 'bg-[oklch(0.22_0.02_285)] text-white' : 'text-ink-900'}">
+    Search
     <Kbd keys={keysOf(a)} size={a.size as never} variant={a.variant as never} platform={a.platform === "auto" ? undefined : (a.platform as never)} />
   </div>
 {/snippet}

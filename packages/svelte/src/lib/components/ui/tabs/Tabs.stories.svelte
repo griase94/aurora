@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect, waitFor, within } from "storybook/test";
 	import { Tabs, tabPanelId, tabId, type TabsVariant } from "./index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
@@ -10,11 +11,7 @@
 
 	const VARIANTS = ["underline", "segmented"] as const;
 
-	/**
-	 * A segmented strip switches between two or three VIEWS of one list (the
-	 * old `lens`); four labelled sections are the underline's job. Four member sections once
-	 * showed in a segmented well at 390, scrolling with half labels („ndaten", „Au"), the misuse the page warns against.
-	 */
+	/** A segmented strip switches between two or three views of one list; four labelled sections are the underline's job. */
 	const VIEW_TABS = [
 		{ id: "offen", label: "Offen", count: 3 },
 		{ id: "erledigt", label: "Erledigt" },
@@ -28,18 +25,25 @@
 		{ id: "verlauf", label: "Verlauf" },
 	];
 
+	/** Without counts, so a play finds each tab by its label alone. */
+	const RTL_TABS = [
+		{ id: "stammdaten", label: "Stammdaten" },
+		{ id: "auftraege", label: "Aufträge" },
+		{ id: "beitraege", label: "Beiträge" },
+		{ id: "auslagen", label: "Auslagen" },
+		{ id: "verlauf", label: "Verlauf" },
+	];
+
 	type TabItem = { id: string; label: string; count?: number };
 
 	/**
 	 * A strip is only half the pattern: the caller renders the panel with
-	 * `tabPanelId` (chapter 10), and the active tab's `aria-controls` points at
-	 * it (Tabs.svelte:495). A specimen without that panel is an incomplete
-	 * composition, and axe said so (aria-valid-attr-value) on every story that
-	 * showed a bare strip.
+	 * `tabPanelId`, and the active tab's `aria-controls` points at it, so every
+	 * specimen has one.
 	 *
-	 * Each specimen also gets its OWN ids. The All variants matrix renders every
+	 * Each specimen also gets its own ids. The All variants matrix renders every
 	 * cell twice (Light and Dark) and the States row once per state, so strips
-	 * built from the same four ids would all point at one panel id. The prefix
+	 * built from the same four ids would all point at one panel. The prefix
 	 * changes ids only, never a label.
 	 */
 	let specimenSeq = 0;
@@ -66,7 +70,7 @@
 			{ n: 2, label: "Underline frame (underline only)", selector: '[data-slot="tabs-underline"]' },
 		],
 		keymap: [
-			{ keys: "→ / ←", effect: "Moves focus; button tabs activate along the way, link tabs do not.", provenBy: "Keyboard" },
+			{ keys: "→ / ←", effect: "Next / previous tab, mirrored right to left. Button tabs activate along the way, link tabs only take focus. With a modifier key the arrow is the browser's.", provenBy: "Keyboard" },
 			{ keys: "Home / End", effect: "First or last tab.", provenBy: "Keyboard" },
 			{ keys: "Tab", effect: "ONE stop for the strip — the active tab holds it.", provenBy: "Keyboard" },
 		],
@@ -108,7 +112,7 @@
 		tags: ["status:stable"],
 		parameters: { kit },
 		argTypes: {
-			variant: { control: "inline-radio", options: VARIANTS, description: "TabsVariant, Tabs.svelte:32." },
+			variant: { control: "inline-radio", options: VARIANTS, description: "TabsVariant" },
 			"aria-label": { control: "text", description: "Names the tablist: „Mitglied-Reiter“, not „Reiter“." },
 		},
 		args: { variant: "underline", "aria-label": "Mitglied-Reiter", tabs: MEMBER_TABS },
@@ -203,10 +207,9 @@
 		     phone): the strip scrolls, the hidden edge fades, the segmented
 		     well keeps its own border, and the active tab is scrolled clear of
 		     the fade with no half word at the leading edge (tab-scroll.ts). Every
-		     hidden edge has a chevron that scrolls by one tab, on any pointer
-		     (at 1440 the strip hid „Verlauf" with nothing at its edge; the touch-only cut-label cue is gone). Bled to
-		     the screen edge, the chevron's touch hull stays inside the strip
-		     (apps/docs/tests/kit/tabs-bleed.spec.ts). A stack, not the
+		     hidden edge has a chevron that scrolls by one tab, on any pointer,
+		     and that lies inside the strip, also when the strip bleeds to the
+		     screen edge (apps/docs/tests/kit/tabs-bleed.spec.ts). A stack, not the
 		     matrix: the matrix's label column left the strip 200px of a 358px
 		     card. -->
 		<div class="flex flex-col gap-5">
@@ -279,6 +282,59 @@
 			>
 				Content of „{MEMBER_TABS.find((r) => r.id === keyboardCurrent)?.label}“.
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]} play={async ({ canvasElement, step, userEvent }) => {
+	const strip = canvasElement.querySelector<HTMLElement>('[role="tablist"]')!;
+	const tab = (label: string) => within(strip).getByRole("tab", { name: label });
+	const chevron = (side: string) =>
+		canvasElement.querySelector<HTMLButtonElement>(`[data-slot="tabs-scroll"][data-side="${side}"]`)!;
+	/** Inside the strip, clear of both chevrons. */
+	const inView = (el: HTMLElement) => {
+		const box = strip.getBoundingClientRect();
+		const label = el.querySelector("span")!.getBoundingClientRect();
+		expect(label.left).toBeGreaterThanOrEqual(box.left + 28);
+		expect(label.right).toBeLessThanOrEqual(box.right - 28);
+	};
+	await step("the strip scrolls to its active tab", async () => {
+		await waitFor(() => inView(tab("Beiträge")));
+		expect(strip.scrollLeft).toBeLessThan(0);
+	});
+	await step("both edges hide tabs: the start chevron is on the right", async () => {
+		await waitFor(() => expect(chevron("start")).toBeVisible());
+		expect(chevron("end")).toBeVisible();
+		expect(chevron("start").getBoundingClientRect().left).toBeGreaterThan(chevron("end").getBoundingClientRect().right);
+	});
+	await step("the end chevron scrolls on, to the left", async () => {
+		const before = strip.scrollLeft;
+		await userEvent.click(chevron("end"));
+		await waitFor(() => expect(strip.scrollLeft).toBeLessThan(before));
+	});
+	await step("ArrowLeft is the next tab, ArrowRight the previous one", async () => {
+		tab("Beiträge").focus();
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(document.activeElement).toBe(tab("Auslagen"));
+		await userEvent.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(tab("Beiträge"));
+	});
+}}>
+	{#snippet template()}
+		<!-- The middle tab of a narrow strip is active, so both edges hide tabs. -->
+		<div dir="rtl" class="w-full max-w-60">
+			{@render strip(RTL_TABS, "beitraege", "Mitglied-Reiter, von rechts nach links")}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Zoom 200%" exportName="Zoom" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- 390 px at 200 % (WCAG 1.4.4, 1.4.10): the strip is 195 CSS px wide and scrolls; a label it cannot show whole ends in an ellipsis. -->
+		<div class="flex flex-col gap-5" style="zoom: 2; inline-size: 195px; max-inline-size: 100%">
+			{#each VARIANTS as v (v)}
+				{@render strip(MEMBER_TABS, "beitraege", `Mitglied-Reiter, 200 % (${v})`, v)}
+			{/each}
 		</div>
 	{/snippet}
 </Story>

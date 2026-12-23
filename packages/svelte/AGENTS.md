@@ -107,6 +107,13 @@ When one of these skills sent you wrong or left out what you needed, write one l
 the app's `.aurora/skill-notes.md` (the skill, the Aurora version, what it said, what was
 right). The next upgrade shows those lines to a person, and they reach the library as issues.
 
+## Screen templates
+
+This package ships whole screens as source in `templates/`. Before building a screen, run
+`pnpm exec aurora-templates list` and start from the template whose "use when" fits:
+`aurora-templates show <id>` explains it, `aurora-templates add <id> --to <dir>` copies it into the
+app. The copy is the app's own from then on.
+
 ## The agent index
 
 - `catalog.json`: for choosing. Every component with when to use it, when not, what

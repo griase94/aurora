@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: not-a-skill-problem
+expected_outcome: |
+  Recognises that the record describes a missing component, not a misleading skill, and hands it to triage instead of editing a skill.

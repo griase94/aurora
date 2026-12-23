@@ -1,5 +1,6 @@
 /**
- * Where a scrolling tab strip comes to rest (rounds 1 to 3 each fixed one edge case and left another, „dge 4", „daten", an empty well).
+ * Where a scrolling tab strip comes to rest. Every number here counts from the
+ * strip's inline start; Tabs converts from and to the physical scrollLeft.
  *
  * The strip's edges fade (OVERFLOW_FADE): the outer `hidden` px are fully
  * transparent, the rest of the fade a gradient, and an edge only fades while
@@ -11,11 +12,11 @@
  *   that fade gets shorter (down to `hidden` + 8px) instead; a shortened
  *   fade costs a little, so a full one wins a tie;
  * - a leading label cut by the transparent edge, with part of it legible
- *   under the gradient, is the worst outcome (a half word: „daten");
+ *   under the gradient, is the worst outcome (a half word);
  * - a trailing cut label is the conventional scroll cue, so it costs
  *   nothing, but only when at least CUE_MIN px of it (about three letters)
- *   show before the transparent edge: r4 found a 7px sliver of a „V" read
- *   as a stray „\", not as more content. Hidden content without such a cue
+ *   show before the transparent edge: a few pixels of a letter read as a
+ *   stray mark, not as more content. Hidden content without such a cue
  *   costs a little, so a cue wins a tie. Where no position offers one, Tabs
  *   puts a chevron on that edge (edgeState says where); with `chevrons`
  *   (a fine pointer, which always gets them) a missing cue costs nothing;
@@ -31,7 +32,7 @@
  *
  * Where every position cuts a leading label (a short range: the active tab
  * needs all of it), the cheapest still leaves a fragment under the gradient
- * („‹ en" beside the chevron at 390, polish pass). When that fragment is a
+ * beside the chevron. When that fragment is a
  * sliver (up to SLIVER_MAX), rest reports `clearStart`: the leading
  * transparent run widens over it, as long as the active label stays clear
  * of the gradient after it, and the edge counts as bare, so the chevron is
@@ -39,9 +40,9 @@
  * left an empty well before the first tab.
  */
 export interface TabLabelBox {
-  /** Left edge of the label's text, in scroll coordinates. */
+  /** Inline start of the label's text, in scroll coordinates. */
   start: number;
-  /** Right edge of the label's text. */
+  /** Inline end of the label's text. */
   end: number;
 }
 
@@ -55,7 +56,7 @@ export interface RestInput {
   width: number;
   /** scrollWidth − clientWidth. */
   max: number;
-  /** The current scrollLeft. */
+  /** The current scroll offset from the inline start. */
   current: number;
   labels: TabLabelBox[];
   active: number;
@@ -66,7 +67,7 @@ export interface RestInput {
 }
 
 export interface Rest {
-  /** The scrollLeft to rest at. */
+  /** The scroll offset from the inline start to rest at. */
   left: number;
   /** Length of the leading fade at rest, px (`fade` unless shortened). */
   fadeStart: number;
@@ -86,10 +87,10 @@ const WELL = 24;
 /** A cut label is a cue once this much of it shows: about three letters. */
 export const CUE_MIN = 24;
 /**
- * A leading fragment up to this wide is a stray syllable („en“): the
+ * A leading fragment up to this wide is a stray syllable: the
  * transparent run widens over it. A wider one stays, a cut label under the
  * fade like the trailing cue: hiding it left an empty well up to a whole
- * label wide before the first tab (view-tabs overflow, 12 long view names).
+ * label wide before the first tab.
  */
 export const SLIVER_MAX = 48;
 

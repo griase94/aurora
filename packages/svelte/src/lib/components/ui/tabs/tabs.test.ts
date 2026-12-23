@@ -1,15 +1,9 @@
-/**
- * Tabs contract tests.
- *
- * The four strips this primitive replaced failed on exactly these points:
- * `aria-pressed` instead of `role="tab"` (Projekte), no roving tabindex
- * (three of four), and no keyboard at all (three of four). Class-level diffs
- * cannot see any of that, so it is pinned here.
- */
+/** Tabs: roles, the roving tab stop, the keyboard, the value API and the scrolling strip. */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import TabsTest from "./tabs.test.svelte";
-import { tabId, tabPanelId } from "./Tabs.svelte";
+import { setAuroraFallback } from "../_shared/aurora-context.js";
+import Tabs, { tabId, tabPanelId } from "./Tabs.svelte";
 
 const BUTTON_TABS = [
   { id: "a", label: "Übersicht" },
@@ -22,7 +16,13 @@ const LINK_TABS = [
   { id: "b", label: "Spenden", href: "/app/x/spenden" },
 ];
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute("style");
+});
+
+/** Right to left, as the computed style reports it. */
+const rtl = () => document.documentElement.style.setProperty("direction", "rtl");
 
 describe("Tabs", () => {
   it("is a real tablist with real tabs", () => {
@@ -50,11 +50,77 @@ describe("Tabs", () => {
     ]);
   });
 
-  it("points each button tab at its panel", () => {
-    render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
-    const first = screen.getAllByRole("tab")[0]!;
-    expect(first.id).toBe(tabId("a"));
-    expect(first.getAttribute("aria-controls")).toBe(tabPanelId("a"));
+  it("points the active button tab at its panel, and no other tab at one that is not rendered", () => {
+    for (const variant of ["underline", "segmented"] as const) {
+      render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a", variant } });
+      const tabs = screen.getAllByRole("tab");
+      expect(tabs[0]!.id).toBe(tabId("a"));
+      expect(tabs.map((t) => t.getAttribute("aria-controls"))).toEqual([tabPanelId("a"), null, null]);
+      cleanup();
+    }
+  });
+
+  it("right to left, ArrowLeft is the next tab and ArrowRight the previous one", async () => {
+    rtl();
+    render(TabsTest, { props: { tabs: BUTTON_TABS } });
+    const tabs = screen.getAllByRole("tab");
+    await fireEvent.keyDown(tabs[0]!, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(tabs[1]);
+    await fireEvent.keyDown(tabs[1]!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"])("leaves an arrow with %s to the browser", async (modifier) => {
+    const onValueChange = vi.fn();
+    render(TabsTest, { props: { tabs: BUTTON_TABS, onValueChange } });
+    // fireEvent returns false once the default was prevented.
+    expect(
+      await fireEvent.keyDown(screen.getAllByRole("tab")[0]!, { key: "ArrowRight", [modifier]: true }),
+    ).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("reports a pick only when it changes the value", async () => {
+    const onValueChange = vi.fn();
+    render(TabsTest, { props: { tabs: BUTTON_TABS, onValueChange } });
+    const tabs = screen.getAllByRole("tab");
+    await fireEvent.click(tabs[0]!);
+    expect(onValueChange).not.toHaveBeenCalled();
+    await fireEvent.click(tabs[1]!);
+    await fireEvent.click(tabs[1]!);
+    expect(onValueChange.mock.calls).toEqual([["b"]]);
+  });
+
+  it("a controlled caller that refuses a pick hears nothing of it", async () => {
+    const onValueChange = vi.fn();
+    const refused: string[] = [];
+    render(Tabs, {
+      props: {
+        tabs: BUTTON_TABS,
+        "aria-label": "Test-Tabs",
+        onValueChange,
+        get value() {
+          return "a";
+        },
+        set value(next: string) {
+          refused.push(next);
+        },
+      },
+    });
+    await fireEvent.click(screen.getAllByRole("tab")[1]!);
+    expect(refused).toEqual(["b"]);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("tab", { selected: true }).textContent).toContain("Übersicht");
+  });
+
+  it("prints a count in the app's number format", () => {
+    setAuroraFallback({ locale: "de-DE" });
+    try {
+      render(TabsTest, { props: { tabs: [{ id: "a", label: "Belege", count: 1204 }] } });
+      expect(screen.getByRole("tab", { name: "Belege 1.204" })).toBeTruthy();
+    } finally {
+      setAuroraFallback();
+    }
   });
 
   it("activates the next tab on ArrowRight and wraps at the end", async () => {
@@ -167,8 +233,8 @@ describe("Tabs", () => {
       ?.textContent;
 
   it("a caller on the deprecated `active` keeps the selection after a click", async () => {
-    // Round 1: select() wrote the local value, which then shadowed `active`
-    // for good, so a programmatic change after one click never showed.
+    // A local value written on click would shadow `active`, and a later
+    // change by the caller would never show.
     const { rerender } = render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
     await fireEvent.click(screen.getAllByRole("tab")[1]!);
     await rerender({ tabs: BUTTON_TABS, active: "c" });
@@ -233,7 +299,9 @@ function fakeLayout() {
   Object.defineProperty(proto, "offsetLeft", {
     configurable: true,
     get(this: HTMLElement) {
-      return isTab(this) ? index(this) * 104 : 0;
+      if (!isTab(this)) return 0;
+      const start = index(this) * 104;
+      return getComputedStyle(this).direction === "rtl" ? 300 - 100 - start : start;
     },
   });
   Object.defineProperty(proto, "offsetWidth", {
@@ -305,6 +373,80 @@ describe("Tabs scrolling", () => {
     } finally {
       layout.restore();
     }
+  });
+
+  /** The strip, and which of its chevrons show. */
+  const parts = (container: HTMLElement) => {
+    const chevron = (side: string) =>
+      container.querySelector<HTMLButtonElement>(`[data-slot="tabs-scroll"][data-side="${side}"]`)!;
+    return {
+      strip: container.querySelector<HTMLElement>('[data-slot="tabs"]')!,
+      shown: () => ({ start: !chevron("start").hidden, end: !chevron("end").hidden }),
+      end: chevron("end"),
+    };
+  };
+
+  it("right to left, scrolls to the active tab with a negative scrollLeft, as far as left to right", async () => {
+    const layout = fakeLayout();
+    try {
+      const props = { tabs: SIX, active: "t3" };
+      const ltr = parts(render(TabsTest, { props }).container);
+      await Promise.resolve();
+      const rest = ltr.strip.scrollLeft;
+      expect(rest).toBeGreaterThan(0);
+      expect(ltr.shown()).toEqual({ start: true, end: true });
+      cleanup();
+      rtl();
+      const mirrored = parts(render(TabsTest, { props }).container);
+      await Promise.resolve();
+      expect(mirrored.strip.scrollLeft).toBe(-rest);
+      expect(mirrored.shown()).toEqual({ start: true, end: true });
+      layout.calls.length = 0;
+      await fireEvent.click(mirrored.end);
+      expect(layout.calls[0]!.left).toBeLessThan(-rest);
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("tells its labels the strip's width while it overflows, in both variants", async () => {
+    const layout = fakeLayout();
+    try {
+      for (const variant of ["underline", "segmented"] as const) {
+        const { container } = render(TabsTest, { props: { tabs: SIX, active: "t0", variant } });
+        await Promise.resolve();
+        expect(parts(container).strip.style.getPropertyValue("--tabs-w")).toBe("300px");
+        expect(container.querySelector('[role="tab"] .truncate')?.textContent).toBe("Übersicht");
+        expect(container.querySelector('[role="tab"]')!.innerHTML).toContain("var(--tabs-w,100cqw)");
+        cleanup();
+      }
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("the rule follows the active tab when a tab is put before it", async () => {
+    const layout = fakeLayout();
+    try {
+      const { container, rerender } = render(TabsTest, { props: { tabs: SIX, active: "t1" } });
+      const { strip } = parts(container);
+      // The strip needs a size of its own for the indicator to place.
+      Object.defineProperty(strip, "offsetWidth", { configurable: true, value: 300 });
+      await rerender({ tabs: [...SIX], active: "t0" });
+      expect(strip.style.getPropertyValue("--ind-start")).toBe("0px");
+      await rerender({ tabs: [{ id: "new", label: "Neu" }, ...SIX], active: "t0" });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(strip.style.getPropertyValue("--ind-start")).toBe("104px");
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("a chevron is as wide as the fade's transparent run and has no touch hull over the next tab", () => {
+    const { container } = render(TabsTest, { props: { tabs: SIX, active: "t0" } });
+    const cls = parts(container).end.className.split(/\s+/);
+    expect(cls).toEqual(expect.arrayContaining(["w-7", "inset-y-0"]));
+    expect(cls).not.toContain("hit-area");
   });
 
   it("puts a chevron on an edge content hides past, out of the tab order", async () => {

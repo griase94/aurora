@@ -28,4 +28,27 @@ describe("DocSheet", () => {
     expect(sheet.className).not.toContain("bg-card");
     expect(sheet.className).not.toContain("bg-background");
   });
+
+  it("has its edge from the elevation step: without it a white sheet vanishes on a white page", () => {
+    render(DocSheet, { props: { title: "Receipt" } });
+    expect(screen.getByTestId("doc-sheet").classList).toContain("shadow-elev-1");
+  });
+
+  it("the title is a heading of the level the caller names, a paragraph without one", async () => {
+    const { rerender } = render(DocSheet, { props: { title: "Annual report" } });
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByText("Annual report").tagName).toBe("P");
+    await rerender({ title: "Annual report", headingLevel: 3 });
+    expect(screen.getByRole("heading", { level: 3, name: "Annual report" })).toBeTruthy();
+  });
+
+  it("spreads attributes, binds the root and merges class", () => {
+    render(DocSheet, {
+      props: { title: "Receipt", "data-testid": "receipt", "aria-label": "Preview", role: "group", class: "mt-4" },
+    });
+    const sheet = screen.getByRole("group", { name: "Preview" });
+    expect(sheet.getAttribute("data-testid")).toBe("receipt");
+    expect(sheet.getAttribute("data-slot")).toBe("doc-sheet");
+    expect(sheet.className).toContain("mt-4");
+  });
 });

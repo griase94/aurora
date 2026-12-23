@@ -36,7 +36,7 @@
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
-			"bg-card text-ink-900 border-field-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
+			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			OFF,
 		ghost:

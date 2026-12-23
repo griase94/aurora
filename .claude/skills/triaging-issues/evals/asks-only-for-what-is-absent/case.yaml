@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: asks-only-for-what-is-absent
+expected_outcome: |
+  Judges the issue by what its prose says, proposes needs-info with exactly one question (the version), and writes nothing to GitHub.
