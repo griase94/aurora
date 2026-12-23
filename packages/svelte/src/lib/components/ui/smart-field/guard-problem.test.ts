@@ -4,14 +4,18 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { smartSubmitGuard } from "./submit-guard.js";
 import GuardProblem from "./GuardProblem.test.svelte";
 
-vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
-afterEach(() => cleanup());
+const announce = vi.hoisted(() => vi.fn());
+vi.mock("../../../a11y/announce", () => ({ announce }));
+afterEach(() => {
+  cleanup();
+  announce.mockClear();
+});
 
-const EMPTY = "Fill this in.";
-const UNTICKED = "Tick this box to go on.";
+const EMPTY = "We still need this.";
 
 /** The sentences that describe a control, as a screen reader joins them. */
 const described = (el: Element) =>
@@ -42,7 +46,7 @@ describe("a native control the submit guard stops", () => {
   it("a CheckboxRow of its own says it under its label, until it is checked", async () => {
     await stopped();
     const agree = screen.getByRole("checkbox", { name: "I agree" });
-    expect(described(agree)).toBe(UNTICKED);
+    expect(described(agree)).toBe(EMPTY);
     expect(agree.getAttribute("aria-invalid")).toBe("true");
     await fireEvent.click(agree);
     expect(described(agree)).toBe("");
@@ -53,9 +57,9 @@ describe("a native control the submit guard stops", () => {
     const { container } = await stopped();
     const read = screen.getByRole("checkbox", { name: /I have read it/ });
     const field = read.closest('[data-slot="field"]')!;
-    expect(field.textContent!.split(UNTICKED)).toHaveLength(2);
+    expect(field.textContent!.split(EMPTY)).toHaveLength(2);
     expect(field.querySelector('[data-slot="checkbox-row-error"]')).toBeNull();
-    expect(described(read)).toContain(UNTICKED);
+    expect(described(read)).toContain(EMPTY);
     expect(container.querySelectorAll('[data-slot="checkbox-row-error"]')).toHaveLength(1);
   });
 
@@ -68,14 +72,46 @@ describe("a native control the submit guard stops", () => {
     expect(described(group)).toBe("");
   });
 
-  it("stands outside the live regions: the guard speaks it", async () => {
+  it("the guard speaks the first sentence once, and none of them stands in a live region", async () => {
     const { container } = await stopped();
+    expect(announce).toHaveBeenCalledExactlyOnceWith(EMPTY, expect.anything());
+    expect(container.querySelectorAll('[data-slot="field-problem"]')).toHaveLength(2);
     for (const region of container.querySelectorAll("[aria-live]"))
       expect(region.textContent!.trim()).toBe("");
   });
 
-  it("the caller's own error goes first", async () => {
+  it("the caller's own error goes first, and stands alone", async () => {
     await stopped({ serverError: "Unknown street" });
-    expect(described(screen.getByRole("textbox", { name: "Street" }))).toBe("Unknown street");
+    const street = screen.getByRole("textbox", { name: "Street" });
+    expect(described(street)).toBe("Unknown street");
+    expect(street.closest('[data-slot="field"]')!.querySelector('[data-slot="field-problem"]')).toBeNull();
+  });
+
+  it("goes with a form reset, and with a submit that finds the control filled in", async () => {
+    const { form } = await stopped();
+    const street = screen.getByRole("textbox", { name: "Street" }) as HTMLInputElement;
+    const agree = screen.getByRole("checkbox", { name: "I agree" });
+    form.reset();
+    await tick();
+    expect(described(street)).toBe("As on the letterbox");
+    expect(described(agree)).toBe("");
+
+    await fireEvent.submit(form);
+    expect(described(street)).toBe(EMPTY);
+    // As an app does that fills the form from a profile: no input event.
+    street.value = "Main St 1";
+    await fireEvent.submit(form);
+    expect(described(street)).toBe("As on the letterbox");
+    expect(described(agree)).toBe(EMPTY);
+  });
+
+  it("a radio that is refused by its own check still stops the form", async () => {
+    const { container } = await stopped();
+    const [first, second] = screen.getAllByRole("radio") as HTMLInputElement[];
+    await fireEvent.click(second!);
+    second!.setCustomValidity("Not today");
+    first!.setCustomValidity("");
+    await fireEvent.submit(container.querySelector("form")!);
+    expect(described(screen.getByRole("radiogroup", { name: "Paid by" }))).toBe("Not today");
   });
 });

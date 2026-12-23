@@ -228,8 +228,9 @@
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {
-		if (smartClaims > 0) return;
-		nativeProblem = (e as CustomEvent<{ message: string }>).detail?.message ?? null;
+		if (smartClaims > 0 || e.defaultPrevented) return;
+		e.preventDefault();
+		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
@@ -427,7 +428,7 @@
 			data-slot="field-hint"
 			data-tone={nativeTone}
 			class={[
-				'flex max-w-[70ch] items-start gap-1.5 text-meta',
+				'[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta',
 				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
 			]}
 		><CircleAlertIcon

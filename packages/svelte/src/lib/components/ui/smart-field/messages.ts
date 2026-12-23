@@ -104,8 +104,6 @@ export interface SmartFieldMessages {
   checking: string;
   /** Required and empty on submit. */
   required: string;
-  /** The same for a checkbox that has to be ticked; default `required`. */
-  requiredCheck?: string;
   /** A pasted value contained bidi controls; they were left out. */
   bidiRemoved: string;
   /** Prompt before a correction chip: „Meintest du [max@gmail.com]?" */
@@ -263,8 +261,7 @@ export const smartFieldMessagesEn: SmartFieldMessages = {
   lang: "en",
   ok: "Looks good.",
   checking: "Checking…",
-  required: "Fill this in.",
-  requiredCheck: "Tick this box to go on.",
+  required: "We still need this.",
   bidiRemoved: "Invisible control characters left out.",
   didYouMean: "Did you mean",
   didYouMeanAfter: "?",
