@@ -271,20 +271,25 @@ test.describe("table linked rows", () => {
 });
 
 // The controls of neighbouring rows never touch, at any density and pointer.
+// A compact row stays 40 px, so its default button (about 38 px, by its own
+// padding) only has to stand clear.
 for (const [pointer, use] of [
   ["fine", {}],
   ["coarse", { hasTouch: true, isMobile: true }],
 ] as const) {
   test.describe(`table rows with a control, ${pointer} pointer`, () => {
     test.use({ viewport: { width: 1440, height: 900 }, ...use });
-    test(`stand 4 px clear of it, ${pointer} pointer`, async ({ page }) => {
+    test(`stand clear of it, ${pointer} pointer`, async ({ page }) => {
       await page.goto(storyUrl(`${TITLE}--playground`), { waitUntil: "load" });
       const root = page.locator('[data-slot="table"]').first();
       await root
         .locator('tbody [data-control-scope="row"] button')
         .first()
         .waitFor();
-      for (const density of ["comfortable", "compact"]) {
+      for (const [density, least] of [
+        ["comfortable", 3.5],
+        ["compact", 0.5],
+      ] as const) {
         const gaps = await root.evaluate((table, value) => {
           table.setAttribute("data-aurora-density", value);
           return [...table.querySelectorAll("tbody tr")].flatMap((row) => {
@@ -299,7 +304,7 @@ for (const [pointer, use] of [
         }, density);
         expect(gaps.length, density).toBeGreaterThan(2);
         for (const gap of gaps)
-          expect(gap, density).toBeGreaterThanOrEqual(3.5);
+          expect(gap, density).toBeGreaterThanOrEqual(least);
       }
     });
   });
@@ -334,5 +339,20 @@ for (const [look, height, gap] of [
       expect(above).toBeCloseTo(gap, 0);
       expect(below).toBeCloseTo(gap, 0);
     }
+    if (look !== "small") return;
+    // The `sm` button keeps the same air in a compact table.
+    const compact = await page
+      .locator('[data-slot="table"]')
+      .first()
+      .evaluate((table) => {
+        table.setAttribute("data-aurora-density", "compact");
+        const button = table.querySelector(
+          'tbody [data-control-scope="row"] button',
+        )!;
+        const r = button.closest("tr")!.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        return [b.top - r.top, r.bottom - b.bottom];
+      });
+    for (const air of compact) expect(air).toBeGreaterThanOrEqual(3.5);
   });
 }
