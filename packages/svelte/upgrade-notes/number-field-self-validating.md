@@ -18,3 +18,15 @@
   `verdict === "malformed" || (dropped && !focused)` and focus the field. A question before leaving with unsaved
   changes reads `parsed` and `verdict` instead of `value`.
 - Check: type `22,,5` over a number and click Save. The first click stays, the second saves.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["number-field"],
+      "look": "same",
+      "why": "The new constants belong to the check before a submit. No class, style or default of the field changed."
+    }
+  ]
+}
+```

@@ -11,3 +11,15 @@
   description of one line keeps the room.
 - `FieldGroup` now shows the reason for a text that arrives at once (a password manager) too, and
   leaves it to a `Field.Root` inside the group.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["_shared", "field", "field-group"],
+      "look": "same",
+      "why": "At rest nothing changed. For a moment after a refused key a Field.Root shows the line a FieldGroup already showed, in the same style."
+    }
+  ]
+}
+```
