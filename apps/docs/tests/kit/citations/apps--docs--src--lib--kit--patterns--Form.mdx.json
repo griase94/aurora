@@ -1,0 +1,12 @@
+{
+  "page": "apps/docs/src/lib/kit/patterns/Form.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:106-122": "9cd0fcc9f6351cbe",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:258-264": "d4cba0b381a7e75b",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:420": "2a62d711b1bc506e",
+    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:185-187": "8f93c632de12317d",
+    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:242": "b7d84c0bf8d0441a",
+    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:275": "8e0ecec77606a032",
+    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:282": "5eb5ce93f3546513"
+  }
+}

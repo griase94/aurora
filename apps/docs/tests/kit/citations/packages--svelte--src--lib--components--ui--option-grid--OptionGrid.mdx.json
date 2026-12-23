@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:79-89": "63886d150c2c5cac",
+    "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:113": "6b4df83f5f3a34a0",
+    "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:23-26": "b18bb06f366db7ab"
+  }
+}

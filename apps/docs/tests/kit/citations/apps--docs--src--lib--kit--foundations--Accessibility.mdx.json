@@ -1,0 +1,11 @@
+{
+  "page": "apps/docs/src/lib/kit/foundations/Accessibility.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/field-class/index.ts:90": "d3188b01bed5310b",
+    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:133": "221ac909de3fc263",
+    "packages/svelte/src/lib/styles/motion.css:304-305": "9233a085a94d2b8e",
+    "packages/svelte/src/lib/styles/utilities.css:59-61": "be543f9b2bad4613",
+    "tests/unit/helpers/aurora-contrast-pairs.ts:32": "1ef566880211067c",
+    "tests/unit/helpers/aurora-contrast-pairs.ts:34": "9b4ece9c1cccfd3a"
+  }
+}

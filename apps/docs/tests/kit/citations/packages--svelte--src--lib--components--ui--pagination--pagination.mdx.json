@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/pagination/pagination.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:18-19": "a352a47b14792171",
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:60": "9a375348b73081eb",
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:8-12": "937a963158440976"
+  }
+}

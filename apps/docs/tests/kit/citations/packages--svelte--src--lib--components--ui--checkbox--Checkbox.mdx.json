@@ -1,0 +1,11 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:134": "e5f8a4d737e8f41b",
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:137": "bdf326617c22d46e",
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:162": "06f2bed01ae9f680",
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:194": "2f7bff609325067d",
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:76-77": "20cd2bfbca66e596",
+    "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:840": "dfbe8ba18f96bfe2"
+  }
+}

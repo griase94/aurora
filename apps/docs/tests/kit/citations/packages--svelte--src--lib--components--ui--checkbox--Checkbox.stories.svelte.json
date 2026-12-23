@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/checkbox/Checkbox.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:162-171": "e82f39b3ec549ac1"
+  }
+}
