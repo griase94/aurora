@@ -102,7 +102,7 @@
     {
       "prop": "form",
       "type": "ClaimResult | null",
-      "meaning": "The form action's answer: a refusal with field errors and the values to refill, or the receipt of the claim with its reference. null before the first post."
+      "meaning": "The form action's answer: a refusal with field errors and the values to refill, or the receipt of the claim with its reference. null before the first post. An action that checks the IBAN with `validateIban` from `@aurora/svelte/parse/iban` awaits `loadIbanRegistry()` first: outside the field the check answers false until the registry is loaded."
     },
     {
       "prop": "values",
@@ -112,7 +112,7 @@
     {
       "prop": "proof",
       "type": "ChosenFile | null",
-      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte."
+      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte. The server has to accept a request as large as the field allows (10 MB unless `maxBytes` says otherwise): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
     },
     {
       "prop": "submitting",
