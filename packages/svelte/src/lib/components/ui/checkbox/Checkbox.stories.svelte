@@ -1,6 +1,10 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { Checkbox, CheckboxRow } from "./index.js";
+	import * as Field from "../field/index.js";
+	import { Input } from "../input/index.js";
+	import { RadioGroup } from "../radio-group/index.js";
+	import { Switch } from "../switch/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
@@ -29,9 +33,7 @@
 		status: "unverified",
 		purpose: "Select rows and sets: native behaviour under a kit surface.",
 		lineage: "kit-original",
-		// Checkbox emits no data-slot and wraps no kit component, so there is
-		// nothing to point a numbered overlay at. Said on the page rather than
-		// solved by adding an attribute for the site.
+		// Four plain parts, named in the Anatomy story's prose.
 		anatomy: [],
 		keymap: [
 			{ keys: "Space", effect: "Toggles. Comes from the native <input>, not from us.", provenBy: "Keyboard" },
@@ -42,7 +44,7 @@
 			{ size: "md", classes: "size-5, tick size-3.5", guard: "—" },
 		],
 		tokens: ["--control-border", "--card", "--primary", "--primary-foreground", "--ring"],
-		related: ["Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
+		related: ["Components/Choice/RadioGroup", "Components/Choice/FilterChips", "Components/Choice/SegmentedControl", "Components/Feedback/Checklist"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/checkbox/Checkbox.test.ts",
 			"packages/svelte/src/lib/components/ui/checkbox/CheckboxRow.test.ts",
@@ -123,11 +125,6 @@
 
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template()}
-		<!--
-			No numbered overlay: the component emits no data-slot, and the kit forbids
-			adding one for the site. The parts are named in prose instead, which is
-			the honest fallback.
-		-->
 		<div class="flex flex-col gap-3 text-body text-ink-700">
 			<Checkbox checked>
 				<span class="text-sm text-ink-900">Marlene Haberl</span>
@@ -167,9 +164,9 @@
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<StatesRow
-			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
-			rule="Unchecked: `border-(--control-border) bg-card`. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
-			ruleSource="Checkbox.svelte:162-171"
+			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
+			rule="Unchecked: `border-control-border bg-card` at `--au-edges-mark-width` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a double edge when invalid."
+			ruleSource="Checkbox.svelte"
 		>
 			{#snippet specimen(state)}
 				{#if state === "ungueltig" || state === "fokus-ungueltig"}
@@ -182,13 +179,53 @@
 					</span>
 				{:else}
 					<span class="flex items-center gap-4">
-						<Checkbox checked={false} disabled={state === "gesperrt"} label="Nicht ausgewählt" />
-						<Checkbox checked={false} indeterminate disabled={state === "gesperrt"} label="Teilweise ausgewählt" />
-						<Checkbox checked disabled={state === "gesperrt"} label="Ausgewählt" />
+						<Checkbox checked={false} disabled={state === "gesperrt"} readonly={state === "lesen"} label="Nicht ausgewählt" />
+						<Checkbox checked={false} indeterminate disabled={state === "gesperrt"} readonly={state === "lesen"} label="Teilweise ausgewählt" />
+						<Checkbox checked disabled={state === "gesperrt"} readonly={state === "lesen"} label="Ausgewählt" />
 					</span>
 				{/if}
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<!-- One look for the three marks of a form, beside a field. The knob is the
+     look axis `edges`: it moves the field's edge and the marks' width. -->
+<Story
+	name="Form marks"
+	exportName="FormMarks"
+	argTypes={{ edges: { control: "inline-radio", options: ["quiet", "regular", "strong"], description: "`data-aurora-edges` on any part" } }}
+	args={{ edges: "regular" }}
+>
+	{#snippet template(args, ctx)}
+		<div class="flex w-96 max-w-full flex-col gap-8" data-aurora-edges={args.edges}>
+			<Field.Root>
+				<Field.Label>Email</Field.Label>
+				<Input value="alex@example.com" />
+			</Field.Root>
+			<div class="flex flex-col">
+				<CheckboxRow label="Send me the monthly newsletter" />
+				<CheckboxRow
+					checked
+					label="I have read the statutes and agree that my membership renews every year until I cancel it"
+				/>
+				<CheckboxRow label="Reminders" description="One email, three days before a payment is due." />
+				<CheckboxRow readonly label="Read-only, off" />
+				<CheckboxRow readonly checked label="Read-only, on" />
+				<CheckboxRow disabled label="Disabled" />
+				<CheckboxRow invalid label="Invalid: an answer is needed" />
+			</div>
+			<RadioGroup
+				label="Membership"
+				items={[
+					{ value: "monthly", label: "Monthly" },
+					{ value: "yearly", label: "Yearly, paid in advance by direct debit from the account on file" },
+				]}
+				value="monthly"
+				name="{ctx.id}-plan"
+			/>
+			<Switch checked>Show my name in the member list</Switch>
+		</div>
 	{/snippet}
 </Story>
 
