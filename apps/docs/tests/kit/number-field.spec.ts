@@ -1,0 +1,128 @@
+/**
+ * NumberField shows its whole number. A number cut at the edge is worse than
+ * a cut word: „1.234" out of „1.234.567" reads as another number. The field
+ * sizes itself from the characters it holds, so this measures the real
+ * glyphs: a sign or a mark counted too narrow shows up here only.
+ *
+ *  - no number is cut while its column has room, under a mouse and a finger;
+ *  - a longer number makes the field grow while it is typed;
+ *  - the mark of an invalid field takes room that was already there.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const PAGE = "components-fields-numberfield";
+
+async function open(page: Page, story: string) {
+  await page.goto(storyUrl(`${PAGE}--${story}`), { waitUntil: "load" });
+  await page.locator('[data-slot="number-field"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** The numbers whose glyphs are wider than their input (`scrollWidth` rounds, a copy of the text does not). */
+const cut = (page: Page) =>
+  page.locator('[data-slot="number-field"] input').evaluateAll((inputs) =>
+    (inputs as HTMLInputElement[]).flatMap((input) => {
+      const style = getComputedStyle(input);
+      const copy = document.createElement("span");
+      copy.textContent = input.value;
+      copy.style.cssText = "position: absolute; white-space: pre;";
+      copy.style.font = style.font;
+      copy.style.fontVariantNumeric = style.fontVariantNumeric;
+      copy.style.fontFeatureSettings = style.fontFeatureSettings;
+      copy.style.letterSpacing = style.letterSpacing;
+      document.body.append(copy);
+      const text = copy.getBoundingClientRect().width;
+      copy.remove();
+      const room = input.getBoundingClientRect().width;
+      return text > room
+        ? [`${input.value}: ${text.toFixed(1)} px in ${room.toFixed(1)}`]
+        : [];
+    }),
+  );
+
+for (const pointer of ["mouse", "finger"] as const) {
+  test.describe(`NumberField under a ${pointer}`, () => {
+    test.use(
+      pointer === "finger"
+        ? {
+            viewport: { width: 390, height: 900 },
+            hasTouch: true,
+            isMobile: true,
+          }
+        : { viewport: { width: 1440, height: 900 } },
+    );
+
+    for (const story of ["kinds", "all-variants", "sizes"])
+      test(`${story}: every number shows whole`, async ({ page }) => {
+        await open(page, story);
+        expect(await cut(page)).toEqual([]);
+      });
+
+    test("a longer number makes the field grow", async ({ page }) => {
+      await open(page, "kinds");
+      const input = page.getByRole("spinbutton", { name: "Power used" });
+      await input.fill("1.234.567,125");
+      expect(await cut(page)).toEqual([]);
+      await input.blur();
+      await expect(input).toHaveAttribute("aria-valuenow", "1234567.125");
+      expect(await cut(page)).toEqual([]);
+    });
+  });
+}
+
+test("NumberField: a digit added to a grouped number, and a text that is none", async ({
+  page,
+}) => {
+  await open(page, "kinds");
+  const input = page.getByRole("spinbutton", { name: "Power used" });
+  const width = () =>
+    input
+      .locator('xpath=ancestor::*[@data-slot="number-field"]')
+      .evaluate((el) => el.getBoundingClientRect().width);
+  await expect(input).toHaveValue("1,234.5");
+  const before = await width();
+
+  await input.click();
+  await expect(input).toHaveValue("1234.5");
+  expect(await width()).toBe(before);
+  await page.keyboard.press("End");
+  await page.keyboard.type("8");
+  await input.blur();
+  await expect(input).toHaveValue("1,234.58");
+
+  // The Tab key selects the whole number, so the next digit replaces it.
+  await page.getByRole("spinbutton", { name: "Discount" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+  await page.keyboard.type("7");
+  await input.blur();
+  await expect(input).toHaveValue("7");
+
+  // So does a script's `select()`, which focuses the field before it has selected.
+  await input.fill("2.345,5");
+  await expect(input).toHaveValue("2.345,5");
+  await input.blur();
+  await expect(input).toHaveValue("2,345.5");
+  await input.evaluate((el) => (el as HTMLInputElement).select());
+  await page.keyboard.insertText("7");
+  await input.blur();
+  await expect(input).toHaveValue("7");
+
+  // Text that arrives without a keystroke (a phone keyboard's clipboard): whole or not at all.
+  await input.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText("10-12");
+  await expect(input).toHaveValue("7");
+});
+
+test("NumberField: an invalid field is as wide as before", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "states");
+  const widths = await page
+    .locator('[data-slot="number-field"]:not([data-readonly])')
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().width)),
+    );
+  expect(new Set(widths).size, widths.join(", ")).toBe(1);
+});
