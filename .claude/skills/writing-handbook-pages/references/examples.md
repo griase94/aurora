@@ -65,3 +65,47 @@ Label a thing with a fact that stays true. A state that changes is a
 What it shows: the meta carries `parameters.kit` and the status tag; the controls come from
 the exported variant list; the specimen is a story with `template`, embedded by `<Canvas>`
 without source; the data chapter is a block; the link is a relative `?path=` to a docs id.
+
+## The "When to use" chapter
+
+`kit:gen` reads this chapter into `kit.json` and the "Choose a component" table, so its shape is
+fixed: up to five blocks, each a bold line followed by bullets. `tests/unit/kit-catalog.test.ts`
+fails on a bold line that is not one of the five, on a table or a paragraph inside a block, on
+text before the first block, on a component page without the chapter, and on an **Instead** target
+written as a component (a path or a backticked name) that the index does not have. Prose, tables
+and anything else go under a `###` heading after the blocks. Pages in the test's `KNOWN` map still
+carry older prose; do not copy their shape.
+
+```mdx
+## 03 When to use
+
+**Yes**
+
+- A short, fixed list of options that should all be visible.
+
+**No**
+
+- More than a dozen options: people search instead of choose.
+
+**Instead**
+
+- A long list → `ui/combobox`.
+- Switching views → `Tabs`.
+
+**Ask first**
+
+- Can the list grow? Then start with a Combobox.
+- Does each option need a sentence? Then give every item a description.
+
+**Also called**
+
+- radio buttons, option list, single choice
+```
+
+- **Instead**: `situation → Component`. Name a component as `ui/<folder>` or in backticks; a
+  target outside the library is written in plain words ("the app's own error page").
+- **Ask first**: questions about this one component's use case, each ending in `?` and followed
+  by what the answer decides. No `→` here: sending the reader elsewhere is **Instead**. The
+  choice between siblings is not asked here but in the cluster's decision table.
+- **Also called**: the words people use for the component that are not in its name, separated
+  by commas. They are search words, not synonyms to explain.
