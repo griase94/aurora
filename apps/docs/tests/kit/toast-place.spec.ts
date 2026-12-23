@@ -58,10 +58,11 @@ test.describe("on a 3440px window", () => {
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
-    // What a sidebar does when it opens: the frame gives up room at its start.
-    await page
-      .locator("[data-page-shell]")
-      .evaluate((el: HTMLElement) => (el.style.marginInlineStart = "300px"));
+    // What a sidebar does when it opens: the box around the page gives up room
+    // at its start, and the frame, which fills it, gets narrower.
+    await page.locator("[data-page-shell]").evaluate((el) => {
+      el.parentElement!.style.paddingInlineStart = "300px";
+    });
     const column = page.locator('[data-slot="page-shell-column"]');
     await expect
       .poll(async () => {
