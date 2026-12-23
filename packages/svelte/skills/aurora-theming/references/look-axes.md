@@ -1,0 +1,85 @@
+# Look axes
+
+A look axis is one choice about how the interface looks that an app makes for all of it and
+may make again for a part of it. It is an attribute, `data-aurora-<axis>`, with named presets
+and `custom`. It is no brand slot: every brand answers an axis with its own colours, so an
+axis works in every brand, in Light and Dark.
+
+## How an axis works
+
+- **The nearest one wins.** The attribute goes on any element; everything below follows it
+  until an element further in carries the attribute again.
+- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+  (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
+  preset or the knobs; never the role.
+- **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
+  everything below inherits them. A knob it leaves out keeps the value of the scope around
+  it, or the default preset's where there is none. Write a plain number, never a `var()`.
+- **More contrast overrides.** Under `prefers-contrast: more` every scope of an axis takes
+  the preset the axis names for it, a custom scope too, and over inline knobs. The person
+  asked their system for it; an app does not undo it.
+- **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
+  itself keeps that exact edge on its own element, whatever the axis says there. A brand
+  fills the `-strong` slots ([brand.md](brand.md)) and leaves the share to the axis.
+
+## Reading an axis from the installed version
+
+`aurora.css` in the tokens package is the whole token list in one file: the roles, the
+knobs, the presets and the default brand. Everything below reads that one file.
+
+The presets:
+
+```sh
+grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dist/aurora.css | sort -u
+```
+
+The knobs of one axis and their value in one preset (here `edges` and `quiet`):
+
+```sh
+grep -o -h -E -- '--au-edges-[a-z-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
+grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
+```
+
+In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis its
+attribute, its presets, the default and the preset `prefers-contrast: more` takes. A settings
+screen that offers the choice builds its options from it.
+
+## `edges`: how firmly a field draws its outline
+
+`data-aurora-edges`
+
+| Preset    | What it is for                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
+| `regular` | the default: a frame one can find at a glance that does not outweigh the content                              |
+| `strong`  | the brand's full edge, 3:1 on the card and the page grounds; what `prefers-contrast: more` takes              |
+| `custom`  | nothing is set: the element sets the knobs itself                                                             |
+
+**What each preset promises.** Only `strong` reaches 3:1 for a field's outline at rest.
+`regular` and `quiet` rest below it on purpose: a field is also told by its fill, its label,
+its value or placeholder, and its hover and focus states. An app that must meet WCAG 1.4.11
+by the outline alone sets `strong` on its root.
+
+| Knob                    | What it is                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `--au-edges-rest`       | the share of the brand's strong field edge a field rests on                   |
+| `--au-edges-hover`      | the share of the strong hover edge under a pointer                            |
+| `--au-edges-readonly`   | the share of the strong read-only edge                                        |
+| `--au-edges-action`     | the share a neutral outline button and a pill rest on: keep it at the field's |
+| `--au-edges-mark-width` | the edge width of a checkbox or radio mark                                    |
+
+- Fields, the secondary button, toolbar buttons and filter or toggle pills follow the axis.
+- **Marks do not.** The outline of a checkbox, a radio or a switch is the control itself,
+  so it keeps 3:1 in every preset.
+- `data-field-style="crisp"` and `"flat"` are the older way and deprecated: they reach
+  fields only. `crisp` is close to `strong`, `flat` to `quiet`; move to the axis.
+
+```css
+.booking-form {
+  /* <form class="booking-form" data-aurora-edges="custom"> */
+  --au-edges-rest: 35%;
+  --au-edges-hover: 45%;
+  --au-edges-readonly: 45%;
+  --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
+}
+```
