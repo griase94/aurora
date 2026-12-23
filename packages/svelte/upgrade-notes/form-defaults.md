@@ -19,8 +19,9 @@
 - The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
   row under it on a phone. The value is `quickAt="auto"`.
   - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
-  - In the frame they go with the first character. A test that presses a second pick after a
-    first one on a wide screen clears the field in between.
+  - In the frame they go with the first character, and a field that holds a date shows none. A
+    test that presses a pick there, or a second one after the first, names `quickAt="line"` or
+    clears the field first. Unit tests in happy-dom count as a wide screen (1024 px).
 - The groups of an IBAN have a plain word space between them, in `IbanField` and `IbanText`.
   - Keep the tighter one: `tightGroups` on both.
 - New: `numberSteppers` on `AuroraRoot` names where the step buttons of every `NumberField` stand.

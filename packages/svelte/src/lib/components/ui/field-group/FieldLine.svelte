@@ -540,12 +540,6 @@
 		.smart-line[data-rest] {
 			--_rest-min: 1.75rem;
 		}
-		/* Not while it is unknown whether the row stays (form-rhythm.css). */
-		@media (width >= 48rem) {
-			.smart-line[data-rest]:has(:global(.date-quick[data-pending])) {
-				--_rest-min: 0rem;
-			}
-		}
 		/* BELOW 360 px the longest field sentences need two rows: the 320 rule is
 		   "max two rows, never a cut", so a reserving line holds
 		   at least two there. At 360 and wider every sentence fits one row. A
