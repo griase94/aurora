@@ -29,7 +29,7 @@
     stage: { mode: "inline", width: "wide" },
     controls: {
       // "pill" is a deprecated alias of segmented: one look, shown once.
-      variant: { type: "select", options: ["underline", "segmented"], default: "underline" },
+      variant: { type: "select", options: ["underline", "soft", "segmented"], default: "underline" },
       active: { type: "select", options: TABS.map((t) => t.id), optionLabels: Object.fromEntries(TABS.map((t) => [t.id, t.label])), default: "uebersicht" },
     },
     playground,
@@ -45,7 +45,7 @@
         render: segmented,
       },
     ],
-    matrix: { prop: "variant", rows: ["underline", "segmented"], states: ["rest", "hover", "focus"], cell },
+    matrix: { prop: "variant", rows: ["underline", "soft", "segmented"], states: ["rest", "hover", "focus"], cell },
     rules: [
       {
         good: goodPanel,
@@ -56,9 +56,9 @@
     ],
     a11y: {
       role: "tablist > tab (+ the tabpanel from the caller)",
-      focus: { en: "The one ring on the tab; the underline marks selection, never focus.", de: "Der eine Ring am Tab; die Unterlinie markiert Auswahl, nie Fokus." },
-      hit: { en: "44 px on phones, 40 px from md.", de: "44 px am Handy, 40 px ab md." },
-      provedBy: ["packages/svelte/src/lib/components/ui/tabs/tabs.test.ts"],
+      focus: { en: "The one ring on the tab; the rule, the shape and the chip mark selection, never focus.", de: "Der eine Ring am Tab; Unterlinie, Fläche und Chip markieren Auswahl, nie Fokus." },
+      hit: { en: "44 px; 40 px under a mouse in a toolbar row.", de: "44 px; 40 px unter der Maus in einer Werkzeugzeile." },
+      provedBy: ["packages/svelte/src/lib/components/ui/tabs/tabs.test.ts", "packages/svelte/src/lib/components/ui/tabs/tabs-look.test.ts"],
     },
   };
 </script>

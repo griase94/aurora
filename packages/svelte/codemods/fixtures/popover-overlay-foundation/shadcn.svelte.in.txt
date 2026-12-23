@@ -1,0 +1,7 @@
+<script lang="ts">
+  import * as Popover from "$lib/components/ui/popover";
+</script>
+
+<Popover.Root>
+  <Popover.Content side="right" customAnchor={cell}>Another kit</Popover.Content>
+</Popover.Root>

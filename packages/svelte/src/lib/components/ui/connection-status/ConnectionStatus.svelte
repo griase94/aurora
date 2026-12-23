@@ -150,7 +150,8 @@
 				<WifiOff aria-hidden="true" />
 				{label}
 			</Popover.Trigger>
-			<Popover.Content class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
+			<!-- Two lines about the pill: they stay at it, and need no code that a dead connection cannot fetch. -->
+			<Popover.Content presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
 				{message}
 			</Popover.Content>
 		</Popover.Root>
