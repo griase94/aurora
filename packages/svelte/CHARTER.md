@@ -2122,28 +2122,21 @@ token or a custom property (R-THEME-1).
 Do:
 
 ```svelte
-<!-- +layout.svelte: the app says once what the names mean. -->
+<!-- The app says once what the names mean; a use takes one, or its own. -->
 <script lang="ts">
   import { AuroraRoot } from "@aurora/svelte/aurora-root";
-  import { Toaster } from "@aurora/svelte/toast";
+  import { Button } from "@aurora/svelte/button";
+  import { toast, Toaster } from "@aurora/svelte/toast";
 
-  let { children } = $props();
+  const save = () => toast.success("Saved", { duration: "long" });
+  const send = () => toast.info("Exporting", { duration: 20_000 });
 </script>
 
 <AuroraRoot toastLifetimes={{ short: 10_000 }}>
   <Toaster />
-  {@render children()}
+  <Button onclick={save}>Save</Button>
+  <Button onclick={send}>Export</Button>
 </AuroraRoot>
-```
-
-```svelte
-<!-- One use: a named value, or one of its own. -->
-<script lang="ts">
-  import { toast } from "@aurora/svelte/toast";
-
-  const saved = () => toast.success("Saved", { duration: "long" });
-  const exporting = () => toast.info("Exporting", { duration: 20_000 });
-</script>
 ```
 
 Don't:
