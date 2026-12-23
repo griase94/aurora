@@ -113,6 +113,50 @@ test("a one-line label with a height keeps box and text in its middle", async ({
     expect(Math.abs((await middle(row.locator(part))) - at)).toBeLessThan(1.5);
 });
 
+test.describe("under a finger", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a choice is 44 px high or as high as its text, never both added up", async ({
+    page,
+  }) => {
+    await open(page, "components-choice-radiogroup--layouts");
+    const items = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-layout="list"] [data-slot="radio-group-item"]',
+        ),
+      ].map((item) => {
+        const box = item.getBoundingClientRect();
+        const text = item
+          .querySelector('[data-slot="radio-group-text"]')!
+          .getBoundingClientRect();
+        const mark = item
+          .querySelector('[data-slot="radio-group-indicator"]')!
+          .getBoundingClientRect();
+        return {
+          height: box.height,
+          text: text.height,
+          off: (text.top + text.bottom - box.top - box.bottom) / 2,
+          beside: text.left - mark.right,
+        };
+      }),
+    );
+    // Some have a description, some are one line.
+    expect(new Set(items.map((i) => Math.round(i.text))).size).toBeGreaterThan(
+      1,
+    );
+    for (const { height, text, off, beside } of items) {
+      expect(height).toBeCloseTo(Math.max(44, text), 0);
+      expect(Math.abs(off)).toBeLessThanOrEqual(1);
+      expect(beside).toBeCloseTo(12, 0);
+    }
+  });
+});
+
 test.describe("forced colours", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ forcedColors: "active" }));
 
