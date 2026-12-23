@@ -59,7 +59,7 @@ const approved: ClaimRecord = {
 
 const noReceipt: ClaimRecord = {
   ...claim,
-  reference: "CL-2026-0409",
+  reference: "CL-2026-0413",
   what: "Parking at the regional meeting",
   amountCents: 1_200,
   date: "2026-09-11",
@@ -67,7 +67,7 @@ const noReceipt: ClaimRecord = {
   note: "The machine took coins only and printed nothing. The meeting's invitation shows the place and the day.",
   receipt: null,
   history: [
-    { at: "2026-09-13T16:12:00Z", kind: "submitted", by: "Noor Castellan" },
+    { at: "2026-09-14T09:40:00Z", kind: "submitted", by: "Noor Castellan" },
   ],
 };
 
@@ -184,7 +184,7 @@ export function states(demo: {
       ...base,
       problem: {
         title: "The claim did not load",
-        description: "The connection dropped on the way.",
+        description: "The connection dropped.",
       },
       onretry: () => demo.go("default"),
     },

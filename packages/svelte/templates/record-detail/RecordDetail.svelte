@@ -168,29 +168,34 @@
 
 	// A stale refusal is about the record this page had when it arrived. Once another record object comes in, it is
 	// answered, also where the app still holds `form` (SvelteKit resets it on a navigation, not when a load runs again).
-	let staleWith: { form: DecisionRefusal; claim: ClaimRecord | null } | undefined;
+	// It binds to the first record there is: a page that mounts while loading has none yet.
+	let staleWith: { form: DecisionRefusal; claim: ClaimRecord } | undefined;
 	const refusal = $derived.by(() => {
-		if (!form?.stale) return form;
+		if (!form?.stale || !claim) return form;
 		if (staleWith?.form !== form) staleWith = { form, claim };
 		return staleWith.claim === claim ? form : null;
 	});
-	// A refused return is said in the dialog while it is open: the page's own notice is behind it.
-	const returnRefused = $derived(refusal !== null && !refusal.stale && returning);
+	// A refused return is said in the dialog while it is open: the page's own notice is behind it. A refusal
+	// that brings the note back is a return's, whether or not the app also says so with `returning`.
+	const returnRefused = $derived(refusal !== null && !refusal.stale && (returning || refusal.reason !== undefined));
 
-	const decides = $derived((claim?.status === "new" || claim?.status === "checking") && !refusal?.stale);
+	const waits = $derived(claim?.status === "new" || claim?.status === "checking");
+	const decides = $derived(waits && !refusal?.stale);
 
 	let returnOpen = $state(untrack(() => returning));
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
 
 	// The dialog and its note belong to one claim while it waits for a decision. An answer that arrives on the
-	// standing page, or a router that puts the next claim into it, leaves the dialog nothing to ask.
+	// standing page, or a router that puts the next claim into it, leaves the dialog nothing to ask. A claim
+	// that only changed underneath (a stale refusal) closes the dialog and keeps the note for the next try.
 	let asking: string | undefined;
 	$effect(() => {
 		if (!claim) return;
 		const other = asking !== undefined && asking !== claim.reference;
 		asking = claim.reference;
-		if (decides && !other) return;
+		if (!decides) returnOpen = false;
+		if (waits && !other) return;
 		returnOpen = false;
 		reason = "";
 		reasonMissing = false;
@@ -211,27 +216,40 @@
 		onreturn?.(event);
 	}
 
-	// Without a handler of the app's: the page's own address, fetched afresh. Not a reload, which after a
-	// refused post would offer to send that post again.
+	// A failure that follows the reader's own try is spoken; one that is there when the page arrives is not.
+	let retried = $state(false);
+	// Without a handler of the app's: the page's own address, fetched afresh, without the mark a form action
+	// left in its query. Not a reload, which after a refused post would offer to send that post again.
 	function again() {
-		if (onretry) onretry();
-		else location.assign(location.pathname);
+		retried = true;
+		if (onretry) {
+			onretry();
+			return;
+		}
+		const kept = [...new URLSearchParams(location.search)].filter(([key]) => !key.startsWith("/"));
+		const query = new URLSearchParams(kept).toString();
+		location.assign(location.pathname + (query ? `?${query}` : ""));
 	}
 
 	let head = $state<HTMLElement>();
 	let notice = $state<HTMLElement>();
-	// What the page showed before it last changed in place.
+	// What the page showed before it last changed in place. A load in between does not count as a first arrival.
 	let shown: { reference: string; status: ClaimStatus; refusal: DecisionRefusal | null; asked: boolean } | undefined;
 	$effect(() => {
+		if (loading || !claim) return;
 		const was = shown;
-		shown = claim ? { reference: claim.reference, status: claim.status, refusal, asked: returnOpen } : undefined;
+		shown = { reference: claim.reference, status: claim.status, refusal, asked: returnOpen };
 		// A dialog that was open hands its focus back itself.
-		if (!was || !shown || was.reference !== shown.reference || was.asked) return;
+		if (!was || was.reference !== shown.reference || was.asked) return;
 		const refused = shown.refusal !== null && shown.refusal !== was.refusal;
-		// The decision's buttons go with the state they belonged to: the reader is taken to the head, where the new state stands.
-		if (was.status !== shown.status || (refused && shown.refusal?.stale)) head?.focus();
-		// A refusal that leaves the buttons in place only has to be seen.
-		else if (refused) notice?.scrollIntoView({ block: "nearest" });
+		if (was.status !== shown.status || (refused && shown.refusal?.stale)) {
+			// The pressed button went with the state it belonged to: the reader is taken to the head, where the new
+			// state stands. A change nobody here caused leaves the focus where the reader has it.
+			if (!document.activeElement || document.activeElement === document.body) head?.focus();
+		} else if (refused) {
+			// A refusal that leaves the buttons in place only has to be seen.
+			notice?.scrollIntoView({ block: "nearest" });
+		}
 	});
 </script>
 
@@ -245,7 +263,7 @@
 
 <!-- What the reviewer wrote when the claim went back, and what the claimant wrote when it came again. -->
 {#snippet exchange()}
-	{#if round.returned?.note}<p class="mt-1 text-pretty wrap-anywhere">Returned with: “{round.returned.note}”</p>{/if}
+	{#if round.returned?.note}<p class="mt-1 text-pretty wrap-anywhere">{round.returned.by.split(" ")[0]} asked: “{round.returned.note}”</p>{/if}
 	{#if round.resent?.note}<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent.note}”</p>{/if}
 {/snippet}
 
@@ -266,7 +284,7 @@
 		<div class="flex flex-col gap-stack-loose">
 			{@render back()}
 			<!-- Words only, as for a claim that is not there: the drawing belongs to a first use, and both are dead ends. -->
-			<EmptyState character="words" headingLevel={1} title={problem.title} description={problem.description}>
+			<EmptyState character="words" headingLevel={1} live={retried} title={problem.title} description={problem.description}>
 				{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
 			</EmptyState>
 		</div>

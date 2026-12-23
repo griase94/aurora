@@ -122,7 +122,7 @@
     {
       "prop": "returning",
       "type": "boolean",
-      "meaning": "The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said inside it, not behind it."
+      "meaning": "The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said inside it, not behind it. A refusal that carries `reason` is taken as a return's also without this, so an enhanced post that keeps the dialog open needs only `form`."
     },
     {
       "prop": "listHref",
@@ -137,7 +137,7 @@
     {
       "prop": "onretry",
       "type": "() => void",
-      "meaning": "Loads the record again, after a failed load and after a refusal marked `stale`: the app's own re-run of its load (in SvelteKit, `invalidateAll`). Without it the page fetches its own address afresh, which needs JavaScript."
+      "meaning": "Loads the record again, after a failed load and after a refusal marked `stale`: the app's own re-run of its load (in SvelteKit, `invalidateAll`). Without it the page fetches its own address afresh (its query kept, a form action's mark dropped), which needs JavaScript."
     }
   ],
   "states": [
