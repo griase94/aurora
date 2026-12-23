@@ -13,7 +13,8 @@
      The first list is complete for this version (a release that adds one names it in its
      notes); a control not on it goes in a `FieldGroup`, or, if it is a native control of your
      own, joins through `Field.Control`. A section with a legend is a `Fieldset`
-     (`@aurora/svelte/fieldset`, `headingLevel` set).
+     (`@aurora/svelte/fieldset`, `headingLevel` set; inside a Dialog or Sheet it is already 3,
+     and the heading a caps label below the title).
 2. **Specialised fields for specialised values:** `DateField` (ISO `YYYY-MM-DD` string, empty
    for none), `MoneyField` (integer minor units in `cents`), `IbanField`, `EmailField`,
    `SmartField`. Never a plain input with a hand-written parser for these.

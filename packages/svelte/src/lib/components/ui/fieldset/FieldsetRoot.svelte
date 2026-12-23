@@ -13,8 +13,18 @@
 		 * `section`: a headed part of a long form; the legend holds a heading.
 		 */
 		variant?: "group" | "section";
-		/** `section` only: the level of the heading inside the legend. Default 2. */
+		/**
+		 * `section` only: the level of the heading inside the legend. Default 2, and 3
+		 * inside a Dialog or Sheet, whose title is the level 2.
+		 */
 		headingLevel?: 2 | 3 | 4 | 5 | 6;
+		/**
+		 * `section` only: how the heading looks. `title`: a section title, the default on
+		 * a page. `caps`: capitals with a line to the column's edge, one rank below a
+		 * dialog's title and the default inside a Dialog or Sheet. `lead`: a size between
+		 * a label and a section title, in sentence case, without a line.
+		 */
+		heading?: "title" | "caps" | "lead";
 		/** Default orientation for every Field inside. */
 		orientation?: FieldOrientation;
 		/** Native: disables every native control inside; non-native controls read it through the field context. */
@@ -54,6 +64,7 @@ inside; its description and error sit under the Legend and describe the group.
 	import { useAurora } from "../_shared/aurora-context.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { errorState, provideFieldDefaults, setFieldGroup } from "../field/context.svelte.js";
+	import { getDialogContext } from "../dialog/context.js";
 	import { setFieldsetContext, type FieldsetContext } from "./context.js";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import "../field-group/form-rhythm.css";
@@ -63,7 +74,8 @@ inside; its description and error sit under the Legend and describe the group.
 		ref = $bindable(null),
 		class: className,
 		variant = "group",
-		headingLevel = 2,
+		headingLevel,
+		heading,
 		orientation,
 		disabled = false,
 		required = false,
@@ -78,6 +90,9 @@ inside; its description and error sit under the Legend and describe the group.
 	}: FieldsetRootProps = $props();
 
 	const aurora = useAurora();
+	// A Dialog and a Sheet share this context: their title is one rank above.
+	const titled = getDialogContext() !== undefined;
+	const look = $derived(heading ?? (titled ? "caps" : "title"));
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	const descriptionId = `${uid}-description`;
@@ -115,7 +130,10 @@ inside; its description and error sit under the Legend and describe the group.
 			return invalidCount;
 		},
 		get headingLevel() {
-			return headingLevel;
+			return headingLevel ?? (titled ? 3 : 2);
+		},
+		get heading() {
+			return look;
 		},
 		get invalid() {
 			return invalid;
@@ -166,6 +184,7 @@ inside; its description and error sit under the Legend and describe the group.
 	bind:this={ref}
 	data-slot="fieldset"
 	data-variant={variant}
+	data-heading={variant === "section" ? look : undefined}
 	data-invalid={invalid ? "" : undefined}
 	data-disabled={disabled ? "" : undefined}
 	data-required={required ? "" : undefined}

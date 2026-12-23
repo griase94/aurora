@@ -206,6 +206,54 @@ test("two sections of a form come closer with its fields, and stay the larger st
   }
 });
 
+test("in a dialog a section's heading stands close to its fields, with a line beside it", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-fieldset--in-dialog"), {
+    waitUntil: "load",
+  });
+  await page.locator('[data-slot="fieldset"]').nth(1).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const measure = () =>
+    page.evaluate(() => {
+      const [first, second] = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="fieldset"]'),
+      ];
+      const heading = second!.querySelector<HTMLElement>(
+        '[data-slot="fieldset-heading"]',
+      )!;
+      const last = [...first!.querySelectorAll("input")].at(-1)!;
+      const field = second!.querySelector('[data-slot="field"]')!;
+      return {
+        before:
+          second!.getBoundingClientRect().top -
+          last.getBoundingClientRect().bottom,
+        after:
+          field.getBoundingClientRect().top -
+          heading.getBoundingClientRect().bottom,
+        line: parseFloat(getComputedStyle(heading, "::after").width),
+      };
+    });
+  for (const [width, before, after] of [
+    [320, 28, 8],
+    [390, 28, 8],
+    [700, 32, 12],
+    [1440, 32, 12],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const m = await measure();
+    expect(m.before, `${width}`).toBeCloseTo(before, 0);
+    expect(m.after, `${width}`).toBeCloseTo(after, 0);
+    expect(m.line, `${width}`).toBeGreaterThan(40);
+  }
+  // Words that wrap take the whole row: no line is left beside them.
+  await page
+    .locator('[data-slot="fieldset-heading"] > span')
+    .nth(1)
+    .evaluate((el) => (el.textContent = "Where we send it ".repeat(8)));
+  expect((await measure()).line).toBeCloseTo(0, 0);
+});
+
 test("on the narrowest phone a smart field stands at the pitch of a plain one", async ({
   page,
 }) => {

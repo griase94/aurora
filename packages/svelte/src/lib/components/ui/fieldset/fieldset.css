@@ -30,6 +30,30 @@
     color: var(--ink-900);
     scroll-margin-block-start: var(--au-fieldset-scroll-margin, 1rem);
   }
+  /* `caps`: the caps label role (text-caps-label) and its knobs, at 13 px. */
+  [data-slot="fieldset"][data-heading="caps"] > [data-slot="fieldset-legend"] {
+    font-size: var(--caps-label-size, var(--text-body, 0.8125rem));
+    line-height: var(--caps-label-leading, var(--text-micro--line-height, 1.35));
+    font-weight: var(--caps-label-weight, 600);
+    letter-spacing: var(--caps-label-tracking, 0.06em);
+    text-transform: uppercase;
+    font-feature-settings: "case" 1;
+    color: var(--caps-label-ink, var(--ink-500));
+  }
+  [data-slot="fieldset"][data-heading="caps"] > [data-slot="fieldset-legend"] > [data-slot="fieldset-heading"] {
+    overflow-wrap: anywhere;
+  }
+  /* Its line takes what the words leave of the first row. Words that wrap leave
+     nothing, so the line goes: beside a balanced block it would start away from
+     them. A border, so it stays in forced colours. */
+  [data-slot="fieldset"][data-heading="caps"]
+    > [data-slot="fieldset-legend"]
+    > [data-slot="fieldset-heading"]::after {
+    content: "";
+    flex: 1 1 0;
+    margin-block-start: calc(0.5lh - 0.5px);
+    border-block-start: 1px solid var(--hairline);
+  }
   [data-slot="fieldset"][data-disabled] > [data-slot="fieldset-legend"] {
     color: var(--ink-500);
   }
@@ -50,11 +74,35 @@
   [data-slot="fieldset"] > [data-slot="fieldset-line"][data-empty] {
     margin-block-start: -1rem;
   }
+  /* A caps heading stands closer to its fields: 8 px, 12 from 40rem. */
+  [data-slot="fieldset"][data-heading="caps"]
+    > [data-slot="fieldset-legend"]
+    + [data-slot="fieldset-line"][data-empty] {
+    margin-block-start: -1.5rem;
+  }
+  @media (width >= 40rem) {
+    [data-slot="fieldset"][data-heading="caps"]
+      > [data-slot="fieldset-legend"]
+      + [data-slot="fieldset-line"][data-empty] {
+      margin-block-start: -1.25rem;
+    }
+  }
   /* Sections in a row: half a pitch and 1rem more than the gap of the form
      around them, so they come closer with the fields inside and stay the
      larger step. In `form-rows` (a gap of 1rem) that is 40 px at a pitch of
      16, 46 at 20, 64 at 32. */
   [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-variant="section"] {
     margin-block-start: calc(1rem + var(--_form-pitch, 2rem) / 2);
+  }
+  /* A caps heading needs less: the form's gap and the room under the last field
+     are one pitch already, so this is what comes on top. 28 px at a pitch of
+     16, and from 40rem 32 at 16 and at 20; always 12 more than the pitch. */
+  [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-heading="caps"] {
+    margin-block-start: 0.75rem;
+  }
+  @media (width >= 40rem) {
+    [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-heading="caps"] {
+      margin-block-start: max(0.75rem, 2rem - var(--_form-pitch, 2rem));
+    }
   }
 }

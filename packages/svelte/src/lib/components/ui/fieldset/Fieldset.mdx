@@ -48,7 +48,8 @@ both, from the root's props, so it is in the server HTML.
   is `variant="section"`.
 - Can the whole part be out of reach for now? Then `disabled` on the Fieldset, not on every
   field.
-- Is it a section? Then `headingLevel` fits its heading into the page's outline.
+- Is it a section? Then `headingLevel` fits its heading into the page's outline: 2 by
+  default, 3 inside a Dialog or Sheet, whose title is the level 2.
 
 **Also called**
 
@@ -59,7 +60,7 @@ both, from the root's props, so it is in the server HTML.
 ## 04 Variants
 
 `group` reads its legend as a label, 8px above the controls. `section` puts a real
-heading inside the legend (`headingLevel`, default 2); it never draws a card of its
+heading inside the legend; it never draws a card of its
 own. The way to the next section follows the form's pitch: 40px on a phone and 46px
 from 768px on, 64px at `rhythm="regular"`.
 
@@ -73,6 +74,22 @@ A long form is a column of `variant="section"` fieldsets in a form with the clas
 lands under it.
 
 <Canvas of={Stories.Section} sourceState="none" withToolbar={false} />
+
+### Headings
+
+`heading` names the look of a section's heading. `title` is a section title, the
+default on a page. `caps` is the caps label with a line to the column's edge, the
+default inside a Dialog or Sheet. `lead` is one size above a label, in sentence case,
+without a line. A `class` on `Fieldset.Legend` wins over all three, property by property.
+
+<Canvas of={Stories.Headings} sourceState="none" withToolbar={false} />
+
+A heading inside a titled container is a rank of its own: it differs from a label in
+kind (case, tracking, a line), not by two pixels. It stands 8px above its fields and
+28px below the section before it, 12px and 32px from 640px on. A heading that wraps
+drops the line.
+
+<Canvas of={Stories.InDialog} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
@@ -89,7 +106,8 @@ the legend; a section shows an alert icon before its heading.
 ## 07 Accessibility
 
 **Sets** the group's name through the native legend, `aria-describedby` to its
-description and error, and a real heading inside a section's legend.
+description and error, and a real heading inside a section's legend. Capitals are
+style only: the heading is read as written, and its line is not announced.
 
 **Expects** one `Fieldset.Legend` as the first child.
 
@@ -98,6 +116,7 @@ description and error, and a real heading inside a section's legend.
 ## 08 Content & voice
 
 - The legend names what the controls answer together: "Home address", not "Address fields".
+- Write a heading in sentence case, also where it shows in capitals.
 - A group error says what is missing for the whole: "Choose at least one day".
 
 ## 09 Playground
@@ -120,7 +139,8 @@ horizontal Field inside; `--au-fieldset-scroll-margin` keeps a section clear of
 a sticky header. The fields inside keep one pitch, frame to next label:
 `rhythm` names it (`auto`, `tight`, `snug`, `regular`, `roomy`), else the nearest scope
 around it does: the app's `formRhythm`, a density (`compact` starts at tight), or
-`--au-form-row-gap`, which takes any length from `1rem` up.
+`--au-form-row-gap`, which takes any length from `1rem` up. A caps heading reads the
+caps label's `--caps-label-size`, `-weight`, `-tracking`, `-leading` and `-ink`.
 
 <KitTokens />
 
