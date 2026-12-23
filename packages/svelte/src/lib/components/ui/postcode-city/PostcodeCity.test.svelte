@@ -17,7 +17,8 @@
 		errors,
 		prepare,
 		enterkeyhint,
-		hints
+		hints,
+		seededCheck
 	}: {
 		resolvePostcode?: ResolvePostcode;
 		country?: PostcodeCountry;
@@ -30,6 +31,7 @@
 		prepare?: () => void;
 		enterkeyhint?: { postcode?: 'next' | 'done'; city?: 'next' | 'done' };
 		hints?: { postcode?: string; city?: string };
+		seededCheck?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -66,6 +68,7 @@
 		{prepare}
 		{enterkeyhint}
 		{hints}
+		{seededCheck}
 		onstate={(x) => (s = x)}
 	/>
 	<button type="submit">Weiter</button>
