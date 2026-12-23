@@ -18,23 +18,39 @@ import { ANYWHERE } from "./compare.mjs";
 const NAME = "@aurora/svelte";
 /** Every module a text names: static, side-effect and dynamic imports. */
 const IMPORT = /\b(?:from|import)\s*\(?\s*["'`]([^"'`\s]+)["'`]/g;
+const GLOB =
+  /\bimport\.meta\.glob\w*\s*(?:<[^(]*>)?\(\s*["'`]([^"'`\s]+)["'`]/g;
 /** What SvelteKit and the bundler bring themselves. */
-const GIVEN = /^(\$app|\$env|\$lib|\$service-worker|virtual:|https?:)/;
+const GIVEN = /^((\$app|\$env|\$service-worker)(\/|$)|virtual:|https?:)/;
 
 /** Files that draw no page of the app. */
 const ASIDE = /\.(test|spec|stories)\./;
 /** Imports that hold data. */
-const DATA = /\.(json|sql|txt|csv|md)(\?|$)/;
+const DATA = /\.(json|sql|txt|csv)(\?|$)/;
 
-/** A text without comments; what stands in a string stays. @param {string} text */
+/**
+ * A text without comments; what stands in a string stays. A `/*` inside a
+ * regular expression or a path is none.
+ * @param {string} text
+ */
 const bare = (text) =>
   text.replace(
-    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm,
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<![^\s({[,;=>])\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm,
     (_, string) => string ?? " ",
   );
 /** @param {string} text */
 const importsOf = (text) =>
-  [...bare(text).matchAll(IMPORT)].map(([, id = ""]) => id);
+  [IMPORT, GLOB].flatMap((form) =>
+    [...bare(text).matchAll(form)].map(([, id = ""]) => id),
+  );
+/** How often the lines of a text that are no comment name the package. */
+const mentions = (/** @type {string} */ text) =>
+  text
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|\/?\*|<!--)/.test(line))
+    .map((line) => line.replace(/(?<=\s)\/\/.*$/, ""))
+    .join("\n")
+    .split(NAME).length - 1;
 
 const kebab = (/** @type {string} */ s) =>
   s.replace(/(?<=[a-z\d])(?=[A-Z])/g, "-").toLowerCase();
@@ -98,10 +114,15 @@ function elsewhere(cwd, src, sources) {
   return sources.some(({ file, text }) =>
     importsOf(text).some((id) => {
       if (DATA.test(id)) return false;
+      // Markdown draws components only through this preprocessor.
+      if (/\.md(\?|$)/.test(id)) return app.includes("mdsvex");
       if (id.startsWith("."))
         return relative(root, join(cwd, dirname(file), id)).startsWith("..");
       if (id === NAME || id.startsWith(`${NAME}/`)) return false;
       if (GIVEN.test(id) || isBuiltin(id)) return false;
+      if (/^\$lib(\/|$)/.test(id))
+        return relative(root, join(cwd, "src/lib")).startsWith("..");
+      if (id.startsWith("/")) return !join(cwd, id).startsWith(root);
       const name = id
         .split("/")
         .slice(0, id.startsWith("@") ? 2 : 1)
@@ -151,7 +172,8 @@ export function reach(pkg, { cwd, src, sources: files }) {
   for (const { text } of sources) {
     const ids = importsOf(text).filter(own);
     // Named in another way, such as a glob: nobody can tell what it loads.
-    if (bare(text).split(NAME).length - 1 > ids.length) return maybe;
+    // Counted in the text as it stands, in case a comment was taken too wide.
+    if (mentions(text) > ids.length) return maybe;
     for (const id of ids) {
       const file = resolve(id);
       if (!file || relative(dist, file).startsWith("..")) return maybe;

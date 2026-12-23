@@ -536,7 +536,7 @@ function run(
   const sources = () =>
     (modules ??= existsSync(at(src))
       ? walk(at(src))
-          .filter((f) => /\.(svelte|ts|js)$/.test(f))
+          .filter((f) => /\.(svelte|ts|js|svx)$/.test(f))
           .map((f) => ({
             file: relative(cwd, f).split(sep).join("/"),
             text: readFileSync(f, "utf8"),
