@@ -71,8 +71,8 @@
 		trailingClass?: string;
 		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
-		 * beside the name and the meta, the amount over the status (as `regular`
-		 * in a row under 20rem, or under 22rem with `leading` and `actions`).
+		 * the amount beside the name, the status on the meta's line or under it
+		 * (as `regular` in a row under 20rem).
 		 * `regular`: on a line of their own under the meta. Unset, the list's
 		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,
 		 * else `compact`.
@@ -219,36 +219,38 @@
 			</div>
 		{/if}
 
-		<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-			<span
-				title={truncate ? title : undefined}
-				class={cn(
-					'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
-					muted ? 'text-ink-500' : 'text-ink-900',
-					href && 'group-hover:text-primary-text',
-					truncate
-						? 'truncate'
-						: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
-				)}
-			>
-				{#if titleContent}{@render titleContent()}{:else}{title}{/if}
-			</span>
-			{#if titleExtra}
-				{@render titleExtra()}
+		<div data-slot="entity-row-body">
+			<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+				<span
+					title={truncate ? title : undefined}
+					class={cn(
+						'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
+						muted ? 'text-ink-500' : 'text-ink-900',
+						href && 'group-hover:text-primary-text',
+						truncate
+							? 'truncate'
+							: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
+					)}
+				>
+					{#if titleContent}{@render titleContent()}{:else}{title}{/if}
+				</span>
+				{#if titleExtra}
+					{@render titleExtra()}
+				{/if}
+			</div>
+
+			{#if meta}
+				<div data-slot="entity-row-meta" class="text-meta text-ink-500">
+					{@render meta()}
+				</div>
+			{/if}
+
+			{#if trailing}
+				<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
+					{@render trailing()}
+				</div>
 			{/if}
 		</div>
-
-		{#if meta}
-			<div data-slot="entity-row-meta" class="text-meta text-ink-500">
-				{@render meta()}
-			</div>
-		{/if}
-
-		{#if trailing}
-			<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
-				{@render trailing()}
-			</div>
-		{/if}
 
 		{#if actions || showChevron}
 			<div data-slot="entity-row-act" data-chevron-only={!actions ? '' : undefined}>

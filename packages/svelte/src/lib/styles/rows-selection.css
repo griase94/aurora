@@ -262,6 +262,12 @@
     align-items: center;
     padding: var(--row-py, 0.75rem) var(--card-pad, 1rem);
   }
+  /* Holds title, meta and trail. No box of its own, so the three are the
+   * grid's cells; only a compact phone row lays them out in it
+   * (row-phone.css). A row without it works the same, but for that. */
+  [data-slot="entity-row-body"] {
+    display: contents;
+  }
   [data-slot="entity-row-lead"] {
     grid-area: lead;
     margin-inline-end: 0.75rem;
@@ -320,7 +326,7 @@
         "lead trail trail act";
     }
     [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-trail"] {
+      [data-slot="entity-row-trail"] {
       justify-self: stretch;
       align-self: start;
       margin: 0.375rem 0 0;
@@ -347,7 +353,7 @@
     /* A shorter compound may hyphenate („Sommer-/camp") rather than break
      * at its last letter. `!important`: the limits are utilities. */
     [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-title"]
+      [data-slot="entity-row-title"]
       > :first-child {
       hyphenate-limit-chars: 7 4 3 !important;
     }
@@ -404,7 +410,7 @@
       grid-template-areas: "lead title meta trail act";
     }
     [data-slot="entity-row-grid"]:not([data-row-band="off"] *)
-      > [data-slot="entity-row-meta"] {
+      [data-slot="entity-row-meta"] {
       align-self: center;
       margin-top: 0;
     }
@@ -429,7 +435,7 @@
     }
     [data-row-band="on"]
       [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-title"] {
+      [data-slot="entity-row-title"] {
       align-self: start;
       margin-top: var(--title-mt);
     }
@@ -439,13 +445,13 @@
      * `hyphens-auto` is a utility (a phone row still needs it). */
     [data-row-band="on"]
       [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-title"]
+      [data-slot="entity-row-title"]
       > :first-child {
       hyphens: manual !important;
     }
     [data-row-band="on"]
       [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-meta"] {
+      [data-slot="entity-row-meta"] {
       align-self: start;
       margin-top: max(
         0px,
@@ -457,7 +463,7 @@
     }
     [data-row-band="on"]
       [data-slot="entity-row-grid"]:not([data-row-head])
-      > :is(
+      :is(
         [data-slot="entity-row-lead"],
         [data-slot="entity-row-trail"],
         [data-slot="entity-row-act"]
@@ -502,7 +508,7 @@
   }
   @container (30rem <= width < 48rem) {
     [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-trail"] {
+      [data-slot="entity-row-trail"] {
       align-self: start;
       translate: 0 calc(1.25rem - 50%);
     }
@@ -515,7 +521,7 @@
    * and 0.75rem are the track's `w-28` and the trail's gap. */
   @container (30rem <= width < 48rem) {
     [data-slot="entity-row-grid"][data-status-empty]:not([data-row-head])
-      > [data-slot="entity-row-title"] {
+      [data-slot="entity-row-title"] {
       margin-inline-end: calc(-7rem - 0.75rem);
     }
   }
@@ -528,7 +534,7 @@
   @container (width >= 30rem) {
     [data-row-band="off"]
       [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-trail"] {
+      [data-slot="entity-row-trail"] {
       align-self: start;
       translate: 0 calc(1.25rem - 50%);
     }
@@ -699,7 +705,7 @@
    * instead, below). A multi-line meta (`w-full`) keeps every line. */
   @container (width >= 48rem) {
     [data-slot="entity-row-grid"]:not([data-row-band] *)
-      > [data-slot="entity-row-meta"]:not(:has(> .w-full)) {
+      [data-slot="entity-row-meta"]:not(:has(> .w-full)) {
       row-gap: 2rem;
       max-height: 1.5rem;
       overflow: clip;
@@ -710,7 +716,7 @@
      * above on purpose: that block's negative margin (the clipped dot
      * strip) would otherwise win and the gutter would be 0. */
     [data-slot="entity-row-grid"]:not([data-row-band="off"] *)
-      > [data-slot="entity-row-meta"] {
+      [data-slot="entity-row-meta"] {
       margin-inline-start: calc(1.5rem - var(--meta-sep));
     }
   }

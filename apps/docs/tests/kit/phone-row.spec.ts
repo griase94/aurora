@@ -1,8 +1,9 @@
 /**
  * EntityRow's phone layouts, measured (styles/row-phone.css): `compact` stands
- * status and amount at the end of the name's line, `regular` gives them a line
- * of their own. Whatever the width or the text size, nothing in a row overlaps
- * and every amount ends on one edge.
+ * the amount at the end of the name's line and the status on the facts' line,
+ * `regular` gives them a line of their own. Whatever the width or the text
+ * size, nothing in a row overlaps, every amount ends on one edge, a status
+ * never wraps in its pill and a name never breaks inside a word that fits.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -101,14 +102,11 @@ test("a compact row carries its amount on the name's line and is shorter", async
   await open(page, 390);
   const compact = await measure(page, "compact");
   const regular = await measure(page, "regular");
-  // All but the row without a meta, whose amount and status stand centred.
-  expect(compact.filter((r) => !r.amountOnName).map((r) => r.title)).toEqual([
-    "Deposit",
-  ]);
+  expect(compact.filter((r) => !r.amountOnName)).toEqual([]);
   expect(regular.some((r) => r.amountOnName)).toBe(false);
   // Name and one meta line: about a line shorter than the regular row.
   expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
-  // Without a meta there is no line to save beside a status that wraps.
+  // Without a meta there is no line to save: two lines in both layouts.
   compact.forEach((r, i) => {
     if (r.title !== "Deposit")
       expect(r.height, r.title).toBeLessThan(regular[i]!.height);
@@ -150,6 +148,84 @@ for (const { width, text } of [
     }
   });
 }
+
+for (const width of [390, 360]) {
+  test(`content of real length at ${width}: whole words, a status on one line, no overlap`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-real-lengths"),
+      { waitUntil: "load" },
+    );
+    await page.getByTestId("real-de-compact").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (const lang of ["de", "en"]) {
+      const list = page.getByTestId(`real-${lang}-compact`);
+      const pills = await list
+        .locator('[data-slot="entity-row-trail"] [data-slot="status-pill"]')
+        .evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height));
+      expect(pills).toHaveLength(7);
+      for (const height of pills) expect(height).toBeLessThan(28);
+      // A word on two lines: only one that is longer than the row (22 letters).
+      const broken = await list
+        .locator('[data-slot="entity-row-title"] > span:first-child')
+        .evaluateAll((names) =>
+          names.flatMap((name) => {
+            const text = document
+              .createTreeWalker(name, NodeFilter.SHOW_TEXT)
+              .nextNode()!;
+            const range = document.createRange();
+            return [...text.textContent!.matchAll(/\S+/g)].flatMap((word) => {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              const tops = new Set(
+                [...range.getClientRects()].map((r) => Math.round(r.top)),
+              );
+              return tops.size > 1 && word[0].length < 22 ? [word[0]] : [];
+            });
+          }),
+        );
+      expect(broken).toEqual([]);
+      // Rows with and without a kebab end their amounts and statuses on one edge.
+      const edges = await list
+        .locator('[data-slot="entity-row-trail"] > *')
+        .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().right));
+      expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
+test("content of real length: the list is shorter, and a row that is taller is so by a line at most", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-real-lengths"),
+    { waitUntil: "load" },
+  );
+  await page.getByTestId("real-de-compact").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const heights = (id: string) =>
+    page
+      .getByTestId(id)
+      .locator('[data-slot="entity-row"]')
+      .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height));
+  for (const lang of ["de", "en"]) {
+    const compact = await heights(`real-${lang}-compact`);
+    const regular = await heights(`real-${lang}-regular`);
+    const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+    expect(sum(compact)).toBeLessThan(sum(regular));
+    // The amount sends the name to one more line AND the status needs its own.
+    const more = compact.map((h, i) => h - regular[i]!);
+    expect(Math.max(...more)).toBeLessThan(24);
+  }
+});
 
 test("the columns a list lines up from 30rem cost a phone row no line", async ({
   page,
@@ -228,7 +304,9 @@ test("a placeholder row stands in the layout of its rows", async ({ page }) => {
       el
         .querySelector(`[data-slot="entity-row-${slot}"]`)!
         .getBoundingClientRect().top;
-    return Math.abs(top("trail") - top("title"));
+    // The trail has no box in a compact row; its part has.
+    const part = el.querySelector('[data-slot="entity-row-trail"] > *')!;
+    return Math.abs(part.getBoundingClientRect().top - top("title"));
   });
   expect(beside).toBeLessThan(2);
 });

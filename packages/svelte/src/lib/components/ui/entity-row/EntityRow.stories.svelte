@@ -89,6 +89,16 @@
 		],
 	};
 
+	/** A row of the "Phone, real lengths" story. */
+	interface RealRow {
+		title: string;
+		facts: string[];
+		status?: string;
+		tone?: "critical" | "success" | "open";
+		cents: number;
+		menu?: boolean;
+	}
+
 	const { Story } = defineMeta({
 		title: "Components/Data display/EntityRow",
 		component: EntityRow,
@@ -276,6 +286,75 @@
 					{@render phoneRows()}
 				</EntityList>
 			</div>
+		{/each}
+	</div>
+</Story>
+
+<!-- Content of real length, in a language with long words and in English: a
+     name of 8 to 41 letters, a word longer than the row, an amount of five
+     figures, a status of three words, no facts, a kebab in every row (German)
+     or in some (English). Short names hide what a phone row has to survive. `lang` is
+     the page's: it decides whether the browser may hyphenate. -->
+{#snippet realRows(lang: "de" | "en")}
+	{@const rows: RealRow[] = lang === "de"
+		? [
+				{ title: "Kulturzentrum Alte Spinnerei gGmbH", facts: ["K-0142", "Augsburg"], status: "Überfällig", tone: "critical", cents: 1_248_000, menu: true },
+				{ title: "Porto AG", facts: ["K-0107", "München"], status: "Bezahlt", tone: "success", cents: 400, menu: true },
+				{ title: "Bayerischer Landesverband für Soziokultur", facts: ["K-0098", "Garmisch-Partenkirchen"], status: "Bezahlt", tone: "success", cents: 128_000, menu: true },
+				{ title: "Veranstaltungstechnik Hinterholzer", facts: ["R-2026-018", "14.01.2027"], status: "Wartet auf Freigabe", tone: "open", cents: 327_640, menu: true },
+				{ title: "Stadtjugendring", facts: ["R-2026-021", "14.01.2027", "Bühne und Licht", "Fürstenfeldbruck"], status: "Wartet auf Freigabe", tone: "open", cents: 95_000, menu: true },
+				{ title: "Café Morgenrot", facts: [], status: "Offen", tone: "open", cents: 14_860, menu: true },
+				{ title: "Gemeinnützige Werkstätten Oberland", facts: ["K-0121", "Bad Tölz"], cents: 1_035_000, menu: true },
+				{ title: "Donaudampfschifffahrtsgesellschaft Passau", facts: ["K-0077", "Passau"], status: "Bezahlt", tone: "success", cents: 1_248_000, menu: true },
+			]
+		: [
+				{ title: "Riverside Community Arts Centre Ltd", facts: ["C-0142", "Bristol"], status: "Overdue", tone: "critical", cents: 1_248_000 },
+				{ title: "Porter & Co", facts: ["C-0107", "York"], status: "Paid", tone: "success", cents: 400 },
+				{ title: "Northern Association for Neighbourhood Culture", facts: ["C-0098", "Newcastle upon Tyne"], status: "Paid", tone: "success", cents: 128_000 },
+				{ title: "Telecommunications Workshop Hire", facts: ["I-2026-018", "14.01.2027"], status: "Waiting for approval", tone: "open", cents: 327_640, menu: true },
+				{ title: "City Youth Ring", facts: ["I-2026-021", "14.01.2027", "Stage and lights", "Weston-super-Mare"], status: "Waiting for approval", tone: "open", cents: 95_000 },
+				{ title: "Morning Café", facts: ["C-0033", "Leeds"], cents: 14_860 },
+				{ title: "Highland Workshops for Everyone", facts: ["C-0121", "Fort William"], status: "Open", tone: "open", cents: 1_035_000 },
+				{ title: "Responsibilities and Representation Trust", facts: ["I-2026-020", "16.01.2027"], status: "Waiting for approval", tone: "open", cents: 1_248_000, menu: true },
+			]}
+	{#each rows as row (row.title)}
+		{#snippet tile()}
+			<span class="grid size-9 place-items-center rounded-control bg-canvas text-meta text-ink-500" aria-hidden="true">{row.title[0]}</span>
+		{/snippet}
+		{#snippet rowMeta()}
+			<IdChip value={row.facts[0] ?? ""} />
+			{#each row.facts.slice(1) as fact (fact)}<span>{fact}</span>{/each}
+		{/snippet}
+		{#snippet rowTrail()}
+			{#if row.status}<StatusPill tone={row.tone} dot>{row.status}</StatusPill>{/if}
+			<Money valueInCents={row.cents} class="text-lead font-semibold" />
+		{/snippet}
+		{#snippet rowMenu()}
+			<RowActionsMenu label="Actions for {row.title}" items={menuItems} />
+		{/snippet}
+		<EntityRow
+			role="listitem"
+			title={row.title}
+			href="/app/customers"
+			leading={tile}
+			meta={row.facts.length ? rowMeta : undefined}
+			trailing={rowTrail}
+			actions={row.menu ? rowMenu : undefined}
+		/>
+	{/each}
+{/snippet}
+
+<Story name="Phone, real lengths" exportName="PhoneRealLengths" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["de", "en"] as const as lang (lang)}
+			{#each ["compact", "regular"] as const as layout (layout)}
+				<div class="w-[358px] max-w-full" {lang}>
+					<p class="mb-2 text-meta font-medium text-ink-500" lang="en">phoneLayout="{layout}", lang="{lang}"</p>
+					<EntityList label="Customers, {lang}, {layout}" phoneLayout={layout} data-testid="real-{lang}-{layout}">
+						{@render realRows(lang)}
+					</EntityList>
+				</div>
+			{/each}
 		{/each}
 	</div>
 </Story>
