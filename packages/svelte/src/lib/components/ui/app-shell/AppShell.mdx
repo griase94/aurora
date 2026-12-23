@@ -189,8 +189,9 @@ A page never grows with the window: past its cap there is free room, and
 sides. `anchored` keeps the page near the navigation, at most
 `--au-page-gutter-max` (8rem) away, and leaves the rest at the end. `rail`
 stands like `anchored`, and in a window from 140rem a list docks its key
-figures (the `kpi` of a `ListHead`) beside its rows and takes the `wide` cap.
-In a window that the page fills, the three are the same.
+figures (the `kpi` of a `ListHead`) beside its rows, and a page of the `list`
+width takes the `wide` cap. On a laptop, where a list fills the room beside
+the navigation, the three are the same.
 
 <Canvas of={Stories.PageAnchorCompared} sourceState="none" withToolbar={false} />
 
