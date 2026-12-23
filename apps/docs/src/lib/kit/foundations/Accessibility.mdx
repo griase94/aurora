@@ -88,7 +88,7 @@ glyph.
 
 The control-height canon knows exactly two families: **form fields** wear the `md`
 control token, 44 px at every viewport
-(`packages/svelte/src/lib/components/ui/field-class/index.ts:89`); **row controls** may drop to
+(`packages/svelte/src/lib/components/ui/field-class/index.ts:90`); **row controls** may drop to
 40 px from `md` up. The trap that turned this into a guard: a `min-h-11` without
 `md:min-h-10` overrides an `md:h-10`, because `min-height` wins over `height` —
 and no test that checks only the class sees it.
@@ -178,6 +178,40 @@ every transition before each measurement. The reason is measured: the button's
 base chain fades `opacity` **outside** `motion-safe:`, and axe flagged the same
 disabled button at 2.94:1 in one run and not at all in the next. An in-between
 colour is not a state the component ever rests in.
+
+## Timing: WCAG 2.2.1 and 2.2.2
+
+A toast that closes itself is a time limit on reading it. **2.2.1 Timing
+Adjustable** (level A) asks that a reader can turn a time limit off, adjust it
+or extend it. Aurora covers it in layers:
+
+- **No timer where it matters.** A critical toast and a toast with an action
+  stay until closed.
+- **Time to read.** The named lifetimes are 8 and 12 seconds, and every timer
+  pauses while the pointer is over the stack, while keyboard focus is in it and
+  while the page is hidden. The pause alone does not meet 2.2.1: a reader has
+  to notice the toast first.
+- **The reader's own setting.** An app with a preference for more time passes
+  it to `update({ toastLifetimes })` on its context: longer values, or `off` for
+  a tone. It applies to the next toast, with no reload. It changes what `short`
+  and `long` mean, so it cannot reach a tone or a call that names milliseconds:
+  an app that offers the setting uses the names everywhere.
+- **Nothing lives only in a toast.** What a toast says also shows on the page
+  (the saved record, the status), and what it undoes has another way back. The
+  undo window follows the reader's longer `short`, is never under 8 seconds, and
+  is 80 seconds where `short` has no end.
+
+An app that shortens the lifetimes takes on the first question itself: whether
+its slowest reader still finishes the longest message.
+
+**2.2.2 Pause, Stop, Hide** (level A) is about content that moves or updates by
+itself for more than five seconds beside other content. A toast stands still
+once it has arrived. The undo meter moves for the length of the undo window; it
+is off by default, pauses with the timer and is hidden under reduced motion. A
+loading toast's spinner turns until its work settles, and stands still under
+reduced motion.
+
+Reduced motion never changes a lifetime, only how a toast arrives and leaves.
 
 ## One open deviation
 

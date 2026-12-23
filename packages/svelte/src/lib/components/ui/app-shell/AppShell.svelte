@@ -30,8 +30,8 @@
 		url?: URL;
 		/**
 		 * `auto` (default) follows the shell's width: below 40rem the bottom bar
-		 * (with `bottomItems`) or the drawer, then the rail, from 75rem the
-		 * sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
+		 * (with `bottomItems`) or the drawer, then the rail, from 75rem
+		 * (`sidebarFrom`) the sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
 		 * `top` shows 3 to 6 top-level links in the top bar.
 		 */
 		navigation?: AppShellNavigation;
@@ -39,13 +39,15 @@
 		homeHref?: string;
 		/** The sidebar is collapsed to the rail. Bindable; persist it in the app if wanted. */
 		sidebarCollapsed?: boolean;
+		/** The shell width at which `auto` turns the rail into the sidebar: `lg` (64rem), `xl` (75rem, default), or a length in rem or px ("70rem"), which takes effect once the shell has measured itself. */
+		sidebarFrom?: "lg" | "xl" | (string & {});
 		/** Called with the new value when the user collapses or expands the sidebar. */
 		onSidebarCollapsedChange?: (collapsed: boolean) => void;
 		/** The drawer is open. Bindable. */
 		navOpen?: boolean;
 		/** Called with the new value when the drawer opens or closes. */
 		onNavOpenChange?: (open: boolean) => void;
-		/** A navigation is in flight: a thin line under the top bar after a short delay, and `aria-busy` on main. */
+		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
@@ -103,24 +105,31 @@
 	 * form; the sidebar, the rail and the drawer are one panel.
 	 */
 	import { DEV } from "esm-env";
-	import { untrack } from "svelte";
+	import { tick, untrack } from "svelte";
+	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import Menu from "@lucide/svelte/icons/menu";
 	import X from "@lucide/svelte/icons/x";
 	import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
 	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
 	import { cn } from "../../../utils.js";
-	import { actionsMax as actionsAt, matchNav, navMode, NAV_WIDTHS } from "../../../nav/index.js";
+	import { actionsMax as actionsAt, matchNav, navCurrentAttr, navMode, NAV_WIDTHS, rollupBadge } from "../../../nav/index.js";
+	import { navWidthPx } from "../../../nav/modes.js";
 	import { focusTrap } from "../../../actions/focus-trap.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
 	import { providePageColumn } from "../_shared/page-column.js";
+	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
+	import { revealIn } from "../_shared/reveal.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { SideNav } from "../side-nav/index.js";
+	import { sideNavMessages } from "../side-nav/messages.js";
 	import { BottomNav } from "../bottom-nav/index.js";
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
-	import { claimInsets, editable, keyboardHeld, type InsetClaim } from "./shell-state.js";
-	import { KEYBOARD_SETTLE_MS } from "./timing.js";
+	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
+	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
+	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
+	import "../overlay/overlay.css";
 	import "../_shared/page-column.css";
 	import "./app-shell.css";
 
@@ -133,6 +142,7 @@
 		navigation = "auto",
 		homeHref,
 		sidebarCollapsed = $bindable(false),
+		sidebarFrom = "xl",
 		onSidebarCollapsedChange,
 		navOpen = $bindable(false),
 		onNavOpenChange,
@@ -159,6 +169,8 @@
 	const mainId = `${uid}-main`;
 	const navId = `${uid}-nav`;
 	const t = useMessages(appShellMessages, () => messages);
+	/** The words a link adds for its badge and its new tab, the same as in the side navigation. */
+	const linkWords = useMessages(sideNavMessages, () => undefined);
 	const aurora = useAurora();
 	providePageAnchor(() => pageAnchor);
 	/** The page's custom width, for the bars that line up with it. */
@@ -171,6 +183,8 @@
 	// The bar (and its More button) exist only where the model can take the bottom form: `sidebar` never does.
 	const barCapable = $derived(hasBottom && navigation !== "sidebar");
 	const home = $derived(homeHref ?? firstHref(items) ?? "/");
+	/** Derived, so an effect that reads it runs when the answer changes, not with every new prop. */
+	const mainScrolls = $derived(scroll === "main");
 
 	/* ── Measured geometry (null until the first ResizeObserver callback) ── */
 	let width = $state<number | null>(null);
@@ -183,18 +197,35 @@
 	let panelW = $state(0);
 	let mainSb = $state(0);
 	let kbHidden = $state(false);
+	/** The bars would take more than SHORT_SHARE of the window: they step back. */
+	let short = $state(false);
+
+	/** The named threshold, or a length: a container query cannot read one, so the measured mode decides. */
+	const sidebarAt = $derived(sidebarFrom === "lg" ? "lg" : navWidthPx(sidebarFrom) !== null ? "custom" : "xl");
+	$effect(() => {
+		if (DEV && sidebarAt === "xl" && sidebarFrom !== "xl")
+			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
+	});
+
+	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
+	const startsAt = $derived(width === null && sidebarAt === "custom" ? "xl" : sidebarFrom);
 
 	const mode = $derived(
 		navMode(width ?? SSR_WIDTH, {
 			navigation,
 			bottomItems: hasBottom,
 			sidebarCollapsed,
+			sidebarFrom: startsAt,
 			rootFontPx: rootFont,
 		}),
 	);
+	/** The shell has room for the sidebar, collapsed or not. */
+	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
 	const phone = $derived(width !== null && width < parseFloat(NAV_WIDTHS.rail) * rootFont);
 	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
 	const drawerOpen = $derived(navOpen && drawerMode);
+	/** The sidebar can become a rail here; below its width the stylesheet hides the toggle. */
+	const collapsible = $derived(navigation !== "drawer" && navigation !== "top" && !drawerMode);
 	const docked = $derived(mode === "rail" || mode === "sidebar");
 	const navLayout = $derived<ShellSlotLayout>(mode === "sidebar" ? "sidebar" : mode === "rail" ? "rail" : "drawer");
 	const sideLayout = $derived(mode === "sidebar" ? "expanded" : mode === "rail" ? "rail" : "drawer");
@@ -203,12 +234,37 @@
 	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
 	const navState = $derived<AppShellSlotState>({ mode, layout: navLayout, actionsMax: maxActions });
 	const barShown = $derived(barCapable && (mode === "bottom" || (mode === "top" && phone)));
+	/** On a phone the rail of `navigation="sidebar"` is slim: the page keeps the room, a tooltip and the link's name say the label. */
+	const labels = $derived(navigation === "sidebar" && phone ? "never" : railLabels);
+	/** The links stand in the top bar's row; below NAV_WIDTHS.topLinks they are a strip under it. */
+	const topInline = $derived(width === null || width >= parseFloat(NAV_WIDTHS.topLinks) * rootFont);
 
 	/* ── Top links (navigation="top") ── */
 	const topLinks = $derived(items.filter((it) => it.kind !== "section" && it.href));
 	const topMain = $derived(topLinks.filter((it) => it.placement !== "footer"));
 	const topFoot = $derived(topLinks.filter((it) => it.placement === "footer"));
 	const topCurrent = $derived(match.trail[0]?.id ?? null);
+	let topNavEl = $state<HTMLElement | null>(null);
+	/** The physical sides on which more links wait: each fades. */
+	let topMore = $state<"left" | "right" | "both" | undefined>();
+	$effect(() => {
+		const nav = topNavEl;
+		if (!nav) return;
+		return watchEdges(
+			nav,
+			({ before, after }) => {
+				const rtl = getComputedStyle(nav).direction === "rtl";
+				const [left, right] = rtl ? [after, before] : [before, after];
+				topMore = left && right ? "both" : left ? "left" : right ? "right" : undefined;
+			},
+			{ axis: "x" },
+		);
+	});
+	$effect(() => {
+		void topCurrent;
+		const at = topNavEl?.querySelector("[aria-current]");
+		if (topNavEl && at) revealIn(topNavEl, at, "x");
+	});
 
 	$effect(() => {
 		if (!DEV || navigation !== "top") return;
@@ -245,21 +301,53 @@
 
 	/* ── The drawer: focus trapped only while open ── */
 	let panel = $state<HTMLElement | null>(null);
+	let navEl = $state<HTMLElement | null>(null);
+	let closeEl = $state<HTMLElement | null>(null);
+
+	/** The first match in the navigation that focus can reach: not in a closed group or a closed flyout. */
+	function inNav(selector: string): HTMLElement | null {
+		const found = Array.from(navEl?.querySelectorAll<HTMLElement>(selector) ?? []);
+		return found.find((el) => !el.closest("[inert], [hidden]")) ?? null;
+	}
+
 	$effect(() => {
 		if (!drawerOpen || !panel) return;
-		const trap = focusTrap(panel);
+		// The place the person is at says more than the first thing in the panel.
+		const trap = focusTrap(panel, { initial: () => inNav("[aria-current]") ?? closeEl });
 		return () => trap.destroy();
 	});
 
+	/** An open drawer was closed just now: only then does the panel play its exit, not when a docked one gives way to a phone's width. */
+	let leaving = $state(false);
+	let wasOpen = false;
+	$effect.pre(() => {
+		const open = drawerOpen;
+		if (wasOpen && !open && untrack(() => drawerMode)) leaving = true;
+		else if (open) leaving = false;
+		wasOpen = open;
+	});
+	$effect(() => {
+		if (!leaving) return;
+		const timer = setTimeout(() => (leaving = false), DRAWER_EXIT_MS);
+		return () => clearTimeout(timer);
+	});
+
 	function onPanelKeydown(e: KeyboardEvent) {
-		if (e.key === "Escape" && drawerOpen) {
+		if (e.key === "Escape" && drawerOpen && !e.defaultPrevented) {
 			e.preventDefault();
 			setNavOpen(false);
 		}
 	}
 	function onPanelClick(e: MouseEvent) {
-		if (drawerOpen && (e.target as Element).closest?.("a[href]")) setNavOpen(false);
+		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
+		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
 	}
+
+	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
+	let navEdges = $state<ScrollEdges>({ before: false, after: false });
+	$effect(() => (navEl ? watchEdges(navEl, (edges) => (navEdges = edges)) : undefined));
 
 	/** A skip link moves focus itself: a router or a base URL must not turn the fragment into a navigation. */
 	function skipTo(e: MouseEvent, target: HTMLElement | null) {
@@ -282,6 +370,8 @@
 	/* ── On-screen keyboard: the bottom bar steps aside while a field in main has focus ── */
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	let mainEl = $state<HTMLElement | null>(null);
+	/** The keyboard was seen open since the field took focus. */
+	let kbSeen = false;
 	function onMainFocusIn(e: FocusEvent) {
 		if (!editable(e.target) || !matchMedia("(pointer: coarse)").matches) return;
 		clearTimeout(settle);
@@ -302,12 +392,64 @@
 		};
 		document.addEventListener("focusin", syncKeyboard);
 		document.addEventListener("visibilitychange", onVisibility);
+		// The keyboard can close while the field keeps focus: the bar returns, and leaves again with the keyboard.
+		const onViewport = () => {
+			const open = keyboardOpen();
+			if (open === null || open === kbSeen) return;
+			kbSeen = open;
+			kbHidden = open && keyboardHeld(document.activeElement, mainEl);
+		};
+		const vv = window.visualViewport;
+		vv?.addEventListener("resize", onViewport);
 		return () => {
+			vv?.removeEventListener("resize", onViewport);
 			document.removeEventListener("focusin", syncKeyboard);
 			document.removeEventListener("visibilitychange", onVisibility);
 		};
 	});
 	$effect(() => () => clearTimeout(settle));
+
+	/* ── Scrolling: the bars' fades, and main's position per page when main is the scroller ── */
+	let pageEdges = $state<ScrollEdges>({ before: false, after: false });
+	$effect(() => {
+		if (!ref || !mainEl) return;
+		return watchEdges(mainScrolls ? mainEl : scrollerOf(ref),(edges) => (pageEdges = edges), { content: ref });
+	});
+
+	/** One memory for the shell's life: an effect that runs again must not forget the places. */
+	let memory: ReturnType<typeof scrollMemory> | null = null;
+	/** Main is held at a place its content does not reach yet: what it says meanwhile is not where the page was left. */
+	let holding = false;
+	let letGo: (() => void) | null = null;
+	$effect(() => {
+		const el = mainEl;
+		if (!mainScrolls || !el) return;
+		const mine = (memory ??= scrollMemory());
+		const onScroll = () => {
+			if (!holding) mine.save(el.scrollTop);
+		};
+		// Before the router's own listener: it may change the page at once.
+		const onPop = () => mine.pop(location.href === page.href, el.scrollTop);
+		const unwatch = watchEntries((pushed) => mine.entry(pushed, el.scrollTop));
+		el.addEventListener("scroll", onScroll, { passive: true });
+		window.addEventListener("popstate", onPop, true);
+		return () => {
+			letGo?.();
+			unwatch();
+			el.removeEventListener("scroll", onScroll);
+			window.removeEventListener("popstate", onPop, true);
+		};
+	});
+	let lastPage: { href: string; path: string } | null = null;
+	$effect(() => {
+		const now = { href: page.href, path: page.pathname };
+		const last = lastPage;
+		lastPage = now;
+		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
+		letGo?.();
+		const top = memory.turn(last.path === now.path, mainEl.scrollTop);
+		if (top !== null) letGo = restoreScroll(mainEl, top, (on) => (holding = on));
+	});
 
 	/* ── One ResizeObserver: the width (mode) and the bars (insets); built again when an element or the action changes ── */
 	let bannerEl = $state<HTMLElement | null>(null);
@@ -318,7 +460,7 @@
 		const root = ref;
 		if (!root || typeof ResizeObserver === "undefined") return;
 		// Main's own scrollbar, when main scrolls.
-		const scroller = scroll === "main" ? mainEl : null;
+		const scroller = mainScrolls ? mainEl : null;
 		const measure = () => {
 			rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 			width = root.getBoundingClientRect().width;
@@ -334,6 +476,7 @@
 			liftH = bar && lifted ? Math.max(0, bar.top - lifted.top) : 0;
 			tabbarH = bar ? Math.max(0, bar.height - safe) : 0;
 			barH = bar ? bar.height + liftH : 0;
+			standBack(measure);
 			panelW = panel?.getBoundingClientRect().width ?? 0;
 			mainSb = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
 			// Untracked: a focus change must not tear down and rebuild the observer.
@@ -343,17 +486,40 @@
 		void action;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
-		measure();
-		return () => ro.disconnect();
+		window.addEventListener("resize", measure);
+		untrack(measure);
+		return () => {
+			window.removeEventListener("resize", measure);
+			ro.disconnect();
+		};
 	});
 
-	const insetTop = $derived(bannerH + topH);
+	/* ── A window too low for its bars (400 % zoom, a phone on its side, large text) ── */
+	/** The largest share of the window's height the bars may take, ListHead's own limit. */
+	const SHORT_SHARE = 0.4;
+	/** The bars' height at full size, and the window, the text size and the bars it was read with. */
+	let full = { height: 0, at: "" };
+	function standBack(again: () => void) {
+		const at = `${window.innerWidth} ${rootFont} ${bannerH > 0} ${barH > 0}`;
+		if (short && at !== full.at) {
+			// Another width or text size, a band that came or left: read the bars at full size again before deciding.
+			short = false;
+			void tick().then(again);
+			return;
+		}
+		if (!short) full = { height: bannerH + topH + barH, at };
+		short = full.height > SHORT_SHARE * window.innerHeight;
+	}
+
+	const insetTop = $derived(bannerH + (short && scroll === "document" ? 0 : topH));
 	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
 	const insetStart = $derived(docked ? panelW : 0);
 	// The shell tokens fixed chrome outside the shell reads (StickyActionBar): in either scroll mode.
 	const barUp = $derived(barShown && !kbHidden);
 	const tabbar = $derived(barUp ? tabbarH : 0);
 	const fabOverhang = $derived(barUp ? liftH : 0);
+	/** The top of the chrome under a SelectionBar's dock, from the window's end: the dock is fixed to the window in either scroll mode. */
+	const dockBottom = $derived(barUp ? barH : 0);
 
 	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
 	// `--fab-overhang`) on html; an earlier one takes over again when it leaves.
@@ -379,10 +545,47 @@
 
 {#snippet homeLink(state: AppShellSlotState)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-	<a data-slot="app-shell-home" href={home} aria-label={t.home}>
-		{#if brand}{@render brand(state)}{:else}<BrandMark />{/if}
+	<a data-slot="app-shell-home" href={home} aria-label={t.home({ name: aurora.brand?.name })}>
+		{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
+{#snippet topLink(it: NavItem)}
+	{@const badge = rollupBadge(it)}
+	{@const current = topCurrent === it.id}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (NavItem.href) -->
+	<a
+		href={it.href}
+		data-current={current ? "" : undefined}
+		aria-current={current ? (navCurrentAttr(match, it) ?? "true") : undefined}
+		target={it.external ? "_blank" : undefined}
+		rel={it.external ? "noopener noreferrer" : undefined}
+	>
+		{it.label}
+		{#if badge}
+			<span data-slot="app-shell-top-badge" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
+			<span class="sr-only"> {linkWords.badge({ count: badge.count, meaning: badge.label })}</span>
+		{/if}
+		{#if it.external}
+			<ArrowUpRight aria-hidden="true" />
+			<span class="sr-only"> {linkWords.external}</span>
+		{/if}
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
+{#snippet topNav(form: "inline" | "strip")}
+	<nav bind:this={topNavEl} data-slot="app-shell-top-nav" data-form={form} data-overflow={topMore} aria-label={t.nav}>
+		<ul data-slot="app-shell-top-list">
+			{#each topMain as it (it.id)}
+				<li>{@render topLink(it)}</li>
+			{/each}
+			{#each topFoot as it, i (it.id)}
+				<li data-placement="footer" data-first={i === 0 ? "" : undefined}>{@render topLink(it)}</li>
+			{/each}
+		</ul>
+	</nav>
 {/snippet}
 
 <div
@@ -395,11 +598,19 @@
 	data-scroll={scroll}
 	data-bottom={barCapable ? "" : undefined}
 	data-drawer={drawerOpen ? "open" : "closed"}
+	data-drawer-leaving={leaving ? "" : undefined}
+	data-drawer-side={barShown ? "end" : "start"}
+	data-sidebar-from={sidebarAt}
+	data-sidebar-fits={sidebarFits ? "" : undefined}
+	data-banner={bannerH > 0 ? "" : undefined}
+	data-short={short ? "" : undefined}
 	data-measured={width !== null ? "" : undefined}
-	data-rail-labels={railLabels}
+	data-rail-labels={labels}
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}
+	style:--selection-dock-bottom={width !== null ? `${dockBottom}px` : undefined}
+	style:--au-selection-bar-dock-inset-start={width !== null ? `${insetStart}px` : undefined}
 >
 	<div
 		data-slot="app-shell-frame"
@@ -409,7 +620,7 @@
 	>
 		<a data-slot="app-shell-skip-link" href="#{mainId}" inert={drawerOpen} onclick={(e) => skipTo(e, mainEl)}>{t.skipToContent}</a>
 		{#if navigation !== "top"}
-			<a data-slot="app-shell-skip-link" data-target="nav" href="#{navId}" inert={drawerOpen} onclick={(e) => skipTo(e, panel)}>{t.skipToNav}</a>
+			<a data-slot="app-shell-skip-link" data-target="nav" href="#{navId}" inert={drawerOpen} onclick={(e) => skipTo(e, inNav("[aria-current]") ?? inNav("a[href], button") ?? panel)}>{t.skipToNav}</a>
 		{/if}
 
 		{#if banner}
@@ -430,6 +641,7 @@
 				data-slot="app-shell-nav-panel"
 				data-state={drawerOpen ? "open" : "closed"}
 				data-layout={navLayout}
+				inert={drawerMode && !drawerOpen}
 				tabindex="-1"
 				role={drawerOpen ? "dialog" : undefined}
 				aria-modal={drawerOpen ? "true" : undefined}
@@ -437,10 +649,12 @@
 				onkeydown={onPanelKeydown}
 				onclick={onPanelClick}
 			>
-				<div data-slot="app-shell-nav-head">
+				<div data-slot="app-shell-nav-head" class={workspace ? undefined : "pinned-fade-below"} data-scrolled={navEdges.before ? "" : undefined}>
 					{@render homeLink(navState)}
 					<button
+						bind:this={closeEl}
 						type="button"
+						class="press-scale"
 						data-slot="app-shell-close-button"
 						aria-label={t.closeMenu}
 						onclick={() => setNavOpen(false)}
@@ -449,16 +663,23 @@
 					</button>
 				</div>
 				{#if workspace}
-					<div data-slot="app-shell-workspace">{@render workspace(navState)}</div>
+					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav {items} url={page} layout={sideLayout} {railLabels} aria-label={t.nav} />
-				<div data-slot="app-shell-nav-foot">
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} aria-label={t.nav} />
+				{#if navFoot || collapsible}
+				<div
+					data-slot="app-shell-nav-foot"
+					class="pinned-fade-above"
+					data-scrolled={navEdges.after ? "" : undefined}
+					data-toggle-only={navFoot ? undefined : ""}
+				>
 					{#if navFoot}{@render navFoot(navState)}{/if}
-					{#if navigation !== "drawer" && navigation !== "top" && !drawerMode}
+					{#if collapsible}
 						<button
 							type="button"
+							class="press-scale"
 							data-slot="app-shell-collapse-toggle"
-							aria-label={sidebarCollapsed ? t.expandSidebar : t.collapseSidebar}
+							aria-label={t.sidebar}
 							aria-expanded={!sidebarCollapsed}
 							aria-controls={navId}
 							onclick={toggleCollapsed}
@@ -467,17 +688,20 @@
 						</button>
 					{/if}
 				</div>
+				{/if}
 			</div>
 		{/if}
 
 		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
-			<header data-slot="app-shell-topbar" bind:this={topEl}>
+			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
 				<div data-slot="app-shell-topbar-row">
 					{#if navigation !== "top"}
 						<button
 							type="button"
+							class="press-scale"
 							data-slot="app-shell-menu-button"
 							aria-label={t.menu}
+							aria-haspopup="dialog"
 							aria-expanded={drawerOpen}
 							aria-controls={navId}
 							onclick={() => setNavOpen(!navOpen)}
@@ -486,23 +710,8 @@
 						</button>
 					{/if}
 					{@render homeLink(topState)}
-					{#if navigation === "top"}
-						<nav data-slot="app-shell-top-nav" aria-label={t.nav}>
-							<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-							<ul data-slot="app-shell-top-list">
-								{#each topMain as it (it.id)}
-									<li>
-										<a href={it.href} aria-current={topCurrent === it.id ? "page" : undefined}>{it.label}</a>
-									</li>
-								{/each}
-								{#each topFoot as it, i (it.id)}
-									<li data-placement="footer" data-first={i === 0 ? "" : undefined}>
-										<a href={it.href} aria-current={topCurrent === it.id ? "page" : undefined}>{it.label}</a>
-									</li>
-								{/each}
-							</ul>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						</nav>
+					{#if navigation === "top" && topInline}
+						{@render topNav("inline")}
 					{/if}
 					{#if command}
 						<div data-slot="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
@@ -516,6 +725,7 @@
 						<div data-slot="app-shell-account" data-layout="topbar">{@render account(topState)}</div>
 					{/if}
 				</div>
+				{#if navigation === "top" && !topInline}{@render topNav("strip")}{/if}
 				<div data-slot="app-shell-progress" data-state={pendingShown ? "active" : "idle"}>
 					{#if pendingShown}<span role="progressbar" aria-label={t.loading}></span>{/if}
 				</div>
@@ -528,7 +738,7 @@
 				id={mainId}
 				data-slot="app-shell-main"
 				tabindex={scroll === "main" ? 0 : -1}
-				aria-busy={pending ? "true" : undefined}
+				aria-busy={pendingShown ? "true" : undefined}
 				onfocusin={onMainFocusIn}
 				onfocusout={onMainFocusOut}
 			>
@@ -542,6 +752,8 @@
 		{#if barCapable && bottomItems}
 			<div
 				data-slot="app-shell-bottom-bar"
+				class="pinned-fade-above"
+				data-scrolled={pageEdges.after ? "" : undefined}
 				bind:this={barEl}
 				data-hidden={kbHidden ? "" : undefined}
 				inert={drawerOpen || kbHidden}

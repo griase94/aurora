@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: findings-name-whose-it-is
+expected_outcome: |
+  Reports the hand-rolled control and the bent dialog as findings with file and line, their source, a severity, and app or library for each; fixes nothing.
