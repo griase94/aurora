@@ -1,0 +1,6 @@
+{
+  "why": "The shared context can say whether a value was named or is only the default, so AuroraRoot stamps no unnamed density or mode.",
+  "entries": {
+    "aurora-root": 224
+  }
+}
