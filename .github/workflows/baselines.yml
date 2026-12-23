@@ -9,7 +9,7 @@
 #   gh workflow run baselines.yml --ref <branch>
 # A push with the workflow token starts no workflow, so push any commit
 # afterwards (or close and reopen the pull request) to get ci-ok on the new
-# head.
+# head (ci-draft while the pull request is a draft).
 #
 # The baselines folder (apps/docs/tests/kit/visual.spec.ts-snapshots) ends up
 # holding exactly the shots the spec renders: a changed or missing shot is
