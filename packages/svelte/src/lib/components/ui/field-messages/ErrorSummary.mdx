@@ -117,7 +117,11 @@ listener). It blocks when a smart field blocks, when any other control in the
 form is natively invalid (the guard sets `noValidate` and checks them itself),
 and on a soft stop (a suggestion nobody answered yet). In each case it calls
 `preventDefault` and `stopImmediatePropagation`, so a page-level submit handler
-or validator that feeds ErrorSummary never runs. Two ways out:
+or validator that feeds ErrorSummary never runs. Each control it stops says why
+under itself: a smart field, and a native control inside a `FieldGroup` or a
+`Field.Root`; a `CheckboxRow` or `RadioGroup` says it without one. A bare
+`Input` or `Checkbox` has no place for a sentence, so give it one of the two.
+A message set with `setCustomValidity` is said as it is. Two ways out:
 
 - `data-guard="off"` (or `formnovalidate`) on the submit button skips the guard
   for that press; your handler then runs and judges the form itself. With

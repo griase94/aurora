@@ -42,6 +42,14 @@ afterEach(() => {
 });
 
 describe("ErrorSummary", () => {
+  it("takes no gap of the form while it lists nothing", async () => {
+    const { container, rerender } = render(ErrorSummary, { props: { items: [], class: "mb-4" } });
+    const live = container.querySelector('[data-slot="error-summary-live"]')!;
+    expect(live.className).toBe("absolute mb-4");
+    await rerender({ items: ITEMS, class: "mb-4" });
+    expect(live.className).toBe("mb-4");
+  });
+
   it("renders one block link per gap: the name, then the sentence", () => {
     render(ErrorSummary, { props: { items: ITEMS } });
     const links = screen.getAllByRole("link");
