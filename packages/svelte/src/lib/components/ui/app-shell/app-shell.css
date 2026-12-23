@@ -317,6 +317,12 @@
     --_bar-max: max(var(--au-page-max, var(--page-max, 100%)), var(--au-app-shell-bar-min, var(--au-page-width-list, 75rem)));
   }
 
+  /* With `split` beside a docked panel only the page's title stands at the start, and every control in the
+     corner: nothing would jump, so the title follows a narrow page too. */
+  [data-slot="app-shell"][data-topbar-align="split"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"] {
+    --_bar-max: var(--au-page-max, var(--page-max, 100%));
+  }
+
   [data-slot="app-shell"]:is([data-topbar-align="column"], [data-topbar-align="split"])[data-scroll="main"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"]) {
     --_bar-sb: var(--_main-sb, 0px);
   }
@@ -1528,6 +1534,17 @@
        this name; its own action sets it only for a scroller with a padding. */
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="document"] [data-slot="app-shell-main"] [data-sticky-footer] {
       --sticky-bottom: var(--_sheet-gap);
+    }
+
+    /* Main's own edge lies under its content: a form footer pinned on it draws the piece it covers. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] [data-sticky-footer][data-scrolled]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      block-size: 1px;
+      background: var(--au-edge-hairline);
+      pointer-events: none;
     }
 
     /* Content dissolves before the sheet's lower edge, so no square corner of a card stands beside a

@@ -1755,6 +1755,34 @@ test("forced colours: the sheet has a line all round and nothing shows in the ga
   expect(apart([line[3]!], [line[5]!])).toBeGreaterThan(100);
 });
 
+test("scroll=main: a form footer pinned on the sheet leaves its edge whole", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(FRAME, "Dark"), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await slot(page, "page-shell").evaluate((el) => {
+    const footer = document.createElement("div");
+    footer.className = "chrome-pinned";
+    footer.dataset["stickyFooter"] = "";
+    footer.dataset["scrolled"] = "";
+    footer.style.cssText =
+      "position: sticky; bottom: 0; z-index: 10; height: 64px; margin-inline: 200px";
+    el.append(footer);
+  });
+  const footer = (await page.locator("[data-sticky-footer]").boundingBox())!;
+  expect(footer.y + footer.height).toBeCloseTo(628, 0);
+  const edge = async (x: number) => (await column(page, x, 627, 1))[0]!;
+  const beside = await edge(footer.x - 60);
+  expect(
+    apart([await edge(footer.x + footer.width / 2)], [beside]),
+  ).toBeLessThanOrEqual(3);
+  // An edge, not the sheet's own fill.
+  expect(
+    apart(await column(page, footer.x + 40, 620, 1), [beside]),
+  ).toBeGreaterThan(5);
+});
+
 test("a pinned action bar starts beside the panel with one gutter, whatever it turns into on a desktop", async ({
   page,
 }) => {

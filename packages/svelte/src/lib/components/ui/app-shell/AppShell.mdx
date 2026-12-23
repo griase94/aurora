@@ -77,10 +77,11 @@ account stand in the frame's corner, on the same spot on every page. With
 `"column"` they follow the column's end instead, and move between a wide list
 and a record; `"window"` puts both ends on the shell's edges. With
 `navigation="top"` nothing stands beside the page, so there the defaults are
-`centred` and `column`. The bar never follows a
-column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so its
-controls stay where they are between a list and a form; the notice stands on
-the page's own column. An app's own page frame joins in by setting `--page-max`
+`centred` and `column`. Where controls stand on the column's edges, with
+`"column"` or with a menu button at the start, the bar never follows a column
+narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so they stay
+where they are between a list and a form; the notice stands on the page's own
+column. An app's own page frame joins in by setting `--page-max`
 and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
 A page without a `PageShell` centres itself, so the bar's start stays over its
 middle column whatever `pageAnchor` says; where such a frame stands near the
