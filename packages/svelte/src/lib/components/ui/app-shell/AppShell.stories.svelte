@@ -131,6 +131,13 @@
 		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
+	const PAGE_ANCHORS = [
+		{ value: "centred", note: "The column stands in the middle of the free room." },
+		{ value: "anchored", note: "The column stays near the navigation; the free room gathers at the end." },
+		{ value: "rail", note: "Anchored, and a list docks its key figures beside its rows." },
+	] as const;
+	/** Only a very wide window has room to give away: the question is where the page stands in it. */
+	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };
 	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
 	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
 	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
@@ -139,6 +146,7 @@
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
 	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
+	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["centred", "anchored", "rail"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
 	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
@@ -404,6 +412,36 @@
 			options={BAR_TITLES}
 			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<!-- The values part only where the window is much wider than the page: open this one at 3440 px. -->
+<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "centred" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<FrameDemo
+			items={FIELD_NAV}
+			logo={FIELD_BRAND}
+			brand={a.brand as "aurora" | "green"}
+			theme={String(ctx.globals.theme)}
+			keyFigures
+			look={{ pageAnchor: a.pageAnchor as never }}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Page anchor compared" exportName="PageAnchorCompared" tags={["!dev"]} argTypes={{ brand: PAGE_KNOBS.brand } as never} args={{ brand: "aurora" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="pageAnchor"
+			options={PAGE_ANCHORS}
+			screens={[ULTRAWIDE]}
+			args={{ brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>

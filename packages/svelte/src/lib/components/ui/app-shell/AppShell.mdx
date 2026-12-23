@@ -182,6 +182,18 @@ to the top. `navigation="top"` shows no title, its links stand there.
 
 <Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
 
+### The page in a very wide window
+
+A page never grows with the window: past its cap there is free room, and
+`pageAnchor` says where it goes. `centred`, the default, shares it out on both
+sides. `anchored` keeps the page near the navigation, at most
+`--au-page-gutter-max` (8rem) away, and leaves the rest at the end. `rail`
+stands like `anchored`, and in a window from 140rem a list docks its key
+figures (the `kpi` of a `ListHead`) beside its rows and takes the `wide` cap.
+In a window that the page fills, the three are the same.
+
+<Canvas of={Stories.PageAnchorCompared} sourceState="none" withToolbar={false} />
+
 ### The top bar
 
 The brand stands at the start, the search, the actions and the account at the

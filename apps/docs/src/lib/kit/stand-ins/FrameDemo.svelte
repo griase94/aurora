@@ -12,10 +12,12 @@
 	import type { AuroraBrand } from "@aurora/svelte/context";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
 	import { FactsTable } from "@aurora/svelte/facts-table";
+	import { ListHead } from "@aurora/svelte/list-toolbar";
 	import { Money } from "@aurora/svelte/money-display";
 	import { matchNav, type NavItem } from "@aurora/svelte/nav";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
+	import { StatCard, StatCardStrip } from "@aurora/svelte/stat-card";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -35,10 +37,13 @@
 		pinned?: boolean;
 		/** Opens a little way down the page. */
 		scrolled?: boolean;
+		/** The list page leads with key figures, in a ListHead that can dock them beside the rows. */
+		keyFigures?: boolean;
 		/** The props of the frame that the story is about. */
 		look?: Partial<AppShellProps>;
 	}
-	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, look = {} }: Props = $props();
+	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, look = {} }: Props =
+		$props();
 
 	const ORIGIN = "https://app.example.test";
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
@@ -113,10 +118,27 @@
 	<Button><Plus />New job</Button>
 {/snippet}
 
+{#snippet jobsMeta()}{FIELD_JOBS.length} open, 3 without a technician{/snippet}
+
+{#snippet jobFigures()}
+	<StatCardStrip density="compact" label="Key figures">
+		<StatCard label="Open jobs" value={String(FIELD_JOBS.length)} format="count" />
+		<StatCard label="Without a technician" value="3" format="count" />
+		<StatCard label="Waiting for parts" value="2" format="count" />
+		<StatCard label="Late" value="1" format="count" />
+	</StatCardStrip>
+{/snippet}
+
 {#snippet listPage()}
-	<PageHeader {title} description="Everything that still needs a visit, the next one first." actions={wide ? listActions : undefined}>
-		{#snippet meta()}{FIELD_JOBS.length} open, 3 without a technician{/snippet}
-	</PageHeader>
+	{#if keyFigures}
+		<ListHead {title} meta={jobsMeta} primary={wide ? listActions : undefined} kpi={jobFigures} children={jobList} />
+	{:else}
+		<PageHeader {title} description="Everything that still needs a visit, the next one first." actions={wide ? listActions : undefined} meta={jobsMeta} />
+		{@render jobList()}
+	{/if}
+{/snippet}
+
+{#snippet jobList()}
 	<EntityList label={title}>
 		{#each FIELD_JOBS as row (row.id)}
 			{#snippet facts()}

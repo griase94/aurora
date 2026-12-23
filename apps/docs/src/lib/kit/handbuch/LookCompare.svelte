@@ -6,7 +6,8 @@
 
 	A phone is drawn whole. A wider screen keeps at least three quarters of its
 	size and shows its top start part, because a look cannot be judged on a
-	thumbnail.
+	thumbnail. A screen marked `whole` is drawn to both edges instead, each on a
+	row of its own: for questions about where things stand, not how they look.
 
 	On a documentation page (`ask`) the frames wait for a click, like the Stage's:
 	each is a second preview with an app in it. The story itself starts live.
@@ -23,6 +24,8 @@
 		/** CSS pixels of the frame's window. */
 		width: number;
 		height: number;
+		/** Draw it from edge to edge, however small that makes it. */
+		whole?: boolean;
 		/** Further args of the story on this screen. */
 		args?: Record<string, string | boolean>;
 	}
@@ -59,9 +62,9 @@
 
 	function place(screen: LookScreen) {
 		const third = (room - GAP * (options.length - 1)) / options.length;
-		const columns = third >= minCell(screen) ? options.length : 1;
+		const columns = !screen.whole && third >= minCell(screen) ? options.length : 1;
 		const cell = Math.min(columns === 1 ? room : third, screen.width);
-		const least = screen.width <= PHONE ? 0 : 0.75;
+		const least = screen.whole || screen.width <= PHONE ? 0 : 0.75;
 		const scale = Math.max(least, Math.min(1, cell / screen.width));
 		return { columns, cell, scale };
 	}

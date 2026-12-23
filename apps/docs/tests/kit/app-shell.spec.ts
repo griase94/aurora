@@ -1366,3 +1366,54 @@ test("from seated to raised the page's end stays clear of the centre action", as
     })
     .toBeLessThanOrEqual(0.5);
 });
+
+// ── Where the page stands in a very wide window (pageAnchor) ──
+
+const PAGE_ANCHOR = "components-page-frames-appshell--page-anchor";
+
+/** The page column in the free room beside the navigation, and the list's key figures. */
+async function openAnchor(page: Page, pageAnchor: string, width: number) {
+  await page.setViewportSize({ width, height: 1440 });
+  await page.goto(`${storyUrl(PAGE_ANCHOR)}&args=pageAnchor:${pageAnchor}`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-page-anchor", pageAnchor);
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const room = (await slot(page, "app-shell-column").boundingBox())!;
+  const column = (await slot(page, "page-shell-column").boundingBox())!;
+  const rows = (await slot(page, "entity-list").boundingBox())!;
+  const figures = (await slot(page, "stat-card-strip").boundingBox())!;
+  return {
+    before: column.x - room.x,
+    after: room.x + room.width - (column.x + column.width),
+    width: column.width,
+    docked: figures.x >= rows.x + rows.width,
+  };
+}
+
+test("at 3440px the page is centred, near the navigation, or near it with its key figures docked", async ({
+  page,
+}) => {
+  const centred = await openAnchor(page, "centred", 3440);
+  expect(Math.abs(centred.before - centred.after)).toBeLessThanOrEqual(1);
+  expect(centred.before).toBeGreaterThan(128);
+  expect(centred.docked).toBe(false);
+
+  const anchored = await openAnchor(page, "anchored", 3440);
+  expect(anchored.before).toBeCloseTo(128, 0);
+  expect(anchored.width).toBeCloseTo(centred.width, 0);
+  expect(anchored.docked).toBe(false);
+
+  const rail = await openAnchor(page, "rail", 3440);
+  expect(rail.before).toBeCloseTo(128, 0);
+  expect(rail.width).toBeGreaterThan(centred.width);
+  expect(rail.docked).toBe(true);
+});
+
+test("in a window the page fills, the three anchors are one", async ({
+  page,
+}) => {
+  const centred = await openAnchor(page, "centred", 1440);
+  expect(await openAnchor(page, "anchored", 1440)).toEqual(centred);
+  expect(await openAnchor(page, "rail", 1440)).toEqual(centred);
+});
