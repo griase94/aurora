@@ -260,6 +260,30 @@ const AXES = /** @type {const} */ ([
   },
 ]);
 
+const SIDES = {
+  Color: ["Top", "Right", "Bottom", "Left"],
+  Style: ["Top", "Right", "Bottom", "Left"],
+  Width: ["Top", "Right", "Bottom", "Left"],
+  Radius: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"],
+};
+
+/** The same change of a border on every side, said once. @param {Difference[]} changes */
+function oneBorder(changes) {
+  let out = changes;
+  for (const [what, sides] of Object.entries(SIDES)) {
+    const names = sides.map((s) => `border${s}${what}`);
+    const hits = out.filter((c) => names.includes(c.prop));
+    const said = hits.map((c) => c.text.slice(c.prop.length));
+    if (hits.length < 4 || new Set(said).size > 1) continue;
+    const prop = `border${what}`;
+    out = [
+      ...out.filter((c) => !hits.includes(c)),
+      { prop, text: `${prop}${said[0]}` },
+    ];
+  }
+  return out;
+}
+
 /**
  * The elements that changed by themselves.
  * @param {Drawn[]} before
@@ -331,12 +355,14 @@ export function causes(
   before.forEach((d, i) => {
     if (at(to, i) < 0) return;
     const n = at(after, at(to, i));
-    const changes = Object.keys({ ...d.style, ...n.style })
-      .filter((p) => (d.style[p] ?? "") !== (n.style[p] ?? ""))
-      .map((p) => ({
-        prop: p,
-        text: `${p}: ${d.style[p] || "none"} -> ${n.style[p] || "none"}`,
-      }));
+    const changes = oneBorder(
+      Object.keys({ ...d.style, ...n.style })
+        .filter((p) => (d.style[p] ?? "") !== (n.style[p] ?? ""))
+        .map((p) => ({
+          prop: p,
+          text: `${p}: ${d.style[p] || "none"} -> ${n.style[p] || "none"}`,
+        })),
+    );
     if (d.text !== n.text)
       changes.push({ prop: "text", text: `text: "${d.text}" -> "${n.text}"` });
     if (changes.length) own.set(i, changes);

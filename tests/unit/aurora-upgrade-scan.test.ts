@@ -57,6 +57,25 @@ describe("causes", () => {
     ).toEqual([["input", "borderTopColor: red -> blue"]]);
   });
 
+  it("says a border that changed on every side once", () => {
+    const all = (color: string, left = color) => ({
+      style: {
+        borderTopColor: color,
+        borderRightColor: color,
+        borderBottomColor: color,
+        borderLeftColor: left,
+      },
+    });
+    expect(found([drawn("a", all("red"))], [drawn("a", all("blue"))])).toEqual([
+      ["a", "borderColor: red -> blue"],
+    ]);
+    const [one] = found(
+      [drawn("a", all("red"))],
+      [drawn("a", all("blue", "green"))],
+    );
+    expect(one?.[1]).toContain("borderLeftColor: red -> green");
+  });
+
   it("says nothing about an element that only moved", () => {
     expect(found([drawn("a")], [drawn("a", { y: 40 })])).toEqual([]);
   });
