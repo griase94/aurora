@@ -82,7 +82,8 @@ the wrapper sets `text-ink-500`, so a `currentColor` stroke gets it.
 
 **Instead**
 
-- An error → `ui/callout` with `tone="critical"`, or `layout/ErrorScreen`.
+- An error → `ui/callout` with `tone="critical"`, or the app's own error page
+  (a pattern, not an Aurora component).
 - Loading → `ui/skeleton`.
 - A blocking gap with a jump target → `ui/ProblemFlag`.
 - A guided first-use tour or a coachmark → a pattern, not a component: the

@@ -147,6 +147,8 @@ export const TAILWIND_COLORS: Readonly<Record<string, string>> = {
   "state-hover": "au-state-hover",
   "state-press": "au-state-press",
   press: "au-press",
+  "button-edge": "au-button-edge",
+  rule: "au-edge-rule",
 };
 
 /**
@@ -168,6 +170,7 @@ export const TAILWIND_SPACING: Readonly<Record<string, string>> = {
   "row-pad": "au-row-pad-y",
   "card-pad": "au-card-pad",
   "section-gap": "au-section-gap",
+  "form-row": "au-form-row-gap",
   hit: "au-hit-min",
 };
 

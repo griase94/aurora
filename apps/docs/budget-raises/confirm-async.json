@@ -1,0 +1,7 @@
+{
+  "why": "The confirm dialog shows why its act failed in a Callout, which it did not load before. InlineConfirm shares its messages, which gain a line.",
+  "entries": {
+    "confirm-dialog": 5652,
+    "inline-confirm": 409
+  }
+}

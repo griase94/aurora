@@ -1,0 +1,4 @@
+line 12: "au-field-edge-readonly": if this is a brand's value for the slot, the key is "au-field-edge-readonly-strong" now
+line 17: "au-field-edge" pins the role beside "au-field-edge-strong": drop it, or keep it on purpose
+line 20: "au-field-edge": if this is a brand's value for the slot, the key is "au-field-edge-strong" now
+line 21: --au-field-edge is set here and pins the edge: on a brand set --au-field-edge-strong, elsewhere use data-aurora-edges

@@ -15,13 +15,17 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { staleFiles } from "../../scripts/generate.js";
 import {
+  attributeScope,
+  axisRoles,
   CONTROL_ROW_RULE,
   COARSE_POINTER,
+  MORE_CONTRAST,
   cssValue,
   aliasTable,
   densityScope,
   BRAND_SCOPE,
   OUTSIDE_DENSITY,
+  outsideScopes,
   renderTokensCss,
   renderBrandCss,
   renderCustomPropertiesJson,
@@ -38,17 +42,21 @@ import {
   BRAND_SLOTS,
   CORE_TOKENS,
   DEPRECATED_ALIASES,
+  LOOK_AXES,
   PRODUCT_TOKENS,
+  RENAMED_SLOTS,
   TOKENS,
   token,
 } from "./tokens/index.js";
-import type { TokenDef } from "./tokens/types.js";
+import type { LookAxis, TokenDef } from "./tokens/types.js";
 import {
   TAILWIND_COLORS,
   TAILWIND_SHADOWS,
   TAILWIND_SPACING,
 } from "./tokens/tailwind.js";
-import { hex, parseColor } from "./brand/color.js";
+import { contrast, hex, parseColor } from "./brand/color.js";
+import { brandTokenMaps } from "./brand/contract.js";
+import { flatten, resolveColor, substitute, toHex } from "./brand/resolve.js";
 
 const LIB = dirname(fileURLToPath(import.meta.url));
 const read = (file: string) => readFileSync(resolve(LIB, file), "utf8");
@@ -403,6 +411,46 @@ describe("Tailwind mapping", () => {
   });
 });
 
+describe("rounded-nested", () => {
+  /** The declared formula in px for an outer radius, a padding and a brand. */
+  function nested(outer: number, pad: number, control = 10): number {
+    const css = read("tailwind.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const formula = /--radius-nested:\s*([^;]+);/.exec(css)![1]!;
+    const lengths = substitute(
+      formula,
+      {
+        "--nest-outer": `${outer}px`,
+        "--nest-pad": `${pad}px`,
+        "--au-radius-control": `${control}px`,
+      },
+      "light",
+    );
+    const clamp = (min: number, value: number, max: number) =>
+      Math.max(min, Math.min(value, max));
+    return new Function(
+      "max",
+      "clamp",
+      `return ${lengths.replace(/px\b/g, "")}`,
+    )(Math.max, clamp) as number;
+  }
+
+  it.each([
+    [4, 10],
+    [8, 6],
+    [12, 4],
+    [14, 4],
+    [16, 10],
+    [24, 10],
+  ])("in a 14px surface with a padding of %ipx is %ipx", (pad, want) => {
+    expect(nested(14, pad)).toBe(want);
+  });
+
+  it("follows a sharp brand's control radius", () => {
+    expect(nested(6, 24, 4)).toBe(4);
+    expect(nested(14, 24, 4)).toBe(4);
+  });
+});
+
 describe("light-dark()", () => {
   it("wraps a colour that differs and leaves the rest to the Dark block", () => {
     expect(cssValue("color", "#ffffff", "#101010")).toEqual({
@@ -690,5 +738,361 @@ describe("pointer and density scopes", () => {
       "--au-control-h-md: var(--au-control-h-row);",
     );
     expect(read("aurora.css")).toContain('[data-control-scope="row"]');
+  });
+});
+
+describe("look axes", () => {
+  const AXES = Object.entries(LOOK_AXES) as Array<[string, LookAxis]>;
+  /** An axis's knobs as they stand in the token list. */
+  const knobsOf = (axis: string) =>
+    TOKENS.filter((t) => t.look?.axis === axis).map((t) => ({
+      name: t.name,
+      light: t.light,
+      presets: t.look!.presets as Readonly<Record<string, string>>,
+    }));
+
+  interface Rule {
+    /** The media query around it, or "". */
+    media: string;
+    selector: string;
+    decls: Record<string, string>;
+  }
+  /** Every rule of a generated sheet, in source order. */
+  function rulesOf(css: string): Rule[] {
+    const out: Rule[] = [];
+    const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+    const walk = (text: string, media: string) => {
+      let at = 0;
+      for (;;) {
+        const open = text.indexOf("{", at);
+        if (open < 0) return;
+        let depth = 1;
+        let end = open + 1;
+        for (; depth > 0; end++)
+          if (text[end] === "{") depth++;
+          else if (text[end] === "}") depth--;
+        const head = flat(text.slice(text.lastIndexOf(";", open) + 1, open))
+          .replace(/^.*}\s*/, "")
+          .replace(/\(\s+/g, "(")
+          .replace(/\s+\)/g, ")");
+        const body = text.slice(open + 1, end - 1);
+        if (head.startsWith("@"))
+          walk(body, head.startsWith("@media") ? head : media);
+        else
+          out.push({
+            media,
+            selector: head,
+            decls: Object.fromEntries(
+              [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [
+                m[1]!,
+                flat(m[2]!),
+              ]),
+            ),
+          });
+        at = end;
+      }
+    };
+    walk(css.replace(/\/\*[\s\S]*?\*\//g, ""), "");
+    return out;
+  }
+  const SHEETS = ["core.css", "aurora.css"] as const;
+
+  it.each(AXES)(
+    "%s: the default names a preset, and so does the high-contrast one",
+    (_, axis) => {
+      expect(axis.presets).toContain(axis.default);
+      if (axis.moreContrast !== undefined)
+        expect(axis.presets).toContain(axis.moreContrast);
+      // `custom` is every axis's own word for a scope that restates nothing.
+      expect(axis.presets).not.toContain("custom");
+    },
+  );
+
+  it.each(AXES)(
+    "%s: a knob is a plain number in every preset, the default's as its own value",
+    (name, axis) => {
+      const knobs = knobsOf(name);
+      expect(knobs.length).toBeGreaterThan(0);
+      for (const knob of knobs) {
+        expect(Object.keys(knob.presets), knob.name).toEqual([...axis.presets]);
+        for (const value of Object.values(knob.presets))
+          expect(value, knob.name).toMatch(/^\d*\.?\d+(?:%|px|rem)?$/);
+        expect(knob.light, knob.name).toBe(knob.presets[axis.default]);
+      }
+    },
+  );
+
+  describe.each(SHEETS)("%s", (file) => {
+    const rules = rulesOf(read(file));
+
+    it.each(AXES)(
+      "%s: every preset scope restates every knob, the default included",
+      (name, axis) => {
+        for (const preset of axis.presets) {
+          const rule = rules.find(
+            (r) =>
+              !r.media && r.selector === attributeScope(axis.attribute, preset),
+          );
+          expect(rule?.decls, preset).toEqual(
+            Object.fromEntries(
+              knobsOf(name).map((k) => [`--${k.name}`, k.presets[preset]]),
+            ),
+          );
+        }
+        // A custom scope is the element's own: no rule sets a value for it.
+        expect(read(file)).not.toContain(`${axis.attribute}="custom"`);
+      },
+    );
+
+    it.each(AXES)(
+      "%s: a brand scope inside an axis scope does not redeclare a knob",
+      (name, axis) => {
+        // The axis attribute itself is in the first rule: a custom or a
+        // misspelled scope around the brand element would otherwise leave the
+        // knobs it does not set undefined, and an edge would turn full ink.
+        const outside = [BRAND_SCOPE, attributeScope(axis.attribute)]
+          .map((s) => `${s}${outsideScopes(axis.attribute)}`)
+          .join(", ");
+        const scopes = axis.presets.map((p) =>
+          attributeScope(axis.attribute, p),
+        );
+        for (const knob of knobsOf(name)) {
+          const declaring = rules.filter(
+            (r) => !r.media && `--${knob.name}` in r.decls,
+          );
+          // Outside every scope first, then the scopes: on an element that is
+          // both, the later rule wins, and a nested brand matches neither.
+          expect(declaring.map((r) => r.selector)).toEqual([
+            outside,
+            ...scopes,
+          ]);
+          expect(declaring[0]!.decls[`--${knob.name}`]).toBe(knob.light);
+        }
+      },
+    );
+
+    it.each(AXES)(
+      "%s: under prefers-contrast: more every scope takes the high-contrast preset",
+      (name, axis) => {
+        const more = rules.filter((r) => r.media === MORE_CONTRAST);
+        const own = more.filter((r) => r.selector.includes(axis.attribute));
+        if (axis.moreContrast === undefined) {
+          expect(own).toEqual([]);
+          return;
+        }
+        expect(own).toHaveLength(1);
+        // Any value of the attribute, a custom one too, and outside every scope.
+        expect(own[0]!.selector).toBe(
+          `${BRAND_SCOPE}${outsideScopes(axis.attribute)}, ${attributeScope(axis.attribute)}`,
+        );
+        expect(own[0]!.decls).toEqual(
+          Object.fromEntries(
+            knobsOf(name).map((k) => [
+              `--${k.name}`,
+              `${k.presets[axis.moreContrast!]} !important`,
+            ]),
+          ),
+        );
+      },
+    );
+
+    it("declares a role that reads a knob on every brand scope and on every scope of the axis", () => {
+      // A formula resolves on the element that declares it: without the
+      // second rule an axis scope that is no brand scope would move the knob
+      // and inherit the finished colour from the brand scope around it.
+      const roles = axisRoles(TOKENS);
+      expect(roles.map((r) => r.token.name)).toEqual(
+        expect.arrayContaining(Object.keys(RENAMED_SLOTS)),
+      );
+      for (const { token: role, attribute } of roles) {
+        const declaring = rules.filter((r) => `--${role.name}` in r.decls);
+        expect(
+          declaring.map((r) => r.selector),
+          role.name,
+        ).toEqual([BRAND_SCOPE, attributeScope(attribute)]);
+        expect(declaring[0]!.decls).toMatchObject(declaring[1]!.decls);
+      }
+    });
+  });
+
+  it("restates the old names of those roles too", () => {
+    for (const file of ["aliases.css", "aurora.css"])
+      for (const { token: role, attribute } of axisRoles(TOKENS))
+        for (const alias of role.aliases ?? [])
+          expect(
+            rulesOf(read(file))
+              .filter((r) => r.decls[`--${alias}`] === `var(--${role.name})`)
+              .map((r) => r.selector),
+            `${file} --${alias}`,
+          ).toEqual([BRAND_SCOPE, attributeScope(attribute)]);
+  });
+
+  it("a role that reads a knob has one formula for every mode, screen and density", () => {
+    // No selector tells an axis scope which mode it is in.
+    for (const { token: role } of axisRoles(TOKENS)) {
+      expect(
+        cssValue(role.type, role.light, role.dark).dark,
+        role.name,
+      ).toBeUndefined();
+      expect(role.p3 ?? role.coarse ?? role.density, role.name).toBeUndefined();
+    }
+  });
+
+  it("finds a role of another list that reads one of Aurora's", () => {
+    const css = renderTokensCss({
+      selector: ".app",
+      layer: false,
+      tokens: [
+        {
+          name: "app-box-edge",
+          tier: "comp",
+          owner: "core",
+          type: "color",
+          group: "App",
+          light: "var(--au-field-edge)",
+          description: "probe",
+          aliases: ["box-edge"],
+        },
+      ],
+    });
+    const scope = attributeScope(LOOK_AXES.edges.attribute);
+    expect(
+      rulesOf(css)
+        .filter((r) => r.selector === scope)
+        .map((r) => r.decls),
+    ).toEqual([
+      { "--app-box-edge": "var(--au-field-edge)" },
+      { "--box-edge": "var(--app-box-edge)" },
+    ]);
+  });
+
+  describe("edges", () => {
+    /** A field role's colour in a mode, the axis at one preset. */
+    const at = (preset: string, role: string, mode: "light" | "dark") => {
+      const map = {
+        ...brandTokenMaps()[mode],
+        ...Object.fromEntries(
+          knobsOf("edges").map((k) => [`--${k.name}`, k.presets[preset]!]),
+        ),
+      };
+      const c = resolveColor(`var(--${role})`, map, mode);
+      return [c.r, c.g, c.b, c.alpha ?? 1].map(
+        (v) => Math.round(v * 1e6) / 1e6,
+      );
+    };
+    const alpha = (preset: string, role: string, mode: "light" | "dark") =>
+      at(preset, role, mode)[3]!;
+
+    it.each(["light", "dark"] as const)(
+      "each role is its strong slot, exactly, at strong (%s)",
+      (mode) => {
+        for (const [role, slot] of Object.entries(RENAMED_SLOTS))
+          expect(at("strong", role, mode), role).toEqual(
+            at("strong", slot, mode),
+          );
+      },
+    );
+
+    it.each(["light", "dark"] as const)(
+      "keeps the order read-only, rest, hover in every preset, each preset firmer than the last (%s)",
+      (mode) => {
+        const { presets } = LOOK_AXES.edges;
+        for (const preset of presets) {
+          const rest = alpha(preset, "au-field-edge", mode);
+          expect(
+            alpha(preset, "au-field-edge-readonly", mode),
+            preset,
+          ).toBeLessThan(rest);
+          expect(
+            alpha(preset, "au-field-edge-hover", mode),
+            preset,
+          ).toBeGreaterThan(rest);
+        }
+        for (const role of Object.keys(RENAMED_SLOTS)) {
+          const steps = presets.map((p) => alpha(p, role, mode));
+          expect(steps, role).toEqual([...steps].sort((a, b) => a - b));
+        }
+      },
+    );
+
+    it.each(["light", "dark"] as const)(
+      "a neutral button and a field in one row rest on one edge (%s)",
+      (mode) => {
+        const { presets } = LOOK_AXES.edges;
+        for (const preset of presets)
+          expect(at(preset, "au-button-edge", mode), preset).toEqual(
+            at(preset, "au-field-edge", mode),
+          );
+      },
+    );
+
+    it("leaves the edge of a checkbox, a radio and a switch alone", () => {
+      expect(axisRoles(TOKENS).map((r) => r.token.name)).not.toContain(
+        "au-control-edge",
+      );
+    });
+  });
+});
+
+describe("the rule above a total", () => {
+  it.each(["light", "dark"] as const)(
+    "shows on the card, firmer than the hairline (%s)",
+    (mode) => {
+      const map = brandTokenMaps()[mode];
+      const read = (name: string) => resolveColor(`var(--${name})`, map, mode);
+      const card = read("au-surface-raised");
+      const on = (name: string) =>
+        contrast(flatten(read(name), card), toHex(card));
+      expect(on("au-edge-rule")).toBeGreaterThanOrEqual(1.45);
+      expect(on("au-edge-rule")).toBeLessThan(2);
+      expect(on("au-edge-rule")).toBeGreaterThan(on("au-edge-hairline") + 0.25);
+    },
+  );
+});
+
+describe("slots with an earlier name", () => {
+  it("each old name is a role now, and its successor a slot", () => {
+    for (const [old, slot] of Object.entries(RENAMED_SLOTS)) {
+      expect(token(old)?.owner, old).toBe("core");
+      expect(token(slot)?.owner, slot).toBe("brand");
+    }
+  });
+
+  it("renderBrandCss pins the role with an old name and fills the new slot from it", () => {
+    const css = renderBrandCss({
+      id: "demo",
+      values: { "au-field-edge": { light: "#777777", dark: "#888888" } },
+    });
+    expect(css).toContain("--au-field-edge: light-dark(#777777, #888888);");
+    expect(css).toContain("Fill --au-field-edge-strong alone.");
+    // An axis scope inside the brand takes its share of the brand's own ink.
+    expect(css).toContain(
+      "--au-field-edge-strong: light-dark(#777777, #888888);",
+    );
+    // The new slot wins where a brand gives both.
+    expect(
+      renderBrandCss({
+        id: "demo",
+        values: {
+          "au-field-edge": { light: "#777777" },
+          "au-field-edge-strong": { light: "#666666" },
+        },
+      }).match(/--au-field-edge-strong: [^;]+;/g),
+    ).toEqual(["--au-field-edge-strong: #666666;"]);
+  });
+
+  it("the token maps read an old name as the role and as the strong edge", () => {
+    const old = { light: "#777777", dark: "#888888" };
+    const { light, dark } = brandTokenMaps({ "au-field-edge": old });
+    expect(light["--au-field-edge"]).toBe(old.light);
+    expect(light["--au-field-edge-strong"]).toBe(old.light);
+    expect(dark["--au-field-edge-strong"]).toBe(old.dark);
+    // The new slot wins where a brand fills both.
+    expect(
+      brandTokenMaps({
+        "au-field-edge": old,
+        "au-field-edge-strong": { light: "#666666" },
+      }).light["--au-field-edge-strong"],
+    ).toBe("#666666");
   });
 });

@@ -91,10 +91,19 @@ that matches your task before you start:
 - adding or changing a rule or convention (charter, guard, codemod, migration note):
   `changing-a-rule`
 - reviewing an Aurora pull request before merge: `reviewing-library-prs`
+- sorting the open issues, building the maintainer's queue, starting an issue from it:
+  `triaging-issues`
+- building an issue (request, change, defect, refinement) through to its release:
+  `taking-an-issue-to-release`
+- a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
+  `maintaining-skills`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
-changes a convention updates its skill in the same pull request.
+changes a convention updates its skill in the same pull request. When any skill here sent you
+wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
+`Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an
+issue; without the line the next agent is misled the same way.
 
 ## What belongs here
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { de } from "../../../locales/de/index.js";
 import { en } from "../../../locales/en/index.js";
 import Host from "./Toggletip.test.svelte";
@@ -125,6 +127,30 @@ describe("Toggletip", () => {
   it("sizes the trigger by the size scale", () => {
     render(Host, { props: { size: "xl" } });
     expect(trigger().getAttribute("data-size")).toBe("xl");
+  });
+
+  it("names the touch target on the trigger only where the caller does", () => {
+    render(Host);
+    expect(trigger().hasAttribute("data-touch-target")).toBe(false);
+    cleanup();
+    render(Host, { props: { touchTarget: "box" } });
+    expect(trigger().getAttribute("data-touch-target")).toBe("box");
+  });
+
+  it("keeps the circle's own box under a coarse pointer unless a box is asked for", () => {
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const coarse = css.slice(css.indexOf("@media (any-pointer: coarse)"), css.indexOf("@media (hover: hover)"));
+    const rule = (selector: string) => coarse.slice(coarse.indexOf(`${selector} {`)).split("}")[0];
+    expect(rule('[data-slot="toggletip-trigger"]')).toContain(
+      "--_box: max(var(--_d), var(--au-toggletip-touch-box, 0px));",
+    );
+    expect(rule('[data-touch-target="overlay"]')).toContain("--_box: var(--_d);");
+    expect(rule('[data-touch-target="box"]')).toContain("--_box: max(var(--_d), var(--au-hit-min, 44px));");
+  });
+
+  it("keeps its glyph's size inside a field that sizes the icons in its slots", () => {
+    render(Host);
+    expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 12px; height: 12px/);
   });
 
   it("grows the tap target to the shared hit floor token", () => {

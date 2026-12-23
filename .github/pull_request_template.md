@@ -22,6 +22,8 @@ Codemods: <!-- none, or the rule ids an app must run, with `pnpm exec aurora-cod
 
 <!-- What a reviewer must look at by hand (a rendering, a screen reader, a breaking change for consumers), or "Nothing." -->
 
+<!-- Only if a skill in .claude/skills or packages/svelte/skills misled you, one line: Skill notes: <skill>: <what it said or missed> → <what was right> -->
+
 ---
 
 Labels: exactly one of `aurora:major`, `aurora:minor`, `aurora:patch`, `aurora:skip` (see CONTRIBUTING.md). Everything in this pull request is public: no secrets, no private names, paths or links.

@@ -145,9 +145,8 @@ describe("SmartDateField: words become a day", () => {
     type("15.09.2026");
     expect(line(container).textContent).toContain("Dienstag, 15. September 2026");
     await leave();
-    await settle();
-    flushSync();
-    expect(line(container).textContent).not.toContain("September");
+    // The echo fades out first: wait for its end, not for a time.
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("September"));
     expect(line(container).textContent).toContain("Das Datum auf dem Kassenzettel.");
   });
 
@@ -764,14 +763,19 @@ describe("SmartDateField: chips, charge, bounds and binding", () => {
     expect(screen.getByTestId("bound").textContent).toBe("2026-09-15");
   });
 
-  it("the word chip asks its question, and the quick chip saying the same steps back", async () => {
+  it("the word chip asks its question in the quick picks' place, and taking it marks the pick", async () => {
     const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"] } } });
     type("ges");
     await leave();
     expect(line(container).textContent).toContain("Meintest du");
-    expect(screen.queryByRole("button", { name: "Gestern" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Heute" })).toBeTruthy();
+    expect(container.querySelector("[data-slot=date-field-quick]")).toBeNull();
     expect(spoken.join(" ")).toContain("Meintest du gestern?");
+    line(container).querySelector<HTMLElement>("[data-smart-chip]")!.click();
+    flushSync();
+    await leave();
+    expect(input().value).toBe("29.09.2026");
+    expect(screen.getByRole("button", { name: "Gestern", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Heute", pressed: false })).toBeTruthy();
   });
 
   it("the choices stay one row: no lone „?“ wrapping on its own", async () => {
@@ -792,13 +796,12 @@ const _sameShape: _DateHasVariants = {} as _IbanHasVariants;
 void _sameShape;
 
 describe("SmartDateField: quick chips after the line", () => {
-  it("inside a FieldGroup the quick chips follow the line in the DOM, so Tab goes line chip → Heute → Gestern", async () => {
+  it("inside a FieldGroup the quick chips follow the line in the DOM, so Tab goes field → Heute → Gestern", () => {
     const { container } = render(Harness, { props: { field: { quick: ["today", "yesterday"], max: "2026-09-30" } } });
-    type("15");
-    await leave();
-    const chip = line(container).querySelector("[data-smart-chip]")!;
     const heute = screen.getByRole("button", { name: "Heute" });
-    expect(chip.compareDocumentPosition(heute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const gestern = screen.getByRole("button", { name: "Gestern" });
+    expect(line(container).compareDocumentPosition(heute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heute.compareDocumentPosition(gestern) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(heute.closest('[data-slot="field-after"]')).not.toBeNull();
   });
 });
@@ -850,5 +853,138 @@ describe("SmartDateField: the trailing edge", () => {
     expect(container.querySelector("[data-slot=date-field-glyph]")).not.toBeNull();
     expect(container.querySelector("button[aria-label]")).toBeNull();
     expect(status(container).dataset.s).toBe("none");
+  });
+});
+
+describe("SmartDateField: where the quick picks stand", () => {
+  const row = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot=date-field-quick]");
+  const show = (field: Record<string, unknown>) =>
+    render(Harness, { props: { field: { quick: ["today", "yesterday"], ...field } } });
+
+  it("line (default): after the hint, in a named group outside the description", () => {
+    const { container } = show({});
+    const r = row(container)!;
+    expect(r.getAttribute("role")).toBe("group");
+    expect(r.getAttribute("aria-label")).toBe("Schnellauswahl");
+    expect(r.closest("[data-slot=field-after]")).not.toBeNull();
+    const described = input().getAttribute("aria-describedby")!.split(" ");
+    for (const id of described) expect(document.getElementById(id)?.contains(r) ?? false).toBe(false);
+  });
+
+  it("marks the pick that names the field's day, and only that one", async () => {
+    show({});
+    const pressed = () =>
+      screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent?.trim());
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    screen.getByRole("button", { name: "Gestern" }).click();
+    flushSync();
+    await settle();
+    expect(pressed()).toEqual(["Gestern"]);
+    screen.getByRole("button", { name: "Heute" }).click();
+    flushSync();
+    await settle();
+    expect(pressed()).toEqual(["Heute"]);
+    expect(input().value).toBe("30.09.2026");
+  });
+
+  it("inside: in the frame while the field is empty, gone with the first character", async () => {
+    const { container } = show({ quickAt: "inside" });
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
+    type("1");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+  });
+
+  it("inside: the calendar's button stays the same element while the picks come and go", async () => {
+    const { container } = show({ quickAt: "inside" });
+    const trigger = () => container.querySelector("[data-slot=smart-trail] > button");
+    const before = trigger();
+    expect(before).not.toBeNull();
+    type("1");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+    expect(trigger()).toBe(before);
+  });
+
+  it("a problem on leave opens the row after the line only once the press is over", async () => {
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: ["today"] } },
+    });
+    await settle();
+    const after = () => container.querySelector("[data-slot=field-after]");
+    // Only the leave names a word it cannot read: nothing opened while typing.
+    type("blub");
+    expect(after()).toBeNull();
+    document.dispatchEvent(new Event("pointerdown"));
+    input().blur();
+    await settle();
+    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("‚blub‘ verstehen wir nicht");
+    expect(after()).toBeNull();
+    document.dispatchEvent(new Event("pointerup"));
+    await settle();
+    expect(after()?.contains(row(container))).toBe(true);
+  });
+
+  it("label: at the end of the label's row", () => {
+    const { container } = show({ quickAt: "label" });
+    expect(row(container)!.closest("[data-slot=field-aside]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-slot=date-field-quick]")).toHaveLength(1);
+  });
+
+  it("the field's own chips take the row's place, and its room stays", async () => {
+    const { container } = show({});
+    type("15");
+    await leave();
+    const offered = container.querySelector("[data-smart-line] [data-smart-chip]");
+    expect(offered, "a bare day is offered as a whole date").not.toBeNull();
+    expect(row(container)).toBeNull();
+    expect(container.querySelector("[data-slot=field-after]")).not.toBeNull();
+  });
+
+  it("calendar: the form shows none", () => {
+    const { container } = show({ quickAt: "calendar" });
+    expect(row(container)).toBeNull();
+  });
+
+  it("read-only shows none anywhere", () => {
+    for (const quickAt of ["line", "inside", "label"]) {
+      const { container } = show({ quickAt, readonly: true, value: "2026-09-12" });
+      expect(row(container)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("offers no day the bounds refuse", () => {
+    show({ quick: ["yesterday", "today", "tomorrow"], max: "2026-09-30" });
+    expect(screen.queryByRole("button", { name: "Morgen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Heute" })).toBeTruthy();
+  });
+
+  it("a stored date keeps the picks beside it when the field takes focus; typed text is echoed", async () => {
+    // No hint here, so the picks stand in the line itself.
+    const { container } = render(Harness, {
+      props: { hint: "", field: { value: "2026-09-12", quick: ["today"] } },
+    });
+    await settle();
+    input().focus();
+    flushSync();
+    await settle();
+    expect(row(container)).not.toBeNull();
+    input().select();
+    type("14.09.2026");
+    flushSync();
+    await settle();
+    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("Montag, 14. September 2026");
+    expect(row(container)).toBeNull();
+  });
+
+  it("takes a pick of the app's own", async () => {
+    show({ quick: [{ key: "q", label: "Quartalsbeginn", date: "2026-07-01" }] });
+    screen.getByRole("button", { name: "Quartalsbeginn" }).click();
+    flushSync();
+    await settle();
+    expect(screen.getByTestId("iso").textContent).toBe("2026-07-01");
   });
 });

@@ -55,6 +55,18 @@ character with the pop at the caret and speaks in FieldGroup's one line.
   submit and then speaks the browser's language.
 - Showing an address someone else owns: that is text, not a field.
 
+**Ask first**
+
+- Is it the sign-in? Then `autocompleteToken="username"`, so a password manager fills it and
+  one confident typo stops the form once.
+- Can the server only send to plain ASCII addresses? Then `asciiOnly`.
+- Do most people write from your organisation's addresses? Then `domains` puts them above
+  every provider.
+
+**Also called**
+
+- email input, mail address, login field, sign-in, typo check
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

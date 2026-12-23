@@ -11,11 +11,5 @@ export const filterChips: FamilyStories = {
     "matrix:coarse:components-choice-filterchips--states": [
       "story root overflows: N > N",
     ],
-    "rtl:fine:components-choice-filterchips--overflow": [
-      "story root overflows: N > N",
-    ],
-    "rtl:coarse:components-choice-filterchips--overflow": [
-      "story root overflows: N > N",
-    ],
   },
 };
