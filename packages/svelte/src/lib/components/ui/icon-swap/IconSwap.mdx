@@ -55,7 +55,8 @@ One grid cell, glyph `a` and glyph `b` stacked in it. The inactive glyph is
 ## 05 States
 
 `swapped` false shows `a`, true shows `b`. `prefers-reduced-motion: reduce`
-keeps the cross-fade and drops the scale, the blur and the drawn stroke.
+keeps the cross-fade and drops the scale, the blur and the drawn stroke: with
+`draw`, glyph b is there at once, complete, while `a` fades out.
 `instant` swaps with no transition.
 
 <Canvas of={Stories.ReducedMotion} sourceState="none" withToolbar={false} />

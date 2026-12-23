@@ -113,9 +113,9 @@
 			 * the chevron stands alone. Needs an ancestor with `@container`.
 			 */
 			fold: {
-				// The chevron alone still makes a target 24px wide (WCAG 2.5.8).
+				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
 				true: {
-					root: '@max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only'
 				},
 				false: {}

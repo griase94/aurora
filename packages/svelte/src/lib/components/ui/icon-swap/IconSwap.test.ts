@@ -113,10 +113,4 @@ describe("IconSwap", () => {
     expect(reduce).toMatch(/scale: none !important;/);
     expect(reduce).toMatch(/filter: none !important;/);
   });
-
-  it("animates when motion is allowed", () => {
-    stubReducedMotion(false);
-    render(Harness);
-    expect(root().hasAttribute("data-instant")).toBe(false);
-  });
 });

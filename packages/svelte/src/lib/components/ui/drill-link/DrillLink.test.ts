@@ -170,10 +170,11 @@ describe("ui/drill-link — element, anatomy, access", () => {
     expect(a.className.split(/\s+/).filter((c) => /^rounded-/.test(c))).toEqual(["rounded-inner"]);
   });
 
-  it("stays 24px wide when the label folds away", () => {
+  it("stays 24px wide and high when the label folds away", () => {
     const folded = root(render(Harness, { props: { fold: true } }).container);
     expect(folded.className).toContain("@max-[520px]:min-w-6");
+    expect(folded.className).toContain("@max-[520px]:min-h-6");
     cleanup();
-    expect(root(render(Harness, { props: {} }).container).className).not.toContain("min-w-6");
+    expect(root(render(Harness, { props: {} }).container).className).not.toMatch(/min-[wh]-6/);
   });
 });

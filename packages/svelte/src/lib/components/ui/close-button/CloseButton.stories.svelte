@@ -22,7 +22,7 @@
 			{ keys: "Enter / Space", effect: "Activates. Native button semantics.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "md (default)", classes: 'Button variant="ghost" size="icon-sm" (size-8 + hit-area); CLOSE_PLACEMENT in a corner', guard: "CloseButton.test.ts" },
+			{ size: "md (default)", classes: 'Button variant="ghost" size="sm" (size-8 + rounded-inner + hit-area); CLOSE_PLACEMENT in a corner', guard: "CloseButton.test.ts" },
 			{ size: "sm", classes: "size-6 with a 14px glyph (toasts, chips); the hit area still reaches 44px under touch", guard: "CloseButton.test.ts" },
 			{ size: "lg", classes: "size-10, for a surface drawn at arm's length", guard: "CloseButton.test.ts" },
 		],
@@ -40,7 +40,7 @@
 			},
 			{
 				date: "2026-10-26",
-				ruling: "32px drawn (icon-sm) with the Button's 44px hit area under a coarse pointer, one corner placement (CLOSE_PLACEMENT) shared by Dialog and Sheet: centred on the title's first line, the glyph's edge on the content edge.",
+				ruling: "32px drawn (`sm`, inner corner) with the Button's 44px hit area under a coarse pointer, one corner placement (CLOSE_PLACEMENT) shared by Dialog and Sheet: centred on the title's first line, the glyph's edge on the content edge.",
 				ref: "CLOSE_PLACEMENT",
 			},
 			{
@@ -140,7 +140,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "gesperrt"]}
-			rule="variant='ghost' size='icon-sm' (size-8 + hit-area)"
+			rule="variant='ghost' size='sm' (size-8 + rounded-inner + hit-area)"
 			ruleSource="CloseButton"
 		>
 			{#snippet specimen(state)}<CloseButton disabled={state === "gesperrt"} />{/snippet}

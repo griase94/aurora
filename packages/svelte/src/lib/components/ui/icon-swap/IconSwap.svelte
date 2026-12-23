@@ -18,7 +18,8 @@
 	 * and an optional `label` carry the change. The label is spoken through
 	 * the shared polite region OUTSIDE the host ($lib/a11y/announce), so it
 	 * never becomes part of a button's accessible name. Reduced motion: the two
-	 * glyphs cross-fade, without scale, blur or a drawn stroke.
+	 * glyphs cross-fade, without scale or blur; with `draw`, b is there at once,
+	 * complete, while a fades out.
 	 */
 	export const iconSwapVariants = tv({
 		base: "relative inline-grid shrink-0 place-items-center align-middle [&_[data-layer]]:[grid-area:1/1] [&_[data-layer]]:grid [&_[data-layer]]:place-items-center",
