@@ -54,6 +54,13 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/data-slot="side-nav-panel" data-state="open"[^>]*><ul data-slot="side-nav-children" id="[^"]+-children-reports"/);
   });
 
+  it("names its mark, and keeps the semibold room of every label so no row moves", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-nav-mark="tint"/);
+    const out = html({ url: at("/invoices"), navMark: "bar" });
+    expect(out).toMatch(/<nav[^>]*data-nav-mark="bar"/);
+    expect(out).toMatch(/data-slot="side-nav-label" data-label="Invoices"[^>]*><span[^>]*>Invoices</);
+  });
+
   it("labels a section's list by its label", () => {
     const out = html({ url: at("/") });
     const id = out.match(/data-slot="side-nav-section-label" id="([^"]+)"/)?.[1];

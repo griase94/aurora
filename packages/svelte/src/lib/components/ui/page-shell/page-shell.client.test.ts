@@ -16,6 +16,19 @@ const shellCap = () =>
     .querySelector<HTMLElement>('[data-slot="app-shell-column"]')!
     .style.getPropertyValue("--au-page-width-custom");
 
+describe("the page's own navigation", () => {
+  const mark = () => document.querySelector('nav[aria-label="Settings"]')!.getAttribute("data-nav-mark");
+
+  it("is quieter than the app's, unless it names a mark", () => {
+    const { unmount } = render(Host, { props: { width: "form", sideNav: {} } });
+    expect(mark()).toBe("ink");
+    expect(document.querySelector('[data-slot="app-shell-nav-panel"] nav')!.getAttribute("data-nav-mark")).toBe("tint");
+    unmount();
+    render(Host, { props: { width: "form", sideNav: { navMark: "tint" } } });
+    expect(mark()).toBe("tint");
+  });
+});
+
 describe("the local-nav disclosure", () => {
   it("reports a change, and stays silent when the caller refuses it", () => {
     const onNavOpenChange = vi.fn();

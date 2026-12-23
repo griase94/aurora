@@ -701,6 +701,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [61, 49],
   }),
   (m) => ({
+    name: "current indicator on sunken (the icon of navMark=ink)",
+    fg: px("--au-current-indicator", m),
+    bg: px("--au-surface-sunken", m),
+    role: "ui",
+    lcPin: [65, 50],
+  }),
+  (m) => ({
     name: "current ink on current fill",
     fg: px("--au-current-ink", m),
     bg: px("--au-current-fill", m),

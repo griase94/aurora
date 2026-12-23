@@ -4,6 +4,7 @@ export type {
   NavItem,
   NavItemState,
   NavLayout,
+  NavMark,
   NavMatch,
   NavMatchResult,
   ShellSlotLayout,
