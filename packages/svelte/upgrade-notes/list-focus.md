@@ -14,3 +14,19 @@
   keeping it does no harm. Code that checks `document.activeElement === document.body` after such
   an action sees another element now: drop the check, or ask for the element you mean.
 - Check: press the button with the keyboard, then Tab: the next stop is near where you were.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "_shared",
+        "list-query",
+        "selection-bar"
+      ],
+      "look": "same",
+      "why": "Only where keyboard focus goes when a button leaves changed: the texts are selectors and the shared helper that finds the next control."
+    }
+  ]
+}
+```
