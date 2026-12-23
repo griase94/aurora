@@ -313,6 +313,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
+	import { CONTROL_ROW_SCOPE } from '../_shared/control-size.js';
 	import X from '@lucide/svelte/icons/x';
 	import { Checkbox } from '../checkbox/index.js';
 	import ListStateLine from './ListStateLine.svelte';
@@ -1305,7 +1306,9 @@
 					     text is large (200%): the row never breaks and never pushes
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
 					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-						{#if sort}{@render sort('row')}{/if}
+						{#if sort}
+							<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
+						{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
 					</div>
@@ -1420,7 +1423,9 @@
 {/snippet}
 
 {#snippet rowSort(placement: 'row' | 'bar')}
-	{#if placement === 'row'}{@render sort?.('row')}{/if}
+	{#if placement === 'row'}
+		<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort?.('row')}</div>
+	{/if}
 {/snippet}
 
 {#snippet viewLead()}
