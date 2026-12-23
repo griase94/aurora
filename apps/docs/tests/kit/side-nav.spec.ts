@@ -244,3 +244,65 @@ test("opening a second flyout closes the first", async ({ page }) => {
   await expect(first).toBeHidden();
   await expect(triggers.nth(0)).toHaveAttribute("aria-expanded", "false");
 });
+
+test("a rail without labels names a link in a tooltip on hover, an item with a flyout does not", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const rail = page.locator(`${RAIL}[data-rail-labels="never"]`);
+  const link = rail.locator('a[href="/invoices"]');
+  await link.hover();
+  const bubble = page.locator('[data-slot="tooltip-content"]');
+  await expect(bubble).toHaveText("Invoices");
+  // The link keeps its own name: label, badge and all.
+  await expect(link).not.toHaveAttribute("aria-labelledby");
+  await rail.locator(TOGGLE).first().hover();
+  await expect(
+    rail.locator('[data-slot="side-nav-flyout"]').first(),
+  ).toBeVisible();
+  await expect(bubble).toHaveCount(0);
+});
+
+test("pressing the current row draws the press over its fill", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
+  const current = page.locator(`${EXPANDED} [data-current]`).first();
+  await expect(current).toHaveCSS("background-image", "none");
+  await current.hover();
+  await page.mouse.down();
+  await expect(current).toHaveCSS("background-image", /linear-gradient/);
+  await page.mouse.up();
+});
+
+test("the height of a sub-item is a hook, its default is today's", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
+  const nav = page.locator(EXPANDED).first();
+  const child = nav
+    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
+    .first();
+  await expect(child).toHaveCSS("min-height", "36px");
+  await expect(child).toHaveCSS("padding-top", "6px");
+  await nav.evaluate((el) =>
+    el.style.setProperty("--au-app-shell-nav-subitem-height", "1.75rem"),
+  );
+  await expect.poll(async () => (await child.boundingBox())!.height).toBe(28);
+});
+
+test("a rail's flyout draws its rows as the full list does", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.click();
+  const row = flyout
+    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
+    .first();
+  const label = row.locator('[data-slot="side-nav-label"]');
+  await expect(label).toHaveCSS("font-size", "14px");
+  await expect(label).toHaveCSS("text-align", "start");
+  await row.evaluate((el) => el.setAttribute("data-current", ""));
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

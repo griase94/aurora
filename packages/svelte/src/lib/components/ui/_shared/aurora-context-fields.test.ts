@@ -59,6 +59,19 @@ describe("hourCycle", () => {
   });
 });
 
+describe("tabsVariant", () => {
+  it("is unset by default, takes the input, is inherited and follows update()", () => {
+    expect(createAuroraContext().tabsVariant).toBeUndefined();
+    const outer = createAuroraContext({ tabsVariant: "soft" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).tabsVariant).toBe("soft");
+    expect(createAuroraContext({ tabsVariant: "underline" }, outer).tabsVariant).toBe("underline");
+    outer.update({ tabsVariant: "underline" });
+    expect(outer.tabsVariant).toBe("underline");
+    outer.update(null);
+    expect(outer.tabsVariant).toBe("soft");
+  });
+});
+
 describe("switchThumbGlyph", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().switchThumbGlyph).toBeUndefined();
@@ -74,6 +87,42 @@ describe("switchThumbGlyph", () => {
     expect(ctx.switchThumbGlyph).toBe("marks");
     ctx.update(null);
     expect(ctx.switchThumbGlyph).toBe("plain");
+  });
+});
+
+describe("toastLifetimes", () => {
+  it("is unset by default, takes the input and is inherited", () => {
+    expect(createAuroraContext().toastLifetimes).toBeUndefined();
+    const outer = createAuroraContext({ toastLifetimes: { short: 5000 } });
+    expect(outer.toastLifetimes).toEqual({ short: 5000 });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).toastLifetimes).toEqual({ short: 5000 });
+  });
+
+  it("a nested provider merges per key and per tone; an undefined key keeps the outer one", () => {
+    const outer = createAuroraContext({
+      toastLifetimes: { short: 5000, long: 10000, tone: { critical: "long", info: "off" } },
+    });
+    const inner = createAuroraContext(
+      { toastLifetimes: { short: undefined, long: 20000, tone: { info: 3000, warn: undefined } } },
+      outer,
+    );
+    expect(inner.toastLifetimes).toEqual({ short: 5000, long: 20000, tone: { critical: "long", info: 3000 } });
+    expect(outer.toastLifetimes).toEqual({
+      short: 5000,
+      long: 10000,
+      tone: { critical: "long", info: "off" },
+    });
+  });
+
+  it("update() layers a reader's setting over the input, update(null) drops it", () => {
+    const ctx = createAuroraContext({ toastLifetimes: { short: 5000, tone: { critical: "long" } } });
+    const nested = createAuroraContext({}, ctx);
+    ctx.update({ toastLifetimes: { short: 20000, tone: { warn: "off" } } });
+    const patched = { short: 20000, tone: { critical: "long", warn: "off" } };
+    expect(ctx.toastLifetimes).toEqual(patched);
+    expect(nested.toastLifetimes).toEqual(patched);
+    ctx.update(null);
+    expect(ctx.toastLifetimes).toEqual({ short: 5000, tone: { critical: "long" } });
   });
 });
 

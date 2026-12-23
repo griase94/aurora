@@ -12,11 +12,12 @@
 # `env:`, never spliced into a shell line.
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
-# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
-# adding it re-runs this workflow. A draft runs none of the three unless it
-# carries `ci:full`; marking it ready re-runs this workflow with those the
-# diff reaches. They are most of the shared runner pool's time, and a draft is
-# still being pushed to.
+# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full
+# on a pull request that is ready; adding it re-runs this workflow. A draft
+# runs none of the three, with or without `ci:full`; marking it ready re-runs
+# this workflow with those the diff reaches (all of them with `ci:full`).
+# They are most of the shared runner pool's time, and a draft is still being
+# pushed to.
 name: CI
 
 on:
@@ -460,9 +461,18 @@ jobs:
   # two cannot disagree. A re-run of an old draft run replays its draft event
   # and stays `ci-draft`, whatever the pull request is by then. Without a
   # selection the name is `ci-ok` and the step below fails.
+  #
+  # It runs after any result of the jobs it needs, failed and skipped ones
+  # included, but not in a run that was cancelled as a whole: opening a pull
+  # request with a label sends `opened` and `labeled` at once, two runs start
+  # for one head, and the concurrency group cancels one of them. With
+  # `always()` the cancelled run still reported a red `ci-ok` on that head
+  # beside the other run's verdict. A cancelled run now gives no verdict (its
+  # check ends skipped or cancelled, never failed); a job that fails inside a
+  # run that goes on still turns it red.
   ci-ok:
     name: ${{ needs.changes.outputs.lane == 'draft' && 'ci-draft' || 'ci-ok' }}
-    if: always()
+    if: ${{ !cancelled() }}
     needs:
       [
         changes,
@@ -513,7 +523,7 @@ jobs:
           esac
           case "$LANE" in
             full) ;;
-            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: mark the pull request ready, or add the label ci:full" ;;
+            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: a draft runs none of them, with or without ci:full; mark the pull request ready" ;;
             *) err "the changes output lane is '$LANE', not draft or full" ;;
           esac
           # expect <job> <selected: true|false>

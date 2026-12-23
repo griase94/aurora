@@ -185,12 +185,6 @@ test.describe("table linked rows", () => {
     const cell = row.locator('[data-slot="table-cell"]').nth(1);
     await cell.waitFor();
 
-    const opened = context.waitForEvent("page");
-    await cell.click({ button: "middle" });
-    const tab = await opened;
-    await tab.waitForURL(/#s2$/);
-    await tab.close();
-
     // The Handbook's frame cancels link navigation, so the links that clicks
     // reach are recorded: a click passed on by the row counts as well.
     const followed = () =>
@@ -209,6 +203,15 @@ test.describe("table linked rows", () => {
         }
         return w.followed;
       });
+    // Records from here on: the first call is before the first click.
+    await followed();
+
+    const opened = context.waitForEvent("page");
+    await cell.click({ button: "middle" });
+    const tab = await opened;
+    await tab.waitForURL(/#s2$/);
+    await tab.close();
+    // The browser alone opened it: the row passed no click on.
     expect(await followed()).toEqual([]);
 
     // A control and a title in a linked cell, and a title in the name
@@ -229,6 +232,18 @@ test.describe("table linked rows", () => {
       });
       expect(onTop).toBe(true);
     }
+    // So does a group of custom radios, in the gap between two of them too.
+    const gapIsTheGroups = await cell.evaluate((td) => {
+      const group = document.createElement("div");
+      group.setAttribute("role", "radiogroup");
+      group.style.cssText = "inline-size: 40px; block-size: 12px";
+      td.append(group);
+      const r = group.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + 20, r.top + 6);
+      group.remove();
+      return top === group;
+    });
+    expect(gapIsTheGroups).toBe(true);
     await edit.click();
     // Nor does a near miss in a controls' cell with `opensRow={false}`.
     await rows
@@ -400,4 +415,46 @@ test.describe("table rows with a control, scope", () => {
     });
     expect(height).toBeCloseTo(40, 0);
   });
+});
+
+// A plain table lies on its card (the "Inset" story): only a head that never
+// sticks and is not pinned is transparent, and only its own.
+test("a plain table's head is clear, a sticky, pinned or nested one is not", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${TITLE}--inset`), { waitUntil: "load" });
+  const root = page.locator('.au-table[data-variant="plain"]');
+  await root.waitFor();
+  const grounds = await root.evaluate((table: HTMLElement) => {
+    const ground = (t: Element) =>
+      getComputedStyle(t.querySelector("thead th")!).backgroundColor;
+    const head = table.querySelector("thead th")!;
+    // The same table with a head of each kind, one of them inside a cell.
+    const copy = (attribute: string, value: string) => {
+      const c = table.cloneNode(true) as HTMLElement;
+      c.setAttribute(attribute, value);
+      return c;
+    };
+    const sticky = copy("data-sticky-head", "");
+    const own = copy("data-scroll", "own");
+    const surface = copy("data-variant", "surface");
+    table.after(sticky);
+    sticky.querySelector("tbody td")!.append(table.cloneNode(true));
+    table.querySelector("tbody td")!.append(own, surface);
+    const seen = {
+      plain: ground(table),
+      sticky: ground(sticky),
+      nestedOwnHeight: ground(own),
+      nestedSurface: ground(surface),
+      nestedInSticky: ground(sticky.querySelector(".au-table")!),
+      pinned: "",
+    };
+    head.setAttribute("data-pin", "start");
+    seen.pinned = ground(table);
+    return seen;
+  });
+  const { plain, ...opaque } = grounds;
+  expect(plain).toBe("rgba(0, 0, 0, 0)");
+  for (const [kind, colour] of Object.entries(opaque))
+    expect(colour, kind).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
 });

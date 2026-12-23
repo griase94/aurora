@@ -32,8 +32,10 @@ async function turnRtl(page: Page) {
     for (const strip of document.querySelectorAll<HTMLElement>(
       '[role="tablist"]',
     )) {
-      // A size change is what the strip measures on.
-      strip.parentElement!.style.maxInlineSize = "19rem";
+      // A size change is what the strip measures on, so its room shrinks,
+      // however wide the look and its frame make it.
+      const room = strip.parentElement!;
+      room.style.maxInlineSize = `${room.offsetWidth - 16}px`;
     }
   });
   await frames(page);
@@ -93,13 +95,13 @@ test("right to left, the rule lies under the active tab", async ({ page }) => {
         const tab = el
           .querySelector('[aria-selected="true"]')!
           .getBoundingClientRect();
-        return [
-          Math.round(rule.left - tab.left),
-          Math.round(tab.right - rule.right),
-        ];
+        // The rule is measured in whole pixels, a tab's edges are not.
+        return [rule.left - tab.left, tab.right - rule.right].every(
+          (inset) => Math.abs(inset - 8) < 1,
+        );
       }),
     )
-    .toEqual([8, 8]);
+    .toBe(true);
 });
 
 for (const width of [390, 768]) {

@@ -67,6 +67,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
   `aurora-skills` bin); their paths are an app's. A release that changes what an app must do
   updates them.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
+- `PRODUCT.md` (whom Aurora serves and what it promises) and `DESIGN.md` (the rules of its look, and which
+  of them an app or a brand decides): read both before you design, change or review how anything looks.
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
@@ -164,8 +166,14 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   without a file. A pull request that grows past a budget never edits the base file: it adds
   `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
   folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
-  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
-  `atlas` part. The reason also goes in the pull request.
+  the entries part. The reason also goes in the pull request. These budgets protect what an app
+  loads and stay tight.
+- **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
+  and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
+  baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
+  needs no raise file. Every line prints the room left. A change that uses the room up records
+  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
+  file's `atlas` part is not counted any more; do not add one.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
@@ -178,9 +186,12 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
-  `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
+  `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked
+  ready. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
-  starts. A pull request whose base changed needs a new run too. Never an admin override. The merge releases by
+  starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
+  run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
+  cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -195,9 +206,11 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
   (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
   shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
-  `atlas` and `site` on a pull request; adding it re-runs CI. A draft without that label runs none of
-  the three; marking it ready starts them. The first kit shard keeps the built Handbook as the
-  artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  `atlas` and `site` on a pull request that is ready; adding it re-runs CI. A draft runs none of the
+  three, with or without that label; marking it ready starts them. Every label change re-runs CI and
+  cancels the run in progress, so give a pull request its labels when you open it
+  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the
+  built Handbook as the artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
