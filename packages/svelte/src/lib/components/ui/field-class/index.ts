@@ -147,7 +147,7 @@ export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE}`;
  * The icon is the field's own (the status slot), never a background image:
  * the shell has no `aria-invalid`, and the slot keeps one place for it.
  *
- * Padding and gap read `--smart-pad-x` / `--smart-gap`, so `[data-density]`
+ * Padding and gap read `--smart-pad-x` / `--smart-gap`, so `[data-aurora-density]`
  * can tighten them without touching the height.
  */
 export const FIELD_SHELL_CLASS = [
