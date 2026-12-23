@@ -9,6 +9,14 @@
 //                                its fonts and Tailwind, compiled here as an
 //                                app of the kit compiles it)
 //
+// A pull request that grows Atlas's own share past a budget adds a raise
+// file, apps/docs/budget-raises/<slug>.json with an `atlas` part (`js`,
+// `cssShare`, `singleShare`; scripts/budget-raises.mjs), instead of editing
+// the numbers here: each budget below is its base plus the raises, printed
+// as `base + raises (slugs)`. The numbers here are re-anchored only when the
+// raises are folded in, a pull request of its own; the history below records
+// those re-anchors.
+//
 // CSS measures Atlas's own share since 30.10: the
 // total was 65.9 KB, of which the app's sheet, which Atlas carries
 // whole, was 51.6 KB and Atlas's chrome, utilities and proposals
@@ -115,6 +123,7 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { atlasRaises } from "../../../scripts/budget-raises.mjs";
 
 const REPO = resolve(
   process.argv[2] ?? fileURLToPath(new URL("../../..", import.meta.url)),
@@ -147,12 +156,24 @@ function specimens(dir) {
 const count = [join(REPO, "packages")]
   .filter((d) => existsSync(d))
   .reduce((n, d) => n + specimens(d), 0);
-const BUDGET = {
+const BASE = {
   js: 250 * KB,
   cssShare: 23.1 * KB,
   single:
     ANCHOR.share + Math.max(0, count - ANCHOR.specimens) * ANCHOR.perSpecimen,
 };
+// The raise files' `atlas` parts (one file per pull request).
+const RAISES = atlasRaises(join(REPO, "apps/docs/budget-raises"));
+const BUDGET = {
+  js: BASE.js + RAISES.js.bytes,
+  cssShare: BASE.cssShare + RAISES.cssShare.bytes,
+  single: BASE.single + RAISES.singleShare.bytes,
+};
+/** `base + raises (slugs)` for a budget with raises, "" without. */
+const raised = (base, raise) =>
+  raise.bytes
+    ? ` = ${Number((base / KB).toFixed(1))} KB + raises ${(raise.bytes / KB).toFixed(1)} KB (${raise.slugs.join(", ")})`
+    : "";
 
 const fail = [];
 const index = join(MULTI, "index.html");
@@ -237,12 +258,19 @@ const singleTotal = statSync(SINGLE).size;
 const singleBytes = singleTotal - fontBytes - historyBytes;
 
 const rows = [
-  ["initial JS (gzip)", jsBytes, BUDGET.js, js.length],
+  [
+    "initial JS (gzip)",
+    jsBytes,
+    BUDGET.js,
+    js.length,
+    raised(BASE.js, RAISES.js),
+  ],
   [
     `CSS, Atlas's share (gzip; total ${(cssBytes / KB).toFixed(1)} KB, the kit's ${(kitCss / KB).toFixed(1)} KB)`,
     cssShare,
     BUDGET.cssShare,
     css.length,
+    raised(BASE.cssShare, RAISES.cssShare),
   ],
   ...(frame
     ? [
@@ -265,6 +293,7 @@ const rows = [
     singleBytes,
     BUDGET.single,
     1,
+    raised(BASE.single, RAISES.singleShare),
   ],
 ];
 if (!frame)
@@ -279,10 +308,10 @@ if (!js.length)
   fail.push(
     "index.html links no module script: the parser no longer matches the build",
   );
-for (const [name, bytes, budget, files] of rows) {
+for (const [name, bytes, budget, files, raise = ""] of rows) {
   // A budget prints as written: 22.5 KB, not "23 KB"; 3680 KB, not "3680.0".
   const of = Number((budget / KB).toFixed(1));
-  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB (${files} file${files === 1 ? "" : "s"})`;
+  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB${raise} (${files} file${files === 1 ? "" : "s"})`;
   if (bytes > budget) fail.push(line);
   else console.log(`✓ ${line}`);
 }
