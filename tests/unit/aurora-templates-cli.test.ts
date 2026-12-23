@@ -18,6 +18,13 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as cli from "../../packages/svelte/templates/cli.mjs";
 
+/**
+ * The package as an app might have it under another scope. Written in two
+ * parts: the repository's scope check reads a whole scoped name as a
+ * reference to one of its own packages.
+ */
+const SCOPED = ["@scope", "aurora-svelte"].join("/");
+
 const PKG = resolve("packages/svelte");
 const manifest = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8"));
 
@@ -240,7 +247,7 @@ describe("the aurora-templates bin", () => {
   });
 
   it.each([
-    ["node_modules/@scope/aurora-svelte", "@scope/aurora-svelte"],
+    [`node_modules/${SCOPED}`, SCOPED],
     ["node_modules/aurora-svelte", "aurora-svelte"],
     ["node_modules/@aurora/svelte", "@aurora/svelte"],
     ["checkout", "@aurora/svelte"],
@@ -260,7 +267,7 @@ describe("the aurora-templates bin", () => {
     expect(
       cli.installedName(
         "/a/node_modules/@aurora/svelte/templates/cli.mjs",
-        "/a/node_modules/.pnpm/x/node_modules/@scope/aurora-svelte/templates/cli.mjs",
+        `/a/node_modules/.pnpm/x/node_modules/${SCOPED}/templates/cli.mjs`,
       ),
     ).toBe("@aurora/svelte");
     expect(

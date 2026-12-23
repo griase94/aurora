@@ -166,8 +166,7 @@
       <TemplateFrame {template} state={ui.query["state"]} density={ui.query["density"]} edges={ui.query["edges"]} depth={ui.query["depth"]} />
       <Shown />
     {:catch}
-      <!-- An id no template has: say so, and still report the frame as shown. -->
-      <p class="p-6 text-body text-ink-500" lang="en">No template with this id.</p>
+      <!-- An id no template has (the Atlas shows its "not found" page for it; only a typed frame address gets here): an empty frame that still reports itself shown. -->
       <Shown />
     {/await}
   {/if}
