@@ -401,6 +401,72 @@ describe("what a command cannot reach", () => {
     expect(said()).toContain("src/A.svelte uses Popover.Content as a value");
   });
 
+  it("asks for nothing where the app shows no such part, not even inside another", () => {
+    const pkg = join(app, "pkg");
+    const parts = {
+      "package.json": JSON.stringify({
+        exports: {
+          "./list": { svelte: "./dist/ui/list/index.js" },
+          "./kbd": { svelte: "./dist/ui/kbd/index.js" },
+          "./locales/*": "./dist/locales/*/index.js",
+        },
+      }),
+      "dist/ui/list/index.js":
+        'export { default as List } from "./List.svelte";',
+      "dist/ui/list/List.svelte":
+        '<script>\nimport { Checkbox } from "../checkbox/index.js";\n</script>',
+      "dist/ui/checkbox/index.js": "export const Checkbox = 1;",
+      "dist/ui/kbd/index.js": "export const Kbd = 1;",
+      "dist/locales/de/index.js": 'export * from "./kbd.js";',
+      "dist/locales/de/kbd.js": "export const kbd = {};",
+    };
+    for (const [file, text] of Object.entries(parts)) put(`pkg/${file}`, text);
+    put("src/Page.svelte", "<p>Hello</p>");
+    put(
+      "src/A.svelte",
+      page(
+        'import { List } from "@aurora/svelte/list";\nimport * as de from "@aurora/svelte/locales/de";',
+        "<List />",
+      ),
+    );
+    const manual = (part: string) =>
+      look({ manual: `Set it on ${part}.` }, [part]);
+    const notes = [
+      {
+        slug: "n",
+        title: "Parts",
+        version: "0.33.0",
+        changes: ["checkbox", "kbd", "list", "no-such-part"].map(manual),
+      },
+    ];
+    const go = (...argv: string[]) => {
+      out = [];
+      return main(argv, {
+        cwd: app,
+        pkg,
+        entries: notes as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+    };
+    expect(go("plan", "--from", "0.31.0")).toBe(0);
+    expect(said()).toContain("so nothing changes:\n  n.2");
+    expect(said()).not.toContain("Set it on kbd.");
+    expect(go("apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("shows none of these parts: n.2\n");
+    const left = said();
+    for (const id of ["n.1", "n.3", "n.4"]) {
+      expect(left).toContain(`  ${id}: Set it on`);
+      expect(go("done", id)).toBe(0);
+    }
+    expect(go("check")).toBe(0);
+    // An import nothing explains: every part may be there.
+    put("src/B.ts", 'import "@aurora/svelte/unheard-of";');
+    go("plan", "--from", "0.31.0");
+    expect(said()).toContain("Set it on kbd.");
+  });
+
   it("leaves out a hook the app sets itself, and says where", () => {
     const css = [
       ".bar { --au-bar: grey; --au-bar-ink: black; }",

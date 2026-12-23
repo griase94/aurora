@@ -35,6 +35,9 @@ do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--
 
 ## Left for you
 
+`apply` follows the app's imports through the library: a look of a part the app does not show, by
+itself or inside another, is not on this list; it is named in one line as nothing to do.
+
 `apply` and `check` end with these lines when no command can do it:
 
 - **A sentence that starts with an id** (`tabs-look.2: Give each underline Tabs ...`): do

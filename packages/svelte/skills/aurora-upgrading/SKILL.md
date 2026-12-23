@@ -30,6 +30,8 @@ the screens it touches, and the pull request says all of it.
    Changelog yourself). Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
+   `notes` reads GitHub. Without access to it do not try again: skip this step and step 3,
+   pin, and let `aurora-upgrade plan` (step 6) name the changes; say so in the pull request.
 3. **Read the known changes before you pin.** The installed skills describe your current
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
@@ -56,11 +58,15 @@ the screens it touches, and the pull request says all of it.
    pnpm exec aurora-upgrade apply --from <from>   # keeps every old look it has a recipe for
    pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
    ```
-   Do what `apply` lists under "Left for you", then `done <id>`. Do not take a new look in
+   Do what `apply` lists under "Left for you", then `done <id>`; while something is on that
+   list, `apply` exits 1, which is no failure. It leaves out parts the app does not show.
+   Do not take a new look in
    the upgrade's own commit: `offers` lists them for later, one by one. How each command
    works and what to commit: [keep-the-look.md](references/keep-the-look.md).
-   Then go through [known-changes.md](references/known-changes.md)
-   for every version in the range, and through your list from step 2. For each change, find
+   Then triage the notes `plan` lists under "What else changed": `aurora-upgrade show <note>`
+   prints one. They are the sections of [known-changes.md](references/known-changes.md) after
+   0.30.1, so read that file only for the versions up to 0.30.1 in your range. Go through
+   your list from step 2 as well. For each change, find
    the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
    they do not find a toast that now stays forever or a dialog that now closes on a drag.
    Then look for what the app built itself that the range now ships: for each new entry in

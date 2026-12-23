@@ -56,6 +56,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
+import { reach } from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -107,7 +108,8 @@ const compilerOf = (cwd) => {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse }} [opts]
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse }} [opts]
+ *   pkg: the folder of the installed package
  * @returns {number} the exit code
  */
 export function main(argv, opts = {}) {
@@ -122,12 +124,13 @@ export function main(argv, opts = {}) {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse }} opts
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse }} opts
  */
 function run(
   argv,
   {
     cwd = process.cwd(),
+    pkg = join(HERE, ".."),
     entries = JSON.parse(readFileSync(join(HERE, "entries.json"), "utf8"))
       .entries,
     version = JSON.parse(readFileSync(join(HERE, "../package.json"), "utf8"))
@@ -528,20 +531,38 @@ function run(
     writeFileSync(recordFile, JSON.stringify(next, null, 2) + "\n");
   };
 
+  /** The app's own modules, read once. @type {{ file: string, text: string }[] | null} */
+  let modules = null;
+  const sources = () =>
+    (modules ??= existsSync(at(src))
+      ? walk(at(src))
+          .filter((f) => /\.(svelte|ts|js)$/.test(f))
+          .map((f) => ({
+            file: relative(cwd, f).split(sep).join("/"),
+            text: readFileSync(f, "utf8"),
+          }))
+      : []);
+  /** @type {((part: string) => boolean) | null} */
+  let reached = null;
+  /** Whether the app may show a look, by itself or inside another part. @param {Look} l */
+  const mayShow = (l) =>
+    l.components.some(
+      (reached ??= reach(
+        pkg,
+        sources().map((s) => s.text),
+      )),
+    );
+
   /** The files that import a part of Aurora. @param {string[]} parts */
   const importers = (parts) => {
-    if (!existsSync(at(src))) return [];
     const names = parts.flatMap((p) => [
       `@aurora/svelte/${p.replace(/(?<=[a-z])(?=[A-Z])/g, "-").toLowerCase()}["']`,
       `\\b${p.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase())}\\b[^;]*["']@aurora/svelte["']`,
     ]);
     const some = new RegExp(names.join("|"));
-    return walk(at(src))
-      .filter(
-        (f) =>
-          /\.(svelte|ts|js)$/.test(f) && some.test(readFileSync(f, "utf8")),
-      )
-      .map((f) => relative(cwd, f).split(sep).join("/"));
+    return sources()
+      .filter((s) => some.test(s.text))
+      .map((s) => s.file);
   };
   /** Where a look that a person keeps may show. @param {Look} l */
   const where = (l) => {
@@ -622,7 +643,7 @@ function run(
         return 0;
       }
       const of = (/** @type {string} */ way) =>
-        looks.filter((l) => wayToKeep(l) === way);
+        looks.filter((l) => wayToKeep(l) === way && mayShow(l));
       log(`Aurora ${from} to ${version}`);
       const section = (
         /** @type {string} */ title,
@@ -639,6 +660,17 @@ function run(
         of("manual").map((l) => `${show(l)}\n    do:  ${l.keep?.manual}`),
       );
       section("`apply` keeps as it is:", of("recipe").map(show));
+      section(
+        "Looks of parts this app does not show, so nothing changes:",
+        looks.some((l) => !mayShow(l))
+          ? [
+              `  ${looks
+                .filter((l) => !mayShow(l))
+                .map((l) => l.id)
+                .join(", ")}`,
+            ]
+          : [],
+      );
       section(
         "Codemods to run first, in this order:",
         [...new Set(notes.flatMap((n) => n.codemods ?? []))].map(
@@ -663,12 +695,18 @@ function run(
       const next = { ...record, version, looks: { ...record?.looks } };
       /** @type {Look[]} */
       const lost = [];
+      /** @type {Look[]} manual ones of parts the app cannot show */
+      const unused = [];
       for (const l of looks) {
         if (next.looks[l.id]) continue;
         const way = wayToKeep(l);
-        if (way === "none") lost.push(l);
+        const idle = way === "manual" && !mayShow(l);
+        if (way === "none" && mayShow(l)) lost.push(l);
+        if (idle) unused.push(l);
         next.looks[l.id] = {
-          state: { recipe: "kept", manual: "open", none: "taken" }[way],
+          state: idle
+            ? "taken"
+            : { recipe: "kept", manual: "open", none: "taken" }[way],
         };
       }
       const r = reconcile(next);
@@ -680,6 +718,10 @@ function run(
       if (lost.length)
         log(
           `\nLooks different and cannot be kept:\n${lost.map((l) => `  ${l.id} (${l.keep?.none}): ${l.now}`).join("\n")}`,
+        );
+      if (unused.length)
+        log(
+          `\nNothing to do, the app shows none of these parts: ${unused.map((l) => l.id).join(", ")}`,
         );
       if (record?.version === version && r.gaps.length)
         log(`\nPut right:\n${r.gaps.map((g) => `  ${g}`).join("\n")}`);
