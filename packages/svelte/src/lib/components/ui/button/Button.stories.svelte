@@ -296,8 +296,8 @@
 		{@const looks = BUTTON_VARIANTS.flatMap((v) =>
 			BUTTON_TONES.filter((t) => resolveButtonLook(v, t).tone === t).map((t) => (t === "neutral" ? v : `${v} ${t}`)),
 		)}
-		{@const forced = { Hover: "hover", Focus: "focus-visible", Pressed: "active" } as Record<string, string>}
-		<VariantMatrix variants={looks} sizes={["Rest", "Hover", "Focus", "Pressed", "Disabled", "Gated", "Busy"]}>
+		{@const forced = { Hover: "hover", Focus: "focus-visible", "Pressed (touch)": "active" } as Record<string, string>}
+		<VariantMatrix variants={looks} sizes={["Rest", "Hover", "Focus", "Pressed (touch)", "Disabled", "Gated", "Busy"]}>
 			{#snippet cell(look, state)}
 				{@const [variant, tone] = look.split(" ")}
 				<div data-force-state={forced[state]}>
@@ -307,7 +307,7 @@
 						disabled={state === "Disabled"}
 						gated={state === "Gated"}
 						pending={state === "Busy"}
-						data-pressed={state === "Pressed" ? "" : undefined}>Buchen</Button
+						data-pressed={state === "Pressed (touch)" ? "" : undefined}>Buchen</Button
 					>
 				</div>
 			{/snippet}
