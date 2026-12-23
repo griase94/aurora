@@ -109,7 +109,10 @@
 		 * no `pending`.
 		 */
 		pending?: boolean;
-		/** @deprecated Use `pending`. */
+		/**
+		 * The old name of `pending`.
+		 * @deprecated Use `pending`.
+		 */
 		loading?: boolean;
 		/**
 		 * Why the last attempt failed, shown above the buttons and spoken once.
@@ -129,7 +132,8 @@
 		 * to `{ error }`, or rejects, the dialog stays open and says why. Any
 		 * other result counts as success, and the types cannot catch a misspelt
 		 * `error`. A promise that never settles leaves the dialog pending, so
-		 * give the request a time limit.
+		 * give the request a time limit. An act that closes the dialog itself
+		 * leaves no place for a reason: report that one where the person is.
 		 */
 		onConfirm: (() => void) | (() => void | ConfirmFailure | Promise<void | ConfirmFailure>);
 		/** Where the dialog portals to (default: body); set it to keep the dialog inside a framed preview. */
@@ -140,6 +144,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { confirmMessages } from './inline-confirm/messages.js';
 	import { overlayMessages } from './close-button/messages.js';
 	import { useMessages } from './_shared/aurora-context.js';
@@ -218,16 +223,18 @@
 	/** Counts closings, so a promise that settles after the dialog closed says nothing. */
 	let closings = 0;
 	const busy = $derived((pending ?? loading) || running);
-	const shownError = $derived(busy ? undefined : (error || failure));
+	const shownError = $derived(busy ? undefined : (failure || error));
 
 	// A binding that reads other state runs again without `open` changing.
 	const shown = $derived(open === true);
-	$effect(() => {
+	// `pre`: reopened while it leaves, the dialog is ready before it takes focus.
+	$effect.pre(() => {
 		if (!shown) return;
 		running = false;
 		failure = undefined;
-		// A new question asks for the phrase again.
-		if (closings > 0) typedValue = '';
+		// A new question asks for the phrase again. Untracked: a caller's setter
+		// may read state, and must not end the running act when that changes.
+		if (closings > 0) untrack(() => (typedValue = ''));
 		return () => (closings += 1);
 	});
 

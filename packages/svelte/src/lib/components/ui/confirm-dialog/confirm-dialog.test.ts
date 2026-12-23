@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, type ConfirmDialogProps } from "./index.js";
-import ConfirmBound from "./ConfirmBound.test.svelte";
+import ConfirmBound from "../ConfirmBound.test.svelte";
 import { confirmMessagesEn } from "../inline-confirm/messages.js";
 
 const reported = vi.fn();
@@ -164,6 +164,39 @@ describe("ConfirmDialog", () => {
     expect(screen.getByTestId<HTMLInputElement>("confirm-dialog-input").value).toBe("");
   });
 
+  it("asks for the phrase again when it was closed from outside", async () => {
+    const { rerender } = open({ requireTyped: "DELETE", onConfirm: () => {} });
+    await fireEvent.input(screen.getByTestId("confirm-dialog-input"), { target: { value: "DELETE" } });
+    await rerender({ open: false });
+    await waitFor(() => expect(surface()).toBeNull());
+    await rerender({ open: true });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    expect(screen.getByTestId<HTMLInputElement>("confirm-dialog-input").value).toBe("");
+  });
+
+  it("stays pending when state changes that the caller's setter reads", async () => {
+    const work = deferred<void>();
+    const get = () => true;
+    const { component, rerender } = render(ConfirmBound, { props: { get, set: () => {}, onConfirm: () => work.promise } });
+    // The second opening is the one that clears the phrase.
+    await rerender({ get: () => false });
+    await waitFor(() => expect(surface()).toBeNull());
+    await rerender({ get });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    await fireEvent.click(act());
+    await waitFor(() => expect(act().getAttribute("aria-disabled")).toBe("true"));
+    (component as unknown as { touch: () => void }).touch();
+    await tick();
+    expect(act().getAttribute("aria-disabled")).toBe("true");
+    work.resolve();
+  });
+
+  it("the act's own reason wins over an older one from outside", async () => {
+    open({ error: "The year is already closed.", onConfirm: async () => ({ error: "The invoice was paid meanwhile." }) });
+    await fireEvent.click(act());
+    await waitFor(() => expect(reason()?.textContent?.trim()).toBe("The invoice was paid meanwhile."));
+  });
+
   it("closeOnConfirm={false} leaves closing to the caller", async () => {
     open({ onConfirm: async () => {}, closeOnConfirm: false });
     await fireEvent.click(act());
@@ -193,5 +226,19 @@ describe("ConfirmDialog", () => {
     await tick();
     expect(reason()).toBeNull();
     expect(act().getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("a promise that succeeds late does not close the next opening", async () => {
+    const work = deferred<void>();
+    const { rerender } = open({ onConfirm: () => work.promise });
+    await fireEvent.click(act());
+    await rerender({ open: false });
+    await waitFor(() => expect(surface()).toBeNull());
+    await rerender({ open: true });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    work.resolve();
+    await work.promise;
+    await tick();
+    expect(surface()).toBeTruthy();
   });
 });
