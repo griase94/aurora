@@ -98,6 +98,31 @@ function pump() {
   if (fits.length || mounts.length) frame = requestAnimationFrame(pump);
 }
 
+// ── Whether the wall is still settling.
+let loads = 0;
+
+/**
+ * Counts a tile's specimen code while it loads (its chunk), so `settling`
+ * knows a tile is about to mount and change height. Returns the promise.
+ */
+export function loading<T>(p: Promise<T>): Promise<T> {
+  loads++;
+  const done = () => void loads--;
+  p.then(done, done);
+  return p;
+}
+
+/**
+ * True while a tile's code is loading or a mount or a fit is queued: the
+ * wall's heights may still change. A scroll held in place (anchor.ts) keeps
+ * holding until this is false, or a tile above its target that mounts late
+ * (its chunk waited behind the ones a long scroll started) pushes the target
+ * down after the hold has let go.
+ */
+export function settling(): boolean {
+  return loads > 0 || mounts.length > 0 || fits.length > 0;
+}
+
 function add(queue: Job[], job: () => void, el?: Element): () => void {
   const j: Job = { run: job, el };
   queue.push(j);

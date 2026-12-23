@@ -17,6 +17,7 @@ pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
 node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
+pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
 ```
 
 The kit (Handbook, Atlas, examples):
@@ -46,6 +47,9 @@ SVELTEKIT_CONSUMER=<app> pnpm test:sveltekit
                           # examples/sveltekit on SvelteKit 3 (or 2) from the tarballs,
                           # built, and the router adapter driven in it (CI: `sveltekit`)
 pnpm slot status          # the machine-wide CPU budget the test and build scripts queue for
+node scripts/agent-tasks.mjs list
+                          # real jobs with a scripted check, to measure how well agents work
+                          # with this repository and in an app (tests/agent-tasks/README.md)
 ```
 
 Run `pnpm kit:build` before `pnpm kit:test` and `pnpm kit:showcase:build` before `pnpm test:atlas`:
@@ -106,6 +110,10 @@ changes a convention updates its skill in the same pull request. When any skill 
 wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
 `Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an
 issue; without the line the next agent is misled the same way.
+
+Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
+its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
+put both pass rates in the pull request.
 
 ## What belongs here
 
