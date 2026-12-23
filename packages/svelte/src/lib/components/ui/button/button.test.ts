@@ -588,10 +588,15 @@ describe("Button pending announcement", () => {
 
 describe("Button press", () => {
   const css = readFileSync(join(__dirname, "button.css"), "utf8");
-  const layer = /\[data-button-size\]:not\(\[data-look="primary"\]\):is\(:active, \[data-pressed\]\):not\(([^)]*)\)/;
+  const layer = /\[data-button-size\]:not\(([^)]*)\):is\(:active, \[data-pressed\]\):not\(([^)]*)\)/;
 
-  it("tints every look but the primary with one layer, and no look sets its own active ground", () => {
-    expect(css).toMatch(layer);
+  it("tints every look but the primary, warn and the links with one layer, and no look sets its own active ground", () => {
+    // Those four press in a way of their own: the primary's shade, the hover ring, the underline.
+    const without = [...layer.exec(css)![1]!.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look);
+    expect(without).toEqual(["primary", "warn-subtle", "link", "link-critical"]);
+    expect(buttonVariants({ variant: "secondary", tone: "warn" })).toContain("active:ring-1");
+    for (const tone of ["neutral", "critical"] as const)
+      expect(buttonVariants({ variant: "link", tone })).toContain("active:underline");
     // Both knobs of the layer, and the app's own step before the look's.
     expect(css.replace(/\s+/g, " ")).toContain(
       "var(--_press-ink, currentColor) var(--button-press-mix, var(--_press-mix, var(--au-state-press-mix)))",
@@ -604,7 +609,7 @@ describe("Button press", () => {
   });
 
   it("never tints what never presses", () => {
-    const excluded = layer.exec(css)![1]!;
+    const excluded = layer.exec(css)![2]!;
     for (const state of [":disabled", '[aria-disabled="true"]', "[data-gate]", "[data-done]"])
       expect(excluded).toContain(state);
     // A popup trigger must not move; it still tints.
