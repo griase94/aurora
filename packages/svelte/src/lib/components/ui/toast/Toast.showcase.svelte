@@ -78,7 +78,7 @@
   <div class="w-full max-w-80 overflow-hidden rounded-surface border border-(--color-border) bg-popover text-popover-foreground shadow-md" aria-hidden="true">
     <div class="flex">
       <div class="grid w-12 shrink-0 place-items-center" style="background: var(--sev-critical-tint)">
-        <OctagonAlertIcon class="size-5 text-(--sev-critical-on-tint)" />
+        <OctagonAlertIcon class="size-6 text-(--sev-critical-on-tint)" />
       </div>
       <div class="min-w-0 p-4">
         <p class="text-sm font-semibold">The IBAN is missing</p>

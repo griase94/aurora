@@ -104,17 +104,22 @@
 The old Toaster of `@aurora/svelte/sonner`: the new Toaster, with
 svelte-sonner's props mapped (`visibleToasts` to `limit`, `face="loud"` to
 `tint`, a physical `position` to its logical corner, `dir` onto the root) or
-dropped, each with a dev warning.
+dropped, each with a dev warning. Without a `face` it draws `tint`, the look
+this entry always had.
 -->
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { DEV } from "esm-env";
 	import Toaster from "../toast/Toaster.svelte";
+	import { useAurora } from "../_shared/aurora-context.js";
 	import { warnOnce } from "./warn.js";
 
 	let { ref = $bindable(null), ...props }: DeprecatedToasterProps = $props();
 
 	const mapped = $derived(mapDeprecatedToasterProps(props));
+	// The look this entry always had, unless the Toaster or the app names a face.
+	const aurora = useAurora();
+	const face = $derived((mapped.props["face"] as NextProps["face"]) ?? aurora.toastFace ?? "tint");
 
 	if (DEV) {
 		onMount(() => warnOnce("Toaster", 'import `Toaster` from "@aurora/svelte/toast".'));
@@ -136,4 +141,4 @@ dropped, each with a dev warning.
 	}
 </script>
 
-<Toaster bind:ref {...mapped.props} />
+<Toaster bind:ref {...mapped.props} {face} />

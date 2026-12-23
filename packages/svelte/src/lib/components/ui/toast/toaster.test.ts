@@ -280,6 +280,14 @@ describe("the face", () => {
     expect(face()).toBe("tint");
   });
 
+  it("comes from AuroraRoot, through a nested provider", async () => {
+    stubMatchMedia();
+    render(ToasterInRoot, { props: { toastFace: "quiet" } });
+    toast.success("Saved");
+    await settle();
+    expect(face()).toBe("quiet");
+  });
+
   it("follows the app's setting while a toast is on screen", async () => {
     const ctx = await mountIn("tint");
     ctx.update({ toastFace: "panel" });
@@ -457,6 +465,16 @@ describe("stylesheet", () => {
     expect(box.selectors[0]).toContain("[data-icon]");
     expect(box.body).toMatch(/inset-block: 1px;\s*inset-inline-start: 1px;/);
     expect(box.body).toMatch(/align-items: var\(--au-toast-icon-align, center\)/);
+    // The panel spans the toast's height, and fades with the text as the deck opens.
+    expect(box.body).toMatch(/align-self: stretch/);
+    expect(box.body).toMatch(/opacity 400ms/);
+  });
+
+  it("keeps an edge on every face in forced colours, after the panel dropped its border", () => {
+    const { css } = stylesheet();
+    const forced = css.slice(css.indexOf("forced-colors: active"));
+    expect(forced).toMatch(/\[data-sonner-toaster\]\[data-face\] \[data-sonner-toast\]\[data-styled="true"\]\) \{\s*border: 1px solid CanvasText/);
+    expect(css.indexOf("forced-colors: active")).toBeGreaterThan(css.indexOf("border: 0;\n\t\tbox-shadow: var(--elev-3)"));
   });
 
   it("insets the close X at the inline end", () => {

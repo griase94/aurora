@@ -455,7 +455,8 @@ on-screen keyboard on a coarse pointer.
 	 * the inline start, one hairline inside the ring. The panel is the icon's
 	 * own box, so a waiting deck, which hides its toasts' content, hides it
 	 * too. It stands out of the flow: an action that drops under the text
-	 * lines up with the text. A neutral toast has no icon and so no panel.
+	 * lines up with the text. A neutral toast has a panel only when it brings an
+	 * icon of its own; a loading one holds its spinner in a neutral panel.
 	 *   --au-toast-panel-size   the panel's width (default 48px; the glyph is
 	 *                           24px smaller, at least 16px, so 48 → 24)
 	 */
@@ -561,13 +562,17 @@ on-screen keyboard on a coarse pointer.
 		inset-inline-start: 1px;
 		width: var(--_au-toast-panel);
 		height: auto;
+		/* `center` would shrink an out-of-flow box to its glyph. */
+		align-self: stretch;
 		padding-block: 15px;
 		align-items: var(--au-toast-icon-align, center);
 		border-radius: 0;
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
 		border-end-start-radius: calc(var(--radius-surface) - 1px);
 		background: var(--neutral-tint);
+		/* 400ms is svelte-sonner's own fade of a toast's content as the deck opens. */
 		transition:
+			opacity 400ms,
 			background-color var(--dur-fast) var(--ease-out),
 			color var(--dur-fast) var(--ease-out);
 	}
@@ -610,6 +615,8 @@ on-screen keyboard on a coarse pointer.
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:active) {
 		background: color-mix(in oklab, currentColor 12%, transparent);
+		/* In at once, back on the rule above: press-scale's timing. */
+		transition-duration: var(--dur-instant);
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		background: color-mix(in oklab, currentColor 7%, transparent);

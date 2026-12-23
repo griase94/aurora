@@ -58,7 +58,7 @@
 	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
 	const CAPTION: Record<ToastFace, string> = {
 		panel:
-			"Every toast on the raised surface. A panel of the tone holds its glyph; the title is in the surface's ink, the description in the tone's. A neutral toast has no panel. An action without room beside the text drops under it.",
+			"Every toast on the raised surface. A panel of the tone holds its glyph; the title is in the surface's ink, the description in the tone's. A neutral toast without an icon has no panel. An action without room beside the text drops under it.",
 		tint: "Neutral on the raised surface; every other toast on its tone's tint, all its text in the tone's ink, the icon on the tone's tile.",
 		quiet: "Every toast on the raised surface, all its text neutral. Only the icon's tile carries the tone.",
 	};
