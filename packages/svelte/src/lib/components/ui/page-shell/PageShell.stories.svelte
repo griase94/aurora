@@ -125,6 +125,7 @@
 {#snippet listPage()}
 	<PageHeader
 		title="Open jobs"
+		headingLevel={2}
 		breadcrumbs={[{ label: "Home", href: "/" }, { label: "Jobs", href: "/jobs" }, { label: "Open jobs" }]}
 		actions={newJob}
 	>
@@ -177,7 +178,7 @@
 			{#snippet specimen()}
 				<div class="w-[64rem] max-w-full rounded-xl bg-(--au-surface)">
 					<PageShell width="wide" nav={anatomyNav} aside={sidePane}>
-						<PageHeader title="Billing" />
+						<PageHeader title="Billing" headingLevel={2} />
 						<p class="text-sm text-(--au-ink-2)">Payment method, invoices and the billing address.</p>
 					</PageShell>
 				</div>

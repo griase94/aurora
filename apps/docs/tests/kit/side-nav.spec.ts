@@ -275,6 +275,22 @@ test("pressing the current row draws the press over its fill", async ({
   await page.mouse.up();
 });
 
+test("the height of a sub-item is a hook, its default is today's", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
+  const nav = page.locator(EXPANDED).first();
+  const child = nav
+    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
+    .first();
+  await expect(child).toHaveCSS("min-height", "36px");
+  await expect(child).toHaveCSS("padding-top", "6px");
+  await nav.evaluate((el) =>
+    el.style.setProperty("--au-app-shell-nav-subitem-height", "1.75rem"),
+  );
+  await expect.poll(async () => (await child.boundingBox())!.height).toBe(28);
+});
+
 test("a rail's flyout draws its rows as the full list does", async ({
   page,
 }) => {

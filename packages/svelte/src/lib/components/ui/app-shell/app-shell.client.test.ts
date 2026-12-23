@@ -17,7 +17,7 @@ vi.mock("../../../actions/focus-trap.js", () => ({
 }));
 
 const { default: Host } = await import("./app-shell.test.svelte");
-const { claimInsets, editable, keyboardHeld } = await import("./shell-state.js");
+const { claimInsets, editable, keyboardHeld, keyboardOpen } = await import("./shell-state.js");
 
 const at = (path: string) => new URL(path, "https://app.example.test");
 let shellWidth = 390;
@@ -40,6 +40,7 @@ beforeEach(() => {
         observers.push(() => this.cb());
       }
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   );
@@ -332,6 +333,11 @@ describe("AppShell in the browser", () => {
     link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true }));
     flushSync();
     expect(shell().dataset.drawer).toBe("open");
+    link.setAttribute("target", "_blank");
+    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    flushSync();
+    expect(shell().dataset.drawer).toBe("open");
+    link.setAttribute("target", "_self");
     const used = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     used.preventDefault();
     panelOf().dispatchEvent(used);
@@ -413,6 +419,57 @@ describe("AppShell in the browser", () => {
     expect(css("--au-app-shell-inset-top")).toBe("56px");
   });
 
+  it("the bars return to full size when the banner that crowded them leaves", async () => {
+    vi.stubGlobal("innerHeight", 320);
+    bannerHeight = 60;
+    render(Host, { props: { ...BAR, url: at("/") } });
+    await tick();
+    expect(shell().hasAttribute("data-short")).toBe(true);
+    bannerHeight = 0;
+    remeasure();
+    await vi.waitFor(() => expect(shell().hasAttribute("data-short")).toBe(false));
+  });
+
+  it("only a drawer that was open leaves: a docked panel that gives way to a phone's width does not", async () => {
+    shellWidth = 1280;
+    render(Host, { props: { ...BAR, url: at("/") } });
+    await tick();
+    shellWidth = 390;
+    remeasure();
+    expect(shell().dataset.navigation).toBe("bottom");
+    expect(shell().hasAttribute("data-drawer-leaving")).toBe(false);
+    document.querySelector<HTMLButtonElement>('[data-cell="more"]')!.click();
+    flushSync();
+    expect(shell().dataset.drawer).toBe("open");
+    slot("app-shell-scrim").click();
+    flushSync();
+    expect(shell().dataset.drawer).toBe("closed");
+    expect(shell().hasAttribute("data-drawer-leaving")).toBe(true);
+    await vi.waitFor(() => expect(shell().hasAttribute("data-drawer-leaving")).toBe(false), { timeout: 2000 });
+  });
+
+  it("an open keyboard stays open while the browser pans the page under it", () => {
+    vi.stubGlobal("innerHeight", 768);
+    const vv = (height: number, offsetTop: number, scale = 1) => ({ height, offsetTop, scale }) as VisualViewport;
+    expect(keyboardOpen(vv(430, 0))).toBe(true);
+    expect(keyboardOpen(vv(430, 320))).toBe(true);
+    expect(keyboardOpen(vv(700, 0))).toBe(false);
+    expect(keyboardOpen(vv(430, 0, 2))).toBeNull();
+  });
+
+  it.each(["document", "main"] as const)("tells a selection dock where its chrome ends (scroll=%s)", async (scroll) => {
+    actionTop = -20;
+    render(Host, { props: { ...BAR, url: at("/"), scroll } });
+    await tick();
+    const own = (name: string) => shell().style.getPropertyValue(name);
+    expect(own("--selection-dock-bottom")).toBe("84px");
+    expect(own("--au-selection-bar-dock-inset-start")).toBe("0px");
+    shellWidth = 1280;
+    remeasure();
+    expect(own("--selection-dock-bottom")).toBe("0px");
+    expect(own("--au-selection-bar-dock-inset-start")).toBe("96px");
+  });
+
   it("a foot without content is not rendered in the drawer, and marks a lone toggle when docked", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), withFoot: false } });
     await tick();
@@ -464,6 +521,33 @@ describe("AppShell in the browser", () => {
     history.replaceState(null, "", "/one");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await rerender({ url: at("/one") });
+    expect(main.scrollTop).toBe(1800);
+  });
+
+  it("scroll=main keeps a way back alive until the page's late content reaches its place", async () => {
+    history.replaceState(null, "", "/one");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/one"), scroll: "main" } });
+    await tick();
+    const main = slot("app-shell-main");
+    let end = 5000;
+    let top = 0;
+    Object.defineProperty(main, "scrollTop", { configurable: true, get: () => top, set: (v: number) => (top = Math.min(v, end)) });
+    const scrollTo = (v: number) => {
+      main.scrollTop = v;
+      main.dispatchEvent(new Event("scroll"));
+    };
+    scrollTo(1800);
+    history.pushState(null, "", "/two");
+    await rerender({ url: at("/two") });
+    end = 200;
+    history.replaceState(null, "", "/one");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/one") });
+    // The browser reports the short page's end: that is not where the person left.
+    main.dispatchEvent(new Event("scroll"));
+    expect(main.scrollTop).toBe(200);
+    end = 5000;
+    observers.forEach((fn) => fn());
     expect(main.scrollTop).toBe(1800);
   });
 

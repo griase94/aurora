@@ -150,9 +150,9 @@
 	const groupCurrent = (it: NavItem, open: boolean) =>
 		!open && trailIds.has(it.id) ? ("true" as const) : undefined;
 
-	/** The tooltip's trigger handlers alone: the link keeps the name it has, badge and new tab included. */
+	/** The tooltip's trigger handlers alone: the link keeps the name it has, badge and new tab included, and gets no button's `type`. */
 	function tipProps(props: Record<string, unknown>) {
-		const { "aria-labelledby": _name, "aria-describedby": _hint, "aria-keyshortcuts": _keys, ...kept } = props;
+		const { type: _type, "aria-labelledby": _name, "aria-describedby": _hint, "aria-keyshortcuts": _keys, ...kept } = props;
 		return kept;
 	}
 
@@ -615,6 +615,12 @@
 			color: var(--_ink);
 			font-size: 0.875rem;
 			line-height: 1.25rem;
+			--_sub-h: var(--au-app-shell-nav-subitem-height, var(--au-option-h));
+		}
+		@media (pointer: coarse) {
+			.side-nav {
+				--_sub-h: max(var(--au-app-shell-nav-subitem-height, var(--au-option-h)), var(--au-hit-min));
+			}
 		}
 		/* A shell whose ground is the sunken surface itself hands in --_neutral-mark. */
 		.side-nav[data-nav-mark="ink"] {
@@ -904,9 +910,10 @@
 		[data-slot="side-nav-children"] [data-slot="side-nav-link"],
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"][data-row],
 		[data-slot="side-nav-children"] [data-slot="side-nav-group-label"] {
-			--_line-top: calc((var(--au-option-h) - 1.25rem) / 2);
-			min-block-size: var(--au-option-h);
-			padding-block: 0.375rem;
+			--_line-top: calc((var(--_sub-h) - 1.25rem) / 2);
+			min-block-size: var(--_sub-h);
+			/* A height under 2rem takes the room from the padding, a label of two lines keeps some. */
+			padding-block: clamp(0px, (var(--_sub-h) - 1.25rem) / 2, 0.375rem);
 			padding-inline-start: var(--_indent);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-link"]:not([data-current]),
@@ -914,7 +921,7 @@
 			color: var(--_ink-muted);
 		}
 		[data-slot="side-nav-children"] [data-slot="side-nav-toggle"]:not([data-row]) {
-			block-size: var(--au-option-h);
+			block-size: var(--_sub-h);
 		}
 
 		/* ── Badge: a trailing count pill, or a dot on a rail icon ── */

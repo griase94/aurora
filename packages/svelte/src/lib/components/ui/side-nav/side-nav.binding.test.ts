@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
+import SideNav from "./SideNav.svelte";
 import Host from "./side-nav.test.svelte";
 import { ITEMS } from "./side-nav.test.fixtures.js";
 
@@ -9,6 +10,13 @@ const at = (path: string) => new URL(path, "https://app.example.test");
 afterEach(() => cleanup());
 
 describe("SideNav in the DOM", () => {
+  it("a tooltip leaves the rail's link a link: no button type on it", () => {
+    const { container } = render(SideNav, {
+      props: { items: ITEMS, url: at("/"), layout: "rail", railLabels: "never" },
+    });
+    expect(container.querySelector('a[href="/invoices"]')!.hasAttribute("type")).toBe(false);
+  });
+
   it("binds openGroups and reports each change", async () => {
     const { container, getByTestId } = render(Host, {
       props: { items: ITEMS, url: at("/") },

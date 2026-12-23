@@ -222,9 +222,10 @@
     --au-pinned-fill: var(--_surface);
   }
 
-  /* A list's own head stuck right under the bar is opaque and brings its own
-     fade: the bar's would wash over it. */
-  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"])[data-stuck], [data-head-stuck]) [data-slot="app-shell-topbar"] {
+  /* A head stuck right under the bar is opaque and brings its own fade: the
+     bar's would wash over it. An app marks a sticky head of its own with
+     data-pinned-under. A table in its own box has its head there, not here. */
+  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"], [data-pinned-under])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
     --au-pinned-fade-shown: 0;
   }
 
@@ -310,8 +311,8 @@
     margin-inline-start: -0.75rem;
   }
 
-  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"],
-  [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
+  /* With a bottom bar More opens the drawer; from 40rem, without the bar, the drawer model has its button again. */
+  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"] {
     display: inline-grid;
   }
 
@@ -462,6 +463,11 @@
     border-end-end-radius: var(--au-radius-surface);
     outline: none;
     translate: calc(100% * var(--_drawer-dir)) 0;
+  }
+
+  /* The exit plays after a real close only: a docked panel that gives way to a
+     phone's width was no drawer and just goes. */
+  [data-slot="app-shell"][data-drawer-leaving] [data-slot="app-shell-nav-panel"] {
     transition:
       translate var(--dur-fast) var(--ease-exit),
       display var(--dur-fast) allow-discrete;
@@ -491,9 +497,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="app-shell-nav-panel"],
-    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+    [data-slot="app-shell-nav-panel"] {
       translate: 0 0;
+    }
+
+    [data-slot="app-shell"]:is([data-drawer="open"], [data-drawer-leaving]) [data-slot="app-shell-nav-panel"] {
       transition:
         opacity var(--dur-fast) var(--ease-out),
         display var(--dur-fast) allow-discrete;
@@ -579,6 +587,9 @@
     background: var(--au-overlay-scrim);
     backdrop-filter: var(--au-overlay-scrim-filter);
     opacity: 0;
+  }
+
+  [data-slot="app-shell"]:is([data-drawer="open"], [data-drawer-leaving]) [data-slot="app-shell-scrim"] {
     transition:
       opacity var(--dur-fast) var(--ease-out),
       display var(--dur-fast) allow-discrete;
@@ -974,6 +985,40 @@
      The server draws the desktop form. Until the shell has measured itself a
      narrower one makes do with it: in the rail's column the full list takes the
      rail's shape, and the search field is no wider than its button. */
+  /* `sidebar` on a phone: a slim rail without labels, which stay readable to assistive technology. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
+      --_panel-pad: 0.25rem;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] {
+      padding-inline: var(--_panel-pad);
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] > [data-slot="app-shell-home"] {
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-panel"], [data-slot="side-nav-section-label"], [data-slot="side-nav-chevron"], [data-slot="side-nav-badge"], [data-slot="side-nav-external"], [data-slot="side-nav-toggle"]:not([data-row])) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"][data-row], [data-slot="side-nav-group-label"]) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] [data-slot="side-nav-label"] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
       --_panel-pad: 0.25rem;

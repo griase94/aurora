@@ -82,6 +82,11 @@ describe("AppShell on the server", () => {
     expect(attr(html({ sidebarFrom: "wide" }), "data-sidebar-from")).toBe("xl");
   });
 
+  it("draws a length for sidebarFrom like xl until it has measured itself, also one above the server's width", () => {
+    expect(attr(html({ sidebarFrom: "50rem" }), "data-navigation")).toBe("sidebar");
+    expect(attr(html({ sidebarFrom: "100rem" }), "data-navigation")).toBe("sidebar");
+  });
+
   it("says nothing about a pending navigation before the delay", () => {
     const out = html({ pending: true });
     expect(out).not.toContain("aria-busy");

@@ -173,7 +173,8 @@ and keeps the real value on `html`. Main keeps a gutter for a classic scrollbar,
 and the top bar steps in by the same width. The browser does not restore the
 scroll of an element, so the shell does: a new page starts at its top, back and
 forward return to where the page was left, and a changed query (a filter) moves
-nothing.
+nothing. When a page's content comes later, the shell holds the old place until
+main is tall enough, the person scrolls or two seconds are over.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 
@@ -190,11 +191,20 @@ after the kit's busy delay.
 Content dissolves under the top bar, the bottom bar and the panel's head and
 foot over `--au-pinned-fade` (24px), only while something runs beneath
 (`data-scrolled`). The bar's fade stands down while a list's own head is stuck
-right under it, or while an action bar rests on the bottom bar.
+right under it, or while an action bar rests on the bottom bar. A sticky head of
+your own right under the top bar, such as a month row, says so with
+`data-pinned-under`; the `stuck` action tells when it is there:
+
+```svelte
+<div use:stuck data-pinned-under class="sticky top-(--au-app-shell-inset-top) bg-(--au-surface)">
+  October
+</div>
+```
 
 When the bars would take more than 40 % of the window's height (400 % zoom, a
-phone on its side, large text), the shell sets `data-short`: the top bar scrolls
-with the page and the bottom bar shrinks to a 44 px row of icons.
+phone on its side, large text), the shell sets `data-short`: the bottom bar
+shrinks to a 44 px row of icons, and where the document scrolls the top bar
+scrolls with the page. With `scroll="main"` the top bar stays in its row.
 
 In print only the page is left, at its full length.
 
@@ -246,6 +256,16 @@ defaults while the shell is mounted and are removed when it unmounts.
 The bar is hidden on wider layouts, while the on-screen keyboard is up and
 where the model has no bottom bar. Both tokens describe one shell: use one
 `AppShell` per page.
+
+### The selection dock
+
+A `SelectionBar` with `placement="dock"` in the page keeps clear of the frame:
+the shell sets `--selection-dock-bottom` (the bottom bar with its raised action,
+0 without a bar) and `--au-selection-bar-dock-inset-start` (the sidebar's or the
+rail's width, 0 for a drawer) on its root, in either scroll mode. Set them on an
+element inside the shell to decide them yourself.
+
+<Canvas of={Stories.SelectionDock} sourceState="none" withToolbar={false} />
 
 ### Layers
 

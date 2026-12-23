@@ -149,7 +149,7 @@
     /* A navigation taller than the space under the top bar scrolls by itself. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
       position: sticky;
-      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem);
+      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px)));
       max-block-size: calc(
         var(--_page-view, 100dvh - var(--au-app-shell-inset-top, 0px) - var(--au-app-shell-inset-bottom, 0px)) - 2rem
       );

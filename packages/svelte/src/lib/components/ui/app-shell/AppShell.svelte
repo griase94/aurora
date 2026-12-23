@@ -127,8 +127,8 @@
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
-	import { scrollerOf, scrollMemory, watchEdges, type ScrollEdges } from "./scroll-state.js";
-	import { KEYBOARD_SETTLE_MS } from "./timing.js";
+	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
+	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "../overlay/overlay.css";
 	import "../_shared/page-column.css";
 	import "./app-shell.css";
@@ -207,17 +207,20 @@
 			console.warn(`AppShell: sidebarFrom="${sidebarFrom}" is not "lg", "xl" or a length in rem or px; the sidebar starts at 75rem.`);
 	});
 
+	/** Until the shell has measured itself a length counts as `xl`, as in the stylesheet: the server's markup and its first paint agree. */
+	const startsAt = $derived(width === null && sidebarAt === "custom" ? "xl" : sidebarFrom);
+
 	const mode = $derived(
 		navMode(width ?? SSR_WIDTH, {
 			navigation,
 			bottomItems: hasBottom,
 			sidebarCollapsed,
-			sidebarFrom,
+			sidebarFrom: startsAt,
 			rootFontPx: rootFont,
 		}),
 	);
 	/** The shell has room for the sidebar, collapsed or not. */
-	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom, rootFontPx: rootFont }) === "sidebar");
+	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
 	const phone = $derived(width !== null && width < parseFloat(NAV_WIDTHS.rail) * rootFont);
 	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
 	const drawerOpen = $derived(navOpen && drawerMode);
@@ -314,6 +317,21 @@
 		return () => trap.destroy();
 	});
 
+	/** An open drawer was closed just now: only then does the panel play its exit, not when a docked one gives way to a phone's width. */
+	let leaving = $state(false);
+	let wasOpen = false;
+	$effect.pre(() => {
+		const open = drawerOpen;
+		if (wasOpen && !open && untrack(() => drawerMode)) leaving = true;
+		else if (open) leaving = false;
+		wasOpen = open;
+	});
+	$effect(() => {
+		if (!leaving) return;
+		const timer = setTimeout(() => (leaving = false), DRAWER_EXIT_MS);
+		return () => clearTimeout(timer);
+	});
+
 	function onPanelKeydown(e: KeyboardEvent) {
 		if (e.key === "Escape" && drawerOpen && !e.defaultPrevented) {
 			e.preventDefault();
@@ -323,7 +341,8 @@
 	function onPanelClick(e: MouseEvent) {
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-		if ((e.target as Element).closest?.("a[href]")) setNavOpen(false);
+		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
@@ -399,16 +418,26 @@
 
 	/** One memory for the shell's life: an effect that runs again must not forget the places. */
 	let memory: ReturnType<typeof scrollMemory> | null = null;
+	/** Main is held at a place its content does not reach yet: what it says meanwhile is not where the page was left. */
+	let holding = false;
+	let letGo: (() => void) | null = null;
 	$effect(() => {
 		const el = mainEl;
 		if (!mainScrolls || !el) return;
 		const mine = (memory ??= scrollMemory());
-		const onScroll = () => mine.save(el.scrollTop);
+		const onScroll = () => {
+			if (!holding) mine.save(el.scrollTop);
+		};
+		// Before the router's own listener: it may change the page at once.
+		const onPop = () => mine.pop(location.href === page.href, el.scrollTop);
+		const unwatch = watchEntries((pushed) => mine.entry(pushed, el.scrollTop));
 		el.addEventListener("scroll", onScroll, { passive: true });
-		window.addEventListener("popstate", mine.pop);
+		window.addEventListener("popstate", onPop, true);
 		return () => {
+			letGo?.();
+			unwatch();
 			el.removeEventListener("scroll", onScroll);
-			window.removeEventListener("popstate", mine.pop);
+			window.removeEventListener("popstate", onPop, true);
 		};
 	});
 	let lastPage: { href: string; path: string } | null = null;
@@ -417,8 +446,9 @@
 		const last = lastPage;
 		lastPage = now;
 		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
-		const top = memory.turn(last.path === now.path);
-		if (top !== null) mainEl.scrollTop = top;
+		letGo?.();
+		const top = memory.turn(last.path === now.path, mainEl.scrollTop);
+		if (top !== null) letGo = restoreScroll(mainEl, top, (on) => (holding = on));
 	});
 
 	/* ── One ResizeObserver: the width (mode) and the bars (insets); built again when an element or the action changes ── */
@@ -467,12 +497,12 @@
 	/* ── A window too low for its bars (400 % zoom, a phone on its side, large text) ── */
 	/** The largest share of the window's height the bars may take, ListHead's own limit. */
 	const SHORT_SHARE = 0.4;
-	/** The bars' height at full size, and the window and text size it was read at. */
+	/** The bars' height at full size, and the window, the text size and the bars it was read with. */
 	let full = { height: 0, at: "" };
 	function standBack(again: () => void) {
-		const at = `${window.innerWidth} ${rootFont}`;
+		const at = `${window.innerWidth} ${rootFont} ${bannerH > 0} ${barH > 0}`;
 		if (short && at !== full.at) {
-			// Another width or text size: read the bars at full size again before deciding.
+			// Another width or text size, a band that came or left: read the bars at full size again before deciding.
 			short = false;
 			void tick().then(again);
 			return;
@@ -488,6 +518,8 @@
 	const barUp = $derived(barShown && !kbHidden);
 	const tabbar = $derived(barUp ? tabbarH : 0);
 	const fabOverhang = $derived(barUp ? liftH : 0);
+	/** The top of the chrome under a SelectionBar's dock, from the window's end: the dock is fixed to the window in either scroll mode. */
+	const dockBottom = $derived(barUp ? barH : 0);
 
 	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
 	// `--fab-overhang`) on html; an earlier one takes over again when it leaves.
@@ -566,6 +598,7 @@
 	data-scroll={scroll}
 	data-bottom={barCapable ? "" : undefined}
 	data-drawer={drawerOpen ? "open" : "closed"}
+	data-drawer-leaving={leaving ? "" : undefined}
 	data-drawer-side={barShown ? "end" : "start"}
 	data-sidebar-from={sidebarAt}
 	data-sidebar-fits={sidebarFits ? "" : undefined}
@@ -576,6 +609,8 @@
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}
+	style:--selection-dock-bottom={width !== null ? `${dockBottom}px` : undefined}
+	style:--au-selection-bar-dock-inset-start={width !== null ? `${insetStart}px` : undefined}
 >
 	<div
 		data-slot="app-shell-frame"

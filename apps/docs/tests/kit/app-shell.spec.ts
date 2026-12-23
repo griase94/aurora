@@ -37,6 +37,7 @@ const PLAYGROUND = "components-page-frames-appshell--playground";
 const BANNER = "components-page-frames-appshell--banner-notice";
 const PENDING = "components-page-frames-appshell--pending";
 const SIDEBAR_FROM = "components-page-frames-appshell--sidebar-from";
+const SELECTION_DOCK = "components-page-frames-appshell--selection-dock";
 const TOP = "components-page-frames-appshell--top-navigation";
 const TOP_BOTTOM = "components-page-frames-appshell--top-navigation-bottom";
 
@@ -1071,6 +1072,108 @@ test("first paint: the server's desktop markup fits a tablet's rail column", asy
   expect(wide.over).toBe(0);
   expect(wide.sideways).toBe(0);
   expect(wide.search).toBeCloseTo(44, 0);
+});
+
+test("before measuring, navigation=sidebar on a phone keeps its list inside the slim rail", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:sidebar`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const m = await shell(page).evaluate((live) => {
+    const copy = live.cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-measured");
+    copy.style.inlineSize = "390px";
+    live.replaceWith(copy);
+    const panel = copy.querySelector('[data-slot="app-shell-nav-panel"]')!;
+    const nav = panel.querySelector('[data-slot="side-nav"]')!;
+    const box = panel.getBoundingClientRect();
+    return {
+      panel: box.width,
+      over: Array.from(
+        nav.querySelectorAll('[data-slot="side-nav-icon"]'),
+        (el) => el.getBoundingClientRect().right - box.right,
+      ).filter((x) => x > 0).length,
+      label: nav
+        .querySelector('[data-slot="side-nav-label"]')!
+        .getBoundingClientRect().width,
+      sideways: nav.scrollWidth - nav.clientWidth,
+    };
+  });
+  expect(m.panel).toBeCloseTo(64, 0);
+  expect(m.over).toBe(0);
+  expect(m.label).toBeLessThanOrEqual(1);
+  expect(m.sideways).toBe(0);
+});
+
+test("a selection dock keeps its buttons above the bottom bar and its ground beside the sidebar", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 390);
+  const dock = slot(page, "selection-dock");
+  const buttons = dock.locator("button");
+  await expect(buttons.first()).toBeVisible();
+  // The raised action's top edge is the highest chrome under the dock.
+  const chrome = (await page
+    .locator('[data-slot="bottom-nav-action"] > *')
+    .boundingBox())!;
+  await expect
+    .poll(async () => {
+      const boxes = await Promise.all(
+        (await buttons.all()).map((b) => b.boundingBox()),
+      );
+      return Math.max(...boxes.map((b) => b!.y + b!.height));
+    })
+    .toBeLessThanOrEqual(chrome.y);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
+  const panel = (await slot(page, "app-shell-nav-panel").boundingBox())!;
+  await expect
+    .poll(async () => (await dock.boundingBox())!.x)
+    .toBeCloseTo(panel.x + panel.width, 0);
+});
+
+test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 390);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  const shown = () => fade(page, "app-shell-topbar", "::after");
+  await expect.poll(shown).toBe("1");
+  await slot(page, "app-shell-main").evaluate((main) => {
+    const head = document.createElement("div");
+    head.id = "own-head";
+    head.setAttribute("data-pinned-under", "");
+    head.setAttribute("data-stuck", "");
+    main.prepend(head);
+  });
+  await expect.poll(shown).toBe("0");
+  await page.locator("#own-head").evaluate((el) => {
+    el.removeAttribute("data-stuck");
+    // A Table that scrolls in its own box says its head is stuck there.
+    el.setAttribute("data-scroll", "own");
+    el.setAttribute("data-head-stuck", "");
+  });
+  await expect.poll(shown).toBe("1");
+});
+
+test("the drawer model with a bottom bar has one way into the drawer at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  await expect(slot(page, "app-shell-menu-button")).toBeHidden();
+  await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+  await expect(shell(page)).toHaveAttribute("data-drawer", "open");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(slot(page, "app-shell-bottom-bar")).toBeHidden();
+  await expect(slot(page, "app-shell-menu-button")).toBeVisible();
 });
 
 test("with top links the home link has room for the wordmark", async ({

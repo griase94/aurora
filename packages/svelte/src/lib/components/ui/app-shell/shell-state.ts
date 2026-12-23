@@ -89,9 +89,10 @@ const KEYBOARD_MIN_PX = 120;
 /**
  * Whether the on-screen keyboard covers the window's end right now; null when
  * the page is zoomed (a zoom shrinks the visual viewport too) or the browser
- * does not say.
+ * does not say. The heights alone count: iOS pans the page under an open
+ * keyboard, and `offsetTop` then comes near the keyboard's own height.
  */
 export function keyboardOpen(vv: VisualViewport | null | undefined = window.visualViewport): boolean | null {
   if (!vv || vv.scale > 1.01) return null;
-  return window.innerHeight - vv.height - vv.offsetTop > KEYBOARD_MIN_PX;
+  return window.innerHeight - vv.height >KEYBOARD_MIN_PX;
 }
