@@ -14,7 +14,8 @@
  *       (axe and width), 390 forced colours (width). docs-axe, docs-390 and the
  *       per-page links test step aside for it.
  *  2.3  A story is settled only when something can still move (a play
- *       function, a running finite animation, a smart field's line), and the
+ *       function, a running finite animation, a smart field's line, a timer due
+ *       soon, a request under way), and the
  *       stale-exemption verdict comes from the scans the per-file test already
  *       made instead of a second scan of every story.
  *

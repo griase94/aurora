@@ -22,8 +22,9 @@
  * It also exits 1 on a missed settle (`missedSettles`): a scan where the
  * settle-on-need probe saw nothing that could move, yet the full quiet loop,
  * which the flag-off arm runs after the probe on every recorded scan, still
- * finished an animation or saw a smart line's ink change. That is the one way settle on
- * need could change a verdict without a violation row showing it.
+ * finished an animation, saw a smart line's ink change or saw the document
+ * change. That is the one way settle on need could change a verdict without a
+ * violation row showing it.
  */
 import {
   appendFileSync,
