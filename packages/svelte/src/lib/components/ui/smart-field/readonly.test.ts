@@ -4,7 +4,7 @@
  * value that would make an editable field speak (a typo, a bank, a weekday,
  * a PLZ whose Ort does not match):
  *
- *  - no status, no chip and no line, at rest, after a keyboard focus and
+ *  - no verdict (the status slot holds the lock), no chip and no line, at rest, after a keyboard focus and
  *    after the leave;
  *  - a pointer press neither focuses the field nor places a caret, and a
  *    label click's focus is given back at once;
@@ -56,7 +56,7 @@ function inputsOf(c: HTMLElement, kind: Kind): HTMLInputElement[] {
     : [c.querySelector<HTMLInputElement>("#ro")!];
 }
 
-/** What the field says: its lines' text, its chips, its status marks. */
+/** What the field says: its lines' text, its chips, its status marks. The lock says nothing about the value. */
 function voice(c: HTMLElement) {
   return {
     line: [...c.querySelectorAll("[data-smart-line]")]
@@ -65,7 +65,7 @@ function voice(c: HTMLElement) {
     chips: c.querySelectorAll("[data-smart-chip]").length,
     status: [...c.querySelectorAll("[data-slot=smart-status]")]
       .map((s) => s.getAttribute("data-s"))
-      .filter((s) => s && s !== "none"),
+      .filter((s) => s && s !== "none" && s !== "lock"),
   };
 }
 
