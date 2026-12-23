@@ -260,10 +260,6 @@ export function smartSubmitGuard(
   function nativeMessage(el: HTMLInputElement): string {
     // The control's own words, where it has any (a RadioGroup, a NumberField, a caller's check).
     if (el.validity.customError) return el.validationMessage;
->>=======
-    // The control's own words, where it has any (a RadioGroup, a NumberField, a caller's check).
-    if (el.validity.customError) return el.validationMessage;
->>>>>>> fields/number-novalidate
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
     return el.validity.valueMissing ? m.required : m.notYet;
   }
