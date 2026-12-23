@@ -18,9 +18,10 @@
 		variants: {
 			state: {
 				// The warn mark for the glyph, the warn tint and edge for the pill:
-				// offline is a warning, never the brand hue.
+				// offline is a warning, never the brand hue. Under a pointer the edge
+				// deepens, as on a warning's button: the text has no room for a deeper fill.
 				offline:
-					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color] duration-(--dur-fast) hover:bg-(--conn-offline-hover,color-mix(in_oklab,var(--sev-warn)_20%,var(--card))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
+					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color,border-color,box-shadow] duration-(--dur-fast) hover:border-(--conn-offline-mark,var(--sev-warn-accent)) hover:ring-1 hover:ring-(--conn-offline-mark,var(--sev-warn-accent)) hover:ring-inset hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
 				// No animation on the pill itself: a finished one keeps its hold on
 				// `opacity`, and the fade away would never show.
 				back:

@@ -195,6 +195,15 @@ describe("ConnectionStatus", () => {
     expect(document.body.textContent).toMatch(/sobald du wieder Empfang hast/);
   });
 
+  // In Light the text clears 4.5:1 on the tint by a hair: a deeper fill fails.
+  it("shows a pointer by its edge and keeps the fill the text was measured on", () => {
+    render(ConnectionStatus, { props: { online: false } });
+    const cls = pill()!.getAttribute("class")!;
+    expect(cls).toContain("hover:border-(--conn-offline-mark,var(--sev-warn-accent))");
+    expect(cls).toContain("hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint)))");
+    expect(cls).not.toMatch(/hover:\S*color-mix/);
+  });
+
   it("uses tokens and the shared primitives: hit-area, the duration ladder, no raw size", () => {
     render(ConnectionStatus, { props: { online: false } });
     const cls = pill()!.getAttribute("class")!;
