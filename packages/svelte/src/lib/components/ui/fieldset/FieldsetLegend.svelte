@@ -23,12 +23,15 @@ navigation finds every section of a long form. The fieldset's description and er
 	const fieldset = getFieldsetContext();
 	fieldset?.legend();
 	const section = $derived(fieldset?.variant === "section");
+	// `caps` is in fieldset.css, the ink of all three too: under the utilities, so
+	// a class on the Legend wins, and a disabled section can quieten its heading.
+	const LOOK = { title: "text-title-s font-semibold", lead: "text-lead font-semibold", caps: "" };
 </script>
 
 <legend
 	bind:this={ref}
 	data-slot="fieldset-legend"
-	class={cn(section ? "text-title-s font-semibold text-ink-900" : "text-body font-medium", className)}
+	class={cn(section ? LOOK[fieldset?.heading ?? "title"] : "text-body font-medium", className)}
 	{...rest}
 >
 	{#if section}
@@ -36,7 +39,7 @@ navigation finds every section of a long form. The fieldset's description and er
 			this={`h${fieldset?.headingLevel ?? 2}`}
 			data-slot="fieldset-heading"
 			class="flex items-start gap-2 text-balance"
-			>{#if fieldset?.invalid}<CircleAlertIcon
+			>{#if fieldset?.invalid && !fieldset.saysError}<CircleAlertIcon
 					data-slot="fieldset-invalid-icon"
 					class="mt-[0.2em] size-3.5 flex-none text-severity-critical-accent"
 					aria-hidden="true"

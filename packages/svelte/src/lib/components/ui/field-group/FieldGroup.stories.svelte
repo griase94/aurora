@@ -217,8 +217,8 @@
 	exportName="FormRhythm"
 	args={{ formRhythm: "auto", says: "hints" }}
 	argTypes={{
-		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
-		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. From `regular` on the form stays where it is." },
+		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `dense` 10 px, `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
+		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. A hint keeps 16 px below it; from `regular` on an error where nothing stood moves nothing." },
 	}}
 >
 	{#snippet template(args)}

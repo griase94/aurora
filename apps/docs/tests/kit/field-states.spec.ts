@@ -168,6 +168,36 @@ test("an ErrorSummary's rows are 44px targets that read as one list", async ({
   await context.close();
 });
 
+test("the error mark of a smart field is the plain field's: 16 px, 12 px from the edge", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-fieldgroup--form-rhythm")}&args=says:errors`,
+    { waitUntil: "load" },
+  );
+  const mark = page.locator('.smart-status[data-s="alert"] .smart-alert svg');
+  await mark.first().waitFor();
+  // The mask's own calendar keeps the edge of a date: the mark is a badge there.
+  const marks = await page.evaluate(() =>
+    [...document.querySelectorAll('.smart-status[data-s="alert"]')]
+      .filter((status) => !status.closest(".smart-trail, [data-status-at]"))
+      .map((status) => {
+        const svg = status
+          .querySelector(".smart-alert svg")!
+          .getBoundingClientRect();
+        const shell = status
+          .closest('[data-slot="smart-shell"]')!
+          .getBoundingClientRect();
+        return { size: svg.width, inset: shell.right - 1 - svg.right };
+      }),
+  );
+  expect(marks.length).toBeGreaterThan(0);
+  for (const { size, inset } of marks) {
+    expect(size).toBeCloseTo(16, 0);
+    expect(inset).toBeCloseTo(12, 0);
+  }
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {
