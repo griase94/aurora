@@ -8,13 +8,16 @@
  *
  * The library's repository is public and its history stays, so nothing goes
  * out without a person's yes for the one text they were shown. `gap file`
- * has two ways in. With `--approved "<their words>"` the agent they are
- * talking to files after that yes, and the words and the time stay with the
- * record. Without it the person files from their own terminal: the command
- * prints the complete text and asks for the slug. The hash ties the steps
- * together: it covers repository, title, labels and body, and an edit after
- * `gap read` or `gap present` makes it differ, so a yes for an earlier text
- * files nothing.
+ * has two ways in. With `--approved '<their words>' --shown <hash>` the agent
+ * they are talking to files after that yes: it names the text it showed, and
+ * the words and the time stay with the record. Without them the person files
+ * from their own terminal: the command prints the complete text and asks for
+ * the slug. The hash ties the steps together: it covers repository, title,
+ * labels and body, and an edit after `gap read` or `gap present` makes it
+ * differ. A yes for a text that is no longer the draft files nothing, also
+ * after the page was built again. What no local command can check is that
+ * the words are the person's and that they saw that page: the record keeps
+ * both claims, so they can be held against the conversation later.
  *
  * The record (`.aurora/gaps/<slug>/gap.json`) is described in
  * references/record.md, the page's data in assets/example/gap-data.js. Exit
@@ -77,6 +80,22 @@ const AGENT_MARKERS = [
   "AGENT",
 ];
 
+/**
+ * What build systems set. A build never files, on either way in: nobody is
+ * there to have said yes. Best effort, like the list above.
+ */
+const BUILD_MARKERS = [
+  "CI",
+  "GITHUB_ACTIONS",
+  "GITLAB_CI",
+  "TF_BUILD",
+  "CODEBUILD_BUILD_ID",
+  "BUILDKITE",
+  "CIRCLECI",
+  "JENKINS_URL",
+  "TEAMCITY_VERSION",
+];
+
 const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
 
   new <slug> --kind request|change|defect|refinement|skill [--lang <code>] [--repo <owner>/<name>]
@@ -89,9 +108,10 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
   present <slug> [--hosted] [--out <dir>]
                         build the page for the person; --hosted leaves the app's context out
                         and refuses while the privacy check finds anything
-  file <slug> --approved "<the person's words>" [--reply <file.md>]
-                        after the person said yes to this page: file the issue, or post the
-                        answer, and keep their words and the time with the record
+  file <slug> --approved '<the person's words>' --shown <hash> [--reply <file.md>]
+                        after the person said yes to the text you showed them (the hash
+                        under the draft): file the issue, or post the answer, and keep
+                        their words and the time with the record
   file <slug> [--reply <file.md>]
                         the same from the person's own terminal: prints the text, asks to confirm
   filed <slug> <issue-url|number>
@@ -1965,7 +1985,12 @@ function buildPage(
   }
 
   record.status = "presented";
-  record.presented = { hash: found.hash, at: io.now().toISOString(), hosted };
+  record.presented = {
+    hash: found.hash,
+    at: io.now().toISOString(),
+    hosted,
+    page: relative(cwd, join(out, "index.html")),
+  };
   // A yes that did not end in an issue was for the text it names, no other.
   if (record.approval && record.approval.hash !== found.hash)
     delete record.approval;
@@ -1976,19 +2001,43 @@ function buildPage(
     );
   console.log(join(out, "index.html"));
   console.log(
+    `Text: ${found.hash.slice(0, HASH_SHOWN)} (the page shows it under the draft)`,
+  );
+  console.log(
     "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
   );
   return 0;
 }
 
+/** The built page of a presented record, while it still shows that text. */
+function shownPage(
+  /** @type {string} */ cwd,
+  /** @type {string} */ dir,
+  /** @type {any} */ presented,
+) {
+  const page = presented.page
+    ? resolve(cwd, String(presented.page))
+    : join(
+        dir,
+        presented.hosted ? "presentation-hosted" : "presentation",
+        "index.html",
+      );
+  const data = join(dirname(page), "gap-data.js");
+  if (!existsSync(page) || !existsSync(data)) return "";
+  return readFileSync(data, "utf8").includes(String(presented.hash))
+    ? relative(cwd, page)
+    : "";
+}
+
 /**
  * The person's yes as the agent quotes it, or undefined on the terminal's way
- * in. Their own words, whole: an empty quote or a page of text is refused.
+ * in: the sentence that says yes, in their words. No words, a sign alone or a
+ * page of text is refused.
  */
 function approvalWords(/** @type {unknown} */ given) {
   if (given === undefined) return undefined;
   const words = String(given).replace(/\s+/g, " ").trim();
-  if (!words)
+  if (!/\p{L}/u.test(words))
     throw new Stop(
       "--approved takes the person's own words: quote what they wrote after they saw the page.",
     );
@@ -2000,19 +2049,94 @@ function approvalWords(/** @type {unknown} */ given) {
 }
 
 /**
+ * The text the agent says it showed, as the page names it: the first
+ * characters of its hash, twelve or more.
+ */
+function shownText(/** @type {unknown} */ given) {
+  if (given === undefined) return undefined;
+  const shown = String(given).trim().toLowerCase();
+  if (!new RegExp(`^[0-9a-f]{${HASH_SHOWN},64}$`).test(shown))
+    throw new Stop(
+      `--shown takes the hash of the text the person was shown: the ${HASH_SHOWN} characters under the draft on the page.`,
+    );
+  return shown;
+}
+
+/**
+ * The agent's two claims on its way in, or undefined on the terminal's: what
+ * the person wrote, and which text they had been shown. One without the
+ * other is refused, and a refusal never prints the hash that would pass.
+ */
+function personsYes(/** @type {Record<string, any>} */ options) {
+  const words = approvalWords(options.approved);
+  const shown = shownText(options.shown);
+  if (words === undefined && shown === undefined) return undefined;
+  if (words === undefined || shown === undefined)
+    throw new Stop(
+      "--approved and --shown go together: the person's words, and the hash of the text you showed them (it stands under the draft on that page).",
+    );
+  return { words, shown };
+}
+
+/**
  * A hash the words name that is not this text's: the yes was for another
- * version of the draft (the page offers a line to copy that carries it).
+ * version (the page offers a line to say yes with, and it carries the hash).
  */
 function otherTextNamed(
   /** @type {string} */ words,
   /** @type {string} */ hash,
 ) {
-  const shown = hash.slice(0, HASH_SHOWN);
-  // Twelve hex characters with a letter and a digit: a date or a word is none.
-  const named = (
-    words.toLowerCase().match(/(?<![0-9a-z])[0-9a-f]{12}(?![0-9a-z])/g) ?? []
-  ).filter((t) => /[a-f]/.test(t) && /\d/.test(t));
-  return named.length && !named.includes(shown) ? named[0] : undefined;
+  // A whole word of twelve or sixty-four hex characters with a letter and a
+  // digit: a date, a number, a word or a part of a longer id is none.
+  return words
+    .toLowerCase()
+    .split(/[^0-9a-z-]+/)
+    .filter(
+      (t) =>
+        /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/.test(t) &&
+        /[a-f]/.test(t) &&
+        /\d/.test(t),
+    )
+    .find((t) => !hash.startsWith(t));
+}
+
+/**
+ * Why a second try on one yes must not post: the first may have, and the
+ * repository has an issue with this title or gh cannot say. "" when it has
+ * none.
+ */
+function postedBefore(
+  /** @type {Io} */ io,
+  /** @type {string} */ repo,
+  /** @type {string} */ title,
+  /** @type {string} */ slug,
+) {
+  const seen = io.run("gh", [
+    "issue",
+    "list",
+    "--repo",
+    repo,
+    "--state",
+    "all",
+    "--search",
+    `${title.replaceAll('"', " ")} in:title`,
+    "--json",
+    "title,url",
+    "--limit",
+    "50",
+  ]);
+  const record = `record it: aurora-skills gap filed ${slug} <issue url>`;
+  try {
+    if (seen.status !== 0) throw new Error("no list");
+    const twin = JSON.parse(seen.stdout).find(
+      (/** @type {any} */ i) => i.title === title,
+    );
+    return twin
+      ? `An earlier try on this yes may have posted: ${repo} has an issue with this title, ${twin.url}. If it is this gap, ${record}`
+      : "";
+  } catch {
+    return `An earlier try on this yes may have posted, and gh could not list the issues of ${repo}. Look at https://github.com/${repo}/issues: if it is there, ${record}; if not, run this again when gh answers.`;
+  }
 }
 
 /**
@@ -2035,7 +2159,8 @@ function postingRefusals(
         `${marker} is set, so this looks like an agent's shell: file on the person's yes with --approved "<their words>", or they run this in their own terminal.`,
       );
   }
-  if (io.env.CI) out.push("CI is set: a build never files an issue.");
+  const build = BUILD_MARKERS.find((name) => io.env[name]);
+  if (build) out.push(`${build} is set: a build never files an issue.`);
   if (io.run("gh", ["--version"]).status !== 0)
     out.push(
       "The GitHub CLI (gh) is not on the PATH: install it, or use the form on GitHub.",
@@ -2111,28 +2236,35 @@ function knownLabels(
 async function file(/** @type {Call} */ call) {
   const { cwd, io, args, options } = call;
   const slug = requireSlug(args[0]);
-  const approved = approvalWords(options.approved);
-  if (options.reply !== undefined) return reply(call, slug, approved);
+  const yes = personsYes(options);
+  const approved = yes?.words;
+  if (options.reply !== undefined) return reply(call, slug, yes);
   const found = evaluate(cwd, slug, io);
   if (!found.record) throw new Stop(`${slug}: ${found.problems.join("; ")}`);
   const { dir, record, issue } = found;
   const { repo } = record.target;
   const refusals = postingRefusals(
     io,
-    `Filing needs the person's yes for this page. Show it and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --approved "<their words>". Or they file it themselves: this command without --approved in their own terminal, or the text from the page in the form at https://github.com/${repo}/issues/new?template=${issue.form}, then aurora-skills gap filed ${slug} <issue url>`,
+    `Filing needs the person's yes for this page. Show it and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --approved '<their words>' --shown <the hash under the draft on that page>. Or they file it themselves: this command without the two options in their own terminal, or the text from the page in the form at https://github.com/${repo}/issues/new?template=${issue.form}, then aurora-skills gap filed ${slug} <issue url>`,
     approved,
   );
+  const again =
+    "show the page as it is now and ask again. A yes for an earlier text files nothing.";
   if (record.status !== "presented")
     refusals.push(
       `The record is ${record.status}, not presented${record.status === "filed" ? `: ${record.issue?.url ?? ""}` : "; run gap present first"}.`,
     );
   else if (found.hash !== record.presented?.hash)
     refusals.push(
-      "The draft changed after it was shown, so a yes for the earlier text does not cover it: run gap present again and show the new page.",
+      `The draft changed after its page was built: run gap present, then ${again}`,
     );
-  else if (approved !== undefined && otherTextNamed(approved, found.hash))
+  else if (yes && !found.hash.startsWith(yes.shown))
     refusals.push(
-      `The words name the text ${otherTextNamed(approved, found.hash)}; this draft is ${found.hash.slice(0, HASH_SHOWN)}. Show the page as it is now and ask again.`,
+      `The yes was for the text ${yes.shown.slice(0, HASH_SHOWN)}, and that is not the draft any more: ${again}`,
+    );
+  else if (yes && otherTextNamed(yes.words, found.hash))
+    refusals.push(
+      `The person's words name the text ${otherTextNamed(yes.words, found.hash)}, which is not this draft: ${again}`,
     );
   if (found.problems.length || !found.scrub.ok)
     refusals.push(
@@ -2141,9 +2273,16 @@ async function file(/** @type {Call} */ call) {
       ...failures(found.scrub.results).map((f) => `  ${f}`),
     );
   if (refusals.length) throw new Stop(refusals.join("\n"));
+  // The yes is kept before the post, so finding it here means an earlier try
+  // got that far: look before posting the same text twice.
+  if (yes && record.approval?.hash === found.hash) {
+    const twice = postedBefore(io, repo, issue.title, slug);
+    if (twice) throw new Stop(twice);
+  }
 
-  // The page may have been built again since the person saw it, so what counts
-  // is what stands here.
+  // What is printed and posted is what stands here now. On the terminal's way
+  // in the person reads it before typing the slug; on the agent's, --shown
+  // has tied it to the text the person was shown.
   const { known, lacking } = knownLabels(io, repo, issue.labels);
   console.log(
     `Repository: ${repo} (public)\nTitle: ${printable(issue.title)}\nLabels: ${known.join(", ") || "none"}`,
@@ -2198,7 +2337,7 @@ async function file(/** @type {Call} */ call) {
 async function reply(
   /** @type {Call} */ call,
   /** @type {string} */ slug,
-  /** @type {string | undefined} */ approved,
+  /** @type {{ words: string, shown: string } | undefined} */ yes,
 ) {
   const { cwd, io, options } = call;
   const { dir, record } = soundRecord(cwd, slug);
@@ -2208,16 +2347,33 @@ async function reply(
   if (!existsSync(path) || !statSync(path).isFile())
     throw new Stop(`${options.reply} is not a file`);
   const body = readFileSync(path, "utf8");
+  // A reply has no page: its own hash names the text the person was shown.
+  const text = createHash("sha256").update(body).digest("hex");
+  const short = text.slice(0, HASH_SHOWN);
   const refusals = postingRefusals(
     io,
-    `Answering needs the person's yes for this text. Show it and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply} --approved "<their words>". Or they post it themselves: this command without --approved in their own terminal, or the text pasted at ${at?.url ?? `https://github.com/${repo}/issues`}.`,
-    approved,
+    `Answering needs the person's yes for this text (${short}). Show it to them and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply} --approved '<their words>' --shown ${short}. Or they post it themselves: this command without the two options in their own terminal, or the text pasted at ${at?.url ?? `https://github.com/${repo}/issues`}.`,
+    yes?.words,
   );
   if (record.status !== "filed" || !at)
     refusals.push(
       `The record is ${record.status}: there is no issue to answer.`,
     );
   if (!body.trim()) refusals.push(`${options.reply} is empty.`);
+  /** @type {any[]} */
+  const replies = Array.isArray(record.replies) ? record.replies : [];
+  const posted = replies.find((r) => r.text === text && r.posted);
+  const again =
+    "show the text as it is now and ask again. A yes for an earlier text posts nothing.";
+  if (posted) refusals.push(`This text was posted already (${posted.at}).`);
+  else if (yes && !text.startsWith(yes.shown))
+    refusals.push(
+      `The yes was for the text ${yes.shown.slice(0, HASH_SHOWN)}, and ${options.reply} is another text now: ${again}`,
+    );
+  else if (yes && otherTextNamed(yes.words, text))
+    refusals.push(
+      `The person's words name the text ${otherTextNamed(yes.words, text)}, which is not this one: ${again}`,
+    );
   const results = scrub(body, null, appFacts(cwd, io, repo));
   if (results.some((r) => !r.ok))
     refusals.push(
@@ -2228,26 +2384,38 @@ async function reply(
 
   console.log(`Issue: ${at.url} (public)`);
   printText(body);
-  if (approved === undefined) {
+  console.log(`Hash: ${short}`);
+  /** @type {any} */
+  let kept = null;
+  if (!yes) {
     const typed = await io.ask(
       `Type the issue number to post this as a public comment in ${repo}: `,
     );
     if (typed.trim() !== String(at.number)) throw new Stop("Not posted.");
-  } else console.log(`On the person's yes: "${printable(approved)}"`);
+  } else {
+    // Kept before the post, as for an issue: a comment that exists has its
+    // yes beside it, and `posted` says whether gh confirmed it.
+    kept = {
+      words: yes.words,
+      at: io.now().toISOString(),
+      text,
+      posted: false,
+    };
+    record.replies = [...replies.filter((r) => r.text !== text), kept];
+    writeRecord(dir, record);
+    console.log(`On the person's yes: "${printable(yes.words)}"`);
+  }
   const made = withBodyFile(body, (temp) =>
     io.run("gh", ["issue", "comment", at.url, "--body-file", temp]),
   );
   if (made.status !== 0)
-    throw new Stop(`gh could not post it. ${(made.stderr ?? "").trim()}`);
-  if (approved !== undefined) {
-    record.replies = [
-      ...(Array.isArray(record.replies) ? record.replies : []),
-      {
-        words: approved,
-        at: io.now().toISOString(),
-        text: createHash("sha256").update(body).digest("hex"),
-      },
-    ];
+    throw new Stop(
+      `gh could not post it. ${(made.stderr ?? "").trim()}\nLook at ${at.url} before trying again.`,
+    );
+  if (kept) {
+    kept.posted = true;
+    const url = made.stdout.split(/\s+/).find((w) => w.startsWith(at.url));
+    if (url) kept.url = url;
     writeRecord(dir, record);
   }
   console.log(made.stdout.trim() || `Posted on ${at.url}`);
@@ -2334,6 +2502,8 @@ function keep(/** @type {Call} */ { cwd, args }) {
   if (["filed", "released"].includes(record.status))
     throw new Stop(`${slug} is public already: ${record.issue?.url ?? ""}`);
   record.status = "kept-private";
+  // A yes to filing does not outlive the decision to keep it private.
+  delete record.approval;
   writeRecord(dir, record);
   console.log(`${slug} stays in the app. Nothing was posted.`);
   return 0;
@@ -2354,17 +2524,13 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       status: record.status,
       url: at?.url ?? "",
     };
-    // the page the person's answer is about, so nobody has to build it again
-    if (record.status === "presented" && record.presented?.hash) {
-      const page = record.presented.hosted
-        ? "presentation-hosted"
-        : "presentation";
+    // the page the person's answer is about, while it still shows that text
+    if (record.status === "presented" && record.presented?.hash)
       return {
         ...row,
-        page: relative(cwd, join(root, slug, page, "index.html")),
         text: String(record.presented.hash).slice(0, HASH_SHOWN),
+        page: shownPage(cwd, join(root, slug), record.presented),
       };
-    }
     if (record.status !== "filed" || !at) return row;
     const seen = io.run("gh", [
       "issue",
@@ -2400,14 +2566,16 @@ function status(/** @type {Call} */ { cwd, io, options }) {
         .filter(Boolean)
         .join("  "),
     );
-    if ("page" in r)
+    if ("text" in r)
       console.log(
-        `  waits for the person's answer: ${r.page} shows the text ${r.text}`,
+        r.page
+          ? `  waits for the person's answer: ${r.page} shows the text ${r.text}`
+          : `  waits for the person's answer, and its page is not here or shows another text: build it again with gap present ${r.slug}`,
       );
     // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
-        `  a question waits on the issue: answer it in reply.md and show it; on the person's yes: gap file ${r.slug} --reply reply.md --approved "<their words>"`,
+        `  a question waits on the issue: answer it in reply.md; gap file ${r.slug} --reply reply.md names the text to show the person and how it is posted on their yes`,
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
@@ -2443,7 +2611,11 @@ const COMMANDS = {
   check: { run: check, args: 1 },
   read: { run: readAsStranger, args: 2 },
   present: { run: present, args: 1, options: { hosted: FLAG, out: TEXT } },
-  file: { run: file, args: 1, options: { reply: TEXT, approved: TEXT } },
+  file: {
+    run: file,
+    args: 1,
+    options: { reply: TEXT, approved: TEXT, shown: TEXT },
+  },
   filed: { run: filed, args: 2 },
   keep: { run: keep, args: 1 },
   status: { run: status, args: 0, options: { json: FLAG } },

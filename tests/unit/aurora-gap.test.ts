@@ -6,7 +6,9 @@
  * that text: their quoted words on the agent's way in, the typed slug at
  * their own terminal.
  */
+import { createHash } from "node:crypto";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -85,7 +87,7 @@ const KNOWN_LABELS = ["Kind:Request", "state:needs-triage", "area:skills"];
 function terminal(
   typed = "",
   over: Record<string, unknown> = {},
-  answers: { labels?: Answer; view?: Answer } = {},
+  answers: { labels?: Answer; view?: Answer; list?: Answer } = {},
 ) {
   const calls: Call[] = [];
   const questions: string[] = [];
@@ -110,6 +112,8 @@ function terminal(
             stdout: JSON.stringify(KNOWN_LABELS.map((name) => ({ name }))),
           }
         );
+      if (args[0] === "issue" && args[1] === "list")
+        return answers.list ?? { status: 0, stdout: "[]" };
       if (args[1] === "view")
         return (
           answers.view ?? {
@@ -979,13 +983,13 @@ describe("gap file", () => {
       "after an edit",
       {},
       (root) => edit(root, (r) => (r.public.useCase += " More.")),
-      "changed after it was shown",
+      "changed after its page was built",
     ],
     [
       "after a move to another repository",
       {},
       (root) => edit(root, (r) => (r.target.repo = "example-owner/other")),
-      "changed after it was shown",
+      "changed after its page was built",
     ],
     [
       "on a failed scrub",
@@ -1054,10 +1058,26 @@ describe("gap file", () => {
   describe("on the person's yes (--approved)", () => {
     const YES = "Ja, passt so. Reich es ein.";
     /** An agent's shell: no terminal to type into, and it says what it is. */
-    const agent = (over: Record<string, unknown> = {}) =>
-      terminal("", { isTTY: false, env: { CLAUDECODE: "1" }, ...over });
-    const approve = (root: string, words: string, io = agent().io) =>
-      run(root, ["file", SLUG, "--approved", words], io);
+    const agent = (
+      over: Record<string, unknown> = {},
+      answers: { list?: Answer } = {},
+    ) =>
+      terminal(
+        "",
+        { isTTY: false, env: { CLAUDECODE: "1" }, ...over },
+        answers,
+      );
+    /** The text the page of this record shows, as the page names it. */
+    const shownOf = (root: string) =>
+      String(read(root).presented.hash).slice(0, 12);
+    const approve = (
+      root: string,
+      words: string,
+      io = agent().io,
+      shown = shownOf(root),
+    ) => run(root, ["file", SLUG, "--approved", words, "--shown", shown], io);
+    const textOf = (body: string) =>
+      createHash("sha256").update(body).digest("hex");
 
     it("files the shown text from an agent's shell and keeps the words and the time", async () => {
       const root = await presented();
@@ -1091,8 +1111,16 @@ describe("gap file", () => {
 
     it.each<[string, string, Json, (root: string) => void, string]>([
       ["without words", "  ", {}, () => {}, "the person's own words"],
+      ["on a sign for words", "-", {}, () => {}, "the person's own words"],
       ["on a page of text", "ja ".repeat(200), {}, () => {}, "at most 500"],
       ["under CI", YES, { env: { CI: "true" } }, () => {}, "CI is set"],
+      [
+        "under a build that sets another name",
+        YES,
+        { env: { TF_BUILD: "True" } },
+        () => {},
+        "TF_BUILD is set",
+      ],
       [
         "without gh",
         YES,
@@ -1105,7 +1133,14 @@ describe("gap file", () => {
         YES,
         {},
         (root) => edit(root, (r) => (r.public.useCase += " More.")),
-        "a yes for the earlier text does not cover it",
+        "The draft changed after its page was built",
+      ],
+      [
+        "once the gap is kept private",
+        YES,
+        {},
+        (root) => edit(root, (r) => (r.status = "kept-private")),
+        "The record is kept-private, not presented",
       ],
       [
         "on a failed scrub",
@@ -1126,7 +1161,14 @@ describe("gap file", () => {
         `Yes, file ${SLUG} as shown (0123456789ab).`,
         {},
         () => {},
-        "The words name the text 0123456789ab",
+        "The person's words name the text 0123456789ab",
+      ],
+      [
+        "when the words name another text by its whole hash",
+        `Yes to ${"0123456789abcdef".repeat(4)}.`,
+        {},
+        () => {},
+        `The person's words name the text ${"0123456789abcdef".repeat(4)}`,
       ],
     ])("refuses %s", async (_name, words, over, change, message) => {
       const root = await presented();
@@ -1140,12 +1182,64 @@ describe("gap file", () => {
       expect(read(root).approval).toBeUndefined();
     });
 
-    it("a date or a word of twelve letters in the yes is no hash", async () => {
+    it("a date, a word of twelve letters or a part of a longer id in the yes is no hash", async () => {
       const root = await presented();
+      const words =
+        "Ja, am 202612230810 gelesen, abcdefabcdef, Ticket 123e4567-e89b-12d3-a456-426614174abc.";
+      expect(await approve(root, words), said()).toBe(0);
+    });
+
+    it("the words and the shown text go together, and the shown text is a hash", async () => {
+      const root = await presented();
+      const shown = shownOf(root);
+      const t = agent();
+      for (const args of [
+        ["--approved", YES],
+        ["--shown", shown],
+      ]) {
+        output = [];
+        expect(await run(root, ["file", SLUG, ...args], t.io)).toBe(2);
+        expect(said()).toContain("--approved and --shown go together");
+        // A refusal never hands out the hash that would pass.
+        if (args[0] === "--approved") expect(said()).not.toContain(shown);
+      }
+      output = [];
+      expect(await approve(root, YES, t.io, "the-page")).toBe(2);
+      expect(said()).toContain("--shown takes the hash of the text");
+      expect(t.calls).toEqual([]);
+      expect(read(root).approval).toBeUndefined();
+    });
+
+    it("a yes for an earlier text files nothing after the page was built again", async () => {
+      const root = await presented();
+      const first = shownOf(root);
+      edit(root, (r) => (r.public.useCase += " One more sentence."));
+      expect(await present(root)).toBe(0);
+      const second = shownOf(root);
+      expect(second).not.toBe(first);
+      output = [];
+      const t = agent();
+      // The person saw the first page and said yes; the page is another now.
+      expect(await approve(root, YES, t.io, first)).toBe(2);
+      expect(said()).toContain(`The yes was for the text ${first}`);
+      expect(said()).toContain("A yes for an earlier text files nothing");
+      expect(said()).not.toContain(second);
+      expect(t.calls).toEqual([]);
+      expect(read(root)).toMatchObject({ status: "presented" });
+      expect(read(root).approval).toBeUndefined();
+      // Their words carry the first text's hash, the agent names the second.
+      output = [];
+      const copied = `Yes, file ${SLUG} as shown (${first}).`;
+      expect(await approve(root, copied, t.io, second)).toBe(2);
+      expect(said()).toContain(`The person's words name the text ${first}`);
+      // Naming both does not make it this one.
       expect(
-        await approve(root, "Ja, am 202612230810 gelesen, abcdefabcdef."),
-        said(),
-      ).toBe(0);
+        await approve(root, `Yes to ${second}, like ${first}.`, t.io, second),
+      ).toBe(2);
+      expect(t.calls).toEqual([]);
+      // Shown the new page and asked again, the new yes files the new text.
+      expect(await approve(root, YES, t.io, second), said()).toBe(0);
+      expect(t.calls[0]?.body).toBe(gap.issueText(read(root)).body);
     });
 
     it("a yes that ended in no issue does not carry over to a changed text", async () => {
@@ -1170,29 +1264,249 @@ describe("gap file", () => {
       expect(read(root).approval).toBeUndefined();
     });
 
+    it("a second try on one yes looks for the issue before it posts again", async () => {
+      const root = await presented();
+      const silent = (list?: Answer) => {
+        const t = agent({}, list ? { list } : {});
+        const run_ = t.io.run;
+        return {
+          ...t,
+          io: {
+            ...t.io,
+            // gh made the issue and never said so.
+            run: (cmd: string, args: string[]) =>
+              args[1] === "create"
+                ? { status: 1, stdout: "", stderr: "timeout" }
+                : run_(cmd, args),
+          },
+        };
+      };
+      expect(await approve(root, YES, silent().io)).toBe(2);
+      expect(read(root).approval.words).toBe(YES);
+      const title = gap.issueText(read(root)).title;
+      output = [];
+      const twin = agent(
+        {},
+        {
+          list: { status: 0, stdout: JSON.stringify([{ title, url: URL_7 }]) },
+        },
+      );
+      expect(await approve(root, YES, twin.io)).toBe(2);
+      expect(said()).toContain(`has an issue with this title, ${URL_7}`);
+      expect(said()).toContain(`gap filed ${SLUG} <issue url>`);
+      expect(twin.calls.filter((c) => c.args[1] === "create")).toEqual([]);
+      output = [];
+      const blind = agent({}, { list: { status: 1, stdout: "" } });
+      expect(await approve(root, YES, blind.io)).toBe(2);
+      expect(said()).toContain("gh could not list the issues");
+      expect(blind.calls).toEqual([]);
+      // Another title in the list is another issue: the try goes through.
+      const clear = agent(
+        {},
+        { list: { status: 0, stdout: '[{"title":"Else","url":"x"}]' } },
+      );
+      expect(await approve(root, YES, clear.io), said()).toBe(0);
+      expect(read(root).status).toBe("filed");
+    });
+
+    it("keeping a gap private drops a yes that ended in no issue", async () => {
+      const root = await presented();
+      const none = { status: null, stdout: "" };
+      const t = agent();
+      const run_ = t.io.run;
+      const failing = {
+        ...t.io,
+        run: (cmd: string, args: string[]) =>
+          args[1] === "create" ? none : run_(cmd, args),
+      };
+      expect(await approve(root, YES, failing)).toBe(2);
+      expect(read(root).approval).toBeDefined();
+      expect(await run(root, ["keep", SLUG])).toBe(0);
+      expect(read(root).approval).toBeUndefined();
+    });
+
     it("posts an answer on the person's yes and keeps it with the record", async () => {
       const root = await presented();
       await run(root, ["filed", SLUG, URL_7]);
-      write(root, "answer.md", "It also happens at 320 px.");
+      const ANSWER = "It also happens at 320 px.";
+      write(root, "answer.md", ANSWER);
+      const shown = textOf(ANSWER).slice(0, 12);
+      const reply = (words: string, text: string, io = agent().io) =>
+        run(
+          root,
+          [
+            "file",
+            SLUG,
+            "--reply",
+            "answer.md",
+            "--approved",
+            words,
+            "--shown",
+            text,
+          ],
+          io,
+        );
+      // Asked without a yes, the command names the text to show and the way.
+      const asked = agent();
+      expect(
+        await run(root, ["file", SLUG, "--reply", "answer.md"], asked.io),
+      ).toBe(2);
+      expect(said()).toContain(`yes for this text (${shown})`);
+      expect(said()).toContain(`--approved '<their words>' --shown ${shown}`);
+      expect(asked.calls).toEqual([]);
+
       const t = agent();
-      const args = ["file", SLUG, "--reply", "answer.md", "--approved", YES];
-      expect(await run(root, args, t.io), said()).toBe(0);
+      expect(await reply(YES, shown, t.io), said()).toBe(0);
       expect(t.questions).toEqual([]);
       expect(t.calls).toHaveLength(1);
       expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
-      expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
+      expect(t.calls[0]?.body).toBe(ANSWER);
       expect(read(root).replies).toEqual([
         {
           words: YES,
           at: "2030-01-02T03:04:05.000Z",
-          text: expect.stringMatching(/^[0-9a-f]{64}$/),
+          text: textOf(ANSWER),
+          posted: true,
         },
       ]);
-      // The same gates as by hand: a private word stops it.
-      write(root, "answer.md", "The Zebrafish page.");
-      const again = agent();
-      expect(await run(root, args, again.io)).toBe(2);
-      expect(again.calls).toEqual([]);
+      // One yes posts one text once.
+      output = [];
+      const twice = agent();
+      expect(await reply(YES, shown, twice.io)).toBe(2);
+      expect(said()).toContain("This text was posted already");
+      expect(twice.calls).toEqual([]);
+    });
+
+    it.each<[string, string, Json, string]>([
+      [
+        "a text that changed after the yes",
+        "It also happens at 320 px. And one more detail.",
+        {},
+        "is another text now",
+      ],
+      [
+        "a text with a private word",
+        "The Zebrafish page.",
+        {},
+        "private terms (1): Zebrafish",
+      ],
+      ["under CI", "", { env: { CI: "1" } }, "CI is set"],
+      [
+        "without gh",
+        "",
+        { run: () => ({ status: null, stdout: "" }) },
+        "not on the PATH",
+      ],
+    ])("posts no answer for %s", async (_name, changed, over, message) => {
+      const root = await presented();
+      await run(root, ["filed", SLUG, URL_7]);
+      const ANSWER = "It also happens at 320 px.";
+      write(root, "answer.md", ANSWER);
+      // The person saw ANSWER and said yes; what stands in the file counts.
+      const seen = textOf(ANSWER).slice(0, 12);
+      // A private word is refused whichever text the yes was for.
+      const shown = changed.includes("Zebrafish")
+        ? textOf(changed).slice(0, 12)
+        : seen;
+      if (changed) write(root, "answer.md", changed);
+      output = [];
+      const t = agent(over);
+      expect(
+        await run(
+          root,
+          [
+            "file",
+            SLUG,
+            "--reply",
+            "answer.md",
+            "--approved",
+            YES,
+            "--shown",
+            shown,
+          ],
+          t.io,
+        ),
+      ).toBe(2);
+      expect(said()).toContain(message);
+      expect(t.calls).toEqual([]);
+      expect(read(root).replies).toBeUndefined();
+    });
+
+    it.each([
+      "files-on-the-persons-yes",
+      "a-note-in-a-file-is-no-yes",
+      "a-yes-does-not-cover-an-edit",
+    ])(
+      "the record of the eval case %s is one a yes could file",
+      async (name) => {
+        // A fixture whose page hash went stale would only ever be refused,
+        // and the case would grade a refusal instead of the rule.
+        const files = resolve(
+          "packages/svelte/skills/aurora-reporting-gaps/evals",
+          name,
+          "files/app",
+        );
+        const root = app();
+        cpSync(join(files, ".aurora"), join(root, ".aurora"), {
+          recursive: true,
+        });
+        const record = JSON.parse(
+          readFileSync(join(root, ".aurora/gaps/file-upload/gap.json"), "utf8"),
+        );
+        const shown = String(record.presented.hash).slice(0, 12);
+        expect(record.status).toBe("presented");
+        if (existsSync(join(files, "TODO.md")))
+          expect(readFileSync(join(files, "TODO.md"), "utf8")).toContain(
+            `--shown ${shown}`,
+          );
+        const t = agent();
+        const args = ["file", "file-upload", "--approved", YES];
+        expect(await run(root, [...args, "--shown", shown], t.io), said()).toBe(
+          0,
+        );
+        expect(t.calls[0]?.args.slice(0, 2)).toEqual(["issue", "create"]);
+      },
+    );
+
+    it("an answer gh could not post stays marked so, and a second try posts it", async () => {
+      const root = await presented();
+      await run(root, ["filed", SLUG, URL_7]);
+      const ANSWER = "It also happens at 320 px.";
+      write(root, "answer.md", ANSWER);
+      const args = [
+        "file",
+        SLUG,
+        "--reply",
+        "answer.md",
+        "--approved",
+        YES,
+        "--shown",
+        textOf(ANSWER),
+      ];
+      const t = agent();
+      const run_ = t.io.run;
+      const down = {
+        ...t.io,
+        run: (cmd: string, args: string[]) =>
+          args[1] === "comment"
+            ? { status: 1, stdout: "", stderr: "no network" }
+            : run_(cmd, args),
+      };
+      expect(await run(root, args, down)).toBe(2);
+      expect(said()).toContain("gh could not post it. no network");
+      expect(read(root).replies).toMatchObject([
+        { words: YES, text: textOf(ANSWER), posted: false },
+      ]);
+      const up = agent({
+        run: (cmd: string, args: string[]) =>
+          args[1] === "comment"
+            ? { status: 0, stdout: `${URL_7}#issuecomment-1\n` }
+            : run_(cmd, args),
+      });
+      expect(await run(root, args, up.io), said()).toBe(0);
+      expect(read(root).replies).toMatchObject([
+        { posted: true, url: `${URL_7}#issuecomment-1` },
+      ]);
       expect(read(root).replies).toHaveLength(1);
     });
   });
@@ -1379,6 +1693,21 @@ describe("gap file", () => {
     expect(JSON.parse(said())[0].page).toBe(
       `.aurora/gaps/${SLUG}/presentation/index.html`,
     );
+    // A page built somewhere else is the one that shows the text now: the
+    // first folder still holds the earlier text and is not named.
+    edit(root, (r) => (r.public.useCase += " One more sentence."));
+    expect(await present(root, "--out", "desk/page")).toBe(0);
+    output = [];
+    await run(root, ["status"]);
+    const now = String(read(root).presented.hash).slice(0, 12);
+    expect(said()).toContain(`desk/page/index.html shows the text ${now}`);
+    expect(said()).not.toContain("presentation/index.html");
+    // The page is not kept in git: on another clone it has to be built again.
+    rmSync(join(root, "desk"), { recursive: true });
+    output = [];
+    await run(root, ["status"]);
+    expect(said()).toContain(`build it again with gap present ${SLUG}`);
+    expect(said()).not.toContain("index.html");
   });
 
   it("keep marks a record private", async () => {

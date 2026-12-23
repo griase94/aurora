@@ -473,6 +473,12 @@
       .tried .why b {
         font-weight: 600;
       }
+      /* Running text keeps a readable measure, however wide its column gets. */
+      .tried .purpose,
+      .tried .why,
+      .answer p {
+        max-width: 72ch;
+      }
       .chip {
         font: 600 12px/1 var(--fb);
         padding: 5px 8px;
@@ -887,6 +893,8 @@
       }
       .read {
         padding: 10px 12px;
+        /* the box spans the column, its sentence keeps the measure */
+        padding-inline-end: max(12px, calc(100% - 72ch));
         border-radius: var(--r-s);
         background: var(--sunken);
         font-size: 14px;
