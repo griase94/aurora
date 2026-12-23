@@ -1,17 +1,22 @@
 <!--
 	The bar ListHead shows while claims are being picked: how many, what they
-	add up to, every waiting claim at once, and the one commit.
+	add up to, what is unusual about them, every claim on screen at once, and
+	the one commit.
 
 	SelectionBar docks itself to the window's bottom edge, so the bar leaves
-	ListHead's line empty from `md`; the line then says what can be picked.
+	ListHead's line empty; the line then says what can be picked.
 -->
 <script lang="ts" module>
 	import type { ListHeadSelection } from "@aurora/svelte/list-toolbar";
 
 	/** What the screen hands ListHead as `selection`. */
 	export interface ApproveSelection extends ListHeadSelection {
-		/** What the picked claims add up to, in cents; absent when it is not known. */
-		pickedCents?: number;
+		/** What the picked claims add up to, in cents. */
+		pickedCents: number;
+		/** How many of the picked claims have no receipt: an approval should not pass them unseen. */
+		missingProof: number;
+		/** How many claims on screen can be picked at all. */
+		pickable: number;
 		/** The approval is on its way. */
 		approving: boolean;
 		onApprove: () => void;
@@ -25,32 +30,53 @@
 	import { allOpenMixed } from "@aurora/svelte/list-toolbar";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
+	import { StatusPill } from "@aurora/svelte/status-pill";
+	import FileX from "@lucide/svelte/icons/file-x";
 
-	let { count, pickedCents, approving, onApprove, onExit, allOpenLabel, allOpenChecked, allOpenIndeterminate, allOpenDisabled, onToggleAllOpen }: ApproveSelection = $props();
+	let {
+		count,
+		pickedCents,
+		missingProof,
+		pickable,
+		approving,
+		onApprove,
+		onExit,
+		allOpenLabel,
+		allOpenChecked,
+		allOpenIndeterminate,
+		onToggleAllOpen,
+	}: ApproveSelection = $props();
 
 	const aurora = useAurora();
 	// Below `md` ListHead's own title line holds the "all" box.
 	const wide = new MediaQuery("width >= 48rem", true);
 
-	const amount = $derived(
-		pickedCents === undefined ? "" : ` · ${formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency })}`,
-	);
+	const amount = $derived(formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency }));
 	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${count === 1 ? "claim" : "claims"}`);
 </script>
 
+{#snippet unusual()}
+	<!-- The pill the rows wear, so it is known at a glance. -->
+	<StatusPill tone="warn">
+		{#snippet icon()}<FileX />{/snippet}
+		{formatCount(missingProof, aurora.locale)} without a receipt
+	</StatusPill>
+{/snippet}
+
 <div class="min-w-0">
-	<p class="text-meta text-ink-500 max-md:hidden">New claims and claims being checked can be approved. The others stay as they are.</p>
+	<p class="text-meta text-ink-500">Only New and Checking claims can be approved.</p>
 	<!-- The dock's height is reserved at the end of the list, not up here. -->
 	<SelectionBar
 		placement="dock"
 		reserve={false}
 		{count}
-		countLabel={(n) => `${formatCount(n, aurora.locale)} selected${n > 0 ? amount : ""}`}
+		countLabel={(n) => `${formatCount(n, aurora.locale)} selected${n > 0 ? ` · ${amount}` : ""}`}
 		{commitLabel}
 		oncommit={onApprove}
 		onexit={onExit}
 		submitting={approving}
-		selectAll={wide.current && !allOpenDisabled
+		extra={missingProof > 0 ? unusual : undefined}
+		selectAll={wide.current && pickable > 0
 			? {
 					checked: allOpenChecked,
 					indeterminate: allOpenMixed({ count, allOpenChecked, allOpenIndeterminate }),

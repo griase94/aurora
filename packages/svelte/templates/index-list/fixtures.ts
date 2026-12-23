@@ -2,7 +2,6 @@ import type { ComponentProps } from "svelte";
 import { createListQuery } from "@aurora/svelte/list-query";
 import {
   buildIndex,
-  PAGE_MAX,
   parse,
   runClientQuery,
   type ListQueryResult,
@@ -113,21 +112,25 @@ function makeClaims(count: number): Claim[] {
 }
 
 // The newest is the claim the other templates show: the public form sends it, the record page opens it.
+// The two after it are what a first screen should hold besides claims that simply wait: one without
+// its receipt, and one that was sent back and cannot be approved.
 const CLAIMS: Claim[] = makeClaims(64)
   .reverse()
-  .map((claim, i) =>
-    i === 0
-      ? {
-          id: claim.id,
-          reference: claim.reference,
-          what: "Paint and brushes for the open day",
-          person: "Noor Castellan",
-          submittedAt: TODAY,
-          amountCents: 4_860,
-          status: "new",
-        }
-      : claim,
-  );
+  .map((claim, i): Claim => {
+    if (i === 0)
+      return {
+        id: claim.id,
+        reference: claim.reference,
+        what: "Paint and brushes for the open day",
+        person: "Noor Castellan",
+        submittedAt: TODAY,
+        amountCents: 4_860,
+        status: "new",
+      };
+    if (i === 1) return { ...claim, status: "checking", missingProof: true };
+    if (i === 2) return { ...claim, status: "returned", missingProof: false };
+    return claim;
+  });
 
 const LONG_CLAIMS: Claim[] = [
   {
@@ -206,26 +209,21 @@ function claimsQuery(claims: readonly Claim[] | undefined, search = "") {
   );
   return {
     query,
-    /** What a server would do: approve the picked claims, or every waiting one the filters match. */
-    approve(ids: string[], all: boolean) {
-      const { filters, q } = query.get().state;
-      const matched = all
-        ? new Set(
-            runClientQuery(
-              index,
-              { filters, q, page: PAGE_MAX },
-              { ctx, continuation: "B" },
-            ).rows.map((c) => c.id),
-          )
-        : new Set(ids);
+    /** What a server would do: approve the picked claims that still wait, then answer with the list as it is now. */
+    approve(ids: string[]) {
+      const picked = new Set(ids);
       rows = rows.map((c) =>
-        matched.has(c.id) && isWaiting(c) ? { ...c, status: "approved" } : c,
+        picked.has(c.id) && isWaiting(c) ? { ...c, status: "approved" } : c,
       );
       index = buildIndex(CLAIMS_LIST, rows, { get: claimField });
       land();
     },
   };
 }
+
+/** An answer that takes as long as a server's. */
+const later = <T>(answer: () => T) =>
+  new Promise<T>((resolve) => setTimeout(() => resolve(answer()), 700));
 
 /**
  * Props for every state the manifest lists. `demo.go` shows another state in
@@ -242,32 +240,38 @@ export function states(demo: {
     const list = claimsQuery(claims, search);
     return {
       query: list.query,
-      people: claimantOptions((claims ?? []).map((c) => c.person)),
+      people: claimantOptions(
+        (claims ?? []).map((c) => c.person),
+        "en-GB",
+      ),
       newHref: "#new-claim",
       detailHref: (claim) => `#${claim.reference}`,
-      onapprove: list.approve,
+      onapprove: (ids) => later(() => list.approve(ids)),
       onexport: () => {},
       today: TODAY,
       ...more,
     };
   };
-  const onretry = () =>
-    new Promise<void>((resolve) =>
-      setTimeout(() => {
-        resolve();
-        demo.go("default");
-      }, 700),
-    );
-  const waiting = CLAIMS.filter(isWaiting).slice(0, 3);
+  const onretry = () => later(() => demo.go("default"));
+  // The first three that wait. The second has no receipt; the claim after it was sent back and cannot be ticked.
+  const picked = CLAIMS.filter(isWaiting)
+    .slice(0, 3)
+    .map((c) => c.id);
   return {
     default: props(CLAIMS),
-    selecting: props(CLAIMS, "", { picked: waiting.map((c) => c.id) }),
+    selecting: props(CLAIMS, "", { picked }),
+    approving: props(CLAIMS, "", { picked, approving: true }),
+    "approve-failed": props(CLAIMS, "", {
+      picked,
+      onapprove: () => later(() => false),
+    }),
     filtered: props(CLAIMS, "?status=new&q=for"),
     none: props(CLAIMS, "?q=trampoline"),
     empty: props([]),
     loading: props(undefined, "", { status: "loading" }),
     error: props(CLAIMS, "", { status: "error", onretry }),
     failed: props(undefined, "", { status: "error", onretry }),
+    offline: props(undefined, "", { status: "offline", onretry }),
     long: props(LONG_CLAIMS),
   };
 }

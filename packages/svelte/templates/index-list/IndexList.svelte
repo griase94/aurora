@@ -6,13 +6,20 @@
 	The screen fetches nothing. The route creates `query` with
 	`createListQuery(CLAIMS_LIST, url, result, { navigate })` and answers it from
 	its `load`; search, filters, sort and page live in the URL. Only the picked
-	rows are the screen's own state.
+	rows are the screen's own state, and only rows on screen can be picked:
+	nobody approves a claim they have not seen.
 -->
 <script lang="ts" module>
 	import type { ResultStatus } from "@aurora/svelte/list-query";
 
 	/** What the list's last load said; `loading` before the first answer. */
 	export type ListStatus = ResultStatus | "loading";
+
+	/**
+	 * Approves the claims with these ids. Answering `false`, or rejecting, says
+	 * they were not approved; anything else says they were.
+	 */
+	export type ApproveClaims = (ids: string[]) => void | boolean | Promise<void | boolean>;
 </script>
 
 <script lang="ts">
@@ -35,22 +42,22 @@
 		NoResults,
 		pageSizeOf,
 		pageSizesOf,
-		sameQuery,
 		tokenize,
 		useListFormat,
 		type FacetOption,
 		type ListQueryController,
 		type ListQuerySnapshot,
 	} from "@aurora/svelte/list-query";
-	import { ListHead, SortButton, type ToolbarAction } from "@aurora/svelte/list-toolbar";
+	import { ListHead, PRIMARY_COMPACT, PRIMARY_LABEL, SortButton, type ToolbarAction } from "@aurora/svelte/list-toolbar";
 	import { formatMoney, Money } from "@aurora/svelte/money-display";
 	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { toast } from "@aurora/svelte/toast";
 	import Download from "@lucide/svelte/icons/download";
+	import FileX from "@lucide/svelte/icons/file-x";
 	import ListChecks from "@lucide/svelte/icons/list-checks";
 	import Plus from "@lucide/svelte/icons/plus";
-	import ReceiptText from "@lucide/svelte/icons/receipt-text";
 	import ApproveBar, { type ApproveSelection } from "./ApproveBar.svelte";
-	import { CLAIM_STATUS, claimsContext, isWaiting, WAITING, type Claim } from "./claims-list.js";
+	import { CLAIM_STATUS, claimsContext, isWaiting, NO_RECEIPT, WAITING, type Claim } from "./claims-list.js";
 
 	let {
 		query,
@@ -78,14 +85,19 @@
 		/** The record a row opens. */
 		detailHref: (claim: Claim) => string;
 		/**
-		 * Approve the picked claims. `all`: every waiting claim the filters match,
-		 * of which `ids` are the ones on screen. The route reports the outcome;
-		 * the selection closes once this resolves. Left out, nothing can be picked.
+		 * Approve the claims ticked on screen. Once it answers, the screen says
+		 * how many were approved and closes the selection; the route brings the
+		 * list up to date. When it answers `false` or rejects, the selection stays
+		 * and the screen says so. Left out, nothing can be picked.
 		 */
-		onapprove?: (ids: string[], all: boolean) => void | Promise<void>;
-		/** An approval is on its way. */
+		onapprove?: ApproveClaims;
+		/** An approval is on its way, for a route that tracks it itself. A promise `onapprove` returns is tracked here. */
 		approving?: boolean;
-		/** Claims already picked when the screen opens; an empty array opens the selection with none. */
+		/**
+		 * Claims already picked when the screen opens; an empty array opens the
+		 * selection with none. Ids that are not on screen once the rows are in
+		 * are dropped.
+		 */
 		picked?: readonly string[];
 		/** Export what the filters show. Left out, there is no export. */
 		onexport?: () => void;
@@ -96,6 +108,8 @@
 	const aurora = useAurora();
 	const format = useListFormat();
 	const ctx = $derived(claimsContext(today));
+	const day = (iso: string) => formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "medium" });
+	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 
 	let snap = $state.raw<ListQuerySnapshot<Claim>>(untrack(() => query.get()));
 	const rows = $derived(snap.result.rows);
@@ -123,85 +137,99 @@
 	// ── picking claims ─────────────────────────────────────────────────────
 	let selecting = $state(untrack(() => picked !== undefined));
 	let ids = $state.raw<readonly string[]>(untrack(() => picked ?? []));
-	/** Every waiting claim the filters match, also those on later pages. */
-	let all = $state(false);
+	let submitting = $state(false);
+	const busy = $derived(approving || submitting);
 
 	const pickable = $derived(rows.filter(isWaiting));
-	const chosen = $derived(all ? pickable : pickable.filter((claim) => ids.includes(claim.id)));
-	/** How many waiting claims the filters match, over every page: from the status filter's own counts. */
-	const waitingTotal = $derived.by(() => {
-		const counts = snap.result.facetCounts?.["status"];
-		if (!counts) return pickable.length;
-		const filter = snap.live.filters["status"];
-		const inView = filter?.kind === "enum" ? WAITING.filter((s) => filter.values.includes(s)) : WAITING;
-		return inView.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
-	});
-	const count = $derived(all ? waitingTotal : chosen.length);
-	const everyOne = $derived(count > 0 && count >= waitingTotal);
-	const waitingCents = $derived(typeof snap.result.sumCents === "number" ? snap.result.sumCents : undefined);
+	const chosen = $derived(pickable.filter((claim) => ids.includes(claim.id)));
+	const everyOne = $derived(pickable.length > 0 && chosen.length === pickable.length);
 
 	$effect(() =>
 		query.subscribe((next) =>
 			untrack(() => {
-				// A new question ends "all"; a row that left the screen leaves the selection.
-				if (!sameQuery(next.def, next.live, snap.live)) all = false;
 				snap = next;
-				if (!all) ids = chosen.map((claim) => claim.id);
+				// A claim that left the screen leaves the selection: a page link, a sort or a
+				// filter can do that, "show more" never does. Before the rows are in there is
+				// nothing to compare the picks with.
+				if (!loading && !next.pending) ids = chosen.map((claim) => claim.id);
 			}),
 		),
 	);
 
 	function toggle(id: string, on: boolean) {
 		const now = chosen.map((claim) => claim.id);
-		all = false;
 		ids = on ? [...now, id] : now.filter((other) => other !== id);
 	}
 	function toggleAll() {
-		const take = !everyOne;
-		all = take && waitingTotal > pickable.length;
-		ids = take ? pickable.map((claim) => claim.id) : [];
+		ids = everyOne ? [] : pickable.map((claim) => claim.id);
 	}
-	function leave() {
+	function close() {
 		selecting = false;
-		all = false;
 		ids = [];
 	}
+	/** The exit and Escape. An approval on its way is not left behind. */
+	function leave() {
+		if (!busy) close();
+	}
 	async function approve() {
-		await onapprove?.(
-			chosen.map((claim) => claim.id),
-			all,
-		);
-		leave();
+		if (busy || chosen.length === 0) return;
+		const claims = chosen;
+		submitting = true;
+		let approved: boolean;
+		try {
+			approved = (await onapprove?.(claims.map((claim) => claim.id))) !== false;
+		} catch {
+			approved = false;
+		}
+		submitting = false;
+		if (approved) {
+			close();
+			toast.success(`${countNoun(claims.length, snap.def.noun, format)} approved`);
+		} else {
+			// Not the person's doing and not to be missed: it stays until closed.
+			toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved. Your selection is still here.`);
+		}
 	}
 
 	const selection = $derived<ApproveSelection | null>(
 		selecting && onapprove && !loading && !bare
 			? {
-					count,
-					pickedCents: all ? waitingCents : chosen.reduce((sum, claim) => sum + claim.amountCents, 0),
-					allOpenLabel: `All ${formatCount(waitingTotal, aurora.locale)} waiting`,
+					count: chosen.length,
+					pickedCents: chosen.reduce((sum, claim) => sum + claim.amountCents, 0),
+					missingProof: chosen.filter((claim) => claim.missingProof).length,
+					pickable: pickable.length,
+					// The box reaches the rows on screen, and says so when the list goes on.
+					allOpenLabel: `All ${formatCount(pickable.length, aurora.locale)} ${rows.length < snap.result.total ? "on this page" : "waiting"}`,
 					allOpenChecked: everyOne,
-					allOpenDisabled: waitingTotal === 0,
+					allOpenDisabled: pickable.length === 0 || busy,
 					onToggleAllOpen: toggleAll,
-					approving,
+					approving: busy,
 					onApprove: approve,
 					onExit: leave,
 				}
 			: null,
 	);
 
+	/** "18 waiting for approval, €4,579.40", while nothing narrows the list and no answer is on its way. */
+	const waitingFact = $derived.by(() => {
+		if (!isUnfiltered(snap.live) || snap.pending) return "";
+		const counts = snap.result.facetCounts?.["status"];
+		const n = counts ? WAITING.reduce((sum, status) => sum + (counts[status] ?? 0), 0) : 0;
+		const cents = typeof snap.result.sumCents === "number" ? snap.result.sumCents : 0;
+		if (n > 0) return `${formatCount(n, aurora.locale)} waiting for approval${cents ? `, ${money(cents)}` : ""}`;
+		return cents ? `${money(cents)} waiting for approval` : "";
+	});
+
 	const actions = $derived<ToolbarAction[]>([
 		...(onapprove ? [{ id: "claims-select", label: "Select", icon: ListChecks, onclick: () => (selecting = true), inlineFrom: "lg" as const, ariaLabel: "Select claims to approve" }] : []),
 		...(onexport ? [{ id: "claims-export", label: "Export", icon: Download, onclick: onexport, inlineFrom: "never" as const }] : []),
 	]);
 	const sorts = $derived((snap.def.sort ?? []).map((s) => ({ value: s.key, label: s.label, effect: s.effect })));
-
-	const day = (iso: string) => formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "medium" });
-	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 </script>
 
+<!-- One node at every width. In the head a phone draws it as a square beside the title and keeps its word for screen readers. -->
 {#snippet newClaim()}
-	<Button href={newHref}><Plus aria-hidden="true" />New claim</Button>
+	<Button href={newHref} class={PRIMARY_COMPACT}><Plus aria-hidden="true" /><span class={PRIMARY_LABEL}>New claim</span></Button>
 {/snippet}
 
 {#snippet sort(placement: "row" | "bar")}
@@ -220,6 +248,7 @@
 <ListHead
 		title="Claims"
 		primary={firstUse || selection ? undefined : newClaim}
+		primaryPlacement="square"
 		query={bare
 			? undefined
 			: {
@@ -241,11 +270,12 @@
 		{selection}
 	>
 		{#snippet meta()}
-			{#if snap.result.totalAll > 0 && !loading}
+			<!-- The line holds its room from the first paint, so the head does not move when the claims arrive. -->
+			{#if loading}
+				<span data-meta-fact>Loading claims</span>
+			{:else if snap.result.totalAll > 0}
 				<span data-meta-fact>{countNoun(snap.result.totalAll, snap.def.noun, format)}</span>
-				{#if waitingCents && isUnfiltered(snap.live)}
-					<span data-meta-fact>{money(waitingCents)} waiting</span>
-				{/if}
+				{#if waitingFact}<span data-meta-fact>{waitingFact}</span>{/if}
 			{/if}
 		{/snippet}
 
@@ -257,14 +287,15 @@
 				title="No claims yet"
 				description="When someone pays for something on the organisation's behalf, their claim is listed here to be checked and paid back."
 			>
-				{#snippet icon()}<ReceiptText />{/snippet}
 				{#snippet action()}{@render newClaim()}{/snippet}
 			</EmptyState>
 		{:else if failed}
+			<!-- A failure is no first use: words and the retry, without the picture. -->
 			<EmptyState
 				headingLevel={2}
+				character="words"
 				title="The claims could not be loaded"
-				description={status === "offline" ? "You are offline. Try again once you are back online." : "Nothing is lost. Try again in a moment."}
+				description={status === "offline" ? "You are offline. Try again once you are back online." : "Try again in a moment."}
 			>
 				{#snippet action()}
 					{#if onretry}<Button variant="secondary" loading={retrying} onclick={retry}>Try again</Button>{/if}
@@ -279,8 +310,8 @@
 						<span class="pointer-events-auto relative z-20 flex">
 							<Checkbox
 								checked={on}
-								disabled={!isWaiting(claim) || approving}
-								label="Select {claim.what}"
+								disabled={!isWaiting(claim) || busy}
+								label="Select {claim.what}, {claim.reference}"
 								onCheckedChange={(checked) => toggle(claim.id, checked)}
 							/>
 						</span>
@@ -289,18 +320,21 @@
 						role="listitem"
 						title={claim.what}
 						href={selection ? undefined : detailHref(claim)}
+						ariaLabel="Open {claim.what}, {claim.reference}"
 						leading={selection ? box : undefined}
-						data-selected={on ? "" : undefined}
 					>
 						{#snippet titleContent()}<Highlight text={claim.what} {tokens} />{/snippet}
 						{#snippet meta()}
-							<IdChip value={claim.reference} />
+							<!-- Who and when lead: that is what people look a claim up by. -->
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
-							{#if claim.missingProof}<StatusPill tone="warn">No receipt</StatusPill>{/if}
+							<IdChip value={claim.reference} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}
+							{#if claim.missingProof}
+								<StatusPill tone="warn">{#snippet icon()}<FileX />{/snippet}{NO_RECEIPT}</StatusPill>
+							{/if}
 							<StatusPill tone={state.settled ? "neutral" : state.tone} markTone={state.tone}>{state.label}</StatusPill>
 							<Money valueInCents={claim.amountCents} />
 						{/snippet}

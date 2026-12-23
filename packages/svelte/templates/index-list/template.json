@@ -37,7 +37,7 @@
     },
     {
       "place": "ApproveBar.svelte and `onapprove`",
-      "change": "The app's bulk action and what it says about the picked rows. A list without one leaves `onapprove` out and drops the bar."
+      "change": "The app's bulk action, what it says about the picked rows and what it warns of, and in the screen's `approve` the words for its two outcomes. A list without one leaves `onapprove` out and drops the bar."
     },
     {
       "place": "The title, the head's primary action and the first-use empty state",
@@ -45,7 +45,7 @@
     },
     {
       "place": "The app shell around the page",
-      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself."
+      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, add the dock's height to the toast region's inset, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: calc(var(--au-app-shell-inset-bottom, 0px) + var(--au-selection-bar-dock-h, 0px))`."
     }
   ],
   "notFor": [
@@ -93,7 +93,8 @@
     "@aurora/svelte/money-display",
     "@aurora/svelte/query",
     "@aurora/svelte/selection-bar",
-    "@aurora/svelte/status-pill"
+    "@aurora/svelte/status-pill",
+    "@aurora/svelte/toast"
   ],
   "data": [
     {
@@ -131,18 +132,18 @@
     },
     {
       "prop": "onapprove",
-      "type": "(ids: string[], all: boolean) => void | Promise<void>",
-      "meaning": "Approves the picked claims; all means every waiting claim the filters match, of which ids are the ones on screen. The route reports the outcome. Left out, nothing can be picked."
+      "type": "(ids: string[]) => void | boolean | Promise<void | boolean>",
+      "meaning": "Approves the claims ticked on screen, then brings the list up to date. Once it answers, the screen says how many were approved and closes the selection. Answering false, or rejecting, says they were not approved: the selection stays and the screen says so. Left out, nothing can be picked."
     },
     {
       "prop": "approving",
       "type": "boolean",
-      "meaning": "An approval is on its way: the bar's commit shows it and the boxes wait."
+      "meaning": "An approval is on its way, for a route that tracks it itself; a promise onapprove returns is tracked by the screen. The commit shows it, the boxes and the exit wait, and a second press does nothing."
     },
     {
       "prop": "picked",
       "type": "readonly string[]",
-      "meaning": "Ids already picked when the screen opens. An empty array opens the selection with none, left out the list opens for reading."
+      "meaning": "Ids already picked when the screen opens. An empty array opens the selection with none, left out the list opens for reading. Ids that are not on screen once the rows are in are dropped."
     },
     {
       "prop": "onexport",
@@ -164,7 +165,17 @@
     {
       "id": "selecting",
       "title": "Picking claims to approve",
-      "note": "Three claims are picked; claims that are settled cannot be."
+      "note": "Three claims are picked, one of them without a receipt, which the bar says before the commit. The claim that was sent back cannot be ticked."
+    },
+    {
+      "id": "approving",
+      "title": "Approval on its way",
+      "note": "The commit shows it is busy; the boxes and the exit wait, and a second press does nothing."
+    },
+    {
+      "id": "approve-failed",
+      "title": "Approval refused",
+      "note": "Press the commit: the answer is no. The selection stays as it was and a notice that stays says so."
     },
     {
       "id": "filtered",
@@ -194,12 +205,17 @@
     {
       "id": "failed",
       "title": "First load failed",
-      "note": "There is no earlier list to show, so the reason and the retry stand in its place."
+      "note": "There is no earlier list to show, so the reason and the retry stand in its place, without search, filters or a picture."
+    },
+    {
+      "id": "offline",
+      "title": "First load, offline",
+      "note": "The same place says that the device is offline, and when trying again makes sense."
     },
     {
       "id": "long",
       "title": "Long names and amounts",
-      "note": "A purpose of two lines, long names and a seven-figure amount: a row grows, and its amount stays whole on one line."
+      "note": "A purpose that runs over several lines, long names and a seven-figure amount: a row grows, and its amount stays whole on one line."
     }
   ],
   "decisions": [
@@ -220,9 +236,26 @@
       "default": "Approve, for claims that are new or being checked. Leave onapprove out and nothing can be picked."
     },
     {
+      "id": "bulk-scope",
+      "question": "Does \"all\" reach records that are not on screen? For an approval the answer decides whether money is released for claims nobody saw.",
+      "default": "No. Only claims on screen can be ticked, and the box says \"on this page\" when the list goes on; \"show more\" brings the rest into reach. An action that is safe unseen (archive, tag) can hand its route a flag for everything the filters match and count it from the status filter's numbers.",
+      "options": ["Rows on screen", "Everything the filters match"]
+    },
+    {
+      "id": "bulk-exceptions",
+      "question": "What about a picked record should the person know before the commit, because it would change their mind?",
+      "default": "A claim without a receipt. It can be approved, and the bar counts such claims beside the sum. To keep them out of a bulk approval, test for it in isWaiting."
+    },
+    {
+      "id": "primary-on-phone",
+      "question": "On a phone, does the head's one action get a full-width row of its own, or stand as a square beside the title?",
+      "default": "A square. This is a queue people work through: creating a claim is the rare act, and a row above the filters would outrank the list. A list people mostly add to takes primaryPlacement \"row\".",
+      "options": ["square", "row"]
+    },
+    {
       "id": "paging",
       "question": "Do people page through the list, or let it grow with \"show more\"?",
-      "default": "Pages of 25 with \"show more\" beside them, which keeps what is picked. Drop appendMore for pages alone."
+      "default": "Pages of 25 with \"show more\" beside them. \"Show more\" keeps what is ticked; a page link, a sort or a filter drops every tick whose claim leaves the screen. Drop appendMore for pages alone."
     },
     {
       "id": "status-in-rows",
@@ -239,7 +272,7 @@
     {
       "id": "phone-facts",
       "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them.",
-      "default": "All of them: purpose, reference, person, date, status and amount."
+      "default": "All of them, in the order people look a claim up by: purpose, then person and date, the reference last; status and amount on the right."
     },
     {
       "id": "empty-action",
@@ -276,6 +309,34 @@
     {
       "what": "The app shell does not hand the selection dock its tab bar height and sidebar width: on a phone the dock's button lies under the tab bar.",
       "standIn": "The app sets the two custom properties the dock reads on the shell (see `adapt`)."
+    },
+    {
+      "what": "A toast and the docked SelectionBar share the bottom edge: the bar publishes its height for other chrome, and the toast region does not read it, so a notice covers the commit.",
+      "standIn": "The app adds the dock's height to `--au-toast-inset` once, in its root stylesheet (see `adapt`)."
+    },
+    {
+      "what": "SelectionBar has no place for what the person should know before the commit; its count line is cut when it gets long.",
+      "standIn": "The count of claims without a receipt stands as a pill in `extra`, which on a phone takes a line of its own."
+    },
+    {
+      "what": "ListHead mounts its selection bar when picking starts and unmounts it when it ends, and moves focus at neither moment: after Select, and after an approval, the keyboard's place is the page's start.",
+      "standIn": "None."
+    },
+    {
+      "what": "While claims are picked the rows are no links, and ListContinuation lands on a link or a button after \"show more\": the keyboard's place is lost there too.",
+      "standIn": "None."
+    },
+    {
+      "what": "SelectionBar's select-all cannot be disabled, so the dock's box stays live while an approval is on its way.",
+      "standIn": "A tick made in that moment changes nothing: the approval took its claims when it started, and the phone head's box, which can be disabled, is."
+    },
+    {
+      "what": "SortButton offers each sort in the one direction its definition names; the other direction is reachable by address alone.",
+      "standIn": "None. A queue that is worked oldest first sets dir asc on the Submitted sort."
+    },
+    {
+      "what": "EmptyState has no variant for a load that failed: its quiet glyph hangs on a deprecated prop.",
+      "standIn": "The words character: a title, one sentence and the retry, no picture."
     }
   ]
 }

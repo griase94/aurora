@@ -7,7 +7,10 @@
  * (`runClientQuery(buildIndex(CLAIMS_LIST, rows, { get: claimField }), state)`). A list that
  * filters in a database sets `mode: "server"`, answers `parse(CLAIMS_LIST, url)`
  * in its `load`, and leaves `compute` out of `createListQuery`; the screen
- * stays as it is.
+ * stays as it is. Its answer then carries what the client's does: the rows,
+ * `total` and `totalAll`, `facetCounts.status` (the chips' numbers and the
+ * head's "waiting for approval") and `sumCents` (what the waiting claims add
+ * up to). Without the last two the head says only how many claims there are.
  */
 import type {
   FacetOption,
@@ -58,6 +61,9 @@ export const CLAIM_STATUS: Record<
 export const WAITING: readonly Claim["status"][] = ["new", "checking"];
 export const isWaiting = (claim: Claim) => WAITING.includes(claim.status);
 
+/** One word for a claim without a receipt: the filter and the row's pill say the same. */
+export const NO_RECEIPT = "No receipt";
+
 export const CLAIMS_LIST: ListQueryDef = {
   key: "claims",
   mode: "client",
@@ -89,7 +95,7 @@ export const CLAIMS_LIST: ListQueryDef = {
       presets: ["this-month", "last-month", "last-30"],
     },
     { kind: "money-range", key: "amount", label: "Amount" },
-    { kind: "flag", key: "missingProof", label: "Receipt missing" },
+    { kind: "flag", key: "missingProof", label: NO_RECEIPT },
   ],
   primary: ["claimant", "submitted", "amount", "missingProof"],
   sort: [
@@ -129,12 +135,13 @@ export const claimantId = (person: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
 
-/** The claimant filter's options, from the people who handed something in. */
+/** The claimant filter's options, from the people who handed something in, sorted the way `locale` sorts names. */
 export const claimantOptions = (
   people: readonly string[],
+  locale?: string,
 ): readonly FacetOption[] =>
   [...new Set(people)]
-    .sort((a, b) => a.localeCompare(b, "en"))
+    .sort((a, b) => a.localeCompare(b, locale))
     .map((person) => ({ value: claimantId(person), label: person }));
 
 /** What each key of the definition reads from a row (`buildIndex(def, rows, { get })`). */

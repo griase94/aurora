@@ -150,3 +150,56 @@ test("the server's word on a receipt goes with that file, and the next one start
   // The old file's refusal does not come back on the new one.
   await expect(refusal).toHaveCount(0);
 });
+
+/**
+ * The list as the frame's own document, so the bar docked to the window's
+ * edge is inside the viewport, and once the frame's toast region is up (it
+ * loads when the frame is idle).
+ */
+async function openList(page: Page, state: string) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/frame.html#frame=/t/index-list?state=${state}&lang=en`);
+  await expect(page.locator('[data-template="index-list"]')).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.locator('[data-slot="toaster"]')).toHaveCount(1);
+  return page;
+}
+
+test("the list approves the ticked claims once, says so and closes the selection", async ({
+  page,
+}) => {
+  const list = await openList(page, "selecting");
+  const commit = list.locator('[data-slot="selection-commit"]');
+  await expect(commit).toHaveText("Approve 3 claims");
+  await commit.click();
+  // On its way: the commit is busy, and no claim can be ticked or unticked.
+  await expect(commit).toHaveAttribute("aria-busy", "true");
+  await expect(
+    list.getByRole("checkbox", { name: /^Select / }).first(),
+  ).toBeDisabled();
+  // A second press while it is on its way starts no second approval.
+  await commit.dispatchEvent("click");
+  await expect(list.locator("[data-sonner-toast]")).toHaveCount(1);
+  await expect(list.locator("[data-sonner-toast]")).toContainText(
+    "3 claims approved",
+  );
+  await expect(commit).toHaveCount(0);
+  await page.waitForTimeout(1_000);
+  await expect(list.locator("[data-sonner-toast]")).toHaveCount(1);
+});
+
+test("a refused approval keeps the selection and says so", async ({ page }) => {
+  const list = await openList(page, "approve-failed");
+  const commit = list.locator('[data-slot="selection-commit"]');
+  await commit.click();
+  await expect(list.locator("[data-sonner-toast]")).toContainText(
+    "The claims were not approved. Your selection is still here.",
+  );
+  // The same three claims, ready for another try.
+  await expect(commit).toHaveText("Approve 3 claims");
+  await expect(commit).not.toHaveAttribute("aria-busy", "true");
+  await expect(
+    list.getByRole("checkbox", { name: /^Select /, checked: true }),
+  ).toHaveCount(3);
+});
