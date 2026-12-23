@@ -33,7 +33,8 @@
         "css": [
           "[data-slot=\"app-shell\"] { --au-app-shell-bar-surface: var(--au-app-shell-nav-surface, var(--au-surface-raised)); }",
           "[data-slot=\"app-shell\"][data-slot][data-slot][data-slot] [data-slot=\"app-shell-main\"] { --_page-top: 1.5rem; --_page-top-wide: 2rem; }",
-          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] :is([data-slot=\"list-head-bar\"], [data-slot=\"sticky-action-bar\"]) { --au-pinned-fill: initial; }",
+          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] :is([data-slot=\"list-head-bar\"], [data-slot=\"sticky-action-bar\"]) { --au-pinned-fill: initial; --au-pinned-ground: var(--au-surface-raised); }",
+          "@container app-shell (width < 40rem) { [data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] [data-sticky-footer] { --au-pinned-ground: initial; } }",
           "@container app-shell (width < 40rem) { [data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] [data-slot=\"selection-dock\"] { --au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised)); } }"
         ]
       },
