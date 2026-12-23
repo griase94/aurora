@@ -401,6 +401,40 @@ describe("what a command cannot reach", () => {
     expect(said()).toContain("src/A.svelte uses Popover.Content as a value");
   });
 
+  it("leaves out a hook the app sets itself, and says where", () => {
+    const css = [
+      ".bar { --au-bar: grey; --au-bar-ink: black; }",
+      "@container (width < 40rem) { .dock { --au-bar: grey; } }",
+      ":root { --au-edge: red; }",
+    ];
+    const notes = [
+      {
+        slug: "bar",
+        title: "Bars",
+        version: "0.33.0",
+        changes: [look({ css })],
+      },
+    ];
+    put(
+      "src/app.css",
+      `${CSS}/* --au-bar-ink: x */\n:root { --au-bar: navy; --au-edge: blue; }\n`,
+    );
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("bar.1: src/app.css sets --au-bar itself");
+    const kept = file("src/aurora-keep.css");
+    expect(kept).toContain("--au-bar-ink: black");
+    expect(kept).toContain("--au-edge: red");
+    expect(kept).not.toContain("--au-bar:");
+    expect(kept).not.toContain("@container");
+    expect(runWith(notes, "done", "bar.1")).toBe(0);
+    expect(runWith(notes, "check")).toBe(0);
+    // Without the app's own value the recipe is due again.
+    put("src/app.css", file("src/app.css").replace("--au-bar: navy;", ""));
+    expect(runWith(notes, "check")).toBe(1);
+    expect(runWith(notes, "apply")).toBe(0);
+    expect(file("src/aurora-keep.css")).toContain("@container");
+  });
+
   it("does not count a type, and names a use in a script file", () => {
     put(
       "src/A.svelte",

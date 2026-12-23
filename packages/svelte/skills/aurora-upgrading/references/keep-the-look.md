@@ -43,6 +43,8 @@ do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--
   nothing is missing. Otherwise write the prop on the tag.
 - **"as a value, not as a tag"**, **"in a script"** and **"may be Aurora's"**: find where the
   component is drawn and set the prop there.
+- **"sets --au-... itself"**: the app already gave that part a look of its own, so the command
+  left it alone. Does the file set it for every place the look shows? Then nothing is missing.
 - **"from an upgrade or from the app itself"** after `take`: the app had the same value of its
   own in that file, or the file moved. Take it off where the new look belongs.
 
