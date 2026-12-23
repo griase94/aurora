@@ -107,7 +107,7 @@
       "was": "With `frame=\"sheet\"` the ground around the page was 8 px wide and the top bar 3.5rem high.",
       "now": "The ground is 12 px wide and the bar 4.25rem high, so the search in it has the same room.",
       "keep": {
-        "css": ":root { --au-app-shell-sheet-gap: 0.5rem; --au-app-shell-topbar-height: 3.5rem; }"
+        "css": "[data-slot=\"app-shell\"][data-frame=\"sheet\"] { --au-app-shell-sheet-gap: 0.5rem; --au-app-shell-topbar-height: 3.5rem; }"
       },
       "story": "components-page-frames-appshell--frame",
       "design": ["navigation", "layout"]
@@ -129,7 +129,7 @@
       "was": "With `actionLook=\"tint\"` the centre action stood 16 px above the bar.",
       "now": "It stands 6 px above it, its icon on the line of the other icons.",
       "keep": {
-        "css": ":root { --au-bottom-nav-action-lift: 18px; }"
+        "css": "[data-slot=\"bottom-nav\"][data-action-look=\"tint\"] { --au-bottom-nav-action-lift: 18px; }"
       },
       "story": "components-page-frames-appshell--centre-action",
       "design": ["navigation", "buttons"]
@@ -144,6 +144,16 @@
         "why": "A name torn apart is a fault, not a look."
       },
       "design": ["navigation"]
+    },
+    {
+      "components": ["_shared"],
+      "look": "same",
+      "why": "A page without a PageShell stays centred under its bar, as before the page anchor's new default."
+    },
+    {
+      "components": ["sticky-action-bar"],
+      "look": "same",
+      "why": "A footer in a scroller of its own names the distance it always had."
     }
   ]
 }
