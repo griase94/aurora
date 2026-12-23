@@ -3,10 +3,12 @@ import Callout, {
   CALLOUT_CONTAINER,
   CALLOUT_SHELL,
   CALLOUT_TILE,
+  CALLOUT_TILE_PLACE,
   calloutTone,
   type CalloutAction,
   type CalloutContainer,
   type CalloutProps,
+  type CalloutTilePlace,
   type CalloutTone,
 } from "./Callout.svelte";
 
@@ -16,9 +18,11 @@ export {
   CALLOUT_CONTAINER,
   CALLOUT_SHELL,
   CALLOUT_TILE,
+  CALLOUT_TILE_PLACE,
   calloutTone,
   type CalloutAction,
   type CalloutContainer,
   type CalloutProps,
+  type CalloutTilePlace,
   type CalloutTone,
 };

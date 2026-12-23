@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
-import { Callout, CALLOUT_ACTION, CALLOUT_CONTAINER } from "./index.js";
+import { Callout, CALLOUT_ACTION, CALLOUT_CONTAINER, CALLOUT_TILE_PLACE } from "./index.js";
 import CalloutWithAction from "./CalloutWithAction.test.svelte";
 
 afterEach(() => cleanup());
@@ -94,6 +94,23 @@ describe("Callout: the owner's picks", () => {
   const TONES = ["neutral", "open", "info", "success", "warn", "critical", "brand"] as const;
   const head = () => el().querySelector('[data-slot="callout-head"]')!;
   const tile = () => el().querySelector('[data-slot="callout-icon"]')!;
+
+  it("centres the tile on the whole text; `lead` holds it to the first two lines", () => {
+    expect(CALLOUT_TILE_PLACE).toBe("middle");
+    render(Callout, { props: { title: "x", subtitle: "y" } });
+    const place = () => el().querySelector('[data-slot="callout-tile-place"]');
+    expect(place()).toBeNull();
+    cleanup();
+    render(Callout, { props: { title: "x", subtitle: "y", tilePlace: "lead" } });
+    expect(place()!.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
+    );
+    expect(place()!.querySelector('[data-slot="callout-icon"]')).not.toBeNull();
+    cleanup();
+    // Only a tile has a place: a bare glyph sits on the first line anyway.
+    render(Callout, { props: { title: "x", container: "tint", tilePlace: "lead" } });
+    expect(place()).toBeNull();
+  });
 
   it("ships the tile container: the tint without any edge, the icon on its tile", () => {
     expect(CALLOUT_CONTAINER).toBe("tile");

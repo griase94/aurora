@@ -1,6 +1,13 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { Callout, CALLOUT_ACTION, type CalloutAction, type CalloutContainer } from "./index.js";
+	import {
+		Callout,
+		CALLOUT_ACTION,
+		CALLOUT_TILE_PLACE,
+		type CalloutAction,
+		type CalloutContainer,
+		type CalloutTilePlace,
+	} from "./index.js";
 	import { TONES as CORE_TONES, type Tone } from "../_shared/tone";
 	import { Button } from "../button/index.js";
 	import ClockIcon from "@lucide/svelte/icons/clock";
@@ -41,6 +48,7 @@
 		brand: "Servus!",
 	};
 	const CONTAINERS: CalloutContainer[] = ["tint", "tile", "edge"];
+	const TILE_PLACES: CalloutTilePlace[] = ["middle", "lead"];
 	/** How a secondary act is drawn, the shipped style first. */
 	const ACTION_STYLES: CalloutAction[] = [
 		CALLOUT_ACTION,
@@ -270,6 +278,34 @@
 				</div>
 			{/each}
 		</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Where the icon tile stands beside many lines, and that short notices stay
+     as they are in either place. One place at a time, by the knob. -->
+<Story
+	name="Tall notice"
+	exportName="TallNotice"
+	args={{ tilePlace: CALLOUT_TILE_PLACE }}
+	argTypes={{ tilePlace: { control: "inline-radio", options: TILE_PLACES } }}
+>
+	{#snippet template(args)}
+		<div class="grid max-w-[34rem] gap-4">
+			<Callout
+				tone="info"
+				title="Sent again on 14 March"
+				tilePlace={args.tilePlace}
+			>
+				<p>Asked: Which project does the train ticket belong to, and who else travelled on it?</p>
+				<p class="mt-2">
+					Answered: It belongs to the spring workshop. Three of us went, and the group ticket was
+					cheaper than three single ones. The booking shows all names. The seat reservation is on a
+					second receipt, which is attached now as well, so the two add up to the amount claimed.
+				</p>
+			</Callout>
+			<Callout tone="warn" title="Receipt missing" subtitle="Add it before Friday." tilePlace={args.tilePlace} />
+			<Callout tone="success" title="Paid out" tilePlace={args.tilePlace} />
 		</div>
 	{/snippet}
 </Story>
