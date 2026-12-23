@@ -1,8 +1,9 @@
 /**
  * Where a phone row (below 30rem) puts its status and amount.
  *
- *  - `compact`: at the end of the name's line, the amount over the status. In
- *    a row under 20rem (a small phone, large text) as `regular`.
+ *  - `compact`: beside the name and the meta, the amount over the status. In
+ *    a row under 20rem (a small phone, large text), or under 22rem with both
+ *    a leading mark and actions, as `regular`.
  *  - `regular`: on a line of their own under the meta.
  *
  * Set per row with EntityRow's `phoneLayout`, per list with EntityList's, or
@@ -11,6 +12,9 @@
  * `data-phone-layout` in the server's HTML, and a container query does the
  * rest (styles/row-phone.css), so nothing moves on hydration.
  */
+import { getContext, setContext } from "svelte";
+import { useAurora } from "../_shared/aurora-context.js";
+
 export type EntityRowPhoneLayout = "compact" | "regular";
 
 /**
@@ -19,3 +23,29 @@ export type EntityRowPhoneLayout = "compact" | "regular";
  * @default "compact"
  */
 export const ENTITY_ROW_PHONE_LAYOUT: EntityRowPhoneLayout = "compact";
+
+type Named = () => EntityRowPhoneLayout | undefined;
+const LIST_KEY = Symbol("entity-list-phone-layout");
+
+/** What an EntityList names for the rows (and placeholder rows) inside it. */
+export function setListPhoneLayout(named: Named): void {
+  setContext(LIST_KEY, named);
+}
+
+/**
+ * The phone layout in effect where it is called: `own`, else the surrounding
+ * EntityList's, else the app's, else `compact`. For an app's own row on the
+ * row grid; call it while the component initialises and write the result as
+ * `data-phone-layout` on the `data-slot="entity-row-grid"` element.
+ */
+export function useEntityRowPhoneLayout(
+  own?: Named,
+): () => EntityRowPhoneLayout {
+  const list = getContext<Named | undefined>(LIST_KEY);
+  const aurora = useAurora();
+  return () =>
+    own?.() ??
+    list?.() ??
+    aurora.entityRowPhoneLayout ??
+    ENTITY_ROW_PHONE_LAYOUT;
+}

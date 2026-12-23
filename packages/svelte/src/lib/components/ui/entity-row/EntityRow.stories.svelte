@@ -50,6 +50,12 @@
 		guards: ["packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts", "tests/unit/karten-kanon.test.ts"],
 		history: [
 			{
+				date: "2026-12-23",
+				ruling:
+					"On a phone, status and amount stand beside the name and the meta, the amount over the status (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
+				ref: "packages/svelte/src/lib/styles/row-phone.css",
+			},
+			{
 				date: "2026-10-26",
 				ruling:
 					"A container-query row: below 30rem the name has its own line and wraps, from 30rem one band with the money column on the right. Names wrap by default (truncate is opt-in), meta stays one line and gives way tail first, muted rows step to ink-500 instead of fading, one hover cue.",
@@ -78,7 +84,7 @@
 			{
 				date: "2026-09-15",
 				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
-				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:104",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:105",
 			},
 		],
 	};
@@ -219,7 +225,8 @@
 
 <!-- Real phone widths on every screen: the row follows its own width. The
      rows go through what the compact layout meets: a short row, a long
-     name, long facts beside a long status, one part, no meta. -->
+     name, long facts beside a long status, one part, no meta, a pill beside
+     the name, and the tightest row: a tile, a kebab and a long status. -->
 {#snippet phoneRows()}
 	{#snippet tile()}
 		<span class="grid size-9 place-items-center rounded-control bg-canvas text-meta text-ink-500" aria-hidden="true">A</span>
@@ -242,6 +249,12 @@
 		<StatusPill tone="open" dot>Waiting for approval</StatusPill>
 		<Money valueInCents={128_000} class="text-lead font-semibold" />
 	{/snippet}
+	{#snippet closed()}
+		<StatusPill tone="neutral" dot>Closed</StatusPill>
+	{/snippet}
+	{#snippet rowActions()}
+		<RowActionsMenu label="Actions for Travel to the workshop" items={menuItems} />
+	{/snippet}
 	{#snippet amountOnly()}
 		<Money valueInCents={1_250} class="text-lead font-semibold" />
 	{/snippet}
@@ -249,7 +262,9 @@
 	<EntityRow role="listitem" title="Printing the programme for the summer party" href="/app/b" leading={tile} meta={shortFacts} trailing={paid} />
 	<EntityRow role="listitem" title="Workshop" href="/app/c" leading={tile} meta={longFacts} trailing={open} />
 	<EntityRow role="listitem" title="Postage" href="/app/d" leading={tile} meta={shortFacts} trailing={amountOnly} />
-	<EntityRow role="listitem" title="Deposit" href="/app/e" leading={tile} trailing={paid} />
+	<EntityRow role="listitem" title="Deposit" href="/app/e" leading={tile} trailing={open} />
+	<EntityRow role="listitem" title="Summer party equipment" href="/app/f" titleExtra={closed} meta={shortFacts} trailing={paid} />
+	<EntityRow role="listitem" title="Travel to the workshop" href="/app/g" leading={tile} meta={shortFacts} trailing={open} actions={rowActions} />
 {/snippet}
 
 <Story name="Phone layout" exportName="PhoneLayout" asChild>

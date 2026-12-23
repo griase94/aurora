@@ -25,7 +25,9 @@ export {
 // The fit engine's registration, for a product row that measures its own
 // title and meta like EntityRow does (TransactionRow).
 export { registerRowFit } from "./row-fit.js";
+// Its phone layout, for the same row: `data-phone-layout` on the grid.
 export {
   ENTITY_ROW_PHONE_LAYOUT,
+  useEntityRowPhoneLayout,
   type EntityRowPhoneLayout,
 } from "./phone-layout.js";

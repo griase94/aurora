@@ -18,7 +18,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 The kebab has no pin. It is the caller's `actions` snippet — a
 `RowActionsMenu` — and the row only lifts it above the link (`z-20`,
-`pointer-events-auto`, `EntityRow.svelte:266-270`); its own parts are pinned
+`pointer-events-auto`, `EntityRow.svelte:263-267`); its own parts are pinned
 on the RowActionsMenu page.
 
 
@@ -43,7 +43,7 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 
 | When | then | Source |
 | --- | --- | --- |
-| the row is narrower than 30rem | one phone anatomy: the name wraps, and the meta stands under it (its facts wrap whole). `phoneLayout` places status and amount, always at the right edge. `compact` (the default): at the end of the name's line, the amount over the status; in a row under 20rem as `regular`. `regular`: on a line of their own under the meta. Below 48rem the leading tile stands on the name's first line, so a tall row never floats it between lines | `rows-selection.css`, `row-phone.css` |
+| the row is narrower than 30rem | one phone anatomy: the name wraps, and the meta stands under it (its facts wrap whole). `phoneLayout` places status and amount, always at the right edge. `compact` (the default): beside the name and the meta, the amount over the status; as `regular` in a row under 20rem, or under 22rem with both `leading` and `actions`. `regular`: on a line of their own under the meta. Below 48rem the leading tile stands on the name's first line, so a tall row never floats it between lines | `rows-selection.css`, `row-phone.css` |
 | the row is 30 to 48rem wide | avatar · name over meta · money column on the right edge · a fixed 44px action column | `rows-selection.css` |
 | the row is 48rem or wider | one 52px band: avatar · name · meta · status and amount · action. Inside a list the LIST sizes the columns from what its rows hold (`row-fit.ts`): the name column is the width that leaves the fewest rows on two lines (never narrower than the longest word), the meta starts right after it and takes the rest, so every row starts its meta on one edge. A row whose facts do not fit wraps them inside the meta column and keeps its cells on the first line; where more than a third of the rows would, the list keeps its rows stacked (`data-row-band="off"`). No fact is ever cut. A lone row (no list) has a fixed meta track (`--row-meta-track`, default `clamp(11rem, 26%, 22rem)`) and a 10rem name floor. Between 30 and 48rem a one-line band would leave the name about 150px, so the row stays stacked there | `rows-selection.css`, `row-fit.ts` |
 | `href` is set | the WHOLE row becomes the link: a stretched `<a>` beneath everything, `z-0` | `EntityRow.svelte` |
@@ -64,8 +64,20 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 `entityRowPhoneLayout` on `AuroraRoot`; the nearest one wins. It is a container
 query on an attribute in the server's HTML, so no row moves on hydration. A
 `min-w-*` that lines status and amount up as columns from 30rem does not apply
-in a compact phone row. An app's own row on the row grid writes
-`data-phone-layout="compact"` beside `data-slot="entity-row-grid"`.
+in a compact phone row.
+
+`compact` is made for a status of one or two short words. A longer one wraps
+inside its pill at 8rem and takes room from the name: shorten the word, or set
+`regular` on that list. Pass the status and the amount as two elements; a
+wrapper around both keeps its own arrangement.
+
+An app's own row on the row grid follows the same setting:
+
+```svelte
+const phoneLayout = useEntityRowPhoneLayout();
+
+<div data-slot="entity-row-grid" data-phone-layout={phoneLayout()}>
+```
 
 <Canvas of={Stories.PhoneLayout} sourceState="none" withToolbar={false} />
 

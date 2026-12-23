@@ -197,8 +197,8 @@ export interface AuroraContextInput {
   switchThumbGlyph?: SwitchThumbGlyph;
   /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
-   * that names no `phoneLayout` put status and amount: `compact` (at the end
-   * of the name's line) or `regular` (on a line of their own under the meta).
+   * that names no `phoneLayout` put status and amount: `compact` (beside the
+   * name and the meta) or `regular` (on a line of their own under the meta).
    * Default: unset, so each draws `compact`.
    */
   entityRowPhoneLayout?: EntityRowPhoneLayout;

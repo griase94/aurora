@@ -71,10 +71,11 @@
 		trailingClass?: string;
 		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
-		 * at the end of the name's line, the amount over the status (in a row
-		 * under 20rem as `regular`). `regular`: on a line of their own under the
-		 * meta. Unset, the list's `phoneLayout` applies, then the context's
-		 * `entityRowPhoneLayout`, else `compact`.
+		 * beside the name and the meta, the amount over the status (as `regular`
+		 * in a row under 20rem, or under 22rem with `leading` and `actions`).
+		 * `regular`: on a line of their own under the meta. Unset, the list's
+		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,
+		 * else `compact`.
 		 */
 		phoneLayout?: EntityRowPhoneLayout;
 		/**
@@ -110,10 +111,10 @@
 
 <script lang="ts">
 	import { entityRowMessages } from './messages.js';
-	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { useMessages } from '../_shared/aurora-context.js';
 	import { ChevronSlide } from '../chevron-slide/index.js';
-	import { entityListVariant, useListPhoneLayout } from './EntityList.svelte';
-	import { ENTITY_ROW_PHONE_LAYOUT } from './phone-layout.js';
+	import { entityListVariant } from './EntityList.svelte';
+	import { useEntityRowPhoneLayout } from './phone-layout.js';
 	import { registerRowFit } from './row-fit.js';
 
 	/**
@@ -162,11 +163,7 @@
 	// The list sizes the band's columns from what its rows hold (row-fit.ts).
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
-	const listPhone = useListPhoneLayout();
-	const aurora = useAurora();
-	const phone = $derived(
-		phoneLayout ?? listPhone() ?? aurora.entityRowPhoneLayout ?? ENTITY_ROW_PHONE_LAYOUT
-	);
+	const phone = useEntityRowPhoneLayout(() => phoneLayout);
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(
@@ -212,7 +209,7 @@
 
 	<div
 		data-slot="entity-row-grid"
-		data-phone-layout={phone}
+		data-phone-layout={phone()}
 		bind:this={grid}
 		class="pointer-events-none relative z-[1]"
 	>

@@ -207,7 +207,7 @@
 
 <!-- Status first, amount last, as every row story orders them: the amounts
      then end on one right edge whatever the pill's width, and on a phone the
-     status and the amount share the row's last line. The amount is Money (15/600, tabular),
+     amount stands over the status. The amount is Money (15/600, tabular),
      never a hand-set span; an open Beitrag is an open claim, coloured by
      OPEN_CLAIM_KIND, a paid one is Einnahme
      green. -->

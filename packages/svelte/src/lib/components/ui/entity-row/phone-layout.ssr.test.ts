@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import EntityList from "./EntityList.svelte";
+import Skeleton from "../skeleton/Skeleton.svelte";
 import Host from "./entity-row.test.svelte";
 import type { EntityRowPhoneLayout } from "./phone-layout";
 import {
@@ -44,16 +45,19 @@ describe("the phone layout on the server", () => {
     expect(ofRow({ list: "compact", row: "regular" })).toBe("regular");
   });
 
-  it("is on a loading list, whose placeholder rows follow it", () => {
-    const list = (phoneLayout: Layout, named: Layout) =>
-      /data-loading="" data-phone-layout="(\w+)"/.exec(
-        render(EntityList, {
-          props: { label: "List", loading: true, phoneLayout },
-          context: app(named),
-        }).body,
+  it("is on the placeholder rows, in a loading list and alone", () => {
+    const of = (component: typeof EntityList | typeof Skeleton, props: object, named: Layout) =>
+      /data-slot="entity-row-grid" data-phone-layout="(\w+)"/.exec(
+        render(component as typeof Skeleton, { props, context: app(named) })
+          .body,
       )?.[1];
-    expect(list(undefined, undefined)).toBe("compact");
-    expect(list(undefined, "regular")).toBe("regular");
-    expect(list("compact", "regular")).toBe("compact");
+    const list = { label: "List", loading: true };
+    expect(of(EntityList, list, undefined)).toBe("compact");
+    expect(of(EntityList, list, "regular")).toBe("regular");
+    expect(of(EntityList, { ...list, phoneLayout: "compact" }, "regular")).toBe(
+      "compact",
+    );
+    expect(of(Skeleton, { shape: "row" }, undefined)).toBe("compact");
+    expect(of(Skeleton, { shape: "row" }, "regular")).toBe("regular");
   });
 });

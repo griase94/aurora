@@ -4,7 +4,7 @@
 	import { CARD_SURFACE } from '../card-class.js';
 	import { getContext, setContext, type Snippet } from 'svelte';
 	import { Skeleton } from '../skeleton/index.js';
-	import { ENTITY_ROW_PHONE_LAYOUT, type EntityRowPhoneLayout } from './phone-layout.js';
+	import type { EntityRowPhoneLayout } from './phone-layout.js';
 
 	/** Matches `EntityRow`'s variant — `cards` hosts `card` rows, `ledger` hosts `flush` rows. */
 	export type EntityListVariant = 'cards' | 'ledger';
@@ -23,7 +23,7 @@
 		variant?: EntityListVariant;
 		/**
 		 * Where the rows put status and amount on a phone (below 30rem).
-		 * `compact`: at the end of the name's line, the amount over the status.
+		 * `compact`: beside the name and the meta, the amount over the status.
 		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
 		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
 		 */
@@ -59,18 +59,12 @@
 	export function entityListVariant(): EntityListVariant | undefined {
 		return getContext<(() => EntityListVariant) | undefined>(VARIANT_KEY)?.();
 	}
-
-	const PHONE_KEY = Symbol('entity-list-phone-layout');
-
-	/** Reads the phone layout of the EntityList around a row, if it names one. */
-	export function useListPhoneLayout(): () => EntityRowPhoneLayout | undefined {
-		return getContext<(() => EntityRowPhoneLayout | undefined) | undefined>(PHONE_KEY) ?? (() => undefined);
-	}
 </script>
 
 <script lang="ts">
 	import { statusMessages } from '../skeleton/messages.js';
-	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { setListPhoneLayout } from './phone-layout.js';
+	import { useMessages } from '../_shared/aurora-context.js';
 	import { onMount } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
 	/**
@@ -100,9 +94,7 @@
 	const t = useMessages(statusMessages, () => ownMessages);
 
 	setContext(VARIANT_KEY, () => variant);
-	setContext(PHONE_KEY, () => phoneLayout);
-	const aurora = useAurora();
-	const phone = $derived(phoneLayout ?? aurora.entityRowPhoneLayout ?? ENTITY_ROW_PHONE_LAYOUT);
+	setListPhoneLayout(() => phoneLayout);
 
 	/**
 	 * The column header is pinned chrome while it sticks: opaque fill, its
@@ -140,7 +132,6 @@
 		data-slot="entity-list"
 		data-variant="ledger"
 		data-loading=""
-		data-phone-layout={phone}
 		aria-busy="true"
 		class={cn(CARD_SURFACE, 'overflow-clip', className)}
 	>

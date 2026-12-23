@@ -802,7 +802,9 @@ function available(grid: HTMLElement): number | null {
   const title = grid.querySelector<HTMLElement>(TITLE);
   if (!title) return null;
   const box = title.getBoundingClientRect();
-  const start = box.left;
+  // Distances along the line, so a right-to-left row reads the same.
+  const rtl = getComputedStyle(grid).direction === "rtl";
+  const start = rtl ? -box.right : box.left;
   for (const slot of ["entity-row-trail", "entity-row-act"]) {
     const el = grid.querySelector<HTMLElement>(
       `:scope > [data-slot="${slot}"]`,
@@ -810,13 +812,15 @@ function available(grid: HTMLElement): number | null {
     if (!el) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.display === "contents") continue;
-    // A phone row's trail is a line of its own under the meta: it takes
-    // nothing from the name's width.
-    if (el.getBoundingClientRect().top >= box.bottom - 1) continue;
-    return el.getBoundingClientRect().left - px(cs.marginLeft) - start;
+    const b = el.getBoundingClientRect();
+    // A regular phone row's trail is a line of its own under the meta: it
+    // takes nothing from the name's width. A compact one stands beside it.
+    if (b.top >= box.bottom - 1) continue;
+    return (rtl ? -b.right : b.left) - px(cs.marginInlineStart) - start;
   }
   const cs = getComputedStyle(grid);
-  return grid.getBoundingClientRect().right - px(cs.paddingRight) - start;
+  const g = grid.getBoundingClientRect();
+  return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
 }
 
 /** Half the height of a one-line band row's tallest cell (the kebab, 40px). */
@@ -1115,7 +1119,10 @@ function createHost(el: HTMLElement): Host {
       let changed = false;
       for (const r of records) {
         const grid = rowOf(host, r.target);
-        if (grid) {
+        // Another phone layout: the same content, another width for it.
+        if (r.type === "attributes") {
+          if (grid) schedule(host, "now");
+        } else if (grid) {
           cache.delete(grid);
           changed = true;
         }
@@ -1128,6 +1135,8 @@ function createHost(el: HTMLElement): Host {
     childList: true,
     characterData: true,
     subtree: true,
+    attributes: true,
+    attributeFilter: ["data-phone-layout"],
   });
   document.fonts?.ready.then(() => {
     // The host may have been disposed (and a new one made on the same
