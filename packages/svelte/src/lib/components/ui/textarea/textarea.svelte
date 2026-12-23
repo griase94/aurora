@@ -94,6 +94,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		hidden,
 		"data-slot": dataSlot = "textarea",
 		oninput,
+		defaultValue,
 		...restProps
 	}: TextareaProps = $props();
 
@@ -148,16 +149,15 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	// `defaultValue` is named at all, so the key stays out until there is a default. Once there was
 	// one, a missing default is "": Svelte would write a key that disappears as the word "null".
 	let hadDefault = false;
-	const nativeProps = $derived.by(() => {
-		const { defaultValue, ...others } = restProps;
+	const nativeDefault = $derived.by(() => {
 		if (defaultValue != null) hadDefault = true;
-		return hadDefault ? { ...others, defaultValue: defaultValue ?? "" } : others;
+		return hadDefault ? { defaultValue: defaultValue ?? "" } : {};
 	});
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// The text the field starts with; anything else in it on mount was put there by a person.
-	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
+	const started = untrack(() => String(value ?? defaultValue ?? ""));
 	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {
@@ -206,7 +206,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		bind:value={() => value, write}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
-		{...nativeProps}
+		{...restProps}
+		{...nativeDefault}
 		{...field?.attrs}
 	></textarea>
 	{#if inv || ro}
