@@ -11,6 +11,12 @@ export function jumpScrollBehavior(): ScrollBehavior {
     : "smooth";
 }
 
+/** A field that is still empty, and where it is: an element id or a CSS selector. */
+export interface FormGap {
+  label: string;
+  target: string;
+}
+
 /** A target that is an element's id; any other string is a CSS selector. */
 export function isElementId(target: string): boolean {
   return /^[A-Za-z][\w:.-]*$/.test(target);

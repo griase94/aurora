@@ -5,6 +5,7 @@
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import FormGateLine from "./FormGateLine.svelte";
+	import { Input } from "../input/index.js";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
 
 	// The import line the page header block copies (`kit.importLine`).
@@ -118,6 +119,20 @@
 			<figcaption class="text-meta text-ink-500">A state that is no gap names itself with its own glyph (`icon`)</figcaption>
 		</figure>
 	</div>
+</Story>
+
+<!-- The gaps as data: the line counts and names them, a name leads to its field. -->
+<Story name="Gaps that jump" exportName="GapsThatJump" asChild>
+	<form class="flex max-w-md flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+		<Input id="gate-story-name" aria-label="Name" placeholder="Name" />
+		<Input id="gate-story-iban" aria-label="IBAN" placeholder="IBAN" />
+		<FormGateLine
+			gaps={[
+				{ label: "Name", target: "gate-story-name" },
+				{ label: "IBAN", target: "gate-story-iban" },
+			]}
+		/>
+	</form>
 </Story>
 
 <!-- The two marks a wrong value can wear in the meta grammar. -->

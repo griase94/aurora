@@ -29,12 +29,6 @@
 	export const STICKY_FOOTER =
 		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
-
-	/** A field that is still empty, and where it is: an element id or a CSS selector. */
-	export interface FormGap {
-		label: string;
-		target: string;
-	}
 </script>
 
 <script lang="ts">
@@ -70,7 +64,7 @@
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
 	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
-	import { jumpTo } from './field-messages/jump.js';
+	import { jumpTo, type FormGap } from './field-messages/jump.js';
 	import { cn } from '../../utils.js';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';

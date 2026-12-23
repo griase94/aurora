@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { tv } from 'tailwind-variants';
 	import type { FieldMessages, ListPart } from '../field-messages/index.js';
+	import { jumpTo, type FormGap } from '../field-messages/jump.js';
 	import { GATE_GRAMMAR, GATE_WRONG_MARK, type GateGrammar, type GateWrongMark } from './grammar.js';
 	import HourglassIcon from '@lucide/svelte/icons/hourglass';
 
@@ -118,32 +119,46 @@
 		 * @studio
 		 */
 		wrongMark?: GateWrongMark;
+		/** What the line says; in count mode only once nothing is open. */
 		text: string;
+		/** Count mode: the open gaps, in form order; the line is done when it is empty. */
 		gaps?: never;
+		/** Count mode: replaces the jump to gap `index`; needed where a gap is only a name. */
+		onJump?: never;
+		/**
+		 * The old name of `onJump`.
+		 * @deprecated Use `onJump`.
+		 */
 		onjump?: never;
 	}
 
-	/**
-	 * Count mode: the names of the open gaps, in form order. Renders
-	 * "3 still open · Kund:in, Betrag, Datum" (count phrase, divider and list
-	 * form come from the FieldMessages pack), each name a button that calls
-	 * `onjump(index)`. The gaps are the one source of truth: the line is done
-	 * exactly when `gaps` is empty, so there is no `ok` to contradict them.
-	 * Once empty, the line shows `text`, else the pack's `gateDone`.
-	 */
-	export interface FormGateLineCountProps extends FormGateLineBase {
+	interface FormGateLineCountBase extends FormGateLineBase {
 		caution?: never;
 		wrong?: never;
 		wrongMark?: never;
-		/** The names of the open gaps, in form order; the line is done when it is empty. */
-		gaps: string[];
-		/** Jump to gap `index`: focus its field and scroll it into view. */
-		onjump: (index: number) => void;
 		/** What the line says once `gaps` is empty. Default: FieldMessages `gateDone`. */
 		text?: string;
 		/** Count mode derives it from `gaps`. */
 		ok?: never;
 	}
+	type Jump = (index: number) => void;
+
+	/**
+	 * Count mode: the open gaps, in form order. Renders
+	 * "3 still open · Kund:in, Betrag, Datum" (count phrase, divider and list
+	 * form come from the FieldMessages pack), each name a button that puts
+	 * focus on its field: the gap's `target`, as at FormFooter. A gap that is
+	 * only a name needs `onJump(index)`, which also replaces the jump of the
+	 * others. The gaps are the one source of truth: the line is done
+	 * exactly when `gaps` is empty, so there is no `ok` to contradict them.
+	 * Once empty, the line shows `text`, else the pack's `gateDone`.
+	 */
+	export type FormGateLineCountProps = FormGateLineCountBase &
+		(
+			| { gaps: readonly FormGap[]; onJump?: Jump; onjump?: Jump }
+			| { gaps: readonly (string | FormGap)[]; onJump: Jump; onjump?: Jump }
+			| { gaps: readonly (string | FormGap)[]; onjump: Jump; onJump?: Jump }
+		);
 
 	export type FormGateLineProps = FormGateLineTextProps | FormGateLineCountProps;
 
@@ -187,7 +202,7 @@
 	 * the gap instead.
 	 *
 	 * Two modes on one anatomy, typed as a union. Text (`ok` + `text`, today):
-	 * one sentence. Count (`gaps` + `onjump`): the number first, then every
+	 * one sentence. Count (`gaps`): the number first, then every
 	 * gap as a button that jumps to its field (option A). The
 	 * count keeps the line honest when the names wrap on a phone; the buttons
 	 * make it useful. In count mode the gaps are the state: empty is done.
@@ -235,6 +250,7 @@
 		wrongMark = GATE_WRONG_MARK,
 		text,
 		gaps,
+		onJump: onJumpProp,
 		onjump,
 		messages,
 		grammar = GATE_GRAMMAR,
@@ -243,6 +259,7 @@
 		'data-testid': testId
 	}: FormGateLineProps = $props();
 
+	const onJump = $derived(onJumpProp ?? onjump);
 	const pack = getFieldMessages();
 	const m = $derived({ ...pack, ...messages });
 	// Count mode: the gaps decide. Text mode: the caller does.
@@ -264,7 +281,14 @@
 	const counting = $derived(gaps !== undefined && gaps.length > 0);
 	// Count mode never renders an empty pill: once done, the pack says so.
 	const shown = $derived(text ?? (gaps !== undefined ? m.gateDone : ''));
-	const items = $derived(counting && gaps ? gapItems(m.listParts(gaps), gaps) : []);
+	const list: readonly (string | FormGap)[] = $derived(gaps ?? []);
+	const names = $derived(list.map((gap) => (typeof gap === 'string' ? gap : gap.label)));
+	const items = $derived(counting ? gapItems(m.listParts(names), names) : []);
+	function jump(index: number) {
+		const gap = list[index];
+		if (onJump) onJump(index);
+		else if (typeof gap === 'object') jumpTo(gap.target);
+	}
 	// A real space between the list items (see the markup). A literal one at
 	// the start of an {#each} body is trimmed by the compiler.
 	const SPACE = ' ';
@@ -314,7 +338,7 @@
 							type="button"
 							data-slot="form-gate-gap"
 							class={GATE_GAP_CLASS}
-							onclick={() => onjump?.(item.index)}>{item.name}</button
+							onclick={() => jump(item.index)}>{item.name}</button
 						>{#if item.tail}<span class="pointer-events-auto" data-slot="form-gate-tail">{item.tail}</span>{/if}</span
 					>{/if}{/each}
 		</span>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import FormFooter, { type FormGap } from './FormFooter.svelte';
+	import FormFooter from './FormFooter.svelte';
+	import type { FormGap } from './field-messages/jump.js';
 
 	let {
 		missing = [],

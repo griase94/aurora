@@ -13,6 +13,9 @@
   `"lapsed"` for an edit that lifted a hold. A list fed by it skips `"lapsed"`.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
+- `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without
+  `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
+  no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
 - `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
   of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.
