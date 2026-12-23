@@ -42,7 +42,7 @@
         "css": ":root, [data-aurora-brand], [data-theme] { --au-chart-negative: var(--au-critical-fill); }"
       },
       "story": "foundations-theming-and-brands--tones-side-by-side",
-      "design": ["colors"]
+      "design": ["colour"]
     }
   ]
 }
