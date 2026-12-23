@@ -15,9 +15,10 @@
   `grep -rnE "au-field-edge(-hover|-readonly)?[\"']?\s*[]:]" src`.
 - A brand that still sets an old name pins that field edge and ignores `data-aurora-edges`
   on its scope. One that sets only the rest edge gets a hover edge that can be lighter than
-  it, and no pinned name reaches the secondary Button, the toolbar buttons or the pills: they
-  read `--au-button-edge`, a share of `--au-field-edge-strong`. Run the codemod, so that the
-  brand fills the `-strong` slots.
+  it. In a hand-written stylesheet no pinned name reaches the secondary Button, the toolbar
+  buttons or the pills: they read `--au-button-edge`, a share of `--au-field-edge-strong`,
+  which only a generated brand fills from the old name. Run the codemod, so that the brand
+  fills the `-strong` slots.
 - `createBrand(…).values` has the `-strong` keys only: `brand.values["au-field-edge"]` is
   undefined now. `brand.roles` and `brand.mail` still hold the roles, at the default preset.
 - `rounded-nested` (a well inside a padded card) takes the control radius when the padding
