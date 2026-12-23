@@ -303,3 +303,91 @@ test("a claim that did not load can be tried again", async ({ page }) => {
     record.getByRole("heading", { level: 1, name: /Paint and brushes/ }),
   ).toBeVisible();
 });
+
+/** The sectioned form as the frame's own document, on a phone. */
+async function openForm(page: Page, state: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);
+  await expect(page.locator('[data-template="form-sectioned"]')).toBeVisible({
+    timeout: 15_000,
+  });
+  return page;
+}
+
+test("the form asks before typed changes are lost, and both answers hold", async ({
+  page,
+}) => {
+  const form = await openForm(page, "default");
+  const phone = form.locator("#person-phone");
+  const cancel = form.getByRole("link", { name: "Cancel" });
+  const question = form.getByRole("alertdialog", {
+    name: "Discard your changes?",
+  });
+  // Nothing typed, nothing to lose: no question.
+  await cancel.click();
+  await expect(question).toHaveCount(0);
+  await phone.fill("+49 221 555 0199");
+  await cancel.click();
+  await question.getByRole("button", { name: "Keep editing" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(phone).toHaveValue("+49 221 555 0199");
+  // The way back in the head asks the same; giving up puts the stored value back.
+  await form.getByRole("link", { name: /Ayumi Hollowell/ }).click();
+  await question.getByRole("button", { name: "Discard changes" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(phone).toHaveValue("+49 221 555 0142");
+});
+
+test("the form saves as it stands, and a press on an empty one is answered in the first gap", async ({
+  page,
+}) => {
+  const stored = await openForm(page, "default");
+  // The IBAN field has judged the stored value: its registry is a chunk of its own.
+  await expect(stored.getByText("Looks good.")).toBeVisible();
+  await stored.getByRole("button", { name: "Save changes" }).click();
+  await expect(stored.getByRole("button", { name: /Saving/ })).toBeVisible();
+
+  const empty = await openForm(page, "new");
+  await empty.getByRole("button", { name: "Add person" }).click();
+  // Nothing was sent: the name has the focus and says what it needs.
+  const name = empty.locator("#person-name");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    empty.locator(
+      '[data-slot="field-group"]:has(#person-name) [data-slot="field-hint"]',
+    ),
+  ).toBeVisible();
+  await expect(empty.getByRole("button", { name: /Saving/ })).toHaveCount(0);
+});
+
+test("a refused save lists what to fix, and each entry leads to its field", async ({
+  page,
+}) => {
+  const form = await openForm(page, "refused");
+  const summary = form.locator('[data-slot="error-summary"]');
+  await expect(summary).toBeFocused();
+  await expect(form.locator("#person-email")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  // What the reader typed is still there, not what is stored.
+  await expect(form.locator("#person-email")).toHaveValue(/imani\.rookwood/);
+  await summary.locator('[data-slot="error-summary-link"]').last().click();
+  await expect(form.locator("#person-limit")).toBeFocused();
+});
+
+test("the form's pinned footer stands on the phone's tab bar, not behind it", async ({
+  page,
+}) => {
+  const form = await openForm(page, "default");
+  const save = await form
+    .getByRole("button", { name: "Save changes" })
+    .boundingBox();
+  const bar = await form
+    .locator('[data-slot="app-shell-bottom-bar"]')
+    .boundingBox();
+  expect(save && bar).toBeTruthy();
+  expect(save!.y + save!.height).toBeLessThanOrEqual(bar!.y);
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+});

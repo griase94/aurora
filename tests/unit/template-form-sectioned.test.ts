@@ -1,0 +1,230 @@
+/**
+ * The sectioned form's rules that only show over time: when the form counts
+ * as unsaved, who is asked and what each answer does, what a submit and a
+ * refusal do to that, and whose values the fields hold when the record under
+ * them changes. The Atlas's fixtures swap whole states and cannot show a
+ * sequence of props, so these tests type into the mounted screen and rerender
+ * it the way a route's load and form action do.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
+import type { ComponentProps } from "svelte";
+import { loadIbanRegistry } from "@aurora/svelte/parse/iban";
+import FormSectioned from "../../packages/svelte/templates/form-sectioned/FormSectioned.svelte";
+import { states } from "../../packages/svelte/templates/form-sectioned/fixtures";
+
+type Props = ComponentProps<typeof FormSectioned>;
+
+const sample = () => states({ go: () => {} });
+const stored = () => sample().default.person as { name: string; note: string };
+const field = (name: string) =>
+  document.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+const type = (name: string, value: string) =>
+  fireEvent.input(field(name), { target: { value } });
+const cancel = () => screen.getByRole("link", { name: "Cancel" });
+const question = () => screen.queryByText("Discard your changes?");
+const button = (name: string) => screen.getByRole("button", { name });
+/** A press on a link: true when nothing kept the browser from following it. */
+const follows = (link: HTMLElement) => fireEvent.click(link);
+/** Whether the browser would ask before the page is unloaded. */
+function asksOnUnload() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+afterEach(cleanup);
+
+describe("form-sectioned: when the form counts as unsaved", () => {
+  it("does not for a record nobody touched: every way out is open", async () => {
+    const ondirty = vi.fn();
+    render(FormSectioned, { props: { ...sample().default, ondirty } });
+    await tick();
+    expect(ondirty).not.toHaveBeenCalledWith(true);
+    expect(asksOnUnload()).toBe(false);
+    expect(await follows(cancel())).toBe(true);
+    expect(question()).toBeNull();
+  });
+
+  it("does after a change, and not any more once it is typed back", async () => {
+    const ondirty = vi.fn();
+    render(FormSectioned, { props: { ...sample().default, ondirty } });
+    await type("name", "Ayumi Hollowell-Reyes");
+    expect(ondirty).toHaveBeenLastCalledWith(true);
+    expect(asksOnUnload()).toBe(true);
+    await type("name", stored().name);
+    expect(ondirty).toHaveBeenLastCalledWith(false);
+    expect(asksOnUnload()).toBe(false);
+    expect(await follows(cancel())).toBe(true);
+  });
+
+  it("does for a page that arrives with a refused post, whose values are not stored", async () => {
+    const ondirty = vi.fn();
+    render(FormSectioned, { props: { ...sample().refused, ondirty } });
+    await tick();
+    expect(ondirty).toHaveBeenLastCalledWith(true);
+    expect(field("email").value).toContain("imani.rookwood");
+  });
+});
+
+describe("form-sectioned: the question before changes are lost", () => {
+  it("is asked by Cancel and by the way back, and not by a press that opens another tab", async () => {
+    render(FormSectioned, { props: sample().default });
+    await type("name", "Ayumi Hollowell-Reyes");
+    expect(await fireEvent.click(cancel(), { metaKey: true })).toBe(true);
+    expect(question()).toBeNull();
+    expect(await follows(cancel())).toBe(false);
+    expect(question()).toBeTruthy();
+    await fireEvent.click(button("Keep editing"));
+    const back = screen.getByRole("link", { name: /Ayumi Hollowell/ });
+    expect(await follows(back)).toBe(false);
+    expect(question()).toBeTruthy();
+  });
+
+  it("keeps what was typed when the reader stays, and says so to the app", async () => {
+    const onkeep = vi.fn();
+    const ondiscard = vi.fn();
+    render(FormSectioned, {
+      props: { ...sample().default, onkeep, ondiscard },
+    });
+    await type("name", "Ayumi Hollowell-Reyes");
+    await follows(cancel());
+    await fireEvent.click(button("Keep editing"));
+    expect(onkeep).toHaveBeenCalledOnce();
+    expect(ondiscard).not.toHaveBeenCalled();
+    expect(field("name").value).toBe("Ayumi Hollowell-Reyes");
+  });
+
+  it("gives the changes up before it leaves: the record's values, no longer unsaved, then the address", async () => {
+    const calls: string[] = [];
+    const props: Props = {
+      ...sample().default,
+      ondirty: (dirty) => calls.push(`dirty ${dirty}`),
+      onkeep: () => calls.push("keep"),
+      ondiscard: (to) => calls.push(`discard ${to}`),
+    };
+    render(FormSectioned, { props });
+    await type("name", "Ayumi Hollowell-Reyes");
+    await follows(cancel());
+    await fireEvent.click(button("Discard changes"));
+    await tick();
+    expect(calls).toEqual([
+      "dirty true",
+      "dirty false",
+      "discard /people/p-0031",
+    ]);
+    expect(field("name").value).toBe(stored().name);
+    expect(asksOnUnload()).toBe(false);
+  });
+
+  it("is asked also where something before the screen keeps links from being followed", async () => {
+    // The Atlas's frame does: it stops every link of a sample screen in the capture phase.
+    const stop = (event: Event) => event.preventDefault();
+    document.addEventListener("click", stop, true);
+    try {
+      render(FormSectioned, { props: sample().default });
+      await type("name", "Ayumi Hollowell-Reyes");
+      await follows(cancel());
+      expect(question()).toBeTruthy();
+    } finally {
+      document.removeEventListener("click", stop, true);
+    }
+  });
+
+  it("is asked for a navigation the app held back, and leads there", async () => {
+    const ondiscard = vi.fn();
+    const { rerender } = render(FormSectioned, {
+      props: { ...sample().default, ondiscard },
+    });
+    await type("note", "Ask again in spring.");
+    expect(question()).toBeNull();
+    await rerender({ held: "/ledger" });
+    expect(question()).toBeTruthy();
+    await fireEvent.click(button("Discard changes"));
+    expect(ondiscard).toHaveBeenCalledWith("/ledger");
+  });
+});
+
+describe("form-sectioned: a submit and its answer", () => {
+  it("ends the question for the post itself, and a refusal that comes back starts it again", async () => {
+    const ondirty = vi.fn();
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const { rerender } = render(FormSectioned, {
+      props: { ...sample().default, ondirty, onsubmit },
+    });
+    // The IBAN field judges a stored value only once its registry, a lazy chunk, is in:
+    // until then the value counts as half typed and would stop the submit.
+    await loadIbanRegistry();
+    await tick();
+    await type("note", "Ask again in spring.");
+    await fireEvent.submit(field("note").form!);
+    expect(onsubmit).toHaveBeenCalledOnce();
+    expect(ondirty).toHaveBeenLastCalledWith(false);
+    expect(asksOnUnload()).toBe(false);
+    await rerender({ saving: true });
+    await rerender({
+      saving: false,
+      form: { message: "The changes could not be saved." },
+    });
+    expect(ondirty).toHaveBeenLastCalledWith(true);
+    expect(field("note").value).toBe("Ask again in spring.");
+  });
+
+  it("counts later changes again after a save that stays on the page", async () => {
+    const ondirty = vi.fn();
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const { rerender } = render(FormSectioned, {
+      props: { ...sample().default, ondirty, onsubmit },
+    });
+    await loadIbanRegistry();
+    await tick();
+    await type("note", "Ask again in spring.");
+    await fireEvent.submit(field("note").form!);
+    // The app saved without leaving the page and hands in the record as stored now.
+    await rerender({ person: { ...stored(), note: "Ask again in spring." } });
+    expect(ondirty).toHaveBeenLastCalledWith(false);
+    await type("note", "Ask again in summer.");
+    expect(ondirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it("is answered by the fields while a required one is empty: a sentence under it, and the focus", async () => {
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    render(FormSectioned, { props: { ...sample().new, onsubmit } });
+    await fireEvent.submit(field("name").form!);
+    await tick();
+    expect(onsubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field("name"));
+    const said = field("name").getAttribute("aria-describedby")!;
+    const lines = said
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "");
+    expect(lines.join(" ")).toContain("Fill this in.");
+  });
+});
+
+describe("form-sectioned: whose values the fields hold", () => {
+  it("keeps the reader's when the same record is loaded again", async () => {
+    const props = sample().default;
+    const { rerender } = render(FormSectioned, { props });
+    await type("note", "Ask again in spring.");
+    await rerender({ person: { ...props.person! } });
+    expect(field("note").value).toBe("Ask again in spring.");
+  });
+
+  it("takes another record's when the screen stays and the person changes", async () => {
+    const { rerender } = render(FormSectioned, { props: sample().default });
+    await type("note", "Ask again in spring.");
+    const other = sample().long.person as { name: string };
+    await rerender({ person: other });
+    expect(field("name").value).toBe(other.name);
+    expect(field("note").value).not.toBe("Ask again in spring.");
+  });
+
+  it("takes the record's once it arrives after a load", async () => {
+    const { rerender } = render(FormSectioned, { props: sample().loading });
+    expect(document.querySelector("form")).toBeNull();
+    await rerender({ loading: false, person: sample().default.person });
+    expect(field("name").value).toBe(stored().name);
+  });
+});

@@ -46,7 +46,7 @@
   "notFor": [
     {
       "case": "A signed-in person creates or edits a record with many fields.",
-      "instead": "A sectioned form inside the app shell; no template for it yet."
+      "instead": "form-sectioned"
     },
     {
       "case": "The task needs several screens with a review at the end.",
