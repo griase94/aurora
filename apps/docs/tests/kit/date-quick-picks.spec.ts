@@ -169,6 +169,59 @@ test("a problem named by the press that leaves the field moves nothing until the
     .toBeGreaterThan(before + 10);
 });
 
+test("auto: in the frame where a wide screen has room for them, else in the row under it", async ({
+  page,
+}) => {
+  const at = async (width: number, beside: boolean) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${storyUrl(FORM)}&args=quickAt:auto;size:field;beside:!${beside}`,
+      { waitUntil: "load" },
+    );
+    await row(page).waitFor();
+    return row(page).getAttribute("data-look");
+  };
+  expect(await at(390, false)).toBe("line");
+  expect(await at(1440, true)).toBe("line");
+  expect(await at(1440, false)).toBe("inside");
+  // The screen changes under an open page: turned, or a window made narrow.
+  // The pick that had focus goes, the field keeps it.
+  await row(page).getByRole("button").first().focus();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(row(page)).toHaveAttribute("data-look", "line");
+  await expect(
+    date(page).locator('[data-slot="smart-shell"] button:focus'),
+  ).toHaveCount(1);
+});
+
+for (const size of ["field", "hero"])
+  for (const beside of [false, true])
+    test(`auto: the row a server draws ends where the awake one does (${size}, ${beside ? "a narrow column" : "a wide one"})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      for (const hint of [false, true]) {
+        const url = (at: string) =>
+          `${storyUrl(FORM)}&args=quickAt:${at};size:${size};beside:!${beside};hint:!${hint}`;
+        const open = async (at: string) => {
+          await page.goto(url(at), { waitUntil: "load" });
+          await row(page).waitFor();
+          await page.evaluate(() => document.fonts.ready);
+        };
+        await open("auto");
+        const awake = (await box(next(page))).y;
+        await open("line");
+        await row(page).evaluate(
+          (el, value) => el.setAttribute("data-pending", value),
+          size,
+        );
+        expect((await box(next(page))).y, `hint: ${hint}`).toBeCloseTo(
+          awake,
+          0,
+        );
+      }
+    });
+
 test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({
     page,

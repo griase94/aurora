@@ -4,9 +4,9 @@ import { useAurora } from "../_shared/aurora-context.js";
 /**
  * Where a phone row (below 30rem) puts its status and amount.
  *
- *  - `compact`: beside the name and the meta, the amount over the status. In
- *    a row under 20rem (a small phone, large text), or under 22rem with both
- *    a leading mark and actions, as `regular`.
+ *  - `compact`: the amount beside the name, the status on the meta's line, or
+ *    under it where it does not fit. In a row under 20rem (a small phone,
+ *    large text) as `regular`.
  *  - `regular`: on a line of their own under the meta.
  *
  * Set per row with EntityRow's `phoneLayout`, per list with EntityList's, or
@@ -36,7 +36,8 @@ export function setListPhoneLayout(named: Named): void {
  * The phone layout in effect where it is called: `own`, else the surrounding
  * EntityList's, else the app's, else `compact`. For an app's own row on the
  * row grid; call it while the component initialises and write the result as
- * `data-phone-layout` on the `data-slot="entity-row-grid"` element.
+ * `data-phone-layout` on the `data-slot="entity-row-grid"` element, whose
+ * title, meta and trail stand in a `data-slot="entity-row-body"`.
  */
 export function useEntityRowPhoneLayout(
   own?: Named,

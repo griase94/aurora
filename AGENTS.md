@@ -186,6 +186,10 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
   release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
+- **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
+  note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
+  the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
+  names the components that need one and prints the block to fill in.
 
 ## Rules
 

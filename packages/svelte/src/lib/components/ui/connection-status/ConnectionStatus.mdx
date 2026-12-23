@@ -30,12 +30,12 @@ One pill, which is also the popover's trigger. Its accessible name is „Offline
 **No**
 
 - For an error the person must act on: that is a Callout or a toast.
-- Mounted in the app's Topbar: that is product adoption (offline navigation fallback), decided separately.
+- For the state of one save or one sync: say it where the work is.
 
 **Instead**
 
-- A message about one action's result → `ui/toast`.
-- A standing notice in the page → Callout.
+- The result of one action → `Toaster` with `toast`.
+- A standing notice in the page → `Callout`.
 
 ## 04 Variants
 
@@ -54,12 +54,15 @@ One. The pill has two faces over time, offline and the brief „Wieder online“
   effect reads the flag, so there is no hydration mismatch.
 - **Flapping:** dropping again while „Wieder online“ is still showing turns the
   pill straight back to „Offline“, without leaving first.
-- **Reconnect:** `RECONNECT_MS` (2000ms) of „Wieder online“, then nothing.
+- **Reconnect:** `RECONNECT_MS` (2000ms) of „Wieder online“, then the pill fades
+  away over `--dur-fast`.
 - **Announcements:** each change is spoken once through the shared polite
   region `$lib/a11y/announce` (one region for the whole document). The pill's
   accessible name is „Offline, Details“.
-- **Motion:** the pill enters with a short scale + blur; under reduced motion it
-  only fades.
+- **Motion:** the pill fades in from .96 over `--dur-base`. Back online, and
+  offline again while „Wieder online“ is up, it turns in place: the colour and the
+  words change at once and the new glyph grows in. Under reduced motion it only
+  fades.
 - **Touch:** the drawn pill is 28px tall; the `hit-area` utility grows the
   tap target to 44px on a coarse pointer.
 
@@ -104,8 +107,8 @@ never the brand hue.
 
 Offline is a warning, never the brand hue. The pill reads
 `--conn-offline-bg / -fg / -edge / -hover / -mark` (default: the warn tone's
-tint, on-tint ink, edge, a 20 % warn wash over the card, and its accent for the
-glyph) and `--conn-online-bg / -fg / -edge` (default: `--positive-tint`, the
+tint, on-tint ink and edge, the same tint under a pointer, and its accent for the
+glyph and for the edge under a pointer) and `--conn-online-bg / -fg / -edge` (default: `--positive-tint`, the
 success on-tint ink and edge), plus `--conn-popover-width` (18rem). An `-edge`
 hook is the border colour as given, unmixed: pass an edge colour, not the
 tone's mark. The text is the `text-body` role; there is no `--conn-text` hook.

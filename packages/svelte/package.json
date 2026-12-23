@@ -39,6 +39,7 @@
     "templates",
     "!templates/**/*.test.*",
     "!templates/tsconfig.json",
+    "upgrade",
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
