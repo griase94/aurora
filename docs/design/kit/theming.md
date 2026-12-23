@@ -321,6 +321,63 @@ field roles on a subtree and still work; they do not reach buttons or pills.
 They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
 to `quiet`.
 
+### `depth`: how far a button is raised
+
+| `data-aurora-depth` | What it is for |
+| --- | --- |
+| `flat` | tone and line only: nothing is raised but the primary action and what floats |
+| `soft` | the default: every filled commit is raised the way the primary is, in its own colour, and a neutral button sits on a contact shadow |
+| `plastic` | `soft`, and a neutral button is a key: a top light, a face and an underside |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | flat | soft | plastic | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-depth-commit` | 0% | 100% | 100% | the share of its lift a filled commit other than the primary wears |
+| `--au-depth-contact` | 0% | 100% | 100% | the share of the contact shadow under a neutral button |
+| `--au-depth-key` | 0% | 0% | 100% | the share of the key (top light, face, underside) a neutral button wears |
+
+The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
+`-press`, the same three for `success`, and `--au-button-secondary-elev`,
+`-press` and `-face`. Its tinted, ghost and link looks have no depth.
+Surfaces follow in a later release.
+
+**Per app**, on the root; **per use**, on any part of it:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-depth="flat">
+  …
+  <section data-aurora-depth="plastic">…</section>
+</html>
+```
+
+**Custom.** The element sets the knobs, as with `edges`: plain numbers, never a
+`var()`; one it leaves out keeps the value of the scope around it.
+
+```css
+.control-panel {
+  /* <section class="control-panel" data-aurora-depth="custom"> */
+  --au-depth-commit: 60%;
+  --au-depth-contact: 100%;
+  --au-depth-key: 40%;
+}
+```
+
+**The primary button is not on the axis.** It is the one thing a screen is
+built around, so it keeps its full depth in every value and no preset switches
+it off. A brand still moves it, through its own slots:
+`--au-button-primary-lip`, `-elev`, `-elev-hover` and `-press`.
+
+**States.** A disabled, gated or focused button has no shadow in any value, and
+a disabled or gated one no face. `prefers-contrast: more` changes nothing here:
+depth is never the only cue. Forced colours drop shadow and face.
+
+**What `flat` is.** Secondary, critical and success buttons look as they did
+before the axis.
+
+**In a role.** A role that reads a knob has one value for both modes, because an
+axis scope cannot tell which mode it is in. A shadow layer that differs by mode
+writes the difference inside the value, as `light-dark()`.
+
 ## 5 · The rule
 
 Components reference role tokens only. A colour with no token is added to

@@ -169,6 +169,57 @@ out keeps the value of the scope around it, or the default's:
   before the axis. Toolbar buttons and pills had a lighter edge of their own
   and take the full edge under `strong` too.
 
+### Depth
+
+`data-aurora-depth` sets how far a button is raised off its ground.
+
+| Value     | What it is for                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `flat`    | tone and line only: nothing is raised but the primary action and what floats                                                        |
+| `soft`    | the default: every filled commit is raised the way the primary is, in its own colour, and a neutral button sits on a contact shadow |
+| `plastic` | `soft`, and a neutral button is a key: a top light, a face and an underside                                                         |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                                   |
+
+<Canvas of={Stories.Depth} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Depth} />
+
+<Canvas of={Stories.DepthSideBySide} sourceState="none" withToolbar={false} />
+
+For the whole app, put it on the root beside the brand; for one part, on that
+part:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-depth="flat">
+  …
+  <section data-aurora-depth="plastic">…</section>
+</html>
+```
+
+A custom scope sets the knobs, plain numbers without `var()`. One it leaves
+out keeps the value of the scope around it, or the default's:
+
+```html
+<section
+  data-aurora-depth="custom"
+  style="--au-depth-commit: 60%; --au-depth-contact: 100%; --au-depth-key: 40%"
+>
+  …
+</section>
+```
+
+- **The knobs.** `--au-depth-commit` is the share of its lift a filled commit
+  other than the primary wears, `--au-depth-contact` the share of the contact
+  shadow under a neutral button, `--au-depth-key` the share of the key: its top
+  light, face and underside.
+- **The primary button is not on the axis.** It is the one thing a screen is
+  built around, so it keeps its full depth in every value. A brand still moves
+  it, through its own slots: `--au-button-primary-lip`, `-elev`, `-elev-hover`
+  and `-press`.
+- **What `flat` is.** Secondary, critical and success buttons look as they did
+  before the axis.
+- **What has no depth.** The tinted, ghost and link buttons, and any button that
+  is disabled or gated. Surfaces follow in a later release.
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

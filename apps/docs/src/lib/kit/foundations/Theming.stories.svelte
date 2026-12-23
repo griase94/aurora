@@ -12,6 +12,7 @@
 	import TokenRoleTable from "../handbuch/TokenRoleTable.svelte";
 
 	const EDGES = LOOK_AXES.edges;
+	const DEPTH = LOOK_AXES.depth;
 
 	const SEATING = [
 		{ value: "hall", label: "In the hall" },
@@ -27,6 +28,32 @@
 		return `--au-edges-rest: ${rest}%; --au-edges-hover: ${lead}%; --au-edges-readonly: ${lead}%`;
 	}
 
+	/** A control another story of this file owns. */
+	const HIDDEN = { table: { disable: true } };
+
+	/** One knob of a custom depth scope, in percent. */
+	const depthKnob = (description: string) => ({
+		control: { type: "range" as const, min: 0, max: 100, step: 1 },
+		if: { arg: "depth", eq: "custom" },
+		description,
+		table: { disable: false },
+	});
+
+	/** The controls of the Depth story, in place of the edges ones. */
+	const DEPTH_ARG_TYPES = {
+		edges: HIDDEN,
+		rest: HIDDEN,
+		depth: {
+			control: "inline-radio" as const,
+			options: [...DEPTH.presets, "custom"],
+			description: "The value of data-aurora-depth on the card.",
+			table: { disable: false },
+		},
+		commit: depthKnob("Custom only: the share of its lift a filled commit other than the primary wears, in percent."),
+		contact: depthKnob("Custom only: the share of the contact shadow under a neutral button, in percent."),
+		key: depthKnob("Custom only: the share of the key (top light, face, underside) a neutral button wears, in percent."),
+	};
+
 	const { Story } = defineMeta({
 		title: "Foundations/Theming and brands",
 		argTypes: {
@@ -40,8 +67,19 @@
 				if: { arg: "edges", eq: "custom" },
 				description: "Custom only: the share of the brand's strong field edge a field rests on, in percent.",
 			},
+			depth: HIDDEN,
+			commit: HIDDEN,
+			contact: HIDDEN,
+			key: HIDDEN,
 		},
-		args: { edges: EDGES.default as string, rest: 35 },
+		args: {
+			edges: EDGES.default as string,
+			rest: 35,
+			depth: DEPTH.default as string,
+			commit: 60,
+			contact: 100,
+			key: 40,
+		},
 	});
 </script>
 
@@ -117,6 +155,64 @@
 									<code>{preset}</code>{preset === (EDGES.default as string) ? " (default)" : ""}
 								</figcaption>
 								{@render eventForm(`${context.id}-${mode}-${preset}`)}
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The four commits, then what the axis leaves alone. The primary keeps its
+     full depth in every value. -->
+{#snippet buttonRows()}
+	<div class="rounded-surface bg-card shadow-elev-1 text-ink-900 grid content-start gap-3 p-4">
+		<div class="flex flex-wrap gap-2">
+			<Button>Save</Button>
+			<Button variant="secondary">Cancel</Button>
+			<Button tone="critical">Delete</Button>
+			<Button tone="success">Approve</Button>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<Button variant="ghost">More</Button>
+			<Button variant="secondary" disabled>Unavailable</Button>
+		</div>
+	</div>
+{/snippet}
+
+<Story name="Depth" exportName="Depth" argTypes={DEPTH_ARG_TYPES}>
+	{#snippet template(args)}
+		<div
+			class="max-w-md"
+			data-aurora-depth={args.depth}
+			style={args.depth === "custom"
+				? `--au-depth-commit: ${args.commit ?? 0}%; --au-depth-contact: ${args.contact ?? 0}%; --au-depth-key: ${args.key ?? 0}%`
+				: undefined}
+		>
+			{@render buttonRows()}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Depth side by side" exportName="DepthSideBySide" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid gap-4">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<!-- A brand scope per mode; the presets inside it are plain elements. -->
+				<div
+					data-theme="aurora"
+					data-aurora-mode={mode}
+					class="rounded-surface bg-wash text-ink-900 grid gap-3 p-4"
+				>
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr))">
+						{#each DEPTH.presets as preset (preset)}
+							<figure class="m-0 grid content-start gap-2" data-aurora-depth={preset}>
+								<figcaption class="text-meta text-ink-700">
+									<code>{preset}</code>{preset === (DEPTH.default as string) ? " (default)" : ""}
+								</figcaption>
+								{@render buttonRows()}
 							</figure>
 						{/each}
 					</div>
