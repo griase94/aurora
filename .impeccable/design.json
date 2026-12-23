@@ -492,7 +492,7 @@
     "rules": [
       {
         "name": "The Judgement Rule",
-        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.",
+        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`).",
         "section": "colors"
       },
       {

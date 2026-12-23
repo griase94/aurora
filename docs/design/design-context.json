@@ -33,7 +33,7 @@
   },
   "sections": {
     "Overview": ["data-aurora-*", "packages/tokens/src/lib/brand/contract.ts"],
-    "Colors": ["--au-*-fill", "--au-*-text", "--au-*-mark", "--au-tint-*", "--au-ink-*", "--au-surface*", "--au-edge-*"],
+    "Colors": ["--au-*-fill", "--au-*-text", "--au-*-mark", "--au-tones-*", "--au-figure-*", "--au-chart-*", "--au-tint-*", "--au-ink-*", "--au-surface*", "--au-edge-*"],
     "Typography": ["--text-*", "--au-font-*"],
     "Layout": ["--space-*", "--au-form-row-gap", "--au-control-h*", "page-shell"],
     "Elevation & Depth": ["--au-elev-*", "--au-button-primary-*", "--au-button-*-elev", "--au-button-*-press", "--au-depth-*", "--au-pinned-*"],

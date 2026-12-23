@@ -131,8 +131,8 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 
 ### Who decides what
 
-- **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The library fixes** what each status tone means, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -148,7 +148,8 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 
 ### Tertiary
 
-- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot.
+- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot. The app's tones setting picks between two checked sets of them, `classic` (the default) and the livelier `pop`; what a tone means is the same in both.
+- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor the brand.
 
 ### Neutral
 
@@ -160,7 +161,7 @@ Dark is chosen, not inverted: every value that differs has a Dark half in the to
 
 ### Named Rules
 
-**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`).
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 

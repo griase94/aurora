@@ -20,3 +20,21 @@
   below zero that wears the critical text today reads as an error; give it the figure role.
 - Check by eye, in Light and Dark: a chart with a loss; with `pop`, a callout of each tone, a
   field with an error and a destructive confirm dialog.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["tokens"],
+      "look": "changed",
+      "was": "A negative chart line was the red of a failure.",
+      "now": "A negative chart line is a rose of its own; the status tones look as before.",
+      "keep": {
+        "css": ":root { --au-chart-negative: var(--au-critical-fill); }"
+      },
+      "story": "foundations-theming-and-brands--tones-side-by-side",
+      "design": ["colors"]
+    }
+  ]
+}
+```
