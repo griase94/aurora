@@ -486,8 +486,15 @@ test("an offer that brings rows back hands its focus on", async ({ page }) => {
     .first();
   await offer.focus();
   await page.keyboard.press("Enter");
-  await expect(offer).toHaveCount(0);
-  await expect.poll(async () => (await active(page)).tag).not.toBe("BODY");
+  // The offer goes with the whole answer; focus lands in the rows it brought.
+  await expect(page.getByTestId("list-query-no-results")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => !!document.activeElement?.closest('[data-testid="demo-list"]'),
+      ),
+    )
+    .toBe(true);
 });
 
 test("drilling into a facet of the sheet and back keeps focus in it", async ({

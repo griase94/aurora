@@ -10,6 +10,7 @@
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
+import { tick } from "svelte";
 import Wallet from "@lucide/svelte/icons/wallet";
 import Harness from "./ListHead.test.svelte";
 import {
@@ -333,6 +334,23 @@ describe("ListHead — the selection mode", () => {
       expect(screen.getAllByTestId(id).length, id).toBe(1);
     for (const id of ["bar-cancel", "bar-count", "bar-all-open"])
       expect(screen.getAllByTestId(id).length, id).toBe(1);
+  });
+
+  it("hands the phone exit's focus to the head's first tool", async () => {
+    const search = {
+      value: "",
+      placeholder: "Mitglieder suchen",
+      testId: "member-search",
+      onInput: () => {},
+    };
+    const { rerender } = render(Harness, {
+      props: { search, selection: selection() },
+    });
+    screen.getByTestId("selection-exit").focus();
+    await rerender({ selection: null });
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(screen.getByTestId("list-head-search"));
   });
 
   it("keeps the lens row while the mode runs — it is the scope of `Alle offenen`", () => {

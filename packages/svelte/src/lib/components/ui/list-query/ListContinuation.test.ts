@@ -188,6 +188,18 @@ describe("ListContinuation", () => {
       );
     });
 
+    it("focuses the first control of a native table's rows on the new page, never one of its head", async () => {
+      const props = { ...A, total: 1482, shown: 50, pageSize: 50, hasMore: true };
+      const { container, rerender } = render(ListContinuation, { props: { ...props, page: 4 } });
+      const table = document.createElement("table");
+      table.innerHTML =
+        '<thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td><input type="checkbox"></td><td><a href="#1">Anna</a></td></tr></tbody>';
+      container.prepend(table);
+      screen.getByTestId("list-query-page-5").click();
+      await rerender({ page: 5 });
+      await vi.waitFor(() => expect(document.activeElement).toBe(table.querySelector("tbody input")));
+    });
+
     describe("Mehr anzeigen", () => {
       it("is off by default", () => {
         render(ListContinuation, { props: { ...A, total: 1482, shown: 50, pageSize: 50, page: 1, hasMore: true, onMore: () => {} } });
