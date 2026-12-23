@@ -51,7 +51,8 @@
 		/**
 		 * Shows the date as a value to read and copy: the calendar, the quick
 		 * chips and the arrow steps are off; the field wears `FIELD_SURFACE`'s
-		 * read-only look (hairline, card, ink).
+		 * read-only look of every field (`data-aurora-readonly`): the box with
+		 * a lock, or the value alone.
 		 */
 		readonly?: boolean;
 		id?: string;
@@ -903,6 +904,8 @@
 			? 'line'
 			: askedQuickAt
 	);
+	/** Read-only and nothing else to show: a refused or a disabled field keeps that look. */
+	const locked = $derived(readonly && !disabled && !error && !invalid && ariaInvalid !== true);
 	// The row changes its place while one of its picks has focus (a tablet
 	// turned, a window made narrow): that pick is gone, and the calendar's
 	// button beside the date takes the focus.
@@ -1190,8 +1193,8 @@
 {/snippet}
 
 {#snippet staticGlyph()}
-	<!-- Read-only has no calendar to open: the glyph stays as a static mark in
-	     the figure's anatomy, as DateFieldCore's hero keeps it. -->
+	<!-- Refused or disabled, a read-only figure keeps the calendar glyph as a
+	     static mark; otherwise the lock stands in its place (the status slot). -->
 	<span
 		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
 		aria-hidden="true"
@@ -1298,7 +1301,7 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant === 'hero' ? (readonly ? staticGlyph : frameLead) : undefined}
+		lead={variant !== 'hero' || locked ? undefined : readonly ? staticGlyph : frameLead}
 		leadInteractive={variant === 'hero' && !readonly}
 		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
 		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
@@ -1340,6 +1343,16 @@
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell > :last-child) {
 				margin-inline-end: 1rem;
+			}
+		}
+		/* Read-only the last part is the lock, which stands first: the figure
+		   keeps the inset at its own end, and gives it up with the box. */
+		[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+			margin-inline-end: calc(0.625rem * var(--field-box, 1));
+		}
+		@media (min-width: 40rem) {
+			[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+				margin-inline-end: calc(1rem * var(--field-box, 1));
 			}
 		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as
@@ -1489,6 +1502,13 @@
 			/* The badge's halo takes the figure's own surface. */
 			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
 			background: var(--field-bg);
+		}
+		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			background: color-mix(
+				in srgb,
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				transparent
+			);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so

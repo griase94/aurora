@@ -894,13 +894,14 @@ describe("SmartDateField: the trailing edge", () => {
     expect(status(container).dataset.s).toBe("check");
   });
 
-  it("a read-only figure keeps the calendar glyph as a static mark and shows no status", () => {
+  it("a read-only figure has one lock and no calendar glyph beside it", () => {
     const { container } = render(Harness, {
       field: { value: "2026-09-12", readonly: true, variant: "hero", seededCheck: true },
     });
-    expect(container.querySelector("[data-slot=date-field-glyph]")).not.toBeNull();
+    expect(container.querySelector("[data-slot=date-field-glyph]")).toBeNull();
     expect(container.querySelector("button[aria-label]")).toBeNull();
-    expect(status(container).dataset.s).toBe("none");
+    expect(container.querySelectorAll("[data-slot=field-lock]")).toHaveLength(1);
+    expect(status(container).dataset.s).toBe("lock");
   });
 });
 
