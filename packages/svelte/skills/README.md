@@ -18,6 +18,7 @@ pnpm exec aurora-skills --check    # CI: exit 1 when they are not this version's
 | [aurora-upgrading](aurora-upgrading/SKILL.md)                 | bump the app's Aurora version, or something broke right after a bump                       |
 | [aurora-reviewing-screens](aurora-reviewing-screens/SKILL.md) | review or sign off a screen: findings with file, line, rule, and whose it is               |
 | [aurora-reporting-gaps](aurora-reporting-gaps/SKILL.md)       | find the library lacking something: a private note, a neutral draft, a page for the person |
+| [aurora-theming](aurora-theming/SKILL.md)                     | change how the app or one part of it looks: mode, density, a look axis, a brand            |
 
 ## Maintaining them
 

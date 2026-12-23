@@ -4,7 +4,7 @@
 	import { Input } from "../input/index.js";
 	import { Textarea } from "../textarea/index.js";
 	import { Select } from "../select/index.js";
-	import { Checkbox } from "../checkbox/index.js";
+	import { Checkbox, CheckboxRow } from "../checkbox/index.js";
 	import type { FieldRootProps } from "./FieldRoot.svelte";
 	import FieldsetProbe from "./FieldsetProbe.test.svelte";
 
@@ -16,7 +16,7 @@
 		probe = false,
 		dropFirst = false,
 	}: {
-		control?: "input" | "textarea" | "select" | "checkbox" | "control" | "two" | "radio" | "nested";
+		control?: "input" | "textarea" | "select" | "checkbox" | "checkbox-row" | "control" | "two" | "radio" | "nested";
 		root?: Partial<FieldRootProps>;
 		own?: Record<string, unknown>;
 		fieldset?: { disabled?: boolean; orientation?: "horizontal"; error?: string; description?: string; legend?: boolean };
@@ -28,7 +28,7 @@
 
 {#snippet field()}
 	<Field.Root data-testid="field" {...root}>
-		{#if control !== "checkbox"}<Field.Label>Purpose</Field.Label>{/if}
+		{#if !control.startsWith("checkbox")}<Field.Label>Purpose</Field.Label>{/if}
 		{#if control === "input"}
 			<Input data-testid="control" {...own} />
 		{:else if control === "textarea"}
@@ -37,6 +37,8 @@
 			<Select data-testid="control" {...own}><option value="">None</option></Select>
 		{:else if control === "checkbox"}
 			<Checkbox data-testid="control" {...own}>Send a receipt</Checkbox>
+		{:else if control === "checkbox-row"}
+			<CheckboxRow data-testid="control" label="Send a receipt" {...own} />
 		{:else if control === "control"}
 			<Field.Control>
 				{#snippet children({ props })}<input data-testid="control" {...props} />{/snippet}
