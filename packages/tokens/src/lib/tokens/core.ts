@@ -100,7 +100,7 @@ const size = (
 const knob = <A extends LookAxisName>(
   axis: A,
   name: string,
-  type: "percentage" | "dimension",
+  type: "percentage" | "dimension" | "number",
   presets: Readonly<Record<LookPreset<A>, string>>,
   description: string,
 ) =>
@@ -196,9 +196,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Fields",
     "au-field-edge-readonly",
-    share("au-field-edge-readonly-strong", "au-edges-readonly"),
-    "read-only field edge: quieter than the field at rest in every preset",
+    "color-mix(in srgb, var(--au-field-edge-readonly-strong) calc(var(--au-edges-readonly) * var(--au-readonly-box)), transparent)",
+    "read-only field edge: quieter than the field at rest in every edges preset, none without the box",
     { aliases: ["field-edge-readonly"] },
+  ),
+  core(
+    "Fields",
+    "au-field-readonly-ground",
+    "color-mix(in srgb, var(--au-surface-raised) calc(var(--au-readonly-box) * 100%), transparent)",
+    "read-only field ground: the card of an editable field, none without the box",
   ),
 
   // ── Look axes: the knobs a preset sets, per axis (LOOK_AXES) ──
@@ -236,6 +242,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "dimension",
     { quiet: "1.5px", regular: "1.5px", strong: "2px" },
     "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
+  ),
+  knob(
+    "readonly",
+    "au-readonly-box",
+    "number",
+    { plain: "0", boxed: "1" },
+    "readonly: 1 keeps the field's box (edge, ground, insets, control height), 0 leaves the line of text",
+  ),
+  knob(
+    "readonly",
+    "au-readonly-lock",
+    "number",
+    { plain: "0", boxed: "1" },
+    "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
   core(
     "Edges",

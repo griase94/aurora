@@ -12,7 +12,7 @@
     importFrom: "@aurora/svelte/field",
     importName: "Field",
     importNamespace: true,
-    parts: ["field-label", "field-control"],
+    parts: ["field-label", "field-control", "field-lock"],
     line: { en: "One control with its label, description and error, wired for you" },
     keywords: ["field", "form", "label", "description", "error", "required", "optional"],
     stage: { mode: "inline", width: "narrow" },
