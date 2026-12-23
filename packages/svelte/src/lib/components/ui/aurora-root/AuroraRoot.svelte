@@ -30,6 +30,7 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { provideAurora } from "../_shared/aurora-context.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 
 	let {
 		ref = $bindable(null),
@@ -51,6 +52,8 @@
 		hourCycle,
 		durationStyle,
 		switchThumbGlyph,
+		dateQuickAt,
+		formRhythm,
 		toastFace,
 		toastLifetimes,
 		platform,
@@ -76,6 +79,8 @@
 		hourCycle,
 		durationStyle,
 		switchThumbGlyph,
+		dateQuickAt,
+		formRhythm,
 		toastFace,
 		toastLifetimes,
 		platform,
@@ -90,6 +95,7 @@
 	lang={aurora.locale}
 	dir={aurora.dir}
 	data-aurora-density={aurora.density}
+	{...formRhythmAttrs(aurora.formRhythm)}
 	data-aurora-mode={aurora.mode}
 	data-aurora-brand={aurora.brand?.id}
 	class={cn(className)}

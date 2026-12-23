@@ -49,6 +49,11 @@ import {
   rgbToHex,
   wcag,
 } from "./helpers/color";
+import { brandTokenMaps } from "../../packages/tokens/src/lib/brand/contract.js";
+import {
+  flatten,
+  resolveColor,
+} from "../../packages/tokens/src/lib/brand/resolve.js";
 import {
   auroraCssRaw,
   block,
@@ -155,39 +160,32 @@ describe("the pill — edge, counter and brand fill", () => {
    *                   belongs beside the two above: the counter's polarity
    *                   flip is one decision with the fill.
    *
-   * The percentage is READ from the declaration rather than repeated here. A
-   * test that hard-codes 22 and then measures with 22 would pass on a 6 %
-   * token (equality against the same source proves the selection,
-   * never the content) — this way lowering the token reddens the text pin and
-   * the contrast pin, which is what the counter-probe in the PR body claims.
+   * The edge is resolved from the token list at the default preset of the
+   * edges axis, never repeated here: a quieter default reddens this guard.
    */
-  const edgePct = (tokens: Tokens): number => {
-    const m = tokens["--pill-edge"]!.match(
-      /^color-mix\(in srgb, var\(--au-ink-1\) ([\d.]+)%, transparent\)$/,
+  const edgeOn = (ground: string, dark: boolean): string => {
+    const mode = dark ? "dark" : "light";
+    const edge = resolveColor(
+      "var(--au-pill-edge)",
+      brandTokenMaps()[mode],
+      mode,
     );
-    expect(
-      m,
-      `--pill-edge must stay an alpha line of the first ink, so Dark inverts ` +
-        `it for free; found: ${tokens["--pill-edge"]}`,
-    ).not.toBeNull();
-    return Number(m![1]);
+    return flatten(edge, resolveColor(ground, {}, mode));
   };
 
   const fillStops = (tokens: Tokens): string[] =>
     [...tokens["--pill-fill-on"]!.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
 
-  it("the edge stays at 22 % of --ink-900, in both themes", () => {
-    // A floor, not a decoration: the inactive pill is card-white on the wash
-    // (1.10–1.13:1), so this line is its ONLY boundary.
-    for (const [mode, tokens] of MODES) {
-      expect(edgePct(tokens), `${mode}: --pill-edge percentage`).toBe(22);
-    }
+  it("the edge is the edge of a neutral button, in both themes", () => {
+    // A pill, a button and a field in one toolbar row draw one outline.
+    for (const [mode, tokens] of MODES)
+      expect(tokens["--pill-edge"], mode).toBe("var(--au-button-edge)");
   });
 
   it("the edge is visible against the card AND against the wash", () => {
-    for (const [mode, tokens] of MODES) {
-      const pct = edgePct(tokens);
-      const ink = px("--ink-900", tokens);
+    // A floor, not a decoration: the inactive pill is card-white on the wash
+    // (1.10–1.13:1), so this line is its ONLY boundary.
+    for (const [mode, tokens, dark] of MODES) {
       const grounds: Array<[string, string]> = [
         ["card", px("--card", tokens)],
         ...washStops(tokens).map(
@@ -195,11 +193,10 @@ describe("the pill — edge, counter and brand fill", () => {
         ),
       ];
       for (const [what, ground] of grounds) {
-        const edge = mixSrgb(ink, pct, ground);
-        const r = Number(wcag(edge, ground).toFixed(2));
+        const r = Number(wcag(edgeOn(ground, dark), ground).toFixed(2));
         expect(
           r,
-          `${mode}: the ${pct}% edge on the ${what} (${ground}) measures ${r}:1`,
+          `${mode}: the edge on the ${what} (${ground}) measures ${r}:1`,
         ).toBeGreaterThanOrEqual(1.4);
       }
     }

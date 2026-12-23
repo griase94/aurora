@@ -18,9 +18,9 @@
   {
     "code": "edge-strengthened",
     "level": "adjusted",
-    "role": "--au-field-edge",
+    "role": "--au-field-edge-strong",
     "mode": "dark",
-    "message": "--au-field-edge was strengthened (alpha 0.34 to 0.38): the edge measured 2.95:1 on --au-shell-ground, under 3:1.",
+    "message": "--au-field-edge-strong was strengthened (alpha 0.34 to 0.38): the edge measured 2.95:1 on --au-shell-ground, under 3:1.",
     "to": "rgb(255 255 255 / 0.38)"
   },
   {

@@ -140,7 +140,7 @@ export const measureOverlap = ({ parts }: { parts: string[] }): string[] => {
  * four corners (a hit area its pseudo-element extends). A native field inside
  * one of `frames` is measured by that frame, which forwards a press to it.
  */
-export const measureTargets = ({
+export const measureTargets = async ({
   min,
   exempt,
   frames = [],
@@ -148,7 +148,7 @@ export const measureTargets = ({
   min: number;
   exempt: string[];
   frames?: string[];
-}): string[] => {
+}): Promise<string[]> => {
   const out: string[] = [];
   const selector =
     "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=link]";
@@ -178,6 +178,13 @@ export const measureTargets = ({
       inline: "center",
       behavior: "instant",
     });
+    const moved = frame.getBoundingClientRect();
+    // A scroller answers its scroll event a frame later (a tab strip hides the
+    // chevron at the edge it reached): probe what a finger would meet.
+    if (moved.left !== r.left || moved.top !== r.top)
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
     r = frame.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;

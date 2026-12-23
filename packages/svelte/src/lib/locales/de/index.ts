@@ -32,11 +32,15 @@ import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
 import { moneyMessagesDe } from "./money.js";
+import { numberMessagesDe } from "./number.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
+import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+import { pageHeaderMessagesDe } from "./page-header.js";
+import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
 import { switchMessagesDe } from "./switch.js";
@@ -61,12 +65,16 @@ export { ibanMessagesDe } from "./iban.js";
 export { kbdMessagesDe } from "./kbd.js";
 export { listMessagesDe } from "./list.js";
 export { moneyMessagesDe } from "./money.js";
+export { numberMessagesDe } from "./number.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
+export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+export { pageHeaderMessagesDe } from "./page-header.js";
+export { pageShellMessagesDe } from "./page-shell.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
@@ -82,6 +90,7 @@ export { toggletipMessagesDe } from "./toggletip.js";
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
   bottomNav: bottomNavMessagesDe,
+  breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,
   common: commonMessagesDe,
   confirm: confirmMessagesDe,
@@ -96,7 +105,10 @@ export const de: CompletePack = {
   kbd: kbdMessagesDe,
   list: listMessagesDe,
   money: moneyMessagesDe,
+  number: numberMessagesDe,
   overlay: overlayMessagesDe,
+  pageHeader: pageHeaderMessagesDe,
+  pageShell: pageShellMessagesDe,
   pagination: paginationMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,

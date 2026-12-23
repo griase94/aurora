@@ -32,6 +32,8 @@ export function warm(path: string): void {
       void PAGES.review();
     else if (segs[0] === "p" && segs[1] === "compose-kasse")
       void PAGES.compose();
+    else if (segs[0] === "t")
+      void (segs[1] ? PAGES.template() : PAGES.templates());
     else if (segs[0] === "f" && segs[1] && segs[1] in FOUNDATION)
       void FOUNDATION[segs[1]]!();
     else if (

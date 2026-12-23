@@ -1,0 +1,9 @@
+{
+  "why": "Every entry that uses the class merger carries the two new spacing utility names, gap-label and gap-form-row.",
+  "entries": {
+    "aurora-root": 22,
+    "drill-link": 18,
+    "dropdown-menu": 21,
+    "quiet-action": 20
+  }
+}

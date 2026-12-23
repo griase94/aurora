@@ -1,7 +1,7 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds and reviews app screens with the Aurora design system (@aurora/svelte): choosing parts from the shipped kit.json instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building, changing or reviewing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte, or when asked whether a screen is "done", "polished" or "on Aurora".
+  Builds and reviews app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building, changing or reviewing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte, or when asked whether a screen is "done", "polished" or "on Aurora".
 ---
 
 # Building screens with Aurora
@@ -14,14 +14,18 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
-2. **Choose parts from the index, not from memory.** `node_modules/@aurora/svelte/kit.json`
-   lists every component with its entry, props, variants, status and "use / instead";
-   `llms.txt` beside it has the "choose a component" table. Search it for the intent
-   (`date`, `money`, `confirm`, `empty`, `filter`) and read the entry's props, "use" and
-   "instead" there. The exact types are in `node_modules/@aurora/svelte/dist/**/*.d.ts`;
-   the pages `kit.json` links to are on Aurora's docs site, not in the package.
+2. **Choose parts from the catalogue, not from memory.**
+   `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
+   decision table of the matching family and the nearest components with when to use them.
+   Answer the table's questions and take the first row that fits; a question the task does
+   not answer is a question for the person, in the table's words.
+   `pnpm exec aurora-skills component <Name>` prints one component's card: use when, not
+   for, instead, what to ask first. Props and variants are in
+   `node_modules/@aurora/svelte/kit.json`, the exact types in
+   `node_modules/@aurora/svelte/dist/**/*.d.ts`; the pages `kit.json` links to are on
+   Aurora's docs site, not in the package.
 3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. A part the index does not have is built from tokens and Aurora's
+   `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
    utilities in the app, and reported upstream (see "When the library falls short").
 4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`

@@ -1,0 +1,145 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Breadcrumbs.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The trail from the root to the current page. A last item without `href` is the
+current page; with one it is a link to the level above the page. A trail longer than `maxVisible` keeps its first item
+and its last ones and puts the middle into a menu. Below a 40rem container the
+trail becomes one back link to its parent, the same switch point as
+PageHeader's.
+
+| You want to …                                   | Use                                              |
+| ----------------------------------------------- | ------------------------------------------------ |
+| show where a page sits                          | `<Breadcrumbs {items} />`                        |
+| build the trail from the navigation             | `navTrailToBreadcrumbs(matchNav(items, url))`    |
+| show more levels before collapsing              | `maxVisible`                                     |
+| follow the menu of collapsed levels             | `bind:overflowOpen`                              |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### From the navigation
+
+`navTrailToBreadcrumbs(matchNav(items, url))` ends at the current page when the
+navigation lists it. A page below a listed one, such as `/jobs/open/1042`, is
+not in the navigation: the trail then ends with a link to "Open". Append the
+page itself:
+
+```ts
+const items = [
+  ...navTrailToBreadcrumbs(matchNav(nav, url)),
+  { label: "Job 1042" },
+];
+```
+
+### Rules
+
+- Start at the app's root and end at the current page.
+- Use it for pages three or more levels deep; one level down, a back link
+  says the same in less space.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a page lies three or more levels deep and people move between the levels.
+
+**No**
+
+- For a page one level below its parent: the trail repeats the back link.
+- For the steps of a process: a trail says where a page lives, not what comes next.
+
+**Instead**
+
+- One level down → `ui/page-header` with `back`.
+- Moving between sibling pages → `ui/side-nav` in the page shell's `nav`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Collapsed
+
+Over `maxVisible` (default 4) the first item stays, then one "…" button, then
+the last `maxVisible - 1` items. The button opens a menu of the hidden levels
+as links; `overflowOpen` is its open state. The menu closes when its button
+goes away, because the trail got shorter or the container narrower.
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The trail fills its container, also in a row beside other controls, and an empty
+trail renders nothing. Items 13 px / 500 in `--au-ink-3`, the current page in `--au-ink-1`; a level without a link is plain text. Each
+link is 32 px tall with a 44 px target under a coarse pointer. A label longer
+than 16rem is cut with an ellipsis; a long label carries its full text as a
+`title` until the kit has a Tooltip.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: a `nav` named "Breadcrumb" unless you pass `aria-label`; an
+ordered list; `aria-current="page"` on the current item; separators hidden
+from assistive technology and mirrored right to left; the menu button named
+by how many levels it holds ("Show 2 more levels"); the narrow back link shows
+the parent's name and is announced as "Back to Sites".
+
+**Expects**: a distinct `aria-label` when a page has a second trail.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Labels are the pages' names, as the navigation shows them.
+- The words the trail adds come from the message family `breadcrumbs`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

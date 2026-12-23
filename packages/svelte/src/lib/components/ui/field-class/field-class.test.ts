@@ -29,7 +29,7 @@ describe("FIELD_CLASS", () => {
     expect(FIELD_CLASS).not.toMatch(/rounded-\[/);
   });
 
-  it("wears the field edge (>= 3:1 at rest), never the 1.1:1 hairline", () => {
+  it("wears the field edge, never the card's hairline", () => {
     expect(FIELD_CLASS).toMatch(/(^| )border( |$)/);
     expect(FIELD_CLASS).toContain("border-field-edge");
     expect(FIELD_CLASS).toContain("border-field-edge-hover");

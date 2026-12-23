@@ -20,6 +20,14 @@ export {
   HERO_DATE_ANATOMY,
   type HeroDateAnatomy,
 };
+export {
+  // Where the quick picks stand where neither a prop nor the context says.
+  DATE_QUICK_AT,
+  type DateQuick,
+  type DateQuickAt,
+  type DateQuickName,
+  type DateQuickOption,
+} from "./quick-picks.js";
 // The `statusAt` comparison knob (DATE_STATUS_AT) is `@aurora/svelte/studio-looks`.
 export { dateMessages } from "./date-messages.js";
 export {

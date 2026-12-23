@@ -107,7 +107,7 @@
   /* ... and a bordered or ghost button keeps its ground, with ink-500. */
   [data-button-size][data-look="secondary"] {
     --gate-ground: var(--card);
-    --gate-edge: var(--field-edge);
+    --gate-edge: var(--au-button-edge);
   }
   [data-button-size][data-look="critical-subtle"] {
     --gate-ground: var(--sev-critical-tint);

@@ -30,6 +30,7 @@ const EXTERNAL = new Set([
   "ToasterProps", // svelte-sonner
   "IntersectionObserver", // DOM
   "MutationObserver", // DOM
+  "AbortSignal", // DOM (a request with a time limit)
   "CloseWatcher", // DOM (the platform Back for modals)
   "Intl", // ECMAScript
   "Number", // ECMAScript

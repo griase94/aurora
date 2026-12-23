@@ -10,6 +10,8 @@
 	export type ToggletipSide = OverlaySide;
 	/** Where the bubble lines up along its side. */
 	export type ToggletipAlign = OverlayAlign;
+	/** How the button reaches the hit minimum (44px) under a coarse pointer. */
+	export type ToggletipTouchTarget = "overlay" | "box";
 
 	export type ToggletipProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLSpanElement>, "children" | "aria-label">
@@ -29,6 +31,16 @@
 		onOpenChange?: (open: boolean) => void;
 		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
 		size?: ControlSize;
+		/**
+		 * How the button gets room for a finger. `overlay`: the circle and the
+		 * row keep their size, and a 44 px target lies invisibly around the
+		 * circle; a field right under the label keeps its own area. `box`: the
+		 * button's own box grows to 44 px and the row with it, for a row where
+		 * another control stands that close. Unset, the app's
+		 * `--au-toggletip-touch-box` decides, else `overlay`. No effect on a
+		 * `child` trigger: that one brings its own target.
+		 */
+		touchTarget?: ToggletipTouchTarget;
 		/** A trigger of your own: spread `props` on one focusable element. */
 		child?: Snippet<[{ props: Record<string, unknown> }]>;
 		/** The trigger's name when "More information" is too general ("About the hourly rate"). */
@@ -68,6 +80,7 @@
 		open = $bindable(false),
 		onOpenChange,
 		size,
+		touchTarget,
 		child: renderTrigger,
 		"aria-label": ariaLabel,
 		contentProps,
@@ -108,6 +121,17 @@
 
 	let triggerEl = $state<HTMLElement | null>(null);
 	let contentEl = $state<HTMLElement | null>(null);
+	const GAP = 6;
+	/**
+	 * How far the bubble stands from the mark: 6px, or as far as the target
+	 * around the mark reaches, so the open bubble never covers a part of the
+	 * button that closes it.
+	 */
+	const gap = $derived.by(() => {
+		if (!open || !triggerEl || !globalThis.matchMedia?.("(any-pointer: coarse)")?.matches) return GAP;
+		const target = parseFloat(getComputedStyle(triggerEl, "::after").height);
+		return Math.max(GAP, (target - triggerEl.offsetHeight) / 2 || 0);
+	});
 	/** What the status region says: the message, one frame after opening; empty while closed. */
 	let status = $state("");
 	/** A link in the bubble is reachable by Tab from the trigger, so the bubble cannot be hidden from readers. */
@@ -189,9 +213,11 @@
 						type="button"
 						data-slot="toggletip-trigger"
 						data-size={scale}
+						data-touch-target={touchTarget}
 						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
-						<InfoMark size={GLYPH[scale]} />
+						<!-- Inline, so a field's rule for the icons in its slots leaves it. -->
+						<InfoMark size={GLYPH[scale]} style="width: {GLYPH[scale]}px; height: {GLYPH[scale]}px" />
 					</button>
 				{/if}
 			{/snippet}
@@ -200,7 +226,7 @@
 			<Primitive.Content
 				side={physicalSide}
 				{align}
-				sideOffset={6}
+				sideOffset={gap}
 				collisionPadding={8}
 				trapFocus={false}
 				interactOutsideBehavior={framed ? "ignore" : "close"}

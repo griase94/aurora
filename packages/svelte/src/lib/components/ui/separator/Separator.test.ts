@@ -38,7 +38,7 @@ describe("Separator on the server", () => {
       "ms-[var(--au-separator-inset,2.75rem)]",
     );
     expect(html({ inset: "both" })).toContain(
-      "mx-[var(--au-separator-inset,2.75rem)]",
+      "mx-[var(--au-separator-inset,1rem)]",
     );
     expect(html({})).not.toContain("--au-separator-inset");
   });
@@ -52,6 +52,14 @@ describe("Separator on the server", () => {
     expect(out).toContain('data-slot="separator-label"');
     expect(out).toContain("<span>or</span>");
     expect(out).not.toContain('role="none"');
+  });
+
+  it("prints a label as written: no capitals, no tracking", () => {
+    const out = html({ children: label });
+    expect(out).toMatch(
+      /separator-label"[^>]*class="[^"]*text-meta font-medium/,
+    );
+    expect(out).not.toMatch(/uppercase|tracking-/);
   });
 
   it("names a labelled, exposed separator by its label", () => {
