@@ -317,7 +317,7 @@
 				<SideNav items={FIELD_NAV} aria-label="Field service" url={navUrl} onclick={followNav} />
 			</div>
 			<div class="{CARD_SURFACE} {CARD_PAD} min-w-0 flex-1 basis-80">
-				<h2 class="mb-2 text-title font-semibold text-ink-900">Boiler service, Mill Lane 4</h2>
+				<h2 class="mb-2 text-title font-semibold text-ink-900">Boiler service, Mill Road 4</h2>
 				<TabsLook variant="soft" tabs={JOB_TABS} start="details" name="Job">
 					{#snippet panel(tab)}
 						<FilterChips mode="multiple" ariaLabel="Status" options={JOB_CHIPS} bind:value={chipsOn} />
