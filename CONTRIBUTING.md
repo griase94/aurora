@@ -5,7 +5,30 @@
 **External contributions wait for the contributor licence agreement.** Aurora is dual-licensed
 (AGPL-3.0-only and commercial), so every contribution needs a signed CLA. The CLA tool is not set up
 yet; until it is, pull requests from outside the maintainers stay open without review. Issues are
-welcome now: bugs, component gaps and feature requests each have a template.
+welcome now; see [Issues](#issues).
+
+## Issues
+
+An issue is written so that someone can build from it without asking. Pick the form that fits:
+
+| Form              | For                                                                                    | Label             |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------------- |
+| Component request | a component, part or capability Aurora does not have                                   | `kind:request`    |
+| Change            | an existing component, token, page or tool should do more, or do something differently | `kind:change`     |
+| Defect            | something does not work as its page or the API charter says                            | `kind:defect`     |
+| Design refinement | a component works but looks or feels off                                               | `kind:refinement` |
+| Skill feedback    | one of the agent skills misled an agent or lacked something                            | `kind:skill`      |
+
+Every form starts with **Use case** and **What was tried**; the rest depends on the kind. Open questions
+of taste go under **Decisions for the maintainer**, each with its options and the one you recommend:
+they become live variants to choose from. A **Demo** is a self-contained sketch in HTML and CSS with
+made-up data (no script, no images, no external links), so the idea can be seen without a screenshot.
+
+A new issue carries `state:needs-triage`. Triage asks for what is missing (`state:needs-info`), sizes it
+(`size:s`, `size:m`, `size:l`) and marks it `state:ready` when it has the sections
+`.github/issue-standard.json` lists for its kind and the judgement lines there hold. The maintainer
+picks what to start (`state:started`). The labels of the standard live in `.github/labels.json`;
+`node scripts/issue-labels.mjs --apply` writes them to GitHub.
 
 ## Dev loop
 
@@ -41,9 +64,14 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
   A change under `packages/` always releases, so `aurora:skip` is refused there.
 
 - **Merging**: a pull request merges when an independent reviewer has reviewed it fully with no
-  blocker and no major open, and the required check `ci-ok` is green on its final commit. The merge releases by itself
+  blocker and no major open, and the required check `ci-ok` is green on its final commit (a draft gets
+  `ci-draft` instead, from a shorter run without the browser suites). The merge releases by itself
   (see `.github/workflows/release.yml`); nothing is committed back to `main`.
 - A component change updates its Handbook page and its Atlas specimen in the same pull request.
+- No pull request writes a version. A change an app must act on adds an upgrade note,
+  `packages/svelte/upgrade-notes/<slug>.md`; the release it lands in is read from the tags.
+  A size budget is raised with a file of its own, `apps/docs/budget-raises/<slug>.json`, never
+  by editing a base budget. Both folders' READMEs give the format.
 
 ## Language and public safety
 
