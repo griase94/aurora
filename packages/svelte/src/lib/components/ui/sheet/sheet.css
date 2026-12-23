@@ -19,6 +19,8 @@
     --_sheet-dir: 1;
     --_sheet-inline: 24rem;
     --_sheet-block: 85%;
+    /* What the surface leaves free above its header; the X follows it. */
+    --_sheet-top: 0px;
     /* The edge a footer repeats where it covers this surface's own. */
     --sheet-footer-edge: inset 1px 0 0 var(--hairline), inset -1px 0 0 var(--hairline),
       inset 0 -1px 0 var(--hairline);
@@ -56,6 +58,10 @@
     inset-block: 0;
     block-size: 100%;
     inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - min(3rem, 48px)));
+    /* As tall as the screen: under a status bar the title starts 12px below
+       it, elsewhere the header's own 24px stand. */
+    --_sheet-top: max(0px, env(safe-area-inset-top, 0px) - 0.75rem);
+    padding-block-start: var(--_sheet-top);
   }
   [data-slot="sheet-content"][data-side="start"] {
     inset-inline-start: 0;
@@ -97,7 +103,8 @@
     inset-block-start: 0;
     border-end-start-radius: var(--overlay-radius);
     border-end-end-radius: var(--overlay-radius);
-    padding-block-start: max(env(safe-area-inset-top), 1rem);
+    --_sheet-top: max(env(safe-area-inset-top, 0px), 1rem);
+    padding-block-start: var(--_sheet-top);
   }
 
   /* ── travel: where each side comes from ─────────────────────────────── */
@@ -180,8 +187,11 @@
 
   /* ── header, body, footer: one inline padding ────────────────────────
      Header 24px above, 16px below; the body starts with no padding of its
-     own and spaces its groups 20px apart. */
+     own and spaces its groups 20px apart. The header is a layer of its own,
+     so a field that passes never covers its line. */
   [data-slot="sheet-content"] [data-slot="sheet-header"] {
+    position: relative;
+    z-index: 1;
     padding: 1.5rem var(--sheet-pad) 1rem;
     transition: box-shadow var(--dur-fast) var(--ease-out);
   }
@@ -228,6 +238,19 @@
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
     background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+  }
+
+  /* ── the X: its centre on the title's first line, its edge on the
+     content's ───────────────────────────────────────────────────────────
+     CLOSE_PLACEMENT counts from a surface that pads 20px. A sheet starts its
+     title 24px below its own inset and pads 24px at the sides unless it is
+     docked. */
+  [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
+    inset-block-start: calc(var(--_sheet-top) + 0.25rem);
+    inset-inline: 0 0.25rem;
+  }
+  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-close-anchor"] {
+    inset-inline: 0;
   }
 
   /* ── grabber: bottom side only, the drag zone across the top ────────────
