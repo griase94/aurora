@@ -23,6 +23,12 @@ export const LABELS_FILE = join(REPO, ".github", "labels.json");
 export const FORMS_DIR = join(REPO, ".github", "ISSUE_TEMPLATE");
 
 /** @typedef {{ name: string, color: string, description: string }} Label */
+/**
+ * One element of a form's `body`, as far as this script reads it.
+ * @typedef {{ id?: unknown, type?: unknown,
+ *   attributes?: { label?: unknown, options?: unknown, render?: unknown },
+ *   validations?: { required?: unknown } }} FormItem
+ */
 
 /**
  * @param {string} [file]
@@ -50,7 +56,9 @@ export function issueForms(dir = FORMS_DIR) {
         name: String(form.name ?? ""),
         description: String(form.description ?? ""),
         labels: Array.isArray(form.labels) ? form.labels.map(String) : [],
-        fields: (Array.isArray(form.body) ? form.body : [])
+        fields: /** @type {FormItem[]} */ (
+          Array.isArray(form.body) ? form.body : []
+        )
           .filter((b) => b && b.type !== "markdown")
           .map((b) => ({
             id: String(b.id ?? ""),
