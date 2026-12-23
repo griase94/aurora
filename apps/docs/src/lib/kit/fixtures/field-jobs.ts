@@ -34,7 +34,7 @@ export const FIELD_JOBS: FieldJob[] = [
   row(
     1041,
     "Boiler service",
-    "Mill Lane 4",
+    "Mill Road 4",
     "Today, 10:30",
     null,
     UNASSIGNED,
@@ -70,7 +70,7 @@ export const FIELD_JOBS: FieldJob[] = [
   row(
     1045,
     "Radiator stays cold",
-    "Mill Lane 9",
+    "Mill Road 9",
     "Thursday, 09:00",
     null,
     UNASSIGNED,
