@@ -138,7 +138,7 @@ describe("RadioGroup", () => {
     const form = document.body.appendChild(document.createElement("form"));
     form.innerHTML = '<div data-slot="error-summary-live"></div>';
     const target = form.appendChild(document.createElement("div"));
-    render(Harness, { target, props: { error: "Pick one" } });
+    render(RadioGroup, { target, props: { label: "L", items: [{ value: "a", label: "A" }], error: "Pick one" } });
     const live = form.querySelector('[data-slot="radio-group-error-live"]')!;
     expect(live.textContent).toContain("Pick one");
     expect(live.getAttribute("aria-live")).toBe("off");
@@ -146,7 +146,7 @@ describe("RadioGroup", () => {
   });
 
   it("read-only and unanswered does not stop the form", () => {
-    render(Harness, { props: { required: true, readonly: true } });
+    render(RadioGroup, { props: { label: "L", items: [{ value: "a", label: "A" }], required: true, readonly: true } });
     for (const r of screen.getAllByRole("radio") as HTMLInputElement[]) expect(r.checkValidity()).toBe(true);
     expect(screen.getByRole("radiogroup").getAttribute("aria-required")).toBe("true");
   });
