@@ -1501,7 +1501,14 @@ for (const scroll of ["document", "main"] as const) {
       await page.keyboard.press("Tab");
     }
     await expect.poll(() => hitsBar(page)).toBe(true);
-    await page.locator("[data-takes-bar] button").first().focus();
+    // A browser may scroll the page to the bar's own place as it takes focus:
+    // back down, the bar still lies over the line, because focus is in it.
+    await scrollTo(page, 600);
+    await expect.poll(() => hitsBar(page)).toBe(true);
+    await page
+      .locator("[data-takes-bar] button")
+      .first()
+      .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
     await expect.poll(() => hitsBar(page)).toBe(false);
   });
 
