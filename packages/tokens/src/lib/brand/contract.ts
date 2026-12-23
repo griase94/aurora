@@ -291,11 +291,15 @@ const TONE_PAIRS: readonly ContrastPair[] = (() => {
 })();
 
 /**
- * Every pair of the contract in both modes, for a brand's values, and the
- * status pairs once more under every other set of status tones: an app may
- * put `data-aurora-tones` on any brand.
+ * Every pair of the contract in both modes, for a brand's values. `tones`
+ * names the sets of status tones (`data-aurora-tones`) the app uses, the
+ * default one alone if left out: the status pairs are walked under each, so an
+ * app that offers `pop` passes `["classic", "pop"]`.
  */
-export function checkContrast(values: BrandValues = {}): PairResult[] {
+export function checkContrast(
+  values: BrandValues = {},
+  options: { readonly tones?: readonly LookPreset<"tones">[] } = {},
+): PairResult[] {
   const walk = (pairs: readonly ContrastPair[], looks: LookChoice) => {
     const maps = brandTokenMaps(values, AURORA_TOKENS, looks);
     return (["light", "dark"] as const).flatMap((mode) =>
@@ -303,10 +307,15 @@ export function checkContrast(values: BrandValues = {}): PairResult[] {
     );
   };
   const { presets, default: standard } = LOOK_AXES.tones;
+  const sets = options.tones ?? [standard];
+  // The pairs no set moves are walked once, whichever sets are asked for.
+  const base = sets.includes(standard)
+    ? CONTRAST_PAIRS
+    : CONTRAST_PAIRS.filter((p) => !TONE_PAIRS.includes(p));
   return [
-    ...walk(CONTRAST_PAIRS, {}),
+    ...walk(base, {}),
     ...presets
-      .filter((tones) => tones !== standard)
+      .filter((tones) => tones !== standard && sets.includes(tones))
       .flatMap((tones) =>
         walk(TONE_PAIRS, { tones }).map((r) => ({ ...r, tones })),
       ),

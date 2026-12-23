@@ -1144,7 +1144,8 @@ export function createBrand(input: BrandInput): Brand {
   };
 
   let values = valuesOf();
-  const measureAll = (): PairResult[] => checkContrast(values);
+  const measureAll = (): PairResult[] =>
+    checkContrast(values, { tones: LOOK_AXES.tones.presets });
   /** The modes whose muted ink sits too close to the secondary ink. */
   const flatLadders = () =>
     (["light", "dark"] as const).filter(

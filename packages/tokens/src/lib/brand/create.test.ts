@@ -157,6 +157,9 @@ function shapeProblems(
   return out;
 }
 
+/** createBrand solves every set of status tones, so its tests measure them all. */
+const BOTH = { tones: LOOK_AXES.tones.presets };
+
 describe("createBrand holds the contrast contract", () => {
   it("for 500 random inputs: 0 failing pairs, measured from the outside", () => {
     const rand = mulberry32(20261116);
@@ -165,13 +168,13 @@ describe("createBrand holds the contrast contract", () => {
       const input = randomInput(rand, i);
       const brand = createBrand(input);
       // Not the generator's own report: the contract walked over its values.
-      for (const pair of checkContrast(brand.values))
+      for (const pair of checkContrast(brand.values, BOTH))
         if (!pair.pass)
           failures.push(
             `${JSON.stringify(input)} ${pair.mode} --${pair.fg} on --${pair.bg}: ${pair.ratio}:1 (${pair.fgHex} on ${pair.bgHex})`,
           );
       expect(brand.contrast.every((p) => p.pass)).toBe(
-        checkContrast(brand.values).every((p) => p.pass),
+        checkContrast(brand.values, BOTH).every((p) => p.pass),
       );
       failures.push(...shapeProblems(input, brand));
     }
@@ -188,11 +191,18 @@ describe("createBrand holds the contrast contract", () => {
     expect(report.some((p) => p.kind === "ui" && p.min === 3)).toBe(true);
   });
 
+  it("walks the default set of status tones alone unless asked for more", () => {
+    expect(checkContrast().every((p) => p.tones === undefined)).toBe(true);
+    expect(checkContrast().length).toBe(CONTRAST_PAIRS.length * 2);
+    const pop = checkContrast({}, { tones: ["pop"] });
+    expect(pop.length).toBe(CONTRAST_PAIRS.length * 2);
+  });
+
   it("walks the status pairs again under every other set of status tones", () => {
     const status = /^au-(?:critical|warn|success)-/;
     const names = (rows: readonly { fg: string; bg: string }[]) =>
       rows.map((p) => `${p.fg} on ${p.bg}`);
-    const report = checkContrast();
+    const report = checkContrast({}, BOTH);
     for (const tones of LOOK_AXES.tones.presets) {
       if (tones === LOOK_AXES.tones.default) continue;
       for (const mode of ["light", "dark"])
@@ -265,7 +275,7 @@ describe("the contrast gate, per shipped brand", () => {
   ])(
     "%s: every pair of the contract passes in Light and Dark",
     (id, values) => {
-      const results = checkContrast(values);
+      const results = checkContrast(values, BOTH);
       const failing = results
         .filter((p) => !p.pass && (id === "neutral" || !isPaletteGap(p)))
         .map((p) => `${p.mode} --${p.fg} on --${p.bg}: ${p.ratio}:1`);
@@ -274,7 +284,7 @@ describe("the contrast gate, per shipped brand", () => {
   );
 
   it("today's palette misses exactly the listed gaps (the list only shrinks)", () => {
-    const missed = checkContrast(DEFAULT_BRAND_VALUES)
+    const missed = checkContrast(DEFAULT_BRAND_VALUES, BOTH)
       .filter((p) => !p.pass)
       .map((p) => `${p.mode} ${p.fg} on ${p.bg}`);
     expect(missed).toEqual(
