@@ -42,9 +42,19 @@
         "css": [
           "[data-slot=\"toggletip-content\"][data-slot] { border: 1px solid transparent; color: var(--au-toggletip-ink, var(--au-ink-2)); box-shadow: var(--au-elev-3); }",
           "[data-slot=\"toggletip-content\"][data-slot] [data-slot=\"toggletip-pointer\"] { display: none; }",
-          "[data-slot=\"toggletip-content\"][data-slot][data-side=\"bottom\"] { inset-block-start: 4px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"top\"] { inset-block-start: -4px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"end\"] { inset-inline-start: 4px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"start\"] { inset-inline-start: -4px; }",
-          "@media (any-pointer: coarse) { [data-slot=\"toggletip-content\"][data-slot][data-side=\"bottom\"] { inset-block-start: 10px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"top\"] { inset-block-start: -10px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"end\"] { inset-inline-start: 10px; } [data-slot=\"toggletip-content\"][data-slot][data-side=\"start\"] { inset-inline-start: -10px; } }",
-          "@media (width >= 48rem) { [data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"bottom\"], [data-side=\"top\"])[data-align=\"start\"] { inset-inline-start: 4px; } [data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"bottom\"], [data-side=\"top\"])[data-align=\"end\"] { inset-inline-start: -4px; } }"
+          "[data-slot=\"toggletip-content\"][data-slot] { --_h: 22px; --_b: var(--_h); --_gap: 4px; }",
+          ":root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-size=\"sm\"]) [data-slot=\"toggletip-content\"][data-slot] { --_h: 8px; }",
+          ":root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-size=\"md\"]) [data-slot=\"toggletip-content\"][data-slot] { --_h: 10px; }",
+          ":root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-size=\"lg\"]) [data-slot=\"toggletip-content\"][data-slot] { --_h: 12px; }",
+          ":root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-size=\"xl\"]) [data-slot=\"toggletip-content\"][data-slot] { --_h: 16px; }",
+          "@media (any-pointer: coarse) { [data-slot=\"toggletip-content\"][data-slot] { --_t: calc(var(--au-hit-min, 44px) / 2); --_b: max(var(--_h), calc(var(--au-toggletip-touch-box, 0px) / 2)); --_gap: calc(max(6px, var(--_t) - var(--_b)) - max(12px - var(--_b) + var(--_h), var(--_t) - var(--_b), 0px) + 10px); } :root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-touch-target=\"overlay\"]) [data-slot=\"toggletip-content\"][data-slot] { --_b: var(--_h); } :root:has([data-slot=\"toggletip-trigger\"][data-state=\"open\"][data-touch-target=\"box\"]) [data-slot=\"toggletip-content\"][data-slot] { --_b: max(var(--_h), var(--_t)); } }",
+          "[data-slot=\"toggletip-content\"][data-slot][data-side=\"bottom\"] { inset-block-start: var(--_gap); }",
+          "[data-slot=\"toggletip-content\"][data-slot][data-side=\"top\"] { inset-block-start: calc(-1 * var(--_gap)); }",
+          "[data-slot=\"toggletip-content\"][data-slot][data-side=\"end\"] { inset-inline-start: var(--_gap); }",
+          "[data-slot=\"toggletip-content\"][data-slot][data-side=\"start\"] { inset-inline-start: calc(-1 * var(--_gap)); }",
+          "[data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"start\"], [data-side=\"end\"])[data-align=\"start\"] { inset-block-start: max(0px, 20px - var(--_b)); }",
+          "[data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"start\"], [data-side=\"end\"])[data-align=\"end\"] { inset-block-start: min(0px, var(--_b) - 20px); }",
+          "@media (width >= 48rem) { [data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"bottom\"], [data-side=\"top\"])[data-align=\"start\"] { inset-inline-start: max(0px, 14px - var(--_b)); } [data-slot=\"toggletip-content\"][data-slot]:is([data-side=\"bottom\"], [data-side=\"top\"])[data-align=\"end\"] { inset-inline-start: min(0px, var(--_b) - 14px); } }"
         ]
       },
       "design": ["overlays", "edges", "elevation"]

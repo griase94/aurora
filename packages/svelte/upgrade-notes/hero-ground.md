@@ -8,7 +8,8 @@
 - Find: `grep -rnE "amount-surface|au-surface-hero" src`, and the forms with a hero field on a
   flat box of your own (`bg-card` without a `shadow-elev-*` class).
 - Do: an app that sets `--amount-surface` names `--au-field-hero-surface` instead. It keeps
-  that colour everywhere, inside a nested brand or mode scope too.
+  that colour everywhere, inside a nested brand or mode scope too. A wrapper inside the page that
+  sets the old name sets the new one as well.
 - Decide: a flat box that should keep the well says it is a card with
   `--au-field-hero-ground: var(--au-surface-hero)`. To keep the well everywhere:
   `[data-aurora-brand], [data-theme] { --au-field-hero-surface: var(--au-surface-hero); }`.

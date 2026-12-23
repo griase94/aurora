@@ -12,6 +12,8 @@
     dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.
     A part with a density of its own starts afresh, so name the rhythm there again:
     `{...formRhythmAttrs("regular")}`. Find: `grep -rnE "data-aurora-density|densityAttrs" src`.
+  - A brand that sets `--au-form-row-gap` in the layer `aurora.tokens` has its own pitch and needs
+    no recipe for it.
   - An own rule that counts on 32 px reads `--au-form-row-gap` instead.
     Find: `grep -rnE "form-row-gap|formRhythm|rhythm=" src`.
 - Below 360 px a smart field in such a form no longer keeps a second empty row at the closer
@@ -23,7 +25,8 @@
   (`Fieldset.Root` in the form) stands a full pitch away.
 - The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
   row under it on a phone. The value is `quickAt="auto"`.
-  - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
+  - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`. An app that calls
+    `provideAurora` itself names it there.
   - In the frame they go with the first character, and a field that holds a date shows none. A
     test that presses a pick there, or a second one after the first, names `quickAt="line"` or
     clears the field first. Unit tests in happy-dom count as a wide screen (1024 px).
