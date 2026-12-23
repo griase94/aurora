@@ -19,5 +19,6 @@
 - Check: the size and the margins of every Checkbox that had a `class`. New beside the names:
   `invalid`, `description` and the sizes `lg` and `xl`.
 - On screen, nothing to do: the error line of a `RadioGroup` starts with the alert icon, as a
-  Checkbox's does, and its own sentence ends with a full stop ("Choose one option."); a test that
-  compares that text needs the stop.
+  Checkbox's does, and its own sentence ends with a full stop ("Choose one option."), as does a
+  `Textarea`'s over its limit ("15 characters too many."); a test that compares these texts needs
+  the stop.
