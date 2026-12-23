@@ -319,6 +319,14 @@ is a variant of this one.
 - Several equal options side by side → SegmentedControl.
 - A filter that changes the URL → FilterChips.
 
+**Ask first**
+
+- Can the click be undone? Then act at once and offer the way back.
+
+**Also called**
+
+- CTA, action, submit
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -369,9 +377,14 @@ keyed the way it is. Internal build only.
 - **Rules** (a `### Rules` heading inside 01): at most seven imperative bullets
   and ONE canonical snippet, the line a builder should copy. A rule a test
   holds says so in `<KitMaintainer>`, not here.
-- **03 When to use** feeds Start/Choose a component, so keep its shape: the
-  first **Yes** bullet is the component's core task; each **Instead** bullet is
-  `a situation → ComponentName`. `pnpm kit:gen` reads both.
+- **03 When to use** feeds Start/Choose a component and the agents' index, so
+  keep its shape: five bold leads with bullets only. The first **Yes** bullet is
+  the component's core task; **No** says what it is not for; each **Instead**
+  bullet is `a situation → ComponentName`; each **Ask first** bullet is a
+  question ending in `?` and what its answer decides; **Also called** lists
+  search words, separated by commas. Leave out a lead with nothing to say.
+  Prose and tables go under a `###` heading after the leads. `pnpm kit:gen`
+  reads the chapter; `tests/unit/kit-catalog.test.ts` checks it.
 - **`file:line`, PR numbers, dates, owner names and decision codes appear only
   inside `<KitMaintainer>`** (or `parameters.kit.history`), which the public
   build hides; `tests/unit/kit-public-voice.test.ts` holds chapters 01 to 11
