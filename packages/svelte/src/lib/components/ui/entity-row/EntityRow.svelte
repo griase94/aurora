@@ -70,9 +70,19 @@
 		/** Extra classes on the trailing wrapper, merged with `cn`. */
 		trailingClass?: string;
 		/**
+		 * What the last trailing part is. `amount`: the row's own sum (an
+		 * invoice, an expense), beside the name on a compact phone row.
+		 * `standing`: how the record stands (`€120.00 open`, `all paid`), which is
+		 * no sum of the row: it takes the status's place on the meta's line, and
+		 * the name has its line alone. A `StatusPill` or `Badge` as the last part
+		 * is never taken for a sum. From 30rem both look the same.
+		 * @default "amount"
+		 */
+		trailingKind?: 'amount' | 'standing';
+		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
-		 * beside the name and the meta, the amount over the status (as `regular`
-		 * in a row under 20rem, or under 22rem with `leading` and `actions`).
+		 * the amount beside the name, the status on the meta's line or under it
+		 * (as `regular` in a row under 20rem).
 		 * `regular`: on a line of their own under the meta. Unset, the list's
 		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,
 		 * else `compact`.
@@ -139,6 +149,7 @@
 		leading,
 		trailing,
 		trailingClass,
+		trailingKind = 'amount',
 		phoneLayout,
 		actions,
 		href,
@@ -164,6 +175,9 @@
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
 	const phone = useEntityRowPhoneLayout(() => phoneLayout);
+	// A word this long may not fit a phone row at all: only then may it be
+	// hyphenated there (row-phone.css).
+	const longWord = $derived(/\S{22,}/.test(title));
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(
@@ -210,6 +224,8 @@
 	<div
 		data-slot="entity-row-grid"
 		data-phone-layout={phone()}
+		data-long-word={longWord ? '' : undefined}
+		data-trailing-kind={trailingKind === 'standing' ? 'standing' : undefined}
 		bind:this={grid}
 		class="pointer-events-none relative z-[1]"
 	>
@@ -219,36 +235,38 @@
 			</div>
 		{/if}
 
-		<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-			<span
-				title={truncate ? title : undefined}
-				class={cn(
-					'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
-					muted ? 'text-ink-500' : 'text-ink-900',
-					href && 'group-hover:text-primary-text',
-					truncate
-						? 'truncate'
-						: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
-				)}
-			>
-				{#if titleContent}{@render titleContent()}{:else}{title}{/if}
-			</span>
-			{#if titleExtra}
-				{@render titleExtra()}
+		<div data-slot="entity-row-body">
+			<div data-slot="entity-row-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+				<span
+					title={truncate ? title : undefined}
+					class={cn(
+						'min-w-0 text-lead font-medium transition-colors duration-(--dur-fast) ease-(--ease-out)',
+						muted ? 'text-ink-500' : 'text-ink-900',
+						href && 'group-hover:text-primary-text',
+						truncate
+							? 'truncate'
+							: 'text-pretty hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word]'
+					)}
+				>
+					{#if titleContent}{@render titleContent()}{:else}{title}{/if}
+				</span>
+				{#if titleExtra}
+					{@render titleExtra()}
+				{/if}
+			</div>
+
+			{#if meta}
+				<div data-slot="entity-row-meta" class="text-meta text-ink-500">
+					{@render meta()}
+				</div>
+			{/if}
+
+			{#if trailing}
+				<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
+					{@render trailing()}
+				</div>
 			{/if}
 		</div>
-
-		{#if meta}
-			<div data-slot="entity-row-meta" class="text-meta text-ink-500">
-				{@render meta()}
-			</div>
-		{/if}
-
-		{#if trailing}
-			<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
-				{@render trailing()}
-			</div>
-		{/if}
 
 		{#if actions || showChevron}
 			<div data-slot="entity-row-act" data-chevron-only={!actions ? '' : undefined}>
