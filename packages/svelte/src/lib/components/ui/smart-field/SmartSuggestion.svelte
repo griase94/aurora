@@ -546,7 +546,7 @@
 			display: inline-grid;
 			place-items: center;
 			width: 1.625rem;
-			height: 1.625rem;
+			height: var(--smart-chip-h, 1.625rem);
 			border-radius: 999px;
 			color: var(--ink-500);
 			cursor: pointer;

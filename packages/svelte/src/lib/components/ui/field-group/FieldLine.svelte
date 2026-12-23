@@ -8,9 +8,10 @@
 	 * an updated problem) replaces the text in place, so typing never flickers.
 	 *
 	 * No layout shift while the person is in the field (doctrine 12): the line
-	 * reserves `reserve` text rows inside the form's pitch (form-rhythm.css: one
-	 * at the regular pitch, none at the tight one), and a chip row draws over
-	 * the free room under it instead of opening a taller one. While
+	 * reserves `reserve` rows (one chip row, 28 px, then one text row each). In
+	 * a form it reserves what the pitch leaves (form-rhythm.css: one text row at
+	 * the regular pitch, none at the tight one), and a chip row draws over the
+	 * free room under it instead of opening a taller one. While
 	 * `hold` is on (focused) the line keeps the height it had when focus came,
 	 * and a sentence that needs more rows is clamped to them with an ellipsis
 	 * (the whole sentence stays in the DOM, so the description reads it all).
@@ -207,8 +208,8 @@
 	// The ruling is that sentences fit one line in the narrowest field they
 	// ship in (lineRows for two).
 	let clamped = $state(false);
-	/** How far a chip row may draw below the line's own rows, px: the room the pitch leaves. */
-	const CHIP_ROOM = 12;
+	/** How far a chip row may draw below the line's own rows, px: in a form, the room before the next label. */
+	const CHIP_ROOM = 9;
 	$effect(() => {
 		void shown;
 		void shownText;
@@ -239,8 +240,9 @@
 				}
 				return bottom;
 			};
+			const room = getComputedStyle(node).getPropertyValue('--_form-rows') ? CHIP_ROOM : 0;
 			const over = shown?.snippet
-				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + CHIP_ROOM + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + room + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -330,10 +332,11 @@
 		const cs = getComputedStyle(node);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 		const raw = cs.getPropertyValue('--smart-line-min').trim();
-		const min = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) * (raw.endsWith('rem') ? rem : 1) : 1.05 * rem;
+		const min = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) * (raw.endsWith('rem') ? rem : 1) : 1.75 * rem;
 		const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 359.98px)').matches;
 		const n = narrow && !roomBelow ? Math.max(rows, 2) : rows;
-		return min + (n - 1) * 1.05 * rem;
+		// The resting row (quick picks) is at least its own height, as in the CSS.
+		return Math.max(node.hasAttribute('data-rest') ? 1.75 * rem : 0, min + (n - 1) * 1.05 * rem);
 	}
 
 	/**
@@ -512,24 +515,20 @@
 			line-height: var(--text-meta--line-height);
 			transition: min-height var(--dur-fast) var(--ease-out);
 		}
-		/* The room of form-rhythm.css: what the pitch leaves under the frame, at
-		   most one text row; a sentence reaches into the container's gap. */
+		/* One chip row; in a form what its pitch leaves (form-rhythm.css). */
 		.smart-line {
-			--_pitch: var(--_form-rows, var(--au-form-row-gap, var(--au-form-row-default, 2rem)));
-			--smart-line-min: min(1.05rem, var(--_pitch) - 0.95rem);
-			--smart-chip-h: clamp(1.5rem, var(--_pitch) - 0.75rem, 1.625rem);
+			--smart-line-min: var(--_line-min, 1.75rem);
+			--smart-chip-h: var(--_chip-h, 1.625rem);
 		}
 		.smart-line[data-reserve] {
-			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
-		}
-		/* A chip row is taller than a sentence. It draws over the free room, so a
-		   question that comes while someone types moves nothing. */
-		.smart-line-cell[data-chips] {
-			margin-block: -0.1875rem calc(0.9875rem - var(--smart-chip-h));
+			min-height: max(
+				var(--_rest-min, 0rem),
+				calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem)
+			);
 		}
 		/* The field's resting row (quick picks) is content: it has its own height. */
-		.smart-line[data-reserve][data-rest] {
-			min-height: 1.75rem;
+		.smart-line[data-rest] {
+			--_rest-min: 1.75rem;
 		}
 		/* BELOW 360 px the longest field sentences need two rows: the 320 rule is
 		   "max two rows, never a cut", so a reserving line holds
@@ -537,16 +536,20 @@
 		   constant per breakpoint, so focus never moves it. */
 		@media (max-width: 359.98px) {
 			.smart-line[data-reserve] {
-				min-height: calc(
-					var(--smart-line-min) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem
+				min-height: max(
+					var(--_rest-min, 0rem),
+					calc(var(--smart-line-min) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem)
 				);
 			}
 		}
 		/* The field's resting row follows: a sentence keeps one text row, a chip
 		   row draws over into the room below. Nothing under the field moves. */
 		.smart-line[data-reserve][data-room-below] {
-			--smart-line-min: 1.05rem;
+			--smart-line-min: var(--_line-below, 1.25rem);
 			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
+		}
+		.smart-line[data-reserve][data-room-below='chips'] {
+			height: var(--smart-line-min);
 		}
 		/* Focused: the line keeps its height; a longer sentence is clamped to the
 		   rows that fit (the full text stays in the DOM for the description). */

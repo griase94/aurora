@@ -7,40 +7,52 @@ import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const STORY = "components-fields-fieldgroup--form-rhythm";
+const KINDS = "components-fields-fieldgroup--form-rhythm-kinds";
 const GROUP = '[data-slot="field-group"]';
 
-async function open(page: Page, args: string) {
-  await page.goto(`${storyUrl(STORY)}&args=${args}`, { waitUntil: "load" });
+async function open(page: Page, args: string, story = STORY) {
+  await page.goto(`${storyUrl(story)}&args=${args}`, { waitUntil: "load" });
   await page.locator(GROUP).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Frame to next label, px, for every field that has one below it. */
+/** Frame to next label, px, for every field that has a row of the form below it. */
 const pitches = (page: Page) =>
-  page.evaluate((sel) => {
-    const fields = [...document.querySelectorAll<HTMLElement>(sel)].map((g) => {
+  page.evaluate(() => {
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="field-group"], [data-slot="field"]',
+      ),
+    ];
+    const labelled = (g: HTMLElement) =>
+      g.matches('[data-slot="field-group"]') ||
+      !!g.querySelector('[data-slot="field-label"]');
+    // A checkbox without a label of its own is a row to keep away from.
+    const tops = rows.map((g) => {
+      const r = g.getBoundingClientRect();
+      return { left: r.left, top: r.top };
+    });
+    const fields = rows.filter(labelled).map((g) => {
       const label = g.querySelector("label")!;
       const control = document.getElementById(label.htmlFor)!;
       const frame =
         control.closest<HTMLElement>(
           '[data-slot="smart-shell"], [data-slot="input"], [data-slot="textarea"]',
         ) ?? control;
-      const row = (label.parentElement ?? label).getBoundingClientRect();
       return {
-        left: row.left,
-        top: row.top,
+        left: g.getBoundingClientRect().left,
         bottom: frame.getBoundingClientRect().bottom,
       };
     });
     return fields.flatMap((f) => {
-      const below = fields.filter(
+      const below = tops.filter(
         (n) => n.top > f.bottom && Math.abs(n.left - f.left) < 1,
       );
       return below.length
         ? [Math.min(...below.map((n) => n.top)) - f.bottom]
         : [];
     });
-  }, GROUP);
+  });
 
 const tops = (page: Page) =>
   page
@@ -74,6 +86,63 @@ test("quick picks under a date keep a full gap to the next label", async ({
 });
 
 for (const width of [390, 1440]) {
+  test.describe(`a Fieldset with every kind of field, ${width} px`, () => {
+    test.use({ viewport: { width, height: 1200 } });
+
+    for (const disabled of [false, true])
+      test(`${disabled ? "disabled" : "enabled"}: one pitch, a list stays together`, async ({
+        page,
+      }) => {
+        await open(page, `disabled:!${disabled}`, KINDS);
+        const all = await pitches(page);
+        expect(all.length).toBeGreaterThan(4);
+        for (const p of all)
+          expect(Math.abs(p - 32), all.join(", ")).toBeLessThanOrEqual(1);
+        const list = await page
+          .locator('[data-slot="field"]:has([data-slot="checkbox"])')
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+        expect(list[1]!.top - list[0]!.bottom).toBeCloseTo(16, 0);
+      });
+
+    test("the server's first tag and a late message move nothing", async ({
+      page,
+    }) => {
+      await open(page, "disabled:!false", KINDS);
+      const before = await tops(page);
+      // The server writes "empty" on a field whose smart field brings a line.
+      await page
+        .locator(`${GROUP}:has([data-smart-line])`)
+        .evaluateAll((els) =>
+          els.forEach((e) => e.setAttribute("data-line", "empty")),
+        );
+      expect(await tops(page)).toEqual(before);
+      const since = page
+        .locator(GROUP)
+        .last()
+        .locator("input:not([type=hidden])");
+      await since.click();
+      await since.pressSequentially("31.02.2026");
+      await since.press("Tab");
+      await expect(
+        page.locator('[data-slot="date-field-error"]'),
+      ).toBeVisible();
+      expect(await tops(page)).toEqual(before);
+    });
+
+    test("a button beside a field ends on the field's line", async ({
+      page,
+    }) => {
+      await open(page, "disabled:!false", KINDS);
+      const row = page.getByTestId("field-and-button");
+      const ends = await row.evaluate((el) =>
+        ['[data-slot="input"]', "button"].map(
+          (s) => el.querySelector(s)!.getBoundingClientRect().bottom,
+        ),
+      );
+      expect(ends[0]).toBeCloseTo(ends[1]!, 0);
+    });
+  });
+
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 1000 } });
 
@@ -123,14 +192,21 @@ for (const width of [390, 1440]) {
         .first();
       await expect(chip).toBeVisible();
       expect(await tops(page)).toEqual(before);
-      // The chip keeps clear of the next label.
+      // The question stands nearer to its own field than to the next label.
       const chipBox = (await chip.boundingBox())!;
+      const frame = (await page
+        .locator(GROUP)
+        .nth(1)
+        .locator('[data-slot="smart-shell"]')
+        .boundingBox())!;
       const label = (await page
         .locator(GROUP)
         .nth(2)
         .locator("label")
         .boundingBox())!;
-      expect(label.y - (chipBox.y + chipBox.height)).toBeGreaterThanOrEqual(2);
+      expect(label.y - (chipBox.y + chipBox.height)).toBeGreaterThan(
+        chipBox.y - (frame.y + frame.height),
+      );
     });
   });
 }

@@ -11,6 +11,7 @@
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import FormRhythmDemo from "./FormRhythm.demo.svelte";
+	import FormRhythmKindsDemo from "./FormRhythmKinds.demo.svelte";
 	import { FORM_RHYTHMS, type FormRhythm } from "./index.js";
 
 	const IMPORT_LINE = 'import { FieldGroup } from "@aurora/svelte/field-group";';
@@ -228,6 +229,13 @@
 <Story name="Form rhythms" exportName="FormRhythms" args={{ says: "hints" }}>
 	{#snippet template(args)}
 		<FormRhythmDemo compare says={args.says as "hints"} />
+	{/snippet}
+</Story>
+
+<!-- Every kind of field that keeps its place in its own way, in one Fieldset. -->
+<Story name="Form rhythm, every kind" exportName="FormRhythmKinds" args={{ disabled: false } as never} argTypes={{ disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
+	{#snippet template(args)}
+		<FormRhythmKindsDemo disabled={Boolean((args as { disabled?: boolean }).disabled)} />
 	{/snippet}
 </Story>
 

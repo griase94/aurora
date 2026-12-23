@@ -48,7 +48,7 @@ both, from the root's props, so it is in the server HTML.
 
 `group` reads its legend as a label, 8px above the controls. `section` puts a real
 heading inside the legend (`headingLevel`, default 2) and keeps 48px to the next
-section; it never draws a card of its own.
+section, below the room of its last field; it never draws a card of its own.
 
 <Canvas of={Stories.Group} sourceState="none" withToolbar={false} />
 
@@ -105,8 +105,8 @@ fieldset's id, variant and number of invalid Fields.
 horizontal Field inside; `--au-fieldset-scroll-margin` keeps a section clear of
 a sticky header. The fields inside keep one pitch, frame to next label:
 `rhythm` names it (`tight`, `regular`, `roomy`), else the app's `formRhythm`,
-else the density's (`compact` is tight); `--au-form-row-gap` sets any other
-length.
+else the density's (`compact` is tight); `--au-field-row-gap` sets any other
+length from `1rem` up.
 
 <KitTokens />
 

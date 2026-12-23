@@ -100,8 +100,8 @@ under a red-bordered field is where people stop reading
 
 ### Form rhythm
 
-The way from a field's frame to the next label is one length for the whole
-form, whether a field says something or not: a one-line hint, an error and what
+In a form (a `Fieldset`, or a stack of fields with the class `form-rows`) the
+way from a field's frame to the next label is one length, whether a field says something or not: a one-line hint, an error and what
 a smart field answers all stand inside it, so nothing below moves.
 
 | `formRhythm` | Frame to next label | What a sentence does |
@@ -112,10 +112,18 @@ a smart field answers all stand inside it, so nothing below moves.
 
 - Fields inside a `Fieldset` share the pitch by themselves. A form without one
   takes the class `form-rows` on the element that stacks the fields (a flex
-  column or a grid); it also sets their gap.
+  column or a grid); it also sets their gap to 16 px, which the pitch counts on,
+  so leave out a `gap-*` of your own.
 - App-wide: `formRhythm` on `AuroraRoot`. One form: `rhythm` on `Fieldset`, or
-  `{...formRhythmAttrs("roomy")}`. Any other pitch: set `--au-form-row-gap` on
-  the form to a length of your own.
+  `{...formRhythmAttrs("roomy")}`. Any other pitch: `--au-field-row-gap` on the
+  form, from `1rem` up; under `2rem` a sentence opens its row.
+- Where a button stands beside a field, give that row
+  `{...formRhythmAttrs("tight")}`, so the two end on one line.
+- In a dialog a `Fieldset` follows the app's `formRhythm` too. A hand-made
+  `form-rows` there names its rhythm itself: the dialog stands outside the
+  element that carries the app's setting.
+- Outside a form nothing changes: a plain field ends with its frame, a smart
+  field keeps the 28 px of its line.
 - A longer sentence takes the rows it needs and keeps the same distance to the
   next label. A container that clips (`overflow: hidden`) and ends with a field
   needs 8 px of padding: the last sentence reaches past the field's box.

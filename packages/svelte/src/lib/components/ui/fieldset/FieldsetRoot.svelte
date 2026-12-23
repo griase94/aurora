@@ -51,6 +51,7 @@ inside; its description and error sit under the Legend and describe the group.
 	import { cn } from "../../../utils.js";
 	import { densityAttrs } from "../density/density.js";
 	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
+	import { useAurora } from "../_shared/aurora-context.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { errorState, provideFieldDefaults, setFieldGroup } from "../field/context.svelte.js";
 	import { setFieldsetContext, type FieldsetContext } from "./context.js";
@@ -76,6 +77,7 @@ inside; its description and error sit under the Legend and describe the group.
 		...rest
 	}: FieldsetRootProps = $props();
 
+	const aurora = useAurora();
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	const descriptionId = `${uid}-description`;
@@ -171,6 +173,7 @@ inside; its description and error sit under the Legend and describe the group.
 	class={cn(className)}
 	{...densityAttrs(density)}
 	{...formRhythmAttrs(rhythm)}
+	data-app-form-rhythm={aurora.formRhythm}
 	{...rest}
 	{id}
 	aria-describedby={describedBy}
