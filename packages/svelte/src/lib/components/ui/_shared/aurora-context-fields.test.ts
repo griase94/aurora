@@ -77,6 +77,19 @@ describe("switchThumbGlyph", () => {
   });
 });
 
+describe("tabsVariant", () => {
+  it("is unset by default, takes the input, is inherited and follows update()", () => {
+    expect(createAuroraContext().tabsVariant).toBeUndefined();
+    const outer = createAuroraContext({ tabsVariant: "soft" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).tabsVariant).toBe("soft");
+    expect(createAuroraContext({ tabsVariant: "underline" }, outer).tabsVariant).toBe("underline");
+    outer.update({ tabsVariant: "underline" });
+    expect(outer.tabsVariant).toBe("underline");
+    outer.update(null);
+    expect(outer.tabsVariant).toBe("soft");
+  });
+});
+
 describe("durationStyle", () => {
   it("defaults to clock and takes the input", () => {
     expect(createAuroraContext().durationStyle).toBe("clock");

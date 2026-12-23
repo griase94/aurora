@@ -29,6 +29,7 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { TabsStripVariant } from "../tabs/variant.js";
 
 export type AuroraDir = "ltr" | "rtl";
 export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
@@ -112,6 +113,11 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * The look of every Tabs strip that names none: `underline` or `soft`.
+   * Unset, Tabs draws its default (`underline`).
+   */
+  readonly tabsVariant: TabsStripVariant | undefined;
+  /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
    * platform or user agent, the outermost provider reads the browser once
@@ -176,6 +182,11 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * The look of every Tabs strip below that names no `variant`: `underline`
+   * or `soft`. Default: unset, so each strip draws `underline`.
+   */
+  tabsVariant?: TabsStripVariant;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -296,6 +307,7 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -373,6 +385,9 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get tabsVariant() {
+    return this.#r.tabsVariant;
   }
   get platform() {
     return this.#r.platform;

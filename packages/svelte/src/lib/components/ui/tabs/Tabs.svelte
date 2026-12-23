@@ -19,6 +19,7 @@
 		slidingIndicator
 	} from '../segmented-control/sliding-indicator.js';
 	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
+	import { TABS_VARIANT } from './variant.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 	import { untrack } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -26,16 +27,17 @@
 
 	/**
 	 * `underline`: a strip under a page title, one brand rule under the active
-	 * label. `segmented`: the recessed track for a few views inside a card, the
-	 * same track SegmentedControl wears. `pill`: deprecated, the same as
-	 * `segmented`.
+	 * label. `soft`: the same strip, the active label on a filled shape in the
+	 * selection tint. `segmented`: the recessed track for a few views inside a
+	 * card, the same track SegmentedControl wears. `pill`: deprecated, the same
+	 * as `segmented`.
 	 *
 	 * Tabs switch which content you look at. `ui/segmented-control` sets a
 	 * property of the content you are already looking at. They look similar on
 	 * purpose and must not be swapped: a segmented control belongs in a form, a
 	 * tab never does.
 	 */
-	export type TabsVariant = 'underline' | 'segmented' | 'pill';
+	export type TabsVariant = 'underline' | 'soft' | 'segmented' | 'pill';
 
 	export interface TabItem {
 		/** Names the tab: the strip's `value`, and the base of the tab's and the panel's element ids. */
@@ -77,7 +79,12 @@
 		value?: string;
 		/** @deprecated Use `value`. */
 		active?: string;
-		/** How the tabs look: `underline` (default) for page sections, `segmented` for a few views inside a card. `pill` is a deprecated spelling of `segmented`. */
+		/**
+		 * How the tabs look: `underline` or `soft` for page sections, `segmented`
+		 * for a few views inside a card. Default: the app's `tabsVariant`
+		 * (`provideAurora`, `AuroraRoot`), else `underline`. `pill` is a
+		 * deprecated spelling of `segmented`.
+		 */
 		variant?: TabsVariant;
 		/**
 		 * `underline` only: the active rule's colour. `brand` (default) for a
@@ -85,6 +92,17 @@
 		 * such as saved views of a list.
 		 */
 		indicator?: 'brand' | 'selection';
+		/**
+		 * `underline` and `soft`: the hairline under the whole strip; on by
+		 * default. Turn it off in a pinned header, where no line may stand on the
+		 * edge that content runs under, or where the bar around it has its own.
+		 */
+		line?: boolean;
+		/**
+		 * `segmented` only: `stretch` (default) shares the width of the container
+		 * among the tabs, `hug` keeps the track as wide as its labels.
+		 */
+		layout?: 'hug' | 'stretch';
 		/** Called with the new tab's id when a person changes it. Button tabs only: link tabs navigate. */
 		onValueChange?: (id: string) => void;
 		/** @deprecated Use `onValueChange`. */
@@ -113,8 +131,10 @@
 		tabs,
 		value = $bindable(),
 		active: activeAlias,
-		variant: variantProp = 'underline',
+		variant: variantProp,
 		indicator = 'brand',
+		line = true,
+		layout = 'stretch',
 		'aria-label': ariaLabelAttr,
 		ariaLabel: ariaLabelAlias,
 		onValueChange,
@@ -132,7 +152,9 @@
 	 */
 	const entryId = $derived(tabs.some((t) => t.id === active) ? active : tabs[0]?.id);
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
-	const variant = $derived(variantProp === 'pill' ? 'segmented' : variantProp);
+	const variant = $derived(
+		variantProp === 'pill' ? 'segmented' : (variantProp ?? aurora.tabsVariant ?? TABS_VARIANT)
+	);
 	/** Changes when a tab is added, removed or moved, not when the caller passes an equal list. */
 	const order = $derived(tabs.map((t) => t.id).join('\0'));
 
@@ -437,8 +459,56 @@
 	// `text-body`, the same type role as the segmented variant: one strip,
 	// one size, whichever anatomy (never a raw 14px text-sm here).
 	const ITEM_BASE =
-		'relative inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap text-body ' +
-		'font-medium transition-colors duration-(--dur-fast) focus-visible:focus-ring-inset md:min-h-10 pointer-coarse:min-h-11';
+		'relative inline-flex min-h-control-md shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-body ' +
+		'font-medium transition-[color,background-color,scale] duration-(--dur-fast) focus-visible:focus-ring-inset pointer-coarse:min-w-11';
+
+	/**
+	 * The page-section frame starts outside its column by one tab's padding, so
+	 * the first LABEL stands on the edge of the title above it. Only the start:
+	 * at the end a bleed would widen a page without a gutter.
+	 */
+	const FRAME = 'relative flex min-w-0';
+	/**
+	 * The strip's hairline, from the first label's edge to the column's end. It
+	 * is painted before the strip, so the active rule covers it instead of
+	 * standing on it, and as a border, so forced colours keep it.
+	 */
+	const BASE_LINE =
+		'before:pointer-events-none before:absolute before:bottom-0 before:end-0 before:border-b before:border-(--au-edge-hairline)';
+
+	/** A press answers on the tab itself: on touch there is no hover before it. */
+	const UNDERLINE_PRESS =
+		'active:bg-[color-mix(in_oklab,currentColor_8%,transparent)] active:duration-(--dur-instant)';
+	/** Under the pointer an inactive tab shows where its rule would be. */
+	const UNDERLINE_OFF =
+		'text-ink-500 hover:text-foreground ' +
+		'after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-(--au-edge-hairline) after:opacity-0 ' +
+		'after:transition-opacity after:duration-(--dur-fast) hover:after:opacity-100';
+
+	/**
+	 * What both page-section looks share of the travelling indicator: its place
+	 * from the inline start and its width, once the strip is measured. The
+	 * forced-colours form is important because the group variants outrank it;
+	 * there the active tab keeps its own mark.
+	 */
+	const INDICATOR =
+		'pointer-events-none absolute hidden translate-x-(--ind-start) ' +
+		'transition-[translate,width] duration-(--dur-base) ease-(--ease-out-expo) motion-reduce:transition-none ' +
+		'group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none ' +
+		'group-data-[indicator=ready]/track:block forced-colors:hidden!';
+
+	/**
+	 * `soft`: every tab is a 4px margin around its shape, so the shapes keep
+	 * 4px of air to the strip and 8px between each other, and the tab's
+	 * focus ring (control corner) runs parallel to the shape (inner corner).
+	 * Hover and press lay a neutral fill where the shape would be.
+	 */
+	const SOFT_OFF =
+		'press-scale text-ink-500 hover:text-foreground ' +
+		'before:absolute before:inset-1 before:-z-10 before:rounded-inner before:bg-secondary before:opacity-0 ' +
+		'before:transition-opacity before:duration-(--dur-fast) hover:before:opacity-100 active:before:opacity-100';
+	const SOFT_ON =
+		'font-semibold text-(--au-selected-text) forced-colors:forced-color-adjust-none forced-colors:text-[HighlightText]';
 
 	/**
 	 * A scrolling strip fades the edge content hides behind (overflowFade).
@@ -463,7 +533,7 @@
 	 */
 	const CHEVRON =
 		'group/chevron absolute inset-y-0 z-10 grid w-7 place-items-center text-ink-500 ' +
-		'transition-colors duration-(--dur-fast) hover:text-ink-900 forced-colors:text-[ButtonText]';
+		'press-scale [--press-scale:0.96] transition-[color,scale] duration-(--dur-fast) hover:text-ink-900 forced-colors:text-[ButtonText]';
 </script>
 
 {#snippet chevron(side: 'start' | 'end', show: boolean, at: string, hover: string)}
@@ -488,17 +558,107 @@
 	</button>
 {/snippet}
 
+<!-- The tablist of the two page-section looks: the same tabs, one mark each.
+     The mark travels: the active tab's own mark hands over to the indicator
+     once the strip is measured, and forced colours keep the tab's own. -->
+{#snippet strip(look: 'underline' | 'soft')}
+	{@const soft = look === 'soft'}
+	{@const rule = indicator === 'selection' ? 'bg-selection' : 'bg-primary'}
+	{@render chevron('start', chevronStart, 'start-0', 'group-hover/chevron:bg-secondary')}
+	{@render chevron('end', chevronEnd, 'end-0', 'group-hover/chevron:bg-secondary')}
+	<div
+		bind:this={listEl}
+		use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
+		use:overflowFade
+		role="tablist"
+		aria-label={ariaLabel}
+		data-slot="tabs"
+		data-variant={look}
+		data-testid={testId}
+		class={cn('group/track scroll-x-quiet relative isolate flex min-w-0', soft ? 'gap-0' : 'gap-2', FADE)}
+	>
+		<span
+			data-slot="tab-indicator"
+			aria-hidden="true"
+			class={cn(
+				INDICATOR,
+				soft
+					? 'inset-y-1 start-1 -z-10 w-[calc(var(--ind-w)-0.5rem)] rounded-inner bg-(--au-selected-tint)'
+					: ['start-2 bottom-0 h-0.5 w-[calc(var(--ind-w)-1rem)] rounded-full', rule]
+			)}
+		></span>
+		{#each tabs as tab, i (tab.id)}
+			{@const isActive = tab.id === active}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<svelte:element
+				this={tab.href ? 'a' : 'button'}
+				role="tab"
+				id={tabId(tab.id)}
+				href={tab.href}
+				type={tab.href ? undefined : 'button'}
+				aria-selected={isActive}
+				aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
+				aria-current={tab.href && isActive ? 'page' : undefined}
+				tabindex={tab.id === entryId ? 0 : -1}
+				data-testid={tab['data-testid']}
+				data-tab-id={tab.id}
+				data-active={isActive}
+				onclick={tab.href ? undefined : () => select(tab.id)}
+				onkeydown={(e: KeyboardEvent) => handleKeydown(e, i)}
+				class={cn(
+					ITEM_BASE,
+					soft
+						? ['rounded-control px-3.5', isActive ? SOFT_ON : SOFT_OFF]
+						: ['rounded-inner px-2', UNDERLINE_PRESS, isActive ? 'text-foreground' : UNDERLINE_OFF]
+				)}
+			>
+				{#if soft}
+					<!-- From the start edge: centred, a regular label would stand a
+					     pixel off the title and move as it turns bold. -->
+					{@render boldLabel(tab.label, 'items-start')}
+				{:else}
+					<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
+				{/if}
+				{#if tab.count !== undefined}
+					<span class={cn('text-micro font-semibold tabular-nums', !soft && 'text-ink-500')}
+						>{tab.count.toLocaleString(aurora.locale)}</span
+					>
+				{/if}
+				{#if isActive}
+					<span
+						aria-hidden="true"
+						class={cn(
+							'absolute group-data-[indicator]/track:opacity-0 forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:group-data-[indicator]/track:opacity-100',
+							soft
+								? 'inset-1 -z-10 rounded-inner bg-(--au-selected-tint)'
+								: ['inset-x-2 bottom-0 h-0.5 rounded-full', rule]
+						)}
+					></span>
+				{/if}
+			</svelte:element>
+		{/each}
+	</div>
+{/snippet}
+
+<!-- A label box that reserves the chosen 600 width (SEGMENT_LABEL's hidden
+     twin), so no tab changes its width as the selection moves. -->
+{#snippet boldLabel(label: string, align = 'items-center')}
+	<span data-slot="segment-label" data-label={label} class={cn(SEGMENT_LABEL, align, LABEL_CAP, 'after:max-w-full')}
+		><span class="max-w-full truncate">{label}</span></span
+	>
+{/snippet}
+
 {#if variant === 'segmented'}
 	<!-- Two boxes: the FRAME is the well (edge, fill, radius) and stays whole;
 	     the STRIP inside it scrolls and carries the edge fade, so a strip that
 	     overflows at 390 fades its segments and keeps its own right edge. The
-	     frame is border-box 44/40 (the row canon), the strip its content box.
+	     frame is the control height border-box, the strip its content box.
 	     `overflow-y-hidden`: a segment's 44px touch region (hit-area) is taller
 	     than the strip, and an overflow-x scroller would otherwise scroll it
 	     vertically under touch. -->
 	<div
 		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-11 min-w-0 px-1 pointer-fine:min-h-10', className)}
+		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-control-md min-w-0 px-1', layout === 'hug' && 'w-fit max-w-full', className)}
 	>
 		{@render chevron('start', chevronStart, 'start-1', 'group-hover/chevron:bg-card')}
 		{@render chevron('end', chevronEnd, 'end-1', 'group-hover/chevron:bg-card')}
@@ -517,12 +677,16 @@
 				// frame's full 44px tall and clips no segment's touch region on a
 				// phone (42, the border ate a pixel each side); py-[5px]
 				// keeps the segments exactly where py-1 inside the border had them.
-				// From md the frame is 40 and so is a coarse-pointer target there.
 				'scroll-x-quiet -my-px flex min-w-0 flex-1 gap-1 overflow-y-hidden overscroll-x-contain py-[5px]',
 				FADE
 			)}
 		>
-			<span data-slot="segment-indicator" aria-hidden="true" class={SEGMENT_INDICATOR}></span>
+			<!-- A chip that travels the strip takes the ladder's longer step. -->
+			<span
+				data-slot="segment-indicator"
+				aria-hidden="true"
+				class={cn(SEGMENT_INDICATOR, 'duration-(--dur-base) ease-(--ease-out-expo)')}
+			></span>
 			{#each tabs as tab, i (tab.id)}
 				{@const isActive = tab.id === active}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
@@ -548,16 +712,12 @@
 						// `flex-1` spreads the track evenly AS LONG AS the labels fit;
 						// past that the TRACK scrolls (scroll-x-quiet + the edge fade),
 						// never the page. `shrink-0` keeps a label whole.
-						'flex-1 shrink-0 px-2 sm:px-4',
-						isActive ? SEGMENT_ON : SEGMENT_OFF
+						'shrink-0 transition-[color,background-color,box-shadow,scale]',
+						layout === 'stretch' && 'flex-1',
+						isActive ? SEGMENT_ON : cn(SEGMENT_OFF, 'press-scale')
 					)}
 				>
-					<!-- The label box reserves the selected 600 width (SEGMENT_LABEL's
-					     hidden twin), so a tab that scrolls in a strip keeps its
-					     width as the selection moves. -->
-					<span data-slot="segment-label" data-label={tab.label} class={cn(SEGMENT_LABEL, LABEL_CAP, 'after:max-w-full')}
-						><span class="max-w-full truncate">{tab.label}</span></span
-					>
+					{@render boldLabel(tab.label)}
 					{#if tab.count !== undefined}
 						<span class="text-micro font-semibold tabular-nums">{tab.count.toLocaleString(aurora.locale)}</span>
 					{/if}
@@ -565,67 +725,12 @@
 			{/each}
 		</div>
 	</div>
+{:else if variant === 'soft'}
+	<div class={cn(FRAME, '-ms-3.5', line && [BASE_LINE, 'before:start-3.5'], className)} data-slot="tabs-soft">
+		{@render strip('soft')}
+	</div>
 {:else}
-	<div class={cn('relative flex min-w-0 border-b border-border/60', className)} data-slot="tabs-underline">
-		{@render chevron('start', chevronStart, 'start-0', 'group-hover/chevron:bg-secondary')}
-		{@render chevron('end', chevronEnd, 'end-0', 'group-hover/chevron:bg-secondary')}
-		<div
-			bind:this={listEl}
-			use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
-			use:overflowFade
-			role="tablist"
-			aria-label={ariaLabel}
-			data-slot="tabs"
-			data-variant="underline"
-			data-testid={testId}
-			class={cn('group/track scroll-x-quiet relative flex min-w-0 gap-1 sm:gap-2', FADE)}
-		>
-			<!-- The sliding rule: the active tab's rule hands over to this one
-			     once the strip is measured, and it moves on `translate`, by its
-			     distance from the inline start. -->
-			<span
-				data-slot="tab-indicator"
-				aria-hidden="true"
-				class="pointer-events-none absolute start-0 bottom-0 hidden h-0.5 w-[calc(var(--ind-w)-1rem)] translate-x-[calc(var(--ind-start)+0.5rem)] rtl:translate-x-[calc(var(--ind-start)-0.5rem)] rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} transition-[translate,width] duration-(--dur-fast) ease-(--ease-out) group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none group-data-[indicator=ready]/track:block motion-reduce:transition-none forced-colors:hidden"
-			></span>
-			{#each tabs as tab, i (tab.id)}
-				{@const isActive = tab.id === active}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<svelte:element
-					this={tab.href ? 'a' : 'button'}
-					role="tab"
-					id={tabId(tab.id)}
-					href={tab.href}
-					type={tab.href ? undefined : 'button'}
-					aria-selected={isActive}
-					aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
-					aria-current={tab.href && isActive ? 'page' : undefined}
-					tabindex={tab.id === entryId ? 0 : -1}
-					data-testid={tab['data-testid']}
-					data-tab-id={tab.id}
-					data-active={isActive}
-					onclick={tab.href ? undefined : () => select(tab.id)}
-					onkeydown={(e: KeyboardEvent) => handleKeydown(e, i)}
-					class={cn(
-						ITEM_BASE,
-						'shrink-0 rounded-t px-3',
-						isActive ? 'text-foreground' : 'text-ink-500 hover:text-foreground'
-					)}
-				>
-					<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
-					{#if tab.count !== undefined}
-						<span class="text-micro font-semibold tabular-nums text-ink-500">{tab.count.toLocaleString(aurora.locale)}</span>
-					{/if}
-					{#if isActive}
-						<!-- The tab's own rule until the sliding one has measured
-						     (server render, no JS); forced colours keep this one. -->
-						<span
-							aria-hidden="true"
-							class="absolute inset-x-2 bottom-0 h-0.5 rounded-full {indicator === 'selection' ? 'bg-selection' : 'bg-primary'} group-data-[indicator]/track:opacity-0 forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:group-data-[indicator]/track:opacity-100"
-						></span>
-					{/if}
-				</svelte:element>
-			{/each}
-		</div>
+	<div class={cn(FRAME, '-ms-2', line && [BASE_LINE, 'before:start-2'], className)} data-slot="tabs-underline">
+		{@render strip('underline')}
 	</div>
 {/if}

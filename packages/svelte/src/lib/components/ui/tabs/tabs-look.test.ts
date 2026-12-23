@@ -1,0 +1,109 @@
+/** Tabs: the looks, their default, the strip's hairline and the segmented layouts. Geometry is in apps/docs/tests/kit/tabs-look.spec.ts. */
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/svelte";
+import Tabs, { type TabsProps } from "./Tabs.svelte";
+import { TABS_VARIANT } from "./variant.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+  type AuroraContextInput,
+} from "../_shared/aurora-context.js";
+
+afterEach(cleanup);
+
+const tabs = [
+  { id: "a", label: "Details" },
+  { id: "b", label: "Files", count: 3 },
+  { id: "c", label: "History" },
+];
+
+function draw(props: Partial<TabsProps> = {}, input?: AuroraContextInput) {
+  const { container } = render(Tabs, {
+    props: { tabs, value: "b", "aria-label": "Sections", ...props } as TabsProps,
+    context: input && new Map([[AURORA_CONTEXT_KEY, createAuroraContext(input)]]),
+  });
+  const strip = container.querySelector<HTMLElement>('[role="tablist"]')!;
+  return {
+    strip,
+    frame: strip.parentElement!,
+    look: strip.dataset["variant"],
+    on: screen.getByRole("tab", { selected: true }),
+    all: screen.getAllByRole("tab"),
+    indicator: strip.querySelector<HTMLElement>('[data-slot$="indicator"]')!,
+  };
+}
+const words = (el: Element) => el.className.split(/\s+/);
+
+describe("the default look", () => {
+  it("is the one constant where neither the prop nor the app names a look", () => {
+    expect(draw().look).toBe(TABS_VARIANT);
+  });
+
+  it("is the app's tabsVariant, and a strip's own variant wins", () => {
+    expect(draw({}, { tabsVariant: "soft" }).look).toBe("soft");
+    cleanup();
+    expect(draw({ variant: "underline" }, { tabsVariant: "soft" }).look).toBe("underline");
+    cleanup();
+    expect(draw({ variant: "pill" }, { tabsVariant: "soft" }).look).toBe("segmented");
+  });
+});
+
+describe("soft", () => {
+  it("marks the active tab with the selection tint and ink, and no brand rule", () => {
+    const { strip, on, indicator } = draw({ variant: "soft" });
+    expect(words(on)).toEqual(expect.arrayContaining(["text-(--au-selected-text)", "font-semibold"]));
+    expect(words(indicator)).toContain("bg-(--au-selected-tint)");
+    expect(strip.innerHTML).not.toMatch(/bg-primary|bg-selection|shadow-elev/);
+  });
+
+  it("reserves the 600 width on every tab, and says each name once", () => {
+    const { all } = draw({ variant: "soft" });
+    for (const [i, tab] of all.entries()) {
+      const label = tab.querySelector('[data-slot="segment-label"]')!;
+      expect(label.getAttribute("data-label")).toBe(tabs[i]!.label);
+      expect(words(label)).toEqual(expect.arrayContaining(["after:font-semibold", "after:invisible"]));
+    }
+    expect(screen.getByRole("tab", { name: "Files 3" })).toBeTruthy();
+  });
+
+  it("in forced colours the active tab keeps a mark of its own, in the Highlight pair", () => {
+    const { on, indicator } = draw({ variant: "soft" });
+    const mark = on.querySelector('span[aria-hidden="true"]')!;
+    expect(words(mark)).toContain("forced-colors:bg-[Highlight]");
+    expect(words(on)).toContain("forced-colors:text-[HighlightText]");
+    expect(words(indicator)).toContain("forced-colors:hidden!");
+  });
+});
+
+describe("every look", () => {
+  it.each(["underline", "soft", "segmented"] as const)("%s: height from the control role, travel from the ladder", (variant) => {
+    const { on, frame, indicator, strip } = draw({ variant });
+    expect(words(variant === "segmented" ? frame : on)).toContain("min-h-control-md");
+    // One duration: the merged class list drops the shorter step.
+    expect(words(indicator).filter((c) => c.startsWith("duration-"))).toEqual(["duration-(--dur-base)"]);
+    expect(words(indicator).filter((c) => c.startsWith("ease-"))).toEqual(["ease-(--ease-out-expo)"]);
+    expect(words(indicator)).toContain("motion-reduce:transition-none");
+    expect(strip.outerHTML).not.toMatch(/[\s"](?:sm|md|lg):/);
+  });
+});
+
+describe("line", () => {
+  it.each(["underline", "soft"] as const)("%s draws the hairline unless it is turned off", (variant) => {
+    const hairline = "before:border-(--au-edge-hairline)";
+    expect(words(draw({ variant }).frame)).toContain(hairline);
+    cleanup();
+    expect(words(draw({ variant, line: false }).frame)).not.toContain(hairline);
+  });
+});
+
+describe("layout", () => {
+  it("segmented shares the container's width by default, and hugs its labels on request", () => {
+    const stretch = draw({ variant: "segmented" });
+    expect(words(stretch.on)).toContain("flex-1");
+    expect(words(stretch.frame)).not.toContain("w-fit");
+    cleanup();
+    const hug = draw({ variant: "segmented", layout: "hug" });
+    expect(words(hug.on)).not.toContain("flex-1");
+    expect(words(hug.frame)).toEqual(expect.arrayContaining(["w-fit", "max-w-full"]));
+  });
+});
