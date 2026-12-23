@@ -1,0 +1,8 @@
+{
+  "why": "Sheet carries the close guard that Dialog already had, and both the rules for a refused close and for Back.",
+  "entries": {
+    "bottom-sheet": 1459,
+    "overlay": 451,
+    "sheet": 1514
+  }
+}
