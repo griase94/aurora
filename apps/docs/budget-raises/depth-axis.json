@@ -1,4 +1,11 @@
 {
-  "why": "The depth axis: nine Button roles and three knobs in the token data Atlas inlines, the look-axis meanings, two Theming stories and the classes the Button's three looks gain.",
-  "atlas": { "cssShare": 200, "singleShare": 31000 }
+  "why": "The depth axis: nine Button roles and three knobs in the token data Atlas inlines, the look-axis meanings, two Theming stories, the classes the Button's three looks gain, and one rule of the class merger that every entry using the merger carries.",
+  "entries": {
+    "confirm-dialog": 2184,
+    "textarea": 203
+  },
+  "atlas": {
+    "cssShare": 200,
+    "singleShare": 31000
+  }
 }
