@@ -1026,6 +1026,22 @@ describe("look axes", () => {
       },
     );
 
+    it.each(["light", "dark"] as const)(
+      "a pill rests on the button's edge, but keeps its regular one at quiet (%s)",
+      (mode) => {
+        expect(at("quiet", "au-pill-edge", mode)).toEqual(
+          at("regular", "au-pill-edge", mode),
+        );
+        for (const preset of ["regular", "strong"])
+          expect(at(preset, "au-pill-edge", mode), preset).toEqual(
+            at(preset, "au-button-edge", mode),
+          );
+        expect(alpha("quiet", "au-pill-edge", mode)).toBeGreaterThan(
+          alpha("quiet", "au-button-edge", mode),
+        );
+      },
+    );
+
     it("leaves the edge of a checkbox, a radio and a switch alone", () => {
       expect(axisRoles(TOKENS).map((r) => r.token.name)).not.toContain(
         "au-control-edge",

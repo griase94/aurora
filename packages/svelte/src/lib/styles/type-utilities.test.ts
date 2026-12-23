@@ -99,6 +99,8 @@ describe("type-money.css", () => {
       "font-size:var(--figure-fit-size,var(--_figure-fit,var(--text-figure-s,1.875rem)))",
     );
     expect(b).not.toMatch(/(^|;)--figure-fit-size:/);
+    expect(b).toContain("font-weight:var(--figure-fit-weight,700)");
+    expect(b).toContain("letter-spacing:var(--figure-fit-tracking,-0.022em)");
   });
 
   it("text-figure-cents demotes a hero's cents by size and weight and keeps its ink", () => {
@@ -109,6 +111,10 @@ describe("type-money.css", () => {
       "font-size:min(1em,max(var(--figure-cents-size,0.55em),calc(var(--text-figure-s,1.875rem)*0.55)))",
     );
     expect(b).toContain("font-weight:var(--figure-cents-weight,600)");
+    // As close as the euros, declared here so the em is the cents' own size.
+    expect(b).toContain(
+      "letter-spacing:var(--figure-cents-tracking,var(--figure-fit-tracking,-0.022em))",
+    );
     expect(b).not.toContain("color:");
   });
 

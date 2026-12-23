@@ -222,6 +222,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { quiet: "20%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a neutral outline button rests on",
   ),
+  // Quiet calms fields and buttons. A resting pill keeps its regular edge: it
+  // has no other boundary.
+  knob(
+    "edges",
+    "au-edges-pill",
+    "percentage",
+    { quiet: "44%", regular: "44%", strong: "100%" },
+    "edges: the share of the strong field edge a pill rests on; quiet keeps a floor, because the edge is all that draws the pill",
+  ),
   knob(
     "edges",
     "au-edges-mark-width",
@@ -573,8 +582,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Pill",
     "au-pill-edge",
-    "var(--au-button-edge)",
-    "pill border at rest: the edge of a neutral button, so one toolbar row draws one outline",
+    share("au-field-edge-strong", "au-edges-pill"),
+    "pill border at rest: a neutral button's edge, with a knob of its own that keeps a floor under quiet edges",
     { aliases: ["pill-edge"] },
   ),
   core(
