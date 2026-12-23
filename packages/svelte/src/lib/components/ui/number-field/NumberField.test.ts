@@ -230,9 +230,10 @@ describe("in a form that checks itself", () => {
       submitted,
       reasons,
       button,
-      /** What a mouse does: the press leaves the field, the release clicks. */
-      click: async (id = "save") => {
-        f.input.blur();
+      /** What a mouse does: the press leaves the field, the release clicks. A second later, unless told. */
+      click: async (id = "save", after = 1000) => {
+        clock += after;
+        (document.activeElement as HTMLElement | null)?.blur();
         await tick();
         await fireEvent.click(button(id));
       },
@@ -254,8 +255,17 @@ describe("in a form that checks itself", () => {
     });
   }
   let ended = new AbortController();
-  beforeEach(() => void (ended = new AbortController()));
-  afterEach(() => ended.abort());
+  /** The page's clock, for the time between two clicks. */
+  let clock = 0;
+  beforeEach(() => {
+    ended = new AbortController();
+    clock = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+  });
+  afterEach(() => {
+    ended.abort();
+    vi.restoreAllMocks();
+  });
 
   it("holds the click that put the last number back, once", async () => {
     const f = selfChecking();
@@ -274,10 +284,46 @@ describe("in a form that checks itself", () => {
     await f.type("22,,5");
     f.input.blur();
     await tick();
-    await fireEvent.click(f.button("save"));
+    await f.click();
     expect(f.submitted).not.toHaveBeenCalled();
-    await fireEvent.click(f.button("save"));
+    await f.click();
     expect(f.submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the second half of a double click too", async () => {
+    const f = selfChecking();
+    await f.type("22,,5");
+    await f.click();
+    await f.click("save", 200);
+    expect(f.submitted).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(f.input);
+    await f.click();
+    expect(f.submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers two fields with one hold, and goes to the first on the page", async () => {
+    const f = selfChecking();
+    await f.set({ second: true }); // mounted last, stands first
+    const breaks = f.form.querySelector('input[aria-label="Breaks"]') as HTMLInputElement;
+    await f.type("22,,5");
+    breaks.focus();
+    await tick();
+    await fireEvent.input(breaks, { target: { value: "3-4" } });
+    await f.click();
+    expect(f.submitted).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(breaks);
+    expect(f.reasons).toHaveLength(4); // each on leaving, each again for the held press
+    await f.click();
+    expect(f.submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the reason in a FieldGroup's line, which describes the field", async () => {
+    const f = selfChecking({ inGroup: true });
+    await f.type("22,,5");
+    await f.click();
+    await tick();
+    const line = document.getElementById(f.input.getAttribute("aria-describedby") ?? "");
+    expect(line?.textContent).toContain("Only numbers fit here.");
   });
 
   it("holds each entry anew", async () => {
@@ -298,16 +344,53 @@ describe("in a form that checks itself", () => {
     expect(f.submitted).toHaveBeenCalledExactlyOnceWith(22.5);
   });
 
-  it("holds requestSubmit() from inside the field, and takes a typed number first", async () => {
+  it("holds requestSubmit() from inside the field while the text is no number, and leaves the text alone", async () => {
     const f = selfChecking();
     await f.type("22,,5");
     f.form.requestSubmit();
+    await tick();
     expect(f.submitted).not.toHaveBeenCalled();
     expect(f.reasons).toEqual(["Only numbers fit here."]);
+    expect(f.input.value).toBe("22,,5");
     await f.type("22,5");
     f.form.requestSubmit();
     expect(f.submitted).toHaveBeenCalledExactlyOnceWith(22.5);
-    expect(f.onCommit).toHaveBeenCalledExactlyOnceWith(22.5);
+  });
+
+  it("gives a form that saves on every key the number so far, and never touches the text", async () => {
+    const f = selfChecking({ start: null, min: undefined, autosave: true });
+    await f.type("1,");
+    expect(f.submitted).toHaveBeenLastCalledWith(1);
+    expect(f.input.value).toBe("1,");
+    await f.type("1,5");
+    expect(f.submitted).toHaveBeenLastCalledWith(1.5);
+    await f.type("-");
+    expect(f.input.value).toBe("-");
+    expect(f.value()).toBe(1.5);
+    await f.type("-2");
+    expect(f.submitted).toHaveBeenLastCalledWith(-2);
+    expect(f.onCommit).not.toHaveBeenCalled();
+    f.input.blur();
+    expect(f.onCommit).toHaveBeenCalledExactlyOnceWith(-2);
+  });
+
+  it("does not write the bound over a number that is still growing", async () => {
+    const f = selfChecking({ min: 10, autosave: true });
+    await f.type("1");
+    expect(f.input.value).toBe("1");
+    expect(f.submitted).toHaveBeenLastCalledWith(10); // what the form posts for it as well
+    await f.type("15");
+    expect(f.input.value).toBe("15");
+    expect(f.submitted).toHaveBeenLastCalledWith(15);
+  });
+
+  it("marks and clears the native validity in the same task", async () => {
+    const f = selfChecking();
+    await f.type("22,,5");
+    f.input.blur();
+    expect(f.input.validationMessage).toBe("Only numbers fit here.");
+    f.input.focus();
+    expect(f.input.validationMessage).toBe("");
   });
 
   it("does not hold again what Enter held", async () => {
@@ -334,11 +417,11 @@ describe("in a form that checks itself", () => {
     const f = selfChecking({ novalidate: false });
     const off = guarded(f.form);
     const problems = vi.fn();
-    f.form.addEventListener("fieldproblem", problems);
+    f.form.addEventListener("fieldproblem", (e) => problems((e as CustomEvent<{ message: string }>).detail.message));
     await f.type("22,,5");
     await f.click();
     expect(f.submitted).not.toHaveBeenCalled();
-    expect(problems).toHaveBeenCalledTimes(1);
+    expect(problems).toHaveBeenCalledExactlyOnceWith("Only numbers fit here."); // not the guard's general sentence
     expect(f.reasons).toHaveLength(1); // on leaving, not once more for the held press
     expect(document.activeElement).toBe(f.input);
     await new Promise((done) => setTimeout(done));
@@ -354,18 +437,21 @@ describe("in a form that checks itself", () => {
     f.form.requestSubmit();
     expect(f.submitted).not.toHaveBeenCalled();
     await new Promise((done) => setTimeout(done));
+    await f.type("22,5");
     f.form.requestSubmit();
-    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(20);
+    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(22.5);
     off();
   });
 
-  it("lets formnovalidate through", async () => {
+  // Passes without the hold as well: guards what must stay possible.
+  it.each(["draft", "cancel"])("lets a %s button through (formnovalidate, formmethod dialog)", async (id) => {
     const f = selfChecking();
     await f.type("22,,5");
-    await f.click("draft");
+    await f.click(id);
     expect(f.submitted).toHaveBeenCalledExactlyOnceWith(20);
   });
 
+  // Passes without the hold as well.
   it("does not hold for a field that was locked since", async () => {
     const f = selfChecking();
     await f.type("22,,5");
@@ -385,11 +471,47 @@ describe("in a form that checks itself", () => {
     await tick();
     other.requestSubmit();
     expect(sent).toHaveBeenCalledTimes(1);
-    await fireEvent.click(f.button("save"));
+    await f.click();
     expect(f.submitted).not.toHaveBeenCalled();
-    await fireEvent.click(f.button("save"));
+    await f.click();
     expect(f.submitted).toHaveBeenCalledTimes(1);
     other.remove();
+  });
+
+  it("does not hold once another number came from outside", async () => {
+    const f = selfChecking();
+    await f.type("22,,5");
+    f.input.blur();
+    await f.set({ loaded: 7 });
+    expect(f.input.validationMessage).toBe("");
+    await f.click();
+    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it("holds in a form that was mounted before it joined the page", async () => {
+    const submitted = vi.fn();
+    const apart = document.createDocumentFragment();
+    const props = { start: 20, novalidate: true, onSubmitted: submitted };
+    render(Host, { props, target: apart } as never);
+    const form = apart.querySelector("form") as HTMLFormElement;
+    const input = form.querySelector("input") as HTMLInputElement;
+    document.body.append(form);
+    // No focus: the listener on the form alone has to hold it.
+    await fireEvent.input(input, { target: { value: "22,,5" } });
+    form.requestSubmit();
+    expect(submitted).not.toHaveBeenCalled();
+    form.remove();
+  });
+
+  it("takes its listeners along when it leaves", () => {
+    const on = vi.spyOn(document, "addEventListener");
+    const off = vi.spyOn(document, "removeEventListener");
+    const submits = (calls: unknown[][]) => calls.filter(([type]) => type === "submit").map(([, listener]) => listener);
+    selfChecking();
+    const added = submits(on.mock.calls);
+    expect(added).toHaveLength(1);
+    cleanup();
+    expect(submits(off.mock.calls)).toEqual(added);
   });
 });
 
@@ -405,7 +527,7 @@ describe("onStateChange", () => {
       invalid: false,
       dirty: false,
       focused: false,
-      refusing: false,
+      dropped: false,
     });
     await f.type("22,5");
     expect(seen.at(-1)).toMatchObject({ verdict: "valid", parsed: 22.5, canonical: "22.5", dirty: true, focused: true });
@@ -415,10 +537,54 @@ describe("onStateChange", () => {
     await f.type("");
     expect(seen.at(-1)).toMatchObject({ verdict: "empty", parsed: null, canonical: "" });
     await f.type("22,,5");
-    expect(seen.at(-1)).toMatchObject({ verdict: "malformed", parsed: null, canonical: "22,,5", refusing: false });
+    expect(seen.at(-1)).toMatchObject({ verdict: "malformed", parsed: null, canonical: "22,,5", dropped: false });
     f.input.blur();
     await tick();
-    expect(seen.at(-1)).toMatchObject({ verdict: "valid", parsed: 20, focused: false, refusing: true });
+    expect(seen.at(-1)).toMatchObject({ verdict: "valid", parsed: 20, focused: false, dropped: true });
+  });
+
+  it("is quiet while nothing in it changes, with the state fed back into a prop too", async () => {
+    const seen: NumberFieldState[] = [];
+    const f = setup({ start: 20, feedBack: true, onStateChange: (s: NumberFieldState) => seen.push(s) });
+    await tick();
+    expect(seen).toHaveLength(1);
+    await f.type("22,,5");
+    f.input.blur();
+    await tick();
+    expect(seen.at(-1)).toMatchObject({ dropped: true, invalid: true });
+    const calls = seen.length;
+    await f.set({ unit: "h" });
+    expect(seen).toHaveLength(calls);
+  });
+
+  it("drops the mark as soon as something is typed again", async () => {
+    const seen: NumberFieldState[] = [];
+    const f = setup({ start: 20, onStateChange: (s: NumberFieldState) => seen.push(s) });
+    await f.type("22,,5");
+    await f.key("Enter");
+    await tick();
+    expect(seen.at(-1)).toMatchObject({ dropped: true });
+    await f.type("3");
+    expect(seen.at(-1)).toMatchObject({ dropped: false, parsed: 3 });
+  });
+
+  it("is clean again when another number comes from outside", async () => {
+    const seen: NumberFieldState[] = [];
+    const f = setup({ start: 20, onStateChange: (s: NumberFieldState) => seen.push(s) });
+    await f.type("22");
+    f.input.blur();
+    await tick();
+    expect(seen.at(-1)).toMatchObject({ dirty: true, parsed: 22 });
+    await f.set({ loaded: 7 });
+    expect(seen.at(-1)).toMatchObject({ dirty: false, parsed: 7 });
+  });
+
+  it("is invalid where its Field is", async () => {
+    const seen: NumberFieldState[] = [];
+    const watch = { onStateChange: (s: NumberFieldState) => seen.push(s) };
+    setup({ inField: true, fieldProps: { invalid: true }, ...watch });
+    await tick();
+    expect(seen.at(-1)).toMatchObject({ invalid: true });
   });
 
   it("tells a number the field does not take", async () => {

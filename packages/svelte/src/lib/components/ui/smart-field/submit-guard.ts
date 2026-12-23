@@ -189,7 +189,9 @@ export function smartSubmitGuard(
   // bubbling `fieldproblem` event (detail: { message }).
   function nativeMessage(el: HTMLInputElement): string {
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
-    return el.validity.valueMissing ? m.required : m.notYet;
+    if (el.validity.valueMissing) return m.required;
+    // A custom error is a component's own sentence and says more than the general one.
+    return (el.validity.customError && el.validationMessage) || m.notYet;
   }
   function markNative(el: HTMLInputElement) {
     el.dispatchEvent(

@@ -27,12 +27,19 @@
 		canonical: string;
 		/** The field marks itself invalid. */
 		invalid: boolean;
-		/** The person changed something, half-typed too. A form reset clears it. */
+		/**
+		 * The person changed something, half-typed and autofill too (a smart field leaves autofill out).
+		 * Clean again after a form reset and when `value` changes from outside: another record is there.
+		 */
 		dirty: boolean;
 		/** The person is in the field. */
 		focused: boolean;
-		/** An entry was no number, the last number is back, and nobody has returned to the field since. */
-		refusing: boolean;
+		/**
+		 * An entry was no number and the last number is back; true until the person returns to the
+		 * field, or a held submit or a new value answers it. Not a smart field's `refusing`, which is a
+		 * key turned away for a moment.
+		 */
+		dropped: boolean;
 	}
 
 	type Native = Omit<
@@ -169,10 +176,10 @@ plain number (`1234.5`). Joins the nearest Field.
 	import type { FieldContext } from "../field/context.svelte.js";
 	import { Input } from "../input/index.js";
 	import { attachFormData } from "../smart-field/form-data.js";
-	import { guardedForms } from "../smart-field/guarded-forms.js";
 	import { refusable } from "../smart-field/refusable.js";
 	import { refusedMoreEn } from "../smart-field/refused-more.js";
 	import { numberMessages } from "./messages.js";
+	import { holdSubmits } from "./submit-hold.js";
 	import { CLICK_AFTER_MS, HOLD_DELAY_MS, HOLD_REPEAT_MS } from "./timing.js";
 
 	let {
@@ -280,12 +287,25 @@ plain number (`1234.5`). Joins the nearest Field.
 	);
 	/** An unreadable text was dropped: a form does not go off with the last number before somebody looked. */
 	let dropped = $state(false);
-	/** One submit was held for that text: the next one goes through. */
+	/** Enter was held for that text: the next submit goes through. */
 	let held = false;
-	$effect(() => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : "")));
+	/** Called by hand as well where a submit may follow in the same task, before any effect. */
+	const mark = () => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : ""));
+	$effect(() => mark());
 
 	/** The person changed something. */
 	let dirty = $state(false);
+	/** The value as this field last wrote or saw it; another one came from outside. */
+	let known = untrack(() => value ?? null);
+	$effect.pre(() => {
+		const now = value ?? null;
+		untrack(() => {
+			if (now === known) return;
+			known = now;
+			dropped = false;
+			dirty = draft !== null;
+		});
+	});
 	const report = $derived.by<NumberFieldState>(() => {
 		const parsed = draft === null ? (value ?? null) : read(draft).taken;
 		const wrong = commitBehavior === "validate" && parsed !== null && numberProblem(parsed, range) !== null;
@@ -294,14 +314,22 @@ plain number (`1234.5`). Joins the nearest Field.
 				parsed !== null ? (wrong ? "invalid" : "valid") : !draft?.trim() ? "empty" : unreadable(draft) ? "malformed" : "partial",
 			parsed,
 			canonical: parsed === null ? (draft ?? "") : String(parsed),
-			invalid: !!(problem ?? invalid),
+			// What Input shows: the field's own word, else its Field's.
+			invalid:
+				problem !== null ||
+				(invalid ?? (restProps["aria-invalid"] == null ? !!field?.invalid : flag(restProps["aria-invalid"]))),
 			dirty,
 			focused: editing,
-			refusing: dropped,
+			dropped,
 		};
 	});
+	// Told only when something in it changed: a caller may feed the state back into a prop.
+	let sent: NumberFieldState | undefined;
 	$effect(() => {
 		const now = report;
+		const before = sent;
+		if (before && (Object.keys(now) as (keyof NumberFieldState)[]).every((key) => now[key] === before[key])) return;
+		sent = now;
 		untrack(() => onStateChange?.(now));
 	});
 
@@ -314,14 +342,23 @@ plain number (`1234.5`). Joins the nearest Field.
 	let stepped = false;
 
 	function write(next: number | null) {
-		const before = value ?? null;
 		draft = null;
 		dropped = false;
+		mark();
+		take(next);
+	}
+
+	/** `value` alone; the text stays as it is. */
+	function take(next: number | null) {
+		const before = value ?? null;
 		if (next === before) return;
 		value = next; // a function binding may refuse: read it back
-		if ((value ?? null) === before) return;
+		known = value ?? null;
+		mark();
+		if (known === before) return;
 		changed = true;
-		onValueChange?.(value ?? null);
+		onValueChange?.(known);
+		known = value ?? null; // the caller may have put another one in its place
 	}
 
 	function tell(name: "input" | "change") {
@@ -331,9 +368,9 @@ plain number (`1234.5`). Joins the nearest Field.
 	}
 
 	/** The reason in the group's line, and spoken. */
-	function explain(event: "fieldrefuse" | "fieldproblem", text: string) {
+	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
 		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text } }));
-		announce(text, { from: ref });
+		if (speak) announce(text, { from: ref });
 	}
 
 	/**
@@ -349,6 +386,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			draft = null;
 			dropped = true;
 			held = false;
+			mark();
 		} else write(taken);
 		const tellWhy = () => {
 			if (lost) explain("fieldrefuse", t.numbersOnly);
@@ -434,7 +472,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	}
 	function handleFocus(e: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
 		onfocus?.(e);
-		dropped = false;
+		seen();
 		here = true;
 		const el = e.currentTarget;
 		// After the browser's own focus step: `select()` in Chrome sends this event before it has selected.
@@ -586,6 +624,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			setTimeout(() => {
 				if (e.defaultPrevented) return;
 				value = initial;
+				known = value ?? null;
 				draft = null;
 				changed = stepped = dropped = dirty = false;
 			});
@@ -596,43 +635,39 @@ plain number (`1234.5`). Joins the nearest Field.
 		};
 	});
 
-	/**
-	 * A form that checks itself reads `value`, not the browser's validity: a click on its button left
-	 * the field, the last number came back, and the same click would save it unseen. So the first
-	 * submit after that is held, as the first Enter is, whatever `novalidate` or `data-guard="off"`
-	 * say; `formnovalidate` lets it through.
-	 */
-	function beforeSubmit(e: Event) {
-		const form = ref?.form;
-		const by = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
-		if (!ref || !form || e.target !== form || e.defaultPrevented || by?.formNoValidate || closed()) return;
-		// `requestSubmit()` leaves no field: the form's check reads what stands there.
-		const told = !settle();
-		finish();
-		if (!dropped) return;
-		const seen = () => {
-			dropped = false;
-			ref?.setCustomValidity(problemText);
-		};
-		if (held) return seen();
-		held = true;
-		// The library's guard holds it and speaks for every field: it reads the mark, which goes after this press.
-		if (guardedForms.has(form) && by?.dataset?.["guard"] !== "off") {
-			ref.setCustomValidity(t.numbersOnly);
-			setTimeout(seen);
-			return;
+	/** A submit reads `value`: give it what stands here, and hold it once for a text that is no number. */
+	function waits(): boolean {
+		if (!ref || closed()) return false;
+		if (draft !== null) {
+			// Still typing (a form that saves on every key): the text is the person's, `value` follows it.
+			if ((ref.getRootNode() as Document | ShadowRoot).activeElement === ref) {
+				if (unreadable(draft)) return true;
+				const { typed, taken } = read(draft);
+				if (typed !== null || !draft.trim()) take(taken);
+				return false;
+			}
+			settle();
+			finish();
 		}
-		e.preventDefault();
-		e.stopImmediatePropagation();
-		seen();
-		ref.focus();
-		if (!told) explain("fieldrefuse", t.numbersOnly);
+		if (dropped && held) seen();
+		return dropped;
+	}
+	function seen() {
+		dropped = false;
+		mark();
 	}
 	$effect(() => {
-		// Above the form, so it runs before every listener on it, whoever came first.
-		const root = ref?.getRootNode();
-		root?.addEventListener("submit", beforeSubmit, { capture: true });
-		return () => root?.removeEventListener("submit", beforeSubmit, { capture: true });
+		const input = ref;
+		if (!input) return;
+		return untrack(() =>
+			holdSubmits({
+				input,
+				waits,
+				mark: () => input.setCustomValidity(t.numbersOnly),
+				seen,
+				explain: (speak) => explain("fieldrefuse", t.numbersOnly, speak),
+			}),
+		);
 	});
 
 	// ── Look ────────────────────────────────────────────────────────────────
@@ -750,6 +785,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			if (own) return;
 			draft = String(next ?? "");
 			dirty = true;
+			seen(); // typed over: the text before is history
 		}
 	}
 	role="spinbutton"

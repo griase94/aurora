@@ -93,16 +93,23 @@ the field. A Field has no such line: put the bounds in its description there.
 An entry that is no number (`22,,5`) is dropped when the field is left, and the
 last number comes back. A form with `novalidate` reads that number and would
 save it unseen, so the field holds the first submit after it, moves focus back
-and says why. The next press goes through. Smart fields in the form install a
+and says why in the field's line: use a FieldGroup, which has one. The next
+press goes through. Smart fields in the form install a
 submit guard, which then does the holding; `data-guard="off"` on the button opts
 out of the guard, not of this one look. A button that saves nothing (Back,
-Delete) takes `formnovalidate`.
+Delete) takes `formnovalidate`; one with `formmethod="dialog"` is never held.
+`form.submit()` sends no event, so nothing can hold it: call `requestSubmit()`.
+
+A form that submits while the person is still typing gets the number so far,
+within the bounds. The text stays as it is, and `onCommit` waits for the end of
+the entry. While the text is no number, nothing is sent.
 
 `value` waits until an entry is finished. `onStateChange` tells what is typed
 right now, in the words the smart fields use:
 
 ```svelte
 <script lang="ts">
+  import { FieldGroup } from "@aurora/svelte/field-group";
   import { NumberField, type NumberFieldState } from "@aurora/svelte/number-field";
 
   let saved = $state<number | null>(20);
@@ -119,13 +126,34 @@ right now, in the words the smart fields use:
     saved = hours;
   }}
 >
-  <NumberField bind:value={hours} min={0} aria-label="Hours" onStateChange={(s) => (entry = s)} />
+  <FieldGroup label="Hours" for="hours">
+    {#snippet children({ describedBy })}
+      <NumberField
+        id="hours"
+        aria-describedby={describedBy}
+        bind:value={hours}
+        min={0}
+        onStateChange={(s) => (entry = s)}
+      />
+    {/snippet}
+  </FieldGroup>
   <button>{unsaved ? "Save changes" : "Save"}</button>
 </form>
 ```
 
-A Save button with `type="button"` sends no `submit`, so nothing can be held:
-stop there while `entry.refusing` is true.
+A Save button with `type="button"` sends no `submit`, so nothing can be held.
+Stop there yourself and go to the field; once the person is back in it,
+`dropped` is false and the next press saves:
+
+```ts
+function save() {
+  if (entry?.verdict === "malformed" || entry?.dropped) {
+    document.getElementById("hours")?.focus();
+    return;
+  }
+  saved = hours;
+}
+```
 
 ### What it reads
 
