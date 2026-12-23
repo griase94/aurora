@@ -14,3 +14,4 @@ export {
   type TabsProps,
   type TabsVariant,
 };
+export { TABS_VARIANT, type TabsStripVariant } from "./variant.js";

@@ -1,0 +1,3 @@
+<Dialog.Content portalProps={{ to: host, disabled }}>One</Dialog.Content>
+<Dialog.Content portalProps={{ to: host, ...rest }}>Two</Dialog.Content>
+<Dialog.Content portalProps={{ to: pick(host, layer) }}>Three</Dialog.Content>
