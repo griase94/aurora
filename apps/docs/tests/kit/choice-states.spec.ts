@@ -120,39 +120,72 @@ test.describe("under a finger", () => {
     isMobile: true,
   });
 
+  const choices = (page: Page, group: string) =>
+    page.locator(group).evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect();
+        const mark = item
+          .querySelector('[data-slot="radio-group-indicator"]')!
+          .getBoundingClientRect();
+        const text = item
+          .querySelector('[data-slot="radio-group-text"]')!
+          .getBoundingClientRect();
+        return {
+          top: box.top,
+          height: box.height,
+          text: text.height,
+          line: text.top,
+          off: (text.top + text.bottom - box.top - box.bottom) / 2,
+          beside: text.left - mark.right,
+          markAt: (mark.top + mark.bottom) / 2 - text.top,
+        };
+      }),
+    );
+  const LIST =
+    '[data-layout="list"][data-orientation] [data-slot="radio-group-item"]';
+
   test("a choice is 44 px high or as high as its text, never both added up", async ({
     page,
   }) => {
     await open(page, "components-choice-radiogroup--layouts");
-    const items = await page.evaluate(() =>
-      [
-        ...document.querySelectorAll(
-          '[data-layout="list"] [data-slot="radio-group-item"]',
-        ),
-      ].map((item) => {
-        const box = item.getBoundingClientRect();
-        const text = item
-          .querySelector('[data-slot="radio-group-text"]')!
-          .getBoundingClientRect();
-        const mark = item
-          .querySelector('[data-slot="radio-group-indicator"]')!
-          .getBoundingClientRect();
-        return {
-          height: box.height,
-          text: text.height,
-          off: (text.top + text.bottom - box.top - box.bottom) / 2,
-          beside: text.left - mark.right,
-        };
-      }),
-    );
-    // Some have a description, some are one line.
-    expect(new Set(items.map((i) => Math.round(i.text))).size).toBeGreaterThan(
-      1,
-    );
+    // One label that needs three lines: its text is higher than a finger.
+    await page
+      .locator(`${LIST} [data-slot="radio-group-text"] > :first-child`)
+      .nth(1)
+      .evaluate((el) => {
+        el.textContent = "Quarterly, in four payments of the same size ".repeat(
+          3,
+        );
+      });
+    const items = await choices(page, LIST);
+    expect(items.some((i) => i.text > 44)).toBe(true);
+    expect(items.some((i) => i.text < 30)).toBe(true);
     for (const { height, text, off, beside } of items) {
       expect(height).toBeCloseTo(Math.max(44, text), 0);
       expect(Math.abs(off)).toBeLessThanOrEqual(1);
       expect(beside).toBeCloseTo(12, 0);
+    }
+  });
+
+  test("choices side by side keep their first lines on one height", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await open(page, "components-choice-radiogroup--widths");
+    const row = await choices(
+      page,
+      'figure:last-of-type [data-orientation="horizontal"] [data-slot="radio-group-item"]',
+    );
+    // One line each, and one with a description.
+    expect(row.length).toBe(4);
+    expect(Math.max(...row.map((i) => i.text))).toBeGreaterThan(
+      Math.min(...row.map((i) => i.text)) + 10,
+    );
+    for (const i of row) {
+      expect(i.height).toBeGreaterThanOrEqual(43.5);
+      expect(Math.abs(i.line - row[0]!.line)).toBeLessThanOrEqual(0.5);
+      // Chosen or not, the mark is where it was: on the first line.
+      expect(Math.abs(i.markAt - row[1]!.markAt)).toBeLessThanOrEqual(0.5);
     }
   });
 });

@@ -91,13 +91,22 @@
     line-height: var(--text-title-s--line-height, 1.35);
   }
   @media (pointer: coarse), (any-pointer: coarse) {
-    /* As high as a finger needs, no higher: one line stands in the middle of
-       it, a label with a description is that high by itself. */
+    /* As high as a finger needs: the text stands in the middle of it, and a
+       choice whose text is higher than that adds nothing. */
     [data-layout="list"] [data-slot="radio-group-item"] {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       align-content: center;
       min-block-size: 2.75rem;
+    }
+    /* Side by side, a choice of one line and one with a description keep their
+       first lines on one height; the text gives the baseline, never the mark,
+       whose dot comes and goes. */
+    [data-orientation="horizontal"][data-layout="list"] > [data-slot="radio-group-items"] {
+      align-items: baseline;
+    }
+    [data-orientation="horizontal"][data-layout="list"] [data-slot="radio-group-text"] {
+      align-self: baseline;
     }
   }
   [data-slot="radio-group-item"][data-disabled] {
