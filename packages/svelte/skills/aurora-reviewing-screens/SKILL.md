@@ -47,9 +47,8 @@ Go through the screen part by part: every control, list, message and overlay.
   decisions where it keeps one (a decisions folder, an ADR, a design log). A look the owner
   picked is no finding; say that it is a pick, and name the record.
 - **Deprecated?** A component or a prop the installed version marks deprecated is a finding,
-  with what replaces it. The card names a deprecated component; for props read the
-  component's entry in `node_modules/@aurora/svelte/kit.json` (the description starts with
-  "Deprecated").
+  with what replaces it. The card says both: a deprecated component in its head, deprecated
+  props in one line under the ones in use.
 - **Workarounds.** Every `aurora-workaround` comment names a gap or an issue; one whose fix
   the installed version already ships is a finding.
 - **From a template?** A file whose first line says `aurora-template: <id>@<version>` is a

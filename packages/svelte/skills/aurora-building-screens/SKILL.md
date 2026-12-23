@@ -29,11 +29,10 @@ a prop.
    decision table of the matching family and the nearest components with when to use them.
    Answer the table's questions and take the first row that fits; a question the task does
    not answer is a question for the person, in the table's words.
-   `pnpm exec aurora-skills component <Name>` prints one component's card: use when, not
-   for, instead, what to ask first. Props and variants are in
-   `node_modules/@aurora/svelte/kit.json`, the exact types in
-   `node_modules/@aurora/svelte/dist/**/*.d.ts`; the pages `kit.json` links to are on
-   Aurora's docs site, not in the package.
+   `pnpm exec aurora-skills component <Name>` prints one component's card: its import, use
+   when, not for, instead, what to ask first, every prop with the values it takes, and an
+   example. Read it before you write the tag, for each component you use. The exact types are
+   in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
 4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
    utilities in the app; whether the library should have it is decided under "When the
