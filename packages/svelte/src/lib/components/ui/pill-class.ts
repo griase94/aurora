@@ -35,7 +35,9 @@
  * hairline — but not free to disappear, because it is the ONLY boundary the
  * inactive pill has now that the surface is card-white on the wash
  * (1.10–1.13:1). That is why --pill-edge is pinned twice, as token text and
- * as a rendered pixel.
+ * as a rendered pixel. The line is the edge of a neutral button, so it follows
+ * the edges axis: the floor (1.4:1) holds at the default preset; under `quiet`
+ * it is a hairline of about 1.2:1 and the label carries the pill.
  *
  * The reason all of it is box-shadow and never `border`: a border vanishes in
  * the active branch and takes 2px of box width with it, which is what made

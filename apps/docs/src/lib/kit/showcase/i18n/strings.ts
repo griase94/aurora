@@ -1277,8 +1277,8 @@ export const STRINGS = {
     de: "Konzentrisches Verschachteln",
   },
   "shape.nesting.lede": {
-    en: "The inner corner is the outer corner minus the padding, never below 4 px: rounded-nested computes it from --nest-outer and --nest-pad on the parent. Move either slider and the inner corner follows.",
-    de: "Die innere Ecke ist die äußere minus den Abstand, nie unter 4 px: rounded-nested rechnet sie aus --nest-outer und --nest-pad am Elternteil. Verschieb einen Regler, die innere Ecke folgt.",
+    en: "The inner corner is the outer corner minus the padding, never below 4 px; once the padding exceeds the outer radius it is the control radius. rounded-nested computes it from --nest-outer and --nest-pad on the parent. Move either slider and the inner corner follows.",
+    de: "Die innere Ecke ist die äußere minus den Abstand, nie unter 4 px; ist der Abstand größer als der äußere Radius, gilt der Radius der Bedienelemente. rounded-nested rechnet sie aus --nest-outer und --nest-pad am Elternteil. Verschieb einen Regler, die innere Ecke folgt.",
   },
   "shape.nesting.outer": { en: "Outer radius", de: "Äußerer Radius" },
   "shape.nesting.pad": { en: "Padding", de: "Abstand" },

@@ -16,7 +16,7 @@
  * Either way the root element carries `brandAttributes(brand)`.
  */
 import { splitLightDark } from "../generate.js";
-import { token } from "../tokens/index.js";
+import { token, withRenamedSlots } from "../tokens/index.js";
 import type { Brand, BrandMode } from "./create.js";
 
 const escapeAttr = (value: string) =>
@@ -85,7 +85,7 @@ export function applyBrand(
   mode: "light" | "dark" = "light",
 ): () => void {
   const previous = new Map<string, string>();
-  for (const [name, value] of Object.entries(brand.values)) {
+  for (const [name, value] of Object.entries(withRenamedSlots(brand.values))) {
     const slot = token(name);
     const css =
       slot?.type === "color" && value.dark !== undefined

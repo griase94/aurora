@@ -244,7 +244,7 @@
   "packages/svelte/src/lib/components/ui/timeline/Timeline.mdx → packages/svelte/src/lib/components/ui/timeline/TimelineItem.svelte:123": "73dab371f2589c8f",
   "packages/svelte/src/lib/components/ui/timeline/Timeline.mdx → packages/svelte/src/lib/components/ui/timeline/TimelineItem.svelte:169": "15340c8de1381287",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:22-26": "dfa5197f2222f1c9",
-  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:28-38": "f6f6e3636ec08cda",
+  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:28-40": "337fa7e0b5a6182f",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:40-42": "3cd9eb1de0282882",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:45-49": "cc270ccb534dec74",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:50-79": "d26f5462ca89b2d9",
