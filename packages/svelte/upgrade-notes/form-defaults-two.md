@@ -1,0 +1,24 @@
+# A hint keeps its distance, and a form in a dialog stands closer
+
+- A field with a hint (`hint` on `FieldGroup` or a smart field, `description` on `Field.Root`) in a
+  form keeps the whole gap below it, 16 px to the next label at every `formRhythm`. It was 9 px, so
+  the hint read as the next field's. Such a field takes 7 px more at `tight`, `snug` and `regular`;
+  an error or a question in the hint's place still moves nothing.
+  - Remove a margin you added under a field with a hint. Find: `grep -rnE "hint=|description=" src`.
+- A form in a `Dialog` or `Sheet` that names no rhythm stands 10 px apart, frame to next label, and
+  from 640 px on 16 px; it was 16 px, and 20 px from 768 px on. This is `formRhythm="auto"`.
+  - Keep the page's pitch there: name one, `rhythm="snug"` on the `Fieldset`, or
+    `{...formRhythmAttrs("snug")}` on the dialog's form. A rhythm named on `AuroraRoot` or in
+    `provideAurora` holds in dialogs as before.
+  - A length of your own (`--au-form-row-gap`) on `:root` no longer reaches them: set it on
+    `[data-slot="dialog-content"], [data-slot="sheet-content"]` too.
+    Find: `grep -rn "form-row-gap" src`.
+- New: `formRhythm="dense"` is that 10 px pitch by name, with 4 px between a label and its control.
+  `--au-form-row-gap` now takes any length from `0.625rem` up.
+- A stacked `HeroPair` in a form keeps the form's gap (it was 12 px everywhere). Remove `gap-y-*`
+  from it. Find: `grep -rn "<HeroPair" src`.
+- An `EmailField` with `asciiOnly` no longer keeps an empty second row on a phone in a form at
+  `tight` or `snug`.
+- A row of fields inside a form (`grid gap-4`) that stacks on a phone: give it the class
+  `form-rows` and `gap-x-4`, so it keeps the form's pitch in a dialog too.
+- Check: the longest dialog form at 390 and 1440 px, and a form with hints.

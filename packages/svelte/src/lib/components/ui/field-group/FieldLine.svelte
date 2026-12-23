@@ -41,6 +41,7 @@
 		content,
 		hint,
 		hintSnippet,
+		hinted,
 		hold = false,
 		reserve = true,
 		slot = 'field-hint',
@@ -55,6 +56,8 @@
 		hint?: string;
 		/** A hint with markup (FieldGroup `hint` as a snippet); wins over `hint`. */
 		hintSnippet?: Snippet;
+		/** The field has a hint that comes with `content` (default: `hint` or `hintSnippet` is given): the gap below it stays whole, whatever stands in its place. */
+		hinted?: boolean;
 		hold?: boolean;
 		/** Rows to reserve (true = 1, false/0 = none) so a voice appearing never moves the page. */
 		reserve?: boolean | number;
@@ -335,7 +338,7 @@
 		const min = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) * (raw.endsWith('rem') ? rem : 1) : 1.75 * rem;
 		const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 359.98px)').matches;
 		// As in the CSS below: a form that keeps no room for one sentence keeps none for a second.
-		const n = narrow && !roomBelow && min >= 0.9875 * rem ? Math.max(rows, 2) : rows;
+		const n = min < 0.9875 * rem ? 1 : narrow && !roomBelow ? Math.max(rows, 2) : rows;
 		// The resting row (quick picks) is at least its own height, as in the CSS.
 		return Math.max(node.hasAttribute('data-rest') ? 1.75 * rem : 0, min + (n - 1) * 1.05 * rem);
 	}
@@ -460,6 +463,8 @@
 	data-tone={shown?.tone ?? 'idle'}
 	data-reserve={rows || undefined}
 	data-rest={shown?.key === REST_KEY ? '' : undefined}
+	data-hint={(hinted ?? !!(hint || hintSnippet)) ? '' : undefined}
+	data-silent={shown ? undefined : ''}
 	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
@@ -519,12 +524,16 @@
 		/* One chip row; in a form what its pitch leaves (form-rhythm.css). */
 		.smart-line {
 			--smart-line-min: var(--_line-min, 1.75rem);
+			/* A row beyond the first, where the line keeps room for a sentence at
+			   all (the clamp is a switch): in a form under the `regular` pitch it
+			   opens with what it says, and empty rows would be a second rhythm. */
+			--_row: clamp(0rem, (var(--smart-line-min) - 0.9875rem) * 1000, 1.05rem);
 			--smart-chip-h: var(--_chip-h, 1.625rem);
 		}
 		.smart-line[data-reserve] {
 			min-height: max(
 				var(--_rest-min, 0rem),
-				calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem)
+				calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * var(--_row))
 			);
 		}
 		/* The field's resting row (quick picks) is content: it has its own height. */
@@ -540,19 +549,12 @@
 		/* BELOW 360 px the longest field sentences need two rows: the 320 rule is
 		   "max two rows, never a cut", so a reserving line holds
 		   at least two there. At 360 and wider every sentence fits one row. A
-		   constant per breakpoint, so focus never moves it. Only where the line
-		   keeps room for a sentence at all (the clamp is a switch): in a form
-		   under the `regular` pitch it opens with what it says, and a second
-		   empty row would be a second rhythm. */
+		   constant per breakpoint, so focus never moves it. */
 		@media (max-width: 359.98px) {
 			.smart-line[data-reserve] {
 				min-height: max(
 					var(--_rest-min, 0rem),
-					calc(
-						var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem +
-							(max(var(--smart-line-rows, 1), 2) - var(--smart-line-rows, 1)) *
-							clamp(0rem, (var(--smart-line-min) - 0.9875rem) * 1000, 1.05rem)
-					)
+					calc(var(--smart-line-min) + (max(var(--smart-line-rows, 1), 2) - 1) * var(--_row))
 				);
 			}
 		}
@@ -560,7 +562,7 @@
 		   row draws over into the room below. Nothing under the field moves. */
 		.smart-line[data-reserve][data-room-below] {
 			--smart-line-min: var(--_line-below, 1.25rem);
-			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
+			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * var(--_row));
 		}
 		.smart-line[data-reserve][data-room-below='chips'] {
 			height: var(--smart-line-min);

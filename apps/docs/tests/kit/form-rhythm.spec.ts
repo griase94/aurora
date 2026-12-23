@@ -1,14 +1,19 @@
 /**
  * One pitch for every field of a form: the way from a field's frame to the
- * next label is the same whatever the fields say, and what a field says while
- * someone types moves nothing. Only a layout can prove it.
+ * next label is the same for every kind of field, and what a field says while
+ * someone types moves nothing. A hint, there from the start, keeps the
+ * container's whole gap below it. Only a layout can prove it.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
+const FORM_RHYTHMS = ["auto", "dense", "tight", "snug", "regular", "roomy"];
+
 const STORY = "components-fields-fieldgroup--form-rhythm";
 const KINDS = "components-fields-fieldgroup--form-rhythm-kinds";
 const GROUP = '[data-slot="field-group"]';
+/** A field with a one-line hint: 6 px, a text row, the container's gap. */
+const HINTED = 6 + 16.8 + 16;
 
 async function open(page: Page, args: string, story = STORY) {
   await page.goto(`${storyUrl(story)}&args=${args}`, { waitUntil: "load" });
@@ -157,6 +162,56 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
         `${w}: ${scope}`,
       ).toBe(px);
   }
+  // In a Dialog or Sheet it stands closer: dense on a phone, then tight.
+  for (const [w, px] of [
+    [390, "0.625rem"],
+    [639, "0.625rem"],
+    [640, "1rem"],
+    [3440, "1rem"],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: 900 });
+    const form = '<div data-form class="form-rows"></div>';
+    for (const [over, want] of [
+      [`<div data-slot="dialog-content">${form}</div>`, px],
+      [`<div data-slot="sheet-content">${form}</div>`, px],
+      // Its own density, the app's `auto`, a form's own `auto`.
+      [
+        `<div data-slot="dialog-content" data-aurora-density="comfortable">${form}</div>`,
+        px,
+      ],
+      [
+        `<div data-slot="dialog-content" data-aurora-density="compact" data-aurora-form-rhythm="auto"><div data-form data-slot="fieldset" data-app-form-rhythm="auto"></div></div>`,
+        px,
+      ],
+      [
+        `<div data-slot="sheet-content" data-aurora-form-rhythm="snug"><div data-form data-slot="fieldset" data-aurora-form-rhythm="auto"></div></div>`,
+        px,
+      ],
+      [
+        `<div data-slot="sheet-content"><div data-aurora-density="touch">${form}</div></div>`,
+        px,
+      ],
+      // A rhythm the app names holds there, from the page's element too.
+      [
+        `<div data-slot="dialog-content" data-aurora-form-rhythm="snug">${form}</div>`,
+        "1.25rem",
+      ],
+      [
+        `<div data-aurora-form-rhythm="regular"><div data-slot="dialog-content">${form}</div></div>`,
+        "2rem",
+      ],
+      [
+        `<div data-slot="dialog-content" data-aurora-form-rhythm="regular"><div data-form data-slot="fieldset" data-app-form-rhythm="regular" data-aurora-density="compact"></div></div>`,
+        "2rem",
+      ],
+      // A length on the form wins.
+      [
+        `<div data-slot="dialog-content"><div data-form class="form-rows" style="--au-form-row-gap: 3rem"></div></div>`,
+        "3rem",
+      ],
+    ] as const)
+      expect(await at(over), `${w}: ${over}`).toBe(want);
+  }
   // A dense scope starts at tight, whatever stands around it.
   expect(
     await at(
@@ -263,6 +318,15 @@ test("on the narrowest phone a smart field stands at the pitch of a plain one", 
   expect(all.length).toBeGreaterThan(3);
   for (const p of all)
     expect(Math.abs(p - 16), all.join(", ")).toBeLessThanOrEqual(1);
+  // Nor does one that asks for more rows than one keep them empty.
+  await page
+    .locator("[data-smart-line]")
+    .evaluateAll((els) =>
+      els.forEach((e) =>
+        (e as HTMLElement).style.setProperty("--smart-line-rows", "2.4"),
+      ),
+    );
+  expect(await pitches(page)).toEqual(all);
   // Where the form keeps room for a sentence, a smart field keeps two rows
   // there: its longest sentence, so nothing moves.
   await open(page, "formRhythm:regular;says:nothing");
@@ -280,8 +344,13 @@ for (const width of [390, 1440]) {
         await open(page, `disabled:!${disabled};formRhythm:regular`, KINDS);
         const all = await pitches(page);
         expect(all.length).toBeGreaterThan(4);
-        for (const p of all)
-          expect(Math.abs(p - 32), all.join(", ")).toBeLessThanOrEqual(1);
+        all.forEach((p, i) =>
+          // The second field has a description, which keeps the whole gap.
+          expect(
+            Math.abs(p - (i === 1 ? HINTED : 32)),
+            all.join(", "),
+          ).toBeLessThanOrEqual(1),
+        );
         const list = await page
           .locator('[data-slot="field"]:has([data-slot="checkbox"])')
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
@@ -300,8 +369,10 @@ for (const width of [390, 1440]) {
       expect(all.length).toBeGreaterThan(4);
       all.forEach((p, i) => {
         // The second field has a description, which opens its row.
-        if (i === 1) expect(p, all.join(", ")).toBeGreaterThan(px + 5);
-        else expect(Math.abs(p - px), all.join(", ")).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(p - (i === 1 ? HINTED : px)),
+          all.join(", "),
+        ).toBeLessThanOrEqual(1);
       });
     });
 
@@ -351,25 +422,36 @@ for (const width of [390, 1440]) {
       ["regular", 32],
       ["roomy", 40],
     ] as const) {
-      test(`${rhythm}: ${px} px under every field, whatever it says`, async ({
+      test(`${rhythm}: ${px} px under every field, an error included; a hint keeps its own gap`, async ({
         page,
       }) => {
+        const hinted = Math.max(px, HINTED);
+        const at: Record<string, number[]> = {};
         for (const says of ["nothing", "hints", "errors"]) {
           await open(page, `formRhythm:${rhythm};says:${says}`);
           const all = await pitches(page);
           expect(all.length).toBeGreaterThan(3);
           for (const p of all)
             expect(
-              Math.abs(p - px),
+              Math.min(
+                Math.abs(p - px),
+                says === "nothing" ? Infinity : Math.abs(p - hinted),
+              ),
               `${says}: ${all.join(", ")}`,
             ).toBeLessThanOrEqual(1);
+          at[says] = await tops(page);
         }
+        // An error stands where the hint stood, or in the room of a silent field.
+        at.errors!.forEach((top, i) =>
+          expect(Math.abs(top - at.hints![i]!)).toBeLessThanOrEqual(0.6),
+        );
       });
     }
 
-    for (const [rhythm, px] of [
-      ["tight", 16],
-      ["snug", 20],
+    for (const [rhythm, px, sentence] of [
+      ["dense", 10, 30],
+      ["tight", 16, 32],
+      ["snug", 20, 32],
     ] as const)
       test(`${rhythm}: ${px} px where a field is silent, a sentence opens its row`, async ({
         page,
@@ -380,15 +462,69 @@ for (const width of [390, 1440]) {
         await open(page, `formRhythm:${rhythm};says:errors`);
         const all = await pitches(page);
         expect(
-          all.some((p) => Math.abs(p - 32) <= 1),
+          all.some((p) => Math.abs(p - sentence) <= 1),
           all.join(", "),
         ).toBe(true);
+        // At `dense` a hint has 4 px above it and 10 below.
+        const hinted = rhythm === "dense" ? 4 + 16.8 + 10 : HINTED;
         for (const p of all)
           expect(
-            Math.min(Math.abs(p - px), Math.abs(p - 32)),
+            Math.min(...[px, sentence, hinted].map((x) => Math.abs(p - x))),
             all.join(", "),
           ).toBeLessThanOrEqual(1);
       });
+
+    test("a hint stands nearer to its own field than to the next label", async ({
+      page,
+    }) => {
+      for (const rhythm of FORM_RHYTHMS) {
+        await open(page, `formRhythm:${rhythm};says:hints`);
+        // The e-mail field (a smart line) and the purpose (a plain one).
+        const gaps = await page.evaluate(() => {
+          const groups = [
+            ...document.querySelectorAll<HTMLElement>(
+              '[data-slot="field-group"][data-hint]',
+            ),
+          ];
+          return groups.map((g) => {
+            const hint = g
+              .querySelector('[data-slot="field-hint"]')!
+              .getBoundingClientRect();
+            const frame = g
+              .querySelector('[data-slot="smart-shell"], [data-slot="input"]')!
+              .getBoundingClientRect();
+            const below = [...document.querySelectorAll("label")]
+              .map((l) => l.getBoundingClientRect())
+              .filter((l) => l.top > hint.bottom && l.left <= frame.left + 1);
+            return {
+              above: hint.top - frame.bottom,
+              below: Math.min(...below.map((l) => l.top)) - hint.bottom,
+            };
+          });
+        });
+        expect(gaps.length, rhythm).toBe(2);
+        for (const g of gaps)
+          expect(g.below, `${rhythm}: ${JSON.stringify(gaps)}`).toBeGreaterThan(
+            2 * g.above - 1,
+          );
+      }
+    });
+
+    test("auto: a question in a hint's place moves nothing", async ({
+      page,
+    }) => {
+      await open(page, "formRhythm:auto;says:hints");
+      const before = await tops(page);
+      const mail = page.locator(GROUP).nth(1);
+      const input = mail.locator("input:not([type=hidden])").first();
+      await input.click();
+      await input.pressSequentially("max@gmial.com", { delay: 20 });
+      await input.press("Tab");
+      await expect(
+        mail.locator("[data-smart-line] [data-smart-chip]").first(),
+      ).toBeVisible();
+      expect(await tops(page)).toEqual(before);
+    });
 
     test("regular: a question that comes while someone types moves nothing", async ({
       page,
