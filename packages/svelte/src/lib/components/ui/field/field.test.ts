@@ -69,6 +69,22 @@ describe("Field wiring per joined control", () => {
     expect(screen.getByTestId("field").hasAttribute("data-disabled")).toBe(true);
   });
 
+  it("checkbox row: a disabled or read-only field reaches the box; its own prop wins", async () => {
+    const { unmount } = render(Harness, { props: { control: "checkbox-row", root: { disabled: true } } });
+    expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
+    unmount();
+    const own = render(Harness, {
+      props: { control: "checkbox-row", root: { disabled: true }, own: { disabled: false } },
+    });
+    expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(false);
+    own.unmount();
+    render(Harness, { props: { control: "checkbox-row", root: { readonly: true } } });
+    const input = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(input.getAttribute("aria-readonly")).toBe("true");
+    await fireEvent.click(input);
+    expect(input.checked).toBe(false);
+  });
+
   it("checkbox: the field's error marks the box invalid", () => {
     render(Harness, { props: { control: "checkbox", root: { error: "Confirm this." } } });
     const input = screen.getByRole("checkbox");

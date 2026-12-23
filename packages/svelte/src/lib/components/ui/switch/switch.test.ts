@@ -33,6 +33,14 @@ describe("Switch", () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true);
   });
 
+  it("read-only and off does not stop the form, though it is required", () => {
+    render(Switch, { props: { "aria-label": "x", required: true, readonly: true } });
+    expect(input().checkValidity()).toBe(true);
+    cleanup();
+    render(Switch, { props: { "aria-label": "x", required: true } });
+    expect(input().checkValidity()).toBe(false);
+  });
+
   it("a function binding that refuses sees no callback and the input stays off", async () => {
     const onCheckedChange = vi.fn();
     const { container } = render(Harness, { props: { mode: "function", refuse: true, onCheckedChange } });
