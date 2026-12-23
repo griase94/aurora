@@ -239,11 +239,17 @@
 			min-inline-size: 0;
 		}
 
-		/* A figure shares the title's baseline. The block asks for more room, so
-		   the actions move down before the figure does; the title keeps 14rem,
-		   and below that the figure stands under it, at the start. */
+		/* A figure shares the title's baseline. The block asks for room for a
+		   title, a pill and the figure, so the actions move down before the title
+		   is squeezed; the title keeps 14rem, and below that the figure stands
+		   under it, at the start. */
 		.text.with-figure {
-			flex-basis: 24rem;
+			flex-basis: 28rem;
+		}
+
+		/* A number is not a part of the button beside it. */
+		.title-row:has(> .with-figure) {
+			column-gap: 1.5rem;
 		}
 
 		.with-figure > .title-line {

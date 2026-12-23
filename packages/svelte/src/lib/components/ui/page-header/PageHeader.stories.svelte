@@ -163,6 +163,7 @@
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowRow, "actions-row")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="row": the actions under the title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, narrowIcon, "actions-icon")}<figcaption class="text-xs text-(--au-ink-3)">actionsLayout="icon": one icon button on the title line; an empty back label reads "Back"</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, withFigure, "figure")}<figcaption class="text-xs text-(--au-ink-3)">A figure: the record's one number at the end of the title line, on its baseline</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(880, figureActions, "figure-beside")}<figcaption class="text-xs text-(--au-ink-3)">A figure and actions: more room between them than between two buttons</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(600, figureActions, "figure-actions")}<figcaption class="text-xs text-(--au-ink-3)">Too little room for all three: the actions move down first</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(320, figureLong, "figure-narrow")}<figcaption class="text-xs text-(--au-ink-3)">On a phone the figure stands under a long title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, withTabs)}<figcaption class="text-xs text-(--au-ink-3)">Local tabs under the header</figcaption></figure>

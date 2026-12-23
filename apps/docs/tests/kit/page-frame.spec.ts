@@ -703,6 +703,10 @@ test("a figure ends the title line on the title's baseline; the actions move dow
   );
   expect(Math.abs(wide.figure.right - wide.row.right)).toBeLessThanOrEqual(1);
 
+  const beside = await read("figure-beside");
+  expect(beside.actions!.top).toBeLessThan(beside.title.bottom);
+  expect(beside.actions!.left - beside.figure.right).toBeGreaterThanOrEqual(23);
+
   const tight = await read("figure-actions");
   expect(Math.abs(tight.baselines[0] - tight.baselines[1])).toBeLessThanOrEqual(
     TOLERANCE,
