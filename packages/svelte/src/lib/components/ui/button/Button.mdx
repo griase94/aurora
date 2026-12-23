@@ -151,7 +151,10 @@ Three ways of not acting, three surfaces, each with words:
 - **Busy** (running): keeps its colour, its width (measured as it starts) and
   its focus: it is `aria-busy` and `aria-disabled`, never natively disabled,
   and refuses a second press. The spinner pulses instead of spinning under
-  reduced motion.
+  reduced motion. When the work starts on the button that was pressed or holds
+  focus, a screen reader hears the form family's `pending` word („Working…“),
+  once; `messages` changes it for one button. A button made pending from
+  elsewhere stays silent, and the end is only spoken as `doneLabel`.
 
 **Done** confirms in place: the label steps out, a check draws itself and
 `doneLabel` reads for 1.6 s (`doneMs`), then the label returns. It is announced once,

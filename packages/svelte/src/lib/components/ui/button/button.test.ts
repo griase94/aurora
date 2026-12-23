@@ -17,6 +17,12 @@ import { createRawSnippet } from "svelte";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCKED_CANCEL } from "../dialog/dialog-footer.svelte";
+import * as announcer from "../../../a11y/announce.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+} from "../_shared/aurora-context.js";
+import { formMessagesDe } from "../../../locales/de/chrome.js";
 import Button, {
   BUTTON_FIT_CONTAINER,
   buttonVariants,
@@ -488,5 +494,77 @@ describe("Button wrapping (WCAG 1.4.4)", () => {
     for (const size of ["sm", "icon", "icon-sm"] as const) {
       expect(buttonVariants({ size })).toContain("whitespace-nowrap");
     }
+  });
+});
+
+describe("Button pending announcement", () => {
+  const spy = () => vi.spyOn(announcer, "announce").mockImplementation(() => {});
+  afterEach(() => vi.restoreAllMocks());
+
+  it("speaks once when a focused button becomes pending", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    const el = root(container);
+    el.focus();
+    await rerender({ pending: true, children: label });
+    expect(announce.mock.calls).toEqual([["Working…", { from: el }]]);
+  });
+
+  it("stays silent for a button that was neither focused nor pressed", async () => {
+    const announce = spy();
+    const { rerender } = render(Button, { props: { pending: false, children: label } });
+    await rerender({ pending: true, children: label });
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("speaks for a press that did not focus the button", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    const el = root(container);
+    await fireEvent.click(el);
+    expect(document.activeElement).not.toBe(el);
+    await rerender({ pending: true, children: label });
+    expect(announce).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks once per start, not for other changes while pending", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    root(container).focus();
+    await rerender({ pending: true, children: label });
+    await rerender({ pending: true, variant: "secondary", children: label });
+    expect(announce).toHaveBeenCalledTimes(1);
+    await rerender({ pending: false, children: label });
+    await rerender({ pending: true, children: label });
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the word from the context's pack, or from `messages`", async () => {
+    const announce = spy();
+    const context = new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ messages: { form: formMessagesDe } })]]);
+    const packed = render(Button, { props: { pending: false, children: label }, context });
+    root(packed.container).focus();
+    await packed.rerender({ pending: true, children: label });
+    expect(announce.mock.lastCall?.[0]).toBe("Wird ausgeführt …");
+    cleanup();
+    const own = { pending: false, messages: { pending: "Sending" }, children: label };
+    const mine = render(Button, { props: own, context });
+    root(mine.container).focus();
+    await mine.rerender({ ...own, pending: true });
+    expect(announce.mock.lastCall?.[0]).toBe("Sending");
+  });
+
+  it("ends with the done label alone, or with nothing", async () => {
+    const announce = spy();
+    const props = { pending: false, done: false, doneLabel: "Booked", children: label };
+    const { container, rerender } = render(Button, { props });
+    root(container).focus();
+    await rerender({ ...props, pending: true });
+    await rerender({ ...props, done: true });
+    expect(announce.mock.calls.map((c) => c[0])).toEqual(["Working…", "Booked"]);
+    await rerender({ ...props, pending: true });
+    announce.mockClear();
+    await rerender(props);
+    expect(announce).not.toHaveBeenCalled();
   });
 });

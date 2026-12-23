@@ -350,7 +350,11 @@
 			 * neutral|critical (`ButtonLook`); any other pair renders neutral.
 			 */
 			tone?: ButtonTone;
-			/** Submit in flight: spinner, keeps focus and width, refuses a second press; `aria-busy` on the button. */
+			/**
+			 * Submit in flight: spinner, keeps focus and width, refuses a second press; `aria-busy` on
+			 * the button. When it starts on a focused or just pressed button, the form family's
+			 * `pending` word is spoken.
+			 */
 			pending?: boolean;
 			/**
 			 * The old name of `pending`.
@@ -489,6 +493,7 @@
 	// Only the form family's `done` word, not the whole messages machinery.
 	const doneWord = messageKey("form", "done", "Saved");
 	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
+	const pendingWord = messageKey("form", "pending", "Working…");
 	// `loading` is the old name of `pending`.
 	const pending = $derived(pendingProp ?? loading);
 	const look = $derived(resolveButtonLook(variant, tone));
@@ -526,6 +531,9 @@
 		});
 	});
 
+	// Set by a press that went through: Safari does not focus a button on click,
+	// so focus alone cannot say that this button started the work.
+	let pressed = false;
 	// Busy refuses everything: a second submit never leaves. Gated refuses
 	// the default action (submit, navigation) but lets the caller's handler
 	// run, so it can point at the reason.
@@ -535,6 +543,7 @@
 			return;
 		}
 		if (gated) e.preventDefault();
+		pressed = true;
 		(onclick as ((e: MouseEvent) => void) | null | undefined)?.(e);
 	}
 
@@ -783,6 +792,22 @@
 		const check = () => (wrapped = wrappedIconSide(el));
 		check();
 		return watchWrap(el, check);
+	});
+
+	// A focused control whose attributes change is not read again, so the start of
+	// the work is spoken. A button made pending from elsewhere stays silent. The end
+	// has no word of its own: `done` speaks, and a refusal is the caller's message.
+	let wasBusy = untrack(() => busy);
+	$effect(() => {
+		const now = busy;
+		untrack(() => {
+			if (now && !wasBusy) {
+				if (ref && (pressed || document.activeElement === ref))
+					announce(ownMessages?.pending ?? pendingWord(), { from: ref });
+				pressed = false;
+			}
+			wasBusy = now;
+		});
 	});
 
 	// The done state is a moment, not a mode: it returns on its own. The timer
