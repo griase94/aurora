@@ -25,9 +25,10 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
   to width, also at 3440 px. The same story before and after when something existed before. Content
   as it really comes: the longest label, the empty state, the error.
 - The diff or the branch, to find causes. Not the author's account of why it looks this way.
-- What was decided: the component's page with its named looks, and
-  `docs/design/kit/DESIGN-SYSTEM.md`. A documented choice is no finding; what it does to a reader
-  (too little contrast, a state nobody can read) still is.
+- What was decided: the component's page with its named looks, `PRODUCT.md` (for whom), `DESIGN.md`
+  (the rules of the look, and whether the library, an app or a brand decides a thing) and
+  `.impeccable/critique/ignore.md` (deliberate choices, in exact words). A documented choice is no
+  finding; what it does to a reader (too little contrast, a state nobody can read) still is.
 
 ## What the judge does
 
