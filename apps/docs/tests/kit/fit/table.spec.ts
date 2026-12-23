@@ -356,3 +356,48 @@ for (const [look, height, gap] of [
     for (const air of compact) expect(air).toBeGreaterThanOrEqual(3.5);
   });
 }
+
+// Which rows a control raises.
+test.describe("table rows with a control, scope", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  const heights = (rows: Element[]) =>
+    rows.map((row) => row.getBoundingClientRect().height);
+
+  test("kiosk rows stay 64 px", async ({ page }) => {
+    await page.goto(`${storyUrl(`${TITLE}--playground`)}&args=density:kiosk`, {
+      waitUntil: "load",
+    });
+    const rows = page.locator("tbody tr");
+    await rows.first().waitFor();
+    for (const height of await rows.evaluateAll(heights))
+      expect(height).toBeCloseTo(64, 0);
+  });
+
+  test("loading rows are 48 px under a marked head", async ({ page }) => {
+    await page.goto(
+      `${storyUrl(`${TITLE}--row-controls`)}&args=loading:!true`,
+      { waitUntil: "load" },
+    );
+    const rows = page.locator('[data-slot="table-skeleton-row"]');
+    await rows.first().waitFor();
+    for (const height of await rows.evaluateAll(heights))
+      expect(height).toBeCloseTo(48, 0);
+  });
+
+  test("a nested table's control leaves the outer rows", async ({ page }) => {
+    await page.goto(storyUrl(`${TITLE}--states`), { waitUntil: "load" });
+    const root = page.locator('[data-slot="table"]').first();
+    await root.locator("tbody tr").first().waitFor();
+    const height = await root.evaluate((table) => {
+      const rows = table.querySelectorAll("tbody tr");
+      rows[0]!
+        .querySelector("td")!
+        .insertAdjacentHTML(
+          "beforeend",
+          '<table><tbody><tr><td data-control-scope="row"></td></tr></tbody></table>',
+        );
+      return rows[1]!.getBoundingClientRect().height;
+    });
+    expect(height).toBeCloseTo(40, 0);
+  });
+});

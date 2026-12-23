@@ -397,8 +397,16 @@
 			line-height: 1.25rem;
 		}
 		/* A row stands clear of the control in it: at one height the buttons of
-		   neighbouring rows touched each other and the hairline between them. */
-		.au-table:has(:global(tbody [data-control-scope="row"])) {
+		   neighbouring rows touched each other and the hairline between them.
+		   A marked head reserves the height while the rows load. Child
+		   combinators, so a nested table's controls raise only its own rows;
+		   kiosk rows keep their own height. */
+		:global(.au-table:not([data-kiosk]):has(
+			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > thead > tr > th[data-control-scope="row"],
+			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > [data-control-scope="row"],
+			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > [data-control-scope="row"],
+			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > :not([data-slot="table"], table) > [data-control-scope="row"]
+		)) {
 			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-control-h-row) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
 		}
 		.au-table[data-kiosk] {

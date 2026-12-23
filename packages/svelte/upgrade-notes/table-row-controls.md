@@ -5,7 +5,12 @@
   under a coarse pointer. The buttons of neighbouring rows touched before.
 - A compact table keeps 40 px rows, where a default button stands 1 px clear; use `size="sm"`
   controls there for the same air.
-- The old height: `--au-table-control-gap: 0rem` on the table.
-- Find: `grep -rnE "CONTROL_ROW_SCOPE|data-control-scope" src --include="*.svelte"`.
-- Do: nothing. For a denser table set `density="compact"` on it, or put the actions in a menu.
+- At the `touch` density rows with a control go from 48 to 52 px. A footer row follows the body
+  rows' height.
+- The old height: `--au-table-control-gap: 0rem` on the table, at the default density only. A
+  compact table then gets 32 px rows, below its old 40.
+- Find: `grep -rnE 'CONTROL_ROW_SCOPE|data-control-scope|size="row"' src --include="*.svelte"`
+  (a `size="row"` button stamps the scope itself).
+- Do: mark that column's `Table.Head` with `data-control-scope="row"`, so loading rows do not
+  grow when the data arrives. Otherwise nothing. For a denser table set `density="compact"` on it, or put the actions in a menu.
 - Check: a table with a button in every row, at 390 and at 1440.
