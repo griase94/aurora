@@ -23,6 +23,7 @@ const ROUTES = [
   "#/p/compose-kasse",
   "#/t",
   "#/t/public-submission",
+  "#/t/index-list",
 ];
 const VIEWPORTS = [
   { width: 1440, height: 900 },

@@ -57,8 +57,13 @@ const titleOf = (html: string) =>
  * lowercase letters and no shape test can tell it from a word; the one word of
  * that shape the build ships (an Inter subset, `inter-cyrillic.woff2`) is named
  * out. Exact would need a manifest, which neither tool writes.
+ *
+ * A digit may follow the hash (`messages-zc5l4I4_2.js`): rolldown compares the
+ * names of chunks without regard to case before it knows their hashes, and the
+ * counters that stand in for them use both cases, so two chunks of one name can
+ * count as the same. The hash before the digit still covers the content.
  */
-export const HASHED = /-(?!cyrillic\.)[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
+export const HASHED = /-(?!cyrillic\.)[A-Za-z0-9_-]{8}[2-9]?\.[A-Za-z0-9]+$/;
 
 /** Spellings of a root-absolute manager link in a bundle: a plain string, a template with a root part, a concatenation. */
 const ROOT_MANAGER_LINK =
