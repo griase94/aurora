@@ -1,9 +1,10 @@
 /**
- * A component imports its own stylesheet; an entry that only re-exports does
+ * A component imports its own stylesheet; a module that only hands it on does
  * not. The package marks its modules free of side effects (package.json,
  * "sideEffects"), so a build that takes `Toggletip` from an entry follows the
  * re-export to the component and leaves the entry out, and with it whatever
  * the entry imported for its effect. The page then shows a bare component.
+ * Read over every module of the package, not only the entries.
  */
 import { globSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -17,8 +18,8 @@ const STYLESHEET = /^import ["'][^"']+\.css["'];?$/m;
 /** A component handed on: an app that takes only this one drops the entry, whatever else is in it. */
 const HANDED_ON = /^export \{[^}]*\} from ["'][^"']+\.svelte["']/m;
 
-/** The entries whose stylesheet a build can leave out. */
-function bareEntries(files: { file: string; source: string }[]): string[] {
+/** The modules whose stylesheet a build can leave out. */
+function losesItsSheet(files: { file: string; source: string }[]): string[] {
   return files
     .filter(
       ({ source }) =>
@@ -29,23 +30,26 @@ function bareEntries(files: { file: string; source: string }[]): string[] {
 }
 
 describe("component stylesheets", () => {
-  const entries = globSync("**/index.ts", { cwd: LIB }).map((file) => ({
-    file: relative(LIB, join(LIB, file)),
-    source: readFileSync(join(LIB, file), "utf8"),
-  }));
+  const modules = globSync("**/*.ts", { cwd: LIB })
+    .filter((file) => !/\.(?:test|stories|d)\.ts$/.test(file))
+    .map((file) => ({
+      file: relative(LIB, join(LIB, file)),
+      source: readFileSync(join(LIB, file), "utf8"),
+    }));
 
-  it("finds the entries", () => {
-    expect(entries.length).toBeGreaterThan(50);
+  it("finds the modules, and some that import a stylesheet for their own code", () => {
+    expect(modules.length).toBeGreaterThan(200);
+    expect(modules.some(({ source }) => STYLESHEET.test(source))).toBe(true);
   });
 
-  it("no entry that only re-exports imports a stylesheet", () => {
-    expect(bareEntries(entries)).toEqual([]);
+  it("no module that only hands a component on imports a stylesheet", () => {
+    expect(losesItsSheet(modules)).toEqual([]);
   });
 
   it("tells the two kinds apart", () => {
     const css = 'import "./x.css";\n';
     expect(
-      bareEntries([
+      losesItsSheet([
         {
           file: "a",
           source: `${css}export { default as X } from "./X.svelte";`,

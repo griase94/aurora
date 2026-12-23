@@ -5,12 +5,9 @@
   label stays in sight. Where there is no room above, it opens below.
 - The disc is drawn on the button's `::before`. A background or border an app gave the
   button itself no longer shows as the mark.
-- `Toggletip`, `Tooltip` and `OverlayScope` load their own stylesheets. Before, a build could
-  leave them out, and the mark and the bubble showed without any surface.
-- Find: `grep -rnE "<Toggletip|toggletip-(trigger|content)|(toggletip|tooltip|overlay)\.css" src`.
+- Find: `grep -rnE "<Toggletip|toggletip-(trigger|content)" src`.
 - Do: replace a style on `toggletip-trigger` or `toggletip-content` by the hooks
-  `--au-toggletip-mark`, `-mark-ink`, `-mark-edge`, `-surface` and `-ink`. Drop imports of the
-  three stylesheets by name.
+  `--au-toggletip-mark`, `-mark-ink`, `-mark-edge`, `-surface` and `-ink`.
 - Decide: `variant="solid"` for the filled disc, one look per app; `side="bottom"` where the
   bubble must open below.
 - Check: tap a mark in a form on a phone, in Light and Dark.
