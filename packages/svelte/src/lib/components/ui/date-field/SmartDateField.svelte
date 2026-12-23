@@ -870,10 +870,10 @@
 	/**
 	 * From 48rem on `auto` stands the picks in the frame. The server does not know the screen
 	 * and draws them in the line; until the field is awake that row is marked (`quickPending`),
-	 * and the stylesheet keeps no room for it where it is about to go.
+	 * and the stylesheet keeps no room for it where the frame is wide enough to take it.
 	 */
 	const WIDE = '(min-width: 48rem)';
-	let wide = $state(typeof matchMedia === 'function' && matchMedia(WIDE).matches);
+	let wide = $state(typeof matchMedia === 'function' && (matchMedia(WIDE)?.matches ?? false));
 	$effect(() => {
 		const mq = window.matchMedia?.(WIDE);
 		if (!mq) return;
@@ -899,6 +899,16 @@
 			? 'line'
 			: askedQuickAt
 	);
+	// The row changes its place while one of its picks has focus (a tablet
+	// turned, a window made narrow): that pick is gone, and the calendar's
+	// button beside the date takes the focus.
+	$effect.pre(() => {
+		void quickAt;
+		const active = document.activeElement;
+		const own = active?.closest('[data-quick-for]')?.getAttribute('data-quick-for');
+		if (own === undefined || own !== untrack(() => fieldId)) return;
+		void tick().then(() => !active?.isConnected && triggerEl?.focus());
+	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
 	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
@@ -979,7 +989,10 @@
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'inside' && !blank) {
+			// Another list in a field that holds a date: nothing stands in the frame
+			// to measure, so the answer stays until the field is empty again.
+		} else if (list !== measuredPicks) {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
@@ -1186,7 +1199,8 @@
 		value={normalisedProp}
 		{look}
 		{disabled}
-		pending={look === 'line' && quickPending}
+		pending={look === 'line' && quickPending && (variant === 'hero' ? 'hero' : 'field')}
+		forId={fieldId}
 		label={m.quickGroup}
 		testIdPrefix={quickTestIdPrefix}
 		testIdKey={(key) => quickTestIdKeys?.[key] ?? key}

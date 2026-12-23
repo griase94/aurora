@@ -22,7 +22,7 @@ describe("FieldGroup with a smart field on the server", () => {
   });
 
   it("marks the row it draws under the frame for `auto`, whose place the screen decides", () => {
-    expect(html()).toMatch(/data-slot="date-field-quick"[^>]*data-pending|data-pending[^>]*data-slot="date-field-quick"/);
+    expect(html()).toMatch(/data-pending="field"[^>]*data-slot="date-field-quick"/);
     expect(html({ quickAt: "line" })).not.toContain("data-pending");
   });
 

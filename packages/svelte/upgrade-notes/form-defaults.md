@@ -3,11 +3,14 @@
 - The fields of a form (`Fieldset.Root`, or the class `form-rows`) stand 16 px apart on a phone
   and 20 px from 768 px on, frame to next label; it was 32 px everywhere. The value is
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
-  Two sections (`Fieldset.Root variant="section"`) follow: 40 px apart on a phone, 46 px from
-  768 px on, 64 px as before at `regular`.
+  Two sections (`Fieldset.Root variant="section"`) in a form with the class `form-rows` follow:
+  40 px apart on a phone, 46 px from 768 px on, 64 px as before at `regular`. In a stack of your
+  own they come 6 to 8 px closer.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
     `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
     dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.
+    A part with a density of its own starts afresh, so name the rhythm there again:
+    `{...formRhythmAttrs("regular")}`. Find: `grep -rnE "data-aurora-density|densityAttrs" src`.
   - An own rule that counts on 32 px reads `--au-form-row-gap` instead.
     Find: `grep -rnE "form-row-gap|formRhythm|rhythm=" src`.
 - Below 360 px a smart field in such a form no longer keeps a second empty row at the closer

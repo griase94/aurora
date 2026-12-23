@@ -240,11 +240,12 @@ for (const width of [390, 1440]) {
       await open(page, "disabled:!false;formRhythm:auto", KINDS);
       const all = await pitches(page);
       const px = width < 768 ? 16 : 20;
-      // One field of the form has a description, which opens its row.
-      const silent = all.filter((p) => Math.abs(p - px) <= 1);
-      expect(silent.length, all.join(", ")).toBeGreaterThanOrEqual(
-        all.length - 1,
-      );
+      expect(all.length).toBeGreaterThan(4);
+      all.forEach((p, i) => {
+        // The second field has a description, which opens its row.
+        if (i === 1) expect(p, all.join(", ")).toBeGreaterThan(px + 5);
+        else expect(Math.abs(p - px), all.join(", ")).toBeLessThanOrEqual(1);
+      });
     });
 
     test("the server's first tag and a late message move nothing", async ({

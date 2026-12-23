@@ -245,10 +245,18 @@ interface Nearest {
 }
 
 function nearestOf(t: TokenDef): Nearest | undefined {
+  if (t.wide !== undefined && !t.density)
+    throw new Error(
+      `--${t.name}: \`wide\` needs a \`density\` map, nothing else writes the wide screen's value`,
+    );
   if (t.density) {
     // A density the map leaves out restates the comfortable value, so a
     // scope nested in another one reads its own.
-    const own: PointerValue = { value: t.light, coarse: t.coarse, wide: t.wide };
+    const own: PointerValue = {
+      value: t.light,
+      coarse: t.coarse,
+      wide: t.wide,
+    };
     return {
       attribute: DENSITY_ATTRIBUTE,
       open: false,
@@ -418,7 +426,11 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
  */
 function nearestRules(scope: string, lines: Lines): string[] {
   const out: string[] = [];
-  const within = (media: string, selector: string, decls: readonly string[]) => {
+  const within = (
+    media: string,
+    selector: string,
+    decls: readonly string[],
+  ) => {
     if (decls.length === 0) return;
     out.push(
       "",

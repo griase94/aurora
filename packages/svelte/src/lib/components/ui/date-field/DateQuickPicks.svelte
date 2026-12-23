@@ -18,6 +18,7 @@
 		look = 'line',
 		disabled = false,
 		pending = false,
+		forId,
 		label,
 		testIdPrefix,
 		testIdKey = quickTestKey,
@@ -28,8 +29,10 @@
 		value: string;
 		look?: 'line' | 'inside' | 'label';
 		disabled?: boolean;
-		/** Drawn before the screen is known: hidden where `auto` moves the row into the frame. */
-		pending?: boolean;
+		/** Drawn before the screen is known (`auto`): hidden where a frame of this size takes the row. */
+		pending?: 'field' | 'hero' | false;
+		/** The field's id: a row that is replaced hands its focus back to that field. */
+		forId?: string;
 		/** Names the group for a screen reader. */
 		label: string;
 		testIdPrefix?: string;
@@ -63,7 +66,8 @@
 	aria-label={label}
 	class="date-quick"
 	data-look={look}
-	data-pending={pending ? '' : undefined}
+	data-pending={pending || undefined}
+	data-quick-for={forId}
 	data-slot="date-field-quick"
 >
 	{#each picks as pick (pick.key)}
@@ -98,17 +102,34 @@
 			display: flex;
 			gap: var(--space-stack-tight, 0.5rem);
 			min-width: 0;
-			margin-block: calc(
+			--date-quick-margin: calc(
 				(var(--date-quick-row) - var(--date-quick-target)) / 2 - var(--date-quick-room)
 			);
+			margin-block: var(--date-quick-margin);
 			margin-inline: -0.25rem;
 			padding: var(--date-quick-room) 0.25rem;
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
+		/* Will the frame take them? What a frame needs for its placeholder, its
+		   calendar and two picks, measured on the row's box, which is as wide. */
 		@media (width >= 48rem) {
 			.date-quick[data-pending] {
 				display: none;
+			}
+			@container (width < 19rem) {
+				.date-quick[data-pending] {
+					display: flex;
+					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
+						calc(var(--date-quick-margin) + var(--_quick-end, 0rem));
+				}
+			}
+			@container (width < 26rem) {
+				.date-quick[data-pending='hero'] {
+					display: flex;
+					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
+						calc(var(--date-quick-margin) + var(--_quick-end, 0rem));
+				}
 			}
 		}
 		.date-quick::-webkit-scrollbar {

@@ -1158,6 +1158,9 @@
 			container-type: inline-size;
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
+			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));
+		}
+		:global(.smart-shell.iban-shell.iban-tight[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 14.6), var(--text-title));
 		}
 		/* The struct ghost's slot glyphs (N, and the assumed DE) at the digits'

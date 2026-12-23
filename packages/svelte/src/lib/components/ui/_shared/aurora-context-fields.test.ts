@@ -77,6 +77,42 @@ describe("switchThumbGlyph", () => {
   });
 });
 
+describe("toastLifetimes", () => {
+  it("is unset by default, takes the input and is inherited", () => {
+    expect(createAuroraContext().toastLifetimes).toBeUndefined();
+    const outer = createAuroraContext({ toastLifetimes: { short: 5000 } });
+    expect(outer.toastLifetimes).toEqual({ short: 5000 });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).toastLifetimes).toEqual({ short: 5000 });
+  });
+
+  it("a nested provider merges per key and per tone; an undefined key keeps the outer one", () => {
+    const outer = createAuroraContext({
+      toastLifetimes: { short: 5000, long: 10000, tone: { critical: "long", info: "off" } },
+    });
+    const inner = createAuroraContext(
+      { toastLifetimes: { short: undefined, long: 20000, tone: { info: 3000, warn: undefined } } },
+      outer,
+    );
+    expect(inner.toastLifetimes).toEqual({ short: 5000, long: 20000, tone: { critical: "long", info: 3000 } });
+    expect(outer.toastLifetimes).toEqual({
+      short: 5000,
+      long: 10000,
+      tone: { critical: "long", info: "off" },
+    });
+  });
+
+  it("update() layers a reader's setting over the input, update(null) drops it", () => {
+    const ctx = createAuroraContext({ toastLifetimes: { short: 5000, tone: { critical: "long" } } });
+    const nested = createAuroraContext({}, ctx);
+    ctx.update({ toastLifetimes: { short: 20000, tone: { warn: "off" } } });
+    const patched = { short: 20000, tone: { critical: "long", warn: "off" } };
+    expect(ctx.toastLifetimes).toEqual(patched);
+    expect(nested.toastLifetimes).toEqual(patched);
+    ctx.update(null);
+    expect(ctx.toastLifetimes).toEqual({ short: 5000, tone: { critical: "long" } });
+  });
+});
+
 describe("durationStyle", () => {
   it("defaults to clock and takes the input", () => {
     expect(createAuroraContext().durationStyle).toBe("clock");

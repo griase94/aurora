@@ -2051,7 +2051,7 @@
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
 			{#if restAt === 'after'}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

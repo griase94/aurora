@@ -861,8 +861,8 @@ describe("SmartDateField: where the quick picks stand", () => {
   const show = (field: Record<string, unknown>) =>
     render(Harness, { props: { field: { quick: ["today", "yesterday"], ...field } } });
 
-  it("line (default): after the hint, in a named group outside the description", () => {
-    const { container } = show({});
+  it("line: after the hint, in a named group outside the description", () => {
+    const { container } = show({ quickAt: "line" });
     const r = row(container)!;
     expect(r.getAttribute("role")).toBe("group");
     expect(r.getAttribute("aria-label")).toBe("Schnellauswahl");
@@ -960,6 +960,15 @@ describe("SmartDateField: where the quick picks stand", () => {
       expect(line?.getAttribute("data-look")).toBe("line");
       // The mark is the server's: an awake field draws the row for good.
       expect(line?.hasAttribute("data-pending")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("auto: a stand-in for matchMedia that answers nothing is a small screen", () => {
+    vi.stubGlobal("matchMedia", () => undefined);
+    try {
+      expect(row(show({}).container)?.getAttribute("data-look")).toBe("line");
     } finally {
       vi.unstubAllGlobals();
     }

@@ -412,16 +412,18 @@
 <Story
 	name="Quick picks"
 	exportName="QuickPicks"
-	args={{ quickAt: DATE_QUICK_AT, picks: "today-yesterday", size: "hero", hint: false, value: "" }}
+	args={{ quickAt: DATE_QUICK_AT, picks: "today-yesterday", size: "hero", beside: true, hint: false, value: "" }}
 	argTypes={{
 		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`auto` (default): in the frame on a wide screen, in the row under it on a phone. `line`: the row under the frame. `inside`: in the frame while it is empty. `label`: the end of the label's row. `calendar`: only in the calendar." },
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
 		size: { control: "inline-radio", options: ["field", "hero"] },
+		beside: { control: "boolean", description: "Whether the amount stands beside the date. Beside it the frame has no room for the picks." },
 		hint: { control: "boolean", description: "A hint keeps the picks in a row of their own under it." },
 	}}
 >
 	{#snippet template(args)}
 		<QuickPicksDemo
+			beside={Boolean(args.beside)}
 			quickAt={args.quickAt as DateQuickAt}
 			picks={args.picks as "today-yesterday"}
 			size={args.size as "hero"}

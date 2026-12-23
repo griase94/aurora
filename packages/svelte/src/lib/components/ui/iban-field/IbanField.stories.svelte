@@ -93,7 +93,7 @@
 			{
 				date: "2026-10-08",
 				ruling:
-					"Built to the IBAN-field spec with the recommended option as default: (ghost DE, number pad on touch plus an ABC key) and (regular space at word-spacing -0.12em). is numericKeypad={false}, is countryMode=\"prefill\".",
+					"Built to the IBAN-field spec with the recommended option as default: (ghost DE, number pad on touch plus an ABC key) and (regular space at word-spacing -0.12em, `tightGroups` today). is numericKeypad={false}, is countryMode=\"prefill\".",
 				ref: "The field rulings of 08.10",
 			},
 			{
@@ -119,7 +119,7 @@
 			countryMode: { control: "inline-radio", options: ["ghost", "prefill"], description: "Germany as a ghost or prefilled. Init-only.", table: { defaultValue: { summary: '"ghost"' } } },
 			numericKeypad: { control: "boolean", description: "The number pad while the account part is digits, with an ABC key on touch.", table: { defaultValue: { summary: "true" } } },
 			restFit: { control: "inline-radio", options: ["fit", "fade", "wrap"], description: "A long IBAN at rest: step down to show whole, fade its tail, or step down then take two rows. Default fit.", table: { defaultValue: { summary: "IBAN_REST_FIT" } } },
-			tightGroups: { control: "boolean", description: "The space between the groups drawn a little tighter (−0.12em). `false`, the default: the plain word space.", table: { defaultValue: { summary: "true" } } },
+			tightGroups: { control: "boolean", description: "The space between the groups drawn a little tighter (−0.12em). `false`, the default: the plain word space.", table: { defaultValue: { summary: "false" } } },
 			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks. Default red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
 			heroRestFit: { control: "boolean", description: "The hero size joins the rest-fit step-down (option B2). Default true.", table: { defaultValue: { summary: "IBAN_HERO_REST_FIT" } } },
 			doubtCharge: { control: "inline-radio", options: ["hold", "full", "drain"], description: "What the action shows beside a value with a question. Default hold.", table: { defaultValue: { summary: "IBAN_DOUBT_LOOK" } } },
