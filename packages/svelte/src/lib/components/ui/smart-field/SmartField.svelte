@@ -123,6 +123,13 @@
 		 * (Button `chargeQuiet={state.quiet}`).
 		 */
 		quiet: boolean;
+		/**
+		 * The field was handed this value, nobody has edited it since, and
+		 * `seededCheck` is off: the field neither confirms it nor asks about it.
+		 * `verdict` and `suggestion` still say what it thinks of the value; a
+		 * charge counts a value that can be sent as done.
+		 */
+		stored?: boolean;
 	}
 
 	/**
@@ -276,7 +283,7 @@
 		 * quiet check at rest. Off: the field says nothing about it, neither
 		 * the check nor a question on an unusual value, until the person edits
 		 * it. A value that cannot be sent is still a problem. An autofill is
-		 * the person's.
+		 * the person's; text the browser puts back (Back) counts as handed.
 		 */
 		seededCheck?: boolean;
 		/** Completion drawn right after the text; `→` / End accept it (fine pointers). */
@@ -646,6 +653,12 @@
 	let softStopped = $state(false);
 	/** The form's submit guard, once mounted in a form. */
 	let guardApi: SmartGuard | null = null;
+	/** A held submit was about the value it held: a new value ends the hold and the form's relabel („Trotzdem speichern"). */
+	function endHold() {
+		forceSuggest = false;
+		if (softStopped && input) guardApi?.lapse(input);
+		softStopped = false;
+	}
 	/** The person did something here, even if the value did not change (a refused paste that asks). */
 	let acted = $state(false);
 	/** A replace() from a suggestion is running: its own sentence speaks for it. */
@@ -784,14 +797,10 @@
 			transient = null;
 			transientSticky = false;
 		}
-		forceSuggest = false;
+		endHold();
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
-		// The held submit was about the old value: the form's relabel („Trotzdem
-		// speichern") lapses with the field's own flag.
-		if (softStopped && input) guardApi?.lapse(input);
-		softStopped = false;
 		errorCleared = error;
 		host?.dismissError();
 		emit(next, r.raw);
@@ -881,7 +890,8 @@
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(s, next),
-			source: tstate.dirty ? 'type' : 'prefill',
+			// Settling is no edit: the value stays whose it was (an autofill the person's).
+			source: tstate.dirty ? 'type' : (tstate.lastSource ?? 'prefill'),
 			now: now(),
 			settle: true
 		});
@@ -1089,12 +1099,12 @@
 		return () => clearTimeout(t);
 	});
 	/**
-	 * A stored value nobody has edited that is only unusual (an ending the field
-	 * does not know, a likely typo): with `seededCheck` off it is not asked about.
+	 * A value the field was handed and nobody has edited since: with
+	 * `seededCheck` off it is neither confirmed nor, where it is only unusual
+	 * (an ending the field does not know, a likely typo), asked about.
 	 */
-	const storedUnasked = $derived(
-		!seededCheck && result.verdict === 'unusual' && tstate.lastSource === 'prefill'
-	);
+	const stored = $derived(!seededCheck && tstate.lastSource === 'prefill');
+	const storedUnasked = $derived(stored && result.verdict === 'unusual');
 	// A shown problem with no sentence of its own but a suggestion (`max@gma`
 	// -> „max@gmail.com") is explained by its chip: the chip shows (rank 3).
 	const chipVisible = $derived(
@@ -1182,7 +1192,7 @@
 						? result.confirmation
 						: null,
 			// While an answer is out, the line says so (the spinner's words).
-			progress: spinner ? m.checking : focused ? result.progressText : null,
+			progress: spinner ? m.checking : focused && !storedUnasked ? result.progressText : null,
 			hint: host ? null : hint
 		})
 	);
@@ -1204,12 +1214,12 @@
 						? result.confirmation
 						: null,
 			// While an answer is out, the line says so (the spinner's words).
-			progress: spinner ? m.checking : focused ? result.progressText : null,
+			progress: spinner ? m.checking : focused && !storedUnasked ? result.progressText : null,
 			hint: host ? null : hint
 		})
 	);
 	/** A stored value nobody has edited, shown without the check (`seededCheck` off). */
-	const seededQuiet = $derived(!seededCheck && tstate.checkQuiet && tstate.lastSource === 'prefill');
+	const seededQuiet = $derived(stored && tstate.checkQuiet);
 	const lineContent = $derived<FieldLineContent | null>(
 		choice.voice === null
 			? null
@@ -1455,6 +1465,7 @@
 			binding?.write(r.raw);
 			const next = validate(r.raw);
 			progress = next.progress ?? NaN;
+			endHold();
 			tstate = reduceTiming(tstate, {
 				type: 'edit',
 				snap: snapOf(r.raw, next),
@@ -1586,6 +1597,7 @@
 			refusing: transient !== null && transientRefusal,
 			asked: view.problem === 'leave' || view.problem === 'submit' ? view.problem : null,
 			quiet: tstate.lastSource === 'prefill' || tstate.lastSource === 'autofill',
+			stored,
 			suggestion: result.suggestion ?? null
 	});
 	$effect(() => {
@@ -1718,7 +1730,9 @@
 					focus: () => el.focus(),
 					speak: (t) => announce(t, { from: el }),
 					softStop: () =>
-						softStop && suggestion && result.suggestion?.confident ? `${raw}` : null,
+						softStop && !storedUnasked && suggestion && result.suggestion?.confident
+							? `${raw}`
+							: null,
 					// The soft stop shows the chip and keeps the person IN the field
 					// (as in EmailField): a second Enter sends what they typed, Tab reaches
 					// the chip. Spoken once, since focus that does not move reads nothing.
@@ -1840,6 +1854,7 @@
 		lastSeed = undefined;
 		value = out;
 		progress = next.progress ?? NaN;
+		endHold();
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(r.raw, next),

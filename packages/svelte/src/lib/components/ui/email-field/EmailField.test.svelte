@@ -69,9 +69,11 @@
 		{softStopped ? 'Trotzdem senden' : 'Link senden'}
 	</Button>
 	<button type="button" data-testid="elsewhere">anderswo</button>
+	<button type="button" data-testid="restore" onclick={() => (value = initial)}>zurück auf den Stand</button>
 </form>
 <output data-testid="value">{value}</output>
 <output data-testid="verdict">{s?.verdict ?? ''}</output>
 <output data-testid="charge">{emailActionCharge(s)}</output>
+<output data-testid="line">{s?.line?.voice ?? ''}</output>
 <output data-testid="posted">{posted}</output>
 <output data-testid="held">{held.join(',')}</output>

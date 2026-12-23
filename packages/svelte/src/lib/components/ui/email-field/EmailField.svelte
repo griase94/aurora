@@ -218,6 +218,8 @@
 		if (s.asked && !s.suggestion && (s.verdict === 'partial' || s.verdict === 'empty')) return 0;
 		const p = Number.isNaN(s.progress) ? 0 : s.progress;
 		const settled = s.status === 'check' || s.status === 'q' || !s.focused || s.quiet;
+		// A stored address the field does not ask about can be sent as it stands.
+		if (s.stored && s.verdict === 'unusual') return 1;
 		if (!settled || s.suggestion) return Math.min(p, 0.75);
 		return s.verdict === 'valid' ? 1 : p;
 	}

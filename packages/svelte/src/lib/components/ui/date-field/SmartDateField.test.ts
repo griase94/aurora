@@ -21,6 +21,7 @@ import Harness from "./SmartDateField.test.svelte";
 import { dateMessagesEn } from "./smart-date.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
+import { chargeSourceOf } from "../button/index.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -835,6 +836,31 @@ describe("SmartDateField: the trailing edge", () => {
     await settle();
     flushSync();
     expect(status(container).dataset.s).toBe("none");
+  });
+
+  it("a stored date outside the plausible window is asked about only once the person edits it, and the action is ready", async () => {
+    const { container } = render(Harness, { field: { value: "1890-05-01" } });
+    await settle();
+    flushSync();
+    expect(line(container).textContent).toContain("Das Datum auf dem Kassenzettel.");
+    expect(status(container).dataset.s).toBe("none");
+    expect(chargeSourceOf("beleg")?.value).toBe(1);
+    input().focus();
+    await leave();
+    expect(status(container).dataset.s).toBe("none");
+    input().focus();
+    input().select();
+    type("01.05.1891");
+    await leave();
+    expect(screen.getByTestId("iso").textContent).toBe("1891-05-01");
+    expect(status(container).dataset.s).toBe("q");
+  });
+
+  it("a stored date fills the action it belongs to, though it wears no check", async () => {
+    render(Harness, { field: { value: "2026-09-12" } });
+    await settle();
+    flushSync();
+    expect(chargeSourceOf("beleg")?.value).toBe(1);
   });
 
   it("seededCheck brings the quiet check back on a stored date", async () => {

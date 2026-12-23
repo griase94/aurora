@@ -394,6 +394,59 @@ describe("PostcodeCity", () => {
     expect(line().textContent?.trim()).toBe("");
   });
 
+  describe("`seededCheck` off: a stored pair", () => {
+    const stored = (initialPostcode: string, initialCity: string) =>
+      render(Harness, {
+        props: { resolvePostcode: fixtureResolver, initialPostcode, initialCity, seededCheck: false },
+      });
+
+    it("with an unknown PLZ says nothing until the PLZ is edited", async () => {
+      stored("99999", "Neuhausen");
+      await settle();
+      expect(out("verdict")).toBe("unusual");
+      expect(liveLine()).toBe("");
+      expect(chargeSourceOf("donor")?.value).toBe(1);
+      expect(spoken).toEqual([]);
+      // The Ort is another matter: the PLZ still stands as it was handed in.
+      typeOrt("Neuhausen am Rhein");
+      await settle();
+      expect(liveLine()).toBe("");
+      backspacePlz();
+      typePlz("9");
+      await settle();
+      expect(cell("postcode").textContent).toContain("Die PLZ kennen wir (noch) nicht");
+    });
+
+    it("whose halves do not fit is not asked about until one of them is edited", async () => {
+      stored("80331", "Hamburg");
+      await settle();
+      expect(liveLine()).toBe("");
+      expect(chips()).toEqual([]);
+      expect(chargeSourceOf("donor")?.value).toBe(1);
+      typeOrt("Hamburg-Altona");
+      ort().blur();
+      await settle();
+      expect(liveCell("city")).toContain("Meintest du");
+      expect(chips()).toEqual(["München"]);
+    });
+
+    it("asks about the Ort when the PLZ beside it is edited", async () => {
+      stored("23730", "Hamburg");
+      await settle();
+      expect(liveLine()).toBe("");
+      for (let i = 0; i < 5; i++) backspacePlz();
+      typePlz("80331");
+      await settle();
+      expect(chips()).toEqual(["München"]);
+    });
+
+    it("without an Ort still gets its town", async () => {
+      stored("80331", "");
+      await settle();
+      expect(ort().value).toBe("München");
+    });
+  });
+
   it("the data is warmed on the first focus of the PLZ, once", () => {
     const prepare = vi.fn();
     render(Harness, { props: { resolvePostcode: fixtureResolver, prepare } });

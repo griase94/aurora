@@ -594,6 +594,48 @@ describe("EmailField", () => {
     expect(chips(container).length).toBeGreaterThan(0);
   });
 
+  it("`seededCheck` off: a sign-in's speed bump does not stop a stored typo, and the action is ready", async () => {
+    render(Harness, { props: { initial: "max@gmial.com", seededCheck: false } });
+    await flush();
+    expect(out("charge")).toBe("1");
+    expect(out("line")).toBe("");
+    submit();
+    await flush();
+    expect(out("held")).toBe("");
+    expect(out("posted")).toBe("max@gmial.com");
+    expect(spoken).toEqual([]);
+  });
+
+  it("`seededCheck` off: an autofilled typo is the person's, also after leaving tidied its text", async () => {
+    const { container } = render(Harness, {
+      props: { autocompleteToken: "email", seededCheck: false },
+    });
+    const input = field();
+    input.focus();
+    input.value = "max@Gmial.com";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    await leave();
+    expect(field().value).toBe("max@gmial.com");
+    expect(chips(container).length).toBeGreaterThan(0);
+  });
+
+  it("`seededCheck` off: a held typo is forgotten when the form puts the stored one back", async () => {
+    const { container } = render(Harness, { props: { initial: "max@gmial.com", seededCheck: false } });
+    await flush();
+    pasteNative("eva@gmial.com");
+    submit();
+    await flush();
+    expect(out("held")).toBe("true");
+    expect(chips(container).length).toBeGreaterThan(0);
+    screen.getByTestId("restore").click();
+    await flush();
+    expect(field().value).toBe("max@gmial.com");
+    expect(chips(container)).toHaveLength(0);
+    expect(out("held")).toBe("true,false");
+    expect(screen.getByTestId("go").textContent).toContain("Link senden");
+  });
+
   it("`seededCheck` off: a stored address that cannot be sent is still a problem", async () => {
     const { container } = render(Harness, {
       props: { autocompleteToken: "email", initial: "max@verein", seededCheck: false },

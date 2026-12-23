@@ -23,6 +23,7 @@ import { DEMO_IBANS, demoResolveBank } from "./demo-banks.js";
 import type { VerifyPayee } from "./IbanField.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
+import { chargeSourceOf } from "../button/index.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -419,6 +420,31 @@ describe("IbanField", () => {
     await settle();
     expect(line(container).textContent).toContain("Stimmt so nicht");
     expect(container.querySelector("[data-slot=smart-mark]")).toBe(null);
+  });
+
+  it("`seededCheck` off: a stored IBAN at an unknown bank is not asked about until it is edited", async () => {
+    const { container } = render(Harness, {
+      props: { resolveBank, initial: DEMO_IBANS.unknownBank, seededCheck: false },
+    });
+    const status = () => container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
+    await settle();
+    await settle();
+    expect(out("verdict")).toBe("unusual");
+    expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
+    expect(status()).toBe("none");
+    expect(chargeSourceOf("iban")?.value).toBe(1);
+    // Nor an old countdown while the person passes through.
+    field().focus();
+    await settle();
+    expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
+    expect(spoken).toEqual([]);
+    paste(DEMO_IBANS.unknownBank);
+    await settle();
+    screen.getByTestId("elsewhere").focus();
+    await settle();
+    await settle();
+    expect(status()).toBe("q");
+    expect(line(container).textContent).not.toContain("Für die Erstattung deiner Auslage.");
   });
 
   it("unusual: the checksum passes but the bank is unknown, never blocks", async () => {
