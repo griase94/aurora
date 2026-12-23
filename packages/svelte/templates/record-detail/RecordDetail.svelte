@@ -46,6 +46,7 @@
 	import { untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
+	import { CARD_SURFACE } from "@aurora/svelte/classes";
 	import { useAurora } from "@aurora/svelte/context";
 	import { formatInstant } from "@aurora/svelte/date";
 	import * as Dialog from "@aurora/svelte/dialog";
@@ -235,7 +236,7 @@
 
 				<section class="flex flex-col gap-stack" aria-labelledby="claim-expense">
 					<h2 id="claim-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
-					<FactsTable rows={expense} />
+					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} /></div>
 				</section>
 
 				<section class="flex flex-col gap-stack" aria-labelledby="claim-receipt">
@@ -259,7 +260,7 @@
 
 				<section class="flex flex-col gap-stack" aria-labelledby="claim-payee">
 					<h2 id="claim-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
-					<FactsTable rows={payee} />
+					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} /></div>
 				</section>
 			</div>
 
@@ -296,7 +297,8 @@
 		</div>
 
 		<Dialog.Root bind:open={returnOpen}>
-			<Dialog.Content size="sm" pending={pending === "return"}>
+			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
+			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false}>
 				<Dialog.Header>
 					<Dialog.Title>Return this claim?</Dialog.Title>
 					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>

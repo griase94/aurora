@@ -76,6 +76,7 @@
   "entries": [
     "@aurora/svelte/button",
     "@aurora/svelte/callout",
+    "@aurora/svelte/classes",
     "@aurora/svelte/context",
     "@aurora/svelte/date",
     "@aurora/svelte/dialog",
