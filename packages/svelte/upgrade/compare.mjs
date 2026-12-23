@@ -268,6 +268,37 @@ const AXES = /** @type {const} */ ([
   },
 ]);
 
+const byte = (/** @type {number} */ v) =>
+  Math.max(0, Math.min(255, Math.round(v)));
+
+/**
+ * A computed value in one form: browsers write one colour as `rgba()` or as
+ * `color(srgb ...)`, keep shadows nobody sees, and leave rests of a sum.
+ * @param {string} value
+ */
+export function oneForm(value) {
+  const colours = value
+    .replace(
+      /\bcolor\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g,
+      (_, r, g, b, a = "1") =>
+        `rgba(${byte(r * 255)}, ${byte(g * 255)}, ${byte(b * 255)}, ${a})`,
+    )
+    .replace(/\brgba\((\d+), (\d+), (\d+), ([\d.e-]+)\)/g, (_, r, g, b, a) =>
+      Number(a) < 0.005
+        ? "transparent"
+        : `rgba(${r}, ${g}, ${b}, ${Math.round(a * 100) / 100})`,
+    )
+    .replace(/-?[\d.]+e-\d+px/g, "0px");
+  if (!/px/.test(colours) || !colours.includes("transparent")) return colours;
+  const seen = colours
+    .split(/,\s*(?![^(]*\))/)
+    .filter((part) => !part.startsWith("transparent"));
+  return seen.join(", ");
+}
+
+/** Where a script or a style attribute may put an element. */
+const PUT = /^css (top|right|bottom|left|transform|translate)$/;
+
 const SIDES = {
   Color: ["Top", "Right", "Bottom", "Left"],
   Style: ["Top", "Right", "Bottom", "Left"],
@@ -365,7 +396,13 @@ export function causes(
     const n = at(after, at(to, i));
     const changes = oneBorder(
       Object.keys({ ...d.style, ...n.style })
-        .filter((p) => (d.style[p] ?? "") !== (n.style[p] ?? ""))
+        .filter((p) => {
+          // Put there in another way: where it stands is measured.
+          if (PUT.test(p) && (d.placed || n.placed)) return false;
+          const was = oneForm(d.style[p] ?? "");
+          const is = oneForm(n.style[p] ?? "");
+          return was !== is && ![was, is].every((v) => !v || v === "0px");
+        })
         .map((p) => ({
           prop: p,
           text: `${p}: ${d.style[p] || "none"} -> ${n.style[p] || "none"}`,
@@ -1062,6 +1099,35 @@ export function pictureDiff(before, after, to, skip = () => false) {
     );
   };
 
+  /**
+   * Whether one pixel lies between the colours around the other, both ways:
+   * the edge of a curve or a letter that is smoothed a little differently.
+   * @param {number} p @param {number} q
+   */
+  const smoothed = (p, q) => {
+    const within = (
+      /** @type {number} */ v,
+      /** @type {Picture} */ pic,
+      /** @type {number} */ at0,
+    ) => {
+      for (const shift of [0, 8, 16]) {
+        let low = 255;
+        let high = 0;
+        for (let y = -1; y <= 1; y++)
+          for (let x = -1; x <= 1; x++) {
+            const c = pic.pixels[at0 + y * pic.width + x];
+            if (c === undefined) continue;
+            low = Math.min(low, (c >> shift) & 255);
+            high = Math.max(high, (c >> shift) & 255);
+          }
+        const own = (v >> shift) & 255;
+        if (own < low - STEP || own > high + STEP) return false;
+      }
+      return true;
+    };
+    return within(a.pixels[p] ?? 0, b, q) && within(b.pixels[q] ?? 0, a, p);
+  };
+
   const look = (
     /** @type {number} */ i,
     /** @type {number} */ j,
@@ -1071,10 +1137,21 @@ export function pictureDiff(before, after, to, skip = () => false) {
   ) => {
     /** @type {Region | null} */
     let region = null;
+    const d = i < 0 ? null : at(before.list, i);
+    const box = {
+      x0: d ? Math.round(d.x) : -Infinity,
+      x1: d ? Math.round(d.x + d.w) : Infinity,
+      y0: d ? Math.round(d.y - (before.scroll ?? 0)) : -Infinity,
+      y1: d ? Math.round(d.y + d.h - (before.scroll ?? 0)) : Infinity,
+    };
+    const moved = [...xs, ...ys].some((v) => v !== 0);
     for (let y = Math.max(0, r.y0); y < Math.min(a.height, r.y1); y++)
       for (let x = Math.max(0, r.x0); x < Math.min(a.width, r.x1); x++) {
         const p = y * a.width + x;
         if (ownA[p] !== i) continue;
+        // The shadow of something that moved lies on something else now.
+        if (moved && (x < box.x0 || x >= box.x1 || y < box.y0 || y >= box.y1))
+          continue;
         let seen = false;
         let same = false;
         for (const dy of ys) {
@@ -1084,7 +1161,7 @@ export function pictureDiff(before, after, to, skip = () => false) {
             const q = (y + dy) * b.width + x + dx;
             if (ownB[q] !== j) continue;
             seen = true;
-            if (like(p, q)) {
+            if (like(p, q) || smoothed(p, q)) {
               same = true;
               break;
             }
@@ -1124,14 +1201,14 @@ export function pictureDiff(before, after, to, skip = () => false) {
         [1, 0],
         [-1, 0],
       ]) {
-        const moved = look(
+        const again = look(
           i,
           j,
           r,
           xs.map((v) => v + Number(dx)),
           ys.map((v) => v + Number(dy)),
         );
-        if (!moved) region = null;
+        if (!again) region = null;
         if (!region) break;
       }
     if (region) out.set(i, region);

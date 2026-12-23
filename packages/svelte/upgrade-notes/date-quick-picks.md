@@ -34,6 +34,7 @@
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 2.625rem 0.5rem; }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { margin-block: -0.5rem; }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-roomy]:not([data-rest], [data-room-below]) { margin-block-end: 3.125rem; }",
+          "[data-slot=\"date-field\"]:not([data-slot=\"field-group\"] *) > .smart-line[data-smart-line][data-rest] { margin-block-start: 2.125rem; }",
           ".smart-line[data-smart-line][data-slot][data-reserve][data-room-below] { --smart-line-min: 1.75rem; }",
           "[data-rest-row][data-rest-row] { margin-block-start: 0; }",
           "@media (min-width: 40rem) { .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 1.75rem; } }",
