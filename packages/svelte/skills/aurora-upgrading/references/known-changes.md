@@ -2,8 +2,8 @@
 
 Per version: what changes on screen or in behaviour, how to find the app's sites, and what
 to decide. The release notes are the full list; this file holds the ones that bit real
-upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
-same pull request.
+upgrades. Newest last. After 0.30.1, the sections are added when the package is packed: one
+`## <version>` per release, with one `###` entry per change.
 
 ## Deprecated names, in every version
 
@@ -187,6 +187,9 @@ cleanup release forces it.
   `grep -rnE "\.reset\(\)|type=.reset|use:enhance" src`.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
+
+<!-- upgrade-notes:start -->
+<!-- upgrade-notes:end -->
 
 ## SvelteKit 3
 
