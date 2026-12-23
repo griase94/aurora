@@ -321,6 +321,24 @@ describe("deprecated names", () => {
   });
 });
 
+describe("AGENTS.md, the tokens by purpose", () => {
+  it("names only properties that exist, and says which are old", () => {
+    const text = read("../../AGENTS.md");
+    const { names } = JSON.parse(read("custom-properties.json"));
+    const old = JSON.parse(read("deprecated.json")).names;
+    // `--dur-*` stands for a group, not for a name
+    const said = [...text.matchAll(/--[a-z][\w-]*(?![\w*-])/g)]
+      .map(([name]) => name)
+      .filter((name) => !name.endsWith("-"));
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter((name) => !names[name])).toEqual([]);
+    expect([...new Set(said.filter((name) => old[name]))].sort()).toEqual([
+      "--muted-foreground",
+      "--sev-warn-tint",
+    ]);
+  });
+});
+
 describe("deprecated.json and custom-properties.json", () => {
   const deprecated = JSON.parse(read("deprecated.json"));
   const properties = JSON.parse(read("custom-properties.json"));
