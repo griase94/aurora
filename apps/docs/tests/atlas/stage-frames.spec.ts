@@ -272,10 +272,11 @@ test("StickyActionBar's page is as wide as its frame: the query container around
   const frame = (await handle!.contentFrame())!;
   // A query container has no width of its own: in the stage's centring row it
   // needs one, or the page stands as a column one letter wide. Measured against
-  // the room the frame leaves: a runner may draw a scrollbar beside the page.
+  // the body's box: the root keeps a stable scrollbar gutter, which a runner with
+  // classic, hidden scrollbars reserves without taking it off `clientWidth`.
   const widths = await frame.evaluate(() => ({
     frame: window.innerWidth,
-    room: document.documentElement.clientWidth,
+    room: Math.round(document.body.getBoundingClientRect().width),
     page: Math.round(
       document.querySelector("h1")!.parentElement!.getBoundingClientRect()
         .width,
@@ -287,8 +288,10 @@ test("StickyActionBar's page is as wide as its frame: the query container around
     ),
   }));
   expect(widths.frame).toBe(390);
+  expect(widths.room).toBeGreaterThanOrEqual(widths.frame - 20);
   expect(widths.page).toBe(widths.room);
-  expect(widths.bar).toBe(widths.room);
+  // The bar is fixed at this width: whether the gutter is its own is the browser's call.
+  expect(widths.bar).toBeGreaterThanOrEqual(widths.room);
 });
 
 test("the boot skeleton paints in both themes and with reduced motion", async ({
