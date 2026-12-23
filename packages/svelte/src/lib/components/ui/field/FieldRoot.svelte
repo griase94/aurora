@@ -251,7 +251,7 @@ the server HTML is already wired.
 <div
 	bind:this={ref}
 	data-slot="field"
-	data-line={descriptionShown || errorShown ? "text" : "empty"}
+	data-line={descriptionShown || failing ? "text" : "empty"}
 	data-orientation={resolvedOrientation}
 	data-width={width ?? "full"}
 	data-invalid={invalid ? "" : undefined}

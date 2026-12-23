@@ -80,6 +80,18 @@ describe("a native control the submit guard stops", () => {
       expect(region.textContent!.trim()).toBe("");
   });
 
+  it("the sentence stands in the room the form keeps, it does not add to it", async () => {
+    // `data-line` is what the form's rhythm reads.
+    const { form } = await stopped();
+    const field = screen
+      .getByRole("checkbox", { name: /I have read it/ })
+      .closest('[data-slot="field"]')!;
+    expect(field.getAttribute("data-line")).toBe("text");
+    form.reset();
+    await tick();
+    expect(field.getAttribute("data-line")).toBe("empty");
+  });
+
   it("the caller's own error goes first, and stands alone", async () => {
     await stopped({ serverError: "Unknown street" });
     const street = screen.getByRole("textbox", { name: "Street" });
