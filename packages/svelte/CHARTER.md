@@ -1928,6 +1928,12 @@ own gradient on the same stops, shown only while content is beneath
 such as the Table's `data-head-stuck`). A sticky head reserves its 1px edge
 at rest, so sticking moves no row.
 
+Inside an overlay the fill is what that surface paints: the surface states
+its colour as `--au-pinned-ground` and the step of its level as
+`--au-pinned-lift`, and `chrome-pinned` and the fades read both. A bar names
+a colour of its own (`--au-pinned-fill`) only where it lies on something
+else, such as a list's card.
+
 A pinned bar keeps one position from the moment it appears until it leaves,
 whatever the scroll position (it may ride the on-screen keyboard): it is
 fixed to the window (or a shell's dock region), the scroller reserves its
