@@ -153,12 +153,16 @@ export async function loadTasks() {
   return tasks;
 }
 
+/** Without the `._*` files macOS adds to an archive: a folder of rules would load them. @param {string[]} args */
+const tar = (...args) =>
+  execFileSync("tar", args, { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+
 /** @param {string} dir @param {string} ref */
 function copyToolkit(dir, ref) {
-  const tar = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
-  execFileSync("git", ["archive", "-o", tar, ref], { cwd: REPO });
-  execFileSync("tar", ["-xf", tar, "-C", dir]);
-  rmSync(dirname(tar), { recursive: true });
+  const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
+  execFileSync("git", ["archive", "-o", archive, ref], { cwd: REPO });
+  tar("-xf", archive, "-C", dir);
+  rmSync(dirname(archive), { recursive: true });
   // the tasks and their answers are not part of the copy
   for (const p of [
     "tests/agent-tasks",
@@ -175,11 +179,10 @@ function nextVersion() {
     encoding: "utf8",
   })
     .split("\n")
-    .map((t) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(t)?.slice(1).map(Number))
-    .filter((v) => v !== undefined)
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-  const last = tags.at(-1) ?? [0, 0, 0];
-  return `${last[0]}.${last[1] + 1}.0`;
+    .filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  const [major, minor] = (tags.at(-1) ?? "v0.0.0").slice(1).split(".");
+  return `${major}.${Number(minor) + 1}.0`;
 }
 
 /**
@@ -195,7 +198,7 @@ function stamp(pack, name, to, version, repository) {
       `no aurora-${name} tarball in ${pack}. Run: pnpm aurora:pack --out ${pack}`,
     );
   const work = mkdtempSync(join(tmpdir(), "agent-task-"));
-  execFileSync("tar", ["-xzf", join(pack, file), "-C", work]);
+  tar("-xzf", join(pack, file), "-C", work);
   const root = join(work, "package");
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   pkg.version = version;
@@ -217,7 +220,7 @@ function stamp(pack, name, to, version, repository) {
     );
   mkdirSync(to, { recursive: true });
   const out = join(to, `aurora-${name}-${version}.tgz`);
-  execFileSync("tar", ["-czf", out, "-C", work, "package"]);
+  tar("-czf", out, "-C", work, "package");
   rmSync(work, { recursive: true });
   return { out, scoped: String(pkg.name) };
 }
