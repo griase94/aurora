@@ -36,6 +36,14 @@ async function openAfterPlay(page: Page, id: string) {
   });
 }
 
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+
 /** Both sides do the same arithmetic: only rounding may part them. */
 const TOLERANCE = 0.5;
 
@@ -767,6 +775,8 @@ test("the breadcrumb overflow menu works by keyboard and reports overflowOpen", 
     "overflowOpen: true",
   );
   await expect(page.locator(":focus")).toHaveAttribute("href", "/customers");
+  // The menu sets its first focus twice while it opens; a key in between is undone.
+  await twoFrames(page);
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(":focus")).toHaveAttribute(
     "href",
