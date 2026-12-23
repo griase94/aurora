@@ -76,22 +76,41 @@ controls compare both live; the RTL story shows the same faces mirrored.
 
 ## 05 States
 
-**Durations.** Neutral, info and success stay 8 seconds, warn 12. Critical
-toasts and any toast with an action stay until closed or acted on: a toast that
-carries a decision or an error does not time out (`toast.promise`'s failure
-state included). Pass `duration` to keep a timer. Every timer pauses on hover,
-while keyboard focus is in the stack, and while the page is hidden. The undo
-toast is the one exception: it carries an action (Undo) and still times out,
-because its timer is the undo window. That window is 8 seconds (`duration` on
-`undoToast`); when it closes, the change stands. `countdown: "meter"` draws it
-as a 2px edge that drains and pauses with it.
+**Lifetimes.** A lifetime has a name: `short` is 8 seconds, `long` 12, `off`
+has no timer. Neutral, info and success toasts stay `short`, warn `long`,
+critical `off`. A toast with an action stays until closed or acted on: a toast
+that carries a decision or an error does not time out (`toast.promise`'s
+failure state included). The first of these that is set wins:
+
+1. the call's `duration`: a name, or milliseconds;
+2. a toast with an action: until closed;
+3. the app's lifetime for the tone, `toastLifetimes.tone`;
+4. the library's lifetime for the tone.
+
+`toastLifetimes` on `AuroraRoot` (or `provideAurora`) also sets what `short` and
+`long` mean, for the page's one Toaster and so for every toast. It is read when
+a toast is drawn or updated, so a change reaches the next toast, not the ones
+already on screen. The [Lifetimes story](?path=/story/components-feedback-toast--lifetimes)
+sets every combination live.
+
+Every timer pauses on hover, while keyboard focus is in the stack, and while
+the page is hidden.
+
+**The undo window.** The undo toast carries an action (Undo) and still times
+out, because its timer is the undo window. That window is the app's `short`, but
+never under 8 seconds: a longer setting reaches it, a brisker one does not. Where
+the app's `short` has no end, the window is 80 seconds, so `onExpire` always runs.
+`duration` on `undoToast` takes `short`, `long` or milliseconds, never `off`.
+When it closes, the change stands. `countdown: "meter"` draws it as a 2px edge that drains and
+pauses with it.
 
 <Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
 
 **Undo.** `onUndo` reverts the optimistic change. When it returns the revert's
 outcome, the same toast says "Undone", or turns critical with the server's
-reason (or the Toaster's failure text) and stays until closed. `onUndo` and
-`onExpire` exclude each other and each fire at most once.
+reason (or the Toaster's failure text). It then stays as long as its new tone
+does: by default a failure stays until closed. `onUndo` and `onExpire` exclude
+each other and each fire at most once.
 
 **Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
 press on it never closes the modal.
@@ -126,7 +145,13 @@ nothing is read twice, and an update that changes a toast's text is read from
 the toast itself. Toasts never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
 the stack fans the deck out and holds every timer, Escape lets go, and when the
 focused toast leaves, focus moves to the next toast or back to where it came
-from. Every toast can be closed by hand, and its close X and action are 44px
+from. A click that focuses a toast holds nothing once the pointer leaves, and a
+window that loses focus while still visible pauses nothing. Reduced motion
+changes how a toast moves and hides the undo meter; it changes no lifetime.
+How the lifetimes meet WCAG 2.2.1 is on the
+[Accessibility page](?path=/docs/foundations-accessibility--docs).
+
+Every toast can be closed by hand, and its close X and action are 44px
 targets on a coarse pointer. Anything undoable also has a way back that does
 not depend on catching the toast. Swipe to dismiss follows the inline end in
 RTL. Under an open modal the toasts stay in the accessibility tree.
@@ -144,7 +169,8 @@ RTL. Under an open modal the toasts stay in the accessibility tree.
 
 ## 09 Playground
 
-The buttons fire real toasts; the controls set the two icon hooks.
+The buttons fire real toasts. The controls set the first button's toast (its
+tone, its lifetime and an action) and the two icon hooks.
 
 <Canvas of={Stories.Playground} />
 
@@ -158,7 +184,19 @@ return the toast's id; the same `id` in `options` updates a toast in place.
 `toast.update(id, options)` and `toast.dismiss(id?)`. `onDismiss({ reason })`
 names why a toast left: `close-button`, `timeout`, `swipe`, `action` or
 `programmatic`.
+`duration` is a `ToastLifetime`: `"off" | "short" | "long"` or milliseconds.
+`Infinity` and anything `setTimeout` cannot hold mean `off`; 0, a negative
+number and `NaN` are ignored, with a warning in development.
 `undoToast(message, { onUndo, onExpire, description, duration, countdown, messages })`.
+
+The app's setting is a `ToastLifetimes` on the context, not a Toaster prop:
+
+```svelte
+<AuroraRoot toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}>
+  <Toaster />
+  {@render children()}
+</AuroraRoot>
+```
 
 `@aurora/svelte/sonner` re-exports these names until a cleanup release, beside its old
 names (`TOASTER_LABELS`, `UNDO_FAILED_MESSAGE`, `toasterStacking`,

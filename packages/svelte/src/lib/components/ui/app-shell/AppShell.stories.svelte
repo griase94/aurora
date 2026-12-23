@@ -8,6 +8,7 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import type { AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -33,14 +34,15 @@
 		keymap: [
 			{ keys: "Tab", effect: "The skip link first, then the navigation, the top bar, main and the bottom bar.", provenBy: "Keyboard" },
 			{ keys: "Enter on the skip link", effect: "Moves focus to main.", provenBy: "Keyboard" },
-			{ keys: "Enter / Space on More or the menu button", effect: "Opens the drawer and moves focus into it; Tab stays inside.", provenBy: "Phone" },
+			{ keys: "Enter / Space on More or the menu button", effect: "Opens the drawer and moves focus to the current link; Tab stays inside.", provenBy: "Phone" },
 			{ keys: "Escape", effect: "Closes the drawer and returns focus to the button that opened it.", provenBy: "Phone" },
+			{ keys: "Enter on Skip to navigation", effect: "Moves focus to the current link of the sidebar or rail.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "top bar", classes: "--au-app-shell-topbar-height (3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
 			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell", guard: "app-shell.spec.ts" },
-			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell, pinned to the inline start", guard: "app-shell.spec.ts" },
-			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem) from the inline start", guard: "app-shell.spec.ts" },
+			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell (sidebarFrom), pinned to the inline start", guard: "app-shell.spec.ts" },
+			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem), from the inline end with a bottom bar, else from the inline start", guard: "app-shell.spec.ts" },
 		],
 		tokens: [
 			"--au-app-shell-topbar-height",
@@ -50,12 +52,21 @@
 			"--au-app-shell-nav-surface",
 			"--au-app-shell-nav-edge",
 			"--au-app-shell-nav-ink",
+			"--au-app-shell-nav-ink-muted",
 			"--au-app-shell-nav-hover-fill",
+			"--au-app-shell-nav-press-fill",
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
 			"--au-app-shell-nav-focus-ring",
+			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
 			"--au-app-shell-bar-min",
+			"--au-app-shell-brand-width",
+			"--au-app-shell-command-width",
+			"--au-app-shell-safe-top",
+			"--au-app-shell-safe-start",
+			"--au-app-shell-safe-end",
+			"--au-pinned-fade",
 			"--au-page-max",
 			"--au-page-pad",
 			"--au-app-shell-main-surface",
@@ -63,8 +74,8 @@
 			"--au-app-shell-z-bar",
 			"--au-app-shell-z-drawer",
 			"--au-app-shell-z-skip",
-			"--au-scrim",
-			"--au-scrim-blur",
+			"--au-overlay-scrim",
+			"--au-overlay-scrim-filter",
 		],
 		related: ["Components/Page frames/SideNav", "Components/Page frames/BottomNav", "Components/Status & identity/BrandMark"],
 		guards: [
@@ -95,9 +106,11 @@
 		argTypes: {
 			navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
 			scroll: { control: "inline-radio", options: ["document", "main"] },
+			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
+			sidebarFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", pending: false } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false } as never,
 	});
 </script>
 
@@ -186,7 +199,7 @@
 {/snippet}
 
 {#snippet depot(s: AppShellSlotState)}
-	{#if s.layout !== "rail"}<p class="px-2 text-xs text-(--au-ink-3)">North depot</p>{/if}
+	{#if s.layout !== "rail"}<p class="text-xs text-(--au-ink-3)">North depot</p>{/if}
 {/snippet}
 
 {#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean } = {})}
@@ -217,6 +230,7 @@
 				bottomItems={BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
+				sidebarFrom={a.sidebarFrom as string}
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
 				onclick={follow("playground")}
@@ -325,6 +339,17 @@
 	{/snippet}
 </Story>
 
+<Story name="Sidebar from 64rem" exportName="SidebarFrom" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} sidebarFrom="lg" url={pageOf("from", "/jobs/open")} onclick={follow("from")} action={newJob} command={search} account={me}>
+				{@render standIn("Open jobs")}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1100, body)}
+	{/snippet}
+</Story>
+
 <Story name="Ultrawide" exportName="Ultrawide" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("ultrawide", "/invoices")}{/snippet}
@@ -357,12 +382,24 @@
 	{/snippet}
 </Story>
 
+<Story name="Selection dock" exportName="SelectionDock" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("dock", "/jobs/open")} onclick={follow("dock")} action={newJob} account={me} navFoot={foot}>
+				{@render standIn("Open jobs", false)}
+				<SelectionBar placement="dock" count={3} commitLabel="Assign to a technician" oncommit={() => {}} onexit={() => {}} />
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
 <Story name="Banner and notice" exportName="BannerNotice" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}
 			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("banner", "/")} onclick={follow("banner")} action={newJob} account={me}>
 				{#snippet banner()}
-					<div class="bg-(--au-warn-tint) px-4 py-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
+					<div class="bg-(--au-warn-tint) px-4 pt-[calc(0.5rem+var(--au-app-shell-safe-top,0px))] pb-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
 				{/snippet}
 				{#snippet notice()}
 					<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">A new version of the schedule view is available.</div>
@@ -427,6 +464,11 @@
 		await expect(document.activeElement).toBe(skip);
 		await userEvent.keyboard("{Enter}");
 		await waitFor(() => expect(document.activeElement).toBe(root.querySelector('[data-slot="app-shell-main"]')));
+		const toNav = root.querySelector<HTMLAnchorElement>('[data-slot="app-shell-skip-link"][data-target="nav"]')!;
+		if (!toNav.checkVisibility()) return;
+		toNav.focus();
+		await userEvent.keyboard("{Enter}");
+		await waitFor(() => expect(document.activeElement).toHaveAttribute("aria-current"));
 	}}
 >
 	{#snippet template(_args, ctx)}

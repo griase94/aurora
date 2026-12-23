@@ -1,6 +1,7 @@
 /**
- * Shared bookkeeping of the app shell: who owns the published insets, and
- * whether a field in main still holds the on-screen keyboard up.
+ * Shared bookkeeping of the app shell: who owns the published insets, whether
+ * a field in main still holds the on-screen keyboard up, and whether that
+ * keyboard is open.
  */
 
 /**
@@ -66,7 +67,7 @@ export function claimInsets(root: HTMLElement = document.documentElement): Inset
 }
 
 const EDITABLE =
-  'input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"],[type="reset"],[type="range"],[type="color"],[type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
+  'input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"],[type="reset"],[type="range"],[type="color"],[type="file"]), textarea, [contenteditable]:not([contenteditable="false"])';
 
 /** True for a field that raises an on-screen keyboard. */
 export function editable(el: EventTarget | Element | null): el is HTMLElement {
@@ -80,4 +81,18 @@ export function editable(el: EventTarget | Element | null): el is HTMLElement {
  */
 export function keyboardHeld(active: Element | null, main: Element | null): boolean {
   return editable(active) && !!main?.contains(active);
+}
+
+/** A visual viewport shorter than the window by less than this is a browser bar, not a keyboard. */
+const KEYBOARD_MIN_PX = 120;
+
+/**
+ * Whether the on-screen keyboard covers the window's end right now; null when
+ * the page is zoomed (a zoom shrinks the visual viewport too) or the browser
+ * does not say. The heights alone count: iOS pans the page under an open
+ * keyboard, and `offsetTop` then comes near the keyboard's own height.
+ */
+export function keyboardOpen(vv: VisualViewport | null | undefined = window.visualViewport): boolean | null {
+  if (!vv || vv.scale > 1.01) return null;
+  return window.innerHeight - vv.height >KEYBOARD_MIN_PX;
 }
