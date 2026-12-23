@@ -5,7 +5,8 @@
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
   Two sections (`Fieldset.Root variant="section"`) in a form with the class `form-rows` follow:
   40 px apart on a phone, 46 px from 768 px on, 64 px as before at `regular`. In a stack of your
-  own they come 6 to 8 px closer.
+  own they come 6 to 8 px closer, and a section that ends with a plain empty field no longer
+  stands closer to the next one than a section that ends with any other field.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
     `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
     dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.

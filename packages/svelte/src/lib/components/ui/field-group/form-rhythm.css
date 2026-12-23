@@ -149,8 +149,11 @@
     }
   }
 
-  /* The last field of the form has no next label. */
-  :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *) > [data-line="empty"]:last-child,
+  /* The last field of the form has no next label. In a column of sections
+     without a form around them each one is outermost, but only the last one
+     ends the form: the others keep the room, whatever kind of field they end with. */
+  :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *, :has(+ [data-slot="fieldset"]))
+    > [data-line="empty"]:last-child,
   :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *)
     > [data-slot="fieldset"]:last-child
     > [data-line="empty"]:last-child {
