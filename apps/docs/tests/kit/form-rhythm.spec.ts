@@ -85,6 +85,53 @@ test("quick picks under a date keep a full gap to the next label", async ({
   expect(gap).toBeGreaterThanOrEqual(12);
 });
 
+test("the nearest scope names the pitch: a rhythm, a density, a length of the form's own", async ({
+  page,
+}) => {
+  await open(page, "formRhythm:regular;says:nothing");
+  const at = (html: string) =>
+    page.evaluate((markup) => {
+      const host = document.createElement("div");
+      host.innerHTML = markup;
+      document.body.append(host);
+      const form = host.querySelector("[data-form]")!;
+      const pitch = getComputedStyle(form)
+        .getPropertyValue("--_form-rows")
+        .trim();
+      host.remove();
+      return pitch;
+    }, html);
+  const app =
+    'data-aurora-density="comfortable" data-aurora-form-rhythm="snug"';
+  const set = 'data-form data-slot="fieldset" data-app-form-rhythm="snug"';
+  // Inside the app's root the Fieldset inherits; a length on the way wins.
+  expect(await at(`<div ${app}><div ${set}></div></div>`)).toBe("1.25rem");
+  expect(
+    await at(
+      `<div ${app}><form style="--au-form-row-gap: 3rem"><div ${set}></div></form></div>`,
+    ),
+  ).toBe("3rem");
+  // In a dialog it stands outside that root, and still follows the app.
+  expect(await at(`<div ${set}></div>`)).toBe("1.25rem");
+  // A rhythm of its own, and the app's beside a density of its own.
+  expect(
+    await at(
+      `<div ${app}><div ${set} data-aurora-form-rhythm="roomy"></div></div>`,
+    ),
+  ).toBe("2.5rem");
+  expect(
+    await at(
+      `<div ${app}><div ${set} data-aurora-density="compact"></div></div>`,
+    ),
+  ).toBe("1.25rem");
+  // A dense scope starts at tight, whatever stands around it.
+  expect(
+    await at(
+      `<div ${app}><div data-aurora-density="compact"><div data-form class="form-rows"></div></div></div>`,
+    ),
+  ).toBe("1rem");
+});
+
 for (const width of [390, 1440]) {
   test.describe(`a Fieldset with every kind of field, ${width} px`, () => {
     test.use({ viewport: { width, height: 1200 } });

@@ -6,9 +6,9 @@
    0.425rem more than the field keeps, so it reaches into the container's gap
    by that much and stops 9 px before the next label.
 
-     --au-field-row-gap  the pitch a scope names (a token: 1rem or more; from
-                         2rem on a one-line sentence moves nothing)
-     --_form-rows        the pitch in effect, set inside a form only
+     --au-form-row-gap  the pitch of a scope (a token: 1rem or more; from
+                        2rem on a one-line sentence moves nothing)
+     --_form-rows       the pitch in effect, set inside a form only
 
    A form is a Fieldset, or any stack of fields with the class `form-rows`.
    Outside one nothing here applies: a plain field keeps no room, a smart
@@ -23,43 +23,38 @@
 }
 
 @layer aurora.components {
+  /* What a density starts from. */
   [data-aurora-density] {
-    --_row-density: 2rem;
+    --au-form-row-gap: 2rem;
   }
   [data-aurora-density="compact"] {
-    --_row-density: 1rem;
+    --au-form-row-gap: 1rem;
   }
-  /* The app's rhythm as a Fieldset knows it from the context: in a dialog it
-     stands outside the element that carries the app's attribute. */
-  [data-app-form-rhythm="tight"] {
-    --_row-app: 1rem;
+  /* A named rhythm sets the same token, so the nearest scope wins. The second
+     selector is the app's rhythm as a Fieldset knows it from the context, for
+     one that does not inherit it: in a dialog it stands outside the element
+     that carries the app's attribute, and a density of its own starts afresh. */
+  [data-aurora-form-rhythm="tight"],
+  [data-app-form-rhythm="tight"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 1rem;
   }
-  [data-app-form-rhythm="snug"] {
-    --_row-app: 1.25rem;
+  [data-aurora-form-rhythm="snug"],
+  [data-app-form-rhythm="snug"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 1.25rem;
   }
-  [data-app-form-rhythm="regular"] {
-    --_row-app: 2rem;
+  [data-aurora-form-rhythm="regular"],
+  [data-app-form-rhythm="regular"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 2rem;
   }
-  [data-app-form-rhythm="roomy"] {
-    --_row-app: 2.5rem;
-  }
-  [data-aurora-form-rhythm="tight"] {
-    --au-field-row-gap: 1rem;
-  }
-  [data-aurora-form-rhythm="snug"] {
-    --au-field-row-gap: 1.25rem;
-  }
-  [data-aurora-form-rhythm="regular"] {
-    --au-field-row-gap: 2rem;
-  }
-  [data-aurora-form-rhythm="roomy"] {
-    --au-field-row-gap: 2.5rem;
+  [data-aurora-form-rhythm="roomy"],
+  [data-app-form-rhythm="roomy"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 2.5rem;
   }
 
   /* The form, and a part of it that names a rhythm of its own. */
   :is([data-slot="fieldset"], .form-rows),
   :is([data-slot="fieldset"], .form-rows) [data-aurora-form-rhythm] {
-    --_form-rows: var(--au-field-row-gap, var(--_row-app, var(--_row-density, 2rem)));
+    --_form-rows: var(--au-form-row-gap, 2rem);
     --_line-min: clamp(0rem, var(--_form-rows) - 0.95rem, 1.05rem);
     --_line-below: 1.05rem;
     --_rest-lift: -0.1875rem;

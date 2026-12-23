@@ -12,9 +12,9 @@
  *   regular  32  a one-line sentence fits, nothing moves (the default)
  *   roomy    40  the same with more air; a row of chips fits too
  *
- * A dense scope (`data-aurora-density="compact"`) is `tight` until a rhythm is
- * named. Any other pitch is the token itself: `--au-field-row-gap: 2.25rem` on
- * the form. It counts from 1rem (the gap between two fields) up; under 2rem a
+ * A dense scope (`data-aurora-density="compact"`) starts at `tight`; a rhythm
+ * named on it or inside it wins. Any other pitch is the token itself:
+ * `--au-form-row-gap: 2.25rem` on the form. It counts from 1rem (the gap between two fields) up; under 2rem a
  * sentence opens its row, as in `snug`.
  *
  * Name it app-wide with the context's `formRhythm` (`provideAurora`,
