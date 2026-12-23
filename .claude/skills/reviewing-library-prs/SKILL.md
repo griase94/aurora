@@ -45,9 +45,10 @@ Majors:
    its own pull request.
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in
    `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
-   an upgrade trap in `known-changes.md`).
-8. **Budgets.** Every raised file under `apps/docs/kit-entry-budgets/` is listed in the body
-   with old bytes, new bytes and the reason, and is this pull request's own growth.
+   an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading).
+8. **Budgets.** A raise is this pull request's own file `apps/docs/budget-raises/<slug>.json`
+   with its `why`, not an edit of a base budget; the body lists old bytes, new bytes and the
+   reason, and the growth is this pull request's own.
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
@@ -57,6 +58,12 @@ Majors:
     (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
 12. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
+13. **Someone can choose it.** A new or changed component has its "When to use" blocks
+    (`writing-handbook-pages`), in words a stranger to the library understands.
+14. **Skill notes.** A `Skill notes:` line in the body becomes an issue: draft it with the
+    "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
+    review for the maintainer to file. The line is evidence that a skill misled someone;
+    dropped, the next agent is misled the same way.
 
 Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 

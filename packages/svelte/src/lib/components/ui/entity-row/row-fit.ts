@@ -718,7 +718,7 @@ function estimateRow(
  * (measuring a row there that the browser did skip only costs that
  * month's layout); a row outside a month is laid out unless hidden.
  */
-export function partition(rows: HTMLElement[]) {
+function partition(rows: HTMLElement[]) {
   const laid: HTMLElement[] = [];
   const skipped: HTMLElement[] = [];
   const near = new Map<Element, boolean | null>();
@@ -808,9 +808,6 @@ function available(grid: HTMLElement): number | null {
       `:scope > [data-slot="${slot}"]`,
     );
     if (!el) continue;
-    // A compact phone row's trail stands beside its name only where the name
-    // fits that line whole (phone-row.ts): it takes nothing from the names.
-    if (slot === "entity-row-trail" && grid.dataset.phoneTrail) continue;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.display === "contents") continue;
     // A phone row's trail is a line of its own under the meta: it takes

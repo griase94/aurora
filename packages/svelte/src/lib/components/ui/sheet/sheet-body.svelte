@@ -69,7 +69,7 @@ itself (a named region), so a keyboard can scroll it.
 	tabindex={focusRegion ? 0 : undefined}
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
-	class={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", className)}
+	class={cn("isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", className)}
 	{...restProps}
 >
 	{@render children?.()}

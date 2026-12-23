@@ -1,0 +1,65 @@
+/*
+ * Aurora core: the compact phone row.
+ *
+ * `[data-slot="entity-row-grid"][data-phone-layout="compact"]` stands its
+ * status and amount at the end of the name's line, the amount over the
+ * status, instead of on a line of their own under the meta (the `regular`
+ * phone row, rows-selection.css). EntityRow writes the attribute; an app's
+ * own row on the same grid writes it itself.
+ *
+ * Pure CSS on purpose: the server's HTML already has the final height, and a
+ * list does not jump when it hydrates. From 20rem only: under that (a small
+ * phone, large text) the name would be left with a word per line, so the row
+ * keeps the regular layout.
+ */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  @container (20rem <= width < 30rem) {
+    :is(
+      [data-slot="entity-row-grid"][data-phone-layout="compact"],
+      [data-loading][data-phone-layout="compact"]
+        [data-slot="skeleton-row"]
+        > [data-slot="entity-row-grid"]
+    ):not([data-row-head]) {
+      /* The trail takes its own width up to 8rem, then a long status wraps
+       * inside its pill: the name and the facts have the rest. */
+      grid-template-columns: auto minmax(0, 1fr) fit-content(8rem) auto;
+      /* What the trail is taller than the text goes under the meta. */
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "lead title trail act"
+        "lead meta trail act";
+
+      > [data-slot="entity-row-trail"] {
+        justify-self: end;
+        align-self: start;
+        margin: 0;
+        margin-inline-start: 0.75rem;
+        flex-flow: column-reverse nowrap;
+        justify-content: flex-end;
+        align-items: flex-end;
+        gap: 0.125rem;
+      }
+      /* A list gives status and amount a minimum width so that they line up
+       * as columns from 30rem. Here it would only take room from the facts.
+       * `!important`: the widths are utilities. */
+      > [data-slot="entity-row-trail"] > * {
+        min-width: 0 !important;
+      }
+      /* One part: it ends the name's line and the meta has its own whole. */
+      &:has(> [data-slot="entity-row-trail"] > :only-child) {
+        grid-template-areas:
+          "lead title trail act"
+          "lead meta meta act";
+      }
+      /* No meta: status and amount share the one line there is. */
+      &:not(:has(> [data-slot="entity-row-meta"]))
+        > [data-slot="entity-row-trail"] {
+        flex-direction: row;
+        align-items: center;
+        column-gap: 0.75rem;
+      }
+    }
+  }
+}

@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as installer from "../../packages/svelte/skills/install.mjs";
 import * as screen from "../../packages/svelte/skills/aurora-building-screens/scripts/check-screen.mjs";
@@ -219,6 +219,16 @@ describe("the aurora-skills bin", () => {
     expect(err.mock.calls.flat().join(" ")).toContain(
       "no GitHub release URL in package.json",
     );
+    // choose and component share one script, which is told the command
+    const catalog = join(root, "node_modules", "@aurora", "svelte");
+    mkdirSync(catalog, { recursive: true });
+    writeFileSync(
+      join(catalog, "catalog.json"),
+      JSON.stringify({ components: [], clusters: [] }),
+    );
+    expect(await installer.main(["choose", "apple"], root, SOURCE)).toBe(0);
+    expect(await installer.main(["component", "Apple"], root, SOURCE)).toBe(1);
+    expect(await installer.main(["component"], root, SOURCE)).toBe(2);
   });
 
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
@@ -436,7 +446,14 @@ describe("the shipped skills agree with the package (drift guard)", () => {
           ? [join(dir, e.name)]
           : [],
     );
-  const texts = docs(SOURCE).map((f) => ({ f, text: readFileSync(f, "utf8") }));
+  // The upgrade notes ship inside known-changes.md, so they are held too.
+  const notes = docs(join(PKG, "upgrade-notes")).filter(
+    (f) => !f.endsWith("README.md"),
+  );
+  const texts = [...docs(SOURCE), ...notes].map((f) => ({
+    f,
+    text: readFileSync(f, "utf8"),
+  }));
   /** The source file an entry resolves to in the repository. */
   const entryFile = (entry: string): string | undefined => {
     const target = exportsMap[`./${entry}`];
@@ -458,7 +475,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       ]
         .map((m) => m[1] ?? "")
         .filter((e) => !(`./${e}` in exportsMap))
-        .map((e) => `${f.slice(SOURCE.length + 1)}: @aurora/svelte/${e}`),
+        .map((e) => `${relative(SOURCE, f)}: @aurora/svelte/${e}`),
     );
     expect(missing).toEqual([]);
   });
@@ -474,7 +491,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
           file && existsSync(file) ? readFileSync(file, "utf8") : "";
         for (const name of (m[1] ?? "").split(",").map((n) => n.trim()))
           if (name && !new RegExp(`\\b${name}\\b`).test(source))
-            missing.push(`${f.slice(SOURCE.length + 1)}: ${name} from ${m[2]}`);
+            missing.push(`${relative(SOURCE, f)}: ${name} from ${m[2]}`);
       }
     expect(missing).toEqual([]);
   });
@@ -484,31 +501,76 @@ describe("the shipped skills agree with the package (drift guard)", () => {
       [...text.matchAll(/\b([CR]-[A-Z0-9]+-\d+)\b/g)]
         .map((m) => m[1] ?? "")
         .filter((id) => !charter.includes(`### ${id}:`))
-        .map((id) => `${f.slice(SOURCE.length + 1)}: ${id}`),
+        .map((id) => `${relative(SOURCE, f)}: ${id}`),
     );
     expect(missing).toEqual([]);
   });
 
   // A sentence that describes a library fix as pending must go when the fix
   // lands: each row says where the sentence is and how to see the fix.
+  // To add rows, add tests/unit/skills-pending/<slug>.json, one file per
+  // change: { "landed": { "file": "<repo path>", "includes": "<text the fix
+  // adds>" }, "rows": [{ "file": "<path under packages/svelte/skills>",
+  // "sentence": "<start of the line>" }] }. Remove the file with the sentences.
+  const PENDING_DIR = resolve("tests/unit/skills-pending");
   const read = (p: string) => readFileSync(resolve(p), "utf8");
-  const toastLifetimes = () =>
-    read("packages/svelte/src/lib/components/ui/toast/toast.ts").includes(
-      '"short"',
+  const pendingFiles = existsSync(PENDING_DIR)
+    ? readdirSync(PENDING_DIR)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+    : [];
+  const shapeProblems: string[] = [];
+  const isText = (v: unknown) => typeof v === "string" && v.length > 0;
+  const keys = (v: unknown, allowed: string[], where: string) => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) {
+      shapeProblems.push(`${where}: not an object`);
+      return false;
+    }
+    for (const k of Object.keys(v))
+      if (!allowed.includes(k))
+        shapeProblems.push(`${where}: unknown key ${k}`);
+    for (const k of allowed)
+      if (!(k in v)) shapeProblems.push(`${where}: missing ${k}`);
+    return true;
+  };
+  type PendingRow = { file: string; sentence: string; landed: () => boolean };
+  const PENDING: PendingRow[] = pendingFiles.flatMap((name) => {
+    const json: unknown = JSON.parse(
+      readFileSync(join(PENDING_DIR, name), "utf8"),
     );
+    if (!keys(json, ["landed", "rows"], name)) return [];
+    const { landed, rows } = json as { landed: unknown; rows: unknown };
+    if (keys(landed, ["file", "includes"], `${name}: landed`)) {
+      const l = landed as Record<string, unknown>;
+      if (!isText(l["file"]) || !isText(l["includes"]))
+        shapeProblems.push(`${name}: landed.file and landed.includes are text`);
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      shapeProblems.push(`${name}: rows is not a list with rows`);
+      return [];
+    }
+    const l = landed as { file: string; includes: string };
+    return rows.flatMap((row: unknown, i) => {
+      const where = `${name}: rows[${i}]`;
+      if (!keys(row, ["file", "sentence"], where)) return [];
+      const r = row as Record<string, unknown>;
+      if (!isText(r["file"]) || !isText(r["sentence"])) {
+        shapeProblems.push(`${where}: file and sentence are text`);
+        return [];
+      }
+      return [
+        {
+          file: String(r["file"]),
+          sentence: String(r["sentence"]),
+          landed: () => read(l.file).includes(l.includes),
+        },
+      ];
+    });
+  });
 
-  const PENDING = [
-    {
-      file: "aurora-building-screens/references/toasts.md",
-      sentence: "Named lifetimes are coming",
-      landed: toastLifetimes,
-    },
-    {
-      file: "aurora-upgrading/references/known-changes.md",
-      sentence: "- Named toast lifetimes",
-      landed: toastLifetimes,
-    },
-  ];
+  it("every pending file has the shape above", () => {
+    expect(shapeProblems).toEqual([]);
+  });
   it("every row names a sentence its file still has", () => {
     expect(
       PENDING.filter(
@@ -523,7 +585,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
         text,
       )?.[1];
       if (!section) return [];
-      const file = f.slice(SOURCE.length + 1);
+      const file = relative(SOURCE, f);
       return section
         .split("\n")
         .filter((l) => l.startsWith("- "))
@@ -540,7 +602,7 @@ describe("the shipped skills agree with the package (drift guard)", () => {
   it("every pending section of a shipped skill has a row here", () => {
     const sections = texts
       .filter(({ text }) => /^## (Library status|Pending)/m.test(text))
-      .map(({ f }) => f.slice(SOURCE.length + 1));
+      .map(({ f }) => relative(SOURCE, f));
     expect(
       sections.filter((f) => !PENDING.some((row) => row.file === f)),
     ).toEqual([]);

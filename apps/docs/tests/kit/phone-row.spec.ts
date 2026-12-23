@@ -1,15 +1,14 @@
 /**
- * EntityRow's phone layouts, measured: `compact` puts status and amount
- * beside the name and the meta where they fit, `regular` keeps a line for
- * them. Whatever the width or the text size, nothing in a row overlaps and
- * every amount ends on one edge.
+ * EntityRow's phone layouts, measured (styles/row-phone.css): `compact` stands
+ * status and amount at the end of the name's line, `regular` gives them a line
+ * of their own. Whatever the width or the text size, nothing in a row overlaps
+ * and every amount ends on one edge.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 interface Row {
   title: string;
-  place: string | null;
   height: number;
   /** The amount is centred on the name's first line. */
   amountOnName: boolean;
@@ -54,16 +53,18 @@ async function measure(page: Page, layout: string): Promise<Row[]> {
           }
         });
         const amount = parts.at(-1)!.getBoundingClientRect();
-        const line = name.getClientRects()[0]!;
+        // The name's own lines: its box is one block, however often it wraps.
+        const lines = document.createRange();
+        lines.selectNodeContents(name);
+        const line = lines.getClientRects()[0]!;
         return {
           title: name.textContent!.trim(),
-          place: slot("grid")!.getAttribute("data-phone-trail"),
           height: row.getBoundingClientRect().height,
           amountOnName:
             Math.abs(
               (amount.top + amount.bottom) / 2 - (line.top + line.bottom) / 2,
             ) < 3,
-          amountRight: Math.round(amount.right),
+          amountRight: amount.right,
           overlaps,
         };
       },
@@ -71,95 +72,63 @@ async function measure(page: Page, layout: string): Promise<Row[]> {
   );
 }
 
-async function open(page: Page, width: number, id = "phone-layout") {
+async function open(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(storyUrl(`components-data-display-entityrow--${id}`), {
+  await page.goto(storyUrl("components-data-display-entityrow--phone-layout"), {
     waitUntil: "load",
   });
   await page.getByTestId("phone-compact").waitFor();
   await page.evaluate(() => document.fonts.ready);
-  await expect(
-    page.locator('[data-testid="phone-compact"] [data-phone-trail]').first(),
-  ).toBeVisible();
 }
 
-test("each compact row takes the first place that has room", async ({
+test("a compact row carries its amount on the name's line and is shorter", async ({
   page,
-}, info) => {
-  await open(page, 420);
+}) => {
+  await open(page, 390);
   const compact = await measure(page, "compact");
   const regular = await measure(page, "regular");
-  const heights = compact.map(
-    (r, i) => `${r.title}: ${regular[i]!.height} -> ${r.height} (${r.place})`,
-  );
-  info.annotations.push({ type: "heights", description: heights.join("; ") });
-  console.log(heights.join("\n"));
-  expect(compact.map((r) => r.place)).toEqual([
-    "split",
-    "meta",
-    "split",
-    "title",
-    "title",
-  ]);
-  expect(compact.map((r) => r.amountOnName)).toEqual([
-    true,
-    false,
-    true,
-    true,
-    true,
-  ]);
-  expect(regular.every((r) => r.place === null && !r.amountOnName)).toBe(true);
-  // Name and one meta line: a line shorter than the regular row.
+  for (const [i, r] of compact.entries())
+    console.log(`${r.title}: ${regular[i]!.height} -> ${r.height}`);
+  expect(compact.every((r) => r.amountOnName)).toBe(true);
+  expect(regular.some((r) => r.amountOnName)).toBe(false);
+  // Name and one meta line: about a line shorter than the regular row.
   expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
-  compact.forEach((r, i) =>
-    expect(r.height).toBeLessThanOrEqual(regular[i]!.height),
-  );
+  // The third row is the worst case, three facts beside a status of three
+  // words: there the facts wrap once more and the pill takes two lines.
+  for (const i of [0, 1, 3, 4])
+    expect(compact[i]!.height).toBeLessThan(regular[i]!.height);
+  expect(compact[2]!.height).toBeLessThan(regular[2]!.height + 10);
+});
+
+test("a row under 20rem keeps the regular layout", async ({ page }) => {
+  await open(page, 320);
+  const heights = async (layout: string) =>
+    (await measure(page, layout)).map((r) => r.height);
+  expect(await heights("compact")).toEqual(await heights("regular"));
 });
 
 for (const { width, text } of [
   { width: 320, text: 100 },
+  { width: 360, text: 100 },
   { width: 390, text: 100 },
+  { width: 390, text: 110 },
   { width: 390, text: 200 },
 ]) {
   test(`nothing overlaps and the amounts share an edge at ${width}, text ${text} %`, async ({
     page,
   }) => {
     await open(page, width);
-    // After the first measure: the rows have to follow the new text size.
     await page.evaluate((t) => {
       document.documentElement.style.fontSize = `${t}%`;
     }, text);
-    await expect(async () => {
-      for (const layout of ["compact", "regular"]) {
-        const rows = await measure(page, layout);
-        expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
-        expect(new Set(rows.map((r) => r.amountRight)).size).toBe(1);
-      }
-    }).toPass({ timeout: 5_000 });
+    for (const layout of ["compact", "regular"]) {
+      const rows = await measure(page, layout);
+      expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+      const edges = rows.map((r) => r.amountRight);
+      expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+    }
   });
 }
-
-test("a row follows its content and its width", async ({ page }) => {
-  await open(page, 420);
-  const grid = page
-    .getByTestId("phone-compact")
-    .locator('[data-slot="entity-row-grid"]')
-    .first();
-  const name = grid.locator('[data-slot="entity-row-title"] > span');
-  await expect(grid).toHaveAttribute("data-phone-trail", "split");
-  await name.evaluate((el) => {
-    el.textContent = "Garden tools and everything else for the spring";
-  });
-  await expect(grid).toHaveAttribute("data-phone-trail", "meta");
-  await name.evaluate((el) => (el.textContent = "Garden tools"));
-  await expect(grid).toHaveAttribute("data-phone-trail", "split");
-  // From 30rem the stylesheet's side by side row takes over.
-  await page.setViewportSize({ width: 1000, height: 900 });
-  await page
-    .getByTestId("phone-compact")
-    .evaluate((el) => (el.parentElement!.style.width = "600px"));
-  await expect(grid).not.toHaveAttribute("data-phone-trail");
-});
 
 test("the columns a list lines up from 30rem cost a phone row no line", async ({
   page,
@@ -175,6 +144,7 @@ test("the columns a list lines up from 30rem cost a phone row no line", async ({
   const row = page
     .locator('[data-variant="ledger"] [data-slot="entity-row"]')
     .first();
-  await expect(row.locator("[data-phone-trail]")).toHaveCount(1);
+  await row.waitFor();
+  await page.evaluate(() => document.fonts.ready);
   expect((await row.boundingBox())!.height).toBeLessThan(80);
 });

@@ -14,6 +14,11 @@
  *                aurora-building-screens (its scripts/check-screen.mjs)
  *   pnpm exec aurora-skills notes <from> <to>       the release notes between two
  *                versions (aurora-upgrading's scripts/release-notes.mjs)
+ *   pnpm exec aurora-skills choose <words…>         which component fits: the decision
+ *                table and the nearest components (aurora-building-screens'
+ *                scripts/catalog.mjs)
+ *   pnpm exec aurora-skills component <Name>        one component's card: when to use
+ *                it, when not, and the table rows that lead to it (same script)
  *
  *   --dir <d>    the app's skills folder (default: .claude/skills under the
  *                current directory)
@@ -59,6 +64,8 @@ const SAFE_NAME = /^aurora-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
        aurora-skills check-screen <paths…>
        aurora-skills notes <from> <to> [--repo <owner>/aurora]
+       aurora-skills choose <words…> [--json]
+       aurora-skills component <Name> [--json]
 
 Copies the agent skills of this Aurora version into the app's .claude/skills.
   --dir <d>   the skills folder (default: .claude/skills)
@@ -250,18 +257,19 @@ export function install(
 /** @param {string[]} argv */
 export async function main(argv, cwd = process.cwd(), source = HERE) {
   const [command, ...rest] = argv;
-  if (command === "check-screen" || command === "notes") {
-    const script =
-      command === "notes"
-        ? join(source, "aurora-upgrading", "scripts", "release-notes.mjs")
-        : join(
-            source,
-            "aurora-building-screens",
-            "scripts",
-            "check-screen.mjs",
-          );
+  /** @type {Record<string, string[]>} */
+  const scripts = {
+    "check-screen": ["aurora-building-screens", "scripts", "check-screen.mjs"],
+    notes: ["aurora-upgrading", "scripts", "release-notes.mjs"],
+    choose: ["aurora-building-screens", "scripts", "catalog.mjs"],
+    component: ["aurora-building-screens", "scripts", "catalog.mjs"],
+  };
+  if (command !== undefined && Object.hasOwn(scripts, command)) {
+    const script = join(source, ...scripts[command]);
     const mod = await import(pathToFileURL(script).href);
-    return mod.main(rest, cwd);
+    // Two commands share catalog.mjs, so it is told which one was typed.
+    const shared = command === "choose" || command === "component";
+    return mod.main(shared ? argv : rest, cwd);
   }
   let dir = ".claude/skills";
   let check = false;

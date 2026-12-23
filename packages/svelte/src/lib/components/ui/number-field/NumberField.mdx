@@ -1,0 +1,159 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitKeymap,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./NumberField.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A person types a number the way their language writes it, or steps it up and
+down. The field reads a comma and a point, shows the number in the locale once
+the entry is finished, and posts it plain (`1234.5`).
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+The frame is Input's, with its edge and its states. The unit stands beside the
+number and is never part of the value.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a quantity, a rate, a percentage, a number of days or hours.
+
+**No**
+
+- For digits that are a name and not an amount: a postcode, a membership
+  number, a phone number. Nobody adds one to them.
+
+**Instead**
+
+- An amount of money → MoneyField.
+- A date → DateField.
+- Digits that are a name → Input.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`steppers` says where the buttons stand. `auto` puts the pair at the end for a
+mouse and one on each side for a finger, so a thumb never covers the number.
+`stacked` is the narrowest, for a dense form used with a mouse. With `none` the
+arrow keys still step.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Kinds of number
+
+A percentage is its fraction: 0.15 shows 15 %. A field that takes a negative
+number shows a sign key to a finger, because phone number pads have no minus.
+Set `min={0}` where a negative number makes no sense.
+
+<Canvas of={Stories.Kinds} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### When the value changes
+
+- While typing, only the text changes. A half-typed `1,` is not a value.
+- Leaving the field, Enter and every step set `value` and call `onValueChange`.
+- `onCommit` runs once when the change is finished: a held button that takes
+  twenty steps saves once.
+
+### A number the field does not take
+
+`clamp` sets the nearest allowed number. `validate` keeps the number and marks
+the field invalid. A `step` is a grid: with 0.25, a typed 1.3 becomes 1.25.
+Leave `step` out where any fraction is allowed; the buttons then add one.
+
+Either way the reason is spoken, and a FieldGroup shows it in the line under
+the field. A Field has no such line: put the bounds in its description there.
+
+### What it reads
+
+- `1.5` and `1,5` are the same number, whichever key the keyboard has.
+- With both marks the last one is the decimal mark, so a figure copied from
+  another language keeps its value.
+- `1.234` is 1234 only where the language groups with a point, as German does.
+- While it is edited, a number stands without its group marks: `1.234` becomes
+  `1234` and is grouped again on leaving.
+- A date, a range or two numbers are no number. They are refused with the
+  reason, and the last number stays. A paste goes in whole or not at all.
+
+## 06 Sizes & canon
+
+As wide as its number, its unit and its buttons need, and never wider than the
+column. `width` caps it like any other field.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets** the role `spinbutton` with the value, the bounds and the value in
+words (`1.5 h`). The step buttons are out of the tab order, because the arrow
+keys do the same; a screen reader on a phone reaches them, named with the
+field's label. A step made with a button is spoken.
+
+**Expects** a name: a Field label, or `aria-label`.
+
+The mouse wheel never changes the value unless `wheel` is set.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Put the unit in the field, not in the label.
+- Write the bounds in the hint when a person would not expect them.
+- A computed value shows all its digits. Round it for the reader with
+  `format={{ maximumFractionDigits: 2 }}`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+### On the server
+
+A form that works without JavaScript posts the text as it was typed. Read it
+with the field's own rules:
+
+```ts
+import { parseNumber } from "@aurora/svelte/number";
+
+parseNumber("1.234,5", "de-DE"); // 1234.5
+parseNumber("12.5.2026", "de-DE"); // null, a date is no number
+```
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -42,9 +42,15 @@ apps/docs/src/lib/kit/generated/
 /packages/*/*.tgz
 /packages/svelte/llms.txt
 /packages/svelte/kit.json
+/packages/svelte/catalog.json
 # The root LICENSE the pack copies into each package for the tarball.
 /packages/*/LICENSE
 # The consumer fixtures: their builds and SvelteKit's sync output.
 /examples/*/dist/
 /examples/*/build/
 /examples/*/.svelte-kit/
+
+# The triage queue scripts/triage.mjs writes.
+/.triage/
+# A design tool's local cache.
+.impeccable/

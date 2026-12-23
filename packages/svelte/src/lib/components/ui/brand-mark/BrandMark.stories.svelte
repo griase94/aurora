@@ -8,6 +8,10 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "../side-nav/demo-field-service-nav.js";
 
+	/** With an `id` the root is a token scope, so its `mode` repaints. */
+	const FIELD_BRAND_SCOPED = { ...FIELD_BRAND, id: "fieldwork" };
+	const FIELD_BRAND_NO_MARK = { ...FIELD_BRAND, logo: { ...FIELD_BRAND.logo!, mark: undefined } };
+
 	const SIZES = ["sm", "md", "lg", "xl"] as const;
 
 	const kit: KitParameters = {
@@ -117,6 +121,38 @@
 				<BrandMark variant="full" />
 			</div>
 		</AuroraRoot>
+	{/snippet}
+</Story>
+
+<Story name="Nested modes" exportName="NestedModes" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- The nearest mode decides, whichever way the page around it goes. -->
+		<div class="flex flex-wrap gap-6">
+			{#each [["dark", "light"], ["light", "dark"]] as const as [outer, inner] (outer)}
+				<AuroraRoot brand={FIELD_BRAND_SCOPED} mode={outer} class="flex flex-col gap-4 rounded-xl p-4 {outer === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
+					<div data-scope={outer}><BrandMark variant="full" /></div>
+					<AuroraRoot brand={FIELD_BRAND_SCOPED} mode={inner} class="rounded-lg p-4 {inner === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
+						<div data-scope="{outer}-{inner}"><BrandMark variant="full" /></div>
+					</AuroraRoot>
+				</AuroraRoot>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Rail" exportName="Rail" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A 4rem rail: the square mark, the monogram of a logo without one, the monogram of a brand without a logo. The last parent hugs its content. -->
+		<div class="flex gap-6">
+			{#each [["mark", FIELD_BRAND], ["no-mark", FIELD_BRAND_NO_MARK], ["no-logo", FIELD_BRAND_PLAIN]] as const as [id, brand] (id)}
+				<AuroraRoot {brand}>
+					<div data-rail={id} class="w-16"><BrandMark /></div>
+				</AuroraRoot>
+			{/each}
+			<AuroraRoot brand={FIELD_BRAND}>
+				<span data-rail="hug" class="inline-flex"><BrandMark /></span>
+			</AuroraRoot>
+		</div>
 	{/snippet}
 </Story>
 

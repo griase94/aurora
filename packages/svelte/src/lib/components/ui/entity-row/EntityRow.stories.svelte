@@ -78,7 +78,7 @@
 			{
 				date: "2026-09-15",
 				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
-				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:106",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:104",
 			},
 		],
 	};
@@ -218,8 +218,8 @@
 </Story>
 
 <!-- Real phone widths on every screen: the row follows its own width. The
-     rows go through every place the compact layout knows: both beside,
-     a name that needs its line, facts that leave no room, one part, no meta. -->
+     rows go through what the compact layout meets: a short row, a long
+     name, long facts beside a long status, one part, no meta. -->
 {#snippet phoneRows()}
 	{#snippet tile()}
 		<span class="grid size-9 place-items-center rounded-control bg-canvas text-meta text-ink-500" aria-hidden="true">A</span>

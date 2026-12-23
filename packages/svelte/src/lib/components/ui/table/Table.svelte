@@ -369,7 +369,9 @@
 			/*   --au-table-sticky-top / --au-table-sticky-bottom: what the page docks above and below */
 			/*   --au-table-max-height: a height of its own (`none`: never the screen's) */
 			/*   --au-table-max-width: a cap, the table centred in the room left */
-			--au-table-inset: 1rem;
+			/*   --au-table-inset: the edge to the first and last column's content; read from
+			     any ancestor, so an app or a card sets it once (`var(--inset-card)`) */
+			--au-table-edge: var(--au-table-inset, 1rem);
 			--au-table-pad: 0.75rem;
 			--au-table-ground: var(--card);
 			/* Whole pixels at any text size, so no hairline blurs. */
@@ -491,10 +493,10 @@
 			overflow-wrap: normal;
 		}
 		.au-table :global(:is(th, td):first-child) {
-			padding-inline-start: var(--au-table-inset);
+			padding-inline-start: var(--au-table-edge);
 		}
 		.au-table :global(:is(th, td):last-child) {
-			padding-inline-end: var(--au-table-inset);
+			padding-inline-end: var(--au-table-edge);
 		}
 		.au-table :global(:is(tbody, thead) :is(th, td)::after) {
 			content: "";
@@ -506,10 +508,10 @@
 			pointer-events: none;
 		}
 		.au-table :global(:is(tbody, thead) :is(th, td):first-child::after) {
-			inset-inline-start: var(--au-table-inset);
+			inset-inline-start: var(--au-table-edge);
 		}
 		.au-table :global(:is(tbody, thead) :is(th, td):last-child::after) {
-			inset-inline-end: var(--au-table-inset);
+			inset-inline-end: var(--au-table-edge);
 		}
 		.au-table :global(tbody:last-of-type > tr:last-child > :is(th, td)::after) {
 			display: none;
@@ -555,6 +557,11 @@
 			font-weight: 600;
 			line-height: 1rem;
 			white-space: nowrap;
+		}
+		/* On a card's own surface a head that never sticks hides nothing, and an
+		   opaque one would cover the ring at the card's edge. */
+		.au-table[data-variant="plain"]:not([data-sticky-head], [data-scroll="own"]) :global(thead th:not([data-pin])) {
+			background: transparent;
 		}
 		.au-table[data-variant="surface"] :global(thead tr:first-child > th:first-child) {
 			border-start-start-radius: var(--radius-surface);
@@ -641,11 +648,36 @@
 			outline: none;
 		}
 		.au-table :global(th:first-child > [data-slot="table-row-action"]) {
-			margin-inline-start: calc(-1 * var(--au-table-inset));
-			padding-inline-start: var(--au-table-inset);
+			margin-inline-start: calc(-1 * var(--au-table-edge));
+			padding-inline-start: var(--au-table-edge);
 		}
 		.au-table :global(tbody tr:has([data-slot="table-row-action"]):not([aria-disabled])) {
 			cursor: pointer;
+		}
+		/* The row's link fills every cell of a linked row (a cell is the
+		   containing block, so a pinned one keeps its own). In the header it
+		   lies behind the name, whose own content keeps the pointer. */
+		.au-table :global([data-slot="table-cell-link"]),
+		.au-table :global(a[data-slot="table-row-action"]::before) {
+			position: absolute;
+			inset: 0;
+			outline: none;
+		}
+		.au-table :global(a[data-slot="table-row-action"]) {
+			isolation: isolate;
+		}
+		.au-table :global(a[data-slot="table-row-action"]::before) {
+			content: "";
+			z-index: -1;
+		}
+		.au-table :global(tbody tr > td[data-keeps-click]) {
+			cursor: auto;
+		}
+		/* A cell's own controls stand above the link by their place in the
+		   markup, with no layer of their own that could rise over a pinned
+		   column. No specificity: a control positioned otherwise stays so. */
+		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"])) {
+			position: relative;
 		}
 		/* Keyboard focus rings the whole row, not the link. Painted by the cells
 		   (an outline on a row does not paint in WebKit): top and bottom on
@@ -687,6 +719,17 @@
 		.au-table :global([data-pin="end"]) {
 			inset-inline-end: 0;
 			border-inline-start: 1px solid transparent;
+		}
+		/* The rules, the sum line and the head's fade run on across that edge:
+		   a pseudo-element ends at the padding box, one pixel short of it.
+		   The attribute twice: it has to outweigh the fade's own insets. */
+		.au-table :global([data-pin][data-pin="start"]:not(:last-child)::before),
+		.au-table :global([data-pin][data-pin="start"]:not(:last-child)::after) {
+			inset-inline-end: -1px;
+		}
+		.au-table :global([data-pin][data-pin="end"]:not(:first-child)::before),
+		.au-table :global([data-pin][data-pin="end"]:not(:first-child)::after) {
+			inset-inline-start: -1px;
 		}
 		.au-table[data-overflow-start] :global([data-pin="start"]) {
 			border-inline-end-color: var(--au-table-sum-rule);
@@ -758,16 +801,16 @@
 			background: var(--au-table-sum-rule);
 		}
 		.au-table :global(tfoot tr:first-child > :is(th, td):first-child::before) {
-			inset-inline-start: var(--au-table-inset);
+			inset-inline-start: var(--au-table-edge);
 		}
 		.au-table :global(tfoot tr:first-child > :is(th, td):last-child::before) {
-			inset-inline-end: var(--au-table-inset);
+			inset-inline-end: var(--au-table-edge);
 		}
 
 		/* The caption: what the table is, or a note under it. */
 		.au-table :global(caption) {
 			padding-block: 0.75rem 0.5rem;
-			padding-inline: var(--au-table-inset);
+			padding-inline: var(--au-table-edge);
 			font-size: var(--text-lead);
 			font-weight: 600;
 			text-align: start;
@@ -795,7 +838,9 @@
 			inset-block-end: 0;
 			background: var(--au-table-ground);
 		}
-		.au-table :global(thead th[data-pin]) {
+		/* Over the other cells of its own sticky row, which scroll beneath it. */
+		.au-table :global(thead th[data-pin]),
+		.au-table:is([data-scroll="own"], [data-scroll="viewport"]) :global(tfoot [data-pin]) {
 			z-index: 3;
 		}
 		/* Stuck, the head is pinned chrome: opaque ground, square corners (the
@@ -848,7 +893,7 @@
 			padding-block: 0.75rem;
 		}
 		[data-slot="table-notice"] {
-			padding: 0.75rem var(--au-table-inset) 0.25rem;
+			padding: 0.75rem var(--au-table-edge) 0.25rem;
 		}
 
 		/* The scroll fade, on a side that holds no pinned column: a mask on the

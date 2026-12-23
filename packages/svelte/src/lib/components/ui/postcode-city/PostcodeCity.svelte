@@ -990,7 +990,7 @@
 			display: grid;
 			grid-template-columns: subgrid;
 			/* FieldGroup's own stack gap between control and line. */
-			margin-top: 0.375rem;
+			margin-top: var(--space-label, 0.375rem);
 			min-width: 0;
 		}
 		.pc-line-slot {

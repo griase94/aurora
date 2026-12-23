@@ -98,11 +98,23 @@ and `aurora-upgrading` (moving the app to a new version). `pnpm exec aurora-skil
 them into the app's `.claude/skills/`; run it after every version bump and commit the folder.
 Building or changing a screen: load `aurora-building-screens` first.
 
+## Screen templates
+
+This package ships whole screens as source in `templates/`. Before building a screen, run
+`pnpm exec aurora-templates list` and start from the template whose "use when" fits:
+`aurora-templates show <id>` explains it, `aurora-templates add <id> --to <dir>` copies it into the
+app. The copy is the app's own from then on.
+
 ## The agent index
 
+- `catalog.json`: for choosing. Every component with when to use it, when not, what
+  instead, what to ask first and what else people call it, plus the decision tables for
+  components that share a job. Read it through the bin:
+  `pnpm exec aurora-skills choose "<what the person does>"` and
+  `pnpm exec aurora-skills component <Name>`.
 - `kit.json`: every component with its entry, props, variants, sizes, status
   and when to use it.
 - `llms.txt`: the same as a short list, with the "choose a component" table.
 
-Both are generated from the sources by the Handbuch's `kit:gen`; links in
+All three are generated from the sources by the Handbuch's `kit:gen`; links in
 them point into the Handbuch.

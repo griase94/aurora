@@ -66,6 +66,17 @@ no ground until hovered; 44 px on a phone, 40 px from md, like an icon Button.
 - Identifier to look at → `ui/id-chip`.
 - Confirming an action, not a copy → `ui/toast`.
 
+**Ask first**
+
+- Should the value be read before it is copied? Then `display="chip"`; `display="icon"` where
+  it already stands beside the button.
+- Can the value be missing? Then set `disabled`: the field stays in its place and says that
+  there is nothing to copy.
+
+**Also called**
+
+- copy button, copy to clipboard, click to copy, share link
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

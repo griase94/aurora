@@ -54,6 +54,28 @@
     /* ── Fields ── */
     /* input placeholder (>= 4.5:1 on card and amount surface) */
     --au-field-placeholder: var(--au-ink-3);
+    /* field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong) */
+    --au-field-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-rest),
+      transparent
+    );
+    /* field border under a pointer: firmer than the rest edge in every preset */
+    --au-field-edge-hover: color-mix(
+      in srgb,
+      var(--au-field-edge-hover-strong) var(--au-edges-hover),
+      transparent
+    );
+    /* read-only field edge: quieter than the field at rest in every preset */
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      transparent
+    );
+
+    /* ── Edges ── */
+    /* the rule above a total: the one divider firmer than the hairline */
+    --au-edge-rule: color-mix(in srgb, var(--au-ink-1) 20%, transparent);
 
     /* ── Surfaces ── */
     /* blur behind a glass surface */
@@ -180,6 +202,12 @@
     );
     /* hover moves the primary fill by this much */
     --au-button-primary-shift: 50%;
+    /* edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own */
+    --au-button-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-action),
+      transparent
+    );
     /* disabled fill, neutral */
     --au-disabled-fill: light-dark(
       color-mix(in oklch, var(--au-ink-3) 9%, var(--au-surface-raised)),
@@ -194,8 +222,8 @@
     --au-disabled-ring: inset 0 0 0 1px var(--au-disabled-edge);
 
     /* ── Pill ── */
-    /* pill border at rest */
-    --au-pill-edge: color-mix(in srgb, var(--au-ink-1) 22%, transparent);
+    /* pill border at rest: the edge of a neutral button, so one toolbar row draws one outline */
+    --au-pill-edge: var(--au-button-edge);
     /* pill border as an inset ring */
     --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
     /* pill under a pointer */
@@ -503,10 +531,13 @@
     );
 
     /* ── Fields ── */
-    /* field border at rest: the only edge of a card-on-card field (>= 3:1) */
-    --au-field-edge: light-dark(rgb(36 24 48 / 0.48), rgb(255 255 255 / 0.34));
-    /* field border under a pointer: >= 1.25:1 against the rest edge */
-    --au-field-edge-hover: light-dark(
+    /* the field edge at full strength (>= 3:1 on the card and the page grounds): what --au-field-edge takes its share of */
+    --au-field-edge-strong: light-dark(
+      rgb(36 24 48 / 0.48),
+      rgb(255 255 255 / 0.34)
+    );
+    /* the field edge under a pointer at full strength: >= 1.25:1 against the strong rest edge */
+    --au-field-edge-hover-strong: light-dark(
       rgb(36 24 48 / 0.72),
       rgb(255 255 255 / 0.55)
     );
@@ -515,8 +546,8 @@
       var(--au-surface-sunken),
       var(--au-surface)
     );
-    /* read-only field edge: quieter than the field, firmer than the hairline */
-    --au-field-edge-readonly: light-dark(
+    /* the read-only field edge at full strength: quieter than the field, firmer than the hairline */
+    --au-field-edge-readonly-strong: light-dark(
       rgb(36 24 48 / 0.2),
       rgb(255 255 255 / 0.17)
     );
@@ -639,6 +670,9 @@
 
     /* ── Deprecated names (aliases of the tokens above), @deprecated Use the --au-* token it resolves to. ── */
     --placeholder: var(--au-field-placeholder);
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
     --blur-glass: var(--au-blur-glass);
     --brand-tint: var(--au-primary-tint);
     --brand-on-tint: var(--au-primary-on-tint);
@@ -759,9 +793,6 @@
     --border: var(--au-edge);
     --input: var(--au-edge-input);
     --hairline: var(--au-edge-hairline);
-    --field-edge: var(--au-field-edge);
-    --field-edge-hover: var(--au-field-edge-hover);
-    --field-edge-readonly: var(--au-field-edge-readonly);
     --control-border: var(--au-control-edge);
     --brand-vivid: var(--au-identity);
     --primary-strong: var(--au-primary-fill);
@@ -1124,6 +1155,66 @@
     }
   }
 
+  /* Look axis edges, outside every scope of it and on the outermost one: the
+     regular preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-edges] *)),
+  :where([data-aurora-edges]):where(:not([data-aurora-edges] *)) {
+    /* edges: the share of the strong field edge a field rests on */
+    --au-edges-rest: 44%;
+    /* edges: the share of the strong hover edge under a pointer */
+    --au-edges-hover: 52%;
+    /* edges: the share of the strong read-only edge */
+    --au-edges-readonly: 55%;
+    /* edges: the share of the strong field edge a neutral outline button rests on */
+    --au-edges-action: 44%;
+    /* edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share */
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, quiet: the values this scope restates. */
+  :where([data-aurora-edges="quiet"]) {
+    --au-edges-rest: 20%;
+    --au-edges-hover: 34%;
+    --au-edges-readonly: 30%;
+    --au-edges-action: 20%;
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, regular: the values this scope restates. */
+  :where([data-aurora-edges="regular"]) {
+    --au-edges-rest: 44%;
+    --au-edges-hover: 52%;
+    --au-edges-readonly: 55%;
+    --au-edges-action: 44%;
+    --au-edges-mark-width: 1.5px;
+  }
+
+  /* Look axis edges, strong: the values this scope restates. */
+  :where([data-aurora-edges="strong"]) {
+    --au-edges-rest: 100%;
+    --au-edges-hover: 100%;
+    --au-edges-readonly: 100%;
+    --au-edges-action: 100%;
+    --au-edges-mark-width: 2px;
+  }
+
+  /* More contrast asked for: every scope takes the preset the axis names
+     for it, a `custom` one too, whose own values are often inline (hence
+     !important). */
+  @media (prefers-contrast: more) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-edges] *)
+    ),
+    :where([data-aurora-edges]) {
+      --au-edges-rest: 100% !important;
+      --au-edges-hover: 100% !important;
+      --au-edges-readonly: 100% !important;
+      --au-edges-action: 100% !important;
+      --au-edges-mark-width: 2px !important;
+    }
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -1145,6 +1236,8 @@
     --au-card-pad: 1.5rem;
     /* the gap between the sections of a page or form */
     --au-section-gap: 1.5rem;
+    /* the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it */
+    --au-form-row-gap: 2rem;
   }
 
   @media (pointer: coarse) {
@@ -1169,6 +1262,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
+    --au-form-row-gap: 2rem;
   }
 
   @media (pointer: coarse) {
@@ -1191,6 +1285,7 @@
     --au-row-pad-y: 0.375rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1rem;
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -1213,6 +1308,7 @@
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1.5rem;
+    --au-form-row-gap: 2rem;
   }
 
   /* Density kiosk: the values this scope restates. */
@@ -1225,6 +1321,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
+    --au-form-row-gap: 2rem;
   }
 
   @media (pointer: coarse) {
@@ -1235,6 +1332,42 @@
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
     }
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-edges]) {
+    --au-field-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-rest),
+      transparent
+    );
+    --au-field-edge-hover: color-mix(
+      in srgb,
+      var(--au-field-edge-hover-strong) var(--au-edges-hover),
+      transparent
+    );
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      transparent
+    );
+    --au-button-edge: color-mix(
+      in srgb,
+      var(--au-field-edge-strong) var(--au-edges-action),
+      transparent
+    );
+    --au-pill-edge: var(--au-button-edge);
+    --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-edges]) {
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
+    --pill-edge: var(--au-pill-edge);
+    --pill-edge-ring: var(--au-pill-edge-ring);
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions
