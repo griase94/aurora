@@ -3,7 +3,6 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { NavItem } from "../../../nav/index.js";
-	import type { Tone } from "../../../styles/tone.js";
 	import type { BottomNavMessages } from "./messages.js";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
@@ -26,33 +25,6 @@
 		/** Overrides the bar's own words. */
 		messages?: Partial<BottomNavMessages>;
 	};
-
-	/** A badge as drawn: the count, its tone and what it means. */
-	interface Badge {
-		count: number;
-		tone: Tone;
-		label?: string;
-	}
-
-	/** The colour roles a badge reads, per tone: its tint, the text on it, and the mark a dot draws. */
-	const BADGE_ROLES: Record<Tone, readonly [string, string, string]> = {
-		neutral: ["--au-neutral-tint", "--au-neutral-on-tint", "--au-ink-3"],
-		open: ["--au-open-tint", "--au-open-on-tint", "--au-open-mark"],
-		info: ["--au-info-tint", "--au-info-on-tint", "--au-info-mark"],
-		success: ["--au-success-tint", "--au-success-on-tint", "--au-success-mark"],
-		warn: ["--au-warn-tint", "--au-warn-on-tint", "--au-warn-mark"],
-		critical: ["--au-critical-tint", "--au-critical-on-tint", "--au-critical-mark"],
-		brand: ["--au-primary-tint", "--au-primary-on-tint", "--au-primary-fill"],
-	};
-
-	/** The custom properties a badge of `tone` paints with. */
-	function badgeStyle(tone: Tone): string {
-		const [tint, ink, mark] = BADGE_ROLES[tone];
-		return `--_badge-tint: var(${tint}); --_badge-ink: var(${ink}); --_badge-mark: var(${mark})`;
-	}
-
-	/** The largest count a badge shows in digits. */
-	const BADGE_CAP = 99;
 
 	/** The element whose scroll a re-tap resets: the bar's own shell's main area, else the bar's nearest scrollable ancestor, else the document. */
 	function scrollTarget(bar: Element | null): Element | null {
@@ -88,6 +60,7 @@
 		type BottomCell,
 	} from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
 	import { bottomNavMessages } from "./messages.js";
 
 	let {
@@ -136,11 +109,9 @@
 		return navCurrentAttr(match, it) ?? "true";
 	}
 
-	function badgeOf(it: NavItem): Badge | null {
+	function badgeOf(it: NavItem): NavBadge | null {
 		return rollupBadge(it);
 	}
-
-	const shown = (n: number) => (n > BADGE_CAP ? `${BADGE_CAP}+` : String(n));
 
 	// Developer warnings about a bad `bottomItems` list, each said once.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping only, never rendered
@@ -199,13 +170,13 @@
 	});
 </script>
 
-{#snippet icon(Icon: NavItem["icon"], badge: Badge | null, dot: boolean)}
+{#snippet icon(Icon: NavItem["icon"], badge: NavBadge | null, dot: boolean)}
 	<span data-slot="bottom-nav-icon" aria-hidden="true">
 		{#if Icon}<Icon />{/if}
 		{#if badge && dot}
-			<span data-slot="bottom-nav-badge" data-variant="dot" data-tone={badge.tone} style={badgeStyle(badge.tone)}></span>
+			<span data-slot="bottom-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
 		{:else if badge}
-			<span data-slot="bottom-nav-badge" data-variant="count" data-tone={badge.tone} style={badgeStyle(badge.tone)}>{shown(badge.count)}</span>
+			<span data-slot="bottom-nav-badge" data-variant="count" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}>{navBadgeText(badge.count)}</span>
 		{/if}
 	</span>
 {/snippet}

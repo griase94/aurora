@@ -4,7 +4,7 @@
 	import type { KitParameters } from "../kit-parameters";
 	import Stage from "../handbuch/Stage.svelte";
 	import DoDont from "../handbuch/DoDont.svelte";
-	import PageShell from "../stand-ins/PageShell.svelte";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import PageHeader from "../stand-ins/PageHeader.svelte";
 	import DetailHero from "../stand-ins/DetailHero.svelte";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
@@ -28,7 +28,7 @@
 		lineage: "kit-original",
 		source: "apps/docs/src/lib/kit/patterns/DetailPage.stories.svelte",
 		anatomy: [
-			{ n: 1, label: "The lane — PageShell, with the back link from PageHeader (no title: the hero holds the page's one h1)", selector: "[data-page-shell]" },
+			{ n: 1, label: "The lane — PageShell, with the back link from PageHeader (no title: the hero holds the page's one h1)", selector: '[data-slot="page-shell-column"]' },
 			{ n: 2, label: "The hero — one card: kind and identifier, the name as h1, the figure and its status", selector: '[data-slot="detail-hero"]' },
 			{ n: 3, label: "The actions — the one primary first, the rest secondary, under a hairline", selector: '[data-slot="detail-hero-actions"]' },
 			{ n: 4, label: "The facts — FactsTable rows in cards, a FactsRow where a value is markup", selector: '[data-slot="detail-facts"]' },

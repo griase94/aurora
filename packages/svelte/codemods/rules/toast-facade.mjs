@@ -20,8 +20,9 @@
  * nothing to do; otherwise set `--au-toast-inset`), an app-set
  * `--toaster-inset`, a physical `position` (`…-left`, `…-right`) on
  * `<Toaster`, svelte-sonner's other Toaster props, names the facade
- * does not export, `toast.promise` (its failure state is `critical`) and an
- * `action: { onClick }` (the facade's action takes `onAction`).
+ * does not export, `toast.promise` (its failure state is `critical`), an
+ * `action: { onClick }` (the facade's action takes `onAction`) and, though
+ * rewritten, every former `toast.error`: a critical toast has no timer.
  *
  * The facade's own sources (`components/ui/toast/`, and the deprecated
  * entry's aliases in `components/ui/sonner/index.ts` and `sonner.svelte`)
@@ -41,6 +42,8 @@ const FACADE = new Set([
   "ToastAction",
   "ToastApi",
   "ToastDismissReason",
+  "ToastLifetime",
+  "ToastLifetimes",
   "ToastOptions",
   "ToastTone",
   "UndoOutcome",
@@ -73,6 +76,10 @@ const SONNER_PROPS = [
   "swipeDirections",
   "face",
 ];
+
+/** The note at every former `toast.error`. */
+const CRITICAL_STAYS =
+  'toast.error is toast.critical now and, unless the call names a duration, stays until dismissed: right for a failure the reader must see; otherwise pass a lifetime (duration: "long", "short" or ms), or set toastLifetimes={{ tone: { critical: "long" } }} once on AuroraRoot';
 
 const IMPORT =
   /(import\s+(?:type\s+)?)(\{[^}]*\}|[\w$]+|\*\s+as\s+[\w$]+)(\s*from\s*)(["'])(svelte-sonner|(@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/sonner)\4/g;
@@ -199,6 +206,7 @@ const rule = {
             warning: `${local}.warn(`,
           }[m[1]];
           edits.push({ start: m.index, end: m.index + m[0].length, to });
+          if (m[1] === "error") flag(m.index, CRITICAL_STAYS);
         }
         for (const m of text.matchAll(
           new RegExp(`(?<![\\w$.])${name}\\.promise\\(`, "g"),

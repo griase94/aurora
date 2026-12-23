@@ -23,6 +23,8 @@
 		leading?: Snippet;
 		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
+		/** The record's one number (an amount, a balance), at the end of the title line in the title's size and on its baseline; it moves under a title it cannot share the line with. Say what it is for people who cannot see the page. */
+		figure?: Snippet;
 		/** One line of facts under the title and its description; it wraps and is never cut. */
 		meta?: Snippet;
 		/** The page's buttons: one primary, then secondary. Moving extra ones into a menu is the caller's. */
@@ -43,8 +45,9 @@
 	/**
 	 * @component
 	 * PageHeader: the top of a page. A back link or a breadcrumb trail, the
-	 * title as the page's heading with optional leading and trailing content,
-	 * a description and a line of facts, the page's actions and local tabs.
+	 * title as the page's heading with optional leading and trailing content
+	 * and the record's figure, a description and a line of facts, the page's
+	 * actions and local tabs.
 	 * What is said about the page stays together: the actions stand beside it
 	 * and move below all of it rather than squeeze it under 14rem.
 	 */
@@ -64,6 +67,7 @@
 		breadcrumbs,
 		leading,
 		trailing,
+		figure,
 		meta,
 		actions,
 		actionsLayout = "row",
@@ -74,9 +78,18 @@
 
 	const t = useMessages(pageHeaderMessages, () => messages);
 	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
-	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing);
+	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing || !!figure);
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
 </script>
+
+{#snippet titleGroup()}
+	<div class="title-group">
+		{#if title !== undefined}
+			<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+		{/if}
+		{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+	</div>
+{/snippet}
 
 <header
 	bind:this={ref}
@@ -104,16 +117,18 @@
 	{#if hasText || actions}
 		<div data-slot="page-header-title-row" class="title-row">
 			{#if hasText}
-				<div data-slot="page-header-text" class="text">
+				<div data-slot="page-header-text" class="text" class:with-figure={!!figure}>
 					{#if hasTitleLine}
 						<div class="title-line">
 							{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
-							<div class="title-group">
-								{#if title !== undefined}
-									<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
-								{/if}
-								{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
-							</div>
+							{#if figure}
+								<div class="figure-line">
+									{#if title !== undefined || trailing}{@render titleGroup()}{/if}
+									<div data-slot="page-header-figure" class="figure">{@render figure()}</div>
+								</div>
+							{:else}
+								{@render titleGroup()}
+							{/if}
 						</div>
 					{/if}
 					{#if description}
@@ -234,6 +249,34 @@
 			min-inline-size: 0;
 		}
 
+		/* With a figure the block asks for room for a title, a pill and the
+		   number, so a row of actions moves down before the title is squeezed.
+		   One icon button stays on the title line. */
+		[data-actions-layout="row"] .text.with-figure {
+			flex-basis: 28rem;
+		}
+
+		/* A number is not a part of the button beside it. */
+		.title-row:has(> .with-figure) {
+			column-gap: 1.5rem;
+		}
+
+		/* Title and figure share a baseline in a line of their own, so the leading
+		   part stays beside both. The title keeps 14rem; below that the figure
+		   stands under it, at the start. */
+		.figure-line {
+			display: flex;
+			flex: 1 1 0;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 0.75rem;
+			min-inline-size: 0;
+		}
+
+		.figure-line > .title-group {
+			flex-basis: min(14rem, 100%);
+		}
+
 		.leading,
 		.trailing {
 			display: flex;
@@ -259,6 +302,18 @@
 			overflow-wrap: break-word;
 			hyphens: auto;
 			hyphenate-limit-chars: 10 4 4;
+		}
+
+		.figure {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 1.25;
+			letter-spacing: -0.015em;
+			color: var(--au-ink-1);
+			overflow-wrap: break-word;
 		}
 
 		.actions {
