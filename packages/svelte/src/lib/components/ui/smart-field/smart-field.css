@@ -77,22 +77,12 @@
   .smart-shell[data-size="hero"] {
     height: 3.5rem;
     min-height: 3.5rem;
+    /* What FIELD_SHELL_CLASS computes a read-only field's height from. */
+    --field-h: 3.5rem;
   }
   .smart-shell[data-size="hero"] {
     font-size: var(--text-title);
     line-height: var(--text-title--line-height);
-  }
-  /* Read-only, FIELD_SHELL_CLASS computes the height from the size's own
-     (`--field-h`): the control's with the box, one line of text without. */
-  .smart-shell:is([data-size="pair"], [data-size="hero"]):has(
-      input[readonly]:enabled
-    ):not([data-tone]) {
-    --field-h: 3.5rem;
-    height: calc(
-      var(--field-h) * var(--au-readonly-box, 1) + 1lh *
-        (1 - var(--au-readonly-box, 1))
-    );
-    min-height: calc(var(--field-h) * var(--au-readonly-box, 1));
   }
 }
 

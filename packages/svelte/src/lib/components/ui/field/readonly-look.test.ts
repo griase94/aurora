@@ -36,7 +36,7 @@ function alerts(root: HTMLElement): number {
   return root.querySelectorAll(
     [
       '[data-slot="input-status"][data-status="invalid"]',
-      '[data-slot="textarea-status"]',
+      '[data-slot="textarea-status"]:not(:has([data-slot="field-lock"]))',
       '[data-slot="smart-status"][data-s="alert"]',
       '[data-slot="hero-invalid-icon"]',
       // FIELD_CLASS paints it on whatever carries the attribute.

@@ -1,0 +1,9 @@
+{
+  "why": "Read-only fields share one look: the box and its lengths follow a knob, and every field kind draws the lock",
+  "entries": {
+    "field-class": 223,
+    "input": 214,
+    "select": 280,
+    "textarea": 378
+  }
+}

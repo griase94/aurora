@@ -27,7 +27,7 @@
 			{
 				date: "2026-10-29",
 				what: "Where the browser sizes a field to its content (field-sizing), `rows` sets no height: every textarea starts at the 80 px floor, so rows={4} looks like rows={3}. Two admin fields ask for four rows.",
-				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:58",
+				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:59",
 			},
 			{
 				date: "2026-09-15",

@@ -1580,7 +1580,7 @@
 		}
 		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
 		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: 1rem;
+			padding-left: calc(1rem * var(--money-box, 1));
 		}
 		/* The € and the alert after it, at HERO_SUFFIX's insets. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
@@ -1604,10 +1604,10 @@
 				padding-right: 0.5rem;
 			}
 		}
-		/* Read-only without the box: no inset on either side. */
-		.money-field[data-size='hero']:not([data-signed])
-			:global(.smart-shell:not([data-tone]):has(input[readonly]:enabled) .smart-slot) {
-			padding-left: calc(1rem * var(--au-readonly-box, 1));
+		/* Read-only the insets of the sign and the figure go with the box, and
+		   so does the € at the edge, which then follows the amount. */
+		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			--money-box: var(--au-readonly-box, 1);
 		}
 		.money-field[data-currency='edge']:not([data-size='hero'])
 			:global(.smart-shell:not([data-tone]):has(input[readonly]:enabled) .smart-slot) {
@@ -1688,27 +1688,15 @@
 		.money-field[data-size='hero'] .money-sign {
 			display: grid;
 			place-items: center;
-			width: 1.5rem;
+			min-width: calc(1.5rem * var(--money-box, 1));
 			height: 1.5rem;
-			margin-left: 0.375rem;
+			margin-left: calc(0.375rem * var(--money-box, 1));
 			margin-right: 0.125rem;
 		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] .money-sign {
-				margin-left: 0.875rem;
+				margin-left: calc(0.875rem * var(--money-box, 1));
 				margin-right: 0.5rem;
-			}
-		}
-		/* Read-only the sign's box and its inset go with the field's: the sign is
-		   the first character of the line of text. */
-		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) .money-sign {
-			width: auto;
-			min-width: calc(1.5rem * var(--au-readonly-box, 1));
-			margin-left: calc(0.375rem * var(--au-readonly-box, 1));
-		}
-		@media (min-width: 40rem) {
-			.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) .money-sign {
-				margin-left: calc(0.875rem * var(--au-readonly-box, 1));
 			}
 		}
 

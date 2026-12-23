@@ -914,10 +914,9 @@ describe("look axes", () => {
         const declaring = rules.filter((r) => name in r.decls);
         // One formula everywhere, and a role that reads two axes stands on
         // the scopes of both.
-        expect(
-          new Set(declaring.map((r) => r.selector)),
-          role.name,
-        ).toEqual(new Set([BRAND_SCOPE, ...scopesOf(role.name)]));
+        expect(new Set(declaring.map((r) => r.selector)), role.name).toEqual(
+          new Set([BRAND_SCOPE, ...scopesOf(role.name)]),
+        );
         expect(declaring).toHaveLength(1 + scopesOf(role.name).length);
         expect(new Set(declaring.map((r) => r.decls[name])).size).toBe(1);
       }
@@ -1074,10 +1073,13 @@ describe("the read-only look", () => {
     expect((LOOK_AXES.readonly as LookAxis).moreContrast).toBeUndefined();
   });
 
-  it.each(CASES)("plain has no edge and no ground (%s, edges %s)", (mode, edges) => {
-    for (const role of ROLES)
-      expect(at(role, "plain", edges, mode).alpha, role).toBe(0);
-  });
+  it.each(CASES)(
+    "plain has no edge and no ground (%s, edges %s)",
+    (mode, edges) => {
+      for (const role of ROLES)
+        expect(at(role, "plain", edges, mode).alpha, role).toBe(0);
+    },
+  );
 
   it.each(CASES)(
     "boxed has the card, and the edge at the share the edges preset picks (%s, edges %s)",
@@ -1091,7 +1093,11 @@ describe("the read-only look", () => {
             >
           )[edges]!,
         ) / 100;
-      const full = resolveColor("var(--au-field-edge-readonly-strong)", map, mode);
+      const full = resolveColor(
+        "var(--au-field-edge-readonly-strong)",
+        map,
+        mode,
+      );
       expect(at(ROLES[0]!, "boxed", edges, mode).alpha).toBeCloseTo(
         (full.alpha ?? 1) * share,
         5,
@@ -1108,7 +1114,10 @@ describe("the read-only look", () => {
         .filter((r) => r.token.name === name)
         .map((r) => r.attribute)
         .sort();
-    expect(axes(ROLES[0]!)).toEqual(["data-aurora-edges", "data-aurora-readonly"]);
+    expect(axes(ROLES[0]!)).toEqual([
+      "data-aurora-edges",
+      "data-aurora-readonly",
+    ]);
     expect(axes(ROLES[1]!)).toEqual(["data-aurora-readonly"]);
   });
 });

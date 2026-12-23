@@ -88,7 +88,7 @@ glyph.
 
 The control-height canon knows exactly two families: **form fields** wear the `md`
 control token, 44 px at every viewport
-(`packages/svelte/src/lib/components/ui/field-class/index.ts:90`); **row controls** may drop to
+(`packages/svelte/src/lib/components/ui/field-class/index.ts:95`); **row controls** may drop to
 40 px from `md` up. The trap that turned this into a guard: a `min-h-11` without
 `md:min-h-10` overrides an `md:h-10`, because `min-height` wins over `height` —
 and no test that checks only the class sees it.

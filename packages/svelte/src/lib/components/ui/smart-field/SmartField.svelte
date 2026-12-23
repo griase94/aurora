@@ -575,8 +575,6 @@
 	const fieldCharge = $derived<FieldCharge>(fieldChargeProp ?? 'ring');
 	const ringOn = $derived(fieldCharge === 'ring' || fieldCharge === 'ring+edge');
 	const edgeOn = $derived(fieldCharge === 'edge' || fieldCharge === 'ring+edge');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
-	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 	// A field with a product `chargeOf` and an explicit ring keeps the ring at rest.
 	const persistentRing = $derived(
 		ringAtRest && !!chargeOf && ringOn
@@ -1533,6 +1531,8 @@
 
 	// The status slot of a read-only field holds the lock; an alert takes its place.
 	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
+	/** A badge with no trail to ride on takes the lead's corner instead. */
+	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
 	// past the last marked char, so a following separator is not underlined.

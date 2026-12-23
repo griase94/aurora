@@ -47,7 +47,7 @@ function read(page: Page): Promise<{ fields: Field[]; editable: number }> {
           '[data-slot="combobox-trigger"][data-readonly]',
           '[data-slot="smart-shell"][data-state="readonly"]',
           "[data-hero-shell]",
-          '[data-slot="date-field"] > input[readonly]',
+          '[data-slot="date-field"]:not([data-hero-shell]) > input[readonly]',
           '[data-slot="postcode-city-town-input"][readonly]',
         ].join(),
       ),
@@ -105,7 +105,6 @@ const KINDS = 14;
 
 function expectBoxed(fields: Field[], editable: number) {
   expect(fields).toHaveLength(KINDS);
-  expect(new Set(fields.map((f) => f.edge)).size).toBe(1);
   for (const f of fields) {
     expect(f.edgeWidth, `${f.name}: edge`).toBe(1);
     expect(f.lock, `${f.name}: lock`).toBeCloseTo(14, 0);
@@ -122,6 +121,7 @@ test("boxed: every field has the editable box, one edge and a lock", async ({
   await open(page, "boxed");
   const { fields, editable } = await read(page);
   expectBoxed(fields, editable);
+  expect(new Set(fields.map((f) => f.edge)).size).toBe(1);
   // The figure keeps its ruler: the lock ends above its line.
   const above = fields.flatMap((f) => (f.above === null ? [] : [f]));
   expect(above).toHaveLength(3);
@@ -145,6 +145,7 @@ test("plain: the value starts where its label starts, with no box and no lock", 
   }
 });
 
+/* The system picks the edge's colour there, one for an input and one for a frame. */
 test("forced colours: a plain scope is boxed", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "plain");

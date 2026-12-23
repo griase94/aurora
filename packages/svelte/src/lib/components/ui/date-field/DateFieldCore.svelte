@@ -27,7 +27,9 @@
 		HERO_WRAP_ERROR,
 		HERO_PREFIX,
 		HERO_INPUT,
-		HERO_INVALID_ICON
+		HERO_INVALID_ICON,
+		READONLY_FIGURE,
+		READONLY_GLYPH
 	} from '../hero-field/hero-field-class.js';
 	import {
 		maskDateInput,
