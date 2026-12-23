@@ -187,7 +187,7 @@
   }
 
   /** 25 % speed: the kit's own duration tokens, four times longer in this scope. */
-  const slowVars = $derived(quarter ? `--dur-overlay:${MS.spring * 4}ms;--dur-fast:${MS.exit * 4}ms;--dur-instant:${90 * 4}ms` : "");
+  const slowVars = $derived(quarter ? `--dur-overlay:${MS.spring * 4}ms;--dur-fast:${MS.exit * 4}ms;--dur-base:${240 * 4}ms;--dur-instant:${90 * 4}ms` : "");
   const dotPath = (list: Sample[]) => list.filter((_, i) => i % 2 === 0);
   const btn = "inline-flex min-h-10 items-center rounded-lg px-3.5 text-body font-semibold transition-colors disabled:opacity-45 [@media(pointer:coarse)]:min-h-11";
 </script>

@@ -92,8 +92,10 @@ describe("overlay motion", () => {
     expect(flat).toContain("--overlay-zoom-from: 0.98;");
     expect(flat).toContain("--overlay-zoom-to: 0.99;");
     expect(flat).toContain("--overlay-rise: 0.5rem;");
-    expect(flat).toContain(
-      ".overlay-travel-dock { --_ov-from-translate: 0 var(--overlay-rise); }",
+    // Leaving, `0 0` differs from the resting `none`, so a rise cut short
+    // turns to the exit's timing (dialog-geometry.spec.ts measures it).
+    expect(flat.replace(/\/\*.*?\*\/ /g, "")).toContain(
+      ".overlay-travel-dock { --_ov-from-translate: 0 var(--overlay-rise); --_ov-to-translate: 0 0; }",
     );
     expect(flat).toMatch(
       /\.overlay-travel-zoom, \.overlay-travel-dock \{[^}]*--_ov-to-translate: none; --_ov-to-scale: var\(--overlay-zoom-to\);/,

@@ -94,6 +94,11 @@
   }
   .overlay-travel-dock {
     --_ov-from-translate: 0 var(--overlay-rise);
+    /* It leaves where it stands. Zero, not `none`: a dialog closed while it
+       still rises then turns to the exit's timing with the rest; with the
+       same end value the rise would run its full spring and hold the
+       invisible dialog on the page. */
+    --_ov-to-translate: 0 0;
   }
   /* Docked (the overlay resolved `data-presentation="docked"` or
      `"fullscreen"`): a bottom sheet, so it rises from the bottom edge like one. */

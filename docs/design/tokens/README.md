@@ -159,8 +159,7 @@ section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. Icons
 `--ease-out-expo`, `--ease-exit`, and one spring (`springCss(SPRING_SHEET)`,
 critically damped: no bounce). Overlays sit on rungs: anchored popovers enter on
 `--dur-fast` and leave on `--dur-instant`, modal surfaces close on
-`--dur-fast`. The opt-in overshoot variant (owner decision, 29.09) stays on `--dur-slow`
-with an inline detector waiver; the bottom sheet no longer uses it.
+`--dur-fast`.
 `--ease-out` is also Tailwind's own theme name, so the `ease-out` utility
 runs on the ladder curve app-wide; `ease-in` and `ease-in-out` keep
 Tailwind's defaults on purpose. motion-ladder.test.ts forbids literal

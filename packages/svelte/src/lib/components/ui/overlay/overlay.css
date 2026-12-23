@@ -103,7 +103,8 @@
   [data-overlay-surface].overlay-motion {
     transition-property: translate, scale, opacity, filter;
   }
-  [data-overlay-surface][data-nested-open] {
+  /* Not while it closes itself: the exit's own timing and size win. */
+  [data-overlay-surface][data-nested-open]:not(:where([data-closed], [data-state="closed"])) {
     scale: var(--au-overlay-behind-scale);
     filter: brightness(var(--au-overlay-behind-brightness));
     transition-duration: var(--dur-base);
