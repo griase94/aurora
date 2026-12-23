@@ -4,7 +4,8 @@
  * Below @md `layout` decides the order (stack: submit above secondary,
  * stack-reverse: secondary above submit, inline: side by side); from @md all
  * three are one row, secondary first. With nothing missing the (still
- * mounted) reason must leave no gap above the buttons.
+ * mounted) reason must leave no gap above the buttons. Without a secondary the
+ * submit is as wide as a narrow form, whatever the window.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -41,6 +42,26 @@ async function measure(page: Page, width: number, empty: boolean) {
     { width, empty },
   );
 }
+
+test("the only button fills a narrow form in a wide window, and keeps its own width in a wide form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl("components-page-frames-formfooter--gaps-of-every-kind"), {
+    waitUntil: "load",
+  });
+  const footer = page.locator('[data-slot="form-footer"]');
+  await footer.waitFor();
+  const share = (width: string) =>
+    footer.evaluate((el, width) => {
+      const form = el.closest("form")!;
+      form.style.maxWidth = "none";
+      form.style.width = width;
+      return el.querySelector("button")!.getBoundingClientRect().width / el.clientWidth;
+    }, width);
+  expect(await share("20rem")).toBeCloseTo(1, 2);
+  expect(await share("40rem")).toBeLessThan(0.6);
+});
 
 test("a sticky FormFooter with a secondary is one row on a phone, the submit larger", async ({
   page,

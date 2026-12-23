@@ -63,7 +63,7 @@
 	 * parent's own gap; `class="mt-0"` leaves the distance to the parent.
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
-	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
+	import { GateReason } from './gate-line/index.js';
 	import { jumpTo, type FormGap } from './field-messages/jump.js';
 	import { cn } from '../../utils.js';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
@@ -235,12 +235,20 @@
 			</div>
 		</div>
 	{:else}
-		<!-- The gated commit and its reason: beside it from `sm`, under it on a
-		     phone (GATED_ACTION_ROW). The live region stays mounted and only its
-		     text comes and goes, so screen readers announce the change. -->
-		<div class={GATED_ACTION_ROW}>
-			{@render submitButton()}
-			{@render reason()}
+		<!-- The gated commit and its reason: beside it from @md, under it in a
+		     narrower form, where the submit is as wide as the fields. The live
+		     region stays mounted and only its text comes and goes, so screen
+		     readers announce the change. -->
+		<div class="@container">
+			<div
+				class={cn(
+					BUTTON_FIT_CONTAINER,
+					'flex flex-col items-stretch gap-1.5 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
+				)}
+			>
+				{@render submitButton()}
+				{@render reason()}
+			</div>
 		</div>
 	{/if}
 {/snippet}

@@ -1,7 +1,7 @@
 /**
  * FormFooter `secondary`: rendered before the submit, owned layout per `layout`,
- * never disabled by the submit's busy state or the gate, and no change at all
- * without it.
+ * never disabled by the submit's busy state or the gate; without it the submit
+ * and its reason have no such row.
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
@@ -39,8 +39,10 @@ describe("FormFooter secondary", () => {
     const footer = screen.getByTestId("form-footer");
     expect(footer.querySelector("[data-slot='form-footer-secondary']")).toBeNull();
     expect(footer.querySelectorAll("button")).toHaveLength(1);
-    expect(footer.innerHTML).not.toContain("@container");
-    expect(footer.innerHTML).toContain("sm:flex-row");
+    // The one button follows the form's own width too, never the window's.
+    expect(footer.querySelector(".\\@container")).not.toBeNull();
+    expect(footer.innerHTML).toContain("@md:flex-row");
+    expect(footer.innerHTML).not.toContain("sm:flex-row");
   });
 
   it.each([

@@ -19,6 +19,9 @@
 - `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without
   `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
   no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
+- The submit of a `FormFooter` without a `secondary` is as wide as the form while the form is narrower
+  than 28rem, and stands beside its reason from there up. Before, it followed the window (640 px), so it
+  stayed short in a narrow panel or dialog on a wide screen.
 - `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
   of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.
