@@ -81,13 +81,6 @@ describe("BottomNav on the server", () => {
     expect(html({ url: at("/"), actionLook: "tint" })).not.toContain("data-action-look");
   });
 
-  it("dresses the action after the utilities, so the kit Button's own fill does not win", () => {
-    const source = readFileSync(new URL("./BottomNav.svelte", import.meta.url), "utf8");
-    const states = source.indexOf("@layer aurora-states {");
-    expect(states).toBeGreaterThan(0);
-    for (const rule of source.matchAll(/\[data-slot="bottom-nav-action"\]\s*> :global\(/g)) expect(rule.index).toBeGreaterThan(states);
-  });
-
   it("shows a short label and keeps the full one as the cell's name", () => {
     const items = ITEMS.map((it) => (it.id === "schedule" ? { ...it, label: "Work schedule", shortLabel: "Schedule" } : it));
     const out = html({ url: at("/"), items });

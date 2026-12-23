@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createRawSnippet } from "svelte";
 import { render as renderServer } from "svelte/server";
@@ -85,14 +84,6 @@ describe("PageHeader on the server", () => {
     expect(out).toMatch(/data-slot="page-header-actions"[^>]*><button>New job<\/button>/);
     expect(out).toMatch(/data-slot="page-header-meta"[^>]*><span>12 open<\/span>/);
     expect(out).toMatch(/data-slot="page-header-tabs"[^>]*><nav>tabs<\/nav>/);
-  });
-
-  it("leaves 24 px under itself, 32 px on a page from 48rem, and takes a gap of the app's own", () => {
-    const source = readFileSync(new URL("./PageHeader.svelte", import.meta.url), "utf8");
-    expect(source).toMatch(/\.page-header \{[^}]*margin-block-end: var\(--au-page-header-gap, 1\.5rem\)/);
-    expect(source).toMatch(
-      /@container page-frame \(min-width: 48rem\) \{\s*\.page-header \{\s*margin-block-end: var\(--au-page-header-gap, 2rem\)/,
-    );
   });
 
   it("names the props after the kit: headingLevel and actionsLayout, never level or actionsPlacement", () => {

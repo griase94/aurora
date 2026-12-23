@@ -133,6 +133,18 @@ describe("AppShell in the browser", () => {
     expect(css("--fab-overhang")).toBe("0px");
   });
 
+  it("measures --fab-overhang again when the centre action's look changes", async () => {
+    const { rerender } = render(Host, {
+      props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"], actionLook: "seated" },
+    });
+    await tick();
+    expect(css("--fab-overhang")).toBe("0px");
+    actionTop = -20;
+    await rerender({ actionLook: "raised" });
+    flushSync();
+    expect(css("--fab-overhang")).toBe("20px");
+  });
+
   it("keeps one ResizeObserver while the keyboard state changes", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
     render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
@@ -161,6 +173,8 @@ describe("AppShell in the browser", () => {
       say: (...bottoms: number[]) => void;
     }
     const watches: Watch[] = [];
+    /** The heading's height: 0 is one that is not drawn. */
+    let height = 30;
     const live = () => watches.filter((w) => !w.done);
     const title = () => document.querySelector<HTMLElement>('[data-slot="app-shell-title"]');
     const home = () => document.querySelector('[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]')!;
@@ -172,6 +186,7 @@ describe("AppShell in the browser", () => {
 
     beforeEach(() => {
       watches.length = 0;
+      height = 30;
       vi.stubGlobal(
         "IntersectionObserver",
         class {
@@ -181,7 +196,7 @@ describe("AppShell in the browser", () => {
               options,
               done: false,
               say: (...bottoms) =>
-                cb(bottoms.map((bottom) => ({ isIntersecting: bottom > 56, rootBounds: { top: 56 }, boundingClientRect: { bottom } }))),
+                cb(bottoms.map((bottom) => ({ isIntersecting: bottom > 56, rootBounds: { top: 56 }, boundingClientRect: { bottom, height } }))),
             };
             watches.push(this.mine);
           }
@@ -211,6 +226,33 @@ describe("AppShell in the browser", () => {
       say(20, 200);
       expect(title()!.hasAttribute("data-shown")).toBe(false);
       expect(home().hasAttribute("inert")).toBe(false);
+    });
+
+    it("does not take a heading that is not drawn, or one outside the scroller, for scrolled away", async () => {
+      const { unmount } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs" } });
+      await tick();
+      height = 0;
+      say(0);
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      unmount();
+      watches.length = 0;
+      render(Host, { props: { items: ITEMS, url: at("/"), bannerTitle: "Offline", scroll: "main" } });
+      await tick();
+      expect(live().length).toBe(0);
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+    });
+
+    it("leaves the home link its focus when the title takes its place", async () => {
+      render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs" } });
+      await tick();
+      const link = home() as HTMLElement;
+      link.focus();
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      expect(link.hasAttribute("inert")).toBe(false);
+      document.querySelector<HTMLElement>('[data-testid="search"]')!.focus();
+      flushSync();
+      expect(link.hasAttribute("inert")).toBe(true);
     });
 
     it("goes from one title to the next without a gap, and forgets a page that is left", async () => {
