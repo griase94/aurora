@@ -47,7 +47,7 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 `describedBy` points at whichever line is showing — hint or error — and
 `invalid` is `true` as soon as an error or a native refusal is showing
-(`FieldGroup.svelte:241-247`, `367`). No callsite has to rebuild the wiring, and none can forget it.
+(`FieldGroup.svelte:242-248`, `368`). No callsite has to rebuild the wiring, and none can forget it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -117,7 +117,7 @@ form renders is not announced; focus on the first invalid field reads it.
 **Draws no asterisk.** The requirement is announced through the control's own
 `required`; the one optional field is the news, so it carries the word
 „optional“ beside its label, inside the `<label>` so it is heard with the name
-(`FieldGroup.svelte:353`).
+(`FieldGroup.svelte:354`).
 
 **Expects** the child to actually apply `describedBy` and `invalid`. The group
 hands them over; the snippet has to wire them.
