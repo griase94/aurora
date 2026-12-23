@@ -1,0 +1,319 @@
+---
+name: Aurora
+description: A calm design system for line-of-business screens, where the one primary action is the thing that looks lit.
+colors:
+  page: "#ffffff"
+  card: "#ffffff"
+  well: "#f4f4f4"
+  ink-strong: "#181818"
+  ink-body: "#383838"
+  ink-quiet: "#696969"
+  ink-mark: "#8b8b8b"
+  primary: "#737373"
+  primary-on: "#ffffff"
+  primary-text: "#6e6e6e"
+  critical: "#dc2626"
+  critical-text: "#b91c1c"
+  warn: "#f59e0b"
+  warn-mark: "#ba7c16"
+  warn-text: "#b45309"
+  info: "oklch(0.52 0.13 250)"
+  success: "#0d7654"
+typography:
+  micro:
+    fontSize: "0.6875rem"
+    lineHeight: 1.35
+  meta:
+    fontSize: "0.75rem"
+    lineHeight: 1.4
+  body:
+    fontFamily: '"Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "0.8125rem"
+    lineHeight: 1.45
+  lead:
+    fontSize: "0.9375rem"
+    lineHeight: 1.45
+  title-s:
+    fontSize: "1.125rem"
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
+  title:
+    fontSize: "1.3125rem"
+    lineHeight: 1.25
+    letterSpacing: "-0.012em"
+  display:
+    fontFamily: '"Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.5rem"
+    lineHeight: 1.15
+    letterSpacing: "-0.015em"
+  figure-s:
+    fontSize: "1.875rem"
+    lineHeight: 1.05
+    letterSpacing: "-0.02em"
+  figure:
+    fontSize: "2.25rem"
+    lineHeight: 1
+    letterSpacing: "-0.021em"
+  figure-xl:
+    fontSize: "clamp(2.5rem, 1.9rem + 2.5vw, 3rem)"
+    lineHeight: 1
+    letterSpacing: "-0.022em"
+rounded:
+  inner: "6px"
+  control: "10px"
+  surface: "14px"
+  stage: "24px"
+  full: "9999px"
+spacing:
+  label: "0.375rem"
+  stack-tight: "0.5rem"
+  stack: "1rem"
+  stack-loose: "1.5rem"
+  section: "3rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-on}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  button-secondary:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink-strong}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  button-critical:
+    backgroundColor: "{colors.critical}"
+    textColor: "#ffffff"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  field:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink-strong}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "44px"
+  card:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.surface}"
+    padding: "24px"
+  well:
+    backgroundColor: "{colors.well}"
+    rounded: "{rounded.control}"
+  tooltip:
+    typography: "{typography.meta}"
+    rounded: "{rounded.inner}"
+    padding: "6px 8px"
+---
+
+# Design System: Aurora
+
+## Overview
+
+**Creative North Star: "Calm paper with one light on it"**
+
+A screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.
+
+Aurora is a library, so its look has three owners. The library fixes the grammar, an app makes a few named choices, and a brand fills in the colours. A review asks first whose decision it is looking at.
+
+**Key Characteristics:**
+
+- Calm surfaces edged by a ring inside their shadow, never by a border.
+- One lit primary button with real depth, as the signature.
+- Status tones that mean the same in every brand.
+- Roles instead of values, for colour, corner, space, type and time.
+- Light and Dark as equals, each with values of its own.
+
+### Who decides what
+
+- **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
+
+The frontmatter holds the Light values of the grey `neutral` brand, which shows the system in nobody's colour. The brand that applies when an app names none is called `aurora` and has values of its own. Judge a screen by the brand it wears. Values: [neutral.css](packages/tokens/src/lib/brands/neutral.css), [default.css](packages/tokens/src/lib/brands/default.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
+
+## Colors
+
+Ink on paper, one brand colour for the act, and tones that are kept for judgements.
+
+### Primary
+
+- **Primary fill** (`--au-primary-fill`): the ground of the primary button. It stands 3:1 off the card and the page. A second brand colour (`--au-primary-partner`) makes the fill two-coloured; one colour gives a flat fill.
+- **Primary text** (`--au-primary-text`): links, the focus outline and the text of what is selected. The identity colour itself (`--au-identity`) is never text.
+
+### Tertiary
+
+- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. The tones are not brandable.
+
+### Neutral
+
+- **Surfaces** (`--au-surface`, `-raised`, `-overlay`, `-sunken`): page, card, what floats, and the well inside a card.
+- **Ink** (`--au-ink-1` to `--au-ink-4`): strong text, body, quiet text, marks. Step 3 is the floor for text; step 4 is for icons and separators only.
+- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting.
+
+Dark is chosen, not inverted: every value that differs has a Dark half in the token files.
+
+### Named Rules
+
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.
+
+**The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
+
+**The One Tint Rule.** Every tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`. Retune the mix or the ground, never a single tint.
+
+Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
+
+## Typography
+
+**Display, Body and Label Font:** Inter 4 Variable, with a metric-matched fallback, self-hosted. It is a deliberate default for dense data: one family, tabular figures, clear identifiers. A brand may replace it through `--au-font-sans`.
+
+### Hierarchy
+
+- **Display** (1.5rem, 1.15): the page title.
+- **Title** (1.3125rem, 1.25) and **title-s** (1.125rem, 1.3): sections of a page; cards and dialogs.
+- **Lead** (0.9375rem, 1.45): running text, row titles, the text of a field under a fine pointer.
+- **Body** (0.8125rem, 1.45): dense interface text, rows, table cells.
+- **Meta** (0.75rem, 1.4) and **micro** (0.6875rem, 1.35): captions and helper text; counters, badges and chart ticks. Micro is the floor.
+- **Figure-s, figure, figure-xl** (1.875rem to 3rem): amounts and key figures, one hero figure per screen.
+
+Four weights only: 400, 500, 600 and 700.
+
+### Named Rules
+
+**The Figures Line Up Rule.** Figures are tabular wherever two of them can be compared. An identifier wears `text-id`, never a monospaced face. A figure never truncates: a cut amount is a wrong amount.
+
+**The Sixteen Pixel Field Rule.** Field text is 16px under a coarse pointer, so a phone does not zoom on focus.
+
+**The No Kicker Rule.** The small label style is for a label above a figure and for column heads, never for a line above a heading.
+
+Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.mdx).
+
+## Layout
+
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px; `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (32px, compact 16px), and a hint or an error appears inside it.
+
+A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
+
+**Look at a page at 390, 1440 and 3440px, each in Light and in Dark.** A component also holds at 320px without sideways scroll.
+
+A control is 44px high. In a toolbar, a filter bar, a pager or a list head every control takes the row's height: 40px under a fine pointer, 44px under a coarse one.
+
+### Named Rules
+
+**The Inner Is Smaller Rule.** The gap inside a group is smaller than the gap between groups, which is smaller than the inset of the surface around them. A label sits closer to its own control than to the control above.
+
+**The Full Row Rule.** A field fills its column by default. A narrower one is a choice made with its width, never an accident of its content.
+
+**The One Row Height Rule.** Controls that stand in one row share one height.
+
+**The Writing Direction Rule.** Layout uses logical start and end, never left and right.
+
+Heights, densities and rhythm: [Size and density](apps/docs/src/lib/kit/foundations/SizeAndDensity.mdx), [Spacing, radius, canon](apps/docs/src/lib/kit/foundations/Spacing-Radius-Canon.mdx).
+
+## Elevation & Depth
+
+One light from above. Each level is the same five parts: a top lip, a 1px ring inside the surface, a surface step, and a close and a soft drop. In Light the drops carry the depth. In Dark a drop barely shows, so the lip and a lighter surface carry it. Drops on surfaces mix from the ink; only the primary action casts a drop in its own colour.
+
+### Shadow Vocabulary
+
+- **Level 0** (`--au-elev-0`): the ring alone.
+- **Level 1** (`--au-elev-1`): a card, the thumb of a switch, the chosen segment.
+- **Level 2** (`--au-elev-2`): a card that lifts under the pointer.
+- **Level 3** (`--au-elev-3`): menus, popovers, tooltips; a toast uses its drop.
+- **Level 4** (`--au-elev-4`): dialogs and sheets.
+- **Primary button** (`--au-button-primary-elev`, `-hover`, `-press`): a top light, a contact shadow and a soft drop; a press trades them for an inner shade.
+
+### Named Rules
+
+**The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature. Secondary, critical and success buttons rest flat. A dialog is a view of its own.
+
+**The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
+
+**The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
+
+**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath.
+
+## Shapes
+
+Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
+
+- **Inner** (6px): things inside a control or a row, such as a menu item, a segment, a tooltip.
+- **Control** (10px): buttons, fields, option cards. A large button takes the surface corner.
+- **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
+- **Stage** (24px): the one stage card of a public page.
+- **Full**: pills, chips, radios, switches.
+
+Lines are few. Space separates siblings and groups; a hairline separates rows of data; elevation separates what floats. Icons are Lucide at 14, 16 or 20px with a 1.75 stroke.
+
+### Named Rules
+
+**The Concentric Corner Rule.** A surface near the corner of a padded surface takes the outer radius minus the inset (`rounded-nested`, floor 4px). Further in it takes the control radius.
+
+## Components
+
+The parts below show the grammar. Every component's page in the Handbook has its own rules, states and measures, and [the charter](packages/svelte/CHARTER.md) has the API.
+
+### Buttons
+
+Pressable, and only one of them lit.
+
+- **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
+- **Secondary:** the card's ground with an edge as firm as the field beside it. **Ghost** and **link** have no ground.
+- **Critical, success:** a flat fill in the tone. **Warn** and the quiet critical look are a tint with an edge.
+- **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ keeps its colour, quieter, stays focusable and names the reason beside it; _busy_ keeps colour and width and shows a spinner.
+- **Done:** a finished action draws its check and blooms once in its own hue.
+
+### Chips and pills
+
+Fully round. A pill at rest wears the button edge as a ring. In this release a chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow.
+
+### Cards and wells
+
+A card is a ring inside level 1 on the surface corner, with an inset of 24px (16px on a phone). It lifts to level 2 only where the whole card is a link. A well is a step down in tone inside it.
+
+### Fields
+
+A field is told by its fill, its label, its value and its outline. How firm the outline is at rest is the app's choice.
+
+- `regular`, the default, and `quiet` rest below 3:1 on purpose. `strong` reaches 3:1 by the outline alone, and `prefers-contrast: more` always takes it. An app that must meet WCAG 1.4.11 by the outline sets `strong`.
+- **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well, with quiet ink.
+
+### Navigation
+
+Where the user is wears `--au-current-*`: a tinted ground, its ink and an indicator. What the user chose wears `--au-selected-*`. Colour alone never tells the two apart.
+
+### Status
+
+A pill, a callout or a toast reads one tone and ships an icon with it. A callout is flat, a tint inside one full edge, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
+
+### Focus, press and motion
+
+**The One Focus Rule.** Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset only where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.
+
+**The Press Grammar Rule.** A control with a label shrinks to 0.98 (`press-scale`). A row or card that is a link sinks 1px and takes the press tint (`press-sink`). Never both on one element.
+
+**The Ladder Rule.** Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.
+
+More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs/src/lib/kit/foundations/Motion.mdx), [Accessibility](apps/docs/src/lib/kit/foundations/Accessibility.mdx).
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** read role tokens (`--au-*`) or their utilities for every colour, corner, space, height and duration.
+- **Do** change a look by its setting: the edges, the density, the mode, the brand. Look at it in a second brand before calling it done.
+- **Do** separate siblings with space and rows of data with a hairline.
+- **Do** keep a waiting form's button pressable and say what is missing.
+- **Do** give every touch target at least 44px, even where the visible part is smaller.
+- **Do** say on the component's page, with the reason, when a rule here does not fit it.
+
+### Don't:
+
+- **Don't** put a second primary button in a view, or lend its depth to a status, a figure or an icon.
+- **Don't** put a card in a card, or a border around a surface that has an elevation.
+- **Don't** tint, blur or outline pinned chrome to make it stand out.
+- **Don't** write a hex value, a literal radius, a literal shadow or a literal duration in a component.
+- **Don't** name an app's setting or a brand's colour, corner or typeface as a defect. Report what it breaks: a contrast pair, a promise of the setting, a rule above.
+- **Don't** repaint a status tone to fit a brand.

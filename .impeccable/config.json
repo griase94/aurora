@@ -1,0 +1,25 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-23T10:34:56.918Z",
+        "reason": "The default typeface is a deliberate choice; a brand may replace it through --au-font-sans"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "*",
+        "files": [
+          "packages/svelte/src/lib/styles/motion-utilities.test.ts"
+        ],
+        "createdAt": "2026-12-23T10:34:56.941Z",
+        "reason": "The test checks that this curve is refused"
+      }
+    ]
+  },
+  "telemetry": false,
+  "buildPath": "code"
+}

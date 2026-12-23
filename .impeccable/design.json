@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T10:37:16Z",
+  "title": "Design System: Aurora",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#f4f4f4",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "ink-strong": {
+        "role": "neutral",
+        "displayName": "Strong ink",
+        "canonical": "#181818",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "ink-body": {
+        "role": "neutral",
+        "displayName": "Body ink",
+        "canonical": "#383838",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet ink",
+        "canonical": "#696969",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "ink-mark": {
+        "role": "neutral",
+        "displayName": "Mark ink",
+        "canonical": "#8b8b8b",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary fill",
+        "canonical": "#737373",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "primary-on": {
+        "role": "primary",
+        "displayName": "On primary",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "primary-text": {
+        "role": "primary",
+        "displayName": "Primary text",
+        "canonical": "#6e6e6e",
+        "tonalRamp": [
+          "#181818",
+          "#282828",
+          "#383838",
+          "#696969",
+          "#8b8b8b",
+          "#cacaca",
+          "#f0f0f0",
+          "#f9f9f9"
+        ]
+      },
+      "critical": {
+        "role": "tertiary",
+        "displayName": "Critical",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "oklch(15% 0.095 27)",
+          "oklch(27% 0.147 27)",
+          "oklch(39% 0.199 27)",
+          "oklch(51% 0.21 27)",
+          "oklch(63% 0.189 27)",
+          "oklch(75% 0.137 27)",
+          "oklch(86% 0.073 27)",
+          "oklch(95% 0.032 27)"
+        ]
+      },
+      "critical-text": {
+        "role": "tertiary",
+        "displayName": "Critical text",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "oklch(15% 0.095 27)",
+          "oklch(27% 0.147 27)",
+          "oklch(39% 0.199 27)",
+          "oklch(51% 0.21 27)",
+          "oklch(63% 0.189 27)",
+          "oklch(75% 0.137 27)",
+          "oklch(86% 0.073 27)",
+          "oklch(95% 0.032 27)"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warn",
+        "canonical": "#f59e0b",
+        "tonalRamp": [
+          "oklch(15% 0.072 65)",
+          "oklch(27% 0.112 65)",
+          "oklch(39% 0.152 65)",
+          "oklch(51% 0.16 65)",
+          "oklch(63% 0.144 65)",
+          "oklch(75% 0.104 65)",
+          "oklch(86% 0.056 65)",
+          "oklch(95% 0.024 65)"
+        ]
+      },
+      "warn-mark": {
+        "role": "tertiary",
+        "displayName": "Warn mark",
+        "canonical": "#ba7c16",
+        "tonalRamp": [
+          "oklch(15% 0.072 65)",
+          "oklch(27% 0.112 65)",
+          "oklch(39% 0.152 65)",
+          "oklch(51% 0.16 65)",
+          "oklch(63% 0.144 65)",
+          "oklch(75% 0.104 65)",
+          "oklch(86% 0.056 65)",
+          "oklch(95% 0.024 65)"
+        ]
+      },
+      "warn-text": {
+        "role": "tertiary",
+        "displayName": "Warn text",
+        "canonical": "#b45309",
+        "tonalRamp": [
+          "oklch(15% 0.072 65)",
+          "oklch(27% 0.112 65)",
+          "oklch(39% 0.152 65)",
+          "oklch(51% 0.16 65)",
+          "oklch(63% 0.144 65)",
+          "oklch(75% 0.104 65)",
+          "oklch(86% 0.056 65)",
+          "oklch(95% 0.024 65)"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Info",
+        "canonical": "oklch(0.52 0.13 250)",
+        "tonalRamp": [
+          "oklch(15% 0.059 250)",
+          "oklch(27% 0.091 250)",
+          "oklch(39% 0.123 250)",
+          "oklch(51% 0.13 250)",
+          "oklch(63% 0.117 250)",
+          "oklch(75% 0.085 250)",
+          "oklch(86% 0.045 250)",
+          "oklch(95% 0.019 250)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "#0d7654",
+        "tonalRamp": [
+          "oklch(15% 0.05 165)",
+          "oklch(27% 0.077 165)",
+          "oklch(39% 0.104 165)",
+          "oklch(51% 0.11 165)",
+          "oklch(63% 0.099 165)",
+          "oklch(75% 0.072 165)",
+          "oklch(86% 0.038 165)",
+          "oklch(95% 0.017 165)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Counters, badges, chart ticks. The floor."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Row meta, captions, helper text."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Dense interface text, rows, table cells."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Running text, row titles, field text under a fine pointer."
+      },
+      "title-s": {
+        "displayName": "Small title",
+        "purpose": "Card and dialog titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page section heads."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles."
+      },
+      "figure-s": {
+        "displayName": "Small figure",
+        "purpose": "Key figures."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The amount of a detail page."
+      },
+      "figure-xl": {
+        "displayName": "Hero figure",
+        "purpose": "The one hero figure of a screen."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elev-0",
+        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06)",
+        "purpose": "The ring alone."
+      },
+      {
+        "name": "elev-1",
+        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 1px 2px rgb(24 24 24 / 0.05), 0 10px 28px -10px rgb(24 24 24 / 0.12)",
+        "purpose": "Cards, the switch thumb, the chosen segment."
+      },
+      {
+        "name": "elev-2",
+        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 2px 4px rgb(24 24 24 / 0.07), 0 18px 40px -14px rgb(24 24 24 / 0.18)",
+        "purpose": "A card that lifts under the pointer."
+      },
+      {
+        "name": "elev-3",
+        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 2px 6px rgb(24 24 24 / 0.08), 0 22px 48px -14px rgb(24 24 24 / 0.24)",
+        "purpose": "Menus, popovers, tooltips."
+      },
+      {
+        "name": "elev-4",
+        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 3px 8px rgb(24 24 24 / 0.09), 0 28px 64px -12px rgb(24 24 24 / 0.3)",
+        "purpose": "Dialogs and sheets."
+      },
+      {
+        "name": "button-primary-elev",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(115 115 115 / 0.28), 0 6px 16px -6px rgb(115 115 115 / 0.34)",
+        "purpose": "The primary button at rest."
+      },
+      {
+        "name": "button-primary-elev-hover",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(115 115 115 / 0.32), 0 12px 26px -8px rgb(115 115 115 / 0.46)",
+        "purpose": "The primary button under the pointer."
+      },
+      {
+        "name": "button-primary-press",
+        "value": "0 1px 1px rgb(115 115 115 / 0.34), inset 0 2px 5px -1px rgb(27 27 27 / 0.34)",
+        "purpose": "The primary button while pressed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "dur-instant",
+        "value": "90ms",
+        "purpose": "Press, toggle, colour flip."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Hover, focus, small fades, every exit."
+      },
+      {
+        "name": "dur-base",
+        "value": "240ms",
+        "purpose": "Expand, swap, slide in."
+      },
+      {
+        "name": "dur-slow",
+        "value": "320ms",
+        "purpose": "Layout change, a reveal."
+      },
+      {
+        "name": "dur-overlay",
+        "value": "380ms",
+        "purpose": "The entrance of dialogs and sheets."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "The default."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A long arrival that must not overshoot."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Leaving."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "rail",
+        "value": "2240px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one lit action of a view.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-primary-fill, #737373); background-size: 200% 100%; background-origin: border-box; color: var(--au-primary-on, #ffffff); box-shadow: var(--au-button-primary-elev, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(115 115 115 / 0.28), 0 6px 16px -6px rgb(115 115 115 / 0.34)); } .ds-btn-primary:hover { background-position: var(--au-button-primary-shift, 50%) 0; box-shadow: var(--au-button-primary-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(115 115 115 / 0.32), 0 12px 26px -8px rgb(115 115 115 / 0.46)); } .ds-btn-primary:active { box-shadow: var(--au-button-primary-press, 0 1px 1px rgb(115 115 115 / 0.34), inset 0 2px 5px -1px rgb(27 27 27 / 0.34)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary:active { scale: 0.98; } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A neutral act beside the primary; its edge is as firm as the field beside it.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181818); border-color: var(--au-button-edge, rgb(24 24 24 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181818) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181818) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
+    },
+    {
+      "name": "Critical Button",
+      "kind": "button",
+      "refersTo": "button-critical",
+      "description": "A destructive commit: flat, in the tone.",
+      "html": "<button type=\"button\" class=\"ds-btn-critical\">Delete record</button>",
+      "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A labelled text field with the default edge.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-field-name\">Name</label><input class=\"ds-field-input\" id=\"ds-field-name\" type=\"text\" placeholder=\"Sample name\"></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--au-ink-2, #383838); } .ds-field-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--au-field-edge, rgb(24 24 24 / 0.21)); border-radius: var(--au-radius-control, 10px); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181818); font: inherit; font-size: 16px; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-field-input::placeholder { color: var(--au-ink-3, #696969); opacity: 1; } .ds-field-input:hover, .ds-field-input:active { border-color: var(--au-field-edge-hover, rgb(24 24 24 / 0.37)); } .ds-field-input:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card with a Well",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A ring inside the elevation, and a tone step inside it instead of a second frame.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Delivery</h3><p class=\"ds-card-text\">Arrives on Tuesday.</p><div class=\"ds-card-well\">Reference 0042</div></section>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--au-radius-surface, 14px); background: var(--au-surface-raised, #ffffff); box-shadow: var(--au-elev-1, inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 1px 2px rgb(24 24 24 / 0.05), 0 10px 28px -10px rgb(24 24 24 / 0.12)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-card-title { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; color: var(--au-ink-1, #181818); } .ds-card-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--au-ink-2, #383838); } .ds-card-well { margin-top: 8px; padding: 12px; border-radius: var(--au-radius-control, 10px); background: var(--au-surface-sunken, #f4f4f4); font-size: 13px; line-height: 1.45; color: var(--au-ink-2, #383838); }"
+    },
+    {
+      "name": "Filter Pill",
+      "kind": "chip",
+      "description": "A filter at rest, with its count.",
+      "html": "<button type=\"button\" class=\"ds-pill\" aria-pressed=\"false\">Open <span class=\"ds-pill-count\">4</span></button>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 13px; border: 0; border-radius: 9999px; background: var(--au-surface-raised, #ffffff); color: var(--au-ink-2, #383838); box-shadow: inset 0 0 0 1px var(--au-pill-edge, rgb(24 24 24 / 0.21)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pill:hover { background: var(--au-pill-fill-hover, #f6f6f6); color: var(--au-ink-1, #181818); } .ds-pill:active { background: var(--au-pill-fill-press, #ededed); } .ds-pill:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } .ds-pill-count { display: inline-flex; align-items: center; justify-content: center; height: 19px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 9999px; background: var(--au-pill-count, #efefef); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Navigation Item",
+      "kind": "nav",
+      "description": "The current place: a tinted ground and its ink.",
+      "html": "<nav aria-label=\"Sample\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Records</a><a class=\"ds-nav-item\" href=\"#\">Settings</a></nav>",
+      "css": ".ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: var(--au-radius-control, 10px); color: var(--au-ink-2, #383838); text-decoration: none; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav-item:hover { background: var(--au-state-hover, rgb(24 24 24 / 0.05)); } .ds-nav-item:active { background: var(--au-state-press, rgb(24 24 24 / 0.09)); } .ds-nav-item[aria-current='page'] { background: var(--au-current-fill, #f4f4f4); color: var(--au-current-ink, #6e6e6e); font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Warn Callout",
+      "kind": "custom",
+      "description": "A tone in the page: flat, one full edge, a glyph and words.",
+      "html": "<div class=\"ds-callout\" role=\"note\"><svg class=\"ds-callout-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.625\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg><span>One document is still missing.</span></div>",
+      "css": ".ds-callout { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 14px 10px 12px; border: 1px solid var(--au-warn-edge, #fad58f); border-radius: var(--au-radius-surface, 14px); background: var(--au-warn-tint, #fef3e2); color: var(--au-ink-2, #383838); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; line-height: 1.45; } .ds-callout-icon { margin-top: 1px; color: var(--au-warn-text, #b45309); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Calm paper with one light on it",
+    "overview": "A screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.\n\nAurora is a library, so its look has three owners. The library fixes the grammar, an app makes a few named choices, and a brand fills in the colours. A review asks first whose decision it is looking at.",
+    "keyCharacteristics": [
+      "Calm surfaces edged by a ring inside their shadow, never by a border.",
+      "One lit primary button with real depth, as the signature.",
+      "Status tones that mean the same in every brand.",
+      "Roles instead of values, for colour, corner, space, type and time.",
+      "Light and Dark as equals, each with values of its own."
+    ],
+    "rules": [
+      {
+        "name": "The Judgement Rule",
+        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Colour Alone Rule",
+        "body": "A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Tint Rule",
+        "body": "Every tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`. Retune the mix or the ground, never a single tint.",
+        "section": "colors"
+      },
+      {
+        "name": "The Figures Line Up Rule",
+        "body": "Figures are tabular wherever two of them can be compared. An identifier wears `text-id`, never a monospaced face. A figure never truncates: a cut amount is a wrong amount.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sixteen Pixel Field Rule",
+        "body": "Field text is 16px under a coarse pointer, so a phone does not zoom on focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "The small label style is for a label above a figure and for column heads, never for a line above a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Inner Is Smaller Rule",
+        "body": "The gap inside a group is smaller than the gap between groups, which is smaller than the inset of the surface around them. A label sits closer to its own control than to the control above.",
+        "section": "layout"
+      },
+      {
+        "name": "The Full Row Rule",
+        "body": "A field fills its column by default. A narrower one is a choice made with its width, never an accident of its content.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Row Height Rule",
+        "body": "Controls that stand in one row share one height.",
+        "section": "layout"
+      },
+      {
+        "name": "The Writing Direction Rule",
+        "body": "Layout uses logical start and end, never left and right.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Lit Action Rule",
+        "body": "A view has one primary button, and its depth is the system's signature. Secondary, critical and success buttons rest flat. A dialog is a view of its own.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ring Inside The Shadow Rule",
+        "body": "A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Frame In A Frame Rule",
+        "body": "A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Opaque Chrome Rule",
+        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Concentric Corner Rule",
+        "body": "A surface near the corner of a padded surface takes the outer radius minus the inset (`rounded-nested`, floor 4px). Further in it takes the control radius.",
+        "section": "shapes"
+      },
+      {
+        "name": "The One Focus Rule",
+        "body": "Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset only where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.",
+        "section": "components"
+      },
+      {
+        "name": "The Press Grammar Rule",
+        "body": "A control with a label shrinks to 0.98 (`press-scale`). A row or card that is a link sinks 1px and takes the press tint (`press-sink`). Never both on one element.",
+        "section": "components"
+      },
+      {
+        "name": "The Ladder Rule",
+        "body": "Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do read role tokens (`--au-*`) or their utilities for every colour, corner, space, height and duration.",
+      "Do change a look by its setting: the edges, the density, the mode, the brand. Look at it in a second brand before calling it done.",
+      "Do separate siblings with space and rows of data with a hairline.",
+      "Do keep a waiting form's button pressable and say what is missing.",
+      "Do give every touch target at least 44px, even where the visible part is smaller.",
+      "Do say on the component's page, with the reason, when a rule here does not fit it."
+    ],
+    "donts": [
+      "Don't put a second primary button in a view, or lend its depth to a status, a figure or an icon.",
+      "Don't put a card in a card, or a border around a surface that has an elevation.",
+      "Don't tint, blur or outline pinned chrome to make it stand out.",
+      "Don't write a hex value, a literal radius, a literal shadow or a literal duration in a component.",
+      "Don't name an app's setting or a brand's colour, corner or typeface as a defect. Report what it breaks: a contrast pair, a promise of the setting, a rule above.",
+      "Don't repaint a status tone to fit a brand."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "e504d8464a1b1827d9fa3e1e58ee50fa111014cae556494044c01b0806219c94"
+  }
+}
