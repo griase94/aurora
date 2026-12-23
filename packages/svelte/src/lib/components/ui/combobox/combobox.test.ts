@@ -83,6 +83,53 @@ describe("ui/combobox", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(["c"]);
   });
 
+  it("opens at the chosen option, and Enter there keeps the choice", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, { props: { options, value: ["b"], onValueChange } });
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+    const chosen = screen.getByRole("option", { name: "Beta" });
+    expect(input.getAttribute("aria-activedescendant")).toBe(chosen.id);
+    await fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a cursor moved back onto the chosen option still takes it back", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, { props: { options, value: ["b"], onValueChange } });
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+    await fireEvent.keyDown(input, { key: "ArrowDown" });
+    await fireEvent.keyDown(input, { key: "ArrowUp" });
+    await fireEvent.keyDown(input, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("an unmoved Enter keeps the choice in a multiple list too", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, { props: { options, value: ["b"], multiple: true, onValueChange } });
+    await fireEvent.click(screen.getByRole("button"));
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("renders a value that is listed twice", () => {
+    const { container } = render(Combobox, {
+      props: { options, value: ["a", "a"], multiple: true, name: "kind" },
+    });
+    expect(container.querySelectorAll('input[type="hidden"]')).toHaveLength(2);
+  });
+
+  it("submits each chosen value under `name`", () => {
+    const { container } = render(Combobox, {
+      props: { options, value: ["a", "c"], multiple: true, name: "kind" },
+    });
+    const sent = [...container.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="kind"]')];
+    expect(sent.map((i) => i.value)).toEqual(["a", "c"]);
+  });
+
   it("closes on Escape", async () => {
     render(Combobox, { props: { options, value: [], onValueChange: vi.fn() } });
 
@@ -138,7 +185,7 @@ describe("ui/combobox", () => {
     const trigger = document.getElementById("kat-ok")!;
     expect(trigger.hasAttribute("aria-invalid")).toBe(false);
     const chevron = container.querySelector("[data-slot=combobox-trigger] svg")!;
-    expect(chevron.getAttribute("class")).not.toContain("ml-6");
+    expect(chevron.getAttribute("class")).not.toContain("ms-6");
   });
 
   it("gives the active row the system selection pair and the list an edge in forced colours", async () => {
@@ -147,9 +194,12 @@ describe("ui/combobox", () => {
     const active = await waitFor(() => document.querySelector("[data-slot=combobox-item][data-active]")!);
     expect(active.className).toContain("forced-colors:data-active:bg-[Highlight]");
     expect(active.className).toContain("forced-colors:data-active:text-[HighlightText]");
-    // The keyboard's cursor wears the focus ring, not only the well.
+    // On open the search input has the focus and shows it; the option's own
+    // ring comes with the first arrow key.
+    expect(active.getAttribute("data-active")).toBe("pointer");
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Home" });
     expect(active.getAttribute("data-active")).toBe("key");
-    expect(active.className).toContain("data-[active=key]:outline-(--ring)");
+    expect(active.className).toContain("data-[active=key]:focus-ring-inset");
     const content = document.querySelector("[data-slot=combobox-content]")!;
     expect(content.className).toContain("forced-colors:border-[CanvasText]");
   });

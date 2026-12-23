@@ -165,6 +165,14 @@ describe("ui/bottom-sheet — deprecated aliases still map", () => {
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("BottomSheet `isOpen` is deprecated"));
   });
 
+  it("isOpen: a close that lands with the traversal is no refusal", async () => {
+    vi.spyOn(history, "back").mockImplementation(() => {});
+    render(Harness, { props: { sheet: { isOpen: () => true } } });
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sheet()!.hasAttribute("data-refused")).toBe(false);
+  });
+
   it("isOpen: a committed drag pops once, and a second dismissal finds the guard", async () => {
     const back = vi.spyOn(history, "back").mockImplementation(() => {});
     // A plain variable: flipping it does not re-run the getter's derived, so

@@ -1,7 +1,7 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds and reviews app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building, changing or reviewing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte, or when asked whether a screen is "done", "polished" or "on Aurora".
+  Builds app screens with the Aurora design system (@aurora/svelte): choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -26,7 +26,8 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    Aurora's docs site, not in the package.
 3. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
-   utilities in the app, and reported upstream (see "When the library falls short").
+   utilities in the app; whether the library should have it is decided under "When the
+   library falls short".
 4. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
@@ -64,18 +65,21 @@ Three rules hold everywhere:
 ## When the library falls short
 
 A missing variant, a wrong default or a library bug is fixed in Aurora, not patched around in
-many places:
+many places. Load the skill `aurora-reporting-gaps` before you write the workaround:
 
-1. Build the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site.
-2. Mark it with one comment:
-   `aurora-workaround: <what>; <Aurora issue or pull request>; remove when <version>`.
-   Until the person has filed the issue, write `issue pending` in its place and put the
-   address in afterwards. The upgrade skill (`aurora-upgrading`) greps for that word on
-   every bump.
-3. Draft the Aurora issue in generic words: the component, the case, the expected behaviour.
-   Aurora's repository is public; no app names, data or screenshots of real records. Do not
-   post it: show the draft to the person, who files it.
+1. It decides first whether this is a gap at all. Most are a component used against its
+   card, and a composition only this app needs is the app's own component.
+2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
+   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site, under the one
+   comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
+   word on every bump.
+3. It keeps the app's context in the app, drafts the issue in general words and shows it
+   to the person, who files it. Nothing about the app is ever posted by you.
+
+## If this skill misled you
+
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
+out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
 
 ## Check your work
 

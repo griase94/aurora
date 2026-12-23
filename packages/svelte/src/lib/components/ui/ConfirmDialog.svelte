@@ -35,6 +35,13 @@
 		critical: 'critical',
 		warn: 'warn-subtle'
 	};
+	/** The confirm button's emphasis and tone for each act. */
+	const ACT_BUTTON = {
+		critical: { variant: 'primary', tone: 'critical' },
+		'warn-subtle': { variant: 'secondary', tone: 'warn' },
+		success: { variant: 'primary', tone: 'success' },
+		primary: { variant: 'primary', tone: 'neutral' }
+	} as const;
 
 	/** „§ 147 AO“: the section sign never ends a line apart from its number. */
 	export function glueSection(s: string): string;
@@ -391,10 +398,10 @@
 		{/if}
 
 		<Dialog.Footer>
-			<Button variant="ghost" size="cta" onclick={cancel} disabled={busy}>{overlay.cancel}</Button>
+			<Button variant="ghost" class="px-5" onclick={cancel} disabled={busy}>{overlay.cancel}</Button>
 			<Button
-				{variant}
-				size="cta"
+				{...ACT_BUTTON[variant]}
+				class="px-5"
 				data-testid="confirm-dialog-confirm"
 				gated={!matched}
 				aria-describedby={!matched ? hintId : shownError ? errorId : undefined}
