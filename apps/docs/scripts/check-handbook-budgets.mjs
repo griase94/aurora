@@ -44,10 +44,10 @@
 // preview entry and the largest page chunk grow with every story and page and
 // protect only the docs site: each is its baseline in apps/docs/site-budgets.json
 // plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
-// the room up records a new baseline, measured on its own build (the failing
-// line prints the value), with its reason in the pull request. The other
-// budgets are fixed numbers with more room; one that comes within the room
-// moves to the baselines file the same way. Every line prints the room left.
+// the room up records a new baseline at CI's measure (CI's failing line prints
+// the value), with its reason in the pull request. The other budgets are fixed
+// numbers with more room; one that fails gets a baseline the same way, and its
+// failing line says so. Every line prints the room left.
 // Exits 1 with one line per budget it breaks. A missing build is an error.
 // Usage: node apps/docs/scripts/check-handbook-budgets.mjs [site-dir]
 //        node apps/docs/scripts/check-handbook-budgets.mjs --handbook <storybook-static>
@@ -57,14 +57,14 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 import {
   grown,
-  readBaselines,
+  baselinesOrExit,
   rebaselineHint,
   roomNote,
 } from "./site-budgets.mjs";
 
 const KB = 1000;
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SITE = readBaselines(join(HERE, "../../..")).handbook;
+const SITE = baselinesOrExit(join(HERE, "../../..")).handbook;
 const ARGS = process.argv.slice(2);
 const ALONE = ARGS[0] === "--handbook";
 const HB = ALONE
@@ -126,7 +126,7 @@ const line = (name, f, key) => {
     fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
   else
     fail.push(
-      `${text}; a fixed budget: give it a baseline at this build's measure (apps/docs/site-budgets.json and the SHAPE in site-budgets.mjs), and say why in the pull request`,
+      `${text}; a fixed budget: give it a baseline at CI's measure (apps/docs/site-budgets.json and the SHAPE in site-budgets.mjs), and say why in the pull request`,
     );
 };
 

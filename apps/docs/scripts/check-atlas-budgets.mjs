@@ -15,10 +15,10 @@
 // the docs site: each is its baseline in apps/docs/site-budgets.json plus a
 // fixed room (site-budgets.mjs holds the rule), so a pull request that adds
 // pages or specimens needs no raise file. Every line prints the room left. A
-// change that uses the room up records a new baseline, measured on its own
-// build (the failing line prints the value), with its reason in the pull
-// request. The fixed budgets have more room than that; one that comes within
-// it moves to the baselines file the same way. Raise files' `atlas` parts
+// change that uses the room up records a new baseline at CI's measure (CI's
+// failing line prints the value), with its reason in the pull request. The
+// fixed budgets have more room than that and print theirs too; one that fails
+// gets a baseline the same way, and its failing line says so. Raise files' `atlas` parts
 // (apps/docs/budget-raises/) are not counted any more; the check lists any
 // that remain.
 //
@@ -63,7 +63,7 @@ import { countSpecimens } from "./atlas-specimens.mjs";
 import {
   BASELINE_PATH,
   grown,
-  readBaselines,
+  baselinesOrExit,
   rebaselineHint,
   roomNote,
 } from "./site-budgets.mjs";
@@ -81,7 +81,7 @@ const KB = 1000;
 const FRAME = { js: 70 * KB, files: 16, css: 68 * KB };
 const PER_SPECIMEN = 25 * KB;
 const SPEC_SINGLE = 3000 * KB;
-const SITE = readBaselines(REPO).atlas;
+const SITE = baselinesOrExit(REPO).atlas;
 
 // The kit's specimens, beside its components in packages/ (app#659), build
 // output left out (atlas-specimens.mjs says why).
@@ -246,7 +246,7 @@ for (const [name, bytes, budget, files, base] of rows) {
     fail.push(`${line}; ${rebaselineHint(base.key, base.measure)}`);
   else
     fail.push(
-      `${line}; a fixed budget: give it a baseline at this build's measure (${BASELINE_PATH} and the SHAPE in site-budgets.mjs), and say why in the pull request`,
+      `${line}; a fixed budget: give it a baseline at CI's measure (${BASELINE_PATH} and the SHAPE in site-budgets.mjs), and say why in the pull request`,
     );
 }
 console.log(

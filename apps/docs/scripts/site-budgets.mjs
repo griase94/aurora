@@ -11,7 +11,7 @@
  * nearly used up.
  *
  * When a change uses the room up, that change records a new baseline: the
- * failing line prints the value to write (its own build's measure), and the
+ * failing line prints the value to write (CI's measure), and the
  * pull request says why. One re-baselining change, not a raise per pull
  * request.
  *
@@ -112,6 +112,21 @@ export const readBaselines = (repo) =>
   parseBaselines(readFileSync(join(repo, BASELINE_PATH), "utf8"));
 
 /**
+ * The baselines for a check script: a missing or malformed file ends the
+ * check with one `✗` line, as a missing build does, never a stack trace.
+ * @param {string} repo
+ * @returns {Baselines}
+ */
+export function baselinesOrExit(repo) {
+  try {
+    return readBaselines(repo);
+  } catch (e) {
+    console.error(`✗ ${/** @type {Error} */ (e).message}`);
+    process.exit(1);
+  }
+}
+
+/**
  * A baseline plus its room, in whole bytes.
  * @param {number} bytes the baseline
  */
@@ -141,7 +156,7 @@ export function roomNote(bytes, budget, baseline) {
 /**
  * What a failing line with a baseline adds: the value to record and where.
  * @param {string} key e.g. `atlas.singleShare`
- * @param {Baseline} value this build's measure
+ * @param {Baseline} value the measure of the build that ran the check
  */
 export const rebaselineHint = (key, value) =>
-  `the room over the baseline is used up: record this build as the new baseline, "${key}": ${JSON.stringify(value)} in ${BASELINE_PATH}, and say why in the pull request`;
+  `the room over the baseline is used up: record CI's measure as the new baseline (this line in CI's log; a local build measures a full clone's git data too), "${key}": ${JSON.stringify(value)} in ${BASELINE_PATH}, and say why in the pull request`;
