@@ -17,15 +17,24 @@
 		wrap?: TableWrap;
 		/** Keeps the cell in view while the table scrolls sideways; inherited from the column. */
 		pin?: TablePin;
+		/**
+		 * Whether a press on the cell opens its row, where the row header leads
+		 * somewhere; default `true`. `false` for a cell of controls (a
+		 * checkbox, a menu), so a near miss beside them does nothing.
+		 */
+		opensRow?: boolean;
 		/** The value. Without it the cell shows the no-value dash, and says so to a screen reader. */
 		children?: Snippet;
 	};
 </script>
 
 <script lang="ts">
-	/** Table.Cell: one value, set by its column's facts. */
+	/**
+	 * Table.Cell: one value, set by its column's facts. In a linked row it
+	 * lays the row's link over its content; its own controls stand above it.
+	 */
 	import { cn } from "../../../utils.js";
-	import { useTable } from "./context.js";
+	import { useRow, useTable } from "./context.js";
 
 	let {
 		ref = $bindable(null),
@@ -35,11 +44,13 @@
 		numeric,
 		wrap,
 		pin,
+		opensRow = true,
 		children,
 		...rest
 	}: TableCellProps = $props();
 
 	const table = useTable();
+	const row = useRow();
 	const facts = $derived(table.facts(column));
 	const isNumeric = $derived(numeric ?? facts?.numeric ?? false);
 	const at = $derived(align ?? facts?.align ?? (isNumeric ? "end" : "start"));
@@ -53,9 +64,16 @@
 	data-numeric={isNumeric ? "" : undefined}
 	data-wrap={how}
 	data-pin={pin ?? facts?.pin}
+	data-keeps-click={opensRow ? undefined : ""}
 	class={cn(className)}
 	{...rest}
 >
+	{#if row.link && opensRow}
+		<!-- The row header holds the link people hear and tab to; this one is the
+		     pointer's, and hands on the focus a press gives it. -->
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the row header's caller-supplied href -->
+		<a {...row.link.attrs} href={row.link.href} data-slot="table-cell-link" aria-hidden="true" tabindex={-1} onfocus={row.link.focus}></a>
+	{/if}
 	{#if children}
 		{#if how === "truncate"}
 			<span data-slot="table-cell-text">{@render children()}</span>

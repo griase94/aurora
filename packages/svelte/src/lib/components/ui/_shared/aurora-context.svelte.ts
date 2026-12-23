@@ -29,6 +29,8 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { FormRhythm } from "../field-group/form-rhythm.js";
 import type { ToastLifetimes } from "../toast/lifetime.js";
 
 export type AuroraDir = "ltr" | "rtl";
@@ -113,6 +115,17 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * Where the quick picks of every DateField that names no `quickAt` stand:
+   * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
+   * default (`line`).
+   */
+  readonly dateQuickAt: DateQuickAt | undefined;
+  /**
+   * The pitch of every form that names none: `tight`, `regular` or `roomy`.
+   * Unset, it follows the density (`compact` is tight, every other regular).
+   */
+  readonly formRhythm: FormRhythm | undefined;
+  /**
    * How long toasts stay: what `short` and `long` mean and the lifetime of
    * each tone. The Toaster reads it where it stands, for every toast of the
    * page. Unset, the library's lifetimes hold.
@@ -184,6 +197,22 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * Where the quick picks of every DateField below that names no `quickAt`
+   * stand: `line` (the row under the frame), `inside` (in the frame while it
+   * is empty), `label` (the end of the label's row) or `calendar` (only in
+   * the calendar). Default: unset, so each DateField uses `line`.
+   */
+  dateQuickAt?: DateQuickAt;
+  /**
+   * The pitch of the forms below, from a field's frame to the next label:
+   * `tight` (16 px) or `snug` (20 px), where a sentence moves the form,
+   * `regular` (32 px, a one-line sentence fits) or `roomy` (40 px).
+   * AuroraRoot stamps it; an app that calls
+   * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
+   * the density decides (`compact` is tight, every other regular).
+   */
+  formRhythm?: FormRhythm;
   /**
    * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
    * `short`, `long` or ms) per `tone`. Merged per key over the provider above
@@ -325,6 +354,8 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
+    formRhythm: input.formRhythm ?? base?.formRhythm,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
     portal: input.portal ?? base?.portal,
@@ -403,6 +434,12 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get dateQuickAt() {
+    return this.#r.dateQuickAt;
+  }
+  get formRhythm() {
+    return this.#r.formRhythm;
   }
   get toastLifetimes() {
     return this.#r.toastLifetimes;

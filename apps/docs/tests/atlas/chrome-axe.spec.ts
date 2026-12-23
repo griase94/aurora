@@ -21,6 +21,8 @@ const ROUTES = [
   "#/c/stat-tile",
   "#/p/auslage-review",
   "#/p/compose-kasse",
+  "#/t",
+  "#/t/public-submission",
 ];
 const VIEWPORTS = [
   { width: 1440, height: 900 },

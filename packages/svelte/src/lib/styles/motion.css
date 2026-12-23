@@ -329,6 +329,8 @@
       translate: -50% -50%;
     }
   }
+  /* Drawn for a mouse it takes no clicks; where a finger may come the region
+     stays the target it is. */
   :where(.hit-debug) &::after {
     content: "";
     position: absolute;
@@ -341,7 +343,9 @@
     outline-offset: -1px;
     border-radius: var(--radius);
     background: color-mix(in oklch, var(--ring) 8%, transparent);
-    pointer-events: none;
+    @media not all and (any-pointer: coarse) {
+      pointer-events: none;
+    }
   }
 }
 

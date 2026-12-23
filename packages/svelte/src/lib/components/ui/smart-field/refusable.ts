@@ -32,7 +32,8 @@ import { announce } from "../../../a11y/announce.js";
 import { createRefusalMemory } from "../../../motion/refuse.js";
 import { applyRule, type PasteRefusal, type Refuse } from "./plain-mask.js";
 import { graphemes } from "./normalize-text.js";
-import { smartFieldMessagesEn, type SmartFieldMessages } from "./messages.js";
+import type { SmartFieldMessages } from "./messages.js";
+import { refusedMoreEn } from "./refused-more.js";
 import { createAnnounceGate } from "./timing.js";
 
 export interface FieldRefuseDetail {
@@ -42,8 +43,11 @@ export type RefusableMode = "pop" | "escalate";
 export interface RefusableOptions {
   rule: Refuse;
   mode?: RefusableMode;
-  /** What a paste does with refused characters (default `drop`: keep what fits). */
-  paste?: PasteRefusal;
+  /**
+   * What a paste does with refused characters (default `drop`: keep what fits). `whole`: a text
+   * with one refused character changes nothing, for a value whose rest would be another value.
+   */
+  paste?: PasteRefusal | "whole";
   /** How a refusal counts the characters it left out; default English. */
   messages?: Pick<SmartFieldMessages, "refusedMore">;
 }
@@ -167,9 +171,10 @@ export function refusable(node: HTMLInputElement | HTMLTextAreaElement, arg: Ref
     // Nothing refused and nothing normalised: the text stands as it is.
     if (!why && r.allowed === inserted) return;
     if (why && r.more) {
-      const m = opts.messages ?? smartFieldMessagesEn;
-      why = m.refusedMore(why, r.more + 1);
+      why = (opts.messages?.refusedMore ?? refusedMoreEn)(why, r.more + 1);
     }
+    // Whole or nothing: what the edit replaced comes back.
+    const kept = why && opts.paste === "whole" ? before.slice(p, before.length - s) : r.allowed;
     reconciling = true;
     try {
       // Never change focus (WCAG 3.2.2): a composition that is still open when
@@ -183,16 +188,16 @@ export function refusable(node: HTMLInputElement | HTMLTextAreaElement, arg: Ref
       if (focused) {
         node.setSelectionRange(p, p + inserted.length);
         try {
-          ok = r.allowed
-            ? node.ownerDocument.execCommand("insertText", false, r.allowed)
+          ok = kept
+            ? node.ownerDocument.execCommand("insertText", false, kept)
             : node.ownerDocument.execCommand("delete");
         } catch {
           ok = false;
         }
       }
-      if (!ok || node.value !== head + r.allowed + tail) {
-        node.setRangeText(r.allowed, p, p + inserted.length, focused ? "end" : "preserve");
-        node.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText", data: r.allowed }));
+      if (!ok || node.value !== head + kept + tail) {
+        node.setRangeText(kept, p, p + inserted.length, focused ? "end" : "preserve");
+        node.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText", data: kept }));
       }
     } finally {
       reconciling = false;
@@ -255,8 +260,7 @@ export function refusable(node: HTMLInputElement | HTMLTextAreaElement, arg: Ref
       return;
     }
     if (why && r.more) {
-      const m = opts.messages ?? smartFieldMessagesEn;
-      why = m.refusedMore(why, r.more + 1);
+      why = (opts.messages?.refusedMore ?? refusedMoreEn)(why, r.more + 1);
     }
     e.preventDefault();
     if (allowed) {

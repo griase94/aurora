@@ -1,0 +1,78 @@
+{
+  "id": "collections",
+  "title": "Showing several things",
+  "job": "Several records, values, steps or figures are shown together.",
+  "words": [
+    "list",
+    "table",
+    "grid",
+    "rows",
+    "records",
+    "history",
+    "details",
+    "key value",
+    "figures",
+    "kpi",
+    "feed"
+  ],
+  "questions": [
+    {
+      "id": "shows",
+      "ask": "What is shown?",
+      "answers": {
+        "records": "records of one kind: members, invoices, projects",
+        "facts": "labelled values about one record",
+        "history": "what happened, in order of time",
+        "needed": "what is still needed before an act, each with a place to fix it",
+        "figures": "a few figures that together describe a situation"
+      }
+    },
+    {
+      "id": "read",
+      "ask": "How are the records read?",
+      "answers": {
+        "compare": "compared column by column, at a desk; figures must line up",
+        "find": "scanned for one record; one or two facts each, also on a phone"
+      }
+    },
+    { "id": "count", "ask": "How many figures?", "kind": "count" }
+  ],
+  "rows": [
+    {
+      "when": { "shows": "records", "read": "compare" },
+      "use": "Table",
+      "why": "Columns line the figures up so the eye can run down them."
+    },
+    {
+      "when": { "shows": "records" },
+      "use": "EntityList",
+      "note": "With `EntityRow` for each record: one surface, hairlines between rows, amounts on one edge.",
+      "why": "A thing with a name and actions is found by its row, on any width."
+    },
+    {
+      "when": { "shows": "facts" },
+      "use": "FactsTable",
+      "why": "Key and value on one ruler; it shows and does not change. Editable values are fields."
+    },
+    {
+      "when": { "shows": "history" },
+      "use": "Timeline",
+      "why": "A timeline claims an order; the dots carry state."
+    },
+    {
+      "when": { "shows": "needed" },
+      "use": "Checklist",
+      "why": "Read-only rows that name each gap and link to where it is closed."
+    },
+    {
+      "when": { "shows": "figures", "count": { "max": 1 } },
+      "use": "StatCard",
+      "why": "One static figure with its label."
+    },
+    {
+      "when": { "shows": "figures" },
+      "use": "StatCardStrip",
+      "why": "Two to five figures read as one situation above a list or a report; with more, keep the ones that decide something and give the rest a FactsTable."
+    }
+  ]
+}
