@@ -27,7 +27,7 @@ grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dis
 ```
 
 prints every mode, density and look-axis preset of this version. Every look axis also takes
-`custom`. What each axis and preset is for, and the knobs behind them, is in
+`custom`. What each preset is for, what it promises and the knobs behind it are in
 [look-axes.md](references/look-axes.md); an axis the command prints and that file does not
 describe is newer than this skill: read its knobs from the stylesheet as that file shows.
 

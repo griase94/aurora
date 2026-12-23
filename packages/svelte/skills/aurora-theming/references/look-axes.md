@@ -44,19 +44,19 @@ In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis
 attribute, its presets, the default and the preset `prefers-contrast: more` takes. A settings
 screen that offers the choice builds its options from it.
 
-## `edges`: how firmly a field draws its outline
+## `edges`: how firmly a field and the neutral button beside it draw their outline
 
 `data-aurora-edges`
 
-| Preset    | What it is for                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------- |
-| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
-| `regular` | the default: a frame one can find at a glance that does not outweigh the content                              |
-| `strong`  | the brand's full edge, 3:1 on the card and the page grounds; what `prefers-contrast: more` takes              |
-| `custom`  | nothing is set: the element sets the knobs itself                                                             |
+| Preset    | What it is for                                                                                    | What it promises                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `quiet`   | calm screens, where a field is found by its fill, its label, hover and focus                      | a hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged                |
+| `regular` | the default: an outline found at a glance that does not outshout the content                      | below 3:1 at rest; a field and a button in one row wear one edge strength                                |
+| `strong`  | public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone | 3:1 against the card and the page grounds on every outline of a row; what `prefers-contrast: more` takes |
+| `custom`  | a look no preset reaches                                                                          | nothing: the element sets the knobs itself, and the app checks what it set                               |
 
-**What each preset promises.** Only `strong` reaches 3:1 for a field's outline at rest.
-`regular` and `quiet` rest below it on purpose: a field is also told by its fill, its label,
+**Read the promise before you pick.** Only `strong` reaches 3:1 for an outline at rest.
+`regular` and `quiet` rest below it on purpose: a field is also found by its fill, its label,
 its value or placeholder, and its hover and focus states. An app that must meet WCAG 1.4.11
 by the outline alone sets `strong` on its root.
 
