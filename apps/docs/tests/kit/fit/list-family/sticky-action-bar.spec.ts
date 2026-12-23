@@ -41,12 +41,12 @@ function boxes(page: Page) {
 }
 
 test.describe("staticFrom at a container width", () => {
-  for (const width of [390, 768, 1280]) {
-    const beside = width === 1280;
+  for (const width of [390, 768, 1280, 3440]) {
+    const beside = width >= 1280;
     test(`${width}: ${beside ? "in the side column" : "pinned to the foot"}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 800 });
+      await page.setViewportSize({ width, height: width > 1280 ? 1440 : 800 });
       await page.goto(
         storyUrl("components-page-frames-stickyactionbar--beside-content"),
       );
@@ -65,6 +65,21 @@ test.describe("staticFrom at a container width", () => {
         expect(b.padding).toBe("0px");
         expect(b.fill).toBe("rgba(0, 0, 0, 0)");
         expect(b.spacer.height, "nothing to reserve").toBe(0);
+        // A very wide window: the page keeps the list width and stands in
+        // the middle; the room goes beside it, not into the rows.
+        expect(
+          b.container.right - b.container.left,
+          "the page keeps its measure",
+        ).toBeLessThanOrEqual(1200);
+        // A scrollbar may stand on one side of it.
+        expect(
+          Math.abs(
+            b.frame.right -
+              b.container.right -
+              (b.container.left - b.frame.left),
+          ),
+          "in the middle of the window",
+        ).toBeLessThanOrEqual(16);
         return;
       }
       const framed = await boxes(page);
