@@ -2,7 +2,7 @@
 	import type { PickerMessages } from "./messages.js";
 	import { pickerMessages } from "./messages.js";
 	import { useMessages } from "../_shared/aurora-context.js";
-	import { untrack } from "svelte";
+	import { flushSync, untrack } from "svelte";
 	/**
 	 * Combobox: a searchable single or multiple choice from a long list (a
 	 * member, a category). A field-shaped trigger opens a popover with a search
@@ -25,6 +25,12 @@
 	 * name computation): once something is picked the trigger is
 	 * labelled by itself (which resolves to its `<label>`) plus the value
 	 * line, „Kategorie Pacht Gartengrundstück".
+	 *
+	 * In a form the chosen values are hidden inputs, which the browser never
+	 * validates. `required` adds a visually hidden native input without a name:
+	 * it blocks the submit while nothing is chosen and hands focus to the
+	 * trigger. A commit dispatches a bubbling `input` and `change` from inside
+	 * the Field, and a form reset brings the initial value back.
 	 */
 	import * as Popover from "../popover/index.js";
 	import { cn } from "../../../utils.js";
@@ -32,6 +38,7 @@
 	import { joinField } from "../field/join.js";
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import Lock from "@lucide/svelte/icons/lock";
 
 	type Option = { value: string; label: string };
 
@@ -52,6 +59,8 @@
 		"aria-invalid": ariaInvalid,
 		"aria-describedby": ariaDescribedBy,
 		disabled: ownDisabled,
+		readonly: ownReadonly,
+		required: ownRequired,
 		class: className,
 		messages: ownMessages,
 	}: {
@@ -85,6 +94,10 @@
 		/** FieldGroup's `describedBy`: the hint or the error line. */
 		"aria-describedby"?: string;
 		disabled?: boolean;
+		/** Shows the choice, cannot be changed, stays focusable and is submitted. */
+		readonly?: boolean;
+		/** A native submit stops while nothing is chosen. */
+		required?: boolean;
 		class?: string;
 		/** Overrides of this instance's words (the picker family). */
 		messages?: Partial<PickerMessages>;
@@ -96,12 +109,14 @@
 
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
 
-	// Inside a Field: id, name, disabled and the describedby and invalid wiring
-	// come from the field; a prop set here wins, false too.
+	// Inside a Field: id, name, required, disabled, readonly and the describedby
+	// and invalid wiring come from the field; a prop set here wins, false too.
 	const field = joinField(() => ({
 		id: ownId,
 		name: ownName,
 		disabled: ownDisabled,
+		readonly: ownReadonly,
+		required: ownRequired,
 		"aria-invalid": ariaInvalid,
 		"aria-describedby": ariaDescribedBy,
 	}));
@@ -109,6 +124,12 @@
 	const name = $derived(field?.attrs ? field.attrs.name : ownName);
 	const describedBy = $derived(field?.attrs ? field.attrs["aria-describedby"] : ariaDescribedBy);
 	const disabled = $derived(field ? field.disabled : !!ownDisabled);
+	const locked = $derived(field ? field.readonly : !!ownReadonly);
+	const needed = $derived(field ? field.required : !!ownRequired);
+	const shown = $derived(open && !locked);
+	const initial = untrack(() => [...value]);
+	let triggerRef = $state<HTMLElement | null>(null);
+	let standIn = $state<HTMLInputElement | null>(null);
 	let query = $state("");
 	let activeIndex = $state(0);
 	/**
@@ -151,15 +172,40 @@
 	function commit(next: string[]) {
 		value = next;
 		onValueChange?.(next);
+		// The hidden inputs hold the new value before a form listener reads them.
+		flushSync();
+		const from = standIn ?? triggerRef;
+		from?.dispatchEvent(new Event("input", { bubbles: true }));
+		from?.dispatchEvent(new Event("change", { bubbles: true }));
 	}
 
+	$effect(() => {
+		const owner = (triggerRef as HTMLButtonElement | null)?.form;
+		if (!owner) return;
+		// Heard in the document's capture phase, before any listener of the
+		// caller: a caller that writes `value` in its own reset listener keeps
+		// it. Compared by content, since a function binding may build a new
+		// array on every read.
+		const doc = owner.ownerDocument;
+		const reset = (e: Event) => {
+			if (e.target !== owner) return;
+			const before = [...value];
+			queueMicrotask(() => {
+				if (value.length === before.length && value.every((v, i) => v === before[i])) value = [...initial];
+			});
+		};
+		doc.addEventListener("reset", reset, true);
+		return () => doc.removeEventListener("reset", reset, true);
+	});
+
 	function setOpen(next: boolean) {
-		if (next === open) return;
+		if (next === open || (next && locked)) return;
 		open = next;
 		onOpenChange?.(next);
 	}
 
 	function toggle(v: string) {
+		if (locked) return;
 		if (multiple) {
 			const next = isSelected(v)
 				? value.filter((x) => x !== v)
@@ -207,7 +253,7 @@
 				const opt = filtered[activeIndex];
 				// Opened and confirmed as it stood: the choice stays. Only a cursor
 				// the person moved there may take the chosen option back.
-				if (opt && !moved && !multiple && isSelected(opt.value)) setOpen(false);
+				if (opt && !moved && isSelected(opt.value)) setOpen(false);
 				else if (opt) toggle(opt.value);
 				break;
 			}
@@ -225,7 +271,7 @@
 	// option (as a native select), and no focus ring on it. The search input has
 	// the focus and shows it; the option's ring comes with the first arrow key.
 	$effect(() => {
-		if (!open) return;
+		if (!shown) return;
 		untrack(() => {
 			query = "";
 			activeVia = "pointer";
@@ -238,7 +284,7 @@
 	// max-h-64 + overflow-y-auto means ArrowDown/End past the fold would
 	// otherwise move the active descendant off-screen.
 	$effect(() => {
-		if (!open) return;
+		if (!shown) return;
 		document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: "nearest" });
 	});
 
@@ -246,11 +292,24 @@
 	// alert icon: the prop type allows the string "false", which is truthy,
 	// so a bare `ariaInvalid &&` moved the chevron for an icon never drawn.
 	const invalid = $derived(field ? field.invalid : ariaInvalid === true || ariaInvalid === "true");
+
+	// A Field whose label cannot use `for` names the trigger by the label's id;
+	// otherwise the trigger resolves to its own `<label>`. The pick follows.
+	const labelledBy = $derived.by(() => {
+		if (ariaLabel) return undefined;
+		const label = field?.attrs?.["aria-labelledby"];
+		if (!selectedLabels.length) return label;
+		const by = label ?? id;
+		return by ? `${by} ${valueId}` : undefined;
+	});
 </script>
 
-<Popover.Root bind:open={() => open, setOpen}>
+<Popover.Root bind:open={() => shown, setOpen}>
+	<!-- Read-only has no ARIA attribute here: a button takes no aria-readonly. -->
 	<Popover.Trigger
+		bind:ref={triggerRef}
 		data-slot="combobox-trigger"
+		data-readonly={locked ? "" : undefined}
 		{id}
 		{disabled}
 		aria-invalid={invalid ? "true" : undefined}
@@ -260,7 +319,7 @@
 				? `${ariaLabel}: ${triggerLabel}`
 				: ariaLabel
 			: undefined}
-		aria-labelledby={!ariaLabel && id && selectedLabels.length ? `${id} ${valueId}` : undefined}
+		aria-labelledby={labelledBy}
 		title={selectedLabels.length ? triggerLabel : undefined}
 		class={cn(
 			FIELD_CLASS,
@@ -275,6 +334,11 @@
 			// Invalid: FIELD_CLASS's alert icon moves just inside the chevron,
 			// as on Select, instead of under it.
 			"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
+			// Read-only, as Input draws it: no edge, no ground, a lock at the end.
+			locked &&
+				!invalid &&
+				!disabled &&
+				"border-transparent! bg-transparent forced-colors:border-dotted forced-colors:border-[ButtonBorder]!",
 			className
 		)}
 	>
@@ -290,14 +354,35 @@
 		<!-- The Select's glyph: two field-shaped triggers side by side in one
 		     form (the Ausgabe sheet) read as two different controls with two
 		     glyphs. Search is what the open list adds. -->
-		<ChevronDown
-			class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
-			aria-hidden="true"
-			strokeWidth={1.75}
-		/>
+		{#if locked}
+			<span class={cn("inline-flex w-4 shrink-0 justify-center text-ink-500", invalid && "ms-6")}>
+				<Lock class="size-3.5" aria-hidden="true" />
+			</span>
+		{:else}
+			<ChevronDown
+				class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
+				aria-hidden="true"
+				strokeWidth={1.75}
+			/>
+		{/if}
 	</Popover.Trigger>
+	{#if needed}
+		<!-- Always empty and without a name: `required` alone says whether a choice is missing. -->
+		<input
+			bind:this={standIn}
+			data-slot="combobox-input"
+			class="sr-only"
+			aria-hidden="true"
+			tabindex="-1"
+			autocomplete="off"
+			required={!value.length}
+			readonly={locked}
+			{disabled}
+			onfocus={() => triggerRef?.focus()}
+		/>
+	{/if}
 	{#if name}
-		{#each value as v (v)}<input type="hidden" {name} value={v} {disabled} />{/each}
+		{#each value as v}<input type="hidden" {name} value={v} {disabled} />{/each}
 	{/if}
 	<Popover.Content
 		data-slot="combobox-content"
