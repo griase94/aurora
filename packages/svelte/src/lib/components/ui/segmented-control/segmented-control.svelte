@@ -67,12 +67,13 @@
 		/** @deprecated Use the native `aria-label`. */
 		ariaLabel?: string;
 		/**
-		 * `md` (default): standing alone. Each segment is as tall as a button
-		 * (40 with a mouse, 44 under a finger) and the track grows round it
-		 * (50 / 54). `row`: on one line with buttons, a search or chips; the
-		 * TRACK is 40 / 44. Inside a row scope (`data-control-scope="row"`)
-		 * `md` draws as `row`. `sm`: a 36px track for dense inline use.
-		 * `field`: one line with an input, a flat 44. All answer a 44px touch.
+		 * `md` (default): standing alone, each segment is as tall as a button
+		 * (40 with a mouse, 44 under a finger), the track grows round it
+		 * (50 / 54), and inside a row scope (`data-control-scope="row"`) it
+		 * draws as `row`. `row`: on one line with buttons, a search or chips,
+		 * the TRACK is 44, and 40 from md with a mouse. `sm`: a 36px track for
+		 * dense inline use. `field`: one line with an input, a flat 44. All
+		 * answer a 44px touch.
 		 */
 		size?: SegmentSize;
 		/**

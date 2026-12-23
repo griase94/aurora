@@ -81,7 +81,7 @@ export const SEGMENT_LABEL =
  * other controls (the track is), `sm` is dense inline, `field` a form field
  * beside an input.
  */
-export type SegmentSize = "md" | "row" | "sm" | "field";
+export type SegmentSize = "sm" | "md" | "row" | "field";
 
 /** The well itself: edge and fill. Its corner and height come with the size. */
 export const SEGMENT_TRACK_SURFACE =
