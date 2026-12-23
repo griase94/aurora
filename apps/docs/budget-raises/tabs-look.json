@@ -3,5 +3,8 @@
   "entries": {
     "tabs": 1009
   },
-  "atlas": { "cssShare": 300, "singleShare": 8192 }
+  "atlas": {
+    "cssShare": 300,
+    "singleShare": 8192
+  }
 }
