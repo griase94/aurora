@@ -44,7 +44,8 @@ and has no tab stop, because the arrow keys already reach every tab.
 
 **Right to left** the strip starts at the right, scrolls the other way, and its
 chevrons, fades and arrow keys follow the computed direction, so a `dir` on any
-ancestor is enough.
+ancestor is enough. The direction is read when the strip is measured: a page
+that flips `dir` without changing any size needs a re-mount or a resize.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

@@ -342,6 +342,15 @@ describe("FilterChips", () => {
     }
   });
 
+  it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"])("leaves an arrow with %s to the browser", async (modifier) => {
+    const onSelect = vi.fn();
+    render(FilterChips, { props: { options: OPTIONS, active: "ausgaben", onSelect } });
+    const chip = screen.getByRole("radio", { name: "Ausgaben" });
+    // fireEvent returns false once the default was prevented.
+    expect(await fireEvent.keyDown(chip, { key: "ArrowLeft", [modifier]: true })).toBe(true);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("click writes ?{paramName}= via goto keepFocus, preserves other params, deletes ?page=", async () => {
     render(FilterChips, {
       props: { options: OPTIONS, active: "ausgaben", paramName: "typ" },
@@ -386,9 +395,19 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     });
     const row = container.querySelector('[role="radiogroup"]')!;
     const tokens = row.className.split(/\s+/);
-    expect(tokens).toContain("max-sm:pr-10");
-    expect(tokens).toContain("max-sm:scroll-pr-10");
+    expect(tokens).toContain("max-sm:pe-10");
+    expect(tokens).toContain("max-sm:scroll-pe-10");
     expect(tokens).not.toContain("max-sm:pr-6");
+  });
+
+  it("a scrolling row that bleeds keeps the fade's end padding", () => {
+    const { container } = render(FilterChips, {
+      props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed: true },
+    });
+    const tokens = container.querySelector('[role="radiogroup"]')!.className.split(/\s+/);
+    expect(tokens).toEqual(expect.arrayContaining(["max-sm:pe-10", "max-sm:-me-4", "max-sm:overscroll-x-contain"]));
+    // A physical padding is emitted after a logical one and would win.
+    expect(tokens).not.toContain("max-sm:pr-4");
   });
 
   it("multiple: independent toggles with the one value API; reset once one is on", async () => {

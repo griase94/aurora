@@ -32,6 +32,15 @@ describe("SegmentedControl", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("b");
   });
 
+  it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"])("leaves an arrow with %s to the browser", async (modifier) => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", onValueChange } });
+    const first = screen.getByRole("radio", { name: "Option A" });
+    // fireEvent returns false once the default was prevented.
+    expect(await fireEvent.keyDown(first, { key: "ArrowRight", [modifier]: true })).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it("renders one radio per option", () => {
     render(SegmentedControl, {
       props: { "aria-label": "Auswahl", options, value: "a", onChange: () => {} },

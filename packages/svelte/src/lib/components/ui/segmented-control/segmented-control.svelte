@@ -181,6 +181,7 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 		// Left and Right follow the writing direction; Up and Down do not.
 		const next = ref && isRtl(ref) ? "ArrowLeft" : "ArrowRight";
 		if (e.key === next || e.key === "ArrowDown") {
@@ -195,8 +196,7 @@
 			if (firstIdx !== undefined) selectIndex(firstIdx);
 		} else if (e.key === "End") {
 			e.preventDefault();
-			const indices = selectableIndices();
-			const lastIdx = indices[indices.length - 1];
+			const lastIdx = selectableIndices().at(-1);
 			if (lastIdx !== undefined) selectIndex(lastIdx);
 		}
 	}

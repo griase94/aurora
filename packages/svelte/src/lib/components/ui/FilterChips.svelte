@@ -323,6 +323,7 @@
 	 * would then have two tab stops instead of one.
 	 */
 	function onKeydown(event: KeyboardEvent, current: number): void {
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 		const last = options.length - 1;
 		// Left and Right follow the writing direction; Up and Down do not.
 		const rtl = isRtl(event.currentTarget as Element);
@@ -360,25 +361,24 @@
 	 * the row fits. `px-1 -mx-1` is room for the 2px-gap focus outline and the
 	 * capsule's glow, which a scroller clips at its own edge.
 	 *
-	 * The scroller's right padding IS the fade width (2.5rem, OVERFLOW_FADE's
+	 * The scroller's end padding IS the fade width (2.5rem, OVERFLOW_FADE's
 	 * own number): the active chip is scrolled clear of it, and round 2's
 	 * 24px clearance left the end of the chip, its count „31", inside the
 	 * 40px fade. Composed from CHIP_ROW, never by editing another constant's
 	 * string (a rename there silently kept the old mask).
 	 */
-	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pr-10 max-sm:scroll-pr-10 max-sm:pl-1 max-sm:-ml-1 ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`;
+	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pe-10 max-sm:scroll-pe-10 max-sm:ps-1 max-sm:-ms-1 ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`;
 	/**
-	 * A scrolling multiple row that bleeds: it runs on under the page gutter
-	 * to the screen's edge, where the measured fade (not the gutter) ends it.
-	 * The 2.5rem right padding stays the fade's, so the active chip still
-	 * scrolls clear of it. The fade was missing on this row before: the
-	 * action measured the single row only („Abge|“).
+	 * A scrolling row that bleeds: it runs on under the page gutter to the
+	 * screen's edge, where the measured fade (not the gutter) ends it. The
+	 * 2.5rem end padding stays the fade's, so the active chip still scrolls
+	 * clear of it; CHIP_ROW_BLEED's own physical padding would override it.
 	 */
-	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-mr-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
+	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
 		[
 			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
-			bleed ? CHIP_ROW_BLEED : '',
+			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} max-sm:scroll-ps-1 max-sm:overscroll-x-contain` : CHIP_ROW_BLEED) : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
 			allowFive && 'max-sm:[&>*]:snap-start'
 		]
@@ -406,10 +406,10 @@
 	 * (M2). The page opened halfway down its own list.
 	 *
 	 * Writing `scrollLeft` cannot do that. The clearance comes from the row's
-	 * own computed `padding-right` — CHIP_ROW_SCROLL's `max-sm:pr-10`, the fade
-	 * width — read rather than repeated here, so the number lives in one place
+	 * own computed end padding (CHIP_ROW_SCROLL's `max-sm:pe-10`, the fade
+	 * width), read rather than repeated here, so the number lives in one place
 	 * and is 0 above `sm`, where there is no mask and no scroller. The same
-	 * clearance holds at the left edge, which fades too once the row scrolled.
+	 * clearance holds at the start edge, which fades too once the row scrolled.
 	 *
 	 * Still no observer: the effect reads `active` through `focusIndex` plus the
 	 * button refs, and writes no reactive state.
@@ -423,7 +423,7 @@
 		const chip = inlineEdges(target.getBoundingClientRect(), rtl);
 		const box = inlineEdges(row.getBoundingClientRect(), rtl);
 		const forward = rtl ? -1 : 1;
-		const clearance = parseFloat(getComputedStyle(row).paddingRight) || 0;
+		const clearance = parseFloat(getComputedStyle(row).paddingInlineEnd) || 0;
 		const overEnd = chip.end + clearance - box.end;
 		const overStart = box.start + (row.scrollLeft !== 0 ? clearance : 0) - chip.start;
 		if (overEnd > 0) row.scrollLeft += forward * (overEnd + wholeChipAtStart(box, chip, overEnd, clearance, rtl));
