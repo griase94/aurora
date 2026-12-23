@@ -3551,8 +3551,12 @@ export interface KitIndex {
 /** One look axis: its attribute, its values, and what each preset sets. */
 export interface LookAxisFacts {
   attribute: string;
+  /** What the axis decides, in one sentence. */
+  does: string;
   /** The named presets; every axis also takes `custom`. */
   presets: string[];
+  /** Per preset: what it is for, and what it still guarantees. */
+  about: LookAxis["about"];
   default: string;
   /** The preset `prefers-contrast: more` takes. */
   moreContrast?: string;
@@ -3573,7 +3577,9 @@ export function lookAxisFacts(): Record<string, LookAxisFacts> {
       name,
       {
         attribute: axis.attribute,
+        does: axis.does,
         presets: [...axis.presets],
+        about: axis.about,
         default: axis.default,
         ...(axis.moreContrast === undefined
           ? {}
