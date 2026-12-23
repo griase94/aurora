@@ -34,16 +34,22 @@
 		"hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix,8%),transparent)] " +
 		"active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)] ";
 	// The depth of the secondary, critical and success looks comes from their own roles, as strong
-	// as `data-aurora-depth` says; the primary is not on that axis. Every state that takes the
-	// primary's glow away takes these away too: OFF, the focus ring (one light per edge), and in
-	// button.css the gate and the empty charge.
+	// as `data-aurora-depth` says; the primary is not on that axis. One shadow utility reads
+	// `--button-depth` and the states move that property, so a caller's own `shadow-…` replaces
+	// the one utility and holds in every state; `--button-face` does the same for a caller's
+	// gradient. Off with the primary's glow: OFF, the focus ring (one light per edge), and in
+	// button.css the gate and the empty charge. A disabled link matches no `disabled:`, so it
+	// clears both through `aria-disabled`; a busy button keeps them.
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
 			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
-			"[background-image:var(--au-button-secondary-face)] forced-colors:bg-none shadow-(--au-button-secondary-elev) " +
-			"active:shadow-(--au-button-secondary-press) focus-visible:shadow-none " +
+			"bg-(image:--button-face) [--button-face:var(--au-button-secondary-face)] " +
+			"aria-disabled:not-aria-busy:[--button-face:none] forced-colors:[--button-face:none] " +
+			"shadow-(--button-depth) [--button-depth:var(--au-button-secondary-elev)] " +
+			"active:[--button-depth:var(--au-button-secondary-press)] " +
+			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
@@ -51,8 +57,9 @@
 		link: "text-primary-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 		critical:
 			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " +
-			"shadow-(--au-button-critical-elev) hover:shadow-(--au-button-critical-elev-hover) " +
-			"active:shadow-(--au-button-critical-press) focus-visible:shadow-none " +
+			"shadow-(--button-depth) [--button-depth:var(--au-button-critical-elev)] " +
+			"hover:[--button-depth:var(--au-button-critical-elev-hover)] active:[--button-depth:var(--au-button-critical-press)] " +
+			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
 		"critical-subtle":
 			"bg-severity-critical-tint text-severity-critical-on-tint border-severity-critical-edge " +
@@ -64,8 +71,9 @@
 			OFF,
 		success:
 			"bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " +
-			"shadow-(--au-button-success-elev) hover:shadow-(--au-button-success-elev-hover) " +
-			"active:shadow-(--au-button-success-press) focus-visible:shadow-none " +
+			"shadow-(--button-depth) [--button-depth:var(--au-button-success-elev)] " +
+			"hover:[--button-depth:var(--au-button-success-elev-hover)] active:[--button-depth:var(--au-button-success-press)] " +
+			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
 		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
