@@ -10,49 +10,96 @@
  *   `tabs={…}` becomes `items={…}` with `getKey`, `getLabel` and, where an
  *     entry has a count, `getCount`: only for a list written out in the tag or
  *     in a `const` of the same file, whose entries hold `id`, `label` and
- *     `count` alone, and only while the file wires no panel by hand.
+ *     `count` alone, and only while the file wires no panel by hand. A list
+ *     that goes on after its bracket (`.map(…)`, `as const`) is reported.
  *
  * Reported and left as written: every other `tabs` and `active`, a tag that
  * already has the new name beside the old one, a tag that spreads props, and
  * selectors on the strip's old slots.
  *
+ * A tag whose brackets cannot be followed to its end is reported and left
+ * alone.
+ *
  * Known gap: an import renamed (`Tabs as Strip`) is not found.
  */
 
+/** From `@aurora/svelte/tabs` or a published `@<scope>/aurora-svelte/tabs`, not an app's own `tabs`. */
 const IMPORT =
-  /import\s*\{[^}]*\bTabs\b[^}]*\}\s*from\s*["'][^"']*\/tabs(?:\/index\.js)?["']/;
+  /import\s*\{[^}]*\bTabs\b[^}]*\}\s*from\s*["'](?:@aurora\/svelte|@[\w.-]+\/aurora-svelte)\/tabs["']/;
 /** A panel of the caller's own that uses the old ids. */
 const WIRED = /\btab(?:Panel)?Id\s*\(|["'`]tab-panel-/;
+/** As a selector, or as Tailwind's `data-[slot=…]`. */
 const OLD_SLOT =
-  /\[data-slot=(["']?)(tabs|tabs-track|tabs-underline|tabs-soft)\1\]/g;
+  /(?:\[data-slot|data-\[slot)([~|^$*]?)=(["']?)(tabs(?:-track|-underline|-soft)?|tabs-)\2\]/g;
+/** `on` and `off` on a line that is about tabs; SegmentedControl keeps them. */
+const OLD_STATE = /(?:\[data-state|data-\[state)=(["']?)(on|off)\1\]/g;
+const ABOUT_TABS = /role=[\\"']*tab\b|slot[~|^$*]?=[\\"']*tabs/;
 
-/** Index after the bracket that closes the one at `i`, skipping strings. */
+/**
+ * Index after the string or the comment that starts at `k`, or `k` itself
+ * where neither does; -1 when it does not end.
+ * @returns {number}
+ */
+function skipped(/** @type {string} */ s, /** @type {number} */ k) {
+  const c = s[k];
+  if (c === "/" && s[k + 1] === "/") {
+    const end = s.indexOf("\n", k);
+    return end < 0 ? s.length : end;
+  }
+  if (c === "/" && s[k + 1] === "*") {
+    const end = s.indexOf("*/", k + 2);
+    return end < 0 ? -1 : end + 2;
+  }
+  if (c !== '"' && c !== "'" && c !== "`") return k;
+  for (let i = k + 1; i < s.length; i++) {
+    if (s[i] === "\\") i++;
+    else if (s[i] === c) return i + 1;
+    else if (c === "`" && s[i] === "$" && s[i + 1] === "{") {
+      const end = closing(s, i + 1);
+      if (end < 0) return -1;
+      i = end - 1;
+    } else if (c !== "`" && s[i] === "\n") return -1;
+  }
+  return -1;
+}
+
+/**
+ * Index after the bracket that closes the one at `i`, skipping strings and
+ * comments; -1 when nothing closes it.
+ * @returns {number}
+ */
 function closing(/** @type {string} */ s, /** @type {number} */ i) {
   let depth = 0;
   for (let k = i; k < s.length; k++) {
+    const next = skipped(s, k);
+    if (next < 0) return -1;
+    if (next > k) {
+      k = next - 1;
+      continue;
+    }
     const c = s[k];
-    if (c === '"' || c === "'" || c === "`") {
-      k++;
-      while (k < s.length && s[k] !== c) k += s[k] === "\\" ? 2 : 1;
-    } else if (c === "{" || c === "[" || c === "(") depth++;
+    if (c === "{" || c === "[" || c === "(") depth++;
     else if ((c === "}" || c === "]" || c === ")") && --depth === 0)
       return k + 1;
   }
-  return s.length;
+  return -1;
 }
 
-/** The parts of `s` between its top-level commas, trimmed, none empty. */
+/**
+ * The parts of `s` between its top-level commas, trimmed, none empty; null
+ * when a bracket or a string in it does not end.
+ */
 function parts(/** @type {string} */ s) {
   /** @type {string[]} */
   const out = [];
   let from = 0;
   for (let k = 0; k <= s.length; k++) {
     const c = s[k];
-    if (c === "{" || c === "[" || c === "(") k = closing(s, k) - 1;
-    else if (c === '"' || c === "'" || c === "`") {
-      k++;
-      while (k < s.length && s[k] !== c) k += s[k] === "\\" ? 2 : 1;
-    } else if (c === "," || k === s.length) {
+    const next =
+      c === "{" || c === "[" || c === "(" ? closing(s, k) : skipped(s, k);
+    if (next < 0) return null;
+    if (next > k) k = next - 1;
+    else if (c === "," || k === s.length) {
       out.push(s.slice(from, k).trim());
       from = k + 1;
     }
@@ -69,11 +116,12 @@ function entryKeys(/** @type {string} */ list) {
   /** @type {Set<string>} */
   const keys = new Set();
   const entries = parts(list.slice(1, -1));
+  if (!entries) return null;
   for (const entry of entries) {
     if (!entry.startsWith("{") || closing(entry, 0) !== entry.length)
       return null;
     const own = new Set();
-    for (const part of parts(entry.slice(1, -1))) {
+    for (const part of parts(entry.slice(1, -1)) ?? [""]) {
       const m = /^(?:"([\w-]+)"|'([\w-]+)'|([\w$]+))\s*(?::|$)/.exec(part);
       if (!m) return null;
       own.add(m[1] ?? m[2] ?? m[3]);
@@ -84,19 +132,23 @@ function entryKeys(/** @type {string} */ list) {
   return entries.length ? keys : null;
 }
 
-/** The list a `const <name>` of this file is set to, or null. */
+/** The list a `const <name>` of this file is set to, or null: also when the statement goes on after it. */
 function listNamed(/** @type {string} */ text, /** @type {string} */ name) {
   const m = new RegExp(
     `\\bconst\\s+${name.replaceAll("$", "\\$")}\\s*(?::[^=]+)?=\\s*(?=\\[)`,
   ).exec(text);
   if (!m) return null;
   const at = m.index + m[0].length;
-  return text.slice(at, closing(text, at));
+  const end = closing(text, at);
+  const ends =
+    /^[ \t]*(?:;|\/\/|<\/script|$|\r?\n(?!\s*(?:[.?([`+\-*/%,&|=<>]|as\b|satisfies\b)))/;
+  return end > 0 && ends.test(text.slice(end)) ? text.slice(at, end) : null;
 }
 
 /**
- * The attributes of the opening tag whose name ends at `i`.
- * @returns {{ start: number, end: number, name: string, value: string }[]}
+ * The attributes of the opening tag whose name ends at `i`, or null when its
+ * end is not found.
+ * @returns {{ start: number, end: number, name: string, value: string }[] | null}
  *   A shorthand `{x}` has the name `x` and the value `{x}`, a spread the name `...`.
  */
 function attributes(/** @type {string} */ s, /** @type {number} */ i) {
@@ -107,6 +159,7 @@ function attributes(/** @type {string} */ s, /** @type {number} */ i) {
     const start = i;
     if (s[i] === "{") {
       i = closing(s, i);
+      if (i < 0) return null;
       const value = s.slice(start, i);
       const inner = value.slice(1, -1).trim();
       out.push({
@@ -118,21 +171,22 @@ function attributes(/** @type {string} */ s, /** @type {number} */ i) {
       continue;
     }
     const m = /^[^\s=>/{]+/.exec(s.slice(i));
-    if (!m) return out;
+    if (!m) return null;
     i += m[0].length;
     let value = "";
     if (s[i] === "=") {
       const from = ++i;
       if (s[i] === '"' || s[i] === "'") {
         const close = s.indexOf(/** @type {string} */ (s[i]), i + 1);
-        i = close < 0 ? s.length : close + 1;
+        i = close + 1;
       } else if (s[i] === "{") i = closing(s, i);
       else while (i < s.length && !/[\s>]/.test(s[i] ?? "")) i++;
+      if (i < 1) return null;
       value = s.slice(from, i);
     }
     out.push({ start, end: i, name: m[0], value });
   }
-  return out;
+  return null;
 }
 
 /** Whether `callback` does nothing but write its argument to `name`. */
@@ -164,20 +218,37 @@ const rule = {
     for (const m of text.matchAll(OLD_SLOT))
       flag(
         m.index,
-        m[2] === "tabs"
-          ? '[data-slot="tabs"] is the frame of a Tabs strip now: use [data-slot="tabs-list"] where it means the tablist'
-          : `[data-slot="${m[2]}"] is gone: the frame is [data-slot="tabs"], its look is in data-variant`,
+        m[1] || m[3] === "tabs-"
+          ? `${m[0]} finds other parts now: the frame is [data-slot="tabs"], the tablist [data-slot="tabs-list"]`
+          : m[3] === "tabs"
+            ? '[data-slot="tabs"] is the frame of a Tabs strip now: use [data-slot="tabs-list"] where it means the tablist'
+            : `[data-slot="${m[3]}"] is gone: the frame is [data-slot="tabs"], its look is in data-variant`,
       );
+    for (const m of text.matchAll(OLD_STATE)) {
+      const from = text.lastIndexOf("\n", m.index) + 1;
+      const to = text.indexOf("\n", m.index);
+      if (ABOUT_TABS.test(text.slice(from, to < 0 ? undefined : to)))
+        flag(
+          m.index,
+          `a tab's data-state is ${m[2] === "on" ? "active" : "inactive"} now, not ${m[2]}`,
+        );
+    }
 
     const tags =
       path.endsWith(".svelte") && IMPORT.test(text)
-        ? text.matchAll(/<Tabs(?=[\s/>])/g)
+        ? [...text.matchAll(/<Tabs(?=[\s/>])/g)]
         : [];
-    for (const tag of tags) {
+    for (const [i, tag] of tags.entries()) {
+      const say = (/** @type {string} */ note) => flag(tag.index, note);
       const attrs = attributes(text, tag.index + tag[0].length);
+      // A quote in a regular expression can still lead past the tag's end.
+      const next = tags[i + 1]?.index ?? text.length;
+      if (!attrs || attrs.some((a) => a.end > next)) {
+        say("Tabs could not be read to the end of its tag: change it by hand");
+        continue;
+      }
       const find = (/** @type {string} */ name) =>
         attrs.find((a) => a.name === name);
-      const say = (/** @type {string} */ note) => flag(tag.index, note);
       /** Renames an attribute; the shorthand gets its value written out. */
       const rename = (
         /** @type {(typeof attrs)[number]} */ a,
@@ -189,7 +260,12 @@ const rule = {
           to: a.value ? `${to}=${a.value}` : to,
         });
 
-      if (find("...")) say("Tabs spreads props: check them for old names");
+      if (find("...")) {
+        say(
+          "Tabs spreads props: check them for old names, then change the tag",
+        );
+        continue;
+      }
 
       const variant = find("variant");
       if (variant && /^["']pill["']$/.test(variant.value))

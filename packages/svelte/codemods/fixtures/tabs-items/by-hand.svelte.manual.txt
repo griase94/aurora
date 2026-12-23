@@ -2,4 +2,4 @@ line 8: Tabs tabs is no list written out in this file: use items with getKey, ge
 line 9: Tabs with href opens pages: use links in a nav with aria-current="page"
 line 10: Tabs active is held by the caller: use bind:value, or bind:value={() => x, (next) => …} where a change can be refused
 line 10: Tabs tabs has data-testid beside id, label and count: use items with getKey, getLabel and getCount, and itemProps for attributes
-line 11: Tabs spreads props: check them for old names
+line 11: Tabs spreads props: check them for old names, then change the tag

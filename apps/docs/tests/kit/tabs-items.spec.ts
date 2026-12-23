@@ -56,6 +56,8 @@ test("the reason stands under its tab, inside the strip, and the pointer can mov
   await expect(
     page.getByRole("tab", { name: "Invoice" }).first(),
   ).toBeFocused();
+  // The focused tab keeps its reason: here the pointer alone decides.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   for (const frame of await page.locator('[data-slot="tabs"]').all()) {
     const off = frame.getByRole("tab", { name: "Invoice" });
     const reason = frame.locator('[data-slot="tab-reason"]');
@@ -80,6 +82,11 @@ test("the reason stands under its tab, inside the strip, and the pointer can mov
     );
     await expect(reason).toBeVisible();
     await page.mouse.move(0, 0);
+    await expect(reason).toBeHidden();
+    // Esc closes it without a move of the pointer, wherever focus is.
+    await off.hover({ force: true });
+    await expect(reason).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(reason).toBeHidden();
   }
 });

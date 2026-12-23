@@ -202,10 +202,12 @@ export const REASON_ROW =
   "pointer-events-none absolute inset-x-0 top-full z-20 flex";
 /**
  * Why a tab is off: the bubble the calendar shows for a day that is off. Its
- * invisible top edge bridges the gap, so the pointer can move onto it.
+ * invisible top edge bridges the gap to the tab, so the pointer can move onto
+ * it; in the track the segments end 4px above the edge.
  */
-export const REASON =
+export const reasonClass = (look: TabsLook) =>
+  (look === "segmented" ? "before:h-2 " : "before:h-1 ") +
   "pointer-events-auto relative mt-1 w-max max-w-[min(100%,18rem)] shrink-0 rounded-inner bg-ink-900 px-2.5 py-1.5 " +
   "text-meta leading-snug font-semibold text-background shadow-elev-3 " +
-  "before:absolute before:inset-x-0 before:bottom-full before:h-1 " +
+  "before:absolute before:inset-x-0 before:bottom-full " +
   "forced-colors:border forced-colors:border-[CanvasText]";

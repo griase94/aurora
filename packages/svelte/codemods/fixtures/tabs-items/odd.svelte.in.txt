@@ -1,0 +1,22 @@
+<script lang="ts">
+  import { Tabs } from "@example/aurora-svelte/tabs";
+  const pages = [{ id: "a", label: "A" }].map((t) => ({ ...t, href: "/" + t.id }));
+  const fixed = [{ id: "a", label: "A" }, { id: "b", label: "B", count: 2 }] as const;
+  const plain = [
+    // What a person doesn't see first.
+    { id: "a", label: `A ${"`"}` },
+  ]
+  let { props } = $props();
+</script>
+
+<Tabs
+  tabs={pages}
+  onSelect={(id) => {
+    // don't ask twice
+    go(id); /* it's } done */
+  }}
+/>
+<Tabs tabs={fixed} ariaLabel="B" />
+<Tabs tabs={plain} ariaLabel="C" />
+<Tabs {...props} tabs={plain} active={a} onSelect={(id) => (a = id)} />
+<Tabs tabs={plain} onSelect={(id) => go(id.replace(/'/g, ""))} aria-label="D" />

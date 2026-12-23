@@ -188,7 +188,7 @@
 	} from './tab-items.js';
 	import { panelInPage } from './tab-panels.js';
 	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
-	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, REASON, REASON_ROW, stripClass, tabClass } from './tabs-class.js';
+	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, REASON_ROW, reasonClass, stripClass, tabClass } from './tabs-class.js';
 	import { TABS_VARIANT } from './variant.js';
 
 	let {
@@ -297,15 +297,13 @@
 	let reasonStart = $state(0);
 	const reasonAt = $derived(tabs.findIndex((t) => t.reason && t.key === at));
 
+	/** The pointer or focus came to `target`. Where that is no tab, the focused one counts. */
 	function goTo(target: EventTarget | null) {
-		if (!(target instanceof Element) || target.closest('[data-slot="tab-reason"]')) return;
-		at = target.closest<HTMLElement>('[role="tab"]')?.dataset['tabId'] ?? null;
-	}
-
-	/** The pointer left: focus decides again. */
-	function leave() {
-		at = null;
-		if (ref?.contains(document.activeElement)) goTo(document.activeElement);
+		const from = target instanceof Element ? target : null;
+		if (from?.closest('[data-slot="tab-reason"]')) return;
+		const focused = ref?.contains(document.activeElement) ? document.activeElement : null;
+		const tab = from?.closest('[role="tab"]') ?? focused?.closest('[role="tab"]');
+		at = (tab as HTMLElement | null | undefined)?.dataset['tabId'] ?? null;
 	}
 
 	// After the key press that got here has set the strip gliding: the bubble
@@ -316,6 +314,28 @@
 		if (!strip || !tab) return;
 		const start = isRtl(strip) ? strip.clientWidth - tab.offsetLeft - tab.offsetWidth : tab.offsetLeft;
 		reasonStart = Math.max(0, start - (gliding ? restLeft : scrollFromStart(strip)));
+	});
+
+	// On the document: a mouse can open the bubble while focus is elsewhere,
+	// and iOS leaves focus on the tab when a person taps beside it. Esc closes
+	// the bubble alone, not the dialog the strip may stand in.
+	$effect(() => {
+		if (reasonAt < 0) return;
+		const onkeydown = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			e.preventDefault();
+			e.stopPropagation();
+			at = null;
+		};
+		const onpointerdown = (e: PointerEvent) => {
+			if (!ref?.parentElement?.contains(e.target as Node)) at = null;
+		};
+		document.addEventListener('keydown', onkeydown, true);
+		document.addEventListener('pointerdown', onpointerdown, true);
+		return () => {
+			document.removeEventListener('keydown', onkeydown, true);
+			document.removeEventListener('pointerdown', onpointerdown, true);
+		};
 	});
 
 	/**
@@ -479,6 +499,7 @@
 		if (!strip) return;
 		const g = measure(strip);
 		if (!g) return;
+		at = null;
 		const left = scrollFromStart(strip);
 		const index =
 			dir > 0
@@ -555,6 +576,8 @@
 	let placedIn: HTMLElement | null = null;
 	$effect(() => {
 		void active;
+		// A new style of the caller's replaces the one the measured values are in.
+		void rest.style;
 		const strip = ref;
 		if (!strip) return;
 		untrack(() => place(strip, placedIn === strip));
@@ -578,13 +601,6 @@
 	function handleKeydown(e: KeyboardEvent) {
 		// With a modifier the key is the browser's (Alt+Left is Back).
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-		if (e.key === 'Escape' && reasonAt >= 0) {
-			// Only the bubble, not the dialog the strip may stand in.
-			e.preventDefault();
-			e.stopPropagation();
-			at = null;
-			return;
-		}
 		const strip = ref;
 		const from = strip ? tabElements(strip).findIndex((t) => t.contains(e.target as Node)) : -1;
 		if (!strip || from < 0) return;
@@ -677,7 +693,7 @@
 		<div
 			class={laneClass(look, line)}
 			onpointerover={(e) => e.pointerType === 'mouse' && goTo(e.target)}
-			onpointerleave={(e) => e.pointerType === 'mouse' && leave()}
+			onpointerleave={(e) => e.pointerType === 'mouse' && goTo(null)}
 			onfocusin={(e) => goTo(e.target)}
 			onfocusout={() => (at = null)}
 		>
@@ -685,7 +701,7 @@
 			{@render chevron('end', chevronEnd)}
 			<div
 				bind:this={ref}
-				use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
+				use:slidingIndicator={{ selected: '[aria-selected="true"]', key: rest.style ? `${active} ${rest.style}` : active }}
 				use:overflowFade
 				aria-label={ariaLabelAttr ?? ariaLabelAlias}
 				{...rest}
@@ -748,7 +764,7 @@
 				{#if tab.reason}
 					<div hidden={i !== reasonAt} class={REASON_ROW}>
 						<span class="min-w-0 shrink" style:width={i === reasonAt ? `${reasonStart}px` : undefined}></span>
-						<span id="{tabIdOf(tab)}-reason" data-slot="tab-reason" class={REASON}>{tab.reason}</span>
+						<span id="{tabIdOf(tab)}-reason" data-slot="tab-reason" class={reasonClass(look)}>{tab.reason}</span>
 					</div>
 				{/if}
 			{/each}
