@@ -39,7 +39,7 @@
 			},
 			{
 				"size": "desktop",
-				"classes": "hidden, inset (clears the sidebar) or static (an inline toolbar row)",
+				"classes": "hidden, inset (clears the sidebar) or static (an inline toolbar row, from md or from a later staticFrom)",
 				"guard": "StickyActionBar.test.ts"
 			}
 		],
@@ -117,6 +117,31 @@
 		</div>
 	</div>
 {/snippet}
+{#snippet besideContent()}
+	<!-- The page's own container decides: from 64rem it has a side column and
+	     the bar stands in it; narrower, the bar is pinned to the frame's foot.
+	     The frame plays the window, as in the page above; the page keeps the
+	     list width in it, so a very wide window leaves room, not long rows. -->
+	<div data-testid="beside-frame" class="relative isolate h-[32rem] overflow-hidden rounded-surface bg-background shadow-elev-1 [contain:layout_paint] [--sidebar-w:0px] [--sidebar-w-collapsed:0px] [--tabbar-h:0px] [--fab-overhang:0px] after:pointer-events-none after:absolute after:inset-0 after:z-[var(--au-overlay-layer,50)] after:rounded-[inherit] after:shadow-elev-0">
+		<div class="h-full overflow-y-auto">
+			<div data-testid="beside-page" class="@container mx-auto max-w-[75rem]">
+				<div class="grid items-start gap-4 p-4 wrap-anywhere @[64rem]:grid-cols-[minmax(0,1fr)_18rem]">
+					<div data-testid="beside-main" class="flex min-w-0 flex-col gap-2">
+						{#each Array.from({ length: 12 }, (_, i) => i + 1) as n (n)}
+							<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Position {n} · Musterartikel</div>
+						{/each}
+					</div>
+					<div data-testid="beside-side" class="flex min-w-0 flex-col gap-3">
+						<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Rechnung Muster 1 · offen</div>
+						<StickyActionBar desktop="static" staticFrom="@64rem" reserve>
+							<Button variant="success" class="w-full max-w-full"><Check />Als bezahlt markieren</Button>
+						</StickyActionBar>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+{/snippet}
 {#snippet overview()}{@render page()}{/snippet}
 {#snippet anatomy()}
 	<!-- In flow and narrower than the page, so its pin has room beside it. -->
@@ -146,6 +171,10 @@
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">desktop="static": from md the same actions are the toolbar row at the top</figcaption>{@render page("static")}</figure>
 		</div>
 	{/snippet}
+</Story>
+
+<Story name="Beside the content" exportName="BesideContent">
+	{#snippet template()}<div class="sm:p-4">{@render besideContent()}</div>{/snippet}
 </Story>
 
 <Story
