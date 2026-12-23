@@ -1,5 +1,5 @@
 {
-  "why": "One pitch for the fields of a form, with its presets; Dialog and Sheet carry the app's.",
+  "why": "One pitch for the fields of a form, with its presets. A Fieldset now reads the app's context, which an app loads once anyway; Dialog and Sheet carry the app's rhythm.",
   "entries": {
     "fieldset": 3017
   }
