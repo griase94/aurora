@@ -599,3 +599,13 @@ describe("Button press", () => {
     expect(readFileSync(join(__dirname, "../../../styles/motion.css"), "utf8")).toMatch(/--press-scale-icon: 0\.96;/);
   });
 });
+
+describe("Button corners", () => {
+  it("lg and xl take the surface radius, md and sm the control radius, none a literal", () => {
+    for (const variant of BUTTON_VARIANTS)
+      for (const size of BUTTON_SIZES) {
+        const radii = buttonVariants({ variant, size }).split(/\s+/).filter((c) => c.startsWith("rounded-"));
+        expect(radii, `${variant}/${size}`).toEqual([size === "lg" || size === "xl" ? "rounded-surface" : "rounded-control"]);
+      }
+  });
+});
