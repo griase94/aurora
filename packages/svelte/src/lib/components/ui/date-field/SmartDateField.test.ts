@@ -839,7 +839,7 @@ describe("SmartDateField: the trailing edge", () => {
   });
 
   it("a stored date outside the plausible window is asked about only once the person edits it, and the action is ready", async () => {
-    const { container } = render(Harness, { field: { value: "1890-05-01" } });
+    const { container } = render(Harness, { field: { value: "2024-05-01" } });
     await settle();
     flushSync();
     expect(line(container).textContent).toContain("Das Datum auf dem Kassenzettel.");
@@ -850,10 +850,11 @@ describe("SmartDateField: the trailing edge", () => {
     expect(status(container).dataset.s).toBe("none");
     input().focus();
     input().select();
-    type("01.05.1891");
+    type("01.05.2023");
     await leave();
-    expect(screen.getByTestId("iso").textContent).toBe("1891-05-01");
+    expect(screen.getByTestId("iso").textContent).toBe("2023-05-01");
     expect(status(container).dataset.s).toBe("q");
+    expect(line(container).textContent).toContain("Das ist über ein Jahr her");
   });
 
   it("a stored date fills the action it belongs to, though it wears no check", async () => {

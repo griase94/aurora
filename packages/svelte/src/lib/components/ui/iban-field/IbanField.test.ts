@@ -430,13 +430,15 @@ describe("IbanField", () => {
     await settle();
     await settle();
     expect(out("verdict")).toBe("unusual");
+    // The hint keeps its row; only the bank's sentence waits.
     expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
+    expect(line(container).textContent).not.toContain("Bank noch unbekannt");
     expect(status()).toBe("none");
     expect(chargeSourceOf("iban")?.value).toBe(1);
     // Nor an old countdown while the person passes through.
     field().focus();
     await settle();
-    expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
+    expect(line(container).textContent).not.toContain("Bank noch unbekannt");
     expect(spoken).toEqual([]);
     field().select();
     paste(DE);
@@ -449,7 +451,7 @@ describe("IbanField", () => {
     await settle();
     await settle();
     expect(status()).toBe("q");
-    expect(line(container).textContent).not.toContain("Für die Erstattung deiner Auslage.");
+    expect(line(container).textContent).toContain("Bank noch unbekannt");
   });
 
   it("unusual: the checksum passes but the bank is unknown, never blocks", async () => {
