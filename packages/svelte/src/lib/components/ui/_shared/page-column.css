@@ -108,8 +108,10 @@
     margin-block-start: 0.5rem;
   }
 
+  /* Open, it is a group of its own: more air under it than between the page's parts. */
   [data-page-shell][data-nav-open] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav"] {
     display: block;
+    margin-block-end: 1rem;
   }
 
   @container page-frame (min-width: 48rem) {
@@ -143,7 +145,7 @@
 
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav"] {
       display: block;
-      margin-block-start: 0;
+      margin-block: 0;
     }
 
     /* A navigation taller than the space under the top bar scrolls by itself. */

@@ -615,7 +615,7 @@ test("the header's sizes: title, description, back link", async ({ page }) => {
     .getByTestId("actions-row")
     .locator('[data-slot="page-header-back"]');
   await expect(back).toHaveCSS("font-size", "13px");
-  await expect(back).toHaveCSS("min-height", "40px");
+  await expect(back).toHaveCSS("min-height", "32px");
   await expect(back).toHaveAccessibleName("Back to Jobs");
   // The title line keeps 14rem: actions that leave less move below it.
   const wide = page.getByTestId("crumbs-wide");
@@ -632,6 +632,18 @@ test("the header's sizes: title, description, back link", async ({ page }) => {
     .locator('[data-slot="page-header-actions"]')
     .evaluate((el) => (el.style.minInlineSize = "480px"));
   expect(await below()).toBe(true);
+});
+
+test("the back link's chevron stands on the title's edge", async ({ page }) => {
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const off = await page.getByTestId("actions-row").evaluate((el) => {
+    const line = el.querySelector('[data-slot="page-header-back"] svg path')!;
+    const title = el.querySelector('[data-slot="page-header-title"]')!;
+    return (
+      line.getBoundingClientRect().left - title.getBoundingClientRect().left
+    );
+  });
+  expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
 });
 
 test("a pill moves under a long title; the leading part stays beside both", async ({
