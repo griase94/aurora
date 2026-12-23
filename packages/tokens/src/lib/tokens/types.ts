@@ -166,22 +166,23 @@ export const LOOK_AXES = {
   },
   depth: {
     attribute: "data-aurora-depth",
-    does: "How much of the primary button's depth the other actions share.",
+    does: "How much of the primary button's depth the secondary, critical and success looks of Button share.",
     presets: ["flat", "soft", "plastic"],
     about: {
       flat: {
-        for: "A look of tone and line: nothing is raised but the primary button and what floats.",
+        for: "A look of tone and line: of the buttons, only the primary is raised.",
         promises:
           "Secondary, critical and success buttons paint no shadow; the primary keeps its depth unless the brand spreads `FLAT_PRIMARY`.",
       },
       soft: {
-        for: "The default: every filled commit is raised the way the primary is, in its own colour, and a neutral button rests on a contact shadow.",
+        for: "The default: the critical and success looks of Button are raised the way the primary is, in their own colour, and the secondary look rests on a contact shadow.",
         promises:
-          "Depth only on what can be pressed; one grammar for every filled commit.",
+          "The axis gives depth only to what can be pressed; the primary, critical and success looks share one grammar.",
       },
       plastic: {
-        for: "A tactile look: neutral buttons are keys with a top light, a face and an underside.",
-        promises: "Everything `soft` does; fields and surfaces are unchanged.",
+        for: "A tactile look: a secondary Button is a key with a top light, a face and an underside.",
+        promises:
+          "Everything `soft` does; toolbar buttons, fields and surfaces are unchanged.",
       },
     },
     default: "soft",
