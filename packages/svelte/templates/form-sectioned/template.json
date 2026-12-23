@@ -50,7 +50,7 @@
     },
     {
       "place": "The form action",
-      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed: read the amount with `parseMoneyText` from `@aurora/svelte/money-field`, the date with `parseDateText` from `@aurora/svelte/date`, the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`. The value alone does not say which of the two an amount is; see the gaps. An unticked checkbox posts nothing: absent means false. Without JavaScript the field under the role neither appears nor leaves when the role changes, so decide by the role that was posted whether its value counts."
+      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed. Read the amount with `parseMoneyText` from `@aurora/svelte/money-field` (it takes the money settings the field has) and the date with `parseDateText` from `@aurora/svelte/date` (it takes `today`). Check the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`, and store what `normalizeIban` from the same entry makes of it, so that both kinds of post store the same text. The value alone does not say which of the two an amount is; see the gaps. An unticked checkbox posts nothing: absent means false. Without JavaScript the field under the role neither appears nor leaves when the role changes, so decide by the role that was posted whether its value counts."
     },
     {
       "place": "`title`, `back` and `exit`",
@@ -138,7 +138,7 @@
     {
       "prop": "form",
       "type": "SaveRefusal | null",
-      "meaning": "A save the server refused: `errors` by field, a `message` for what belongs to no field, and `values`, what was posted. After a full page load the fields start from `values`, so nothing is typed twice; send them back with every refusal, typed as `PersonValues` has them (`notify` a boolean, the amount a number or null), or the form counts as changed where it is not. Hand in a new object for every refusal: it is what makes the form count as unsaved again. A save that works has no answer here: the action redirects, to the record's page or the list."
+      "meaning": "A save the server refused: `errors` by field, a `message` for what belongs to no field, and `values`, what was posted. After a full page load the fields start from `values`, so nothing is typed twice; send them back with every refusal, typed as `PersonValues` has them (`notify` a boolean, the amount a number or null), or the form counts as changed where it is not. Hand in a new object for every refusal: it is what makes the form count as unsaved again. An error for a field that is no longer in the page (the limit, once the role was changed) is not listed; a refusal that may name only such a field carries a `message` too, or it shows nothing. A save that works has no answer here: the action redirects, to the record's page or the list."
     },
     {
       "prop": "saving",
@@ -249,7 +249,7 @@
     {
       "id": "after-save",
       "question": "Where does a save that worked lead?",
-      "default": "Away from the form: the action redirects to the record's page, which is where the reader sees what is stored now. The form has no saved state of its own. An app that stays on the form instead hands in the record as stored and starts the fields from it again (a new `id`, or a remount), since the server may have stored something other than what was typed.",
+      "default": "Away from the form: the action redirects to the record's page, which is where the reader sees what is stored now. The form has no saved state of its own. An app that stays on the form instead mounts the screen afresh with the record as stored and with `form` null: the server may have stored something other than what was typed, and a refusal left in `form` would put its values back over the record.",
       "options": [
         "Redirect to the record's page",
         "Redirect to the list",
@@ -274,7 +274,7 @@
     {
       "id": "unsaved",
       "question": "What counts as unsaved, and who asks?",
-      "default": "The fields compared with the record, value by value: a change that was typed back is no change. A date or an amount that is only half typed has no value yet and does not count. Cancel and the way back ask in a dialog of the screen's own; a navigation elsewhere in the app asks the same dialog through the router; a closed tab or a typed address gets the browser's question.",
+      "default": "The fields compared with the record, value by value: a change that was typed back is no change. A date or an amount that is only half typed has no value yet and does not count. What a press on the submit sent does not count either until a refusal comes back, so a post the reader stopped in the browser is not asked about unless something was typed after it. Cancel and the way back ask in a dialog of the screen's own; a navigation elsewhere in the app asks the same dialog through the router; a closed tab or a typed address gets the browser's question.",
       "options": ["Compare with the record", "Any edit counts", "Never ask"]
     },
     {

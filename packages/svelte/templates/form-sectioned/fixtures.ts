@@ -72,7 +72,8 @@ export function states(demo: {
         email: "linh.harrowgate@example.org",
         phone: "+49 30 555 0117",
       },
-      ondiscard: () => demo.go("new"),
+      // Given up, the fields are this state's sample values again: it stays where they belong.
+      ondiscard: () => demo.go("adding"),
     },
     refused: {
       ...base,

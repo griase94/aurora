@@ -31,6 +31,10 @@
       "change": "The shape the app's form action reads and answers with. Keep the refusal carrying the values back, so nothing is typed twice."
     },
     {
+      "place": "The form action",
+      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed. Read the amount with `parseMoneyText` from `@aurora/svelte/money-field` (it takes the money settings the field has) and the date with `parseDateText` from `@aurora/svelte/date` (it takes `today`). Check the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`, and store what `normalizeIban` from the same entry makes of it, so that both kinds of post store the same text. The value alone does not say which of the two an amount is; see the gaps. A confirmation that is not ticked posts nothing: absent means not given."
+    },
+    {
       "place": "The heading, the lede, the three steps of \"What happens next\" and the confirmation's sentences",
       "change": "The app's own words and promises. A promise on this page (a number of days) has to be one the organisation keeps."
     },
@@ -280,6 +284,10 @@
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
       "standIn": "A plain check icon in the success colour above the heading."
+    },
+    {
+      "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
+      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
     }
   ]
 }
