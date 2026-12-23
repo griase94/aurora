@@ -15,10 +15,12 @@ const STACK = "foundations-pinned-regions--stack";
 
 /**
  * A fade draws the page's colour over itself, half transparent. On x86 the
- * browser's raster rounds both halves up (Skia's `div255`: `(v + 255) / 256`;
- * on ARM it is exact), so a dark row comes out one level lighter as a whole,
- * a little more where the mask rounds as well. One level cannot be seen, two
- * would be a stripe.
+ * browser's raster rounds both halves up (Skia's `div255`: `(v + 255) / 256`),
+ * so nearly every pixel of a dark fade comes out one level lighter; on ARM it
+ * rounds exactly. Measured as below, the mean of the worst row: 1.01 on x86
+ * (Dark, the head at 1440 and 3440 px), 0.08 at most on ARM (0 at 1440 and
+ * 3440 px). One level cannot be seen; a fade that is a level off by itself
+ * comes to nearly 2 on x86 and is red.
  */
 const FADE_ROUNDING = 1.5;
 
@@ -78,10 +80,13 @@ for (const [width, height] of [
           const worst = Math.max(
             ...off.filter((_, y) => fades(y) === (part === "fade")),
           );
-          expect(
-            worst,
-            `the ${i ? "foot" : "head"}'s ${part}, row ${off.indexOf(worst)} of ${off.length}`,
-          ).toBeLessThanOrEqual(most);
+          // Soft: a red run names every part that is off, not only the first.
+          expect
+            .soft(
+              worst,
+              `the ${i ? "foot" : "head"}'s ${part}, row ${off.indexOf(worst)} of ${off.length}`,
+            )
+            .toBeLessThanOrEqual(most);
         }
       }
     });
