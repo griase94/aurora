@@ -72,7 +72,9 @@ by the outline alone sets `strong` on its root.
 - **Marks do not.** The outline of a checkbox, a radio or a switch is the control itself,
   so it keeps 3:1 in every preset.
 - `data-field-style="crisp"` and `"flat"` are the older way and deprecated: they reach
-  fields only. `crisp` is close to `strong`, `flat` to `quiet`; move to the axis.
+  fields only, so a button beside such a field keeps the axis's edge. `crisp` is close to
+  `strong`, `flat` to `quiet`. Replace the attribute on the same element; left beside the
+  axis it still sets the fields.
 
 ```css
 .booking-form {
