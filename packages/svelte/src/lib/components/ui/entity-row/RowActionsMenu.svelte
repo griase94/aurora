@@ -5,7 +5,7 @@
 	/**
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
 	 * `RowActionsMenu` itself (a context menu, a trigger inside a header).
-	 * It also sizes the icon in it: below `md` and for a finger, dots of 2.5px are hard to see.
+	 * It also sizes the icon in it: a 44px button draws dots of about 4px, a smaller one keeps 2.5px.
 	 * 44px on touch, 36px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
 	 * both were written twice each. `md:min-h-9` is not decoration: `min-h-11`
@@ -16,7 +16,7 @@
 		'grid size-11 shrink-0 place-items-center rounded-control text-ink-500 ' +
 		'transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-secondary hover:text-ink-900 ' +
 		'focus-visible:focus-ring data-[state=open]:bg-secondary data-[state=open]:text-ink-900 ' +
-		'md:size-10 pointer-coarse:size-11 max-md:[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)] pointer-coarse:[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)] max-md:[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)] pointer-coarse:[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]';
+		'md:size-10 pointer-coarse:size-11 @container @min-[2.7rem]:[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)] @min-[2.7rem]:[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]';
 
 	export interface RowActionsMenuProps {
 		/**
