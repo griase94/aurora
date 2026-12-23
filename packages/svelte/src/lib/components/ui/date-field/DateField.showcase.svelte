@@ -16,7 +16,7 @@
     // field; the hero DateField is this component at size="hero".
     // `engine="smart"` runs SmartDateField inside the same anatomy (words,
     // the year that arrives on its own, the one live line).
-    parts: ["date-field-core", "date-picker", "smart-date-field"],
+    parts: ["date-field-core", "date-picker", "date-quick-picks", "smart-date-field"],
     partSelectors: {
       "date-field-core": '[data-slot="date-field"]',
       "date-picker": '[data-testid="date-field-trigger"]',

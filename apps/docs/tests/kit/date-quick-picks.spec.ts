@@ -17,8 +17,10 @@ const row = (page: Page) =>
   date(page).locator('[data-slot="date-field-quick"]');
 const next = (page: Page) => page.locator('[data-slot="field-group"]').nth(2);
 
-async function open(page: Page, id: string) {
-  await page.goto(storyUrl(id), { waitUntil: "load" });
+async function open(page: Page, id: string, args = "") {
+  await page.goto(storyUrl(id) + (args && `&args=${args}`), {
+    waitUntil: "load",
+  });
   await page.locator('[data-slot="date-field-quick"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -76,34 +78,54 @@ test.describe("on a phone, under a finger", () => {
   });
 });
 
-test("the keyboard's focus ring is whole: the scrolling row leaves it room", async ({
-  page,
-}) => {
-  await open(page, FORM);
-  const cap = row(page).locator("button > span").first();
-  await date(page).locator('[data-slot="smart-input"]').focus();
-  // The calendar's button, then the first pick.
-  for (
-    let i = 0;
-    i < 4 &&
-    !(await cap.evaluate((el) => el.parentElement === document.activeElement));
-    i++
-  )
-    await page.keyboard.press("Tab");
-  const ring = await cap.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return cs.outlineStyle === "none"
-      ? 0
-      : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+/** How far the row's first cap stands inside whatever would cut its ring. */
+const ringRoom = (cap: ReturnType<typeof row>) =>
+  cap.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const room = { top: Infinity, bottom: Infinity, left: Infinity };
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const cs = getComputedStyle(up);
+      if (up === document.body) break;
+      const b = up.getBoundingClientRect();
+      if (cs.overflowY !== "visible") {
+        room.top = Math.min(room.top, r.top - b.top);
+        room.bottom = Math.min(room.bottom, b.bottom - r.bottom);
+      }
+      if (cs.overflowX !== "visible")
+        room.left = Math.min(room.left, r.left - b.left);
+    }
+    return room;
   });
-  expect(ring).toBeGreaterThan(0);
-  const [clip, chip] = [await box(row(page)), await box(cap)];
-  expect(chip.y - clip.y).toBeGreaterThanOrEqual(ring);
-  expect(clip.y + clip.height - (chip.y + chip.height)).toBeGreaterThanOrEqual(
-    ring,
-  );
-  expect(chip.x - clip.x).toBeGreaterThanOrEqual(ring);
-});
+
+for (const quickAt of ["line", "inside", "label"])
+  test(`${quickAt}: the keyboard's focus ring is whole, no scroller cuts it`, async ({
+    page,
+  }) => {
+    await open(page, FORM, `quickAt:${quickAt}`);
+    const cap = row(page).locator("button > span").first();
+    await date(page).locator('[data-slot="smart-input"]').focus();
+    // The calendar's button, then the first pick; the label's row comes before.
+    for (
+      let i = 0;
+      i < 4 &&
+      !(await cap.evaluate(
+        (el) => el.parentElement === document.activeElement,
+      ));
+      i++
+    )
+      await page.keyboard.press(quickAt === "label" ? "Shift+Tab" : "Tab");
+    const ring = await cap.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return cs.outlineStyle === "none"
+        ? 0
+        : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+    });
+    expect(ring).toBeGreaterThan(0);
+    const room = await ringRoom(cap);
+    expect(room.top).toBeGreaterThanOrEqual(ring);
+    expect(room.bottom).toBeGreaterThanOrEqual(ring);
+    expect(room.left).toBeGreaterThanOrEqual(ring);
+  });
 
 test("typing and clearing moves nothing below the field", async ({ page }) => {
   await open(page, FORM);
