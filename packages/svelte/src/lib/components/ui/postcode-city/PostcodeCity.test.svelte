@@ -72,6 +72,14 @@
 		onstate={(x) => (s = x)}
 	/>
 	<button type="submit">Weiter</button>
+	<button
+		type="button"
+		data-testid="restore"
+		onclick={() => {
+			postcode = initialPostcode;
+			city = initialCity;
+		}}>zurück auf den Stand</button
+	>
 </form>
 <output data-testid="postcode">{postcode}</output>
 <output data-testid="city">{city}</output>

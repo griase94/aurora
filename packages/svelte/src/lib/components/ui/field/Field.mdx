@@ -1,4 +1,4 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { Meta, Canvas, Controls } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Field.stories.svelte";
 import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
 
@@ -105,6 +105,29 @@ disabled field quiets its label to `ink-500`. `optional` draws the word after
 the label; `required` draws nothing.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### Read-only
+
+A read-only field can be focused, selected and submitted, not changed. Every field kind
+draws it the same way, and `data-aurora-readonly` picks one of two looks, on the root for an
+app or on any part of a page:
+
+- `boxed`, the default: the editable field's box with a quieter edge and a lock at the
+  inline end. For one locked field among editable ones, and for a form shown before it can
+  be edited: every field keeps its place and size when it opens.
+- `plain`: the value as a line of text that starts where its label starts. For a detail page
+  where nothing is editable.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
+An invalid read-only field has its box, the red edge and the alert in both. Select has no
+read-only state of its own (see its page); Checkbox, RadioGroup and Switch keep a dashed
+mark in both looks.
+
+<Canvas of={Stories.ReadOnly} sourceState="none" withToolbar={false} />
+<Controls of={Stories.ReadOnly} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 

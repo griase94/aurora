@@ -18,3 +18,21 @@
   itself without a portal needs a `z-index` of its own.
 - A test that expects `box-shadow: none` on a pinned bar finds transparent layers instead.
 - Check: a dialog and a sheet with a sticky form footer, on Dark, scrolled halfway.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["FormFooter", "styles"],
+      "look": "changed",
+      "was": "A pinned form footer inside a dialog, sheet or popover had the page's colour and any other pinned bar the raised surface, on Dark not the colour of the surface around it.",
+      "now": "It has the colour of the surface it stands in; on a page nothing changes.",
+      "keep": {
+        "none": "defect",
+        "why": "The bar looked like a hole in the dialog. One bar can still name a colour of its own with `--au-pinned-fill`."
+      },
+      "design": ["overlays", "forms", "colour"]
+    }
+  ]
+}
+```

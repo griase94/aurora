@@ -51,4 +51,5 @@
 	<output data-testid="bound">{bound}</output>
 	<Button type="button" chargeFor="beleg" data-testid="charged">Laden</Button>
 	<button type="submit">Weiter</button>
+	<button type="button" data-testid="restore" onclick={() => (bound = field.value ?? '')}>zurück auf den Stand</button>
 </form>

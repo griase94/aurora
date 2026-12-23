@@ -1,13 +1,16 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 	import { AppShell } from "@aurora/svelte/app-shell";
+	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import { Input } from "@aurora/svelte/input";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
@@ -206,9 +209,9 @@
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
 		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
 		{#if field}
-			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">
+			<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
 				Find a job
-				<input data-stand-in-field class="h-10 rounded-lg border border-(--au-edge-input) bg-(--au-surface-raised) px-3 text-(--au-ink-1)" />
+				<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 			</label>
 		{/if}
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
@@ -572,6 +575,43 @@
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
 				</StickyActionBar>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="A line in the bar's place" exportName="BarLine" tags={["!dev"]} argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] } }} args={{ scroll: "main" } as never}>
+	{#snippet template(args, ctx)}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("bar-line", "/invoices")}
+				scroll={(args as { scroll?: string }).scroll as never}
+				onclick={follow("bar-line")}
+				action={newJob}
+				command={search}
+				account={me}
+			>
+				<div class="mx-auto flex max-w-300 flex-col px-4 pb-6">
+					<!-- The line and what scrolls away with the page: the count is not in the pinned box. -->
+					<div
+						use:stuck
+						data-takes-bar
+						class="sticky top-(--au-app-shell-inset-top) z-30 -mx-4 flex min-h-14 items-center gap-1 px-4 chrome-pinned pinned-fade-below"
+					>
+						<h1 class="m-0 min-w-0 flex-1 truncate text-title-s font-semibold text-ink-900">Invoices</h1>
+						<Button size="icon" variant="ghost" aria-label="Sort invoices"><ArrowUpDown /></Button>
+						<Button size="icon" variant="ghost" aria-label="Filter invoices" class="-me-2.5"><SlidersHorizontal /></Button>
+					</div>
+					<p class="m-0 mb-4 text-meta text-ink-500">30 invoices, 4 of them open</p>
+					<ul class="m-0 flex list-none flex-col gap-3 p-0">
+						{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+							<li class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">Invoice {2040 + n}, boiler service</li>
+						{/each}
+					</ul>
+				</div>
 			</AppShell>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}

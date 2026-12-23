@@ -31,12 +31,12 @@
 
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
-		"data-readonly:not-data-invalid:border-transparent data-readonly:not-data-invalid:bg-transparent",
-		"forced-colors:data-readonly:border-dotted forced-colors:data-readonly:border-[ButtonBorder]",
+		// Read-only: one look for every field, picked by data-aurora-readonly (field-class/index.ts).
+		"data-readonly:not-data-invalid:not-data-disabled:[--field-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
 		"data-disabled:cursor-not-allowed data-disabled:border-hairline data-disabled:bg-(--au-field-disabled-ground) data-disabled:text-ink-500",
 		"forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]",
 		"has-[textarea:focus-visible]:focus-ring",
@@ -60,6 +60,12 @@
 		"disabled:resize-none read-only:resize-none",
 		"autofill:[transition:background-color_600000s_0s] autofill:[-webkit-text-fill-color:var(--foreground)]",
 	].join(" ");
+
+	/** The insets and the least height with the box, the text alone without; at the end the lock's room. */
+	const READONLY = [
+		"ps-[calc(var(--ta-px)*var(--au-readonly-box,1))] py-[calc(0.625rem*var(--au-readonly-box,1))] min-h-[calc(5rem*var(--au-readonly-box,1))]",
+		"pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_var(--ta-px)*var(--au-readonly-box,1)*(1_-_var(--au-readonly-lock,1)))]",
+	].join(" ");
 </script>
 
 <!--
@@ -72,8 +78,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
-	import Lock from "@lucide/svelte/icons/lock";
 	import { cn } from "../../../utils.js";
+	import FieldLock from "../_shared/FieldLock.svelte";
 	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import { messageKey } from "../_shared/message-key.js";
@@ -120,6 +126,8 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	const inv = $derived(over > 0 || (field ? field.invalid : (invalid ?? flag(restProps["aria-invalid"]))));
 	const dis = $derived(field ? field.disabled : flag(restProps.disabled));
 	const ro = $derived(field ? field.readonly : flag(restProps.readonly));
+
+	const locked = $derived(ro && !dis && !inv);
 
 	// The one constraint this component owns: over the soft limit, a native submit is refused.
 	$effect(() => {
@@ -201,7 +209,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	<textarea
 		bind:this={ref}
 		data-slot="textarea-input"
-		class={cn(INNER, (inv || ro) && "pe-9")}
+		class={cn(INNER, inv && "pe-9", locked && READONLY)}
 		bind:value={() => value, write}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
@@ -209,13 +217,13 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		{...nativeDefault}
 		{...field?.attrs}
 	></textarea>
-	{#if inv || ro}
+	{#if inv || locked}
 		<span
 			data-slot="textarea-status"
 			aria-hidden="true"
 			class="pointer-events-none absolute end-3 top-3.5 inline-flex text-ink-500 group-data-invalid/textarea:text-severity-critical-accent [&_svg]:size-4"
 		>
-			{#if inv}<CircleAlert />{:else}<Lock class="size-3.5!" />{/if}
+			{#if inv}<CircleAlert />{:else}<FieldLock />{/if}
 		</span>
 	{/if}
 	{#if limit !== undefined && !ro}

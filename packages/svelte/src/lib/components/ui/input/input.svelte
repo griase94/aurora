@@ -76,25 +76,24 @@
 	/** The frame: the field's edge, ground and states. The native input inside is bare. */
 	const FRAME = [
 		"group/input relative flex items-center gap-2 w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		// State order: invalid beats hover; read-only and disabled promise no hover; never on touch.
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[input:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[input:user-invalid]:border-severity-critical-accent",
-		// Read-only: no edge and no ground, the value at the editable inset; a lock in the status slot.
-		"data-readonly:not-data-invalid:border-transparent data-readonly:not-data-invalid:bg-transparent",
-		"forced-colors:data-readonly:border-dotted forced-colors:data-readonly:border-[ButtonBorder]",
+		// Read-only: one look for every field, picked by data-aurora-readonly (field-class/index.ts).
+		"data-readonly:not-data-invalid:not-data-disabled:[--field-box:var(--au-readonly-box,1)] data-readonly:not-data-invalid:not-data-disabled:border-field-edge-readonly data-readonly:not-data-invalid:not-data-disabled:bg-(--au-field-readonly-ground)",
 		"data-disabled:cursor-not-allowed data-disabled:border-hairline data-disabled:bg-(--au-field-disabled-ground) data-disabled:text-ink-500",
 		"forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]",
 		"has-[input:focus-visible]:focus-ring",
 	].join(" ");
 
-	/** Height, type, padding and radius per size (the shared size table). */
+	/** Height, type, padding and radius per size (the shared size table); `--field-box` is 1 except in a read-only field without its box. */
 	const SIZE: Record<ControlSize, string> = {
-		sm: "min-h-control-sm px-2.5 rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
-		md: "min-h-control-md px-3 text-base pointer-fine:text-lead [&_svg]:size-4",
-		lg: "min-h-control-lg px-4 rounded-surface text-[1.0625rem] [&_svg]:size-5",
-		xl: "min-h-control-xl px-5 rounded-surface text-xl [&_svg]:size-6",
+		sm: "min-h-[calc(var(--au-control-h-sm)*var(--field-box,1))] px-[calc(0.625rem*var(--field-box,1))] rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
+		md: "min-h-[calc(var(--au-control-h-md)*var(--field-box,1))] px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead [&_svg]:size-4",
+		lg: "min-h-[calc(var(--au-control-h-lg)*var(--field-box,1))] px-[calc(1rem*var(--field-box,1))] rounded-surface text-[1.0625rem] [&_svg]:size-5",
+		xl: "min-h-[calc(var(--au-control-h-xl)*var(--field-box,1))] px-[calc(1.25rem*var(--field-box,1))] rounded-surface text-xl [&_svg]:size-6",
 	};
 
 	/** The native input: transparent, inheriting the frame's type; `w-full` keeps it compressible (no 20ch floor in a grid track). */
@@ -122,9 +121,9 @@ button and a trailing unit or action. Joins the nearest Field.
 	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
-	import Lock from "@lucide/svelte/icons/lock";
 	import X from "@lucide/svelte/icons/x";
 	import { cn } from "../../../utils.js";
+	import FieldLock from "../_shared/FieldLock.svelte";
 	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { joinField } from "../field/join.js";
@@ -167,7 +166,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	const dis = $derived(field ? field.disabled : flag(restProps.disabled));
 	const ro = $derived(field ? field.readonly : flag(restProps.readonly));
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
-	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
+	const status = $derived(pending ? "pending" : inv ? "invalid" : ro && !dis ? "readonly" : "");
 
 	// While hydrating, Svelte clears the server's text for a later form reset only where no
 	// `defaultValue` is named at all, so the key stays out while the caller names none. A default
@@ -282,7 +281,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		<span
 			data-slot="input-status"
 			aria-hidden="true"
-			class="inline-flex w-4 shrink-0 items-center justify-center text-ink-500 group-data-invalid/input:text-severity-critical-accent [&_svg]:translate-y-[0.5px] data-[status=readonly]:[&_svg]:size-3.5"
+			class="inline-flex w-4 shrink-0 items-center justify-center text-ink-500 group-data-invalid/input:text-severity-critical-accent [&_svg]:translate-y-[0.5px] data-[status=readonly]:justify-end data-[status=readonly]:w-[calc(1rem*var(--au-readonly-lock,1))] data-[status=readonly]:ms-[calc(-0.5rem*(1_-_var(--au-readonly-lock,1)))]"
 			data-status={status || undefined}
 		>
 			{#if status === "pending"}
@@ -290,7 +289,7 @@ button and a trailing unit or action. Joins the nearest Field.
 			{:else if status === "invalid"}
 				<CircleAlert />
 			{:else if status === "readonly"}
-				<Lock />
+				<FieldLock />
 			{/if}
 		</span>
 	{/if}
@@ -300,6 +299,6 @@ button and a trailing unit or action. Joins the nearest Field.
 		>
 	{/if}
 	{#if trailing}
-		<span data-slot="input-trailing" class="-me-2 inline-flex shrink-0 items-center text-ink-500">{@render trailing()}</span>
+		<span data-slot="input-trailing" class="-me-2 inline-flex shrink-0 items-center text-ink-500 group-[[data-readonly]:not([data-invalid],[data-disabled])]/input:me-[calc(-0.5rem*var(--au-readonly-box,1))]">{@render trailing()}</span>
 	{/if}
 </div>
