@@ -1,5 +1,11 @@
-/** The sticky-action-bar folder's share of the list family's fit sweep (register.ts). */
-import { test } from "@playwright/test";
+/**
+ * The sticky-action-bar folder's share of the list family's fit sweep
+ * (register.ts), and where the bar stands when `staticFrom` names a container
+ * width: a phone's foot, the foot of a window whose page is still too narrow,
+ * and the side column.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "../../_helpers/story-url";
 import { folderCases } from "./register";
 import { stickyActionBar } from "./sticky-action-bar";
 
@@ -8,3 +14,78 @@ for (const { c, run } of folderCases(stickyActionBar))
     test.use(c.use);
     test(c.title, run);
   });
+
+/** The boxes of the "Beside the content" story, in window px. */
+function boxes(page: Page) {
+  return page.evaluate(() => {
+    const el = (sel: string) => document.querySelector<HTMLElement>(sel)!;
+    const box = (sel: string) => {
+      const { left, right, top, bottom, height } =
+        el(sel).getBoundingClientRect();
+      return { left, right, top, bottom, height };
+    };
+    const bar = getComputedStyle(el('[data-slot="sticky-action-bar"]'));
+    return {
+      position: bar.position,
+      fill: bar.backgroundColor,
+      padding: bar.padding,
+      bar: box('[data-slot="sticky-action-bar"]'),
+      spacer: box('[data-slot="sticky-action-bar-reserve"]'),
+      frame: box('[data-testid="beside-frame"]'),
+      container: box('[data-testid="beside-page"]'),
+      main: box('[data-testid="beside-main"]'),
+      side: box('[data-testid="beside-side"]'),
+      window: { width: innerWidth, height: innerHeight },
+    };
+  });
+}
+
+test.describe("staticFrom at a container width", () => {
+  for (const width of [390, 768, 1280]) {
+    const beside = width === 1280;
+    test(`${width}: ${beside ? "in the side column" : "pinned to the foot"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(
+        storyUrl("components-page-frames-stickyactionbar--beside-content"),
+      );
+      await page.locator('[data-slot="sticky-action-bar"]').waitFor();
+      if (beside) {
+        const b = await boxes(page);
+        expect(b.position).toBe("static");
+        expect(b.side.left, "the side column exists").toBeGreaterThan(
+          b.main.right,
+        );
+        expect(b.bar.left).toBeCloseTo(b.side.left, 0);
+        expect(b.bar.right).toBeCloseTo(b.side.right, 0);
+        expect(b.bar.bottom, "on the first screen").toBeLessThan(
+          b.frame.bottom,
+        );
+        expect(b.padding).toBe("0px");
+        expect(b.fill).toBe("rgba(0, 0, 0, 0)");
+        expect(b.spacer.height, "nothing to reserve").toBe(0);
+        return;
+      }
+      const framed = await boxes(page);
+      expect(framed.position).toBe("fixed");
+      expect(framed.side.top, "one column").toBeGreaterThan(framed.main.bottom);
+      expect(framed.bar.bottom).toBeCloseTo(framed.frame.bottom, 0);
+      expect(framed.spacer.height).toBeCloseTo(framed.bar.height, 0);
+      expect(
+        framed.container.bottom,
+        "the page runs on under the bar",
+      ).toBeGreaterThan(framed.frame.bottom);
+
+      // Without the frame that plays the window, the query container is the
+      // only box left that could hold the bar: it reaches the real window.
+      await page
+        .getByTestId("beside-frame")
+        .evaluate((el) => (el.style.contain = "none"));
+      const free = await boxes(page);
+      expect(free.bar.left).toBe(0);
+      expect(free.bar.right).toBe(free.window.width);
+      expect(free.bar.bottom).toBe(free.window.height);
+    });
+  }
+});
