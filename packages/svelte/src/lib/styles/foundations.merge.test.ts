@@ -61,6 +61,7 @@ describe("foundations.merge", () => {
     expect(cn("bg-linear-to-r", own)).toBe(own);
     expect(cn("bg-card", own)).toBe(`bg-card ${own}`);
     expect(cn(own, "bg-none")).toBe(`${own} bg-none`);
+    expect(cn(own, "bg-linear-to-r")).toBe(`${own} bg-linear-to-r`);
   });
 
   it("cn() keeps the kpi-label role against a later colour", () => {

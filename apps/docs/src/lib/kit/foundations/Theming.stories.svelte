@@ -74,7 +74,7 @@
 		key: depthKnob("Custom only: the share of the key (top light, face, underside) a neutral button wears, in percent."),
 		primary: {
 			control: "inline-radio" as const,
-			options: ["plastic", "flat"],
+			options: ["full", "flat"],
 			description: "The brand's primary button, which is not on the axis: with its depth, or with FLAT_PRIMARY.",
 			table: { disable: false },
 		},
@@ -106,7 +106,7 @@
 			commit: 60,
 			contact: 100,
 			key: 40,
-			primary: "plastic",
+			primary: "full",
 		},
 	});
 </script>
@@ -235,10 +235,11 @@
 				<div
 					data-theme="aurora"
 					data-aurora-mode={mode}
-					class="rounded-surface bg-wash text-ink-900 grid gap-3 p-4"
+					class="rounded-surface bg-wash text-ink-900 @container grid gap-3 p-4"
 				>
 					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
-					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr))">
+					<!-- Four values: one column, two rows of two, or one row, never three and one. -->
+					<div class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @6xl:grid-cols-4">
 						{#each DEPTH.presets as preset (preset)}
 							<figure class="m-0 grid content-start gap-2" data-aurora-depth={preset}>
 								<figcaption class="text-meta text-ink-700">

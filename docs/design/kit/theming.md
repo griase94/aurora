@@ -335,18 +335,21 @@ element, the preset still sets the fields.
 
 ### `depth`: how far a button is raised
 
+Each value adds one thing to the one before it.
+
 | `data-aurora-depth` | What it is for |
 | --- | --- |
 | `flat` | tone and line: of the buttons, only the primary is raised |
-| `soft` | the default: the critical and success looks of Button are raised the way the primary is, in their own colour, and the secondary look sits on a contact shadow |
-| `plastic` | `soft`, and a secondary Button is a key: a top light, a face and an underside |
+| `soft` | the default, and what a Button looks like without the attribute: a secondary one rests on a contact shadow, critical and success are flat fills |
+| `raised` | `soft`, and critical and success are raised the way the primary is, with a lip and a drop in their own colour |
+| `plastic` | `raised`, and a secondary Button is a key: a top light, a face and an underside |
 | `custom` | nothing is set: the element sets the knobs itself |
 
-| Knob | flat | soft | plastic | What it is |
-| --- | --- | --- | --- | --- |
-| `--au-depth-commit` | 0% | 100% | 100% | the share of its lift a filled commit other than the primary wears |
-| `--au-depth-contact` | 0% | 100% | 100% | the share of the contact shadow under a neutral button |
-| `--au-depth-key` | 0% | 0% | 100% | the share of the key (top light, face, underside) a neutral button wears |
+| Knob | flat | soft | raised | plastic | What it is |
+| --- | --- | --- | --- | --- | --- |
+| `--au-depth-commit` | 0% | 0% | 100% | 100% | the share of its lift a filled commit other than the primary wears |
+| `--au-depth-contact` | 0% | 100% | 100% | 100% | the share of the contact shadow under a neutral button |
+| `--au-depth-key` | 0% | 0% | 0% | 100% | the share of the key (top light, face, underside) a neutral button wears |
 
 The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
 `-press`, the same three for `success`, and `--au-button-secondary-elev`,

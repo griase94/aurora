@@ -122,8 +122,9 @@ export const foundationsMergeExtension: ConfigExtension<
       // A later `[background-image:…]` replaces an earlier `bg-*` image
       // utility: both write one property, and Tailwind emits the arbitrary
       // property first, so without this the earlier utility would paint. One
-      // direction only: an image utility after an arbitrary property already
-      // wins by that order.
+      // direction only. The other order is Tailwind's: `bg-none` and
+      // `bg-(image:…)` come after the arbitrary property and win, a gradient
+      // utility (`bg-linear-*`) comes before it and loses.
       "arbitrary..background-image": ["bg-image"],
     },
   },

@@ -182,14 +182,16 @@ out keeps the value of the scope around it, or the default's:
 
 ### Depth
 
-`data-aurora-depth` sets how far a button is raised off its ground.
+`data-aurora-depth` sets how far a button is raised off its ground. Each value
+adds one thing to the one before it.
 
-| Value     | What it is for                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flat`    | tone and line: of the buttons, only the primary is raised                                                                                                     |
-| `soft`    | the default: the critical and success looks of Button are raised the way the primary is, in their own colour, and the secondary look sits on a contact shadow |
-| `plastic` | `soft`, and a secondary Button is a key: a top light, a face and an underside                                                                                 |
-| `custom`  | nothing is set: the element sets the knobs itself                                                                                                             |
+| Value     | What it is for                                                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flat`    | tone and line: of the buttons, only the primary is raised                                                                                       |
+| `soft`    | the default, and what a Button looks like without the attribute: a secondary one rests on a contact shadow, critical and success are flat fills |
+| `raised`  | `soft`, and critical and success are raised the way the primary is, with a lip and a drop in their own colour                                   |
+| `plastic` | `raised`, and a secondary Button is a key: a top light, a face and an underside                                                                 |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                                               |
 
 <Canvas of={Stories.Depth} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Depth} />

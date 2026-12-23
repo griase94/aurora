@@ -1,13 +1,14 @@
-# Secondary, critical and success buttons gain depth, set with `data-aurora-depth`
+# Secondary buttons rest on a contact shadow; `data-aurora-depth` sets the depth of buttons
 
-- A secondary Button rests on a faint contact shadow, and critical and success Buttons are
-  raised like the primary, in their own colour. The primary Button is unchanged, and so are
-  the tinted, ghost and link ones.
-- Find: nothing to search for; it is every such Button, an IconButton with one of these looks
-  and every element that wears `buttonVariants` with one.
+- A secondary Button rests on a faint contact shadow. Nothing else changes by default: the
+  primary, critical and success Buttons look as before, and so do the tinted, ghost and link
+  ones.
+- Find: nothing to search for; it is every secondary Button, an IconButton with that look and
+  every element that wears `buttonVariants` with it.
 - Decide: `data-aurora-depth="flat"` on the root (`<html>` or `<body>`, so that overlays get
-  it too) keeps the previous look of all three. `soft` is the default. `plastic` also makes
-  secondary Buttons keys, with a top light, a face and an underside. Any part of a page can
-  carry its own value.
-- Check by eye: a form footer, a destructive confirm dialog and a toolbar, each in Light and
-  Dark.
+  it too) keeps the previous look. `soft` is the default. `raised` also lifts critical and
+  success Buttons like the primary, in their own colour. `plastic` also makes secondary
+  Buttons keys, with a top light, a face and an underside. Any part of a page can carry its
+  own value.
+- Check by eye: a form footer, a dialog with a cancel button and a toolbar, each in Light and
+  Dark; with `raised` or `plastic`, a destructive confirm dialog too.
