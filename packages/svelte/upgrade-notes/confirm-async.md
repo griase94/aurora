@@ -12,6 +12,7 @@
 - `onConfirm` runs before `open` turns `false`, no longer after it. An act that sets
   `open = true` to stay open passes `closeOnConfirm={false}` instead. An act that throws keeps
   the dialog open with a reason.
-- `loading` still works; rename it to `pending`. A message pack that defines the whole `confirm`
-  family needs `failed`.
+- `loading` still works; rename it to `pending`: the same `onConfirm` search finds the dialogs,
+  and no codemod renames it. A message pack that defines the whole `confirm` family needs
+  `failed`.
 - Check: refuse one confirmed act on the server and see the reason in the dialog.
