@@ -6,7 +6,8 @@
 - One colour moves without the attribute: `--dataviz-deficit` (`bg-dataviz-deficit`, a negative
   chart line) was the critical fill and is the new `--au-chart-negative`, a rose. Find:
   `grep -rn "dataviz-deficit" src`. A chart that means an error, not a loss, takes
-  `--au-critical-fill`.
+  `--au-critical-fill`. The old `--dataviz-deficit-tint` is still the critical tint, which
+  follows the axis: a chart takes `--au-chart-negative-tint`.
 - An app that sets a status step or role itself. Find:
   `grep -rnE "au-(ref-)?(critical|warn|success)-[a-z0-9-]+[\"']?\s*:" src`. Do: set the knobs
   (`--au-tones-critical-9`, …) on an element with `data-aurora-tones="custom"`. The tint, edge
