@@ -4,6 +4,7 @@
 import { GLOSSARY, JOB_WORDS } from "./glossary";
 import { INDEX } from "./meta";
 import { CHAPTERS, PATTERNS } from "./pages";
+import { TEMPLATES } from "./templates/registry";
 import { t, L, type StringKey } from "./i18n/strings";
 import {
   liveTokenNames,
@@ -135,6 +136,7 @@ export function search(raw: string, theme: Theme): Hit[] {
       href: `#/f/${c.slug}`,
     })),
     ...PATTERNS.map((p) => ({ id: p.id, title: p.title, href: `#/p/${p.id}` })),
+    { id: "templates", title: "nav.templates", href: "#/t" },
   ];
   // A command: the Keyboard list, the one way back to the shortcut switch
   // once the single-key shortcuts are off.
@@ -168,6 +170,25 @@ export function search(raw: string, theme: Theme): Hit[] {
         title: t(p.title),
         sub: t("search.kind.page"),
         href: p.href,
+        score: s,
+      });
+  }
+
+  // Screen templates.
+  for (const m of TEMPLATES) {
+    const s = scoreText(q, [
+      [m.title, 7],
+      [m.id, 6],
+      [m.keywords.join(" "), 3],
+      [m.purpose, 2],
+    ]);
+    if (s > 0)
+      hits.push({
+        kind: "page",
+        id: `template-${m.id}`,
+        title: m.title,
+        sub: t("search.kind.template"),
+        href: `#/t/${m.id}`,
         score: s,
       });
   }

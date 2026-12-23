@@ -13,3 +13,4 @@ export {
   type FieldLineHost,
   type FieldLineTone,
 } from "./field-line.js";
+export { FORM_RHYTHMS, formRhythmAttrs, type FormRhythm } from "./form-rhythm.js";

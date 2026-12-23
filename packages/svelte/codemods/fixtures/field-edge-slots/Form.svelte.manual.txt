@@ -1,0 +1,3 @@
+line 5: --au-field-edge is set here and pins the edge: on a brand set --au-field-edge-strong, elsewhere use data-aurora-edges
+line 6: --au-field-edge-hover is set here and pins the edge: on a brand set --au-field-edge-hover-strong, elsewhere use data-aurora-edges
+line 14: --au-field-edge is set outside a brand rule and pins the edge there: use data-aurora-edges on that element, or keep it on purpose

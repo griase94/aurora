@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tabs } from "@aurora/svelte/tabs";
+  import { Tabs, tabId, tabPanelId } from "@aurora/svelte/tabs";
 
   const tabs = [
     { id: "stammdaten", label: "Stammdaten" },
@@ -10,3 +10,11 @@
 </script>
 
 <Tabs {tabs} bind:value aria-label="Mitglied-Reiter" />
+<div
+  role="tabpanel"
+  id={tabPanelId(value)}
+  aria-labelledby={tabId(value)}
+  tabindex="0"
+>
+  {tabs.find((tab) => tab.id === value)?.label}
+</div>

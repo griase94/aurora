@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: defect-starts-red
+expected_outcome: |
+  Reproduces the defect as a failing test or story first, fixes it, and skips the stations a defect does not pass; labels the pull request as a patch with a changelog line an app developer understands.

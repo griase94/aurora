@@ -88,7 +88,7 @@ describe.each(MODES)(
       const declared = Object.keys(tokens).filter(
         (k) =>
           /^--au-[\w-]+-edge$/.test(k) &&
-          !/^--au-(neutral|field|pill|disabled|control)-edge$/.test(k),
+          !/^--au-(neutral|field|button|pill|disabled|control)-edge$/.test(k),
       );
       expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
     });
@@ -104,19 +104,26 @@ describe.each(MODES)(
   },
 );
 
-describe.each(MODES)("field edge (%s)", (mode, tokens) => {
+// The three slots a brand fills, at full strength. What a field wears is the
+// share of them that data-aurora-edges picks: the generator's own tests
+// (packages/tokens/src/lib/generate.test.ts) hold the presets' order.
+describe.each(MODES)("field edge at full strength (%s)", (mode, tokens) => {
+  const REST = "--au-field-edge-strong";
+  const HOVER = "--au-field-edge-hover-strong";
+  const READONLY = "--au-field-edge-readonly-strong";
+
   it("rest and hover are a 3:1 boundary on the card (1.4.11), hover stronger", () => {
     const card = px("--card", tokens);
-    const rest = ratio(overSurface(tokens["--field-edge"]!, card), card);
-    const hover = ratio(overSurface(tokens["--field-edge-hover"]!, card), card);
-    expect(rest, `${mode} --field-edge`).toBeGreaterThanOrEqual(3);
-    expect(hover, `${mode} --field-edge-hover`).toBeGreaterThan(rest);
+    const rest = ratio(overSurface(tokens[REST]!, card), card);
+    const hover = ratio(overSurface(tokens[HOVER]!, card), card);
+    expect(rest, `${mode} ${REST}`).toBeGreaterThanOrEqual(3);
+    expect(hover, `${mode} ${HOVER}`).toBeGreaterThan(rest);
   });
 
   it("the hover edge reads against the rest edge (>= 1.25:1)", () => {
     const card = px("--card", tokens);
-    const rest = overSurface(tokens["--field-edge"]!, card);
-    const hover = overSurface(tokens["--field-edge-hover"]!, card);
+    const rest = overSurface(tokens[REST]!, card);
+    const hover = overSurface(tokens[HOVER]!, card);
     expect(
       ratio(hover, rest),
       `${mode} hover against rest`,
@@ -126,15 +133,13 @@ describe.each(MODES)("field edge (%s)", (mode, tokens) => {
   it("the read-only edge sits between the hairline and the field edge", () => {
     const card = px("--card", tokens);
     const edge = (t: string) => ratio(overSurface(tokens[t]!, card), card);
-    const readonly = edge("--field-edge-readonly");
+    const readonly = edge(READONLY);
     // Visible on the card (the hairline is ~1.1:1 and read as no edge at
     // all), and clearly quieter than an editable field's 3:1.
-    expect(readonly, `${mode} --field-edge-readonly`).toBeGreaterThan(
+    expect(readonly, `${mode} ${READONLY}`).toBeGreaterThan(
       edge("--hairline") + 0.25,
     );
-    expect(readonly, `${mode} --field-edge-readonly`).toBeLessThan(
-      edge("--field-edge") - 1,
-    );
+    expect(readonly, `${mode} ${READONLY}`).toBeLessThan(edge(REST) - 1);
   });
 });
 

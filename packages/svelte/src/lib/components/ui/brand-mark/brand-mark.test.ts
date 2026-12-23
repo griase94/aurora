@@ -34,13 +34,28 @@ describe("BrandMark", () => {
     expect(dark).toContain('src="/logo-dark.svg"');
   });
 
-  it("names the brand on the visible image only: Light by default, Dark in dark mode", () => {
-    let [light, dark] = imgs(html({ brand: LOGO, props: { variant: "full" } }));
-    expect(light).toContain('alt="Fieldwork"');
-    expect(dark).toContain('alt=""');
-    [light, dark] = imgs(html({ brand: LOGO, mode: "dark", props: { variant: "full" } }));
-    expect(light).toContain('alt=""');
-    expect(dark).toContain('alt="Fieldwork"');
+  it("gives both images the text in every mode, so the visible one is named without a script", () => {
+    for (const mode of [undefined, "light", "dark", "system"]) {
+      const both = imgs(html({ brand: LOGO, mode, props: { variant: "full" } }));
+      expect(both).toHaveLength(2);
+      for (const img of both) expect(img).toContain('alt="Fieldwork"');
+    }
+  });
+
+  it("a logo without a mark keeps a narrow form: the monogram", () => {
+    const brand = { ...LOGO, logo: { ...LOGO.logo!, mark: undefined } };
+    const out = html({ brand });
+    expect(out.match(/data-form="mark"/g)).toHaveLength(1);
+    expect(out).toMatch(/data-slot="brand-mark-monogram" data-form="mark"[^>]*aria-label="Fieldwork"[^>]*>F</);
+    expect(html({ brand, props: { variant: "full" } })).not.toContain("monogram");
+  });
+
+  it("the monogram is one upper-case letter, whole with its marks", () => {
+    const letter = (name: string) =>
+      /brand-mark-monogram"[^>]*>([^<]*)</.exec(html({ brand: { name } }))?.[1];
+    expect(letter(" acme works")).toBe("A");
+    expect(letter("e\u0301tage")).toBe("E\u0301");
+    expect(letter("\u{1F6B2} rental")).toBe("\u{1F6B2}");
   });
 
   it("leaves both images silent when the name is shown as text", () => {
@@ -58,7 +73,7 @@ describe("BrandMark", () => {
   it("without a logo draws a monogram tile and the name", () => {
     const out = html({ brand: { name: "acme works" } });
     expect(imgs(out)).toHaveLength(0);
-    expect(out).toMatch(/data-slot="brand-mark-monogram"[^>]*aria-hidden="true"[^>]*>a</);
+    expect(out).toMatch(/data-slot="brand-mark-monogram"[^>]*aria-hidden="true"[^>]*>A</);
     expect(out).toMatch(/data-slot="brand-mark-name"[^>]*>acme works</);
   });
 

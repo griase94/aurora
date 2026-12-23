@@ -46,6 +46,13 @@ export interface ToolbarAction {
   href?: string;
   onclick?: () => void;
   /**
+   * With `href`: the link points at a file, not at a page. The browser
+   * downloads it (`true`, or the file name to save it under) and the client
+   * router leaves it alone, inline, in the menu and in the phone's sheet.
+   * Browsers honour it for the page's own origin only.
+   */
+  download?: boolean | string;
+  /**
    * A pool size that belongs to the action („Überweisungs-Werkstatt · 2"). It
    * rides the inline button as a `CountBadge` and the menu entry as a tinted
    * one, and it is what makes the ⋯ trigger wear its dot.
@@ -90,6 +97,17 @@ export interface ToolbarAction {
    * offers nothing it cannot do.
    */
   disabled?: boolean;
+}
+
+/**
+ * The `download` attribute of an action's link: the file name, "" for
+ * `true`, and none for a page. Written out because a boolean in the markup
+ * becomes the text "true" or "false", and either one is a file name.
+ */
+export function downloadName(action: ToolbarAction): string | undefined {
+  if (action.download === undefined || action.download === false)
+    return undefined;
+  return action.download === true ? "" : action.download;
 }
 
 /**

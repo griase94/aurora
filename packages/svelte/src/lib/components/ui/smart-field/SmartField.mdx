@@ -68,6 +68,19 @@ Chapter 05, Smart states, shows each of these moments as a still.
 - Free text (a name, a Verwendungszweck): the kit Input. If one character can never be right
   there, `{@attach refusal(rule)}` on the Input gives the same refusal without the shell.
 
+**Ask first**
+
+- Does the value have a format a person should not have to know? Then `mask` groups it while
+  they type.
+- Are there characters that can never be part of it? Then `refuse`, with the reason in the
+  line.
+- Can the field guess what was meant? Then `suggestion`, offered as a chip and never written
+  unasked.
+
+**Also called**
+
+- masked input, input mask, formatted input, validated field, code field
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ### A field without a Mask

@@ -11,7 +11,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { storyUrl } from "./_helpers/story-url";
+import { storyUrl, type KitThemeGlobal } from "./_helpers/story-url";
 
 const DIALOG = "components-overlays-dialog--playground";
 const NESTED = "components-overlays-dialog--nested";
@@ -24,9 +24,14 @@ const WIDTHS = [
   { width: 1440, presentation: "centered" },
 ] as const;
 
-async function open(page: Page, story: string, width: number) {
+async function open(
+  page: Page,
+  story: string,
+  width: number,
+  theme?: KitThemeGlobal,
+) {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await page.goto(storyUrl(story, theme), { waitUntil: "load" });
   await page.locator("#storybook-root").waitFor();
 }
 
@@ -182,6 +187,37 @@ test.describe("OverlayScope", () => {
     );
   });
 });
+
+for (const theme of ["Light", "Dark"] as const)
+  test(`the page behind a modal is darker than at rest (${theme})`, async ({
+    page,
+  }) => {
+    await open(page, DIALOG, 1440, theme);
+    await page.getByRole("button", { name: "Create customer" }).click();
+    const scrim = page.locator('[data-slot="dialog-overlay"]');
+    await expect(scrim).toBeVisible();
+    // Lightness 0 to 1, drawn by the browser itself: the ground alone, then
+    // the scrim's colour over it. The blur and saturation change neither.
+    const { rest, behind } = await scrim.evaluate((el) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const light = (...fills: string[]) => {
+        ctx.clearRect(0, 0, 1, 1);
+        for (const fill of fills) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+        return (r + g + b) / 765;
+      };
+      const ground = getComputedStyle(document.body).backgroundColor;
+      return {
+        rest: light(ground),
+        behind: light(ground, getComputedStyle(el).backgroundColor),
+      };
+    });
+    expect(rest).toBeGreaterThan(0);
+    expect(behind).toBeLessThan(rest);
+  });
 
 const TOAST_OVER_MODAL = "components-feedback-toast--over-modal";
 const TOAST_ACTION = "components-feedback-toast--with-action";

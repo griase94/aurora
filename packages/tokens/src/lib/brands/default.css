@@ -82,10 +82,13 @@
     );
 
     /* ── Fields ── */
-    /* field border at rest: the only edge of a card-on-card field (>= 3:1) */
-    --au-field-edge: light-dark(rgb(36 24 48 / 0.48), rgb(255 255 255 / 0.34));
-    /* field border under a pointer: >= 1.25:1 against the rest edge */
-    --au-field-edge-hover: light-dark(
+    /* the field edge at full strength (>= 3:1 on the card and the page grounds): what --au-field-edge takes its share of */
+    --au-field-edge-strong: light-dark(
+      rgb(36 24 48 / 0.48),
+      rgb(255 255 255 / 0.34)
+    );
+    /* the field edge under a pointer at full strength: >= 1.25:1 against the strong rest edge */
+    --au-field-edge-hover-strong: light-dark(
       rgb(36 24 48 / 0.72),
       rgb(255 255 255 / 0.55)
     );
@@ -94,8 +97,8 @@
       var(--au-surface-sunken),
       var(--au-surface)
     );
-    /* read-only field edge: quieter than the field, firmer than the hairline */
-    --au-field-edge-readonly: light-dark(
+    /* the read-only field edge at full strength: quieter than the field, firmer than the hairline */
+    --au-field-edge-readonly-strong: light-dark(
       rgb(36 24 48 / 0.2),
       rgb(255 255 255 / 0.17)
     );
