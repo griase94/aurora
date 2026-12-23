@@ -25,15 +25,15 @@ the window's, so it pads the same inside a shell with a sidebar, a rail or
 none. A local navigation and a side pane become columns beside the content
 when there is room and stack with it when there is not.
 
-| You want to …                                   | Use                                        |
-| ----------------------------------------------- | ------------------------------------------ |
-| hold a table or a list                          | `<PageShell>` (`width="list"`)             |
-| hold one column of fields                       | `width="form"`                             |
-| hold two panes or a workspace                   | `width="wide"`                             |
-| hold a dashboard with its own grid              | `width="full"`                             |
-| cap the content at another width                | a CSS length: `width="60rem"`              |
-| give a settings page a section navigation       | the `nav` snippet with a SideNav           |
-| show help or a summary beside the content       | the `aside` snippet                        |
+| You want to …                             | Use                              |
+| ----------------------------------------- | -------------------------------- |
+| hold a table or a list                    | `<PageShell>` (`width="list"`)   |
+| hold one column of fields                 | `width="form"`                   |
+| hold two panes or a workspace             | `width="wide"`                   |
+| hold a dashboard with its own grid        | `width="full"`                   |
+| cap the content at another width          | a CSS length: `width="60rem"`    |
+| give a settings page a section navigation | the `nav` snippet with a SideNav |
+| show help or a summary beside the content | the `aside` snippet              |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -123,8 +123,9 @@ With `scroll="main"` the bar also steps in by main's own scrollbar.
 <Canvas of={Stories.InShellScrollMain} sourceState="none" withToolbar={false} />
 
 On a very wide screen AppShell's `pageAnchor` decides where the column stands.
-`centred` is the default. With `anchored` or `rail` the free room before the
-column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end.
+With `rail`, the default beside a navigation, and with `anchored` the free room before the
+column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end;
+`centred` shares it out on both sides.
 
 <Canvas of={Stories.InShellAnchored} sourceState="none" withToolbar={false} />
 

@@ -27,16 +27,16 @@ tree of the navigation model (`NavItem` from `@aurora/svelte/nav`) once; the
 shell draws it as a bottom bar or drawer on a phone, a rail on a tablet and a
 sidebar on a desktop, from the same panel.
 
-| You want to …                                  | Use                                               |
-| ---------------------------------------------- | ------------------------------------------------- |
-| frame an app with one navigation tree          | `<AppShell {items}>{page}</AppShell>`             |
-| a bottom bar on phones, "New" in the centre    | `bottomItems` and the `action` snippet            |
-| a sidebar that never becomes a drawer          | `navigation="sidebar"`                            |
-| three to six links in the top bar              | `navigation="top"`                                |
-| search that opens at the top on a phone        | the `command` snippet (`iconOnly` on phones)      |
-| preferences or an account card under the tree  | the `navFoot` snippet                             |
-| an organisation name under the brand           | the `workspace` snippet                           |
-| an embedded host with its own height           | `scroll="main"`                                   |
+| You want to …                                 | Use                                          |
+| --------------------------------------------- | -------------------------------------------- |
+| frame an app with one navigation tree         | `<AppShell {items}>{page}</AppShell>`        |
+| a bottom bar on phones, "New" in the centre   | `bottomItems` and the `action` snippet       |
+| a sidebar that never becomes a drawer         | `navigation="sidebar"`                       |
+| three to six links in the top bar             | `navigation="top"`                           |
+| search that opens at the top on a phone       | the `command` snippet (`iconOnly` on phones) |
+| preferences or an account card under the tree | the `navFoot` snippet                        |
+| an organisation name under the brand          | the `workspace` snippet                      |
+| an embedded host with its own height          | `scroll="main"`                              |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -48,11 +48,11 @@ The mode follows the shell's width (a container query on `app-shell`), not
 the window's, so a shell in a frame or a split screen is right on the first
 paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
 
-| Shell width        | `navigation="auto"`                                      | `sidebar`               | `drawer`                          | `top`                                |
-| ------------------ | -------------------------------------------------------- | ----------------------- | --------------------------------- | ------------------------------------ |
-| below 40rem        | bottom bar with `bottomItems`, else drawer (menu button) | slim rail, no labels    | bottom bar or drawer              | links as a second row, or bottom bar |
-| 40rem to 75rem     | rail                                                     | sidebar                 | drawer                            | a second row, from 56rem in the bar  |
-| 75rem and wider    | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)       | drawer                            | links in the top bar                 |
+| Shell width     | `navigation="auto"`                                      | `sidebar`            | `drawer`             | `top`                                |
+| --------------- | -------------------------------------------------------- | -------------------- | -------------------- | ------------------------------------ |
+| below 40rem     | bottom bar with `bottomItems`, else drawer (menu button) | slim rail, no labels | bottom bar or drawer | links as a second row, or bottom bar |
+| 40rem to 75rem  | rail                                                     | sidebar              | drawer               | a second row, from 56rem in the bar  |
+| 75rem and wider | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)    | drawer               | links in the top bar                 |
 
 `sidebarFrom` moves the last step of `auto`: `lg` starts the sidebar at 64rem,
 `xl` (default) at 75rem, and a length in rem or px ("70rem") anywhere. The two
@@ -68,11 +68,16 @@ the rail's column, and the search is no wider than its button.
 
 `data-navigation` on the root names the mode after measuring
 (`bottom | drawer | rail | sidebar | top`). On a very wide screen the
-navigation stays pinned to the inline-start edge; the page column centres in
-the content area beside it (`pageAnchor="centred"`). `"anchored"` and `"rail"`
-stop the free room before the column at `--au-page-gutter-max` (8rem). With
-`topbarAlign="column"` the top bar's controls follow the edges of the
-PageShell inside, with its side columns and the anchor. The bar never follows a
+navigation stays pinned to the inline-start edge and the page column stands near
+it: `pageAnchor="rail"`, the default, and `"anchored"` stop the free room before
+the column at `--au-page-gutter-max` (8rem), `"centred"` shares it out. The top
+bar has two ends (`topbarAlign="split"`, the default): what stands at its start,
+the page's title, is on the page column's edge; the search, the actions and the
+account stand in the frame's corner, on the same spot on every page. With
+`"column"` they follow the column's end instead, and move between a wide list
+and a record; `"window"` puts both ends on the shell's edges. With
+`navigation="top"` nothing stands beside the page, so there the defaults are
+`centred` and `column`. The bar never follows a
 column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so its
 controls stay where they are between a list and a form; the notice stands on
 the page's own column. An app's own page frame joins in by setting `--page-max`
@@ -138,36 +143,41 @@ width; main has no inline padding.
 Set the look once on the shell; it hands each value down. Every value also has a
 custom form through the hooks, which win over the named value.
 
-| Prop      | Value            | What you see                                                        | Hooks for a custom form |
-| --------- | ---------------- | ------------------------------------------------------------------- | ----------------------- |
-| `navMark` | `tint` (default) | a soft brand surface on the current item                            | `--au-app-shell-nav-active-fill`, `--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator`, `--au-app-shell-nav-radius` |
-|           | `ink`            | a neutral surface, the brand's colour in the icon                   | the same                |
-|           | `bar`            | no surface, a short line at the edge                                | the same                |
-| `subitemHeight` | `compact` (default) | items under a parent are 32 px tall with a mouse, at least 44 under a finger | any CSS length as the value, or `--au-app-shell-nav-subitem-height` |
-|           | `regular`        | 36 px                                                               | the same                |
-|           | `row`            | as tall as the parent                                               | the same                |
-| `frame`   | `blend` (default) | the bars are the page's own edge, only the side panel is a surface | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge` |
-|           | `tone`           | the bars and the panel are one frame, the page is a step off it     | the same                |
-|           | `sheet`          | the page is a raised sheet with round corners on the app's ground   | the same, and `--au-app-shell-main-surface` |
-| `actionLook` | `raised` (default) | the primary button's own light, 20 px above the bottom bar     | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation` |
-|           | `seated`         | the same light, inside the bar                                      | the same                |
-|           | `tint`           | a quiet brand tint, 16 px above the bar                             | the same                |
-| `titleInBar` | `scrolled` (default) | the page's title in the top bar once its heading has gone under it | none: it wears the text tokens |
-|           | `never`          | the bar keeps the brand                                             |                         |
-|           | `always`         | the title in the bar at rest too                                    |                         |
+| Prop            | Value                | What you see                                                                                                                          | Hooks for a custom form                                                                                                        |
+| --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `navMark`       | `tint` (default)     | a soft brand surface on the current item                                                                                              | `--au-app-shell-nav-active-fill`, `--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator`, `--au-app-shell-nav-radius` |
+|                 | `ink`                | a neutral surface, the brand's colour in the icon                                                                                     | the same                                                                                                                       |
+|                 | `bar`                | no surface, a short line at the edge                                                                                                  | the same                                                                                                                       |
+| `subitemHeight` | `compact` (default)  | items under a parent are 32 px tall with a mouse, at least 44 under a finger                                                          | any CSS length as the value, or `--au-app-shell-nav-subitem-height`                                                            |
+|                 | `regular`            | 36 px                                                                                                                                 | the same                                                                                                                       |
+|                 | `row`                | as tall as the parent                                                                                                                 | the same                                                                                                                       |
+| `frame`         | `sheet` (default)    | the page is a raised sheet with round corners on the app's ground, 12 px clear of the window; content dissolves before its lower edge | `--au-app-shell-main-surface`, and those of `blend`                                                                            |
+|                 | `tone`               | the bars and the panel are one frame, the page is a step off it and round where the two meet                                          | those of `blend`                                                                                                               |
+|                 | `blend`              | the bars are the page's own edge, only the side panel is a surface                                                                    | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge`                 |
+| `actionLook`    | `tint` (default)     | a quiet brand tint, its icon on the line of the other icons                                                                           | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation`                                               |
+|                 | `raised`             | the primary button's own light, 20 px above the bottom bar                                                                            | the same                                                                                                                       |
+|                 | `seated`             | the same light, inside the bar                                                                                                        | the same                                                                                                                       |
+| `titleInBar`    | `scrolled` (default) | the page's title in the top bar once its heading has gone under it                                                                    | none: it wears the text tokens                                                                                                 |
+|                 | `never`              | the bar keeps the brand                                                                                                               |                                                                                                                                |
+|                 | `always`             | the title in the bar at rest too                                                                                                      |                                                                                                                                |
 
 The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
 and the links of `navigation="top"`.
 
 <Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
 
-No value draws a line or a shadow between a bar and the page: content dissolves
-under the bar. The panel has a hairline only where it has the page's own tone,
+No value draws a line or a shadow between the top bar and the page: content
+dissolves under the bar. The phone's bottom bar has a hairline at its upper edge,
+cut out around the centre action, because cards run right up to it;
+`--au-bottom-nav-edge` changes it, `transparent` takes it away. The panel has a hairline only where it has the page's own tone,
 in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
 What the page pins itself, a list head or an action bar, wears `--au-app-shell-bar-surface` as well, so name a colour there that
 the page's text reads on. `--au-app-shell-nav-surface` stays with the navigation and the shell's bars, which have an ink of their own (`--au-app-shell-nav-ink`).
-`sheet` needs `scroll="main"`, because the sheet stands still while its content
-moves; with a scrolling document and below a 40rem shell it is `blend`.
+The sheet stands still while its content moves, with either scroller: with
+`scroll="document"` a frame of the sheet's size sticks in the window and paints
+its edge and corners over the page. Its colours are flat for the same reason as
+a bar's. A sheet's top bar is 4.25rem high, so a control in it has the sheet's 12 px
+above and below. Below a 40rem shell `sheet` is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
@@ -176,7 +186,11 @@ own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
 dock), the centre action wears the tint in every look and keeps its place. The
 full light is for pages that leave their one act to the bar.
 
-<Canvas of={Stories.CentreActionCompared} sourceState="none" withToolbar={false} />
+<Canvas
+  of={Stories.CentreActionCompared}
+  sourceState="none"
+  withToolbar={false}
+/>
 
 The title in the bar comes from the `PageHeader` in the page; there is nothing
 to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
@@ -190,7 +204,7 @@ to the top. `navigation="top"` shows no title, its links stand there.
 ### The page in a very wide window
 
 A page never grows with the window: past its cap there is free room, and
-`pageAnchor` says where it goes. `centred`, the default, shares it out on both
+`pageAnchor` says where it goes. `centred` shares it out on both
 sides. `anchored` keeps the page near the navigation, at most
 `--au-page-gutter-max` (8rem) away, and leaves the rest at the end. `rail`
 stands like `anchored`, and in a window from 140rem a list docks its key
@@ -198,7 +212,11 @@ figures (the `kpi` of a `ListHead`) beside its rows, and a page of the `list`
 width takes the `wide` cap. On a laptop, where a list fills the room beside
 the navigation, the three are the same.
 
-<Canvas of={Stories.PageAnchorCompared} sourceState="none" withToolbar={false} />
+<Canvas
+  of={Stories.PageAnchorCompared}
+  sourceState="none"
+  withToolbar={false}
+/>
 
 ### The top bar
 
@@ -220,7 +238,11 @@ row that scrolls sideways, fades where more links wait and starts at the current
 one. `footer` items stand at its end. With `bottomItems` the bottom bar replaces
 the links below 40rem.
 
-<Canvas of={Stories.TopNavigationBottom} sourceState="none" withToolbar={false} />
+<Canvas
+  of={Stories.TopNavigationBottom}
+  sourceState="none"
+  withToolbar={false}
+/>
 
 ### Banner and notice
 
@@ -325,11 +347,11 @@ In print only the page is left, at its full length.
 The shell writes three custom properties to `html` and removes them when it
 unmounts. Bars, toasts and anything fixed read them; they are public API.
 
-| Property                      | Value                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `--au-app-shell-inset-top`    | the banner stack plus the top bar                                                          |
+| Property                      | Value                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--au-app-shell-inset-top`    | the banner stack plus the top bar                                                                 |
 | `--au-app-shell-inset-bottom` | the fixed bottom bar and what its raised action stands above it, 0 with `scroll="main"` or no bar |
-| `--au-app-shell-inset-start`  | the rail or sidebar width, 0 on a phone and in `top`                                       |
+| `--au-app-shell-inset-start`  | the rail or sidebar width, 0 on a phone and in `top`                                              |
 
 Measured values arrive after hydration. Until then the server does not know
 the width, so `app-shell.css` publishes defaults only where the model makes
@@ -355,9 +377,9 @@ Beside the insets the shell writes two tokens to `html` that fixed chrome
 outside the shell reads, such as `StickyActionBar`. They replace the theme's
 defaults while the shell is mounted and are removed when it unmounts.
 
-| Token            | Value                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `--tabbar-h`     | the bottom bar's height without the safe-area inset; 0 while the bar is hidden                     |
+| Token            | Value                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `--tabbar-h`     | the bottom bar's height without the safe-area inset; 0 while the bar is hidden                        |
 | `--fab-overhang` | how far the raised centre action stands above the bar; 0 without an action or while the bar is hidden |
 
 The bar is hidden on wider layouts, while the on-screen keyboard is up and
