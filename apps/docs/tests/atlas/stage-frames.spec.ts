@@ -271,8 +271,11 @@ test("StickyActionBar's page is as wide as its frame: the query container around
     .elementHandle();
   const frame = (await handle!.contentFrame())!;
   // A query container has no width of its own: in the stage's centring row it
-  // needs one, or the page stands as a column one letter wide.
+  // needs one, or the page stands as a column one letter wide. Measured against
+  // the room the frame leaves: a runner may draw a scrollbar beside the page.
   const widths = await frame.evaluate(() => ({
+    frame: window.innerWidth,
+    room: document.documentElement.clientWidth,
     page: Math.round(
       document.querySelector("h1")!.parentElement!.getBoundingClientRect()
         .width,
@@ -283,7 +286,9 @@ test("StickyActionBar's page is as wide as its frame: the query container around
         .getBoundingClientRect().width,
     ),
   }));
-  expect(widths).toEqual({ page: 390, bar: 390 });
+  expect(widths.frame).toBe(390);
+  expect(widths.page).toBe(widths.room);
+  expect(widths.bar).toBe(widths.room);
 });
 
 test("the boot skeleton paints in both themes and with reduced motion", async ({
