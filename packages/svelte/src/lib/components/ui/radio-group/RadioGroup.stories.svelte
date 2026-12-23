@@ -140,8 +140,10 @@
 			<RadioGroup label="Invalid" items={plans} error="Choose a plan to continue." name="{ctx.id}-b" />
 			<RadioGroup label="Disabled" disabled items={plans} value="monthly" name="{ctx.id}-c" />
 			<RadioGroup label="Read-only" readonly items={plans} value="quarterly" name="{ctx.id}-d" />
+			<RadioGroup label="Read-only, unanswered" readonly items={plans} name="{ctx.id}-g" />
 			<RadioGroup label="Cards, invalid" layout="cards" items={plans} error="Choose a plan to continue." name="{ctx.id}-e" />
 			<RadioGroup label="Cards, read-only" layout="cards" readonly items={plans} value="yearly" name="{ctx.id}-f" />
+			<RadioGroup label="Cards" layout="cards" items={plans} value="yearly" name="{ctx.id}-h" />
 		</div>
 	{/snippet}
 </Story>
