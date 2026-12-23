@@ -31,7 +31,7 @@
 		],
 		keymap: [],
 		canon: [
-			{ size: "title", classes: "24px / 600, -0.015em, balanced; the title line keeps 14rem before the actions wrap", guard: "page-frame.spec.ts" },
+			{ size: "title", classes: "24px / 600, -0.015em, balanced; title, description and facts keep 14rem before the actions wrap", guard: "page-frame.spec.ts" },
 			{ size: "back", classes: "13px / 500 --au-ink-3, 40px tall", guard: "page-frame.spec.ts" },
 			{ size: "description", classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
 		],
