@@ -16,19 +16,14 @@
 {
   "changes": [
     {
-      "components": [
-        "list-query",
-        "list-toolbar"
-      ],
+      "components": ["list-query", "list-toolbar"],
       "look": "changed",
       "was": "The sum of a result, the sum of a selection and the fields of a money filter showed German euros in every app.",
       "now": "They show the app's currency and the marks of its locale; without a currency, plain numbers.",
       "keep": {
         "manual": "Set `currency: \"EUR\"` and `locale: \"de-DE\"` in `provideAurora` or on `AuroraRoot`: the three places then look as before, and so do all other amounts of the app."
       },
-      "design": [
-        "lists"
-      ]
+      "design": ["lists"]
     }
   ]
 }
