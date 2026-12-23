@@ -149,6 +149,49 @@ test("Dark: a colour named around an overlay does not reach into it", async ({
   expect(apart(withBar, await look())).toBeLessThanOrEqual(1);
 });
 
+for (const side of ["above", "below"] as const) {
+  test(`the fade ${side} a bar meets it without a gap, also on part of a pixel`, async ({
+    page,
+  }) => {
+    const surface = await openSurface(
+      page,
+      "components-overlays-sheet--long-form",
+      '[data-slot="sheet-content"]',
+      "Light",
+    );
+    await layBar(surface);
+    // Black beneath: whatever the bar or its fade does not cover shows.
+    await probe(page).evaluate((el, side) => {
+      el.className = `chrome-pinned pinned-fade-${side}`;
+      const beneath = document.createElement("div");
+      beneath.style.cssText =
+        "position:absolute;inset-inline:0;top:100px;height:200px;z-index:59;background:#000";
+      el.before(beneath);
+    }, side);
+    for (const part of [0, 0.25, 0.5, 0.75]) {
+      const at = await probe(page).evaluate((el, part) => {
+        el.style.top = `${180 + part}px`;
+        el.style.height = "24.5px";
+        const box = el.getBoundingClientRect();
+        return { left: box.left, top: box.top, bottom: box.bottom };
+      }, part);
+      // From the fade's far end into the middle of the bar.
+      const rows =
+        side === "above"
+          ? await column(page, at.left + 8, at.top - 24, 34)
+          : (await column(page, at.left + 8, at.bottom - 10, 34)).reverse();
+      const light = rows.map(([r]) => r);
+      expect(light.at(-1), "the bar is opaque").toBe(255);
+      expect(light[1], "the fade starts on black").toBeLessThan(40);
+      for (let row = 1; row < light.length; row += 1)
+        expect(
+          light[row]!,
+          `offset ${part}, row ${row} of ${light.join(" ")}`,
+        ).toBeGreaterThanOrEqual(light[row - 1]! - 1);
+    }
+  });
+}
+
 test("Dark: a form's pinned footer stands on the sheet's own colour", async ({
   page,
 }) => {

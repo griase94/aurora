@@ -35,6 +35,24 @@ describe("the colour of pinned chrome", () => {
     expect(css.split(paint)).toHaveLength(4);
   });
 
+  it("starts both fades 1px inside the bar and under its content", () => {
+    for (const [side, edge] of [
+      ["above", "0 0"],
+      ["below", "0 100%"],
+    ]) {
+      const start = css.indexOf(`@utility pinned-fade-${side} {`);
+      const fade = css.slice(start, css.indexOf("transition:", start));
+      expect(start, side).toBeGreaterThan(-1);
+      // The box spans the bar; the mask leaves the fade and 1px of the bar.
+      expect(fade).toContain(
+        `${edge} / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat`,
+      );
+      // Below the content, yet never below the host's own ground.
+      expect(fade).toContain("z-index: -1");
+      expect(fade).toContain("isolation: isolate");
+    }
+  });
+
   it("follows the level of each overlay", () => {
     const modal = rule(
       ':is([data-slot="dialog-content"], [data-slot="sheet-content"])',

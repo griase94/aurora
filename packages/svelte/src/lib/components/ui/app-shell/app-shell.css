@@ -494,8 +494,6 @@
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    /* Over the pixel of the bar's edge that its fade paints too. */
-    z-index: 1;
     block-size: 2px;
     overflow: hidden;
     pointer-events: none;
