@@ -99,8 +99,10 @@ the Einnahme green.
 of that shows, for an app or a part of it ([Theming and
 brands](?path=/docs/foundations-theming-and-brands--docs)). The neutral primary
 keeps its full depth in every value; the tints, `ghost` and `link` have none. A
-`shadow-…` or a gradient of your own replaces the look's in every state but
-disabled.
+`shadow-…` or a gradient of your own replaces the look's at rest, under a
+pointer, pressed and focused. A disabled, gated or charging button drops it with
+the look's own; a disabled link keeps it. With `buttonVariants` on an element of
+your own, write the gradient as a `bg-…` utility, not as `[background-image:…]`.
 
 `fill` is the slot for an app's identity act: a solid fill the caller names
 through `--button-fill`, behind the primary foreground. Core ships no identity

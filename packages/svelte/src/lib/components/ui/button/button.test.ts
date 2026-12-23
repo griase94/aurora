@@ -295,6 +295,14 @@ describe("Button depth", () => {
     }
   });
 
+  it("a caller's gradient written as [background-image:…] replaces the face of a secondary too", () => {
+    const own = "[background-image:linear-gradient(red,blue)]";
+    const rendered = root(render(Button, { props: { variant: "secondary", class: own } }).container);
+    expect([...rendered.classList]).toContain(own);
+    expect([...rendered.classList]).toContain("bg-card");
+    expect([...rendered.classList]).not.toContain("bg-(image:--button-face)");
+  });
+
   it.each(LOOKS)("%s as a disabled link has no depth and no face; a busy one keeps them", (look, o) => {
     const a = root(render(Button, { props: { ...o, href: "/app", disabled: true } }).container);
     expect(a.tagName).toBe("A");
