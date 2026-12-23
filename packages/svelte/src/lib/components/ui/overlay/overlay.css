@@ -24,11 +24,9 @@
     --au-sticky-layer: 40;
     --au-overlay-layer: 50;
     --au-toast-layer: 60;
-    /* The scrim's blur. Light dims the page toward ink; Dark lifts it toward
-       a grey fog instead of pushing it to black, so the page stays
-       recognisable and the surface still parts from it. */
+    /* The scrim's blur. It does half of the work, so the colour (below, at
+       the scrim itself) stays light and the page recognisable. */
     --au-overlay-scrim-blur: 6px;
-    --au-overlay-scrim: color-mix(in oklab, var(--au-ink-1) 30%, transparent);
     --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.85);
     /* How far a parent surface steps back while a nested one is open. */
     --au-overlay-behind-scale: 0.98;
@@ -36,15 +34,13 @@
   }
   :where(.dark, [data-aurora-mode="dark"]) {
     --au-overlay-scrim-blur: 8px;
-    --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
-    --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72);
+    --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.85);
     --au-overlay-behind-brightness: 0.85;
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) {
       --au-overlay-scrim-blur: 8px;
-      --au-overlay-scrim: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
-      --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.7) brightness(0.72);
+      --au-overlay-scrim-filter: blur(var(--au-overlay-scrim-blur)) saturate(0.85);
       --au-overlay-behind-brightness: 0.85;
     }
   }
@@ -63,10 +59,15 @@
     }
   }
 
-  /* ── the scrim: blurred for every modal ──────────────────────────────── */
+  /* ── the scrim: blurred for every modal ────────────────────────────────
+     A little over half of the brand's --au-scrim, in both themes: a brand
+     steers it with that one token, and the page behind a modal is never
+     lighter than at rest, on Dark as well. Read here, not on the root, so
+     a brand or a theme set further down counts. --au-overlay-scrim names
+     another colour for overlays alone. */
   [data-overlay-scrim] {
     z-index: var(--au-overlay-layer);
-    background: var(--au-overlay-scrim);
+    background: var(--au-overlay-scrim, color-mix(in oklab, var(--au-scrim) 55%, transparent));
     backdrop-filter: var(--au-overlay-scrim-filter);
   }
   /* A kiosk shares one screen: the scrim dims but never blurs. */

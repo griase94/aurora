@@ -52,13 +52,15 @@ export function plainNormalize(text: string): string {
  * Run a refusal rule over typed or pasted text. A paste is normalised first
  * (full-width forms, NBSP, zero-width and bidi controls; see `plainNormalize`) and then loses
  * only the graphemes the rule refuses; the first reason is kept and the rest
- * are counted. `stop` cuts at the first refused grapheme instead.
+ * are counted. `stop` cuts at the first refused grapheme instead; `whole`
+ * lets nothing in once one is refused, for a value whose remaining characters
+ * would be another value (a number).
  */
 export function applyRule(
   text: string,
   rule: Refuse,
   context: (allowed: string) => string,
-  o: { paste?: PasteRefusal; normalise?: boolean } = {},
+  o: { paste?: PasteRefusal | "whole"; normalise?: boolean } = {},
 ): RuleResult {
   const src = o.normalise ? plainNormalize(text) : text;
   let allowed = "";
@@ -72,6 +74,7 @@ export function applyRule(
       allowed += g;
       continue;
     }
+    if (o.paste === "whole") return { allowed: "", why: r, glyph: g, firstAt: 0, more: 0 };
     if (why === null) {
       why = r;
       glyph = g;

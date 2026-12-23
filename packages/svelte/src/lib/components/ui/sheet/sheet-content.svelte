@@ -139,6 +139,7 @@ and returns focus to the trigger.
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
@@ -204,7 +205,8 @@ and returns focus to the trigger.
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
-	const { router } = useAurora();
+	const aurora = useAurora();
+	const { router } = aurora;
 
 	// ── deprecated props: map the value, warn once in development ──────────
 	// Only the full FRAMED spread makes a picture; one of these props alone
@@ -423,6 +425,7 @@ and returns focus to the trigger.
 				data-slot="sheet-content"
 				data-overlay-surface=""
 				{...densityAttrs(density ?? dens.current)}
+				{...formRhythmAttrs(aurora.formRhythm)}
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}
@@ -444,7 +447,7 @@ and returns focus to the trigger.
 					     inline-end corner on the title line. -->
 					<div
 						data-slot="sheet-close-anchor"
-						class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0"
+						class="pointer-events-none absolute z-20 h-0"
 					>
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {

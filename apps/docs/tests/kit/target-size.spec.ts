@@ -123,7 +123,7 @@ const measureSmall = ({
     // A bare input or textarea inside its field frame is tapped through the
     // frame, which forwards a press to it: measure the frame.
     const frame = el.closest<HTMLElement>(
-      '[data-slot="input"], [data-slot="textarea"]',
+      '[data-slot="input"], [data-slot="textarea"], [data-slot="number-field"]',
     );
     if (frame && frame !== el) target = frame;
     const r = target.getBoundingClientRect();

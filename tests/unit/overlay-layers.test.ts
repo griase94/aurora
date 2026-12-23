@@ -94,4 +94,14 @@ describe("the overlay layer ladder", () => {
     expect(css).toMatch(/--au-toast-layer:\s*60;/);
     expect(css).toMatch(/--au-overlay-scrim-blur:/);
   });
+
+  it("takes the scrim from the brand's --au-scrim in both themes, and lifts no page", () => {
+    const css = readFileSync(join(UI, "overlay/overlay.css"), "utf8");
+    expect(css).toMatch(
+      /\[data-overlay-scrim\] \{[^}]*background: var\(--au-overlay-scrim, color-mix\(in oklab, var\(--au-scrim\) 55%, transparent\)\);/,
+    );
+    // No theme block names a colour of its own: Dark once mixed in light ink.
+    expect(css).not.toMatch(/--au-overlay-scrim:/);
+    expect(css).not.toMatch(/brightness\((?!var)/);
+  });
 });

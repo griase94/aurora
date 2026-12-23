@@ -25,7 +25,7 @@
     code: (a) =>
       `<BrandMark${a["variant"] && a["variant"] !== "auto" ? ` variant="${a["variant"]}"` : ""}${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["showName"] ? " showName" : ""} />`,
     a11y: {
-      role: "img: the visible logo is named by the brand, the hidden one is silent",
+      role: "img: the visible logo is named by the brand, the hidden one is out of the accessibility tree",
       focus: { en: "Not focusable." },
     },
   };

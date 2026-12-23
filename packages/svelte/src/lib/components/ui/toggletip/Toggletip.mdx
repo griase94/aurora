@@ -80,12 +80,32 @@ The bubble opens below the button by default; `side` and `align` move it, and
 
 ## 06 Sizes & layout
 
-The button is 16, 20, 24 or 32 px, and grows to a 44 px tap target under a
-coarse pointer. The bubble is at most 20 rem wide and never wider than the
+The button is 16, 20, 24 or 32 px. The bubble is at most 20 rem wide and never wider than the
 screen minus 32 px. It stays anchored at every width: one sentence does not earn
 a sheet.
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+A finger needs more room than the circle. `touchTarget` says where it comes from:
+
+| `touchTarget` | The row | For |
+| --- | --- | --- |
+| `overlay` (default) | keeps its height | beside a label, a heading or a figure |
+| `box` | grows to 44 px | a row where another control stands so close that the targets would overlap |
+
+`overlay` lays a 44 px target around the circle: (44 - size) / 2 on each side, 12 px
+at the default size. It lies over the end of the label beside it. A field right under
+the label lies over the target's lower edge instead, because a tap on the field belongs
+to the field: with the usual 6 px between label and field about 38 px of the target's
+height are left. Two marks under each other need 24 px between their rows. An ancestor
+that clips (`overflow: hidden`) cuts the target back.
+
+For the whole app, set the hook once: `:root { --au-toggletip-touch-box: 44px }`; any
+other length with a unit works too. Where the control itself has room, put the button in
+its `trailing` slot instead, as the third field shows. A trigger of your own (`child`)
+brings its own target.
+
+<Canvas of={Stories.TouchTarget} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
@@ -123,7 +143,7 @@ motion the bubble fades and does not scale.
 
 ## 10 API
 
-`Toggletip` takes its message as children, `size`, `side`, `align`, `open` and
+`Toggletip` takes its message as children, `size`, `touchTarget`, `side`, `align`, `open` and
 `onOpenChange`, an `aria-label` for the button, `messages` and a `child` snippet
 for a trigger of your own.
 
