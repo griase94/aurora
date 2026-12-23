@@ -17,10 +17,8 @@ const row = (page: Page) =>
   date(page).locator('[data-slot="date-field-quick"]');
 const next = (page: Page) => page.locator('[data-slot="field-group"]').nth(2);
 
-async function open(page: Page, id: string, args = "") {
-  await page.goto(storyUrl(id) + (args && `&args=${args}`), {
-    waitUntil: "load",
-  });
+async function open(page: Page, id: string) {
+  await page.goto(storyUrl(id), { waitUntil: "load" });
   await page.locator('[data-slot="date-field-quick"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -97,13 +95,25 @@ const ringRoom = (cap: ReturnType<typeof row>) =>
     return room;
   });
 
+/** The empty field of a placement's card in the placements story. */
+const card = (page: Page, at: string) =>
+  page
+    .locator('[data-slot="field-group"]')
+    .nth({ line: 0, inside: 2, label: 4 }[at]!);
+
+// In the placements story, where each has its room: in the form's narrow date
+// column `inside` and `label` would both have given way to the line.
 for (const quickAt of ["line", "inside", "label"])
   test(`${quickAt}: the keyboard's focus ring is whole, no scroller cuts it`, async ({
     page,
   }) => {
-    await open(page, FORM, `quickAt:${quickAt}`);
-    const cap = row(page).locator("button > span").first();
-    await date(page).locator('[data-slot="smart-input"]').focus();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await open(page, PLACEMENTS);
+    const field = card(page, quickAt);
+    const picks = field.locator(`[data-look="${quickAt}"]`);
+    await expect(picks).toBeVisible();
+    const cap = picks.locator("button > span").first();
+    await field.locator('[data-slot="smart-input"]').focus();
     // The calendar's button, then the first pick; the label's row comes before.
     for (
       let i = 0;
@@ -140,11 +150,6 @@ test("typing and clearing moves nothing below the field", async ({ page }) => {
 });
 
 test.describe("placements that need room", () => {
-  const card = (page: Page, at: string) =>
-    page
-      .locator('[data-slot="field-group"]')
-      .nth({ line: 0, inside: 2, label: 4 }[at]!);
-
   test("inside and label stand where they were asked to, given the room", async ({
     page,
   }) => {
