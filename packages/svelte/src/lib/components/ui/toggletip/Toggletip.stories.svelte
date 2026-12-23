@@ -289,17 +289,21 @@
      story asks for it: a docs page has room above every specimen. -->
 <Story name="Below" exportName="Below" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="grid max-w-[20rem] gap-4 text-body text-ink-900">
-			<div class="grid gap-1.5">
-				<div class="flex items-center gap-1.5">
-					<label class="font-medium" for="rate-below">Hourly rate</label>
-					<Toggletip side="bottom" aria-label="About the hourly rate" bind:open={() => true, () => {}}>
-						The rate excludes tax and travel.
-					</Toggletip>
+		<div class="flex flex-wrap items-start gap-x-16 gap-y-12 text-body text-ink-900">
+			{#each VARIANTS as variant (variant)}
+				<div class="grid w-[20rem] max-w-full gap-4">
+					<div class="grid gap-1.5">
+						<div class="flex items-center gap-1.5">
+							<label class="font-medium" for="rate-below-{variant}">Hourly rate</label>
+							<Toggletip {variant} side="bottom" aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+								The rate excludes tax and travel.
+							</Toggletip>
+						</div>
+						<Input id="rate-below-{variant}" value="85.00" />
+					</div>
+					{@render hours(`hours-below-${variant}`)}
 				</div>
-				<Input id="rate-below" value="85.00" />
-			</div>
-			{@render hours("hours-below")}
+			{/each}
 		</div>
 	{/snippet}
 </Story>
