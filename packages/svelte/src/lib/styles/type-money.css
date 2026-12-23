@@ -91,6 +91,9 @@
  *                                         spanning tile passes one column)
  *   --figure-fit-size                     pin one size (the chain's family knob),
  *                                         on the element or on any ancestor
+ *   --figure-fit-weight                   the figure's weight (default 700)
+ *   --figure-fit-tracking                 its tracking (default -0.022em; the
+ *                                         cents follow it)
  *
  * The fitted size is computed into a private `--_figure-fit`, so a pinned
  * `--figure-fit-size` from an ancestor (a family of tiles) is not overwritten
@@ -111,8 +114,8 @@
     --figure-fit-leading,
     var(--text-figure-s--line-height, 1.05)
   );
-  letter-spacing: -0.022em;
-  font-weight: 700;
+  letter-spacing: var(--figure-fit-tracking, -0.022em);
+  font-weight: var(--figure-fit-weight, 700);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -131,6 +134,12 @@
  * a ledger total) does not use the role at all.
  *
  *   --figure-cents-size / --figure-cents-weight   retune for one surface
+ *   --figure-cents-tracking                       default: the figure's own
+ *                                                 (--figure-fit-tracking)
+ *
+ * The cents stand as close as the euros: the tracking is declared here, so its
+ * em is the cents' own size. Inherited, it would be the euros' length, too
+ * tight for the smaller digits.
  *
  * The rule for signs on the same heroes: a state (a Saldo, a result named
  * „Überschuss" or „Fehlbetrag") never carries a plus and keeps its true
@@ -151,7 +160,10 @@
     )
   );
   font-weight: var(--figure-cents-weight, 600);
-  letter-spacing: 0;
+  letter-spacing: var(
+    --figure-cents-tracking,
+    var(--figure-fit-tracking, -0.022em)
+  );
 }
 
 /* text-figure-ratio-of: the „von N" of a ratio figure. Every ratio
