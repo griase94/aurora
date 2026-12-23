@@ -71,6 +71,9 @@ section).
 The commands add fields of their own beside `status`: `gap check` writes `scrub` (what it
 looked for and found), `missing` (what triage will ask for) and `hash` (of `issue.md`);
 `gap present` writes `presented`. They are results, read by the page; never fill them by hand.
+A second `gap check` of an unchanged draft changes no file. `aurora.version` is the version the
+gap was found on: `gap status` says when the app has moved on since, and the gap wants one more
+look there before it is filed.
 
 ## The draft, by kind
 
@@ -104,7 +107,8 @@ A demo loads nothing: no `<meta>`, `<link>` or script, no address, no `url(` and
 `verdict` is one of `lacks` (the right component, missing a part or prop), `bends` (it could be
 forced, by overriding classes, copying markup or wrapping behaviour), `wrong-job` (its page says
 it is for something else). A component that covers the case has no entry here: then there is no
-gap. For `defect` and `skill` an entry needs only `what`.
+gap. For `defect` and `skill` an entry needs only `what`; `gap check` writes the other fields of
+an entry in, empty, and they stay so.
 
 ### request (a component, part or capability that does not exist)
 

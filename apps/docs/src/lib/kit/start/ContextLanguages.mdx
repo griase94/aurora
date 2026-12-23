@@ -53,11 +53,15 @@ the page needs to match it. It takes the same input as `provideAurora`:
 </AuroraRoot>
 ```
 
-The element gets `lang` and `dir` from the locale, `data-aurora-density`,
-`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The colour
-scheme is the token layer's: `mode` repaints surfaces and ink on an element
-that carries a brand, and an inner root restamps the brand it inherits. They are part of the server's HTML,
-so the first paint has the right words, direction and scheme. `class`, `ref`
+The element gets `lang` and `dir` from the locale and the brand's id as
+`data-aurora-brand`. It gets `data-aurora-density` and `data-aurora-mode` where
+this root or one above it names them; left out, the ones on `<html>` reach the
+content through the tokens (dialogs and sheets take the context's density, so name
+it here too). The colour scheme is the token layer's: `mode` repaints surfaces and
+ink on an element that carries a brand, and an inner root restamps the brand it
+inherits, so a root with a brand or a `data-theme` always carries a mode
+(`system` unless named). The attributes are part of the server's HTML, so the first paint has
+the right words, direction and scheme. `class`, `ref`
 and every other attribute pass through to that element. A nested `AuroraRoot`
 provides again and stamps its own subtree.
 
@@ -214,19 +218,31 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
+- **Phone rows.** `entityRowPhoneLayout` is `compact` or `regular` and places
+  status and amount in the phone rows of every `EntityList` and `EntityRow`
+  that names no `phoneLayout`; unset, they draw `compact`. The row `Skeleton`
+  follows it.
 - **Tabs look.** `tabsVariant` is `underline` or `soft` and is the app-wide
   look of every Tabs strip that names no `variant`; unset, a strip draws
   `underline`. A nested provider inherits it, and a strip's own prop wins.
-- **Quick picks of a date.** `dateQuickAt` is `line`, `inside`, `label` or
-  `calendar` and says where every DateField that names no `quickAt` stands its
-  quick picks; unset, they stand in the `line` under the frame. A nested
-  provider inherits it, and a field's own prop wins.
-- **Form rhythm.** `formRhythm` is `tight`, `snug`, `regular` or `roomy`: how far
-  a field's frame stands from the next label (16, 20, 32 or 40 px), with every
+- **Quick picks of a date.** `dateQuickAt` is `auto`, `line`, `inside`, `label`
+  or `calendar` and says where every DateField that names no `quickAt` stands
+  its quick picks; unset it is `auto`: in the frame on a wide screen, in the row
+  under it on a phone. A nested provider inherits it, and a field's own prop
+  wins.
+- **Step buttons of a number.** `numberSteppers` is `auto`, `trailing`, `split`,
+  `stacked` or `none` and says where every NumberField that names no `steppers`
+  stands its minus and plus; unset it is `auto`: a pair at the end with a mouse,
+  either side of the number under a finger. A field's own prop wins.
+- **Form rhythm.** `formRhythm` is `auto`, `tight`, `snug`, `regular` or `roomy`:
+  how far a field's frame stands from the next label. `auto` is 16 px on a phone
+  and 20 px from 768 px on; the others are 16, 20, 32 and 40 px, with every
   one-line sentence of a field inside that room from `regular` on. Unset, the
-  density decides: `compact` is tight, every other regular. AuroraRoot stamps
-  it; with `provideAurora` alone, spread `formRhythmAttrs` on your root. A
-  Fieldset names its own with `rhythm`.
+  density decides: `compact` is tight, every other `auto`. AuroraRoot stamps
+  it. An app on `provideAurora` alone names it twice: in the provider, for the
+  forms in dialogs and sheets, and on its root element, for the forms on its
+  pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
+  A Fieldset names its own with `rhythm`.
 - **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
   shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
   the Toaster reads the provider it stands in, and its own `face` wins.
@@ -273,5 +289,6 @@ words with `messages: { common: { retry: "Again" } }`.
   `markWidth`, `markHeight` for the square mark), so the space is reserved
   before the image loads. Colours belong to the theme.
 - **Mode and density.** The app names its colour mode (`light`, `dark`,
-  `system`); the toaster follows it. `density` is `comfortable` unless set;
-  no component reads it yet (density tokens are not shipped yet).
+  `system`); the toaster follows it. `density` is `comfortable` unless set and
+  sizes rows, controls and cards through the tokens (see Foundations/Size and
+  density).

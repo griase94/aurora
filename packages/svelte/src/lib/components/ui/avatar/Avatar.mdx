@@ -1,0 +1,167 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Avatar.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The name stands beside it and does the talking; the avatar is how the eye finds
+it again. The same name gets the same initials and the same hue everywhere.
+
+| You want to …                         | Use                                      |
+| ------------------------------------- | ---------------------------------------- |
+| mark a person beside their name       | `<Avatar name="Imani Rookwood" />`       |
+| show their picture                    | `src`; the initials stand in until then  |
+| mark an organisation                  | `shape="rounded"`                        |
+| show it where no name stands beside it | `alt` with the name                      |
+| mark an archived or a system account  | `hue="neutral"`                          |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Keep the name beside it. Two people can share their initials.
+- Pass the name as it is shown, first name first or last name first.
+- Let the name pick the hue; a hue never stands for a state.
+- One shape per kind: `circle` for people, `rounded` for organisations.
+
+```svelte
+<Avatar name="Harbour Bakery" shape="rounded" size="lg" />
+```
+
+## 02 Anatomy
+
+The initials are always there. The picture lies over them, so nothing moves
+when it arrives and nothing is missing when it does not. A name without a
+letter shows a person icon instead (`data-slot="avatar-icon"`).
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Beside the name of a person or an organisation, in a list or at the head of a page.
+
+**No**
+
+- As a status: the hue belongs to the name.
+- As a button: put it inside one that has a name of its own.
+- As a logo.
+
+**Instead**
+
+- The logo of the product or the tenant → `ui/brand-mark`.
+- How something stands → `ui/status-pill`.
+
+**Ask first**
+
+- Do people look for a person or an organisation here? In a list of invoices or dates it only costs room.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Shape
+
+<Canvas of={Stories.Shapes} sourceState="none" withToolbar={false} />
+
+A rounded corner is a quarter of the box and never larger than a card's.
+
+### Hue
+
+<Canvas of={Stories.Hues} sourceState="none" withToolbar={false} />
+
+A name picks one of twelve hues. One formula turns the hue into a pale fill and
+dark letters, and the other way round in Dark, so no hue is louder than another
+and all of them are easy to read. `hue` takes degrees to replace the one from the
+name, or `neutral`.
+
+### In a row
+
+<Canvas of={Stories.InRow} sourceState="none" withToolbar={false} />
+
+### In a page head
+
+<Canvas of={Stories.InPageHead} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.Picture} sourceState="none" withToolbar={false} />
+
+`data-state` on the root says how the picture stands: `loading`, `loaded` or
+`failed`. Without `src` it is absent. A new `src` starts over.
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+`--au-avatar-size` sets another size, on one avatar or on a list; the letters and
+the corner follow. The box grows with the reader's text size.
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+Minimum width: its own box, which never shrinks.
+
+## 07 Accessibility
+
+**Sets**: `aria-hidden="true"`, because the name beside it is what is read. With
+`alt` it is an image with that name.
+
+**Expects**: the name next to it, or `alt`. Inside a link or a button, the name on
+that link or button.
+
+In forced colours it keeps a one pixel `CanvasText` border and system text. In
+print it keeps its fill. No focus, no motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+<Canvas of={Stories.Names} sourceState="none" withToolbar={false} />
+
+- The initials are the first letter of the first and of the last word; one word
+  gives one letter.
+- A word without a letter does not count.
+- Upper case follows the locale of the Aurora context.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-avatar-size`, `--au-avatar-fill`, `--au-avatar-ink` and `--au-avatar-radius`
+are the component's own knobs. Set the fill and the ink together, and check
+their contrast.
+
+<KitTokens />
+
+<KitMaintainer />

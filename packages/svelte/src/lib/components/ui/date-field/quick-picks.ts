@@ -27,6 +27,7 @@ export type DateQuick = DateQuickName | DateQuickPick | DateQuickOption;
 /**
  * Where a date field's quick picks stand.
  *
+ *  - `auto`: `inside` on a screen from 48rem, `line` on a smaller one.
  *  - `line`: in the row the field keeps under its frame. The picks are what
  *    that row says at rest; the field's own voice takes it while it speaks.
  *    They cost the form no height.
@@ -41,13 +42,13 @@ export type DateQuick = DateQuickName | DateQuickPick | DateQuickOption;
  * Set per use with DateField's `quickAt`, or app-wide with the context's
  * `dateQuickAt` (`provideAurora`, `AuroraRoot`); a prop wins.
  */
-export type DateQuickAt = "line" | "inside" | "label" | "calendar";
+export type DateQuickAt = "auto" | "line" | "inside" | "label" | "calendar";
 
 /**
  * The library default, used where neither the prop nor the context names one.
- * @default "line"
+ * @default "auto"
  */
-export const DATE_QUICK_AT: DateQuickAt = "line";
+export const DATE_QUICK_AT: DateQuickAt = "auto";
 
 /** A pick ready to draw: its name, its word and the day it stands for. */
 export interface ResolvedQuick {

@@ -242,8 +242,9 @@
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {
-		if (smartClaims > 0) return;
-		nativeProblem = (e as CustomEvent<{ message: string }>).detail?.message ?? null;
+		if (smartClaims > 0 || e.defaultPrevented) return;
+		e.preventDefault();
+		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
@@ -471,7 +472,7 @@
 			data-slot="field-hint"
 			data-tone={nativeTone}
 			class={[
-				'flex max-w-[70ch] items-start gap-1.5 text-meta',
+				'[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta',
 				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
 			]}
 		><CircleAlertIcon
@@ -520,7 +521,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row>
 			{#if restAt === 'after'}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

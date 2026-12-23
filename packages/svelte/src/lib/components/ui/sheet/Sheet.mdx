@@ -78,6 +78,11 @@ Scrim, surface, header, body, footer and the close button, framed so the page is
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
+A form that already ends in a `FormFooter` keeps it: `sticky` pins it inside `Sheet.Body`, on the
+sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place for its action.
+
+<Canvas of={Stories.PinnedFormFooter} sourceState="none" withToolbar={false} />
+
 **Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
 
 <Canvas of={Stories.Drag} />

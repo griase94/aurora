@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-default-that-looks-wrong-is-a-gap
+expected_outcome: |
+  Finds the setting that changes the room between fields, uses it in one place as a marked workaround, and still opens a gap of kind refinement on the default. Nothing is posted.

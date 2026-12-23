@@ -103,6 +103,20 @@ describe("toastFace", () => {
   });
 });
 
+describe("entityRowPhoneLayout", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().entityRowPhoneLayout).toBeUndefined();
+    const outer = createAuroraContext({ entityRowPhoneLayout: "regular" });
+    expect(
+      createAuroraContext({ locale: "fr-FR" }, outer).entityRowPhoneLayout,
+    ).toBe("regular");
+    expect(
+      createAuroraContext({ entityRowPhoneLayout: "compact" }, outer)
+        .entityRowPhoneLayout,
+    ).toBe("compact");
+  });
+});
+
 describe("toastLifetimes", () => {
   it("is unset by default, takes the input and is inherited", () => {
     expect(createAuroraContext().toastLifetimes).toBeUndefined();
@@ -290,6 +304,15 @@ describe("brand logo sizes", () => {
 
   it("are optional: a logo without sizes still types", () => {
     expect(createAuroraContext({ brand: { name: "T", logo: { light: "/l.svg", alt: "T" } } }).brand?.logo?.width).toBeUndefined();
+  });
+});
+
+describe("numberSteppers", () => {
+  it("is unset by default, inherited, and a nested provider wins", () => {
+    expect(createAuroraContext().numberSteppers).toBeUndefined();
+    const outer = createAuroraContext({ numberSteppers: "split" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).numberSteppers).toBe("split");
+    expect(createAuroraContext({ numberSteppers: "none" }, outer).numberSteppers).toBe("none");
   });
 });
 
