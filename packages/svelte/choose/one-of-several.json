@@ -1,0 +1,129 @@
+{
+  "id": "one-of-several",
+  "title": "Picking one of several",
+  "job": "A person picks one option out of a set, turns one thing on or off, or moves between views.",
+  "words": [
+    "choice",
+    "picker",
+    "radio",
+    "dropdown",
+    "select",
+    "toggle",
+    "switch",
+    "tabs",
+    "segmented",
+    "options"
+  ],
+  "questions": [
+    {
+      "id": "does",
+      "ask": "What does the choice do?",
+      "answers": {
+        "view": "shows other content: sections of a page, or pages",
+        "lens": "shows the same content another way",
+        "value": "sets a value: a form field, or a property of the thing on screen",
+        "filter": "narrows a list",
+        "toggle": "turns one thing on or off"
+      }
+    },
+    {
+      "id": "count",
+      "ask": "How many options can there be, at most?",
+      "kind": "count"
+    },
+    {
+      "id": "label",
+      "ask": "What does one option have to say?",
+      "answers": {
+        "word": "a word or two",
+        "sentence": "a name and a sentence, or more"
+      }
+    },
+    {
+      "id": "typed",
+      "ask": "Do people find the option by typing its name?",
+      "answers": {
+        "yes": "yes, they know what they are looking for",
+        "no": "no, they read the list"
+      }
+    },
+    {
+      "id": "room",
+      "ask": "Is there room to show every option at once?",
+      "answers": { "yes": "yes", "no": "no, the list opens on a tap" }
+    },
+    {
+      "id": "takes",
+      "ask": "When does it take effect?",
+      "answers": { "now": "at once", "submit": "when the form is sent" }
+    }
+  ],
+  "rows": [
+    {
+      "when": { "does": "view" },
+      "use": "Tabs",
+      "note": "`variant=\"underline\"` under a page title, `variant=\"segmented\"` for sections inside a card; an `href` per tab when a view deserves its own address.",
+      "why": "Views are a tablist: one tab stop, arrow keys, and a back button that works."
+    },
+    {
+      "when": { "does": "lens" },
+      "use": "Tabs",
+      "props": { "variant": "segmented" },
+      "why": "Two ways to see the same content are still views, not a form value."
+    },
+    {
+      "when": { "does": "toggle", "takes": "now" },
+      "use": "Switch",
+      "note": "`layout=\"row\"` in a list of settings.",
+      "why": "A switch promises that the change has already happened."
+    },
+    {
+      "when": { "does": "toggle", "takes": "submit" },
+      "use": "Checkbox",
+      "why": "A checkbox waits for the form; nothing happens until it is sent."
+    },
+    {
+      "when": { "does": "filter", "count": { "max": 6 }, "label": "word" },
+      "use": "FilterChips",
+      "note": "`mode=\"multiple\"` when several can be on together.",
+      "why": "Every value stays visible and the filter can live in the address."
+    },
+    {
+      "when": { "does": "filter" },
+      "use": "Combobox",
+      "why": "Past a handful of values, or with long names, a row of chips wraps into a wall."
+    },
+    {
+      "when": { "does": "value", "count": { "max": 5 }, "label": "word" },
+      "use": "SegmentedControl",
+      "note": "`stretch` in a form row.",
+      "why": "Up to five short values fit one track, all visible, one tap."
+    },
+    {
+      "when": { "does": "value", "count": { "max": 6 }, "label": "sentence" },
+      "use": "OptionGrid",
+      "why": "Options that need a sentence each read as cards side by side; past six the grid becomes a wall."
+    },
+    {
+      "when": { "does": "value", "typed": "yes" },
+      "use": "Combobox",
+      "why": "People who know the name search; a list they must scroll slows them down."
+    },
+    {
+      "when": { "does": "value", "count": { "max": 12 }, "room": "yes" },
+      "use": "RadioGroup",
+      "note": "A description per item when the names alone do not tell the options apart.",
+      "why": "Up to a dozen options can all stay visible, so nothing hides behind a tap."
+    },
+    {
+      "when": { "does": "value", "count": { "max": 12 } },
+      "use": "Select",
+      "why": "A short fixed list in little room; the native picker is comfortable on a phone."
+    },
+    {
+      "when": { "does": "value" },
+      "use": "Combobox",
+      "why": "Past a dozen options people search instead of choose."
+    }
+  ]
+}

@@ -219,6 +219,16 @@ describe("the aurora-skills bin", () => {
     expect(err.mock.calls.flat().join(" ")).toContain(
       "no GitHub release URL in package.json",
     );
+    // choose and component share one script, which is told the command
+    const catalog = join(root, "node_modules", "@aurora", "svelte");
+    mkdirSync(catalog, { recursive: true });
+    writeFileSync(
+      join(catalog, "catalog.json"),
+      JSON.stringify({ components: [], clusters: [] }),
+    );
+    expect(await installer.main(["choose", "apple"], root, SOURCE)).toBe(0);
+    expect(await installer.main(["component", "Apple"], root, SOURCE)).toBe(1);
+    expect(await installer.main(["component"], root, SOURCE)).toBe(2);
   });
 
   it("takes --dir, and refuses an unknown option with exit 2", async () => {

@@ -1,0 +1,432 @@
+#!/usr/bin/env node
+/**
+ * catalog: answers "which component for this?" from the installed Aurora's
+ * `catalog.json`. Plain Node, no dependencies; it ships with the
+ * aurora-building-screens skill and runs as two commands of the package's bin:
+ *
+ *   pnpm exec aurora-skills choose <words…> [--json]
+ *   pnpm exec aurora-skills component <Name> [--json]
+ *
+ * `choose` prints the decision tables the words match (questions, then rows:
+ * the first that fits wins) and the nearest components with when to use them.
+ * `component` prints one component's card and the table rows that lead to it;
+ * the name may be a folder name (`segmented-control`), in any case.
+ *
+ * The catalogue is the app's (`node_modules/@aurora/svelte/catalog.json`
+ * under the current directory), else the one of the package this script is in.
+ * Exit codes: 0 done, 1 no such component or no catalogue, 2 a usage error.
+ */
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+/** @typedef {string | string[] | { min?: number, max?: number }} Condition */
+/** @typedef {{ when: Record<string, Condition>, use: string, props?: Record<string, unknown>, note?: string, why?: string }} Row */
+/** @typedef {{ id: string, ask: string, answers?: Record<string, string>, kind?: string }} Question */
+/** @typedef {{ id: string, title: string, job: string, words: string[], questions: Question[], rows: Row[] }} Cluster */
+/** @typedef {{ name: string, entry: string, group: string, status: string, purpose: string, useWhen: string[], notFor: string[], instead: { when: string, use: string, targets: string[] }[], ask: { question: string, decides: string }[], alsoCalled: string[], clusters: string[], deprecated?: string, page?: string }} Component */
+/** @typedef {{ schemaVersion: number, package: { name: string, version: string }, components: Component[], clusters: Cluster[] }} Catalog */
+
+const USAGE = `Usage: aurora-skills choose <words…> [--json]
+       aurora-skills component <Name> [--json]
+
+  choose      the decision tables and components that match the words
+  component   one component: when to use it, when not, and the rows that lead to it
+  --json      the same as JSON`;
+
+const MAX_CLUSTERS = 2;
+const MAX_COMPONENTS = 5;
+
+/** Words that say nothing about the job; they would match every sentence. */
+const STOP = new Set(
+  "a an and are as at be by can do does for from has have how i in into is it its me my not of on one or our so some that the their them then there they this to use want we what when where which who with you your".split(
+    " ",
+  ),
+);
+
+// ── matching ────────────────────────────────────────────────────────────────
+
+/** The words of a text, lower case, a plural `s` dropped. */
+const words = (/** @type {string} */ text) =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) =>
+    w.length > 2 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w,
+  );
+
+/** The words to look for: without the stop words, unless nothing else is left. */
+export function queryWords(/** @type {string} */ text) {
+  const kept = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (w) => !STOP.has(w),
+  );
+  return [...new Set(words(kept.length ? kept.join(" ") : text))];
+}
+
+/** `SegmentedControl` as a person types it, in two words and in one. */
+const nameTerms = (/** @type {string} */ name) => [
+  name.replace(/([a-z0-9])([A-Z])/g, "$1 $2"),
+  name,
+];
+
+/**
+ * How well a word names one of the terms: 1 for a whole term, a half for one
+ * of its two words, 0 for none.
+ * @param {string} word
+ * @param {string[]} terms
+ */
+const termHit = (word, terms) =>
+  Math.max(
+    0,
+    ...terms.map((term) => {
+      const parts = words(term);
+      return parts.includes(word) ? 1 / parts.length : 0;
+    }),
+  );
+
+/** @param {string} word @param {string[]} texts */
+const textHit = (word, texts) =>
+  texts.some((t) => words(t).includes(word)) ? 1 : 0;
+
+/** @param {Component} c @param {string[]} query */
+export const scoreComponent = (c, query) =>
+  query.reduce(
+    (sum, w) =>
+      sum +
+      5 * termHit(w, nameTerms(c.name)) +
+      4 * termHit(w, c.alsoCalled) +
+      2 * textHit(w, [c.purpose]) +
+      textHit(w, [...c.useWhen, ...c.instead.map((i) => i.when)]),
+    0,
+  );
+
+/** @param {Cluster} t @param {string[]} query */
+export const scoreCluster = (t, query) =>
+  query.reduce(
+    (sum, w) =>
+      sum + 4 * termHit(w, t.words) + 2 * textHit(w, [t.title, t.job]),
+    0,
+  );
+
+/**
+ * The items that score, best first; the order they come in breaks a tie.
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => number} score
+ */
+const ranked = (items, score) =>
+  items
+    .map((item) => ({ item, score: score(item) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+/** The letters two words share from the start; under three is no likeness. */
+function sharedPrefix(/** @type {string} */ a, /** @type {string} */ b) {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return n < 3 ? 0 : n;
+}
+
+/**
+ * What the words lead to. `matched` is false when nothing scored; the
+ * clusters are then the nearest by spelling, or none.
+ * @param {Catalog} catalog
+ * @param {string} text
+ */
+export function choose(catalog, text) {
+  const query = queryWords(text);
+  const clusters = ranked(catalog.clusters, (t) => scoreCluster(t, query));
+  const components = ranked(catalog.components, (c) =>
+    scoreComponent(c, query),
+  );
+  if (clusters.length || components.length) {
+    const best = clusters[0]?.score ?? 0;
+    return {
+      matched: true,
+      // A second table is only worth reading when it matches nearly as well.
+      clusters: clusters
+        .filter((r) => r.score * 2 >= best)
+        .slice(0, MAX_CLUSTERS)
+        .map((r) => r.item),
+      components: components
+        .map((r) => r.item)
+        .sort((a, b) => Number(!!a.deprecated) - Number(!!b.deprecated))
+        .slice(0, MAX_COMPONENTS),
+    };
+  }
+  const near = ranked(catalog.clusters, (t) =>
+    Math.max(
+      0,
+      ...query.flatMap((q) =>
+        words(t.words.join(" ")).map((w) => sharedPrefix(q, w)),
+      ),
+    ),
+  );
+  return {
+    matched: false,
+    clusters: near.slice(0, MAX_CLUSTERS).map((r) => r.item),
+    components: /** @type {Component[]} */ ([]),
+  };
+}
+
+const plain = (/** @type {string} */ s) =>
+  s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const folderOf = (/** @type {Component} */ c) =>
+  plain(c.entry.split("/").pop() ?? "");
+
+/**
+ * A component by its name or its folder's. A folder that holds several
+ * components names none of them.
+ * @param {Catalog} catalog
+ * @param {string} name
+ */
+export function findComponent(catalog, name) {
+  const key = plain(name.split("/").pop() ?? "");
+  const byName = catalog.components.find((c) => plain(c.name) === key);
+  if (byName) return byName;
+  const inFolder = catalog.components.filter((c) => folderOf(c) === key);
+  return inFolder.length === 1 ? inFolder[0] : undefined;
+}
+
+/** The edits that turn one word into the other. */
+function distance(/** @type {string} */ a, /** @type {string} */ b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next.push(
+        Math.min(
+          (row[j] ?? 0) + 1,
+          (next[j - 1] ?? 0) + 1,
+          (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+        ),
+      );
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/**
+ * The three names nearest to one that does not exist: by spelling, by what
+ * else people call the component, or by its folder.
+ * @param {Catalog} catalog
+ * @param {string} name
+ */
+export function nearestNames(catalog, name) {
+  const key = plain(name.split("/").pop() ?? "");
+  return catalog.components
+    .map((c) => ({
+      name: c.name,
+      far: Math.min(
+        ...[c.name, ...c.alsoCalled].map((n) => distance(key, plain(n))),
+        folderOf(c) === key ? 0 : Infinity,
+      ),
+    }))
+    .sort((a, b) => a.far - b.far || a.name.localeCompare(b.name))
+    .slice(0, 3)
+    .map((r) => r.name);
+}
+
+// ── printing ────────────────────────────────────────────────────────────────
+
+/** @param {string} id @param {Condition} want */
+function condition(id, want) {
+  if (typeof want === "string") return `${id} = ${want}`;
+  if (Array.isArray(want)) return `${id} = ${want.join(" or ")}`;
+  const { min, max } = want;
+  if (min === undefined) return `${id} at most ${max}`;
+  if (max === undefined) return `${id} at least ${min}`;
+  return min === max ? `${id} = ${min}` : `${id} ${min} to ${max}`;
+}
+
+/** @param {Row} row @param {number} number */
+function rowLines(row, number) {
+  const when =
+    Object.entries(row.when)
+      .map(([id, want]) => condition(id, want))
+      .join(", ") || "anything else";
+  const props = Object.entries(row.props ?? {})
+    .map(([k, v]) => (typeof v === "string" ? ` ${k}="${v}"` : ` ${k}={${v}}`))
+    .join("");
+  return [
+    `  ${number}. ${when} → ${row.use}${props}`,
+    ...(row.note ? [`     Note: ${row.note}`] : []),
+    ...(row.why ? [`     Why: ${row.why}`] : []),
+  ];
+}
+
+/** @param {Cluster} t */
+const clusterLines = (t) => [
+  `## ${t.title}`,
+  t.job,
+  "Answer the questions, then take the first row that fits. Ask the person what the task does not tell you.",
+  "",
+  "Questions",
+  ...t.questions.flatMap((q) => [
+    `  ${q.id}: ${q.ask}${q.kind === "count" ? " (a number)" : ""}`,
+    ...Object.entries(q.answers ?? {}).map(
+      ([key, says]) => `    ${key}: ${says}`,
+    ),
+  ]),
+  "",
+  "Rows",
+  ...t.rows.flatMap((row, i) => rowLines(row, i + 1)),
+  "",
+];
+
+/** @param {string} title @param {string[]} items */
+const section = (title, items) =>
+  items.length ? [`${title}:`, ...items.map((i) => `  - ${i}`)] : [];
+
+/** @param {Component} c */
+const headLines = (c) => [
+  `${c.name} (${c.status}) from ${c.entry || "no public entry"}`,
+  ...(c.purpose ? [c.purpose] : []),
+  ...(c.deprecated ? [`Deprecated, use instead: ${c.deprecated}`] : []),
+];
+
+/** @param {ReturnType<typeof choose>} found @param {Catalog} catalog @param {string} text */
+function chooseLines(found, catalog, text) {
+  const out = found.matched ? [] : [`No component matched "${text}".`, ""];
+  if (!found.matched && !found.clusters.length)
+    out.push(
+      "The decision tables there are:",
+      ...catalog.clusters.map((t) => `  - ${t.title}: ${t.job}`),
+      "",
+    );
+  else if (!found.matched)
+    out.push("The decision tables with the nearest words:", "");
+  out.push(...found.clusters.flatMap(clusterLines));
+  if (found.components.length)
+    out.push(
+      "## Components",
+      ...found.components.flatMap((c) => [
+        ...headLines(c),
+        ...section("Use when", c.useWhen.slice(0, 2)),
+        ...section("Not for", c.notFor.slice(0, 2)),
+        "",
+      ]),
+    );
+  out.push(
+    "Next: aurora-skills component <Name>. Nothing fits? Read the table first; then 'When the library falls short' in the skill aurora-building-screens.",
+  );
+  return out;
+}
+
+/** The rows of each table that lead to a component, with their numbers. */
+function rowsTo(/** @type {Catalog} */ catalog, /** @type {Component} */ c) {
+  return catalog.clusters
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      job: t.job,
+      rows: t.rows
+        .map((row, i) => ({ number: i + 1, ...row }))
+        .filter((row) => row.use === c.name),
+    }))
+    .filter((t) => t.rows.length);
+}
+
+/** @param {Component} c @param {ReturnType<typeof rowsTo>} clusters */
+const cardLines = (c, clusters) => [
+  ...headLines(c),
+  "",
+  ...section("Use when", c.useWhen),
+  ...section("Not for", c.notFor),
+  ...section(
+    "Instead",
+    c.instead.map((i) => `${i.when} → ${i.use}`),
+  ),
+  ...section(
+    "Ask first",
+    c.ask.map((a) => `${a.question} ${a.decides}`.trim()),
+  ),
+  ...(c.alsoCalled.length ? [`Also called: ${c.alsoCalled.join(", ")}`] : []),
+  ...clusters.flatMap((t) => [
+    "",
+    `In the table "${t.title}" (an earlier row that fits wins; aurora-skills choose prints them all):`,
+    ...t.rows.flatMap((row) => rowLines(row, row.number)),
+  ]),
+];
+
+// ── the commands ────────────────────────────────────────────────────────────
+
+/**
+ * The catalogue of the Aurora the app installed, else of the package the
+ * script is in; null without one.
+ * @param {string} cwd
+ * @param {string} here the folder of this script
+ * @returns {Catalog | null}
+ */
+function readCatalog(cwd, here) {
+  const file = [
+    join(cwd, "node_modules", "@aurora", "svelte", "catalog.json"),
+    resolve(here, "..", "..", "..", "catalog.json"),
+  ].find((f) => existsSync(f));
+  return file ? JSON.parse(readFileSync(file, "utf8")) : null;
+}
+
+/**
+ * @param {string[]} argv the command's name, then its arguments
+ * @param {string} [cwd]
+ * @param {string} [here]
+ */
+export function main(argv, cwd = process.cwd(), here = HERE) {
+  const [command, ...rest] = argv;
+  if ([command, ...rest].some((a) => a === "-h" || a === "--help")) {
+    console.log(USAGE);
+    return 0;
+  }
+  const json = rest.includes("--json");
+  const args = rest.filter((a) => a !== "--json");
+  const text = args.join(" ").trim();
+  const unknown = args.find((a) => a.startsWith("-"));
+  if (command !== "choose" && command !== "component") {
+    console.error(
+      `aurora-skills: choose or component, not ${command}\n\n${USAGE}`,
+    );
+    return 2;
+  }
+  if (unknown || !text || (command === "component" && args.length > 1)) {
+    const why = unknown
+      ? `unknown option ${unknown}`
+      : command === "choose"
+        ? "say in a few words what the person does"
+        : "takes one component name";
+    console.error(`aurora-skills ${command}: ${why}\n\n${USAGE}`);
+    return 2;
+  }
+  const catalog = readCatalog(cwd, here);
+  if (!catalog) {
+    console.error(
+      `aurora-skills ${command}: this Aurora version has no catalog.json; read kit.json instead`,
+    );
+    return 1;
+  }
+  if (command === "choose") {
+    const found = choose(catalog, text);
+    console.log(
+      json
+        ? JSON.stringify({ query: text, ...found }, null, 2)
+        : chooseLines(found, catalog, text).join("\n"),
+    );
+    return 0;
+  }
+  const c = findComponent(catalog, text);
+  if (!c) {
+    console.error(
+      `aurora-skills component: no component ${text}; the nearest are ${nearestNames(catalog, text).join(", ")}`,
+    );
+    return 1;
+  }
+  const clusters = rowsTo(catalog, c);
+  console.log(
+    json
+      ? JSON.stringify({ component: c, clusters }, null, 2)
+      : cardLines(c, clusters).join("\n"),
+  );
+  return 0;
+}
+
+const invoked = process.argv[1];
+if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
+  process.exit(main(process.argv.slice(2)));

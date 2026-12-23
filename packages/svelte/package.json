@@ -38,7 +38,8 @@
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
-    "kit.json"
+    "kit.json",
+    "catalog.json"
   ],
   "scripts": {
     "build": "svelte-package --input src/lib --output dist",
