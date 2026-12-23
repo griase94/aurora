@@ -6,7 +6,8 @@
  * transparent. Reads: `var(--x)` and Tailwind's `-(--x)` / `(--x)` in the
  * shell and every specimen. Definitions: any declaration of `--x` in the
  * app's CSS, the themes, the styles, the showcase's own CSS, or inside a
- * component, specimen or shell file (style blocks, `style:--x`, `[--x:…]`).
+ * component, specimen or shell file (style blocks, `style:--x`, `[--x:…]`),
+ * and what a component publishes with `style.setProperty("--x", …)`.
  * Tailwind's and bits-ui's runtime properties (`--tw-*`, `--bits-*`) and the
  * per-instance properties a component sets on itself at runtime are theirs.
  */
@@ -57,6 +58,8 @@ const definers = [
 
 const DECL = /(?:^|[\s{;"'`[(,])(--[a-zA-Z][\w-]*)\s*[:=]/g;
 const STYLE_DIRECTIVE = /style:(--[a-zA-Z][\w-]*)/g;
+// A property a component publishes at runtime: `style.setProperty("--x", …)`.
+const SET_PROPERTY = /setProperty\(\s*["'`](--[a-zA-Z][\w-]*)/g;
 const READ = /(?:var\(|-\(|\[|\()\s*(--[a-zA-Z][\w-]*)/g;
 const RUNTIME = /^--(tw|bits|radix|sonner|toast|vaul)-/;
 
@@ -66,6 +69,7 @@ describe("every custom property Atlas reads is defined", () => {
     const src = readFileSync(f, "utf8");
     for (const m of src.matchAll(DECL)) defined.add(m[1]!);
     for (const m of src.matchAll(STYLE_DIRECTIVE)) defined.add(m[1]!);
+    for (const m of src.matchAll(SET_PROPERTY)) defined.add(m[1]!);
   }
 
   it("finds the readers and the definitions", () => {
