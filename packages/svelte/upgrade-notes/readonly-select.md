@@ -19,3 +19,32 @@
   choice that did not fit looks different. There is no value that keeps the old look: it cut the
   choice.
 - Check: a form with a locked Select: tab to it, press the down arrow, submit.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["select"],
+      "look": "changed",
+      "was": "A Select in a read-only field looked like one to choose from, and opened.",
+      "now": "It wears the read-only look, with the lock in place of the chevron.",
+      "keep": {
+        "none": "defect",
+        "why": "The field said read-only and took a new value."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["select"],
+      "look": "changed",
+      "was": "The chevron grew with enlarged text and cut the choice beside it.",
+      "now": "It keeps its size, and a choice that is too long ends in an ellipsis.",
+      "keep": {
+        "none": "accessibility",
+        "why": "At 200% text the choice was not readable."
+      },
+      "design": ["fields"]
+    }
+  ]
+}
+```
