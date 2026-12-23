@@ -32,7 +32,7 @@
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
 		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
-		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:border-field-edge-hover",
+		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
 		"data-readonly:not-data-invalid:border-transparent data-readonly:not-data-invalid:bg-transparent",
@@ -43,10 +43,10 @@
 	].join(" ");
 
 	const SIZE: Record<ControlSize, string> = {
-		sm: "text-body pointer-coarse:text-base [--ta-px:0.625rem] rounded-lg",
+		sm: "text-body pointer-coarse:text-base [--ta-px:0.625rem] rounded-control",
 		md: "text-base pointer-fine:text-lead [--ta-px:0.75rem]",
-		lg: "text-[1.0625rem] [--ta-px:1rem] rounded-xl",
-		xl: "text-xl [--ta-px:1.25rem] rounded-2xl",
+		lg: "text-[1.0625rem] [--ta-px:1rem] rounded-surface",
+		xl: "text-xl [--ta-px:1.25rem] rounded-surface",
 	};
 
 	const INNER = [

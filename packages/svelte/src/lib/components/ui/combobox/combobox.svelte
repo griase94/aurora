@@ -2,6 +2,7 @@
 	import type { PickerMessages } from "./messages.js";
 	import { pickerMessages } from "./messages.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { untrack } from "svelte";
 	/**
 	 * Combobox: a searchable single or multiple choice from a long list (a
 	 * member, a category). A field-shaped trigger opens a popover with a search
@@ -14,7 +15,7 @@
 	 * and carries the full selection as `title`; the list wears `elev-3`, the
 	 * anchored-surface level.
 	 *
-	 * It joins a FieldGroup like any field (round 1 could not): `id`,
+	 * It joins a Field or a FieldGroup like any field: `id`,
 	 * `aria-invalid`, `aria-describedby`, `disabled` and `aria-label` reach the
 	 * TRIGGER, the element a `<label for>` names and the one that carries the
 	 * invalid edge and icon. With `aria-label` the trigger is named „Kategorie:
@@ -28,6 +29,7 @@
 	import * as Popover from "../popover/index.js";
 	import { cn } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
+	import { joinField } from "../field/join.js";
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
@@ -45,10 +47,11 @@
 		emptyText: emptyTextProp,
 		"aria-label": ariaLabelAttr,
 		ariaLabel: ariaLabelAlias,
-		id,
+		id: ownId,
+		name: ownName,
 		"aria-invalid": ariaInvalid,
 		"aria-describedby": ariaDescribedBy,
-		disabled = false,
+		disabled: ownDisabled,
 		class: className,
 		messages: ownMessages,
 	}: {
@@ -75,6 +78,8 @@
 		ariaLabel?: string;
 		/** The trigger's id: what a FieldGroup's `<label for>` points at. */
 		id?: string;
+		/** The form field name: each chosen value is submitted under it. */
+		name?: string;
 		/** FieldGroup's `invalid`: the red edge and the alert icon on the trigger. */
 		"aria-invalid"?: boolean | "true" | "false";
 		/** FieldGroup's `describedBy`: the hint or the error line. */
@@ -90,6 +95,20 @@
 	const emptyText = $derived(emptyTextProp ?? t.empty);
 
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
+
+	// Inside a Field: id, name, disabled and the describedby and invalid wiring
+	// come from the field; a prop set here wins, false too.
+	const field = joinField(() => ({
+		id: ownId,
+		name: ownName,
+		disabled: ownDisabled,
+		"aria-invalid": ariaInvalid,
+		"aria-describedby": ariaDescribedBy,
+	}));
+	const id = $derived(field?.attrs ? field.attrs.id : ownId);
+	const name = $derived(field?.attrs ? field.attrs.name : ownName);
+	const describedBy = $derived(field?.attrs ? field.attrs["aria-describedby"] : ariaDescribedBy);
+	const disabled = $derived(field ? field.disabled : !!ownDisabled);
 	let query = $state("");
 	let activeIndex = $state(0);
 	/**
@@ -98,7 +117,9 @@
 	 * inset over its well; the pointer's hover keeps the well alone. The well
 	 * alone measures about 1.1:1 on the popover (WCAG 2.4.7).
 	 */
-	let activeVia = $state<"key" | "pointer">("key");
+	let activeVia = $state<"key" | "pointer">("pointer");
+	/** Whether the person has moved the cursor since the list opened. */
+	let moved = false;
 	let inputRef = $state<HTMLInputElement | null>(null);
 	let listboxId = $props.id();
 	const optionId = (i: number) => `${listboxId}-opt-${i}`;
@@ -154,9 +175,11 @@
 	function onInput(e: Event) {
 		query = (e.currentTarget as HTMLInputElement).value;
 		activeIndex = 0;
+		moved = true;
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
+		if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) moved = true;
 		switch (e.key) {
 			case "ArrowDown":
 				e.preventDefault();
@@ -182,7 +205,10 @@
 			case "Enter": {
 				e.preventDefault();
 				const opt = filtered[activeIndex];
-				if (opt) toggle(opt.value);
+				// Opened and confirmed as it stood: the choice stays. Only a cursor
+				// the person moved there may take the chosen option back.
+				if (opt && !moved && !multiple && isSelected(opt.value)) setOpen(false);
+				else if (opt) toggle(opt.value);
 				break;
 			}
 			case "Escape":
@@ -195,12 +221,17 @@
 		}
 	}
 
-	// Reset the query each time the popover opens so the full list is shown.
+	// Each time the popover opens: the full list, the cursor on the first chosen
+	// option (as a native select), and no focus ring on it. The search input has
+	// the focus and shows it; the option's ring comes with the first arrow key.
 	$effect(() => {
-		if (open) {
+		if (!open) return;
+		untrack(() => {
 			query = "";
-			activeIndex = 0;
-		}
+			activeVia = "pointer";
+			moved = false;
+			activeIndex = Math.max(0, options.findIndex((o) => isSelected(o.value)));
+		});
 	});
 
 	// Follow the active option with the scroll viewport during keyboard nav —
@@ -214,7 +245,7 @@
 	// One normalised verdict for the attribute AND the chevron's room for the
 	// alert icon: the prop type allows the string "false", which is truthy,
 	// so a bare `ariaInvalid &&` moved the chevron for an icon never drawn.
-	const invalid = $derived(ariaInvalid === true || ariaInvalid === "true");
+	const invalid = $derived(field ? field.invalid : ariaInvalid === true || ariaInvalid === "true");
 </script>
 
 <Popover.Root bind:open={() => open, setOpen}>
@@ -223,7 +254,7 @@
 		{id}
 		{disabled}
 		aria-invalid={invalid ? "true" : undefined}
-		aria-describedby={ariaDescribedBy}
+		aria-describedby={describedBy}
 		aria-label={ariaLabel
 			? selectedLabels.length
 				? `${ariaLabel}: ${triggerLabel}`
@@ -236,10 +267,14 @@
 			// A field-shaped trigger: the field baseline, plus room for two
 			// lines of a long selection on a phone (it grows past 44px instead
 			// of clipping a member's name), one line with an ellipsis from sm.
-			"flex h-auto items-center justify-between gap-2 py-2 text-left transition-colors",
+			"flex h-auto items-center justify-between gap-2 text-start",
+			// 8px, less where a compact row makes the control lower than that needs.
+			"py-[min(0.5rem,calc((var(--au-control-h-md)-1lh)/2-1px))]",
+			// While its list is open the trigger holds the hover edge: the focus is in the list.
+			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
 			// Invalid: FIELD_CLASS's alert icon moves just inside the chevron,
 			// as on Select, instead of under it.
-			"aria-invalid:bg-position-[right_2.25rem_center] aria-invalid:pr-3",
+			"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
 			className
 		)}
 	>
@@ -256,11 +291,14 @@
 		     form (the Ausgabe sheet) read as two different controls with two
 		     glyphs. Search is what the open list adds. -->
 		<ChevronDown
-			class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ml-6")}
+			class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
 			aria-hidden="true"
 			strokeWidth={1.75}
 		/>
 	</Popover.Trigger>
+	{#if name}
+		{#each value as v (v)}<input type="hidden" {name} value={v} {disabled} />{/each}
+	{/if}
 	<Popover.Content
 		data-slot="combobox-content"
 		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-0 shadow-elev-3 forced-colors:border forced-colors:border-[CanvasText]"
@@ -282,7 +320,7 @@
 				aria-label={ariaLabel ?? searchPlaceholder}
 				placeholder={searchPlaceholder}
 				autocomplete="off"
-				class="h-11 rounded-t-surface border-b border-hairline bg-transparent px-3 text-base placeholder:text-placeholder focus-visible:focus-ring-inset md:pointer-fine:text-lead"
+				class="h-control-md rounded-t-surface border-b border-hairline bg-transparent px-3 text-base placeholder:text-placeholder focus-visible:focus-ring-inset md:pointer-fine:text-lead"
 				oninput={onInput}
 				onkeydown={onKeyDown}
 			/>
@@ -306,9 +344,9 @@
 						data-slot="combobox-item"
 						data-active={i === activeIndex ? activeVia : undefined}
 						class={cn(
-							"flex min-h-9 cursor-default items-center gap-2 rounded-inner px-2 py-1.5 text-body select-none any-pointer-coarse:min-h-11",
+							"flex min-h-option cursor-default items-center gap-2 rounded-inner px-2 py-1.5 text-body select-none",
 							"data-active:bg-muted data-active:text-ink-900",
-							"data-[active=key]:outline-2 data-[active=key]:-outline-offset-2 data-[active=key]:outline-(--ring)",
+							"data-[active=key]:focus-ring-inset",
 							// Forced colours repaint bg-muted as Canvas, and the listbox
 							// is driven by aria-activedescendant, so the active row is a
 							// keyboard user's only focus cue: it takes the system
@@ -320,6 +358,7 @@
 						onmousemove={() => {
 							activeVia = "pointer";
 							activeIndex = i;
+							moved = true;
 						}}
 					>
 						<Check

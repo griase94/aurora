@@ -47,7 +47,7 @@ export const HERO_WRAP =
   // Disabled and read-only follow FIELD_CLASS (a disabled hero must not
   // look like a resting one): disabled is the well with the hairline,
   // read-only the quiet read-only edge on the field's own surface.
-  "has-[input:disabled]:border-hairline has-[input:disabled]:bg-secondary " +
+  "has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) " +
   "has-[input[readonly]]:not-has-[input[aria-invalid=true]]:border-field-edge-readonly " +
   "has-[input:focus-visible]:focus-ring";
 

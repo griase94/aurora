@@ -78,7 +78,7 @@
 		"group/input relative flex items-center gap-2 w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
 		"rounded-control border border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
 		// State order: invalid beats hover; read-only and disabled promise no hover; never on touch.
-		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:border-field-edge-hover",
+		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[input:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[input:user-invalid]:border-severity-critical-accent",
 		// Read-only: no edge and no ground, the value at the editable inset; a lock in the status slot.
@@ -91,10 +91,10 @@
 
 	/** Height, type, padding and radius per size (the shared size table). */
 	const SIZE: Record<ControlSize, string> = {
-		sm: "min-h-control-sm px-2.5 rounded-lg text-body pointer-coarse:text-base [&_svg]:size-4",
+		sm: "min-h-control-sm px-2.5 rounded-control text-body pointer-coarse:text-base [&_svg]:size-4",
 		md: "min-h-control-md px-3 text-base pointer-fine:text-lead [&_svg]:size-4",
-		lg: "min-h-control-lg px-4 rounded-xl text-[1.0625rem] [&_svg]:size-5",
-		xl: "min-h-control-xl px-5 rounded-2xl text-xl [&_svg]:size-6",
+		lg: "min-h-control-lg px-4 rounded-surface text-[1.0625rem] [&_svg]:size-5",
+		xl: "min-h-control-xl px-5 rounded-surface text-xl [&_svg]:size-6",
 	};
 
 	/** The native input: transparent, inheriting the frame's type; `w-full` keeps it compressible (no 20ch floor in a grid track). */

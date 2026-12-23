@@ -40,7 +40,7 @@ copied label alone carries `data-slot="copy-field-copied"`.
 **`display="icon"`** drops the field-height button for a square icon button,
 for a row that already shows the value and its label (the bank-form table of
 the Werkstatt card). Same morph, same `{label} kopieren` name, no visible text,
-no ground until hovered; 44 px on a phone, 40 px from md, like an icon Button.
+no ground until hovered; the `md` control height, like an icon Button.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -91,7 +91,7 @@ Button's `loading` is held. Hover steps the field edge one token
 
 ## 06 Sizes & canon
 
-`h-11` at every width. CopyField belongs to the field family, and the Height Canon makes a field a flat 44 px,
+`min-h-control-md`: a value too long for its place wraps and the button grows. CopyField belongs to the field family, and the Height Canon makes a field a flat 44 px,
 so it wears the family's control radius and field edge too. Its one app caller,
 the Erstattung claim card, sets four in a wrapping row; at 44 px each is also a
 full touch target without a `hit-area`.

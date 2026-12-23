@@ -52,6 +52,8 @@
      edge (the field surface's in-field icon) keeps the line's icon off. */
   [data-slot="field"]:has(
       > :is(input:not([type="checkbox"], [type="radio"]), textarea)[aria-invalid="true"],
+      > :is([data-slot="input"], [data-slot="textarea"])[data-invalid],
+      > [data-slot="combobox-trigger"][aria-invalid="true"],
       > * > select[aria-invalid="true"]
     )
     > [data-slot="field-line"]
