@@ -84,9 +84,35 @@ describe("overlay motion", () => {
     expect(motion).toContain(`--ease-spring: ${easing};`);
     expect(motion).toContain(`--dur-overlay: ${ms}ms;`);
     expect(ms).toBe(OVERLAY_CURVES.spring.ms);
-    // "about 1% overshoot" is the spring's character; guard it, not just the string
-    expect(peak).toBeGreaterThan(1.005);
-    expect(peak).toBeLessThan(1.015);
+    // landing without a bounce is the spring's character; guard it, not just the string
+    expect(peak).toBe(1);
+  });
+
+  it("a centred dialog rises and grows a little on the way in, and leaves in place", () => {
+    expect(flat).toContain("--overlay-zoom-from: 0.98;");
+    expect(flat).toContain("--overlay-zoom-to: 0.99;");
+    expect(flat).toContain("--overlay-rise: 0.5rem;");
+    // Leaving, `0 0` differs from the resting `none`, so a rise cut short
+    // turns to the exit's timing (dialog-geometry.spec.ts measures it).
+    expect(flat).toContain(
+      ".overlay-travel-dock { --_ov-from-translate: 0 var(--overlay-rise); --_ov-to-translate: 0 0; }",
+    );
+    expect(flat).toMatch(
+      /\.overlay-travel-zoom, \.overlay-travel-dock \{[^}]*--_ov-to-translate: none; --_ov-to-scale: var\(--overlay-zoom-to\);/,
+    );
+    // docked it leaves the way it came
+    expect(flat).toMatch(
+      /\.overlay-travel-dock:where\([^{]*\{[^}]*--_ov-to-translate: 0 100%; --_ov-to-scale: none;/,
+    );
+  });
+
+  it("the scrim dims while the surface lands: a rung longer in than out", () => {
+    expect(flat).toContain(
+      ".overlay-scrim-motion { transition: opacity var(--dur-base) var(--ease-out); }",
+    );
+    expect(flat).toMatch(
+      /\.overlay-scrim-motion:is\(\[data-closed\], \[data-state="closed"\]\) \{ opacity: 0; transition-duration: var\(--dur-fast\);/,
+    );
   });
 
   it("closes and the anchored menus run on ladder rungs", () => {
@@ -124,6 +150,8 @@ describe("overlay motion", () => {
       expect(b).toMatch(/--_ov-from-translate: none;/);
       expect(b).toMatch(/--_ov-from-scale: none;/);
       expect(b).toMatch(/--_ov-from-opacity: 0;/);
+      expect(b).toMatch(/--_ov-to-translate: none;/);
+      expect(b).toMatch(/--_ov-to-scale: none;/);
       expect(b).toMatch(/transition-property: opacity;/);
     }
   });

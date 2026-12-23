@@ -34,6 +34,7 @@ moves under a title too long to share its line.
 | say what the page is for                        | `description`, under the title                |
 | add local tabs                                  | the `tabs` snippet with Tabs                  |
 | add facts or a status                           | the `meta` and `trailing` snippets            |
+| show the record's one number                    | the `figure` snippet                          |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -85,6 +86,28 @@ the title and its facts; `"icon"` keeps one icon button on the title line. Both
 are shown under States. A wider header keeps the actions at its end, at their own
 width.
 
+### A figure
+
+`figure` puts the record's one number (an amount, a balance) at the end of the
+title line, in the title's size and on its baseline. It is for a number people
+open the page to read; everything else is a fact and belongs in `meta`. When the
+line gets too short a row of actions moves down first, then the pill goes under
+the title, then the figure. Say what the number is for people who cannot see the
+page. Money brings a weight of its own, so give it the title's:
+
+```svelte
+<script lang="ts">
+  import { Money } from "@aurora/svelte/money-display";
+  import { PageHeader } from "@aurora/svelte/page-header";
+</script>
+
+<PageHeader title="Invoice 2031">
+  {#snippet figure()}
+    <span class="sr-only">Amount due: </span><Money valueInCents={due} class="font-semibold" />
+  {/snippet}
+</PageHeader>
+```
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
@@ -115,7 +138,8 @@ link shows the parent's name and is announced as "Back to Jobs"; a back label
 that may be cut carries its full text as a `title`; a trail is a navigation
 landmark.
 
-**Expects**: one `h1` per page; `aria-label` on an icon-only action.
+**Expects**: one `h1` per page; `aria-label` on an icon-only action; a word
+before a `figure`, for screen readers.
 
 <KitKeymap />
 

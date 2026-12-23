@@ -1,0 +1,11 @@
+{
+  "about": "Baselines of the docs site's growing budgets, in bytes as CI's checks measure them. Each budget is its baseline plus 10 %; a change that uses the room up records its own build's measure here (the failing line prints it). Rule: apps/docs/scripts/site-budgets.mjs.",
+  "atlas": {
+    "singleShare": { "bytes": 3715500, "specimens": 87 },
+    "cssShare": { "bytes": 23500 }
+  },
+  "handbook": {
+    "previewJs": { "bytes": 948700 },
+    "pageChunk": { "bytes": 563300 }
+  }
+}
