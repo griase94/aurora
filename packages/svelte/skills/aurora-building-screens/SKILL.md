@@ -70,7 +70,7 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 1. It decides first whether this is a gap at all. Most are a component used against its
    card, and a composition only this app needs is the app's own component.
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`, `FEEDBACK_TOAST_MS`), never copies at every call site, under the one
+   (`NO_DRAG_DISMISS`), never copies at every call site, under the one
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
 3. It keeps the app's context in the app, drafts the issue in general words and shows it

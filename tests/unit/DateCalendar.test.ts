@@ -279,10 +279,10 @@ describe("DateCalendar — plate v2 anatomy", () => {
       ).className;
 
     // 2026-05-04 is a Monday, 2026-05-09 a Saturday, 2026-05-06 a Wednesday.
-    expect(tipFor("2026-05-04")).toContain("left-0");
-    expect(tipFor("2026-05-04")).not.toContain("right-0");
-    expect(tipFor("2026-05-09")).toContain("right-0");
-    expect(tipFor("2026-05-09")).not.toContain("left-0");
+    expect(tipFor("2026-05-04")).toContain("start-0");
+    expect(tipFor("2026-05-04")).not.toContain("end-0");
+    expect(tipFor("2026-05-09")).toContain("end-0");
+    expect(tipFor("2026-05-09")).not.toContain("start-0");
     expect(tipFor("2026-05-06")).toContain("left-1/2");
   });
 });
