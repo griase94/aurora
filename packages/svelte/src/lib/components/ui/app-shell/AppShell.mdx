@@ -142,6 +142,9 @@ custom form through the hooks, which win over the named value.
 | `actionLook` | `raised` (default) | the primary button's own light, 20 px above the bottom bar     | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation` |
 |           | `seated`         | the same light, inside the bar                                      | the same                |
 |           | `tint`           | a quiet brand tint, 16 px above the bar                             | the same                |
+| `barTitle` | `scrolled` (default) | the page's title in the top bar once its heading has gone under it | none: it wears the text tokens |
+|           | `never`          | the bar keeps the brand                                             |                         |
+|           | `always`         | the title in the bar at rest too                                    |                         |
 
 The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
 and the links of `navigation="top"`.
@@ -160,6 +163,15 @@ There is one lit button per view. While the page pins an action of its own (a
 wears the tint in every look and keeps its place.
 
 <Canvas of={Stories.CentreActionCompared} sourceState="none" withToolbar={false} />
+
+The title in the bar comes from the `PageHeader` in the page; there is nothing
+to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
+sidebar in the free room, on a phone in the place of the brand, which steps
+back meanwhile. Nothing else in the bar moves. The heading stays the heading:
+the copy is hidden from screen readers and is no tab stop; pressing it scrolls
+to the top. `navigation="top"` shows no title, its links stand there.
+
+<Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
 
 ### The top bar
 

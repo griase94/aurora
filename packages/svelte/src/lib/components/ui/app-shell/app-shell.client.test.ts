@@ -154,6 +154,108 @@ describe("AppShell in the browser", () => {
     expect(css("--au-app-shell-inset-bottom")).toBe("0px");
   });
 
+  describe("the page's title in the top bar", () => {
+    interface Watch {
+      options: IntersectionObserverInit;
+      done: boolean;
+      say: (...bottoms: number[]) => void;
+    }
+    const watches: Watch[] = [];
+    const live = () => watches.filter((w) => !w.done);
+    const title = () => document.querySelector<HTMLElement>('[data-slot="app-shell-title"]');
+    const home = () => document.querySelector('[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]')!;
+    /** A heading whose lower edge stands at each of `bottoms` in turn, under a bar of 56 px. */
+    const say = (...bottoms: number[]) => {
+      live()[0]!.say(...bottoms);
+      flushSync();
+    };
+
+    beforeEach(() => {
+      watches.length = 0;
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          mine: Watch;
+          constructor(cb: (entries: unknown[]) => void, options: IntersectionObserverInit) {
+            this.mine = {
+              options,
+              done: false,
+              say: (...bottoms) =>
+                cb(bottoms.map((bottom) => ({ isIntersecting: bottom > 56, rootBounds: { top: 56 }, boundingClientRect: { bottom } }))),
+            };
+            watches.push(this.mine);
+          }
+          observe() {}
+          disconnect() {
+            this.mine.done = true;
+          }
+        },
+      );
+    });
+
+    it("shows it once the heading is under the bar, in the brand's place, and leaves the heading alone", async () => {
+      render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs" } });
+      await tick();
+      expect(live()).toHaveLength(1);
+      // The document as the root: the default one would be the outermost window.
+      expect(live()[0]!.options.root).toBe(document);
+      expect(live()[0]!.options.rootMargin).toBe("-56px 0px 0px 0px");
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      say(20);
+      expect(title()!.dataset.title).toBe("Open jobs");
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      expect(title()!.getAttribute("aria-hidden")).toBe("true");
+      expect(title()!.textContent).toBe("");
+      expect(home().hasAttribute("inert")).toBe(true);
+      // A fast scroll reports several at once: the last one counts.
+      say(20, 200);
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      expect(home().hasAttribute("inert")).toBe(false);
+    });
+
+    it("goes from one title to the next without a gap, and forgets a page that is left", async () => {
+      const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Job 1041" } });
+      await tick();
+      say(20);
+      const before = watches.length;
+      await rerender({ title: "Job 1042" });
+      flushSync();
+      expect(title()!.dataset.title).toBe("Job 1042");
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      expect(watches).toHaveLength(before);
+      // The next page comes before the last one leaves: its title counts, from its own top.
+      await rerender({ nextTitle: "Schedule" });
+      flushSync();
+      expect(title()!.dataset.title).toBe("Schedule");
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      await rerender({ title: undefined });
+      flushSync();
+      expect(title()!.dataset.title).toBe("Schedule");
+      expect(live()).toHaveLength(1);
+    });
+
+    it("watches main where main scrolls, and nothing for always and never", async () => {
+      const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", scroll: "main" } });
+      await tick();
+      expect(live()[0]!.options.root).toBe(document.querySelector("main"));
+      expect(live()[0]!.options.rootMargin).toBe("0px 0px 0px 0px");
+      await rerender({ barTitle: "always" });
+      flushSync();
+      expect(live()).toHaveLength(0);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ barTitle: "never" });
+      flushSync();
+      expect(title()).toBeNull();
+      expect(home().hasAttribute("inert")).toBe(false);
+    });
+
+    it("stays away from the links of the top model", async () => {
+      render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", navigation: "top", barTitle: "always" } });
+      await tick();
+      expect(title()).toBeNull();
+    });
+  });
+
   it('says that frame="sheet" needs main as the scroller', async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), frame: "sheet", scroll: "main" } });

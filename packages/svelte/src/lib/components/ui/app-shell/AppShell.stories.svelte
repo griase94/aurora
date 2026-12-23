@@ -126,6 +126,11 @@
 		{ value: "seated", note: "The same light, inside the bar." },
 		{ value: "tint", note: "Present, but not the loudest thing on the page." },
 	] as const;
+	const BAR_TITLES = [
+		{ value: "scrolled", note: "Once the heading has gone under the bar." },
+		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
+		{ value: "always", note: "Also at rest, where it stands above the heading." },
+	] as const;
 	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
 	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
 	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
@@ -133,6 +138,7 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
+	const BAR_TITLE_KNOB = { barTitle: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
 	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
@@ -373,6 +379,27 @@
 			options={ACTION_LOOKS}
 			screens={[PHONE, PHONE_PINNED]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Bar title" exportName="BarTitle" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB } as never} args={{ ...PAGE_ARGS, page: "record", scrolled: true, barTitle: "scrolled" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { barTitle: a.barTitle as never })}
+	{/snippet}
+</Story>
+
+<Story name="Bar title compared" exportName="BarTitleCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={{ ...PAGE_ARGS, page: "record" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="barTitle"
+			options={BAR_TITLES}
+			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
+			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
 			theme={ctx.globals.theme as KitTheme}
 		/>
 	{/snippet}

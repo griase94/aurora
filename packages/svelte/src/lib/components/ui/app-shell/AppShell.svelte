@@ -14,6 +14,9 @@
 	/** How the bars meet the page (`data-frame`). */
 	export type AppShellFrame = "blend" | "tone" | "sheet";
 
+	/** When the top bar shows the page's title. */
+	export type AppShellBarTitle = "scrolled" | "never" | "always";
+
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
 		/** The form of the navigation right now. */
@@ -66,6 +69,8 @@
 		frame?: AppShellFrame;
 		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page pins an action of its own, every look wears the tint. */
 		actionLook?: BottomNavActionLook;
+		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		barTitle?: AppShellBarTitle;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -127,6 +132,7 @@
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
 	import { providePageColumn } from "../_shared/page-column.js";
+	import { providePageTitle, watchUnder, type PageHeading } from "../_shared/page-title.js";
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
@@ -163,6 +169,7 @@
 		navMark = "tint",
 		frame = "blend",
 		actionLook = "raised",
+		barTitle = "scrolled",
 		messages,
 		banner,
 		notice,
@@ -188,6 +195,9 @@
 	/** The page's custom width, for the bars that line up with it. */
 	let pageWidth = $state<string | undefined>();
 	providePageColumn((width) => (pageWidth = width));
+	/** The page's own heading, for its title in the top bar. */
+	let heading = $state.raw<PageHeading | null>(null);
+	providePageTitle((next) => (heading = next));
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -529,6 +539,30 @@
 	}
 
 	const insetTop = $derived(bannerH + (short && scroll === "document" ? 0 : topH));
+
+	/* ── The page's title in the top bar (barTitle) ── */
+	const barTitled = $derived(barTitle !== "never" && navigation !== "top");
+	const pageTitle = $derived(heading?.title ?? "");
+	/** Derived, so new words for the same heading do not start the watch again. */
+	const headingEl = $derived(heading?.el ?? null);
+	/** The heading has gone under the bar. */
+	let headingUnder = $state(false);
+	const titleShown = $derived(barTitled && pageTitle !== "" && (barTitle === "always" || headingUnder));
+	let watched: HTMLElement | null = null;
+	$effect(() => {
+		const el = headingEl;
+		if (el !== watched) headingUnder = false;
+		watched = el;
+		if (!el || !ref || !barTitled || barTitle === "always") return;
+		// Main starts under the bar; a scrolling document runs beneath it.
+		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
+	});
+	function scrollToTop() {
+		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+	}
+
 	const insetBottom = $derived(scroll === "document" && barShown && !kbHidden ? barH : 0);
 	const insetStart = $derived(docked ? panelW : 0);
 	// The shell tokens fixed chrome outside the shell reads (StickyActionBar): in either scroll mode.
@@ -560,9 +594,9 @@
 	{#if action}{@render action(navState)}{/if}
 {/snippet}
 
-{#snippet homeLink(state: AppShellSlotState)}
+{#snippet homeLink(state: AppShellSlotState, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-	<a data-slot="app-shell-home" href={home} aria-label={t.home({ name: aurora.brand?.name })}>
+	<a data-slot="app-shell-home" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
 		{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -728,7 +762,24 @@
 							<Menu aria-hidden="true" />
 						</button>
 					{/if}
-					{@render homeLink(topState)}
+					{#if barTitled}
+						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. -->
+						<div data-slot="app-shell-lead">
+							{@render homeLink(topState, titleShown)}
+							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
+							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
+							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+							<div
+								data-slot="app-shell-title"
+								data-title={pageTitle}
+								data-shown={titleShown ? "" : undefined}
+								aria-hidden="true"
+								onclick={scrollToTop}
+							></div>
+						</div>
+					{:else}
+						{@render homeLink(topState)}
+					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}
 					{/if}

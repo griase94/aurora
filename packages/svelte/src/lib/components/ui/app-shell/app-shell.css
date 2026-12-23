@@ -361,6 +361,70 @@
     outline-offset: 2px;
   }
 
+  /* The bar's start: the brand and the page's title (barTitle) in one cell, so
+     the one gives way to the other and nothing beside them moves. It takes the
+     free room of the bar; the home link in it stays as wide as the brand. */
+  [data-slot="app-shell-lead"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    flex: 1 1 var(--_brand-w);
+    min-inline-size: min(6rem, var(--_brand-w));
+  }
+
+  [data-slot="app-shell-lead"] > * {
+    grid-area: 1 / 1;
+  }
+
+  [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+    inline-size: min(100%, var(--_brand-w));
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"] {
+    opacity: 0;
+    transition-duration: var(--dur-instant);
+  }
+
+  [data-slot="app-shell-title"] {
+    justify-self: start;
+    box-sizing: border-box;
+    max-inline-size: min(100%, 60cqi);
+    overflow: hidden;
+    color: var(--au-ink-1);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 0.25rem;
+    transition:
+      opacity var(--dur-instant) var(--ease-out),
+      translate 0s var(--dur-instant);
+  }
+
+  [data-slot="app-shell-title"]::before {
+    content: attr(data-title);
+  }
+
+  [data-slot="app-shell-title"][data-shown] {
+    opacity: 1;
+    pointer-events: auto;
+    translate: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell-title"] {
+      translate: none;
+    }
+  }
+
   /* Beside links the brand keeps its width; the links give way. */
   [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-home"] {
     flex-shrink: 0;
@@ -873,9 +937,15 @@
     z-index: var(--_z-drawer);
   }
 
-  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
   [data-slot="app-shell"][data-model="sidebar"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
     display: none;
+  }
+
+  /* The brand stands in the panel: the title has the bar's free start to itself. */
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-lead"] {
+    flex-basis: 0;
+    min-inline-size: 0;
   }
 
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-skip-link"][data-target="nav"] {
@@ -962,9 +1032,14 @@
       border-inline-end: 1px solid var(--_edge);
     }
 
-    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
     [data-slot="app-shell"][data-model="auto"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
       display: none;
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-lead"] {
+      flex-basis: 0;
+      min-inline-size: 0;
     }
 
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-skip-link"][data-target="nav"] {

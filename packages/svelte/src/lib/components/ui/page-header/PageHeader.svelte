@@ -48,9 +48,11 @@
 	 * The title line keeps a 14rem floor: the actions move below it rather
 	 * than squeezing it.
 	 */
+	import { untrack } from "svelte";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { handPageTitle, type PageTitleClaim } from "../_shared/page-title.js";
 	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
@@ -74,6 +76,23 @@
 
 	const t = useMessages(pageHeaderMessages, () => messages);
 	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
+
+	/* The page's own title, not a pane's, goes to the bar of the app shell around it. */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading || headingLevel !== 1) return;
+		claim = handTitle(heading, untrack(() => title ?? ""));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? "";
+		claim?.rename(words);
+	});
 </script>
 
 <header
@@ -106,7 +125,7 @@
 					{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
 					<div class="title-group">
 						{#if title !== undefined}
-							<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+							<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title">{title}</svelte:element>
 						{/if}
 						{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
 					</div>
